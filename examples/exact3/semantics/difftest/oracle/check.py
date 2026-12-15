@@ -175,6 +175,13 @@ def main():
             check_unit(unit)
         return
     overlay.prepare()
+    if sys.argv[1:2]==['integration']:
+        evidence['integration']=verify.integrated(run,build)
+        report=Path(os.environ['TMPDIR'])/('dt-'+sys.argv[2]+'-integration.json')
+        report.write_text(json.dumps(evidence,indent=2)+'\n')
+        if not evidence['integration']['ok']:
+            sys.exit('Integration failed. See '+str(report))
+        return
     evidence['oracle']=verify.capture(run,build)
     print(evidence['oracle'],flush=True)
     for unit in faults:

@@ -138,3 +138,53 @@ pub fn test_cp_zero_angle() -> bool:
 	q[7]=f64_to_bits(1.0)
 	q[10]=q[7]
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0
+
+pub fn test_cp_tiny_draw() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 8,y: 8,unit_present: false)!=0: return false
+	if cp_add_image(edit h: h.as_mut_slice(),source: b"s",width: 1,height: 1,count: 1,handle: 0)!=0: return false
+	if cp_begin(edit h: h.as_mut_slice())!=0: return false
+	if cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\x1c\x40\x00\x00\x00\x00\x00\xc0\x5c\x40")!=0: return false
+	let tiny=b"\x00\x00\x00\x00\x00\x00\x1c\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x08\x40\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x40"
+	h[11]=4
+	if cp_image_draw(edit h: h.as_mut_slice(),s: tiny)!=0 or h[11]!=0: return false
+	if h[as_u32(h[85])]!=5: return false
+	h[11]=3
+	return cp_image_draw(edit h: h.as_mut_slice(),s: tiny)==63
+
+pub fn test_cp_image_lengths() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	h[11]=5
+	if cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\xfc\x9f\x40")!=0 or h[11]!=3: return false
+	if cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\xa0\x40")!=0 or h[11]!=0: return false
+	h[11]=2
+	return cp_image_record(edit h: h.as_mut_slice(),op: 70,s: b"\x00\x00\x00\x00\x00\x00\x08\x40\x00\x00\x00\x00\x00\x00\xa0\x40")==53
+
+pub fn test_cp_exact_tap() -> bool:
+	if cp_tex_index(x: 2.0,n: 2,repeat: false,clamp: true)!=1: return false
+	if cp_tex_index(x: 2.0,n: 2,repeat: false,clamp: false)!=2: return false
+	if cp_tex_index(x: 2.0,n: 2,repeat: true,clamp: false)!=0: return false
+	if cp_tex_index(x: 2.25,n: 2,repeat: false,clamp: true)!=1: return false
+	return cp_tex_index(x: 1.75,n: 2,repeat: false,clamp: true)==1
+
+pub fn test_cp_radial_sign() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,7]=fixed_new()
+	let p=canvas_Point(x: 0.0,y: 0.0)
+	q[3]=f64_to_bits(1.0e-200)
+	q[6]=f64_to_bits(1.0e150)
+	let a=cp_radial(q: q.as_slice(),p:)
+	if not a.ok or f64_to_bits(a.t)!=0: return false
+	q[3]=0
+	q[1]=f64_to_bits(1.0e-200)
+	q[4]=f64_to_bits(1.0e150)
+	q[6]=f64_to_bits(2.0e150)
+	let b=cp_radial(q: q.as_slice(),p:)
+	if not b.ok or f64_to_bits(b.t)!=0: return false
+	q[4]=f64_to_bits(2.0e150)
+	q[6]=f64_to_bits(1.0e150)
+	let c=cp_radial(q: q.as_slice(),p:)
+	return c.ok and f64_to_bits(c.t)==0x8000000000000000

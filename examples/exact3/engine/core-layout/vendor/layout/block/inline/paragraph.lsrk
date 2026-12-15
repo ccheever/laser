@@ -1,0 +1,148 @@
+// A paragraph holds one ordinary stream and, for intrinsic queries,
+// a second stream whose atomic widths can differ.
+fn lb_paragraph(r: Slice[u8],edit d: Slice[u32]) -> void:
+	d[0]=lb_in(r:,i: 1)
+	if not lb_yes(r:,i: 2): d[0]=as_u32(lu_add(a: as_i32(d[0]),b: lb_ix(r:,i: 3)))
+	d[1]=lb_in(r:,i: 4)
+	d[2]=d[1]+%1
+	d[3]=lb_in(r:,i: 5)
+	d[4]=lb_flag_inline(v: not lb_yes(r:,i: 6))
+	d[5]=lb_in(r:,i: 6)
+	d[6]=1
+
+fn lb_inline_style(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let n=lb_in(r:,i: 1)
+	d[0]=n
+	if lb_yes(r:,i: 2):
+		if lb_yes(r:,i: 3) and not lb_yes(r:,i: 4): d[0]=0
+		else if n>1 and lb_yes(r:,i: 5) and not lb_yes(r:,i: 6): d[0]=n-1
+	if d[0]==n: d[1]=1
+
+// The source is a borrowed str. Request at most four bytes around a
+// cut, starting at the proposed boundary and looking backward.
+fn lb_inline_text(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	let pos=lb_in(r:,i: 1)
+	let n=lb_in(r:,i: 2)
+	if pos>n:
+		d[3]=1
+		return
+	var end=n
+	if n-pos>1024:
+		end=pos+1024
+		d[1]=1
+		for j in 0..<3:
+			if (lb_in(r:,i: 4+j)&192)!=128: break
+			end=end-1
+	d[0]=end
+	d[2]=lb_in(r:,i: 3)+(end-pos)
+
+// Dispositions: hidden, contents, positioned, ignored positioned,
+// intrinsic float, deferred float, immediate float, intrinsic atomic,
+// shrink-fit atomic, fixed atomic, inline box or calculation refusal.
+fn lb_inline_collect(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let display=lb_in(r:,i: 1)
+	if display==LA_DISPLAY_NONE:
+		d[0]=1
+		return
+	if display==LA_DISPLAY_CONTENTS:
+		d[0]=2
+		d[1]=lb_in(r:,i: 10)
+		return
+	if lb_yes(r:,i: 11):
+		if lb_yes(r:,i: 12):
+			d[0]=12
+			return
+		d[2]=1
+	let intrinsic=lb_yes(r:,i: 6)
+	if lb_positioned(position: lb_in(r:,i: 2)):
+		d[0]=3
+		if intrinsic: d[0]=4
+	else if lb_in(r:,i: 3)!=LA_FLOAT_SIDE_NONE:
+		d[0]=7
+		if intrinsic: d[0]=5
+		else if lb_yes(r:,i: 5): d[0]=6
+	else if display!=LA_DISPLAY_INLINE or lb_yes(r:,i: 4):
+		let parallel=not lb_yes(r:,i: 7)
+		let replaced=lb_yes(r:,i: 9)
+		d[0]=10
+		d[3]=1
+		if intrinsic: d[0]=8
+		else if parallel and lb_yes(r:,i: 8) and not replaced: d[0]=9
+		else if parallel and replaced: d[4]=1
+	else: d[0]=11
+
+fn lb_inline_margins(r: Slice[u8]) -> LbLogicalMargins:
+	let s=LaLayoutSides(top: lb_ix(r:,i: 2),right: lb_ix(r:,i: 3),bottom: lb_ix(r:,i: 4),left: lb_ix(r:,i: 5))
+	return lb_physical_axis_sides(mode: lb_in(r:,i: 1),s:)
+
+fn lb_inline_shrink(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let m=lb_inline_margins(r:)
+	let min=lb_ix(r:,i: 6)
+	let max=lb_ix(r:,i: 7)
+	let available=lb_in(r:,i: 8)
+	var offer=lu_sub(a: lu_sub(a: lb_ix(r:,i: 9),b: m.inline_low),b: m.inline_high)
+	if available==1: offer=min
+	else if available==2: offer=max
+	if not lb_yes(r:,i: 10):
+		d[0]=1
+		d[1]=as_u32(lb_max(a: min,b: lb_min(a: offer,b: max)))
+	if available==0: d[2]=as_u32(lb_max(a: 0,b: offer))
+
+fn lb_inline_outer(value: i32,m: LbLogicalMargins) -> i32:
+	return lu_add(a: lu_add(a: value,b: m.inline_low),b: m.inline_high)
+
+fn lb_inline_atomic(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let m=lb_inline_margins(r:)
+	let mode=lb_in(r:,i: 1)
+	var lo=lb_ix(r:,i: 7)
+	var hi=lb_ix(r:,i: 8)
+	if lb_yes(r:,i: 6):
+		let size=lb_logical_size(mode:,size: LaLayoutSize(width: lo,height: hi))
+		let height=lu_add(a: lu_add(a: size.second,b: m.block_start),b: m.block_end)
+		hi=size.first
+		lo=hi
+		let display=lb_in(r:,i: 9)
+		let flex=display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX
+		let grid=display==LA_DISPLAY_GRID or display==LA_DISPLAY_INLINE_GRID or display==LA_DISPLAY_GRID_LANES or display==LA_DISPLAY_INLINE_GRID_LANES
+		d[2]=as_u32(height)
+		d[3]=d[2]
+		if not lb_yes(r:,i: 10) and lb_yes(r:,i: 11):
+			if (flex or grid) and lb_yes(r:,i: 12): d[3]=as_u32(lu_add(a: m.block_start,b: lb_ix(r:,i: 13)))
+			else if lb_yes(r:,i: 14): d[3]=as_u32(lu_add(a: m.block_start,b: lb_ix(r:,i: 15)))
+		d[4]=1
+	d[0]=as_u32(lb_inline_outer(value: hi,m:))
+	d[1]=as_u32(lb_inline_outer(value: lo,m:))
+	d[5]=lb_flag_inline(v: lo!=hi or lb_yes(r:,i: 16))
+	d[6]=lb_in(r:,i: 17)+1
+
+fn lb_inline_box(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	let opening=lb_yes(r:,i: 1)
+	let left=opening==(lb_in(r:,i: 2)==LA_DIRECTION_LTR)
+	var skip: u32=1
+	if left: skip=3
+	for i in 0..<3: d[i]=lb_in(r:,i: 3+i*4+skip)
+	if opening:
+		d[3]=as_u32(lu_add(a: lb_ix(r:,i: 3),b: lb_ix(r:,i: 7)))
+		d[4]=as_u32(lu_add(a: lb_ix(r:,i: 5),b: lb_ix(r:,i: 9)))
+		d[5]=lb_flag_inline(v: d[3]!=0 or d[4]!=0)
+		d[6]=lb_in(r:,i: 15)
+		if not lb_yes(r:,i: 16):
+			d[6]=lb_in(r:,i: 17)
+			d[7]=1
+
+fn lb_inline_zero(kind,bits: u32) -> bool:
+	return kind==0 or ((kind==1 or kind==2) and (bits&0x7fffffff)==0)
+
+fn lb_inline_culled(r: Slice[u8],edit d: Slice[u32]) -> void:
+	facets fuel
+	if lb_in(r:,i: 1)==0:
+		if lb_in(r:,i: 2)!=LA_POSITION_STATIC: return
+		for i in 0..<12:
+			if lb_yes(r:,i: 3+i): return
+	else if lb_in(r:,i: 2)==LA_DISPLAY_INLINE and not lb_yes(r:,i: 3):
+		if not lb_inline_zero(kind: lb_in(r:,i: 4),bits: lb_in(r:,i: 5)): return
+		if not lb_inline_zero(kind: lb_in(r:,i: 6),bits: lb_in(r:,i: 7)): return
+		if not lb_yes(r:,i: 8) or not lb_yes(r:,i: 9): return
+	d[0]=1

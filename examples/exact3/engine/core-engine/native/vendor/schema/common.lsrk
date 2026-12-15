@@ -79,9 +79,18 @@ fn sc_trim(s: Slice[u8]) -> ScSpan:
 			b=i+1
 	return ScSpan(a:,b:)
 
+fn sc_fits(pos,limit,size: u32) -> bool:
+	if pos>=SC_SHORT or pos>limit or size>limit-pos or size>=SC_SHORT-pos: return false
+	return true
+
+@export_abi
+fn test_sc_capacity() -> bool:
+	if sc_fits(pos:SC_SHORT-1,limit:SC_NONE,size:1) or sc_fits(pos:SC_SHORT,limit:SC_NONE,size:0): return false
+	return sc_fits(pos:SC_SHORT-1,limit:SC_NONE,size:0) and sc_fits(pos:3,limit:4,size:1) and sc_fits(pos:4,limit:4,size:0)
+
 fn sc_copy(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
 	if pos==SC_NONE: return SC_NONE
-	if pos>=SC_SHORT or pos>dst.len or s.len>dst.len-pos or s.len>=SC_SHORT-pos: return SC_SHORT
+	if not sc_fits(pos:,limit:dst.len,size:s.len): return SC_SHORT
 	for i in 0..<s.len:
 		dst[pos+i]=s[i]
 	return pos+s.len

@@ -1,0 +1,313 @@
+// Scan path parameters, dotted assertions or a Rust usize subscript.
+// A location returns [byte start, byte end) packed in one word.
+// End includes a possible empty tail at the end of the input.
+@export_abi
+pub fn vfy_url_part(s: Slice[u8],op,start: u32,edit index: Slice[u64]) -> u64:
+  if op==2:
+    if index.len==0 or s.len==0: return 0
+    var first: u32=0
+    if s[0]==43: first=1
+    if first==s.len: return 0
+    var n: u64=0
+    for i in first..<s.len:
+      if s[i]<48 or s[i]>57: return 0
+      let d=as_u64(s[i]-48)
+      if n>(0xffffffffffffffff-d)/10: return 0
+      n=n*10+d
+    index[0]=n
+    return 1
+  if start>s.len: return 0
+  var i=start
+  var sep: u8=47
+  if op==1: sep=46
+  for k in 0..<(s.len-start+1):
+    let end=vfy_until(s:,start: i,delimiter: sep)
+    if op==1: return (as_u64(i+1)<<32)|as_u64(end)
+    if i<end and s[i]==58: return (as_u64(i+2)<<32)|as_u64(end)
+    if end==s.len: break
+    i=end+1
+  return 0
+
+// Location assertion precedence, cold-open schedule and evidence.
+@export_abi
+pub fn vfy_url(op: u32,a,b: bool,n,m: u64,x,y: Slice[u8]) -> u64:
+  if op==0:
+    if a: return 1
+    return n
+  if op==1:
+    if vfy_same(a: x,b: y): return 1
+    return 2
+  if op==2:
+    if not a and b: return 3
+    if a and b: return 4
+    return 5
+  if op==3:
+    if a or b: return 6
+    return 5
+  if op==4:
+    if a: return 2
+    return 1
+  if op==5:
+    if a and b: return 7
+    if vfy_same(a: x,b: y): return 8
+    return 9
+  if op==6:
+    if a or n==m: return 8
+    return 10
+  if op==7:
+    if not b:
+      if a: return 11
+      return 12
+    return 8
+  if op==8:
+    if a: return 13
+    if n==0: return 14
+    if b: return 15
+    return 16
+  if op==9:
+    if a: return 17
+    return 18
+  if op==10:
+    if n==0: return 0
+    if n==1: return 19
+    return 20
+  if op==11:
+    if a: return 21
+    if b: return 22
+    return 23
+  if op==12:
+    if a: return 8
+    return 24
+  if op==14:
+    if n==0: return 0
+    return n-1
+  if op==15:
+    if n==1: return 1
+    return 2
+  return 0
+
+@export_abi
+pub fn vfy_url_text(op: u32,job: Slice[u64],x,y,z,u: Slice[u8],n,m: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==60: return ks_debug_str(edit dst:,pos: 0,value: x)
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"cannot read the plan router: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"the engine's committed router has no readable value")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"the engine's committed router is refused")
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"the router has no selected tab")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"the router has no top visit")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"the top visit has no route declaration")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"(")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"[")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"]")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b" absent")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: z)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: u)
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b".tab")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b".tabs.")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b".stack.")
+    p=vfy_decimal(edit dst:,at: p,value: m)
+    p=vfy_append(edit dst:,at: p,data: b".")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"name")
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: b"params.")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"url")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"URL cold open ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"cold open panicked: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"cold open panicked")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"the committed router was not returned")
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"undelared route reopened at ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"the plan has no router slot")
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"opening ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" cold changes the URL state from ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b" to ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"at ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: b"a cold open at every reached state's URL")
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"URL projection: selected tab, destination, declared parent path parameters and declared query values; visit history, local state, requests, scene and node identities are omitted")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"a URL the walk can open from launch")
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: b"no reached states")
+    return p
+  if op==30:
+    p=vfy_append(edit dst:,at: p,data: b"a readable cold URL round trip (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==31:
+    p=vfy_append(edit dst:,at: p,data: b"cold opened the URLs of ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" reached states")
+    return p
+  if op==32:
+    p=vfy_append(edit dst:,at: p,data: b"all ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" reached states agree with a cold open on declared URL state")
+    return p
+  if op==33:
+    p=vfy_append(edit dst:,at: p,data: b"the difference has no Contract assertion")
+    return p
+  if op==34:
+    p=vfy_append(edit dst:,at: p,data: b"a URL counterexample that replays as a Contract test (")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b")")
+    return p
+  if op==35:
+    p=vfy_append(edit dst:,at: p,data: b"test \"the URL restores its declared location\"\n")
+    return p
+  if op==36:
+    p=vfy_append(edit dst:,at: p,data: b"before data")
+    return p
+  if op==37:
+    p=vfy_append(edit dst:,at: p,data: b"  ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+    return p
+  if op==38:
+    p=vfy_append(edit dst:,at: p,data: b"  expect state ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" == ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+    return p
+  if op==39:
+    p=vfy_append(edit dst:,at: p,data: b"generated Contract test: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==40:
+    p=vfy_append(edit dst:,at: p,data: b"generated one Contract test")
+    return p
+  if op==41:
+    p=vfy_append(edit dst:,at: p,data: b"the generated test has no state assertion")
+    return p
+  if op==42:
+    p=vfy_append(edit dst:,at: p,data: b"the generated test changed its assertion")
+    return p
+  if op==43:
+    p=vfy_append(edit dst:,at: p,data: b"the state assertion needs a field")
+    return p
+  if op==44:
+    p=vfy_append(edit dst:,at: p,data: b"the session did not return its committed router")
+    return p
+  if op==45:
+    p=vfy_append(edit dst:,at: p,data: b"the session did not return one router")
+    return p
+  if op==46:
+    p=vfy_append(edit dst:,at: p,data: b"cannot read the committed router")
+    return p
+  if op==47:
+    p=vfy_append(edit dst:,at: p,data: b"unknown router field")
+    return p
+  if op==48:
+    p=vfy_append(edit dst:,at: p,data: b"absent router field")
+    return p
+  if op==49:
+    p=vfy_append(edit dst:,at: p,data: b"invalid router list index")
+    return p
+  if op==50:
+    p=vfy_append(edit dst:,at: p,data: b"absent router list index")
+    return p
+  if op==51:
+    p=vfy_append(edit dst:,at: p,data: b"the router list has no element type")
+    return p
+  if op==52:
+    p=vfy_append(edit dst:,at: p,data: b"the router path descends through a scalar")
+    return p
+  if op==53:
+    p=vfy_append(edit dst:,at: p,data: b"the Contract test did not read a string")
+    return p
+  if op==54:
+    p=vfy_append(edit dst:,at: p,data: b"the Contract test's state assertion held")
+    return p
+  if op==55:
+    p=vfy_append(edit dst:,at: p,data: b"the Contract test had no session record")
+    return p
+  if op==56:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  return 0

@@ -13,7 +13,7 @@ def vectors(work,stage,rewrite=False):
         stage['harvest'][name]=len(actual.splitlines())
 
 
-def audit(work,report):
+def audit(work,report,files=None):
     stage=report['rung2']
     results=json.loads((work/'audit/audit.json').read_text())
     stage['mutations']=results
@@ -21,6 +21,7 @@ def audit(work,report):
     stage['mutation_counts']=counts={'refused':0,'equivalent':0,'unresolved':0}
     for path in sorted(Path('.').glob('*.lsrk')):
         name=str(path)
+        if files and name not in files: continue
         info=results.get(name,{})
         if info.get('attempts')!=8:
             report['failures'].append('Missing mutation run for '+name)
@@ -43,15 +44,31 @@ def collect(work):
     stage=report['rung2']
     stage['commands']+=['python3 -B oracle/harvest.py','python3 -B oracle/audit.py']
     vectors(work,stage)
+    limits=json.loads((work/'limits.json').read_text())
+    stage['list_diagnostics']=limits['matched']
+    stage['commands'].append(limits['command'])
     assert stage['passed']==Path(work/'production/replay.lsrk').read_text().count('pub fn test_web_data_')
     from replay import cases
-    assert Path(work/'production/replay.lsrk').read_text().endswith(cases())
+    assert Path(work/'production/replay.lsrk').read_text().endswith(cases().replace('\t','  '))
     audit(work,report)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
+    if os.environ.get('WEB_RECHECK_DIR'):
+        # A lead merge can land while the earlier archive is still linked
+        # into integration binaries. Keep both builds and their exact scopes.
+        prior=json.loads((work/'premerge-vectors.json').read_text())
+        report['earlier_integration']={'rung1':prior['rung1'],'suite':suite,
+            'boundary':'Baked guards from facts. List-limit diagnostics in Rust.'}
+        final=Path(os.environ['WEB_RECHECK_DIR'])
+        suite=report['rung3']=json.loads((final/'suite.json').read_text())
+        suite['boundary']='Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.'
     if not suite.get('complete'):
         report['failures'].append('Integrated suite incomplete or failing. See rung3.')
     if (work/'reference.json').exists():
         report['reference']=json.loads((work/'reference.json').read_text())
+        def lines(name):
+            return [line for line in Path('oracle/failures',name+'.txt').read_text().splitlines() if line.startswith('  left: ')]
+        a,b=lines('authored-data'),lines('reference-authored')
+        report['reference']['same_observed_snapshot']=bool(a) and a==b
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(stage['mutation_counts'],report['failures'])
     return not report['failures']

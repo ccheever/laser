@@ -13,6 +13,7 @@ impl Dialogs {
         #[cfg(test)]
         assert!(!self.refuse_rebuild, "rebuilt unrelated dialogs");
         let p = packet::Packet::dialogs(self, tables, links, numbers, rows, reader);
+        p.check()?;
         let mut dst = vec![0; p.words.len()];
         let mut stack = vec![0; p.words.len() / 16];
         let mode = if cfg!(exact_host_appkit) {

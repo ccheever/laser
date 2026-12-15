@@ -1,0 +1,143 @@
+// Box, glyph, stroke and palette use the same ASCII tokenizer. A comma
+// check precedes word validation for shadows. Parentheses saturate at
+// depth zero, even for malformed color functions.
+fn ks_fx_piece(s: Slice[u8],start: u32) -> u32:
+	var depth: u32=0
+	for i in start..<s.len:
+		if s[i]==40: depth+=1
+		else if s[i]==41 and depth!=0: depth-=1
+		else if s[i]==44 and depth==0: return i
+	return s.len
+
+fn ks_fx_token(s: Slice[u8],start: u32) -> u32:
+	var depth: u32=0
+	for i in start..<s.len:
+		if s[i]==40: depth+=1
+		else if s[i]==41 and depth!=0: depth-=1
+		else if depth==0 and ks_space(s[i]): return i
+	return s.len
+
+fn ks_fx_begin(s: Slice[u8],kind,first,end: u32,edit v: Slice[u32]) -> unit:
+	for i in 3..<14: v[i]=0
+	v[0]=first
+	v[1]=end
+	v[2]=end
+	v[13]=end
+	if kind==1:
+		let sep=ks_fx_piece(s: s.take(end),start: first)
+		let t=svg_trim(s:,lo: first,hi: sep)
+		v[0]=t.lo
+		v[2]=t.hi
+		v[13]=sep
+
+fn ks_fx_finish(kind,n: u32,v: Slice[u32]) -> u32:
+	if kind==4:
+		if n<1 or n>3: return 19
+		return 0
+	if kind==3:
+		if n==0: return 17
+		if f32_from_bits(v[7])<0.0: return 18
+		return 2
+	if kind==1:
+		if n<2 or n>4: return 8
+	else:
+		if n==4: return 12
+		if n<2 or n>3: return 13
+	if f32_from_bits(v[9])<0.0: return 9
+	if kind==1 and v[5]==0: return 10
+	return 2
+
+// Event 0 starts the reader. A return of 1 requests the color [11,12)
+// and resumes with event 1 for success or 2 for failure. A return of 2
+// publishes a row (inset, x, y, blur, spread). Event 3 advances to the
+// next row. Zero ends the list. Codes above 2 are named refusals.
+@export_abi
+fn ks_fx_paint(kind: u32,s: Slice[u8],event: u32,edit v: Slice[u32]) -> u32:
+	facets fuel
+	if v.len<14 or kind<1 or kind>4: return 19
+	if event==0:
+		if not num_utf8(s): return 19
+		var a: u32=0
+		var b=s.len
+		if kind!=3:
+			let t=svg_trim(s:,lo: 0,hi: b)
+			a=t.lo
+			b=t.hi
+			if ks_word(text: s,first: a,end: b,pattern: b"none"): return 0
+		if kind<=2:
+			var pos=a
+			for i in 0..<8:
+				let sep=ks_fx_piece(s: s.take(b),start: pos)
+				if sep==b: break
+				if kind==2: return 11
+				if i==7: return 3
+				pos=sep+1
+		ks_fx_begin(s:,kind:,first: a,end: b,edit v:)
+	else if event==2:
+		if kind==3: return 16
+		if kind==4: return 19
+		return 7
+	else if event==3:
+		let sep=v[13]
+		let end=v[1]
+		if kind!=1 or sep>=end: return 0
+		if end>s.len: return 19
+		ks_fx_begin(s:,kind:,first: sep+1,end:,edit v:)
+	else if event!=1: return 19
+	if v[2]>s.len: return 19
+	let piece=s.take(v[2])
+	var at=sc_skip(s: piece,pos: v[0])
+	while at<piece.len:
+		let end=ks_fx_token(s: piece,start: at)
+		let w=piece.take(end).tail(at)
+		let n=v[3]
+		if kind==4:
+			v[3]=n+1
+			v[11]=at
+			v[12]=end
+			v[0]=end
+			return 1
+		if kind==1 and ks_svg_word(s: w,word: b"inset"):
+			if v[6]!=0: return 4
+			v[6]=1
+			if n!=0: v[4]=1
+		else:
+			let bits=ks_style_parse_pixel_length(w)
+			if bits!=0xffffffff:
+				if kind==3 and n!=0: return 14
+				if v[4]!=0:
+					if kind==1: return 5
+					return 20
+				if n<4: v[7+n]=bits
+				v[3]=n+1
+			else:
+				if v[5]!=0:
+					if kind==3: return 15
+					return 6
+				v[5]=1
+				if n!=0: v[4]=1
+				if kind==1 or not ks_svg_word(s: w,word: b"currentcolor"):
+					v[11]=at
+					v[12]=end
+					v[0]=end
+					return 1
+		at=sc_skip(s: piece,pos: end)
+	return ks_fx_finish(kind:,n: v[3],v:)
+
+@export_abi
+fn ks_fx_paint_css(kind: u32,more: bool,data: Slice[u32],color: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if kind==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var p: u64=0
+	if more:
+		if kind==1: p=num_byte(edit dst:,pos: p,c: 44)
+		p=num_byte(edit dst:,pos: p,c: 32)
+	if kind==1 or kind==2:
+		var n: u32=3
+		if kind==1: n=4
+		if data.len<n+1: return 0
+		if kind==1 and data[0]!=0: p=num_bytes(edit dst:,pos: p,s: b"inset ")
+		for j in 0..<n:
+			p=num_float(edit dst:,pos: p,bits: as_u64(data[1+j]),mode: 1,frac: 0)
+			p=num_bytes(edit dst:,pos: p,s: b"px ")
+		if kind==2 and color.len==0: return num_bytes(edit dst:,pos: p,s: b"currentcolor")
+	return num_bytes(edit dst:,pos: p,s: color)

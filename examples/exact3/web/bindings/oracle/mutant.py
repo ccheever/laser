@@ -1,8 +1,10 @@
 """Compare the copy made by kmutate against the committed Rust answers."""
 from pathlib import Path
-import os,subprocess,tempfile
+import os,subprocess,tempfile,shutil
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
-    body='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    shutil.copyfile('vendor/base/006/fields.lsrk',Path(d,'fields.lsrk'))
+    from assembly import assemble
+    body=assemble()
     src=Path(d,'mutation.lsrk')
     src.write_text(body+'\n'+Path('oracle/private.lsrk').read_text())
     wasm=Path(d,'mutation.wasm')

@@ -1,18 +1,17 @@
 file	line	offset	was	became	failures
-install	16	19	not	(removed)	1
-install	19	7	m[32]!=0	false	1
-install	66	7	expiry!=0	false	1
-install	76	7	e!=0	true	1
-install	90	7	pc==86	false	1
-install	95	22	==	!=	1
-install	95	32	==	!=	1
-install	95	12	!=	==	1
-install	96	9	==	!=	1
-install	96	23	==	!=	1
-install	96	32	!=	==	1
-install	120	17	==	!=	1
-install	122	7	m[59]!=0	false	1
-install	128	7	not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59])	false	1
-install	128	7	not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59])	true	1
-install	130	12	or	and	1
-install	131	7	oa_within(d:,issuer: m[OA_PROVIDER],subject: m[OA_SUBJECT],a: m[OA_PREV],b: m[OA_PREV_REFRESH])	false	1
+install	39	7	m[51]==OA_MAX	true	1
+install	51	10	!=	==	1
+install	51	5	token!=0	false	1
+install	99	5	pc==81	false	62
+install	101	7	error!=0	true	68
+install	107	7	rev==OA_MAX	true	68
+install	107	10	==	!=	68
+install	146	5	pc==85	true	58
+install	146	7	==	!=	62
+install	146	5	pc==85	false	62
+install	159	5	pc==86	false	12
+install	161	5	pc==85 or pc==86	true	50
+install	167	7	==	!=	54
+install	173	5	pc==88	true	46
+install	173	7	==	!=	50
+install	184	10	==	!=	46

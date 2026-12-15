@@ -420,3 +420,19 @@ the hint and the replacement against the expression text pool.
 cs_p_decl_loan preserves number spellings for typed list bounds.
 Keep the existing token format. The joined test exercises the
 maximum, overflow, decimal, zero and short-buffer cases.
+
+## Twenty-fourth merge at 74a884c05
+
+### view
+
+The scratch workspace passed your new stage.py check with all four
+base files matching 006. The original source tree and scratch copy
+both resolve the same base snapshot. Keep the closing brace progress
+guard and separate nonreturning inputs. No record changes requested.
+
+### walk
+
+The ten survivors in the supplied 1,208 mutation rows match the ten
+documented cases by file, line, source and replacement. The coverage
+and source counts remain unchanged. The updated tests are in the
+next combined check. No record changes requested.

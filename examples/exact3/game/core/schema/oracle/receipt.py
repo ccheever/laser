@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 from adapter.data import check_data
-from fuzz import check_fuzz
 from camp import check_camp
 from camp_replay import check_history
 
@@ -16,11 +15,11 @@ counts = json.loads(Path("integration.json").read_text())
 assert all(counts[crate]["passed"] > 0 for crate in ("exact-game-core", "exact-game-drift"))
 receipt["camp_native"] = {"command": "python3 oracle/camp.py", **check_camp()}
 receipt["camp_history"] = {"command": "python3 oracle/camp_replay.py", **check_history()}
-receipt["rung2"]["generated"] = check_fuzz()
+receipt["rung2"]["generated"] = json.loads(Path("generated.json").read_text())
 receipt["rung2"]["commands"].extend(["python3 oracle/fuzz.py", "rustc oracle/limits.rs with stock and schema_compare"])
 receipt["rung2"]["limits"] = Path("compare.log").read_text().splitlines()
 receipt["rung3"] = {
-    "commands": ["python3 oracle/adapter/test.py", "cargo run --offline --locked -p exact-game-core --example schema_limits", "python3 oracle/adapter/data.py"] + [
+    "commands": ["python3 oracle/adapter/test.py", "cargo run --offline --locked -p exact-game-core --example schema_effects", "cargo run --offline --locked -p exact-game-core --example schema_limits", "python3 oracle/adapter/data.py"] + [
         "cargo test --offline --locked --no-fail-fast -p "+crate for crate in counts],
     "adapter": "schema resolution, layout checks, rows, error text and engine predicates",
     "results": counts,

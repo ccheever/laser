@@ -1,0 +1,415 @@
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:47:13
+   |
+47 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:64:13
+   |
+64 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+  --> web/src/route_scroll.rs:73:13
+   |
+73 | use crate::{history_input::Input,history_ffi::ffi};
+   |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:253:13
+    |
+253 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:260:13
+    |
+260 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:266:13
+    |
+266 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `history_input::Input`
+   --> web/src/route_scroll.rs:272:13
+    |
+272 | use crate::{history_input::Input,history_ffi::ffi};
+    |             ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+  --> web/src/route_window.rs:11:5
+   |
+11 | use serde_json::json;
+   |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Sha256`
+  --> web/src/route_window.rs:12:20
+   |
+12 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> web/src/route_instances.rs:3:5
+  |
+3 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `expr` and `projection::props`
+ --> web/src/tab_keys.rs:2:13
+  |
+2 | use crate::{expr, plan::Plan, projection::props};
+  |             ^^^^              ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_kernel_style::PropId`
+ --> web/src/tab_keys.rs:3:5
+  |
+3 | use exact_kernel_style::PropId;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `RegionKind` and `Value`
+ --> web/src/tab_keys.rs:4:18
+  |
+4 | use exact_plan::{RegionKind, Value};
+  |                  ^^^^^^^^^^  ^^^^^
+
+warning: unused import: `Sha256`
+ --> web/src/web_keep.rs:9:20
+  |
+9 | use sha2::{Digest, Sha256};
+  |                    ^^^^^^
+
+warning: unused import: `Digest`
+ --> web/src/web_keep.rs:9:12
+  |
+9 | use sha2::{Digest, Sha256};
+  |            ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/route_window.rs:12:12
+   |
+12 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: function `route_restore` is never used
+   --> web/src/list_window.rs:501:15
+    |
+501 | pub(crate) fn route_restore(
+    |               ^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `href_writes` is never read
+   --> web/src/plan.rs:165:16
+    |
+ 97 | pub(crate) struct Facts {
+    |                   ----- field in this struct
+...
+165 |     pub(crate) href_writes: OnceCell<BTreeMap<u32, Vec<exact_plan::Code>>>,
+    |                ^^^^^^^^^^^
+
+warning: function `projection` is never used
+ --> web/src/route_scroll.rs:5:4
+  |
+5 | fn projection(plan: &Plan, code: Code, op: Opcode, arg: u64) -> Option<Instruction> {
+  |    ^^^^^^^^^^
+
+warning: function `item_key` is never used
+  --> web/src/route_scroll.rs:13:4
+   |
+13 | fn item_key(plan: &Plan, code: Code) -> bool {
+   |    ^^^^^^^^
+
+warning: function `router_projection` is never used
+  --> web/src/route_scroll.rs:18:4
+   |
+18 | fn router_projection(plan: &Plan, code: Code, op: Opcode, arg: u64) -> bool {
+   |    ^^^^^^^^^^^^^^^^^
+
+warning: function `router_tabs` is never used
+  --> web/src/route_scroll.rs:27:4
+   |
+27 | fn router_tabs(plan: &Plan, id: RegionsId) -> bool {
+   |    ^^^^^^^^^^^
+
+warning: constant `SCROLL_RUNTIME` is never used
+   --> web/src/route_scroll.rs:147:18
+    |
+147 | pub(crate) const SCROLL_RUNTIME: &str = r#"
+    |                  ^^^^^^^^^^^^^^
+
+warning: function `has_link_window` is never used
+  --> web/src/route_window.rs:24:15
+   |
+24 | pub(crate) fn has_link_window(plan: &Plan) -> bool {
+   |               ^^^^^^^^^^^^^^^
+
+warning: function `session_template` is never used
+    --> web/src/routes.rs:1341:15
+     |
+1341 | pub(crate) fn session_template() -> Result<String, String> {
+     |               ^^^^^^^^^^^^^^^^
+
+warning: function `restore_bounds` is never used
+   --> web/src/route_kept.rs:254:4
+    |
+254 | fn restore_bounds(plan: &Plan, slots: &[OwnSlot<'_>]) -> String {
+    |    ^^^^^^^^^^^^^^
+
+warning: struct `FragmentSources` is never constructed
+  --> web/src/route_fragments.rs:11:8
+   |
+11 | struct FragmentSources {
+   |        ^^^^^^^^^^^^^^^
+
+warning: associated items `raw` and `extend` are never used
+  --> web/src/route_fragments.rs:18:8
+   |
+17 | impl FragmentSources {
+   | -------------------- associated items in this implementation
+18 |     fn raw(raw: bool) -> Self {
+   |        ^^^
+...
+25 |     fn extend(&mut self, other: Self) {
+   |        ^^^^^^
+
+warning: struct `FragmentStack` is never constructed
+  --> web/src/route_fragments.rs:33:8
+   |
+33 | struct FragmentStack {
+   |        ^^^^^^^^^^^^^
+
+warning: method `join` is never used
+  --> web/src/route_fragments.rs:39:8
+   |
+38 | impl FragmentStack {
+   | ------------------ method in this implementation
+39 |     fn join(&mut self, incoming: Self) -> Option<()> {
+   |        ^^^^
+
+warning: function `fragment_sources` is never used
+  --> web/src/route_fragments.rs:58:4
+   |
+58 | fn fragment_sources(
+   |    ^^^^^^^^^^^^^^^^
+
+warning: enum `RouterOperand` is never used
+ --> web/src/route_moves.rs:4:6
+  |
+4 | enum RouterOperand {
+  |      ^^^^^^^^^^^^^
+
+warning: function `merge_router_operands` is never used
+  --> web/src/route_moves.rs:10:4
+   |
+10 | fn merge_router_operands(values: &mut [RouterOperand], other: &[RouterOperand]) -> Option<()> {
+   |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SPLIT_MINIMUM_PX` is never used
+ --> web/src/route_split.rs:6:7
+  |
+6 | const SPLIT_MINIMUM_PX: u16 = 900;
+  |       ^^^^^^^^^^^^^^^^
+
+warning: function `literal` is never used
+  --> web/src/route_split.rs:14:4
+   |
+14 | fn literal<'a>(plan: &'a Plan, site: usize, property: PropId) -> Option<&'a str> {
+   |    ^^^^^^^
+
+warning: function `min_query` is never used
+   --> web/src/route_split.rs:182:4
+    |
+182 | fn min_query(plan: &Plan) -> String {
+    |    ^^^^^^^^^
+
+warning: function `fnv1a64_hex` is never used
+   --> web/src/route_split.rs:333:4
+    |
+333 | fn fnv1a64_hex(seed: &str) -> String {
+    |    ^^^^^^^^^^^
+
+warning: function `pane_app_hash` is never used
+   --> web/src/route_split.rs:342:4
+    |
+342 | fn pane_app_hash(plan: &Plan, app_id: Option<&str>) -> String {
+    |    ^^^^^^^^^^^^^
+
+warning: function `runtime` is never used
+  --> web/src/web_keep.rs:56:15
+   |
+56 | pub(crate) fn runtime(plan: &Plan, indices: &[usize]) -> String {
+   |               ^^^^^^^
+
+warning: function `scalar_decoder` is never used
+  --> web/src/web_persist.rs:28:4
+   |
+28 | fn scalar_decoder(plan: &Plan, ty: TypesId) -> Option<String> {
+   |    ^^^^^^^^^^^^^^
+
+warning: function `slot_decoder` is never used
+  --> web/src/web_persist.rs:52:4
+   |
+52 | fn slot_decoder(plan: &Plan, ty: TypesId) -> Option<String> {
+   |    ^^^^^^^^^^^^
+
+warning: method `runtime` is never used
+  --> web/src/web_settings.rs:33:19
+   |
+32 | impl Settings {
+   | ------------- method in this implementation
+33 |     pub(super) fn runtime(
+   |                   ^^^^^^^
+
+warning: `exact-static-web` (lib) generated 42 warnings (run `cargo fix --lib -p exact-static-web` to apply 14 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 42.97s
+     Running check.rs ($TMPDIR/linked-target/debug/build/exact-web-routes-check/feb2e7d099948d09/out/routes-feb2e7d099948d09)
+
+running 112 tests
+test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
+test declared_split::declared_split_byte_record ... FAILED
+test keyboard::seeded_keyboard_hostless_comparison ... FAILED
+{"hostless":1,"frames":2,"ms":6.514792}
+bun test v1.4.5 (a7733435c)
+
+web/tests/saves-recorder.test.mjs:
+(pass) saves slow recorder waits for the server event [0.54ms]
+(pass) a counted seed refuses an absent or duplicate hook [0.19ms]
+
+web/tests/routes-publication.test.mjs:
+(pass) routes table serves pattern documents and refuses a root fallback [33.68ms]
+(pass) route commands refuse unexpected, passing, reference and harness failures [1.39ms]
+
+ 4 pass
+ 0 fail
+ 5 expect() calls
+Ran 4 tests across 2 files. [177.00ms]
+{"hostless":2,"frames":4,"ms":9.602291999999998}
+hostless seed refused: back-does-not-cancel
+hostless seed refused: double-back
+hostless seed refused: entry-on-load
+hostless seed refused: late-reply-applied
+hostless seed refused: raw-url-entry
+hostless development seed refused: redo-changed-ancestor forward, checkpoint 4: visit,visits; visit 2, expected 4; visits [[0,"/"],[3,"/items/b"],[2,"/about"]]
+hostless seed refused: redo-changed-ancestor
+hostless development seed refused: redo-next-visit forward, checkpoint 7: visit,visits; visit 4, expected 5; visits [[0,"/"],[1,"/items/a"],[4,"/?q=first"],[4,"/items/b"]]
+hostless seed refused: redo-next-visit
+hostless development seed refused: redo-push-root forward, checkpoint 3: removed,visit,visits; visit 0, expected 2; visits [[0,"/"]]
+hostless seed refused: redo-push-root
+hostless development seed refused: redo-visit forward, checkpoint 3: visit,visits; visit 3, expected 2; visits [[0,"/"],[1,"/items/a"],[3,"/about"]]
+hostless seed refused: redo-visit
+hostless seed refused: refused-address
+hostless seed refused: stateless-script
+hostless runner seed refused: skip-launch (counter-back)
+{"hostless":71,"frames":236,"ms":304.487709}
+hostless seed refused: entry-on-load
+hostless seed refused: notes-back-request
+hostless seed refused: notes-drop-refresh
+hostless seed refused: notes-late-save
+hostless seed refused: notes-wrong-id
+hostless runner seed refused: skip-launch (newest-save)
+{"hostless":9,"frames":72,"ms":131.057292}
+hostless runner seed refused: skip-launch (placeholder-before-reply)
+{"hostless":1,"frames":2,"ms":10.989667}
+test routes_publication_awaits_named_lowering ... FAILED
+{"hostless":1,"frames":3,"ms":7.989291999999999}
+hostless seed refused: drops-stack
+hostless seed refused: resurrects-state
+hostless seed refused: survives-visit
+hostless seed refused: wrong-tab
+hostless development seed refused: fallback-initializes, checkpoint 5: value; "", expected "restored"
+hostless seed refused: fallback-initializes
+hostless development seed refused: redo-initializes, checkpoint 4: value; "", expected "typed"
+hostless seed refused: redo-initializes
+hostless development seed refused: reload-initializes, checkpoint 3: value; "", expected "fresh"
+hostless seed refused: reload-initializes
+hostless development seed refused: reload-keeps-root, checkpoint 4: count; "1", expected "0"
+hostless seed refused: reload-keeps-root
+hostless runner seed refused: skip-launch (cold-/products/a)
+{"hostless":17,"frames":61,"ms":230.859}
+test tabs::routes_tabs_script_cost ... FAILED
+
+failures:
+
+---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
+
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (16676013) panicked at web/tests/routes/awaited.rs:12:85:
+missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
+missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
+missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
+missing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder
+record for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it
+record for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it
+record for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it
+record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it
+"404.html" raw: 2541; record what the growth buys beside its ceiling
+"index.html" brotli: 3099; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" raw: 28839; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" brotli: 9139; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" raw: 17118; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" brotli: 4821; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" raw: 14429; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" brotli: 4548; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" raw: 17715; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
+"routes/1.html" raw: 9228; record what the growth buys beside its ceiling
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- declared_split::declared_split_byte_record stdout ----
+
+thread 'declared_split::declared_split_byte_record' (16676165) panicked at web/tests/routes/declared_split.rs:92:5:
+paired split byte delta differs in ["release"]
+
+---- keyboard::seeded_keyboard_hostless_comparison stdout ----
+
+thread 'keyboard::seeded_keyboard_hostless_comparison' (16677246) panicked at web/tests/routes/keyboard.rs:193:13:
+seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
+
+---- routes_publication_awaits_named_lowering stdout ----
+
+thread 'routes_publication_awaits_named_lowering' (16682082) panicked at web/tests/routes/awaited.rs:12:85:
+missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
+missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
+missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
+missing record for known key regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js; run its recorder
+record for unknown key regions/3wcXx2PbE0PbaYpBeXS_zULzZv1swGiYl3zbilD37aI.js; remove it
+record for unknown key regions/8MiNzmcW6rtI5wmVY4x4yXqvAUJVDPqRFS0SpMNm9fE.js; remove it
+record for unknown key regions/lRa6dk70SRacbP8CVgMJh95u_b0mg6oRyqYRN0I9fJ4.js; remove it
+record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; remove it
+"404.html" raw: 2541; record what the growth buys beside its ceiling
+"index.html" brotli: 3099; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" raw: 28839; record what the growth buys beside its ceiling
+"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js" brotli: 9139; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" raw: 17118; record what the growth buys beside its ceiling
+"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js" brotli: 4821; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" raw: 14429; record what the growth buys beside its ceiling
+"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js" brotli: 4548; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" raw: 17715; record what the growth buys beside its ceiling
+"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
+"routes/1.html" raw: 9228; record what the growth buys beside its ceiling
+
+---- tabs::routes_tabs_script_cost stdout ----
+tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
+routes source: 5699 lines
+
+thread 'tabs::routes_tabs_script_cost' (16684174) panicked at web/tests/routes/tabs.rs:415:5:
+assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
+
+
+failures:
+    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason
+    declared_split::declared_split_byte_record
+    keyboard::seeded_keyboard_hostless_comparison
+    routes_publication_awaits_named_lowering
+    tabs::routes_tabs_script_cost
+
+test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 16.46s
+
+error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
+error: 1 target failed:
+    `-p exact-web-routes-check --test routes`
