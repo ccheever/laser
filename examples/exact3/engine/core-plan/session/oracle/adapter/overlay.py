@@ -290,10 +290,9 @@ def install(root):
             (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
         let row = &self.plan.resource_pages[index];
 """)
-    replace(hooks, "        let failure_message = match self.failed_resource(index)", "        Some((",
+    replace(hooks, "        let failure_message = match self.failed_resource(index)", "\n        Some((\n            pending,",
             """        let failure_message = self.failure_for_view(index, true)
-            .map(|(_, message)| message.to_owned());
-""")
+            .map(|(_, message)| message.to_owned());""")
     replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
             """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
         self.failure_for_view(index, false)

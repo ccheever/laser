@@ -55,7 +55,7 @@ Lean certified 572/1,168 sites on the index trace, 1,065/1,696 on the
 session trace and 4,745/9,408 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
-targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes and two journal rollback changes were caught. The earlier 1,059-call command slice
+targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
 caught all 87 seeded mutations. The new mounted harness observed 17
 numeric actions and 30 stores, six nonempty journal batches, 21 journal
 views, 50 geometry

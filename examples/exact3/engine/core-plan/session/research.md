@@ -533,3 +533,12 @@ answers. The tail failure appears in the list and stays out of the
 head snapshot. The private test covers all 32 input combinations,
 no mount and invalid bits. The replay matched 1,774 operations in
 44 traces plus 19 private cases, with 1,065 of 1,696 sites certified.
+
+The isolated focused command confirmed 63/63 cases and all 82
+portable vectors. All six failure-selection seeds and the seven
+visibility seeds were caught. Both journal rollback edits were
+detected separately. The first mounted build reported an unexpected
+closing delimiter at generated hooks.rs:906. The script had stopped
+inside a match arm that contained the same constructor as the result.
+It now matches the complete first line of the returned tuple and
+its pending field.
