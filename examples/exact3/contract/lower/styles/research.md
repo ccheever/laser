@@ -452,3 +452,16 @@ release archive. The integrated bridge requests typed code and Plan
 constants from the existing builder. Theme leaves, measure values and
 the bundled font lookup still cross producer boundaries. This result
 alone does not promote the file's coverage.
+
+## Expression and diagnostic faults
+
+On the token selection checkpoint all 58 additional edits (168–225)
+failed a named three-arm test. The changes cover ten decoration
+decisions, eight state decisions, eight budget or message cases,
+fourteen numeric behaviors and eighteen evaluator behaviors. This run
+used windows 0 through 47 and 48 through the end. See evidence.json for
+the source hash of the checkpoint and each witness. The integrated
+lower suite reaches K for expression evaluation, theme stacks,
+selection and binding publication. The origin suite also reaches
+selection and binding publication. The adapter now requires those
+calls in each suite where observed.

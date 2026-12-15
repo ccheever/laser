@@ -473,7 +473,52 @@
     "tests": 56,
     "vectors": {
       "decoration": 640
-    }
+    },
+    "mutation_command": "laser test mutant.lsrk using isolated K copies, input windows 0..48 and 48..end",
+    "mutation_source": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "mutations_refused": 10,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed168_decoration_limits",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed169_decoration_32",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed170_decoration_32",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed171_decoration_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed172_decoration_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed173_decoration_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed174_decoration_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed175_decoration_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed176_decoration_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed177_decoration_0",
+        "first_input": 0
+      }
+    ]
   },
   "metrics": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -489,7 +534,44 @@
     "tests": 95,
     "vectors": {
       "state_choices": 1212
-    }
+    },
+    "mutation_command": "laser test mutant.lsrk using isolated K copies, input windows 0..48 and 48..end",
+    "mutation_source": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "mutations_refused": 8,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed178_state_choices_912",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed179_state_choices_912",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed180_state_choices_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed181_state_choices_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed182_state_choices_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed183_state_choice_errors",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed184_state_choice_errors",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed185_state_choice_errors",
+        "first_input": 0
+      }
+    ]
   },
   "budget": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -550,7 +632,44 @@
     },
     "wasm_tests": 603,
     "wasm_approved": 11387,
-    "wasm_residual": 1219
+    "wasm_residual": 1219,
+    "mutation_command": "laser test mutant.lsrk using isolated K copies, input windows 0..48 and 48..end",
+    "mutation_source": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "mutations_refused": 8,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed186_fold_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed187_budget_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed188_fold_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed189_budget_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed190_budget_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed191_budget_message_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed192_budget_message_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed193_budget_message_0",
+        "first_input": 0
+      }
+    ]
   },
   "math": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -566,7 +685,68 @@
     "tests": 138,
     "vectors": {
       "fold_math": 1872
-    }
+    },
+    "mutation_command": "laser test mutant.lsrk using isolated K copies, input windows 0..48 and 48..end",
+    "mutation_source": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "mutations_refused": 14,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed194_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed195_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed196_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed197_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed198_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed199_fold_math_16",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed200_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed201_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed202_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed203_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed204_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed205_fold_math_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed206_math_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed207_math_capacity",
+        "first_input": 0
+      }
+    ]
   },
   "eval": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
@@ -629,7 +809,84 @@
     },
     "wasm_tests": 806,
     "wasm_approved": 14949,
-    "wasm_residual": 1518
+    "wasm_residual": 1518,
+    "mutation_command": "laser test mutant.lsrk using isolated K copies, input windows 0..48 and 48..end",
+    "mutation_source": "d1633dae89304ccd6539f5f26390e88d26cdb7bfcc6bd2940041fc4175cc5036",
+    "mutations_refused": 18,
+    "witnesses": [
+      {
+        "test": "test_cl_styles_seed208_fold_912",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed209_fold_912",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed210_fold_944",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed211_fold_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed212_fold_976",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed213_fold_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed214_fold_1008",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed215_fold_944",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed216_fold_944",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed217_fold_896",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed218_fold_976",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed219_fold_896",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed220_fold_976",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed221_fold_0",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed222_fold_800",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed223_fold_960",
+        "first_input": 48
+      },
+      {
+        "test": "test_cl_styles_seed224_fold_capacity",
+        "first_input": 0
+      },
+      {
+        "test": "test_cl_styles_seed225_fold_capacity",
+        "first_input": 0
+      }
+    ]
   },
   "faces": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
