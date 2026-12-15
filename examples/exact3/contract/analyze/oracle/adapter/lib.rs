@@ -29,7 +29,7 @@ fn run(op: u32, doc: &Doc) -> Vec<u8> {
 }
 fn text(bytes: &mut &[u8]) -> String {
     let end = bytes.iter().position(|b| *b == 0).unwrap();
-    let s = std::str::from_utf8(&bytes[..end]).unwrap().to_owned();
+    let s = String::from_utf8(bytes[..end].iter().map(|&b| if b==254 {0} else {b}).collect()).unwrap();
     *bytes = &bytes[end + 1..];
     s
 }
@@ -167,4 +167,18 @@ impl std::fmt::Display for AnalyzeError {
         doc.close();
         f.write_str(std::str::from_utf8(&run(23, &doc)).unwrap())
     }
+}
+
+// Test-driver entry points for the private passes. The stock driver
+// builds their original implementations in a separate module.
+pub fn test_pass(op:u32,data:&[u8],spans:&[Span])->Vec<AnalyzeError>{
+    let mut d=Doc::new();
+    d.data=data.to_vec();
+    d.spans=spans.to_vec();
+    errors(op,&d)
+}
+pub fn test_later(data:&[u8])->bool{
+    let mut d=Doc::new();
+    d.data=data.to_vec();
+    !run(10,&d).is_empty()
 }

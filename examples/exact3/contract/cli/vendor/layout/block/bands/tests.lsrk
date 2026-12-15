@@ -77,5 +77,24 @@ pub fn test_lb_refused_final_insert() -> bool:
 pub fn test_lb_capacity_guard() -> bool:
 	facets no_gc, fuel
 	var nodes: Arena[LbBandNode]=arena_new(0)
+	if lb_band_overflow(4294967166) or not lb_band_overflow(4294967167): return false
 	if lb_band_reserve(edit nodes:,used: 4294967167): return false
 	return nodes.len==0
+
+// The second interval covers the same node. Its larger right edge
+// cannot overwrite the first edge, even on a partial query.
+pub fn test_lb_tight_cover() -> bool:
+	facets no_gc, fuel
+	var small: Arena[LbBandRect]=arena_new(0)
+	var nodes: Arena[LbBandNode]=arena_new(0)
+	var state=LbBandState(used: 0)
+	let narrow=LbBandRect(top: 0,bottom: 2,left: LU_MIN,right: 3)
+	let wide=LbBandRect(top: 0,bottom: 2,left: LU_MIN,right: 4)
+	if not lb_band_insert(edit nodes:,edit state:,rect: narrow): return false
+	if not lb_band_insert(edit nodes:,edit state:,rect: wide): return false
+	let partial=lb_band_query(small:,nodes:,state:,top: 0,bottom: 1)
+	if partial.right!=3: return false
+	for i in 0..<state.used:
+		let node=nodes.at(i)
+		if node.start==0 and node.end==2: return node.cover_r==3
+	return false

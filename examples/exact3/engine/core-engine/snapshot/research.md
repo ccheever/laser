@@ -68,24 +68,28 @@ Vendored K is copied without source edits. oracle/deps.py selects just the
 necessary declarations and removes public entry annotations in the scratch
 join so the adapter exports only this group's functions.
 
-* base/004 supplies UTF-8 and JSON escaping. num supplies decimal parsing
+* base/005 supplies UTF-8 and JSON escaping. num supplies decimal parsing
   and shortest rendering, including normalization of negative zero.
+  The change from 004 to 005 updates the Unicode data outside the
+  selected validation and quote functions. The upstream evaluator
+  also changed marker lookup beyond the selected decoder. The joined
+  production SHA-256 stayed identical after both vendor refreshes.
 * engine/core-eval supplies instruction decoding and lowering. K uses
   two-word executable records. Only the integration layer needs the
-  evaluator's native function pointers. Its public handler tables can
-  reify the tags for cached step arrays.
+  evaluator's native function pointers. Its public handler tables
+  reify the tags for cached and uncached steps.
 * plan/analysis supplies viewport fields and defaults. Its vendored plan
   reader supplies counted-value and UTF-8 checks. A reduced plan directory
   preserves the original column numbers and strides.
 * Local K work includes stable child grouping, an open-addressed first-hit
   table, the empty/sentinel convention for handles, the frame walk, scope
-  resolution and explicit landing acknowledgements. The caller interns
-  opaque values and names. No platform transcendental operation is used.
+  resolution and explicit landing acknowledgements. The caller supplies
+  typed payloads. K interns field names by byte span and resolves collisions. No platform transcendental operation is used.
 
 ## Evidence limits
 
 The adapter preserves the original tests, copies the engine into scratch
-and replaces selected bodies at runtime. The stock and adapted Cargo
+and replaces selected bodies with runtime calls to the compiled K library. The stock and adapted Cargo
 builds use distinct target directories so a warm artifact cannot silently
 select a different engine. The adapter still has to materialize Rust
 collections for untouched consumers. Host delivery, style application and
@@ -95,54 +99,95 @@ engine contract test fails to compile on the reference pin with the same
 missing Links.clipboard field seen with K. The library and real dependent
 are run separately even after that failure.
 
-## Final measurements and misses
+## Compiler update and mutation findings
 
-The combined run at 378c10b8 verified 941 sites and retained checks at
-554 sites on each target. The 114 Rust vectors and 22 private checks
-passed under native -O3, sanitizer with forced checks, Pilot and Node
-wasm32. All 23 targeted mutations were refused. The automatic sample
-rejected 87 of 88 faults. The one survivor changes the early bound
-on a decimal length. Equality with the entire input length is already
-greater than the remaining key bytes. Both paths reject it. See
-[mutation-survivors.tsv](mutation-survivors.tsv) for that case.
+The joined production source has 476 distinct declarations. The duplicate
+guard runs on every full build. The three eq_at sites all have a length
+check and a literal two-byte needle. Primary-key comparisons use an
+explicit bounded byte loop. There are no Slice[i64] or arena_new uses.
+The vendored formatter binds its two f32 thresholds to typed locals.
+The remaining decimal literals in those expressions operate on f64.
+The largest production local array is 800 bytes. Replay has a 32 KiB
+step array. Wasm links with a 1 MiB stack and executes under Node.
+The silent findings list names an inset in the lead's paint group which
+already has a typed f32 cut. No affected snapshot source was listed.
 
-The first automatic sample exposed missed equality boundaries, a predicate
-return, queue corruption, a tab boundary, absent frame capacity and a
-truncated viewport field. Additional adversarial inputs and refusal tests
-now reject those changes. The automatic sample is bounded. It is not an
-exhaustive mutation score. Both the bytecode and scope APIs exercise plan
-handles, which do not prove allocation safety in a live engine.
+A pair of traces made the cache boundary clearer. First, an unrecognized
+find is an ordinary program, whereas a malformed uncached program has a
+diagnostic. The vectors now capture all six decoder errors, a valid
+end-of-program jump, empty input and a valid uncached program. Second,
+a repeated (derive, field) key can have a cached negative answer. A
+zero handle instead describes a miss. The K directory stores one-based
+handles for both successful and negative entries. Directory growth
+rehashes old entries into fresh storage and preserves typed payload IDs.
 
-Keeping the loaded instructions in one heap reduced repeat lowering to
-a directory lookup. This implementation scans that directory linearly,
-and duplicate view pairing can be quadratic. Neither path has a timing
-claim. In the baseline, Rust and K used different storage layouts and
-both reused their allocations. The measurements concern the index only.
-The K implementation's lower table storage came with higher elapsed
-time on every recorded pair.
+The session adapter performs one request at a time. The K cursor orders
+dispatch, projection, collection, view changes and window application.
+Navigation refusal still requires a journal entry. For a failed Then
+the cursor requests the mutation action. A failed Queue records the
+stalled head even for index zero. Tests check both paths, accepted paths
+with and without projection, cancellation and stale completions.
 
-The lead's concatenator found a name clash between the paint search
-and the evaluator lowering routine. The three fragments in support/ are
-deterministically selected from unchanged vendor copies, including
-snapshot-scoped evaluator names. The driver checks them against those
-copies. Shared integer layouts are included once. The current lead join
-already supplies the same base UTF-8 functions as the standalone join.
-With paint and snapshot together, Lean verifies 1,524 of 2,474 sites on
-both targets. A control join excluding snapshot still fails on the same
-five native cutpoints as the full graph.
+A malformed-key mutant initially appeared equivalent because lowering
+repeats the decoding pass. That reasoning fails for a good prefix followed
+by a bad opcode when the output loan is empty. The first pass must reject
+the key before the lowerer can request more space. A K test now distinguishes
+the two results. A separate mutation removed cycle detection and hung the
+sanitizer executable. The first campaign was stopped. The replay now first
+demands rejection of a forward link to a terminating frame, then retains
+the original self-cycle case.
 
-## Integrated rerun
+Further tests cover exact-fit names and keys, the shortest recognized
+predicate, a missing component definition, stale frame tags, direct
+resource opcodes and mutation defaults. The binding tests check mode
+evaluation order before the second pass, authored versus fallback token
+text and implicit TextColor resets. Private traces test operation order.
+They do not supply proof of a working theme parser or the computed tree.
 
-The final adapter passed 94 engine library tests with four ignored by the
-Rust suite and all seven exact-style tests. The complete engine command
-and stock contract control both exited 101 with E0063 at the first line
-of core-link/tests/fixtures/body.expr. The driver consequently exited 1.
-The separate K-only check ran with a nonexistent RUST_TREE and passed
-for both targets. npm run check passed all 22 budget tests, the issue
-format check and the LLP scan with 1,499 references checked.
+## Results and limitations
 
-A separate scratch diagnostic accidentally imported an obsolete local
-dependency selector and reported unknown pa_zero and pa_value_bytes.
-Running the checked-in driver, which resolves imports from oracle/,
-included both declarations. This failure did not require a compiler
-change.
+The complete differential run at 378c10b8 verified 1,077 sites with
+645 residual checks on each target. The 126 Rust vectors and 43 private
+tests passed on native -O3, sanitizer with forced checks, Pilot and wasm.
+All 38 targeted mutations failed the replay. The separate kmutate campaign
+tested 40 faults per implementation. Of 280 faults, 277 were refused.
+The three equivalent changes affect the key-length guard, the minimum
+suffix after a filter and spare space for an error name. The full
+transcript and proofs are in oracle/mutation-results.tsv and
+mutation-survivors.tsv. No timeout was counted as a refusal.
+
+Caching keeps lowered instructions in a single heap during construction.
+Construction still scans the step directory linearly. Repeated lookup
+uses a K hash table. Pairing duplicate view keys can be quadratic.
+The only timing claim is the stable adjacency baseline above.
+
+The lead's paint and snapshot assembly verified 1,660 of 2,701 sites on
+both targets. The all-group graph failed five cutpoints in the native
+owner, listed in NOTES.md. The probes in repro/ establish missing
+dependency interfaces. K owns traversal decisions,
+binding order, root names and resource selection. The builder still needs
+kernel property conversion under theme recording and the snapshot needs
+a live StyleTree. Public evaluation and projection remain partial.
+
+## Integrated run with Rust 1.100.1
+
+The unfiltered engine command stopped at E0063 on the missing clipboard
+field in the pinned core-link fixture. Its stock control failed at the
+same line. The adapter passed 94 engine library tests with 4 ignored,
+including both embedded snapshot tests, and all 7 exact-style tests.
+The remaining engine integration binaries ran separately with
+--no-fail-fast. They passed 156 tests with 2 ignored and failed 4.
+All four failures were in the Lean reference oracle. It could not start
+Lake. A separate stock oracle run passed 10 and failed those same four
+tests. The prebuilt Laser Lean checker ran successfully throughout.
+The full driver returned 1. No row claims rung 3.
+
+After the full run the supplemental binaries were rerun to retain
+portable diagnostics and add the stock oracle comparison. The totals
+were unchanged. The final code and snapshot replay checks include
+additional refusal assertions for malformed bytecode, invalid handles
+and short output buffers. Separate runs of both parts verified these
+assertions under all arms and wasm. An isolated build with RUST_TREE
+set to an absent path verified all seven sources and their join on both
+targets. The repository check passed 22 budget tests, issue formatting
+and 1,522 references across 271 LLP documents.

@@ -11,7 +11,7 @@ fn jv_float_text(edit buf: Arena[u8], bits: u64) -> bool:
 
 fn jv_num_text(edit buf: Arena[u8], tag: u32, bits: u64) -> bool:
 	if tag==JV_FLOAT: return jv_float_text(edit buf:, bits:)
-	if tag==JV_NEG and bits!=0:
+	if tag==JV_NEG and (bits>>63)!=0:
 		if not buf.push(45): return false
 		return jv_uint(edit buf:, x: 0-%bits)
 	return jv_uint(edit buf:, x: bits)

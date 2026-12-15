@@ -182,7 +182,8 @@ impl<T: LayoutTree, O: Borrow<LayoutReleases<T>>> LiveJob<T, O> {
                 if slot != 0 {
                     break slot;
                 }
-                let size = k::la_jobs_capacity(links.len().try_into().unwrap()).unwrap() as usize;
+                let size =
+                    k::la_jobs_capacity(crate::job::job_count(links.len())).unwrap() as usize;
                 assert_ne!(size, 0, "release directory exhausted");
                 links.resize(size, 0);
                 v.resize_with(size, || None);

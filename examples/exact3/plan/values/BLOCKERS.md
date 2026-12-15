@@ -26,12 +26,7 @@ gated. The other two diagnostic outputs are recorded below.
 
 ## For the lead
 
-At ff3c572c6 the aggregate coverage table still counts one extra line
-per file and marks shared and value partial. Its groups.py requires
-identical line counts before merging group results. The required wc -l
-counts here are 85, 223, 344 and 1032 for mismatch, page, shared and
-value. Please refresh the lead table from the pin before aggregating
-the four rung 3 rows. This lane owns only values/.
+G1 / R6 — Lead, remove plan/src/{mismatch,page,shared,value}.rs from plan/coverage.csv and its regeneration path. Only plan/values/coverage.csv lists these four rows (85, 223, 344 and 1032 lines). Keep the lead table limited to its own files.
 
 No layout changes requested. The group order file includes unchanged
 numeric support via relative links. Use the lead's base/text once. The
@@ -44,7 +39,7 @@ and texts with lead dependencies passed Lean verification and a release
 static-library build. Lean certified 3036 of 4465 sites with 1429
 residual checks. The old texts failures are resolved.
 
-### Update 2 integration check
+### Historical Update 2 integration check
 
 The lead's unmodified groups.combine(groups.sources()) stopped on
 the 81-file set after semantics landed. The exact exception follows.
@@ -178,6 +173,34 @@ check read_loan.lsrk: FAILED (1.33 ms, 1 diags, 0/0 checks deleted)
 ```
 
 ### Freestanding Wasm
+
+G4 reproduced at compiler 378c10b8 after the d45a2a5d3 merge.
+From values, the following commands reproduce the failures individually.
+
+```sh
+./check.sh build
+work="$CARGO_TARGET_DIR/plan-values-scratch/build"
+"$LASER" build repro/arena_wasm.lsrk --target=wasm32 --release --lean -o "$work/probe.wasm"
+"$LASER" build "$work/wire.lsrk" --target=wasm32 --release --lean -o "$work/wire.wasm"
+"$LASER" build "$work/values.lsrk" --target=wasm32 --release --lean -o "$work/values.wasm"
+```
+
+The shared join (lead dependencies plus order through value.lsrk), wire
+(through encode.lsrk) and full join (including mismatch) all exited 1.
+Their first errors in laser_plan_writer_len were respectively
+
+```text
+<stdin>:2445:38: error: unknown type name 'LaserArena'
+<stdin>:2452:38: error: unknown type name 'LaserArena'
+<stdin>:2553:38: error: unknown type name 'LaserArena'
+```
+
+The isolated five-line probe needs no plan code and no imports.
+Freestanding C emission uses the arena type and init, push and drop
+operations without providing their declarations. Please supply the
+arena runtime on wasm32 or diagnose the unsupported operation in K.
+A fixed buffer would change the accepted input sizes and failure model.
+
 plan/src/value.rs uses growable stacks and shared values.
 A native session can allocate them. The same minimal operation fails
 under laser build --target=wasm32 --release --lean. Use the page and
@@ -302,8 +325,8 @@ a scratch PATH entry. Apple LLVM rejected the Rust bitcode with
 `Not an int attribute` (LLVM 23 producer, Apple LLVM 21 reader).
 Use Rust-side fat LTO for direct harness links. Supplying only the
 release dependencies directory also gave
-`error[E0463]: can't find crate for exact_plan`. Search all release
-rlib directories and pass the binding directory to the dependent.
+`error[E0463]: can't find crate for exact_plan`. Use Cargo's compiler-artifact
+messages for both library lists and pass the binding directory to the dependent.
 The first shared empty-text differential failed because two forced
 empty strings must share an immortal identity. Slot zero now represents
 that text without borrowing free-list state.

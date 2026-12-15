@@ -7,13 +7,40 @@ oracle = src/'oracle'
 env = os.environ
 laser = env['LASER']
 work = Path(env['TMPDIR']).resolve()
-rust = Path(env['RUST_TREE']).resolve()
+mode = sys.argv[1:]
+if mode not in ([], ['bench'], ['k'], ['collect']):
+    sys.exit('usage: ./check.sh [bench|k|collect]')
 tree = work/'tree'
 abi = tree/'logic/abi'
 env['CARGO_NET_OFFLINE'] = 'true'
-report = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+if mode != ['k']:
+    rust = Path(env['RUST_TREE']).resolve()
+
+def pin(which):
+    variable=which.upper()+'_PIN'
+    if variable in env:
+        value=env[variable]
+    elif 'KPORT' in env:
+        value=subprocess.check_output(['cat',Path(env['KPORT'])/(which+'-pin')],text=True).strip()
+    else:
+        checkout=Path(laser).resolve().parent if which=='compiler' else rust
+        value=subprocess.check_output(['git','-C',checkout,'rev-parse','HEAD'],text=True).strip()
+    if not re.fullmatch('[a-f0-9]{40}',value):
+        raise ValueError(f'Provide {variable} as a full commit')
+    return value
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+report = dict(compiler_pin=pin('compiler'), compiler_sha256=sha(shutil.which(laser)),
               host=platform.platform(), rungs={str(i): [] for i in range(1,4)}, ok=False)
+if mode != ['k']:
+    report.update(exact3_pin=pin('exact3'),rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
+
+def observed(name,data):
+    (work/name).write_text(data)
+    if mode!=['collect'] and data!=(oracle/name).read_text():
+        raise ValueError(f'{name} differs from committed oracle, inspect {work/name}')
 
 def run(level, *args, cwd=work, mutation=False):
     cmd = list(map(str,args))
@@ -54,22 +81,13 @@ def copy_tree():
     (abi/'examples').mkdir(exist_ok=True)
     shutil.copy(oracle/'simple.rs',abi/'examples')
 
-def literal(b):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
-
 def simple():
     log=run(2,'cargo','run','--quiet','--offline','--locked','-p','exact-logic-abi','--example','simple',cwd=tree)
     lines = [x for x in log.splitlines() if re.fullmatch('[012] [-a-f0-9]+ [0-9a-f]+',x)]
     assert len(lines)==15,log
-    (oracle/'simple.txt').write_text('\n'.join(lines)+'\n')
-    k = ['pub fn test_labi_header() -> bool:', '\tfacets no_gc, fuel', '\tvar buf: FixedArray[u8, 265]=fixed_new()']
-    for line in lines:
-        op,data,want=line.split()
-        inp=literal(bytes.fromhex(data.replace('-','')))
-        exp=literal(bytes.fromhex(want))
-        k.append(f'\tif labi_simple(op: {op}, data: {inp}, edit dst: buf.as_mut_slice())!={len(want)//2}: return false')
-        k.append(f'\tif true:\n\t\tif not buf.as_slice().eq_at(0, {exp}): return false')
-    return '\n'.join(k+['\treturn true',''])
+    observed('simple.txt','\n'.join(lines)+'\n')
+    from vectors import header_tests, diagnostic_tests
+    return header_tests(lines)+diagnostic_tests()
 
 def main():
     from prepare import harness, install, capture, pair
@@ -84,6 +102,14 @@ def main():
     (work/'logic.lsrk').write_text(code)
     run(1,laser,'verify','logic.lsrk','--lean','--json')
     run(1,laser,'build','logic.lsrk','--lean','--release','--emit-abi','bindings','--static-lib','liblogic.a')
+    if mode==['k']:
+        from vectors import header_tests, diagnostic_tests
+        header=header_tests((oracle/'simple.txt').read_text().splitlines())+diagnostic_tests()
+        replay,n,large=embed((oracle/'vectors.txt').read_text())
+        (work/'test.lsrk').write_text('\n'.join([code,state,header,replay]))
+        run(2,laser,'test','test.lsrk','--json')
+        print(f'K standalone passed {n} codec and 15 header vectors')
+        return
     copy_tree()
     if sys.argv[1:]==['bench']:
         env['LABI_BINDINGS']=str(work/'bindings/logic.rs')
@@ -91,7 +117,7 @@ def main():
         run(0,'cargo','rustc','--release','--offline','--locked','-p','exact-logic-abi','--example','bench','--','-L',work,cwd=tree)
         samples=run(0,Path(env['CARGO_TARGET_DIR'])/'release/examples/bench')
         print(samples)
-        (oracle/'bench.csv').write_text(samples)
+        (work/'bench.csv').write_text(samples)
         return
     stock=run(2,'cargo','test','--offline','--locked','-p','exact-logic-abi',cwd=tree)
     assert '31 passed; 0 failed' in stock
@@ -112,10 +138,10 @@ def main():
     report['completions']=len(extra)
     wire=[line for line in trace.splitlines() if line.split()[1]!='R']
     results=[line for line in trace.splitlines() if line.split()[1]=='R']
-    (oracle/'results.txt').write_text('\n'.join(results)+'\n')
+    observed('results.txt','\n'.join(results)+'\n')
     trace='\n'.join(wire+extra)+'\n'
-    (oracle/'vectors.txt').write_text(trace)
-    (work/'vectors.txt').write_text(trace)
+    observed('vectors.txt',trace)
+    if mode==['collect']: return
     replay,n,large=embed(trace)
     tests=code+'\n'+state+'\n'+header+'\n'+replay
     (work/'test.lsrk').write_text(tests)
@@ -130,6 +156,7 @@ def main():
     def refuse(item):
         i,line=item
         file,old,new=line.split('\t')
+        new=new.replace('\\n','\n').replace('\\t','\t')
         body=(src/file).read_text()
         assert old in body,(file,old)
         mutant=tests.replace(body,body.replace(old,new,1),1)
@@ -153,12 +180,14 @@ def main():
     assert 'the_carrier_posts_typed_draw_results_from_the_abi ... ok' in dep
     assert not failures,failures
     report['rust_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((rust/'logic/abi/src').glob('*.rs'))}
-    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt']}
+    report['source_sha256']={str(p.relative_to(src)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(src.rglob('*')) if p.is_file() and (p.name in ['order','snapshot'] or p.suffix in ['.lsrk','.py','.sh','.rs','.tsv','.js','.txt'])}
     report['projected_answers']=sum(row.split()[1]=='A' for row in wire)
     report['rungs']['2'].sort(key=lambda row:int(re.search('mutant([0-9]+)',row['command'])[1])+1 if 'mutant' in row['command'] else 0)
+    assert pin('compiler')==report['compiler_pin'] and sha(shutil.which(laser))==report['compiler_sha256']
+    assert pin('exact3')==report['exact3_pin']
     report['ok']=True
 
 try:
     main()
 finally:
-    if len(sys.argv)==1: (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if len(sys.argv)==1: (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -6,10 +6,10 @@ toml::Table::from_str,,api,partial,3,reader.lsrk,K document reader. Rust still p
 toml::Table::index,,api,partial,2,reader.lsrk,Returns zero on miss. Caller chooses failure
 toml::Table::get,,api,complete,2,reader.lsrk,base_toml_get. Zero on miss
 toml::Table::contains_key,,api,complete,2,reader.lsrk,base_toml_get. Zero on miss
-toml::Table::keys,,api,partial,2,reader.lsrk,Document order links. Sorted and owned projections stay with caller
-toml::Table::values,,api,partial,2,reader.lsrk,Document order links. Sorted and owned projections stay with caller
-toml::Table::iter,,api,partial,2,reader.lsrk,Document order links. Sorted and owned projections stay with caller
-toml::Table::into_iter,,api,partial,2,reader.lsrk,Document order links. Sorted and owned projections stay with caller
+toml::Table::keys,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
+toml::Table::values,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
+toml::Table::iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
+toml::Table::into_iter,,api,partial,2,reader.lsrk,base_toml_sorted supplies ordered links. Caller projects borrowed or owned entries
 toml::Table::len,,api,partial,1,reader.lsrk,First child and next sibling only. Caller counts
 toml::Table::is_empty,,api,partial,1,reader.lsrk,First child and next sibling only. Caller counts
 toml::Table::new,,api,untouched,0,,Also map::Map::new. Consumer owns edited maps
@@ -21,7 +21,7 @@ toml::Table::remove,,api,untouched,0,,Consumer schema or editing and serializati
 toml::Table::get_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Table::iter_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Value::get,,api,partial,2,reader.lsrk,Named lookup via base_toml_get. Caller walks arrays
-toml::Value::index,,api,partial,2,reader.lsrk,Borrowed event view in document order
+toml::Value::index,,api,partial,2,reader.lsrk,Borrowed event view. Caller handles projection and missing values
 toml::Value::as_integer,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
 toml::Value::as_bool,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
 toml::Value::as_array,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
@@ -38,7 +38,7 @@ toml::Value::as_array_mut,,api,untouched,0,,Consumer schema or editing and seria
 toml::Value::index_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Value::fmt,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Spanned::span,,api,partial,2,reader.lsrk,Key and value spans. Root covers input
-toml::Spanned::get_ref,,api,partial,2,reader.lsrk,Borrowed event view in document order
-toml::de::Error::span,,api,partial,3,reader.lsrk,K error start only. Exercised by piece-table duplicate
+toml::Spanned::get_ref,,api,partial,2,reader.lsrk,Borrowed event view. Caller handles projection and missing values
+toml::de::Error::span,,api,partial,3,reader.lsrk,K error start including sorted conversions. Adapter supplies empty range and generic error text
 toml::de::Error::fmt,,api,partial,3,position.lsrk,K computes line and column. Rust renders text
 src/de/error.rs::test_translate_position,67,test,replayed,3,position.lsrk,All eight cases via Rust position oracle

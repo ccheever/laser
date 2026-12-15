@@ -28,11 +28,12 @@ def replace(module,bindings):
     path.write_text(content)
 replace('params','names')
 path=lower/'params.rs'
-method=(adapter/'resolve.rs').read_text().replace('{','{\n        cl_ffi::trace_once!("params::Resolver::resolve");',1)
-text,n=re.subn(r'(?ms)^    pub fn resolve\(&self,.*?^    }',lambda _:method,path.read_text())
+replace('params','entries')
+method=(adapter/'resolve.rs').read_text()
+text,n=re.subn(r"(?ms)^pub struct Resolver<'a> .*?^impl<'a> Resolver<'a> .*?^}",lambda _:method,path.read_text())
 assert n==1
 path.write_text(text)
-replaced.append("params::Resolver::resolve")
+replaced.extend("params::Resolver::"+name for name in ["new","resolve","names_a_param","lines"])
 replace('params/rewrite','word')
 # Keep the Rust AST visitor and replace only the reachability computation.
 path=lower/'params/rewrite.rs'
@@ -55,6 +56,8 @@ replaced.append("params/rewrite::unused marks")
 replace('motion','motion')
 replace('var_tokens','vars')
 replace('scale','scale')
+with (lower/'scale.rs').open('a') as f:
+    f.write((adapter/'columns.rs').read_text())
 # Fold and parse stay with Forma. Only the fold choice and the ordered
 # selections cross this adapter.
 path=lower/'motion.rs'
@@ -105,6 +108,10 @@ subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_
                cwd=overlay,check=True)
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
+# The CLI explicitly distinguishes source directories from paths with
+# a "target" component. Use the same fixture root as the Rust control.
+if 'LANE_ROOT' in env:
+    env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
 suites={}
 for name in ['contract-lower','exact-core-eval','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]
@@ -117,6 +124,13 @@ for name in ['contract-lower','exact-core-eval','contract']:
         result=subprocess.run(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
     text=log.read_text()
     if result.returncode:
+        broken=dict(command=' '.join(cmd),exit=result.returncode,
+                    test_failures=re.findall(r'(?m)^test (.*?) \.\.\. FAILED$', text),
+                    targets=re.findall(r'(?m)^error: test failed, to rerun pass (.*)$', text),
+                    aborted='fatal runtime error: stack overflow' in text,
+                    counts_complete=False,
+                    observed=collections.Counter(trace.read_text().splitlines()) if trace.exists() else {})
+        (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced,failed_suite=broken)))
         print(text[-4000:],flush=True)
         raise SystemExit(result.returncode)
     totals=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)

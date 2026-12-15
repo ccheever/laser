@@ -98,6 +98,12 @@ fn vector_cases() {
         vec![33, 63, 40],
         vec![33, 62, 40],
         vec![29, 0, 0, 0, 0, 40],
+        // The first jump records offset 5 as a boundary. The second
+        // must still be strictly forward, including at that boundary.
+        vec![29, 10, 0, 0, 0, 29, 4, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 5, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 6, 0, 0, 0, 40],
+        vec![29, 10, 0, 0, 0, 29, 10, 0, 0, 0, 40],
         vec![29, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 240, 63, 40],
         vec![29, 5, 0, 0, 0, 40],
         vec![4, 48, 12, 0, 0, 0, 4, 29, 12, 0, 0, 0, 40],
