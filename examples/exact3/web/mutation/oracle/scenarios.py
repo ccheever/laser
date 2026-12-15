@@ -17,6 +17,8 @@ mod witness {
     mod k {include!("'''+bindings+'''");}
     #[link(name="webmutation",kind="static")] extern "C" {}
 '''+extra+'\n}\n'
+    from saves.instrument import observers
+    source=source[:-2]+Path('oracle/saves/history.rs').read_text()+'}\n'+observers(original)
     target=tree/'web/tests/mutation_witness.rs'
     log=work/'witness.log'
     cmd=['cargo','test','--offline','--locked','-p','exact-static-web','--test','mutation_witness','--','--nocapture','--test-threads=1']
@@ -30,7 +32,9 @@ mod witness {
     counts=totals(text)
     a,b,c=map(int,re.search(r'mutation_support (\d+) (\d+) (\d+)',text).groups())
     assert 0<b<a and c==2*(1<<16)
-    return dict(command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    histories=[list(map(int,h)) for h in re.findall(r'mutation_histories (\d+) (\d+) (\d+)',text)]
+    assert max(h[0] for h in histories)==a and len(histories)==5
+    return dict(histories=histories,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil

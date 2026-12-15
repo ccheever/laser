@@ -69,6 +69,7 @@ def stage():
     for f in files:
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
     unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     sanitize=Path('../sanitize/sanitize.lsrk').read_text()
     path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')])
     return path

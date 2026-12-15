@@ -5,11 +5,13 @@ web_mutation_can_cycle
 web_mutation_checkpoint
 web_mutation_declare
 web_mutation_delivery
+web_mutation_digest
 web_mutation_emit
 web_mutation_error
 web_mutation_gate
 web_mutation_guard_gates
 web_mutation_guarded
+web_mutation_histories
 web_mutation_host_emit
 web_mutation_inspector
 web_mutation_label

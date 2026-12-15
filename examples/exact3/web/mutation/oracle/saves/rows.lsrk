@@ -17,3 +17,8 @@ pub record WebMutationScenario:
 	separate: u32
 	continuation: u32
 	automatic: u32
+
+pub record WebMutationHistory:
+	start: u32
+	end: u32
+	index: u32

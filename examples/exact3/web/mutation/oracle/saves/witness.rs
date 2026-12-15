@@ -8,6 +8,10 @@ fn scenario(s:&Scenario)->[k::WebMutationScenario;1]{
         separate:s.separate as u32,continuation:s.continuation as u32,automatic:s.automatic as u32,
     }]
 }
+pub(super) fn check_blocking(s:&Scenario){
+    let got=k::web_mutation_blocking(&scenario(s),s.mode.as_bytes(),s.case.as_bytes()).unwrap();
+    assert_eq!(got,super::saves::blocking(s) as i64,"{}",s.name);
+}
 #[test]
 fn mutation_save_support(){
     let rows=super::saves_product::candidates();

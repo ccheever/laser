@@ -7,6 +7,7 @@ if os.environ.get('KMUTATE_ROOT'):
     root=Path(os.environ['MUTATION_STAGE'])
     unit='\n'.join(Path(p).read_text() for p in (Path('order').read_text()+Path('oracle/saves/order').read_text()).splitlines())
     unit=re.sub(r'(?m)^from .* import .*\n','',unit)
+    unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     test=Path('fault.lsrk')
     test.write_text(unit+(root/'tests.inc').read_text())
     sys.exit(subprocess.run([os.environ['LASER'],'test',test,'--pilot-fuel','200000000','--json']).returncode)

@@ -539,3 +539,26 @@ pub fn test_web_mutation_style_order() -> bool:
 	let m=web_mutation_schema(rows: rows.as_slice(), css: css.as_slice(), bytes:, ids: ids.as_slice(), bindings: ids.as_slice().take(0), transition: 0, edit raw: raw.as_mut_slice(), edit tape: tape.as_mut_slice(), edit sorted: sorted.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let other=b"const hostStyleSchema={\"a\":[1,null,true],\"z\":[0]};"
 	return m==as_i64(other.len) and dst.as_slice().eq_at(0,other)
+
+pub fn test_web_mutation_empty_history() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_mutation_digest(value: b"", edit dst: dst.as_mut_slice().take_mut(31))!= -1: return false
+	if web_mutation_digest(value: b"", edit dst: dst.as_mut_slice())!=32: return false
+	return dst.as_slice().eq_at(0,b"\xe3\xb0\xc4\x42\x98\xfc\x1c\x14\x9a\xfb\xf4\xc8\x99\x6f\xb9\x24\x27\xae\x41\xe4\x64\x9b\x93\x4c\xa4\x95\x99\x1b\x78\x52\xb8\x55")
+
+pub fn test_web_mutation_history_alias() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 5]=fixed_new()
+	var first: FixedArray[u32, 5]=fixed_new()
+	var ranges: FixedArray[u32, 10]=fixed_new()
+	ends[1]=1
+	ends[2]=2
+	ends[3]=3
+	ends[4]=3
+	if web_mutation_histories(bytes: b"aab", ends: ends.as_slice(), edit first: first.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(9))!= -1: return false
+	if web_mutation_histories(bytes: b"aab", ends: ends.as_slice(), edit first: first.as_mut_slice(), edit ranges: ranges.as_mut_slice())!=2: return false
+	if first[0]!=0 or first[1]!=1 or first[2]!=1 or first[3]!=3 or first[4]!=0: return false
+	if ranges[0]!=0 or ranges[1]!=2 or ranges[2]!=3 or ranges[3]!=4: return false
+	ends[2]=0
+	return web_mutation_histories(bytes: b"aab", ends: ends.as_slice(), edit first: first.as_mut_slice(), edit ranges: ranges.as_mut_slice())== -3
