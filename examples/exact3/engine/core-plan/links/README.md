@@ -100,7 +100,7 @@ from the reference. Malformed byte streams outside Rust's typed API
 exercise K refusal and output preservation separately.
 
 Production K has 879 lines excluding vendor files and shared declarations.
-Scaffolding comprises 1,935 harness lines (1,050 Rust, 453 Python, 411 K
+Scaffolding comprises 1,940 harness lines (1,050 Rust, 458 Python, 411 K
 and 21 JavaScript), a 13-line shell entry point and 924 adapter lines
 (724 Rust, 200 Python). Generated bindings and scaffolding earn no credit.
 

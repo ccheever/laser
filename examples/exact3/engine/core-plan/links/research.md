@@ -326,3 +326,15 @@ the entire process, including concurrently executing tests. The same
 adapted binary passed that case three times in isolation. The check
 now uses one test thread for both cost suites. No test, threshold,
 package feature or input changed.
+
+After removing the schema duplicate in scratch, the 9a723f226
+recipe reported LSR0102 for base_read_decimal, base_padded and
+PLAN_CODE_LAYOUT, LSR0107 for an unsupported call target and
+LSR0105 for 9218868437227405312 outside u32. The lead changed the
+projection between merges. Its latest note assigns fields and number
+to links. The group manifest now includes those complete snapshot
+files. The standalone driver extracts the reader and base_float
+from that same snapshot. I compared all five generated inputs (the
+full build and the four mutation groups) with the running audit.
+Every byte matched. The common graph still needs the two providers
+named in NOTES.md for display.

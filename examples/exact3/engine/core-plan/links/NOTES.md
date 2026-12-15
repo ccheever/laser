@@ -7,12 +7,11 @@ exact_core_plan, exact_core, exact_plan and libm from cargo artifact
 JSON. The 877-row replay includes both column fixtures, dispatch and
 region cases.
 
-At 9a723f226 the joint graph supplies base_read_decimal, its records,
-UTF-8, whitespace and the clocks integral helpers. links/join.txt
-adds only the unchanged base_float declaration from base snapshot
-004 ahead of the four group files. Please keep that split. The
-group's portable name and kind table stays local until catalogue
-supplies both APIs.
+At 9a723f226 the lead confirmed that links/join.txt supplies
+vendor/base/004/fields.lsrk and vendor/base/004/number.lsrk. Both
+files are in our manifest again. The parent supplies UTF-8 and
+whitespace, and clocks supplies integral. The group keeps the
+portable name and kind table until catalogue supplies both APIs.
 
 The current root coverage ledger repeats our group's four rows.
 Keep these paths in links/coverage.csv alone per R6. The groups()
@@ -30,7 +29,11 @@ ValueError: SC_NONE defined in both sites/vendor/schema/selected.lsrk and native
 The first four lines of sites/vendor/schema/selected.lsrk duplicate
 SC_NONE and sc_flag in native/vendor/join0.lsrk. Supply these once
 in the common graph. Keep sc_node and sc_computed from sites.
-No shared record edits are needed.
+The parent also needs display/vendor/base/radix.lsrk and
+display/vendor/plan/layout.lsrk once. At this merge neither file
+appears in the display manifest or the common build. No shared record
+edits are needed. The generated-input record in evidence uses seed
+as a random generator seed. Count mutations by the mutation field.
 
 The four links entry points named by PLAN.md are cp_regions_with,
 cp_carried_kind, cp_column and cp_publish. cp_links_scan borrows a
