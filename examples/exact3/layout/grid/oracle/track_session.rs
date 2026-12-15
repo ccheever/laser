@@ -53,7 +53,7 @@ fn main() {
             i += 2;
         }
         loop {
-            let at = session.requested(1).unwrap();
+            let at = session.requested(1, end).unwrap();
             let mut track = [0; 9];
             if at != u32::MAX {
                 assert!((first..end).contains(&at));

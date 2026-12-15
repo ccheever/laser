@@ -235,3 +235,24 @@ draft. Read gd_place_entry only after publication. Give sizing the
 coverage delta for its requested axis and line. Drop all session arenas
 together, including on cancellation. The Rust overlay copies results
 only for the frame's existing accessors.
+
+## Merge d45a2a5d3
+
+The native join over the latest tracks and sizing math compiled with
+1,674 sites approved by Lean and 700 residual. The shared record probe
+and layout remain unchanged. The earlier combined placement mutation
+check stopped on the ambiguous source fragment `if i.tag==3: return 2`.
+The two scan mutations now include the indentation that distinguishes
+the probe from the new placement phase. All 36 anchors occur once.
+
+## tracks
+
+Accepted the bounded requested(count) protocol and the track table
+validation. At f785e2012 the fresh 68-test harvest produces 7,543
+vectors, including all 7,480 previous rows in their original order.
+The standalone script failed with `AssertionError: oracle/vectors.tsv
+differs from fresh output`. Please refresh that file. The root runner
+inserts the 48 new track, 9 add and 6 share rows in the scratch copy
+only when its original SHA-256 matches the stale file. The ordinary
+group comparison still checks every byte against a fresh harvest.
+The joint test replays 124 transactions across two owner slots.

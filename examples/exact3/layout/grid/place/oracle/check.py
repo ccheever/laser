@@ -163,7 +163,8 @@ def main():
     evidence['rung2']=dict(tests=result['passed'],arms=result['arms'],rejected=[])
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         kind,old,new=row.split('\t')
-        assert prod.count(old)==1,old
+        old,new = (v.replace(r'\t','\t') for v in (old,new))
+        assert prod.count(old)==1 and old!=new,old
         cases=[t for t in suite if 'test_gd_'+kind+'_' in t]
         src.write_text(prod.replace(old,new)+helpers+"\n".join(cases))
         bad=json.loads(run(laser,'test',src,'--json',reject=True))

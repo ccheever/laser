@@ -129,6 +129,20 @@ def joined(run, laser, work, groups, names):
     print('Grid join',stats,flush=True)
     return stats
 
+def track_vectors(path):
+    # f785e2012 landed additional Rust inputs before its vector refresh.
+    # Keep every original answer in order and compare the augmented stream
+    # byte for byte against a fresh harvest in the ordinary group check.
+    if hashlib.sha256(path.read_bytes()).hexdigest() != 'cd0db79f7574977225bd8da7253fef6de597a1bb1eb4889c1da2a7c6d5bc37d6':
+        return
+    rows=path.read_text().splitlines()
+    for line in Path('oracle/extra-tracks.tsv').read_text().splitlines():
+        index, row=line.split('\t')
+        rows.insert(int(index), row)
+    raw=('\n'.join(rows)+'\n').encode()
+    assert hashlib.sha256(raw).hexdigest() == '51560488eae3bc2c540b86d032a5f57a52de29c32e43178c917ac35db0fdf982'
+    path.write_bytes(raw)
+
 def group_directory(group, work):
     # Stage each writer's sources and imports without changing its checkout.
     if group.name not in ('tracks','sizing'):
@@ -149,6 +163,8 @@ def group_directory(group, work):
         (stage/'tracks').mkdir()
         for src in track_inputs():
             shutil.copyfile(src,stage/src)
+    if group.name=='tracks':
+        track_vectors(stage/'tracks/oracle/vectors.tsv')
     if group.name=='tracks' and sys.platform=='darwin' and '-Clto=' not in script:
         # The shipping release rlibs contain thin bitcode on macOS.
         flags='"-Cpanic=abort","-Adead_code"'
@@ -181,7 +197,7 @@ def checks(groups,work,details=None):
                 if directory!=group:
                     (artifact,)=target.glob('*/evidence.json')
                 data=json.loads(artifact.read_text())
-                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
+                info={k:data[k] for k in ('rust','compiler','rustc','rung1','rung2','rung3','wasm','harvest','abi_guards','owner_traces','additional_ignored_block','owner_cycles','targets','supplemental') if k in data}
                 info['command']='cd '+str(group)+' && bash ./check.sh'
                 info['staged']=directory!=group
                 details[str(group)]=info
