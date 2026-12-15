@@ -35,8 +35,9 @@ modal=method(read('modal'),'synthesize_modal_impact','''
     let rate=(shape>>32) as u32;
     let mut mix=vec![0.;n];
     let mut pcm=vec![0;n];
-    assert_eq!(crate::k::ga_synthesize(params.material as u32,rate,params.size_scale,params.impulse,&mut mix,&mut pcm).unwrap() as usize,n);
+    assert_eq!(crate::k::ga_modal_finish(params.material as u32,params.rate,params.duration_s,params.size_scale,params.impulse,&mut mix,&mut pcm).unwrap(),shape);
     Samples::mono(rate,pcm.into_iter().map(|x|x as i16).collect::<Vec<_>>())''')
+exec((here/'modes.py').read_text())
 modal=method(modal,'new','let mut w=[0;2]; crate::k::ga_impact_defaults(&mut w).unwrap();Self{material,size_scale,impulse,duration_s:crate::rows::f(w[0]),rate:w[1] as _}')
 modal=modal.replace('use exact_game_core::math::{exp, sin_cos};','')
 put('modal',method(modal,'estimate_zero_crossing_hz','crate::k::ga_crossings(samples.rate,&samples.data.iter().copied().map(i32::from).collect::<Vec<_>>()).unwrap()'))
@@ -44,7 +45,7 @@ f=read('facts')
 f=f[:f.index('fn linear_to_dbfs')]+bridge('facts')+f[f.index('/// Declarative assertions'):]
 f=method(f,'clean_audible','''let mut e=[0;7]; crate::k::ga_clean_audible(&mut e).unwrap();
  Self {no_clipping:e[0]&1!=0,require_audible:e[0]&2!=0,max_loop_seam:(e[0]&4!=0).then(||from(e[1])),max_dc_offset:(e[0]&8!=0).then(||from(e[2])),max_dropped_voices:(e[0]&16!=0).then_some(e[3] as _),max_late_commands:(e[0]&32!=0).then_some(e[4] as _),max_onset_latency:(e[0]&64!=0).then_some((e[5],e[6]))}''')
-put('facts',f.replace('use exact_game_core::math::ln;',''))
+put('facts',f.replace('use crate::{BusId, Rendered};','use crate::Rendered;').replace('use exact_game_core::math::ln;',''))
 put('rows',bridge('rows'))
 put('lib',lib+'\nmod rows;\n')
 c=read('command')

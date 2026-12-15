@@ -62,3 +62,13 @@ pub fn test_ga_findings_storage() -> bool:
 	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: short_buf.as_mut_slice(), edit spans: spans.as_mut_slice())!=GD_NONE: return false
 	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
 	return spans[0]==0 and spans[1]==spans[2] and dst[spans[2]]==52
+
+@export_abi
+pub fn test_ga_modal_storage() -> bool:
+	var mix: FixedArray[f32,160]=fixed_new()
+	var pcm: FixedArray[i32,159]=fixed_new()
+	pcm[0]=91
+	let short=ga_modal_finish(material: 1, requested: 1, duration: 0.0, size: 1.0, force: 1.0, edit mix: mix.as_mut_slice(), edit pcm: pcm.as_mut_slice())
+	if short!=0 or pcm[0]!=91: return false
+	let shape=ga_impact(rate: 99999, duration: 3.0)
+	return as_u32(shape)==192000 and (shape>>32)==96000
