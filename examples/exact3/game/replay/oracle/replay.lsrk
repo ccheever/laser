@@ -115,6 +115,8 @@ fn gr_check_encode(row: Slice[u8]) -> bool:
 	return gd_match(src: dst.as_slice(), pat: row, at: 0)
 
 fn gr_check_grow(row: Slice[u8]) -> bool:
+	let publish=gr_commit(records: 1, saves: 2, end: 3, length: 4, chain: 5, keep: false, checkpoint: true)
+	if publish.checkpoint!=1 or publish.publish!=0 or publish.save_index!=2: return false
 	if not gr_growth_edges(): return false
 	if not gr_roll_keep(tick: 7, start: 7, checkpoint: false): return false
 	if gr_roll_keep(tick: 7, start: 7, checkpoint: true): return false
