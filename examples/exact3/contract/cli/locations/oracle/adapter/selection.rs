@@ -20,12 +20,7 @@ impl SourceMap {
     /// Development table with optional selection records.
     pub fn selection_table(&self, plan: &[u8], app: &std::path::Path) -> Result<Vec<u8>, String> {
         let table = self.development_table(plan, app)?;
-        let selections = self.selection_sites(plan)?;
-        let data = if selections == Value::Null {
-            vec![]
-        } else {
-            serde_json::to_vec(&selections).map_err(|e| e.to_string())?
-        };
+        let data = self.selection_sites(plan)?;
         let mut dst = vec![0; table.len() + 4 + data.len()];
         let n = cli_k::cli_source_map_selection_table(&table, &data, &mut dst).unwrap();
         dst.truncate(n.try_into().unwrap());
@@ -38,8 +33,7 @@ fn loc_links(
     tuple: usize,
     side: usize,
     name: &str,
-    mut range: impl FnMut(u32, u32) -> Result<Value, String>,
-) -> Result<Vec<Value>, String> {
+) -> Result<Vec<(u32, u32)>, String> {
     let mut data = vec![];
     let mut defs = vec![];
     let mut at = vec![];
@@ -69,50 +63,201 @@ fn loc_links(
     let n = cli_k::cli_token_links(&data, &defs, name.as_bytes(), &mut ids).unwrap();
     ids[..usize::try_from(n).unwrap()]
         .iter()
-        .map(|id| {
-            let (l, c) = at[*id as usize].ok_or("selected token has no declaration")?;
-            range(l, c)
-        })
+        .map(|id| at[*id as usize].ok_or_else(|| "selected token has no declaration".into()))
         .collect()
 }
-
-fn loc_arm(
-    text: &str,
-    source: usize,
-    arm: &AttributeArms,
-) -> Result<Option<[[u32; 2]; 3]>, String> {
-    let mut endpoints = vec![];
-    let mut mask = 0;
-    for (i, [sign, num]) in arm.leaves.into_iter().enumerate() {
-        if sign != num {
-            mask |= 1 << i;
-        }
-        endpoints.extend([
-            sign.source_id,
-            sign.line,
-            sign.end_col,
-            num.source_id,
-            num.line,
-            num.col,
-        ]);
+// All windows address one byte loan. All selection ranges use five
+// words and are resolved against the observed sources inside K.
+#[derive(Default)]
+pub(super) struct SelectionLoan {
+    pub(super) bytes: Vec<u8>,
+    docs: Vec<u32>,
+    pub(super) raw: Vec<u32>,
+    pub(super) index: Vec<u64>,
+}
+impl SelectionLoan {
+    pub(super) fn put(&mut self, data: &str) -> [u32; 2] {
+        let pair = [
+            self.bytes.len().try_into().unwrap(),
+            data.len().try_into().unwrap(),
+        ];
+        self.bytes.extend_from_slice(data.as_bytes());
+        pair
     }
-    for [first, last] in [arm.leaves[0], arm.leaves[1], arm.condition] {
-        endpoints.extend([
+    pub(super) fn name(&mut self, value: &str) {
+        let at = self.put(value);
+        self.raw.extend(at);
+    }
+    pub(super) fn span(&mut self, first: Span, end: Span) {
+        self.raw.extend([
             first.source_id,
             first.line,
             first.col,
-            last.source_id,
-            last.line,
-            last.end_col,
-        ]);
+            end.line,
+            end.end_col,
+        ])
     }
-    let mut r = [0; 6];
-    match cli_k::cli_loc_attribute_arm(text.as_bytes(), source as u32, mask, &endpoints, &mut r)
-        .unwrap()
-    {
-        3 => Ok(Some([[r[0], r[1]], [r[2], r[3]], [r[4], r[5]]])),
-        0 => Ok(None),
-        -5 => Err("invalid signed number range".into()),
-        _ => Err("invalid attribute arm range".into()),
+    pub(super) fn decl(&mut self, source: usize, line: u32, col: u32) {
+        self.raw.extend([source as u32, line, col, line, u32::MAX])
+    }
+    pub(super) fn finish(&mut self, tag: u64, key: u64, start: usize) {
+        self.index
+            .extend([tag, key, start as u64, self.raw.len() as u64])
+    }
+}
+
+impl SourceMap {
+    pub(super) fn loc_extent(&self, loan: &mut SelectionLoan, s: Span) {
+        loan.span(s, self.sites.extents.get(&s).copied().unwrap_or(s));
+    }
+    fn selection_sites(&self, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
+        let mut loan = SelectionLoan::default();
+        for (i, text) in self.sources.texts.iter().enumerate() {
+            for s in [
+                self.sources.home(i).unwrap_or_default(),
+                text.as_ref(),
+                self.sources.digests[i].as_str(),
+            ] {
+                let pair = loan.put(s);
+                loan.docs.extend(pair);
+            }
+        }
+        self.token_selections(&plan, &mut loan)?;
+        self.omitted_sites(&mut loan)?;
+        for row in &self.sites.selections {
+            let at = loan.raw.len();
+            loan.raw.extend([
+                row.candidates.len() as u32,
+                row.guards.len() as u32,
+                row.inputs.len() as u32,
+                row.winner.offset,
+                row.winner.len,
+            ]);
+            for &s in &row.candidates {
+                self.loc_extent(&mut loan, s)
+            }
+            for g in &row.guards {
+                loan.raw.extend([g.offset, g.len])
+            }
+            for (name, (first, last), code) in &row.inputs {
+                if let Some(n) = name {
+                    loan.name(n)
+                } else {
+                    loan.raw.extend([u32::MAX, 0])
+                }
+                loan.raw.extend([code.offset, code.len]);
+                loan.span(*first, *last);
+            }
+            loan.finish(0, row.key, at);
+        }
+        for arm in &self.sites.attribute_arms {
+            let at = loan.raw.len();
+            loan.raw.push(arm.condition[0].source_id);
+            loan.name(&arm.attribute);
+            loan.raw.extend([arm.winner.offset, arm.winner.len, 0]);
+            for (i, [a, b]) in arm.leaves.into_iter().enumerate() {
+                loan.raw[at + 5] |= ((a != b) as u32) << i;
+                loan.raw
+                    .extend([a.source_id, a.line, a.end_col, b.source_id, b.line, b.col]);
+            }
+            for [a, b] in [arm.leaves[0], arm.leaves[1], arm.condition] {
+                loan.raw
+                    .extend([a.source_id, a.line, a.col, b.source_id, b.line, b.end_col]);
+            }
+            loan.finish(3, arm.key, at);
+        }
+        let base = self
+            .sites
+            .selection_program
+            .as_ref()
+            .unwrap_or(&plan)
+            .code
+            .len();
+        let program = self
+            .sites
+            .selection_program
+            .as_ref()
+            .map(|p| p.encode())
+            .unwrap_or_default();
+        let mut dst = vec![0; 128 + program.len() * 4 + loan.raw.len() * 28];
+        loop {
+            let mut work = vec![0; dst.len()];
+            let rc = cli_k::cli_loc_selections(
+                &loan.bytes,
+                &loan.docs,
+                &loan.raw,
+                &loan.index,
+                &program,
+                &self.sites.arm_program,
+                base as u32,
+                &mut work,
+                &mut dst,
+            )
+            .unwrap();
+            if rc == -1 {
+                dst.resize(dst.len() * 2, 0);
+                continue;
+            }
+            if rc < 0 {
+                return Err(super::loc_error(rc));
+            }
+            dst.truncate(rc as usize);
+            return Ok(dst);
+        }
+    }
+
+    fn token_selections(
+        &self,
+        plan: &exact_plan::Plan,
+        loan: &mut SelectionLoan,
+    ) -> Result<(), String> {
+        for (source, text) in self.sources.texts.iter().enumerate() {
+            if !self
+                .sources
+                .home(source)
+                .is_some_and(|p| p.ends_with(".forma"))
+            {
+                continue;
+            }
+            let design = exact_forma::parse(text).map_err(|e| format!("{e:?}"))?;
+            if !design.tokens.iter().any(|t| !t.whens.is_empty()) {
+                continue;
+            }
+            let folded = exact_forma::traced(|| {
+                exact_forma::check_design(design.clone(), &contract_lower::forma_vocab())
+            })
+            .map_err(|e| format!("{e:?}"))?;
+            for (id, p) in plan.theme.iter().enumerate() {
+                let name = plan.str(p.name);
+                let Some(t) = folded.tokens.iter().find(|t| t.name == name) else {
+                    continue;
+                };
+                let Some(token) = design.tokens.iter().find(|t| t.name.value == name) else {
+                    continue;
+                };
+                let at = loan.raw.len();
+                loan.raw
+                    .extend([1 + token.whens.len() as u32, folded.tuples as u32, 0, 0, 0]);
+                loan.decl(source, token.name.line, token.name.col);
+                for w in &token.whens {
+                    loan.decl(source, w.line, w.col)
+                }
+                for tuple in 0..folded.tuples {
+                    for side in 0..2 {
+                        let links = loc_links(&folded, tuple, side, name)?;
+                        loan.raw.extend([
+                            t.by_tuple.selected[tuple][side].map_or(0, |i| 1 + i as u32),
+                            links.len() as u32,
+                        ]);
+                        for (line, col) in links {
+                            loan.decl(source, line, col)
+                        }
+                    }
+                }
+                loan.finish(1, id as u64, at);
+            }
+        }
+        Ok(())
     }
 }

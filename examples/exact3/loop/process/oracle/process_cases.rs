@@ -52,6 +52,21 @@ fn lo_generated_process() {
             includes.ok_or(-84)
         });
         let size=k::lo_process_includes(&doc,b"/top/config",19,&mut output,&mut events,&mut text).unwrap();
+        let reason=match std::str::from_utf8(&doc) {
+            Err(e)=>Some(e.to_string()),
+            Ok(text)=>match text.parse::<toml::Table>() {
+                Err(e)=>Some(e.to_string()),
+                Ok(_) if expected.is_err()=>Some("include names a path, a list of paths or tables with a path".into()),
+                _=>None,
+            }
+        };
+        let mut rendered=[0;1024];
+        let path=[b'f',byte];
+        let cause=reason.as_deref().unwrap_or("denied");
+        let want=format!("{}: {cause}; Cargo reads this configuration, so it must be a readable file",String::from_utf8_lossy(&path));
+        let (tag,input)=if size<0 {((-size) as u64,doc.as_slice())} else {(82,b"denied".as_slice())};
+        let rendered_len=k::lo_process_config_error(tag,&path,input,&events,&mut rendered).unwrap();
+        check("config_error",i,&doc,reason.is_none(),want.as_bytes(),&rendered[..rendered_len as usize]);
         let mut frames=vec![];
         let ok=expected.is_ok();
         match expected {
@@ -115,6 +130,46 @@ fn lo_generated_process() {
             6=>format!("/tools/{n}/../bin/cargo"),7=>format!("/tools/{n}//bin/cargo"),
             _=>format!("/tools/{n}/bin/cargo"),
         };
+        let root=match i%10 {
+            0=>format!("/a/./{n}///"),1=>format!("././{n}/."),2=>format!("a//{n}/./b"),
+            3=>format!("{n}/../b"),4=>format!(".//{n}/./."),5=>format!("//{n}/a"),
+            6=>"".to_string(),7=>"///".to_string(),8=>"./.".to_string(),_=>format!("./{n}")
+        };
+        let cargo=match i%4 {0=>None,1=>Some(""),2=>Some("/ab"),_=>Some("c/../d")};
+        let home=(i%3!=0).then_some(root.as_str());
+        let result=cargo.map(|h|Path::new(&root).join(h)).or_else(||home.map(|v|Path::new(v).join(".cargo")));
+        let count=k::lo_process_home(root.as_bytes(),cargo.unwrap_or("").as_bytes(),home.unwrap_or("").as_bytes(),
+            cargo.is_some(),home.is_some(),&mut output).unwrap();
+        assert_eq!(count!=0,result.is_some(),"home {i}");
+        check("home",i,root.as_bytes(),result.is_some(),
+            result.as_deref().unwrap_or(Path::new("")).as_os_str().as_bytes(),&output[..count.saturating_sub(1) as usize]);
+        // PINNED_MICROS
+        let user=libc::timeval{tv_sec:seed.into(),tv_usec:(i%1000000) as _};
+        let system=libc::timeval{tv_sec:i.into(),tv_usec:(seed%1000000) as _};
+        let elapsed=k::lo_process_usage(seed.into(),i.into(),i.into(),(seed%1000000).into()).unwrap();
+        check("usage",i,&seed.to_le_bytes(),true,&(micros(user)+micros(system)).to_le_bytes(),&elapsed.to_le_bytes());
+        let mut wire=(root.len() as u64).to_le_bytes().to_vec();
+        wire.extend([0;8]);
+        wire.extend(root.as_bytes());
+        let mut state=[0;48];
+        let mut store=[0;1024];
+        let mut op=k::lo_process_step(0,5,&wire,&mut state,&mut store,&[]).unwrap();
+        let mut walked=Vec::new();
+        let mut wanted=Vec::new();
+        for dir in Path::new(&root).ancestors() {
+            for leaf in ["config","config.toml"] {
+                wanted.extend(dir.join(".cargo").join(leaf).as_os_str().as_bytes());
+                wanted.push(0);
+            }
+        }
+        while op!=0 {
+            assert_eq!(op,6,"case {i} {root}");
+            walked.extend(&store[state[7] as usize..][..state[8] as usize]);
+            walked.push(0);
+            let reply=[state[1],0,1,state[2],state[3],0];
+            op=k::lo_process_step(1,5,&wire,&mut state,&mut store,&reply).unwrap();
+        }
+        check("ancestors",i,root.as_bytes(),true,&wanted,&walked);
         let p=Path::new(path.trim());
         let regular=i%11!=0;
         let inherited=if i%3==0 {""}else{"/usr/bin::/bin"};
@@ -125,6 +180,27 @@ fn lo_generated_process() {
         let actual=k::lo_process_resolve(path.as_bytes(),inherited.as_bytes(),regular,&mut output).unwrap();
         let mut want=vec![];
         let valid=expected.is_ok();
+        let mut bindings=[0;1024];
+        let bound=k::lo_process_environment(actual,&output,&mut bindings).unwrap();
+        let environment=match &expected {
+            Err(0)=>b"rustup which cargo did not resolve the pinned Cargo executable".to_vec(),
+            Err(1)=>b"rustup which cargo returned no toolchain directory".to_vec(),
+            Err(_)=>std::env::join_paths(["a:b"]).unwrap_err().to_string().into_bytes(),
+            Ok((p,tc))=>{
+                let mut command=Command::new("true");
+                BlockingEnvironment{path:p.clone(),toolchain:tc.to_os_string()}.apply(&mut command);
+                let mut expect=vec![];
+                for name in ["PATH","RUSTUP_TOOLCHAIN","NO_COLOR","FORCE_COLOR"] {
+                    let (_,value)=command.get_envs().find(|(key,_)|*key==name).unwrap();
+                    if !expect.is_empty(){expect.push(0);}
+                    expect.extend(name.as_bytes());
+                    if let Some(v)=value {expect.push(b'=');expect.extend(v.as_bytes());}
+                }
+                expect
+            }
+        };
+        assert_eq!(bound>0,valid,"environment {i} {path:?}");
+        check("environment",i,path.as_bytes(),valid,&environment,&bindings[..bound.unsigned_abs() as usize]);
         let lengths=match expected {
             Err(code)=>code,
             Ok((path,tc))=>{
@@ -137,6 +213,11 @@ fn lo_generated_process() {
         let mut got=output[..((actual>>32) as usize+if actual>3 {actual as u32 as usize} else {0})].to_vec();
         got.extend(actual.to_le_bytes());
         check("resolve",i,path.as_bytes(),valid,&want,&got);
+        let pinned=(i%3!=0).then(||format!(" \t{lossy} \n"));
+        // PINNED_ARGS
+        let pin=pinned.as_deref().unwrap_or("").trim();
+        let sz=k::lo_process_tool(2+pinned.is_some() as u32,pin.as_bytes(),&mut output).unwrap();
+        check("tool",i,&raw,true,args.join("\0").as_bytes(),&output[..sz as usize]);
         let args=["cmd",n.as_str()];
         let success=i%3==0;
         let timed=i%3==1;

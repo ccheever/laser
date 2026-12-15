@@ -1,3 +1,19 @@
+from "types.lsrk" import SsLineBudget
+
+pub fn ss_measure_lines(s: Slice[u8],batch: bool) -> SsLineBudget:
+	if not batch: return SsLineBudget(width: s.len,count: 1)
+	var start: u32=0
+	var count: u32=0
+	var width: u32=0
+	for i in 0..<s.len:
+		if s[i]!=10: continue
+		if i-start>width: width=i-start
+		count+=1
+		start=i+1
+	if s.len-start>width: width=s.len-start
+	if start<s.len or count==0: count+=1
+	return SsLineBudget(width:,count:)
+
 // The canonical JSON pass orders keys, keeps the last duplicate and
 // checks all syntax, Unicode and numbers before we publish a node.
 // Each value occupies three words [end, kind, payload]. Strings borrow

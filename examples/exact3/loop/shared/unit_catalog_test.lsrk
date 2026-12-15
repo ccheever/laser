@@ -1,0 +1,228 @@
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_store, lo_catalog_find, lo_catalog_package, lo_catalog_set_gate, lo_catalog_set_platform, lo_catalog_set_flags, lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host, lo_catalog_command_compare, lo_catalog_size
+
+// Host entries for the Wasm replay and the Rust adapter. Each loads the
+// projection, applies one operation and writes the projection back.
+// A refused load returns 1<<63 plus one plus the refused word.
+@export_abi
+pub fn lo_catalog_roundtrip(words: Slice[u64], text: Slice[u8], edit dst: Slice[u64]) -> u64:
+	facets fuel
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	let bad=lo_catalog_load(w: words, text:, edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
+	if bad!=0: return 0x8000000000000000|bad
+	return lo_catalog_store(units:, packages:, copies:, labels:, numbers:, edit w: dst)
+
+// Operation 0 finds a unit id, 1 finds a package name, 2 sets a gate,
+// 3 sets a platform, 4 sets flags. Edits return the stored size, or 1<<62
+// when the precondition refuses, leaving dst untouched.
+@export_abi
+pub fn lo_catalog_apply(words: Slice[u64], text: Slice[u8], op, index, value: u32, key: Slice[u8], edit dst: Slice[u64]) -> u64:
+	facets fuel
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	let bad=lo_catalog_load(w: words, text:, edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
+	if bad!=0: return 0x8000000000000000|bad
+	if op==0: return as_u64(lo_catalog_find(units:, text:, id: key))
+	if op==1: return as_u64(lo_catalog_package(packages:, text:, name: key))
+	if index>=units.len: return 0x4000000000000000
+	if op==2:
+		if value>2: return 0x4000000000000000
+		if not lo_catalog_set_gate(edit units:, index:, gate: value): return 0x4000000000000000
+	if op==3:
+		if value>1 and value!=0xffffffff: return 0x4000000000000000
+		if not lo_catalog_set_platform(edit units:, index:, platform: value): return 0x4000000000000000
+	if op==4:
+		if value>127: return 0x4000000000000000
+		if not lo_catalog_set_flags(edit units:, index:, flags: value): return 0x4000000000000000
+	if op>4: return 0x4000000000000000
+	return lo_catalog_store(units:, packages:, copies:, labels:, numbers:, edit w: dst)
+
+// Queries over one row: gate, price, host and command order against row b.
+@export_abi
+pub fn lo_catalog_query(words: Slice[u64], text: Slice[u8], a, b: u32) -> u64:
+	facets fuel
+	var units: Arena[LoCatalogUnit]=arena_new(0)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	let bad=lo_catalog_load(w: words, text:, edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
+	if bad!=0: return 0x8000000000000000|bad
+	if a>=units.len or b>=units.len: return 0x4000000000000000
+	let u=units.at(a)
+	var r=as_u64(lo_catalog_command_compare(text:, a: u, b: units.at(b)))
+	r=r|as_u64(lo_catalog_hourly_host(u))<<2
+	if lo_catalog_gate(u): r=r|8
+	if (u.present&10)!=0: r=r|lo_catalog_price(u)<<4
+	return r
+
+const LO_CATALOG_ABSENT: u64=0xffffffffffffffff
+
+fn lo_catalog_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+fn lo_catalog_t_unit(edit w: Slice[u64], at: u32, id, check, prepare, package, paths, readings, budget, measured: u64, present, gate, platform: u32) -> bool:
+	facets fuel
+	requires at<=w.len and 28<=w.len-at
+	for j in 0..<12:
+		w[at+j]=LO_CATALOG_ABSENT
+	for j in 12..<16:
+		w[at+j]=0
+	for j in 17..<28:
+		w[at+j]=0
+	w[at]=id
+	w[at+2]=check
+	w[at+3]=prepare
+	w[at+8]=package
+	w[at+14]=paths
+	w[at+16]=readings
+	w[at+18]=budget
+	w[at+20]=measured
+	w[at+24]=as_u64(present)
+	w[at+26]=as_u64(gate)
+	w[at+27]=as_u64(platform)
+	return true
+
+// Text "abcdefghij". Unit a runs bc on budget 7 and blocks; unit e runs f
+// then bc, measures 9 and runs on Linux. Packages d and i, one copy row.
+fn lo_catalog_t_sample(edit w: Slice[u64]) -> bool:
+	requires w.len==82
+	w[0]=2
+	w[1]=2
+	w[2]=1
+	w[3]=3
+	w[4]=5
+	if not lo_catalog_t_unit(edit w:, at: 5, id: lo_catalog_t_span(start: 0, count: 1), check: lo_catalog_t_span(start: 1, count: 2), prepare: LO_CATALOG_ABSENT, package: lo_catalog_t_span(start: 3, count: 1), paths: lo_catalog_t_span(start: 0, count: 2), readings: LO_CATALOG_ABSENT, budget: 7, measured: 0, present: 2, gate: 2, platform: 0xffffffff): return false
+	if not lo_catalog_t_unit(edit w:, at: 33, id: lo_catalog_t_span(start: 4, count: 1), check: lo_catalog_t_span(start: 1, count: 2), prepare: lo_catalog_t_span(start: 5, count: 1), package: LO_CATALOG_ABSENT, paths: lo_catalog_t_span(start: 2, count: 1), readings: lo_catalog_t_span(start: 0, count: 5), budget: 3, measured: 9, present: 10, gate: 1, platform: 0): return false
+	w[61]=lo_catalog_t_span(start: 3, count: 1)
+	w[62]=lo_catalog_t_span(start: 6, count: 2)
+	w[63]=lo_catalog_t_span(start: 2, count: 1)
+	w[64]=1
+	w[65]=lo_catalog_t_span(start: 8, count: 1)
+	w[66]=lo_catalog_t_span(start: 9, count: 1)
+	w[67]=lo_catalog_t_span(start: 3, count: 0)
+	w[68]=0
+	w[69]=lo_catalog_t_span(start: 6, count: 1)
+	w[70]=lo_catalog_t_span(start: 7, count: 1)
+	w[71]=lo_catalog_t_span(start: 1, count: 2)
+	w[72]=LO_CATALOG_ABSENT
+	w[73]=LO_CATALOG_ABSENT
+	w[74]=lo_catalog_t_span(start: 6, count: 2)
+	w[75]=lo_catalog_t_span(start: 8, count: 2)
+	w[76]=lo_catalog_t_span(start: 8, count: 1)
+	w[77]=1
+	w[78]=2
+	w[79]=3
+	w[80]=4
+	w[81]=5
+	return true
+
+fn lo_catalog_t_at(s: Slice[u64], i: u32) -> u64:
+	if i>=s.len: return 0xdead
+	return s[i]
+
+fn lo_catalog_t_same(a, b: Slice[u64]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+pub fn test_lo_catalog_roundtrip() -> bool:
+	var w: FixedArray[u64,82]=fixed_new()
+	var sink: FixedArray[u64,82]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	if lo_catalog_size(units: 2, packages: 2, copies: 1, labels: 3, numbers: 5)!=82: return false
+	if lo_catalog_roundtrip(words: w.as_slice(), text: b"abcdefghij", edit dst: sink.as_mut_slice())!=82: return false
+	return lo_catalog_t_same(a: w.as_slice(), b: sink.as_slice())
+
+pub fn test_lo_catalog_short_loan() -> bool:
+	var w: FixedArray[u64,82]=fixed_new()
+	var sink: FixedArray[u64,81]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	if lo_catalog_roundtrip(words: w.as_slice(), text: b"abcdefghij", edit dst: sink.as_mut_slice())!=82: return false
+	let o=sink.as_slice()
+	return o[0]==0
+
+pub fn test_lo_catalog_find() -> bool:
+	var w: FixedArray[u64,82]=fixed_new()
+	var sink: FixedArray[u64,1]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	let text=b"abcdefghij"
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 0, index: 0, value: 0, key: b"e", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 0, index: 0, value: 0, key: b"a", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 0, index: 0, value: 0, key: b"ab", edit dst: sink.as_mut_slice())!=0xffffffff: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 1, index: 0, value: 0, key: b"i", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 1, index: 0, value: 0, key: b"d", edit dst: sink.as_mut_slice())!=0: return false
+	return lo_catalog_apply(words: w.as_slice(), text:, op: 1, index: 0, value: 0, key: b"e", edit dst: sink.as_mut_slice())==0xffffffff
+
+pub fn test_lo_catalog_edit() -> bool:
+	var w: FixedArray[u64,82]=fixed_new()
+	var sink: FixedArray[u64,82]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	let text=b"abcdefghij"
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 2, index: 1, value: 2, key: b"", edit dst: sink.as_mut_slice())!=82: return false
+	if lo_catalog_t_at(s: sink.as_slice(), i: 33+26)!=2: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 3, index: 0, value: 0, key: b"", edit dst: sink.as_mut_slice())!=82: return false
+	if lo_catalog_t_at(s: sink.as_slice(), i: 5+27)!=0 or lo_catalog_t_at(s: sink.as_slice(), i: 33+26)!=1: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 4, index: 0, value: 33, key: b"", edit dst: sink.as_mut_slice())!=82: return false
+	if lo_catalog_t_at(s: sink.as_slice(), i: 5+25)!=33: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 2, index: 2, value: 1, key: b"", edit dst: sink.as_mut_slice())!=0x4000000000000000: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 2, index: 0, value: 3, key: b"", edit dst: sink.as_mut_slice())!=0x4000000000000000: return false
+	if lo_catalog_apply(words: w.as_slice(), text:, op: 3, index: 0, value: 2, key: b"", edit dst: sink.as_mut_slice())!=0x4000000000000000: return false
+	return lo_catalog_apply(words: w.as_slice(), text:, op: 4, index: 0, value: 128, key: b"", edit dst: sink.as_mut_slice())==0x4000000000000000
+
+pub fn test_lo_catalog_query() -> bool:
+	var w: FixedArray[u64,82]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	let text=b"abcdefghij"
+	// Unit a: absent preparation sorts first, macOS by default, blocks, price 7.
+	if lo_catalog_query(words: w.as_slice(), text:, a: 0, b: 1)!=(7<<4|8|4|0): return false
+	// Unit e: measured 9 beats budget 3, Linux, nonblocking, sorts after a.
+	if lo_catalog_query(words: w.as_slice(), text:, a: 1, b: 0)!=(9<<4|2): return false
+	return lo_catalog_query(words: w.as_slice(), text:, a: 1, b: 1)==(9<<4|1)
+
+// Patch one word of the sample. The refusal names its first bad word and
+// leaves the output untouched.
+fn lo_catalog_t_refuse(word: u32, value, expected: u64) -> bool:
+	facets fuel
+	var w: FixedArray[u64,82]=fixed_new()
+	var sink: FixedArray[u64,82]=fixed_new()
+	if word>=82: return false
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	let patch=w.as_mut_slice()
+	patch[word]=value
+	if lo_catalog_roundtrip(words: patch, text: b"abcdefghij", edit dst: sink.as_mut_slice())!=(0x8000000000000000|expected): return false
+	let o=sink.as_slice()
+	for i in 0..<82:
+		if o[i]!=0: return false
+	return true
+
+pub fn test_lo_catalog_refusals() -> bool:
+	if not lo_catalog_t_refuse(word: 76, value: lo_catalog_t_span(start: 9, count: 2), expected: 77): return false
+	if not lo_catalog_t_refuse(word: 5+26, value: 3, expected: 6): return false
+	if not lo_catalog_t_refuse(word: 33+16, value: lo_catalog_t_span(start: 0, count: 4), expected: 34): return false
+	if not lo_catalog_t_refuse(word: 5+9, value: lo_catalog_t_span(start: 0, count: 1), expected: 6): return false
+	if not lo_catalog_t_refuse(word: 65, value: lo_catalog_t_span(start: 0, count: 1), expected: 66): return false
+	if not lo_catalog_t_refuse(word: 0, value: 3, expected: 1): return false
+	if not lo_catalog_t_refuse(word: 33+27, value: 2, expected: 34): return false
+	if not lo_catalog_t_refuse(word: 64, value: 2, expected: 65): return false
+	return lo_catalog_t_refuse(word: 5, value: LO_CATALOG_ABSENT, expected: 6)
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_catalog_selftest() -> u32:
+	if not test_lo_catalog_roundtrip(): return 1
+	if not test_lo_catalog_short_loan(): return 2
+	if not test_lo_catalog_find(): return 3
+	if not test_lo_catalog_edit(): return 4
+	if not test_lo_catalog_query(): return 5
+	if not test_lo_catalog_refusals(): return 6
+	return 0

@@ -133,11 +133,12 @@ fn sr_tree(b: Arena[u8], files: Arena[srFile], root, at, run: u32, overflow: boo
 fn sr_take_part(b: Arena[u8], list: Arena[srResource], a: srPart, commit: u64, edit values: Arena[srRange], edit rows: Arena[srRow]) -> u32:
 	facets no_gc, fuel
 	let i=sr_resource(list: list, id: a.file)
-	if i==SR_NONE or a.size<60: return SR_FOOTER
+	if i==SR_NONE: return SR_FOOTER
 	let file=list.at(i)
 	let p=file.base+as_u32(a.offset)
-	let end=p+a.size
-	if sr32(b: b, p: end-4)!=a.sum or not sr_sealed(b: b, p: end-40, end: end): return SR_FOOTER
+	// Rust reads the footer and its commit bound before the part's header (AUDIT finding 10).
+	if not sr_footer(b: b, base: p, size: a.size, stated: a.sum, oldest: false): return SR_FOOTER
+	if sr64(b: b, p: p+a.size-12)>commit: return SR_SEQUENCE
 	var own: Arena[srRow]=arena_new(0)
 	var bound=commit
 	let f=srFile(id: a.file,base: p,size: a.size,kind: 114)

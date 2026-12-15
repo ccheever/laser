@@ -1,0 +1,31 @@
+from "source_path.lsrk" import SesSourcePath, ses_path_new, ses_path_store
+
+// The host lends the directory descriptor until archive close. Only a
+// successful OPEN_DIR can publish a path, paired with a resident epoch.
+pub record SesSpillHandle:
+	path: SesSourcePath
+	session: u64
+	epoch: u64
+	directory: u32
+
+pub fn ses_spill_empty() -> SesSpillHandle:
+	return SesSpillHandle(path: ses_path_new(at: 0),session: 0,epoch: 0,directory: 0)
+
+pub fn ses_spill_bind(edit h: SesSpillHandle, session, epoch: u64, directory: u32, name: Slice[u8], edit pool: Slice[u8]) -> bool:
+	requires directory!=0
+	if h.directory!=0 or name.len==0: return false
+	var path=ses_path_new(at: 0)
+	if not ses_path_store(edit row: path,edit pool:,name:): return false
+	h=SesSpillHandle(path:,session:,epoch:,directory:)
+	return true
+
+pub fn ses_spill_directory(h: SesSpillHandle, session, epoch: u64) -> u32:
+	if h.session!=session or h.epoch!=epoch: return 0
+	return h.directory
+
+// Retire only on the final DROP_DIR after both segment cleanups.
+pub fn ses_spill_release(edit h: SesSpillHandle, session, epoch: u64, op: u32) -> u32:
+	if op!=15: return 0
+	let token=ses_spill_directory(h:,session:,epoch:)
+	if token!=0: h=ses_spill_empty()
+	return token

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+tokens.lsrk	10	1	!=	==	refused	7	while slots.at(j)!=CL_NONE:
+tokens.lsrk	18	1	!=	==	refused	7	return id<hit.len and hit[id]!=0
+tokens.lsrk	45	1	or	and	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
+tokens.lsrk	45	1	<	<=	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
+tokens.lsrk	70	1	or	and	refused	8	if roots>ends.len or pairs>(ends.len-roots)/2 or meta.len%3!=0: return CL_NONE
+tokens.lsrk	107	1	tag>=2	true	refused	8	if tag>=2:
+tokens.lsrk	107	1	tag>=2	false	refused	8	if tag>=2:
+tokens.lsrk	117	1	!=	==	refused	7	if input[p]!=0 or input[p+1]!=2: return as_u64(n)

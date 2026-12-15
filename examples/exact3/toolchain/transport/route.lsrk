@@ -1,3 +1,6 @@
+from "types.lsrk" import XtcOrigin
+from "xtc_origin.lsrk" import xtc_origin_new, xtc_origin_bind, xtc_origin_route_op
+
 // op 1 reads a head, 2 optional confined metadata, 3 a record,
 // 4 a blob. Ops 5 and 6 request required and optional HTTP objects.
 // Words 3..6 carry the limit, missing and bounds tags, and exactness.
@@ -5,25 +8,32 @@
 @export_abi
 pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if job.len<7: return 255
+	if job.len<11: return 255
+	// Each route borrows one location and one clock. The validated
+	// transport policy is retained on the caller's download handle.
+	var source=xtc_origin_new()
+	if not xtc_origin_bind(edit row: source,remote:,location: 1,deadline: 1,policy: 0): return 255
+	let request=xtc_origin_route_op(row: source,object: kind)
+	if request==255: return 255
 	if action==0:
 		if job[1]!=0: return 255
-		var op: u32=0
+		job[7]=as_u64(source.kind)
+		job[8]=as_u64(kind)
+		job[9]=amount
+		job[10]=0
+		if exact: job[10]=1
 		if kind==0:
 			job[3]=512
 			job[4]=1
 			job[5]=1
-			op=1
 		else if kind==3 or kind==4:
 			job[3]=amount
 			job[4]=2
 			job[5]=2
-			op=2
 		else if kind==5:
 			job[3]=65536
 			job[4]=3
 			job[5]=3
-			op=3
 		else if kind==6:
 			job[3]=536870912
 			job[4]=4
@@ -32,14 +42,11 @@ pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, 
 				job[3]=amount
 				job[5]=4
 				job[6]=1
-			op=4
 		else: return 255
-		if remote:
-			if op==2: op=6
-			else: op=5
-		return xtc_http_request(edit job:,op:)
+		return xtc_http_request(edit job:,op: request)
 	let op=job[0]
-	if op==0 or op>6: return 255
+	if op!=as_u64(request) or job[7]!=as_u64(source.kind) or job[8]!=as_u64(kind): return 255
+	if job[9]!=amount or (job[10]!=0)!=exact: return 255
 	if action==2: return xtc_http_done(edit job:,tag: 99)
 	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
 	if reply[1]==1: return xtc_http_done(edit job:,tag: 1)

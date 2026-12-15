@@ -14,6 +14,7 @@ with (core / 'SEAMS.tsv').open() as stream:
 assert len({r['seam'] for r in seams}) == len(seams)
 assert seams == sorted(seams, key=lambda r: (-int(r['lines waiting']), r['seam']))
 covered = set()
+published = set()
 for row in seams:
     assert row['kind'] in ('storage', 'payload', 'map', 'object', 'callback')
     assert row['state'] in ('open', 'published', 'adopted')
@@ -23,5 +24,9 @@ for row in seams:
     assert not set(paths) - pending.keys(), (row['seam'], set(paths) - pending.keys())
     assert sum(pending[path] for path in paths) == int(row['lines waiting']), row['seam']
     covered.update(paths)
+    if row['state'] == 'published':
+        published.update(paths)
 assert covered == pending.keys(), pending.keys() - covered
 print(len(seams), 'seams across', len(covered), 'partial rows and', sum(pending.values()), 'lines')
+print(sum(row['state'] == 'published' for row in seams), 'published providers for',
+      len(published), 'distinct waiting rows and', sum(pending[path] for path in published), 'lines')

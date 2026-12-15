@@ -4,7 +4,7 @@ gp_append gpu.rs:1439:13
 gp_append gpu.rs:240:21
 gp_append_verb builders.rs:29:11
 gp_arc_points path.rs:230:48
-gp_atlas_base encode.rs:374:22
+gp_atlas_base encode.rs:367:22
 gp_bank_init glyph.rs:196:17
 gp_bank_rebind glyph.rs:199:17
 gp_bank_room glyph.rs:256:25
@@ -25,6 +25,7 @@ gp_charged gpu.rs:705:1
 gp_clip adapter.rs:76:22
 gp_close_copies destination.rs:83:21
 gp_commit gpu.rs:862:17
+gp_compile_steps encode.rs:82:13
 gp_copy_cut destination.rs:96:17
 gp_copy_next destination.rs:158:20
 gp_coverage_run gpu.rs:127:19
@@ -41,7 +42,7 @@ gp_encode_exgl_v3 glyph.rs:87:15
 gp_enqueue gpu.rs:1186:13
 gp_entry destination.rs:54:7
 gp_exgl_error glyph.rs:74:21
-gp_extend encode.rs:309:13
+gp_extend encode.rs:264:17
 gp_features gpu.rs:568:19
 gp_find glyph.rs:202:9
 gp_finish gpu.rs:849:20
@@ -53,8 +54,8 @@ gp_handle resources.rs:132:11
 gp_ink glyph.rs:385:17
 gp_ink gpu.rs:51:17
 gp_ink gpu_blur.rs:122:17
-gp_instance encode.rs:436:21
-gp_instance encode.rs:500:29
+gp_instance encode.rs:430:21
+gp_instance encode.rs:494:29
 gp_list_init gpu.rs:1438:13
 gp_list_init gpu.rs:236:17
 gp_lookup_byte raster.rs:41:50
@@ -64,8 +65,8 @@ gp_matrix builders.rs:6:13
 gp_observe gpu.rs:1095:13
 gp_pack_cache glyph.rs:259:22
 gp_pad glyph.rs:278:17
-gp_pair encode.rs:541:17
-gp_passes encode.rs:117:17
+gp_pair encode.rs:524:25
+gp_passes encode.rs:86:17
 gp_path adapter.rs:43:31
 gp_pending_clear glyph.rs:870:17
 gp_pending_next glyph.rs:892:15
@@ -73,11 +74,11 @@ gp_pending_push glyph.rs:876:13
 gp_pipeline resources.rs:121:1
 gp_pipeline_desc resources.rs:271:17
 gp_place glyph.rs:218:17
-gp_placed encode.rs:484:23
+gp_placed encode.rs:478:23
 gp_plan_tiles tile_adapter.rs:33:46
 gp_position glyph.rs:789:25
 gp_push_clip clip.rs:86:13
-gp_push_step encode.rs:345:17
+gp_push_step encode.rs:299:17
 gp_queue encode.rs:62:15
 gp_queue encode.rs:66:15
 gp_raster raster.rs:98:48
@@ -87,6 +88,8 @@ gp_raster_key glyph.rs:726:13
 gp_raster_key glyph.rs:770:21
 gp_reads_destination destination.rs:49:1
 gp_rebind gpu.rs:890:17
+gp_refusal destination.rs:207:13
+gp_region encode.rs:352:17
 gp_request gpu.rs:259:21
 gp_reset gpu.rs:918:17
 gp_restore clip.rs:79:39
@@ -96,6 +99,7 @@ gp_sample glyph.rs:459:17
 gp_sample_ink gpu.rs:61:15
 gp_save clip.rs:76:17
 gp_setup gpu.rs:754:19
+gp_stage_tile encode.rs:346:13
 gp_staging glyph.rs:171:15
 gp_stroke stroke.rs:26:48
 gp_take path.rs:36:16
@@ -104,9 +108,10 @@ gp_trim gpu.rs:936:18
 gp_turn gpu.rs:1290:26
 gp_unbounded lib.rs:110:1
 gp_uniform gpu_blur.rs:486:17
-gp_uploads encode.rs:263:13
+gp_uploads encode.rs:219:13
 gp_vertex_layout shaders.rs:21:17
+gp_view encode.rs:122:17
 gp_visible_run glyph.rs:758:17
 gp_visit gpu.rs:1441:16
 gp_visit gpu.rs:245:22
-gp_work encode.rs:412:15
+gp_work encode.rs:406:15

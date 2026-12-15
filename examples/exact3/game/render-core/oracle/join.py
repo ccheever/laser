@@ -70,8 +70,17 @@ def sources(directory):
             yield unit
 
 
+def linked_source(path):
+    source = path.read_text()
+    # Arena loans stay internal to the module graph. Flattening that graph
+    # into a single host entry must keep the same visibility boundary.
+    if path.parent.name=='shared':
+        source = re.sub(r'^pub fn (?=\w+\([^\n]*: Arena\[)', 'fn ', source, flags=re.M)
+    return source
+
+
 def join(groups):
-    units = [root/'types.lsrk']
+    units = [root/'types.lsrk', *sources(root/'shared')]
     for group in groups:
         directory = root/group
         notes = directory/'NOTES.md'
@@ -82,7 +91,7 @@ def join(groups):
     first = 1
     for path in units:
         unit = str(path.relative_to(root))
-        code = path.read_text()
+        code = linked_source(path)
         if unit=='producer/pipeline.lsrk':
             # Exactly the mesh provider's registration guard. The seeded
             # model-limit case stops here, before constructing a renderer.

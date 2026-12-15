@@ -230,3 +230,30 @@ counted only row lookup and activation. In particular, viewport metadata
 was still using Rust. Added the K viewport writer to the harness, plus
 detail markers and separate per-test execution to distinguish tests that
 stop before reaching the port.
+
+The test-only Rust probe completed with the original implementations.
+Both cmp calls matched exactly, 1,059 table, attribute, ID edge and
+URL rows and 116 link rows. These operations support partial rung 2
+credit. The other K operations have Lean and private-state evidence or
+native partial adapter results. The test-only attribute generator has
+two unused-variable warnings for name and text because the original
+printer determines its own name and escaped value.
+
+The 335a4d45 incremental kmutate sample refused 2 of 5 and timed out
+on none. "Review ['elements.lsrk', 'idref.lsrk', 'props.lsrk']".
+The first survivor changed or to and on the input UTF-8 guard at
+elements:136. The second replaced cast==1 with true for the closing
+parenthesis in idref:316. The third replaced printer==1 with false
+in the diagnostic writer at props:349. Added invalid UTF-8 in each
+argument, direct and wrapped key checks, integer and finite and
+nonfinite float checks and wrong-type diagnostics.
+
+Standalone Cargo tests passed 2 nodes and 21 wprops with zero ignores,
+including the support wrapper that includes wprops.rs. Fresh-process
+runs of those 23 tests each observed the bridge at least once, 345
+markers for nodes and 6,815 for wprops. These are trace markers,
+not a count of all ABI operations. The original grouped execution
+recorded 57 first-use or activation markers. Detailed execution sets
+NODES_DETAIL and records additional selectors. The full document
+assertions run on native Rust over the K archive. They do not establish
+three-arm differential equality for whole documents.

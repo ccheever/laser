@@ -1,0 +1,5 @@
+owner DesignSources:
+	data: Arena[u8]=arena_new(0)
+
+	fn source() -> Slice[u8]:
+		return data.as_slice()

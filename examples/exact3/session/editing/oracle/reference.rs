@@ -116,6 +116,27 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("generate") {
         return ranges::generated();
     }
+    // Observe the implicit holder as well as the explicit-holder traces.
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("auto.contract");
+        fs::write(&path, "old").unwrap();
+        let stage = writer::stage_text(&path, "old", "new").unwrap();
+        let registry = Registry::machine().unwrap();
+        let lease = registry.list().unwrap().pop().unwrap();
+        assert_eq!(
+            lease.holder.session,
+            format!("writer-{}", std::process::id())
+        );
+        assert_eq!(
+            lease.resource,
+            format!("edit:{}", path.canonicalize().unwrap().display())
+        );
+        assert_eq!(fs::read(path.with_added_extension("edit")).unwrap(), b"new");
+        drop(stage);
+        assert!(registry.list().unwrap().is_empty());
+        assert!(!path.with_added_extension("edit").exists());
+    }
     component::cases();
     ranges::cases();
     let tests = include_str!("../src/edit_tests.rs");

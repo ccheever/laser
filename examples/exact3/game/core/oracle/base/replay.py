@@ -16,7 +16,8 @@ def sources(paths):
 names = json.loads(Path('imports.json').read_text())['used']
 imports = ', '.join(n for n in names if n != 'GcBlockResult')
 draws = f'from "fields.lsrk" import {imports}\n' + sources(
-    'vendor/game/data/text.lsrk vendor/game/data/digest.lsrk '
+    'vendor/game/data/current/primitives.lsrk vendor/game/data/current/sip.lsrk '
+    'vendor/game/data/current/text.lsrk vendor/game/data/current/digest.lsrk '
     'base/chance.lsrk base/world_chance.lsrk oracle/base/growth.lsrk')
 Path('draws.lsrk').write_text(draws)
 roll, addresses = sources('oracle/base/replay.lsrk').split('fn gc_replay_addresses(')

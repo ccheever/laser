@@ -39,6 +39,14 @@ digest.lsrk	26	2	+	-	refused	13	return 9+cli_loc_hex(raw:, edit dst: dst.tail_mu
 digest.lsrk	26	3	9	8	refused	12	return 9+cli_loc_hex(raw:, edit dst: dst.tail_mut(9))
 digest.lsrk	26	3	9	10	refused	14	return 9+cli_loc_hex(raw:, edit dst: dst.tail_mut(9))
 digest.lsrk	26	3	9	10	refused	17	return 9+cli_loc_hex(raw:, edit dst: dst.tail_mut(9))
+map/bindings.lsrk	44	1	or	and	refused	20	if off>data.len or size>data.len-off or name>data.len or n>data.len-name: return -2
+map/bindings.lsrk	58	1	origins[at]!=3	false	refused	24	if origins[at]!=3: return -2
+map/bindings.lsrk	90	1	rows.at(j).style==style	true	refused	20	if rows.at(j).style==style:
+map/bindings.lsrk	131	1	r.base!=CLI_LOC_NONE	true	refused	19	if r.base!=CLI_LOC_NONE:
+map/choices.lsrk	87	1	or	and	refused	28	if inputs!=(r.len-at)/9 or (r.len-at)%9!=0: return -2
+map/choices.lsrk	115	1	not cli_public_path(name)	false	refused	36	if not cli_public_path(name): return -12
+map/choices.lsrk	163	1	not	(removed)	refused	26	if not sources.push(0): return -3
+map/choices.lsrk	200	1	or	and	refused	25	let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0
 map/component_costs.lsrk	31	1	not costs.push(fresh)	true	refused	12	if not costs.push(fresh): return false
 map/component_costs.lsrk	95	1	<	<=	refused	0	for i in 0..<seen.len:
 map/component_costs.lsrk	111	1	<	<=	refused	0	for i in 0..<codes.len:
@@ -47,6 +55,14 @@ map/declarations.lsrk	25	1	<	<=	SURVIVED	12	if n<0: return n
 map/declarations.lsrk	39	1	section==0	false	refused	12	"if section==0: return cli_loc_raw(p:,bytes: b""\""slots\"":{"",edit dst:)"
 map/declarations.lsrk	50	1	>	>=	refused	13	if off>data.len or row[2*j+1]>data.len-off: return -2
 map/declarations.lsrk	74	1	>	>=	refused	12	if count>(rows.len-at)/9: return -2
+map/design.lsrk	12	1	tag==100	true	refused	27	"if tag==100: p=cli_loc_raw(p:,bytes: b""header"",edit dst:)"
+map/design.lsrk	23	1	<	<=	SURVIVED	26	if p<0: return p
+map/design.lsrk	65	1	<	<=	refused	36	"if not app and (home.len<6 or not home.eq_at(home.len-6,b"".forma"")): return 0"
+map/design.lsrk	68	1	(status>>32)>2	false	refused	25	if (status>>32)>2: return -2
+map/document.lsrk	70	1	or	and	refused	26	if parent==CLI_LOC_NONE or source==CLI_LOC_NONE: break
+map/document.lsrk	102	1	<	<=	SURVIVED	26	if pos<0: return pos
+map/document.lsrk	179	1	!=	==	refused	24	if n!=64: return -2
+map/document.lsrk	192	1	cli_loc_copies(inst: pairs,edit copies: ranks)<0	false	refused	28	if cli_loc_copies(inst: pairs,edit copies: ranks)<0: return -2
 map/encode.lsrk	82	1	>	>=	refused	14	if h>data.len or n>data.len-h or t>data.len or m>data.len-t: return -2
 map/encode.lsrk	84	1	not	(removed)	refused	16	if not cli_public_path(path): return -8
 map/encode.lsrk	98	1	dst.len-pos<33	false	refused	15	if dst.len-pos<33: return -1
@@ -59,27 +75,39 @@ map/selection_sites.lsrk	8	1	selections.len==0	false	refused	14	if selections.le
 map/selection_sites.lsrk	37	1	>	>=	refused	14	if end<text.len and end>p and text[end-1]==13: end-=1
 map/selection_sites.lsrk	42	1	!=	==	refused	14	if row[0]!=source or row[3]!=source: return false
 map/selection_sites.lsrk	48	1	false	true	refused	12	if p<text.len and (text[p]&192)==128: return false
-map/table.lsrk	21	1	s.len==0	true	refused	13	if s.len==0: return false
-map/table.lsrk	60	1	kind==9	true	refused	15	if kind==9:
-map/table.lsrk	147	1	!=	==	refused	14	if len!=path.len or not bytes.eq_at(p+13,path): continue
-map/table.lsrk	151	1	>=	>	refused	13	if pos<start or pos>=stop: continue
-queries/callers.lsrk	13	1	instances.len%2!=0	true	refused	17	if instances.len%2!=0: return -2
-queries/callers.lsrk	40	1	!=	==	refused	17	if instances.len%2!=0 or locations.len%3!=0: return -2
-queries/callers.lsrk	76	1	n>dst.len	false	refused	13	if n>dst.len: return -1
-queries/callers.lsrk	101	1	==	!=	refused	16	if parent==CLI_LOC_NONE or instances[id*2+1]==CLI_LOC_NONE: break
-queries/omitted_sites.lsrk	16	1	not base_whitespace(as_u32(ch))	false	refused	16	if not base_whitespace(as_u32(ch)):
-queries/omitted_sites.lsrk	63	1	or	and	refused	21	if v>data.len or m>data.len-v: return -2
-queries/omitted_sites.lsrk	64	1	"not cli_loc_trim_eq(value: data.tail(v).take(m),target: b""inherit"")"	true	refused	13	"if not cli_loc_trim_eq(value: data.tail(v).take(m),target: b""inherit""): return 2"
-queries/omitted_sites.lsrk	66	1	<	<=	refused	13	if dst.len<2: return -1
+map/snapshot.lsrk	7	1	!=	==	refused	37	if sources.len!=meta.len or meta.len%4!=0: return -2
+map/snapshot.lsrk	17	1	>	>=	refused	27	if first>data.len or n>data.len-first: return -2
+map/snapshot.lsrk	19	1	not	(removed)	refused	23	if not files.push(as_u8(n>>(8*k))): return -3
+map/snapshot.lsrk	19	1	not files.push(as_u8(n>>(8*k)))	false	refused	31	if not files.push(as_u8(n>>(8*k))): return -3
+map/table.lsrk	30	1	>	>=	refused	19	if bytes[p]>kind: return 1
+map/table.lsrk	113	1	==	!=	refused	19	if cmp==0: return mid-1
+map/table.lsrk	125	1	index.len==0	true	refused	27	if index.len==0: return 0
+map/table.lsrk	154	1	w>width	false	refused	22	if w>width: continue
+queries/callers.lsrk	74	1	!=	==	refused	30	if index.len%3!=0: return -2
+queries/callers.lsrk	82	1	>=	>	refused	33	if id>=index.len/3: return -4
+queries/callers.lsrk	143	1	or	and	refused	28	if p>data.len or n>data.len-p or t>data.len or m>data.len-t: return -9
+queries/callers.lsrk	210	1	pos>=chains.len/3	true	refused	31	if pos>=chains.len/3: return -1
+queries/omitted_sites.lsrk	40	1	not	(removed)	refused	21	if size!=name.len or not data.eq_at(p,name): continue
+queries/omitted_sites.lsrk	46	1	true	false	refused	23	else if tokens[winner]!=tokens[t]: ambiguous=true
+queries/omitted_sites.lsrk	48	1	tokens[winner+5]!=0	false	refused	23	if tokens[winner+5]!=0: return 3
+queries/omitted_sites.lsrk	122	1	<	<=	refused	19	if count>=index.len/4 or records.len-pos<3: return -1
 queries/sites.lsrk	4	1	id>=ids.len	false	refused	32	if id>=ids.len: return CLI_LOC_NONE
 queries/sites.lsrk	51	1	span==CLI_LOC_NONE or dst.len<2	false	refused	31	if span==CLI_LOC_NONE or dst.len<2: return false
 queries/sites.lsrk	89	1	migrate[i]==0	false	refused	14	if migrate[i]==0: continue
 queries/sites.lsrk	104	1	and	or	refused	18	if n==name.len and text.eq_at(p,name): return rows[i*3+2]
-queries/style_sites.lsrk	21	1	tag>4	true	refused	12	if tag>4: return -2
-queries/style_sites.lsrk	26	1	rows[r+3]!=CLI_LOC_NONE	true	refused	17	if rows[r+3]!=CLI_LOC_NONE:
-queries/style_sites.lsrk	50	1	defs[4*i+1]==name.len and data.eq_at(defs[4*i],name)	true	refused	14	if defs[4*i+1]==name.len and data.eq_at(defs[4*i],name): return i
-queries/style_sites.lsrk	112	1	and	or	refused	14	if c!=46 and c!=95 and c!=45 and not base_alphanumeric(c):
+queries/style_sites.lsrk	50	1	and	or	refused	26	if defs[4*i+1]==name.len and data.eq_at(defs[4*i],name): return i
+queries/style_sites.lsrk	73	1	not stack.push(CliLocCursor(id: first,pos: 0))	false	refused	24	if not stack.push(CliLocCursor(id: first,pos: 0)): return -1
+queries/style_sites.lsrk	94	1	n>=dst.len	false	refused	23	if n>=dst.len: return -1
+queries/style_sites.lsrk	167	1	n<0	false	refused	23	if n<0: return n
 queries/walk.lsrk	15	1	>=	>	refused	15	if parent>=i: return -2
 queries/walk.lsrk	40	1	true	false	refused	20	while true:
 queries/walk.lsrk	43	1	parent==x	false	refused	14	if parent==x: break
 queries/walk.lsrk	102	1	walk.lexical and walk.count==lexical	false	refused	17	if walk.lexical and walk.count==lexical: return -4
+support/loc_store.lsrk	10	1	and	or	refused	20	if s.source==value.source and s.line==value.line and s.col==value.col and s.right==value.right: return i
+support/loc_store.lsrk	25	1	s.line!=value.line or s.col!=value.col or s.right!=value.right or s.slot!=value.slot	false	refused	23	if s.line!=value.line or s.col!=value.col or s.right!=value.right or s.slot!=value.slot: continue
+support/loc_store.lsrk	46	1	not	(removed)	refused	25	if not edges.push(ids[i]): return CLI_LOC_NIL
+support/loc_store.lsrk	47	1	not walks.push(CliLocSequence(first:,count: ids.len))	false	refused	18	if not walks.push(CliLocSequence(first:,count: ids.len)): return CLI_LOC_NIL
+support/loc_members.lsrk	18	1	lo<hi	false	refused	34	while lo<hi:
+support/loc_members.lsrk	23	1	true	false	refused	32	return true
+support/loc_members.lsrk	27	1	not rows.push(row)	false	refused	28	if not rows.push(row): return false
+support/loc_members.lsrk	28	1	i>lo	false	refused	30	while i>lo:

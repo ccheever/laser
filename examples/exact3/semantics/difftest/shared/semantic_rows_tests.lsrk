@@ -1,0 +1,120 @@
+from "semantic_rows.lsrk" import DtTypeItem, dt_type_item_add, dt_type_item_find, dt_type_item_set, dt_type_kind_add, dt_type_kind_find, dt_type_kind_set, DtTypeRole, dt_type_role_add, dt_type_role_find, dt_type_role_set, DtArithmeticCase, dt_arithmetic_case_add, dt_arithmetic_case_find, dt_arithmetic_case_set, dt_digest_row_add, dt_digest_row_find, dt_digest_row_set
+from "shared.lsrk" import DtKind, DtDigest
+
+pub fn test_dt_type_item_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtTypeItem]=arena_new(0)
+	let item=DtTypeItem(label: 5, source: 6, description: 7, rust_error: 8, program: 9)
+	var tiny: Arena[DtTypeItem]=arena_new(1)
+	if dt_type_item_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_type_item_find(rows:, label: item.label, start: 0)!=0xffffffff: return 1
+	if dt_type_item_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_type_item_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.label=103
+	if dt_type_item_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_type_item_find(rows:, label: item.label, start: 1)!=0xffffffff: return 5
+	if dt_type_item_find(rows:, label: other.label, start: 0)!=1: return 6
+	if dt_type_item_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_type_item_set(edit rows:, id: 1, value: item): return 8
+	if dt_type_item_find(rows:, label: item.label, start: 1)!=1: return 9
+	if dt_type_item_find(rows:, label: item.label, start: 0)!=0: return 10
+	if rows.at(1).program!=item.program: return 11
+
+	return 0
+
+pub fn test_dt_type_kind_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtKind]=arena_new(0)
+	let item=DtKind(tag: 0)
+	var tiny: Arena[DtKind]=arena_new(1)
+	if dt_type_kind_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_type_kind_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_type_kind_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_type_kind_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_type_kind_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_type_kind_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_type_kind_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_type_kind_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_type_kind_set(edit rows:, id: 1, value: item): return 8
+	if dt_type_kind_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_type_kind_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).tag!=item.tag: return 11
+
+	var bad0=item
+	bad0.tag=7
+	if dt_type_kind_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_type_kind_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_type_role_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtTypeRole]=arena_new(0)
+	let item=DtTypeRole(tag: 0)
+	var tiny: Arena[DtTypeRole]=arena_new(1)
+	if dt_type_role_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_type_role_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_type_role_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_type_role_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_type_role_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_type_role_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_type_role_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_type_role_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_type_role_set(edit rows:, id: 1, value: item): return 8
+	if dt_type_role_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_type_role_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).tag!=item.tag: return 11
+
+	var bad0=item
+	bad0.tag=3
+	if dt_type_role_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_type_role_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_arithmetic_case_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtArithmeticCase]=arena_new(0)
+	let item=DtArithmeticCase(a_bits: 5, b_bits: 6, n: 7, numeral: 8, from_text: 9, to_text: 10, d: 11, g: 12)
+	var tiny: Arena[DtArithmeticCase]=arena_new(1)
+	if dt_arithmetic_case_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 0)!=0xffffffff: return 1
+	if dt_arithmetic_case_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_arithmetic_case_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.numeral=103
+	if dt_arithmetic_case_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 1)!=0xffffffff: return 5
+	if dt_arithmetic_case_find(rows:, numeral: other.numeral, start: 0)!=1: return 6
+	if dt_arithmetic_case_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_arithmetic_case_set(edit rows:, id: 1, value: item): return 8
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 1)!=1: return 9
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 0)!=0: return 10
+	if rows.at(1).g!=item.g: return 11
+
+	return 0
+
+pub fn test_dt_digest_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtDigest]=arena_new(0)
+	let item=DtDigest(left: 5, right: 6)
+	var tiny: Arena[DtDigest]=arena_new(1)
+	if dt_digest_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_digest_row_find(rows:, left: item.left, start: 0)!=0xffffffff: return 1
+	if dt_digest_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_digest_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.left=103
+	if dt_digest_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_digest_row_find(rows:, left: item.left, start: 1)!=0xffffffff: return 5
+	if dt_digest_row_find(rows:, left: other.left, start: 0)!=1: return 6
+	if dt_digest_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_digest_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_digest_row_find(rows:, left: item.left, start: 1)!=1: return 9
+	if dt_digest_row_find(rows:, left: item.left, start: 0)!=0: return 10
+	if rows.at(1).right!=item.right: return 11
+
+	return 0

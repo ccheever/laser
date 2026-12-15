@@ -1,6 +1,6 @@
 """Use only a scratch tree. Keep the original unit and integration tests."""
 from pathlib import Path
-import os, sys, shutil, re, subprocess, json
+import ast, os, sys, shutil, re, subprocess, json
 from collections import Counter
 
 adapter=Path('oracle/adapter')
@@ -14,31 +14,75 @@ def patch(tree,rust):
     (src/'expr_calls.rs').write_text(c[:c.index('pub(crate) const fn check')]+
         (adapter/'calls.rs').read_text()+c[c.index('#[cfg(test)]'):])
     h=read('expr_helpers.rs')
+    # Bind immutable K source bytes, with no Rust generation or runtime
+    # cache. The original API and its unit tests borrow &'static str.
+    backing=[]
+    for i,literal in re.findall(r'(?m)^const WEB_LOWER_JS_(\d+): Slice\[u8\]=(b".*")$',Path('expr_helpers.lsrk').read_text()):
+        assert int(i)==len(backing)
+        name='helper-'+i+'.txt'
+        (src/name).write_bytes(ast.literal_eval(literal))
+        backing.append(f'include_str!("{name}")')
+    assert len(backing)==18
+    literals="const JS: [&str;18]=["+",".join(backing)+"];\n"
     (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
         h[h.index('#[derive'):h.index('impl Helper')]+
         'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
-        (adapter/'helpers.rs').read_text())
+        literals+(adapter/'helpers.rs').read_text())
     w=read('witness.rs')
+    w=w[:w.index('fn build_witness_with_digest(')]+(adapter/'publish.rs').read_text()+(adapter/'witness.rs').read_text()+w[w.index('/// Validate a build-time'):]
+    w=w[:w.index('    let actual_artifact =')]+(adapter/'validate_plan.rs').read_text()+(adapter/'validate.rs').read_text()
     (src/'witness.rs').write_text(w[:w.index('/// Deterministic')]+w[w.index('#[derive'):w.index('fn sha256_hex')]+
         (adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
+    l=read('lowering.rs')
+    l=l[:l.index('    fn known_value')]+l[l.index('    pub fn js('):]
+    l=l[:l.index('fn call(plan:')]+(adapter/'fold.rs').read_text()+(adapter/'lower_call.rs').read_text()+l[l.index('fn lower_at('):]
+    (src/'lowering.rs').write_text(l[:l.index('fn scalar_slot')]+
+        (adapter/'reasons.rs').read_text()+(adapter/'closure.rs').read_text()+(adapter/'walk.rs').read_text()+
+        l[l.index('#[derive(Clone, Default)]'):])
+    f=read('expr_finite.rs')
+    f=f[:f.index('fn checked_number(')]+f[f.index('fn numeric_css('):]
+    f=f.replace('format!("String({js})")','template_slot(&js)')
+    (src/'expr_finite.rs').write_text(f[:f.index('impl DeriveFacts')]+
+        (adapter/'facts.rs').read_text()+(adapter/'derive.rs').read_text()+
+        f[f.index('/// Unfold a lazy'):])
     a=read('expr_analysis.rs')
-    a=a[:a.index('    derive.unsettled')]+'''    lower_abi::web_lower_capture_thunk(derive.unsettled, crate::active::numeric(plan,derive.ty),
-        plan.str(derive.name).as_bytes()).unwrap()
+    a=a[:a.index('    derive.unsettled')]+'''    capture(derive.unsettled,crate::active::numeric(plan,derive.ty),plan.str(derive.name))
 '''+a[a.index('}\n\n/// Each region'):]
+    a=a.replace('    *plan.facts.indexed.get_or_init(|| {','')
+    a=a[:a.index('        crate::active::walk')]+'''        crate::lowering::reduce(plan,bindings.chain(regions).chain(handlers),1,"").0!=0
+}
+
+'''+a[a.index('pub(super) struct Navigation'):]
+    a=a[:a.index('    result.is_ok()')]+'''    navigation(result.is_ok(),errors.len(),navigation.forwards)
+}
+
+'''+(adapter/'analysis.rs').read_text()+(adapter/'hints.rs').read_text()+a[a.index('// Function arguments'):]
+    a=a.replace('    navigation(result.is_ok()', '    self::navigation(result.is_ok()')
     a=a[:a.index('    let (mut depth')]+'''    let rows:Vec<u32>=ops.iter().flat_map(|i| [i.pc as u32,i.op as u32,i.args[0] as u32]).collect();
-    lower_abi::web_lower_reused(&rows,id as u32).unwrap()
+    reuse(&rows,id as u32)
 }
 
 '''+a[a.index('pub(crate) fn constant'):]
+    a=a[:a.index('    let mut scope = scope.clone();')]+'''    let scope=scope_with(scope,constant_flags);
+'''+a[a.index('    let lowered = lower_checked'):]
+    a=a[:a.index('    let mut scope = scope.clone();')]+'''    let scope=scope_with(scope,id_flags);
+'''+a[a.index('    lower_checked(plan, code, &scope, None'):]
     (src/'expr_analysis.rs').write_text(a)
     a=read('expr_alternatives.rs')
     a=a[:a.index('    if bounded')]+'''    let (condition,yes,no)=&choice;
     let pack=|v:Evidence| v.leaves as u32 | ((v.literal as u32)<<8);
-    let bits=lower_abi::web_lower_choice(pack(printed.credential),pack(yes.credential),pack(no.credential),
-        condition.taken.map_or(0,|x|1+x as u32), bounded).unwrap();
+    let bits=choice_bits(pack(printed.credential),pack(yes.credential),pack(no.credential),
+        condition.taken.map_or(0,|x|1+x as u32), bounded);
     printed.credential=Evidence{leaves:bits as u8,literal:bits&256!=0};
 '''+a[a.index('    if !printed.credential.exceeded()'):]
+    a=a[:a.index('pub(crate) fn matches(')]+(adapter/'fields.rs').read_text()+(adapter/'matches.rs').read_text()+a[a.index('fn beyond_limit'):]
+    a=a[:a.index('fn lift(')]+(adapter/'lift.rs').read_text()+a[a.index('pub(super) fn concat('):]
     (src/'expr_alternatives.rs').write_text(a)
+    # Preserve the callback for the expression owner's separate scope.
+    v=read('visit_writes.rs')
+    old='any_finite_alternative(plan, binding.expr, &scope, test)'
+    assert v.count(old)==1
+    (src/'visit_writes.rs').write_text(v.replace(old,old[:-1]+', u32::from(id==PropId::Autocomplete))'))
 
 
 def integrate(work,rust,stage,clean):

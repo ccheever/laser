@@ -17,9 +17,10 @@ def instrument(work):
 
 def guard(work, text, env, trace):
     calls={}
-    for row in trace.read_text().splitlines():
-        thread,_,entry=row.partition('\t')
-        if entry.startswith('abi/'): calls.setdefault(entry[4:],set()).add(thread)
+    with trace.open() as entries:
+        for row in entries:
+            thread,_,entry=row.rstrip('\n').partition('\t')
+            if entry.startswith('abi/'): calls.setdefault(entry[4:],set()).add(thread)
     assert calls
     failures={}
     rejected={}

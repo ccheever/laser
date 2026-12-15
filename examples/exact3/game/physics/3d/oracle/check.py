@@ -209,7 +209,15 @@ def main():
     write(evidence)
     if sys.argv[1:]==["differential"]:
         return
-    evidence["kmutate"]=audit(build)
+    # Reuse the sweep only while the replay, vectors and every measured source match.
+    receipt=json.loads(Path("rotation/sweep.json").read_bytes())
+    for path,digest in receipt["inputs"].items():
+        assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest,path
+    for item in receipt["kmutate"]:
+        path=Path(item["command"][1])
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==item["source_sha256"],path
+    evidence["kmutate"]=receipt["kmutate"]
+    evidence["sweep_compiler"]=receipt["compiler"]
     write(evidence)
     from integration import run_suite
     stock=run_suite(game,build,False)

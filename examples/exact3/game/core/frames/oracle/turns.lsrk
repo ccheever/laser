@@ -110,3 +110,29 @@ fn gc_frames_one_turn(edit p: GcPresent, s: GcFramesScopes, keys, trace: Slice[u
 	let instance=gc_global_out_instance(writer:, key: GcSpan(first: i*4, count: 4))
 	if not gc_instance_look(edit p:, edit runs: runs, keys:, instance:, look: 1, value: v, deadline: 0): return false
 	return true
+
+// PresentMachine's private seed appends a duplicate after every
+// teleport. Keep extra room so failure measures the observed peak.
+fn gc_frames_break_peak(ticks: u32, seed: bool) -> u32:
+	facets fuel
+	var pending: FixedArray[u64, 66]=fixed_new()
+	var count: u32=0
+	for i in 0..<2:
+		count=gc_frames_push(edit breaks: pending.as_mut_slice(), count:, e: GcEntity(index: i, generation: 0))
+	var peak: u32=0
+	for i in 0..<ticks:
+		count=gc_frames_push(edit breaks: pending.as_mut_slice(), count:, e: GcEntity(index: 1, generation: 0))
+		if seed:
+			pending[count]=gc_looks_pair(a: 1, b: 0)
+			count+=1
+		if count>peak: peak=count
+	return peak
+
+pub fn test_gc_frames_duplicate_breaks() -> bool:
+	facets fuel
+	for i in 0..<2:
+		var ticks: u32=8
+		if i==1: ticks=64
+		if gc_frames_break_peak(ticks:, seed: false)>2: return false
+		if gc_frames_break_peak(ticks:, seed: true)<=2: return false
+	return true

@@ -1,0 +1,57 @@
+from "types.lsrk" import ClThemeEntry
+from "forma_types.lsrk" import FormaKind
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add, cl_theme_find, cl_theme_count, cl_theme_value
+
+pub fn test_cl_theme_modes() -> bool:
+  facets fuel
+  var store=cl_theme_begin(generation: 5)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var tuples: FixedArray[u32,2]=fixed_new()
+  tuples[0]=201
+  tuples[1]=202
+  if store.modes!=1: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: true, name: 7, role: 11, value: 91, kind: FormaKind(tag: 8), span: 15, tuples: tuples.as_slice())!=0: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: false, name: 11, role: 4294967295, value: 0, kind: FormaKind(tag: 1), span: 2, tuples: tuples.as_slice().take(0))!=1: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 5, inherited: false, name: 0, role: 14, value: 9, kind: FormaKind(tag: 0), span: 8, tuples: tuples.as_slice().take(1))!=2: return false
+  if store.modes!=2 or store.entries!=3 or store.words!=6: return false
+  if rows.at(0).inherited!=1 or rows.at(0).kind!=8 or rows.at(0).span!=15: return false
+  if rows.at(1).inherited!=0 or rows.at(1).name!=11 or rows.at(1).role!=4294967295: return false
+  if cl_theme_find(store:, rows:, generation: 5, word: 11)!=0: return false
+  if cl_theme_find(store:, rows:, generation: 5, word: 0)!=2: return false
+  if cl_theme_find(store:, rows:, generation: 5, word: 14)!=2: return false
+  if cl_theme_find(store:, rows:, generation: 5, word: 5)!=4294967295: return false
+  if cl_theme_find(store:, rows:, generation: 5, word: 4294967295)!=4294967295: return false
+  if cl_theme_find(store:, rows:, generation: 4, word: 7)!=4294967295: return false
+  if cl_theme_count(store:, rows:, values:, generation: 5, id: 0)!=2: return false
+  if cl_theme_count(store:, rows:, values:, generation: 5, id: 1)!=0: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 0, mode: 0)!=201: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 0, mode: 1)!=202: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 0, mode: 4294967295)!=91: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 1, mode: 0)!=0: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 2, mode: 1)!=9: return false
+  if cl_theme_value(store:, rows:, values:, generation: 5, id: 3, mode: 0)!=4294967295: return false
+  return cl_theme_value(store:, rows:, values:, generation: 6, id: 2, mode: 0)==4294967295
+
+pub fn test_cl_theme_rollback() -> bool:
+  facets fuel
+  var store=cl_theme_begin(generation: 1)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var tuples: FixedArray[u32,3]=fixed_new()
+  tuples[2]=4294967295
+  let kind=FormaKind(tag: 1)
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: false, name: 7, role: 11, value: 91, kind:, span: 15, tuples: tuples.as_slice().take(0))!=0: return false
+  if store.modes!=1: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 2, inherited: false, name: 7, role: 11, value: 91, kind:, span: 15, tuples: tuples.as_slice().take(1))!=4294967295: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: false, name: 7, role: 11, value: 91, kind:, span: 15, tuples: tuples.as_slice())!=4294967295: return false
+  if store.entries!=1 or store.words!=1 or store.modes!=1 or values.len!=1 or rows.len!=1: return false
+  if cl_theme_value(store:, rows:, values:, generation: 1, id: 0, mode: 0)!=91: return false
+  var empty: Arena[u32]=arena_new(0)
+  if cl_theme_count(store:, rows:, values: empty, generation: 1, id: 0)!=4294967295: return false
+  if cl_theme_add(edit store:, edit rows:, edit values: empty, generation: 1, inherited: false, name: 1, role: 11, value: 91, kind:, span: 15, tuples: tuples.as_slice().take(0))!=4294967295: return false
+  store.entries=0
+  if cl_theme_count(store:, rows:, values:, generation: 1, id: 0)!=4294967295: return false
+  if cl_theme_find(store:, rows:, generation: 1, word: 7)!=4294967295: return false
+  if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: false, name: 1, role: 11, value: 91, kind:, span: 15, tuples: tuples.as_slice().take(0))!=4294967295: return false
+  return values.len==1 and rows.len==1

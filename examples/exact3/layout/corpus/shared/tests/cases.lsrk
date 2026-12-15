@@ -1,0 +1,18 @@
+from "shared.lsrk" import LcCase
+from "cases.lsrk" import lc_case_find, lc_case_append, lc_case_root
+
+pub fn test_lc_cases() -> bool:
+	facets fuel
+	var rows: Arena[LcCase]=arena_new(36)
+	var names: Arena[u8]=arena_new(6)
+	if lc_case_append(edit rows:, edit names:, name: b"?", root: 2, nodes: 2): return false
+	if not lc_case_append(edit rows:, edit names:, name: b"", root: 0, nodes: 1): return false
+	if not lc_case_append(edit rows:, edit names:, name: b"one", root: 1, nodes: 2): return false
+	if not lc_case_append(edit rows:, edit names:, name: b"two", root: 2, nodes: 3): return false
+	if lc_case_find(edit rows:, edit names:, key: b"two")!=2 or lc_case_find(edit rows:, edit names:, key: b"one")!=1: return false
+	if lc_case_find(edit rows:, edit names:, key: b"")!=0 or lc_case_find(edit rows:, edit names:, key: b"on")!=4294967295: return false
+	if lc_case_append(edit rows:, edit names:, name: b"x", root: 0, nodes: 1): return false
+	if lc_case_root(edit rows:, index: 3, root: 0, nodes: 1) or lc_case_root(edit rows:, index: 1, root: 1, nodes: 1): return false
+	if not lc_case_root(edit rows:, index: 2, root: 0, nodes: 1): return false
+	let c=rows.at(2)
+	return c.root==0 and c.name_first==3 and c.name_count==3

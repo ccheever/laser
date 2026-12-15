@@ -1,0 +1,35 @@
+from "shared.lsrk" import CliCompileSession
+from "context.lsrk" import CliOverlay, cli_overlay_set, cli_held_contract_text
+
+pub record CliOverlayInput:
+	raw: u32
+	key: u32
+	text: u32
+
+pub fn cli_overlays_present(overlays: Arena[CliOverlay], store: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<overlays.len:
+		if overlays.at(i).store==store: return true
+	return false
+
+// Use a fresh store so earlier borrowed contexts keep the old map.
+// On failure remove only the unpublished suffix.
+pub fn cli_overlays_replace(edit overlays: Arena[CliOverlay], edit session: CliCompileSession, fresh: u32, inputs: Arena[CliOverlayInput]) -> bool:
+	facets no_gc, fuel
+	requires fresh!=4294967295
+	if session.contract_overlays==fresh or cli_overlays_present(overlays,fresh): return false
+	for i in 0..<inputs.len:
+		let row=inputs.at(i)
+		if row.raw==4294967295 or row.key==4294967295 or row.text==4294967295:
+			for j in 0..<i: overlays.pop()
+			return false
+		if not cli_overlay_set(edit overlays:,store: fresh,raw: row.raw,key: row.key,text: row.text):
+			for j in 0..<i: overlays.pop()
+			return false
+	session.contract_overlays=fresh
+	return true
+
+pub fn cli_overlays_contains(overlays: Arena[CliOverlay], store, missing_key: u32) -> bool:
+	facets no_gc, fuel
+	if store==4294967295 or missing_key==4294967295: return false
+	return cli_held_contract_text(overlays:,store:,key: missing_key)!=4294967295

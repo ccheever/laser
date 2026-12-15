@@ -1,0 +1,111 @@
+fn ses_jobs_text(tag: u32, key, detail, want: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,192]=fixed_new()
+	if ses_handle_message(tag:,key:,detail:,elapsed: 42,edit dst: dst.as_mut_slice().take_mut(want.len-1))!= -1: return false
+	let n=ses_handle_message(tag:,key:,detail:,elapsed: 42,edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
+
+fn ses_jobs_trace(key: Slice[u8], within, finish: u64, closed, admitted: bool, action: i32, message: Slice[u8]) -> bool:
+	var rows: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u8,9]=fixed_new()
+	var waits: FixedArray[u64,6]=fixed_new()
+	var event: FixedArray[u64,2]=fixed_new()
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"open-1",host: b"ios")!=1: return false
+	let tag=ses_handle_wait(rows: rows.as_slice(),data: data.as_slice(),key:,within:,now: 10,seq: 19,edit waits: waits.as_mut_slice())
+	if not admitted:
+		if tag!=action or waits[0]!=0: return false
+		return ses_jobs_text(tag: as_u32(0-tag),key:,detail: b"",want: message)
+	if tag!=1 or waits[0]!=1: return false
+	let until=10+within*1000000
+	if ses_handle_deadline(waits: waits.as_slice())!=until: return false
+	if finish!=0:
+		if ses_handle_finish(edit rows: rows.as_mut_slice(),data: data.as_slice(),key:,accepted: true,at: finish)!=4294967297: return false
+	if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 12,closed:,edit event: event.as_mut_slice())!=action: return false
+	if event[0]!=19 or event[1]!=1: return false
+	if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 12,closed:,edit event: event.as_mut_slice())!=0: return false
+	if action==1: return waits[0]==1
+	if waits[0]!=0: return false
+	if action==3 or action==4: return ses_jobs_text(tag: 3,key:,detail: b"launch",want: message)
+	return message.len==0
+
+pub fn test_ses_jobs_short_loans() -> bool:
+	var rows: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u8,12]=fixed_new()
+	var waits: FixedArray[u64,6]=fixed_new()
+	var evt: FixedArray[u64,2]=fixed_new()
+	if ses_handle_start(edit rows: rows.as_mut_slice().take_mut(0),edit data: data.as_mut_slice(),key: b"a",host: b"web")!= -1: return false
+	if ses_handle_start(edit rows: rows.as_mut_slice().take_mut(7),edit data: data.as_mut_slice(),key: b"a",host: b"web")!= -1: return false
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice().take_mut(3),key: b"a",host: b"web")!= -1: return false
+	if rows[0]!=0 or rows[1]!=0 or data[0]!=0: return false
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"a",host: b"web")!=1: return false
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"a",host: b"web")!= -2: return false
+	if ses_handle_info(rows: rows.as_slice(),ordinal: 1)!=0: return false
+	if ses_handle_finish(edit rows: rows.as_mut_slice(),data: data.as_slice(),key: b"b",accepted: false,at: 0)!=0: return false
+	if ses_handle_finish(edit rows: rows.as_mut_slice(),data: data.as_slice(),key: b"a",accepted: false,at: 0)!=8589934593: return false
+	if ses_handle_info(rows: rows.as_slice(),ordinal: 0)!=8589934593: return false
+	if ses_handle_wait(rows: rows.as_slice(),data: data.as_slice(),key: b"a",within: 1,now: 18446744073708551615,seq: 89,edit waits: waits.as_mut_slice())!= -3: return false
+	if ses_handle_wait(rows: rows.as_slice(),data: data.as_slice(),key: b"a",within: 1,now: 0,seq: 89,edit waits: waits.as_mut_slice().take_mut(5))!= -1: return false
+	if ses_handle_deadline(waits: waits.as_slice())!=18446744073709551615: return false
+	if ses_handle_wait(rows: rows.as_slice(),data: data.as_slice(),key: b"a",within: 1,now: 18446744073708551614,seq: 89,edit waits: waits.as_mut_slice())!=1: return false
+	if ses_handle_deadline(waits: waits.as_slice())!=18446744073709551614: return false
+	if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 2,closed: false,edit event: evt.as_mut_slice().take_mut(1))!= -1: return false
+	return waits[1]==0 and ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 2,closed: false,edit event: evt.as_mut_slice())==2 and evt[0]==89
+
+pub fn test_ses_jobs_compact() -> bool:
+	var rows: FixedArray[u64,8]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var waits: FixedArray[u64,15]=fixed_new()
+	var evt: FixedArray[u64,2]=fixed_new()
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),key: b"a",host: b"web")!=1: return false
+	for i in 0..<4:
+		if ses_handle_wait(rows: rows.as_slice(),data: data.as_slice(),key: b"a",within: as_u64(i%2),now: 1,seq: as_u64(i),edit waits: waits.as_mut_slice())!=1: return false
+	if ses_handle_deadline(waits: waits.as_slice())!=1: return false
+	for i in 0..<4:
+		let tag=ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 1,closed: false,edit event: evt.as_mut_slice())
+		if tag!=3-as_i32(i%2)*2 or evt[0]!=as_u64(i): return false
+	if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 1,closed: false,edit event: evt.as_mut_slice())!=0: return false
+	if waits[0]!=2 or waits[3]!=1 or waits[6]!=3 or ses_handle_deadline(waits: waits.as_slice())!=1000001: return false
+	for i in 0..<2:
+		if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 1,closed: true,edit event: evt.as_mut_slice())!=5: return false
+		if evt[0]!=as_u64(i*2+1): return false
+	if ses_handle_wake(rows: rows.as_slice(),edit waits: waits.as_mut_slice(),now: 1,closed: true,edit event: evt.as_mut_slice())!=0: return false
+	return waits[0]==0 and waits[1]==0 and waits[2]==0
+
+pub fn test_ses_jobs_names() -> bool:
+	var rows: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if ses_handle_key(rows: rows.as_slice(),session: b"s",verify: true,edit dst: dst.as_mut_slice().take_mut(9))!= -1: return false
+	if ses_handle_key(rows: rows.as_slice(),session: b"s",verify: true,edit dst: dst.as_mut_slice().take_mut(10))!=10: return false
+	if not dst.as_slice().eq_at(0,b"s/verify-1"): return false
+	if ses_handle_key(rows: rows.as_slice(),session: b"s",verify: false,edit dst: dst.as_mut_slice().take_mut(7))!= -1: return false
+	if ses_handle_start(edit rows: rows.as_mut_slice(),edit data: dst.as_mut_slice(),key: b"s/verify-1",host: b"x")!=1: return false
+	if ses_handle_key(rows: rows.as_slice(),session: b"s",verify: false,edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	if not dst.as_slice().eq_at(0,b"s/open-2"): return false
+	if ses_handle_elapsed(now: 6,start: 1)!=5 or ses_handle_elapsed(now: 1,start: 2)!=0: return false
+	if ses_handle_message(tag: 5,key: b"a",detail: b"",elapsed: 0,edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_jobs_text(tag: 4,key: b"a",detail: b"error",want: b"a not within the bound; stage unreadable: error")
+
+pub fn test_ses_jobs_paint_cache() -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"x",property: b"",line: 1,col: 2,end: 3)!=1: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web",token: true,guard: false,valid: true,live: true,cached: true,value: b"x")!=2: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web",token: true,guard: false,valid: true,live: false,cached: true,value: b"x")!=3: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web",token: true,guard: false,valid: true,live: true,cached: false,value: b"x")!=3: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web#",token: true,guard: false,valid: true,live: true,cached: true,value: b"x")!=3: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web",token: false,guard: true,valid: true,live: true,cached: true,value: b"x")!=0: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"xy",property: b"",line: 1,col: 2,end: 3)!= -1: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"x",property: b"",line: 1,col: 2,end: 3)!=2: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"x",property: b"",line: 1,col: 2,end: 4)!=1: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"x",property: b"",line: 1,col: 3,end: 4)!=1: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 3,key: b"y",property: b"",line: 1,col: 3,end: 4)!=1: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 0,key: b"",property: b"x",line: 0,col: 0,end: 0)!= -2: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 1,key: b"",property: b"x",line: 0,col: 0,end: 0)!=1: return false
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web",kind: 2,key: b"",property: b"x",line: 0,col: 0,end: 0)!=1: return false
+	return not ses_paint_barrier(edit row: row.as_mut_slice().take_mut(6)) and ses_paint_publish(before: 0,request: 3)==0
+
+pub fn test_ses_jobs_shorter_host() -> bool:
+	var row: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,7]=fixed_new()
+	if ses_paint_record(edit row: row.as_mut_slice(),edit bytes: data.as_mut_slice(),host: b"web#b",kind: 3,key: b"x",property: b"",line: 1,col: 2,end: 3)!=1: return false
+	if ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web#c",token: true,guard: false,valid: true,live: true,cached: true,value: b"x")!=3: return false
+	return ses_paint_offer(row: row.as_slice(),bytes: data.as_slice(),host: b"web",token: true,guard: false,valid: true,live: true,cached: true,value: b"x")==3

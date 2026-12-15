@@ -13,14 +13,25 @@ pub(super) enum Held {
     Other,
 }
 
-type Job = [u64; 7];
+// The host lends initialized words, a name buffer and one OS file.
+// K owns the generation, role, operation, cleanup and visibility.
+type Job = [u64; 9];
+fn text(tag: u32) -> String {
+    let mut bytes = [0; 128];
+    let n = xtc::xtc_stage_text(tag, &mut bytes).unwrap();
+    assert!(n > 0);
+    String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
+}
+fn stage_name(bytes: &[u8; 41]) -> &str {
+    std::str::from_utf8(bytes).unwrap()
+}
 fn step(job: &mut Job, action: u32, event: u32, value: u64) -> u32 {
     let op = xtc::xtc_publish_stage(action, event, job[1], value, job).unwrap();
     assert_ne!(op, 255);
     op
 }
 pub(super) fn look(dir: &File, path: &Path) -> Result<Held> {
-    let mut job = [0; 7];
+    let mut job = [0; 9];
     assert_eq!(step(&mut job, 5, 0, 0), 10);
     let seen = statat(dir, path, AtFlags::SYMLINK_NOFOLLOW);
     let (event, value) = match &seen {
@@ -38,8 +49,9 @@ pub(super) fn look(dir: &File, path: &Path) -> Result<Held> {
     }
 }
 pub(super) fn create_commits(dir: &File) -> Result<File> {
-    let mut job = [0; 7];
-    let name = Path::new("commits");
+    let mut job = [0; 9];
+    let component = text(11);
+    let name = Path::new(&component);
     assert_eq!(step(&mut job, 6, 0, 0), 11);
     let created = mkdirat(dir, name, Mode::from_bits_truncate(job[6] as _));
     let event = match created {
@@ -59,15 +71,15 @@ pub(super) fn create_commits(dir: &File) -> Result<File> {
 }
 pub(super) struct Staged<'a> {
     root: &'a File,
-    name: String,
+    name: [u8; 41],
     job: Job,
 }
 impl<'a> Staged<'a> {
     pub(super) fn new(root: &'a File, bytes: &[u8]) -> Result<Self> {
-        let mut job = [0; 7];
+        let mut job = [0; 9];
         let mut op = step(&mut job, 0, 0, bytes.len() as u64);
         let mut id = [0; 16];
-        let mut name = String::new();
+        let mut name = [0; 41];
         let mut file: Option<File> = None;
         let mut failure = None;
         loop {
@@ -75,10 +87,10 @@ impl<'a> Staged<'a> {
             let event = match op {
                 1 => SystemRandom::new().fill(&mut id).is_err() as u32,
                 2 => {
-                    name = crate::xtc_publish::name(&id);
+                    assert!(xtc::xtc_publish_name(&id, &mut name).unwrap());
                     match openat(
                         root,
-                        name.as_str(),
+                        stage_name(&name),
                         OFlags::WRONLY
                             | OFlags::CREATE
                             | OFlags::EXCL
@@ -119,13 +131,13 @@ impl<'a> Staged<'a> {
                     drop(file.take());
                     0
                 }
-                9 => unlinkat(root, name.as_str(), AtFlags::empty()).is_err() as u32,
+                9 => unlinkat(root, stage_name(&name), AtFlags::empty()).is_err() as u32,
                 13 => return Ok(Self { root, name, job }),
                 0 => {
                     return Err(match job[2] {
                         1 => failure.unwrap(),
-                        3 => super::io("cannot name publication stage"),
-                        7 => super::io("failed to write whole buffer"),
+                        3 => super::io(text(3)),
+                        7 => super::io(text(7)),
                         _ => unreachable!(),
                     })
                 }
@@ -136,12 +148,16 @@ impl<'a> Staged<'a> {
     }
     fn finish(&mut self, action: u32, dest: &File, path: &Path) -> Result<()> {
         let mut op = step(&mut self.job, action, 0, 0);
+        // A consumed lease has no pending effects when Drop runs.
+        if op == 0 {
+            return Ok(());
+        }
         let mut failure = None;
         while op != 0 {
             let event = match op {
                 6 | 7 => match renameat(
                     self.root,
-                    self.name.as_str(),
+                    stage_name(&self.name),
                     if op == 6 { dest } else { self.root },
                     path,
                 ) {
@@ -155,22 +171,23 @@ impl<'a> Staged<'a> {
                         }
                     }
                 },
-                8 => match sync_after_replace(self.root, "head.json") {
+                8 => match sync_after_replace(self.root, &text(8)) {
                     Ok(()) => 0,
                     Err(e) => {
                         failure = Some(e);
                         1
                     }
                 },
-                9 => unlinkat(self.root, self.name.as_str(), AtFlags::empty()).is_err() as u32,
+                9 => unlinkat(self.root, stage_name(&self.name), AtFlags::empty()).is_err() as u32,
                 _ => unreachable!(),
             };
             op = step(&mut self.job, 1, event, 0);
         }
-        match self.job[2]{
-            0=>Ok(()),1=>Err(failure.unwrap()),
-            2=>Err(Refusal::new("toolchain.head-invalid","remove the directory at head.json under the origin, then run --repair-head ORIGIN PRIVATE_KEY_DER")),
-            _=>unreachable!()
+        match self.job[2] {
+            0 => Ok(()),
+            1 => Err(failure.unwrap()),
+            2 => Err(Refusal::new("toolchain.head-invalid", text(2))),
+            _ => unreachable!(),
         }
     }
     pub(super) fn install(mut self, dest: &File, path: &Path) -> Result<()> {
@@ -183,9 +200,7 @@ impl<'a> Staged<'a> {
 }
 impl Drop for Staged<'_> {
     fn drop(&mut self) {
-        if self.job[0] == 13 {
-            let root = self.root;
-            let _ = self.finish(4, root, Path::new(""));
-        }
+        let root = self.root;
+        let _ = self.finish(4, root, Path::new(""));
     }
 }

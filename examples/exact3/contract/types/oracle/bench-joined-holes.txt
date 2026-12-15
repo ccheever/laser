@@ -1,0 +1,69 @@
+Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 rustc 1.100.1 (20ddd0171 2026-11-25)
+Joined native ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes'] {'approved': 7819, 'residual': 7069}
+Joined wasm32 ['algebra', 'lead', 'events', 'routes', 'collections', 'data', 'checks', 'calls', 'patterns', 'components', 'facts', 'holes'] {'approved': 7819, 'residual': 7069}
+Joined Wasm algebra 1609
+Joined Wasm events 2782
+Joined Wasm routes 2540
+Joined Wasm collections 5813
+Joined Wasm data 1335
+Joined Wasm checks 5042
+Joined Wasm calls 7630
+Joined Wasm patterns 5008
+Joined Wasm components 8153
+Joined Wasm facts 6867
+Joined Wasm holes 2825
+Refinement API 2 accepted 16 refused
+joined-checker-actions-32 ns / 64 calls. Rust, Rust control, K adapter
+3866667 5696667 9241916
+3939584 2596459 9226917
+5473417 4420166 11387583
+3367833 5388458 9730458
+3081334 3365125 11744667
+5003750 3931292 10799375
+4033375 3332417 11915584
+5437333 4778958 11680542
+3121417 5872458 10138833
+3803208 2954417 12194750
+4191250 3643750 10536250
+2935167 3061083 10457708
+4702208 3349500 9598958
+3399250 5345625 10102083
+3616625 4659625 9476875
+3953625 3026750 17083208
+4575459 3827459 7791084
+4272875 3735250 10805166
+3039083 3221667 10095833
+4739625 4359500 12950958
+2351125 2378333 8612125
+arm 1 change -12.11% 95% interval [-17.38, +6.01]
+arm 2 change +173.25% 95% interval [+139.02, +220.64]
+checker arm 0 allocations 1732 bytes 166300 per check
+checker arm 1 allocations 1732 bytes 166300 per check
+checker arm 2 allocations 5194 bytes 631049 per check
+joined-checker-holes ns / 64 calls. Rust, Rust control, K adapter
+1362125 1453584 3770666
+1422625 1468667 4108583
+1135625 1058125 3803042
+1049708 1043750 3456000
+1991041 1759000 5453417
+1528791 1358500 4260292
+1356791 1498708 3727250
+1362542 1388542 3562625
+3395833 1698625 3589875
+1397542 1354208 4708791
+1430042 1335125 4835250
+1299084 1848875 3892292
+1584625 2272417 4252458
+1828750 1406000 3593208
+1785875 1602416 5452833
+1341459 1727000 3645750
+1506250 1351583 8753667
+1591125 2670916 3588666
+1292458 8055750 4415459
+1213375 1383333 4962208
+1424959 1336458 4847000
+arm 1 change -0.57% 95% interval [-6.82, +10.46]
+arm 2 change +188.80% 95% interval [+173.90, +234.89]
+checker-holes arm 0 allocations 3108 bytes 189864 per four calls
+checker-holes arm 1 allocations 3108 bytes 189864 per four calls
+checker-holes arm 2 allocations 8776 bytes 803636 per four calls

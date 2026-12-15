@@ -11,7 +11,7 @@ The group uses the lexical concatenation order. See coverage for the
 current limits on the entry points.
 
 The import of web_inline_digest and web_digest from chunk_policy.lsrk
-uses the unchanged chunks policy implementation with base 006 in the
+uses the unchanged chunks policy implementation with base 007 in the
 isolated build. Resolve the import in the combined unit. Both names
 belong to chunks. No addition to types.lsrk is needed for these calls.
 
