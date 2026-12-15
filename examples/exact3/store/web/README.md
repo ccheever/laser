@@ -168,7 +168,7 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 2,942 lines, benchmark 32, adapter 1,888 including the overlay script. The Python and JS runners add 286 lines. The K replay helpers use 400 lines of K.
+Differential Rust harness 3,394 lines, benchmark 32, adapter 2,226 including the overlay script. The Python and JS runners add 346 lines. The K replay helpers use 510 lines of K.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -227,10 +227,12 @@ Each cut keeps the open and held units, ordered source ranges, counts,
 the gap cursor per older run and kept families in growable loans.
 K picks a same-family neighbor, delays a decision that needs more
 input and computes the split on the sum of the original charges.
-It releases sources after delivery to the Rust output queue. Suspend
-transfers the state without persisting any K slice. The last key,
-reconstructed source variants and the pending output queue are Rust
-storage. The native page table is a separate provider.
+K copies settled sources into a FIFO of output descriptors and
+releases their old slots. It sizes and compacts the FIFO and restores
+the last key and kept families on resume. Suspend transfers the state
+without persisting a K slice. Rust lends the backing buffers and
+projects source variants for the caller. K also packs family key bytes,
+checks their strict order and searches their boundaries.
 
 K lays out table pages in a borrowed 4,096-byte buffer, packs complete
 entries to a balanced target, reports when the caller must flush,
@@ -238,9 +240,13 @@ zeroes stale bytes and seals the result. The ten header words hold
 level, count, seven sums and the cursor. A decoded 15-word entry
 holds two key ranges, file, offset, checksum, seven sums and named
 files. Counts and lengths are checked before publication. Caller
-storage for decoded keys, child references and traversal paths stays
-in Rust. K chooses probes and inclusive or exclusive positions given
-the bound mode. Rust requests the pages, walks and rewrites the tree.
+storage for decoded keys, child references and page pins stays in
+Rust. K keeps a path of up to 33 levels and requests the next page,
+part or pin release. K groups sorted requests, searches by bound,
+checks child levels, tests moving-file reachability, partitions edits
+and merges leaves before publishing a new root. Rust retains recursive
+dispatch for edits and grouped lookups and totals the key capacities
+for a resident byte count. The table source remains partial.
 The broad header and reserved-count suites also pass their original
 inputs through the group A codecs and group C recovery decisions.
 Their directory and store operations still involve Rust.

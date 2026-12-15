@@ -317,3 +317,34 @@ and four separately scheduled tests passed. The original group file
 contributes 11 tests. Digest-only comparisons are unnecessary for
 the reduced chain cases. Each checks every logical record byte, the
 engine pages, group starts, error or end, flags and amount summed.
+
+## Pending parts and page traversal
+
+[observed] Extracting the private table tests into the public vector
+binary first produced `error[E0433]: cannot find module or crate
+rawtable in this scope` and then `error[E0616]: field seed of struct
+exact_store_web::native::parts::table::Table is private`. An integration
+test built the benchmark too and failed with `error: linking with cc
+failed: exit status: 1` and `rust-lld: error: undefined symbol:
+laser_sw_crc_eight`. The library test now imports the pinned table
+under cfg(test) and records its results separately. The public binary
+keeps using the dependency. A joined name collision gave `K line 5086:
+sw_test_merge mutates src. Use edit src: at the call`. The leaf test
+now uses sw_test_tree_leaf. Logs are scratch/treetest2.log through
+scratch/treetest5.log.
+
+[observed] The focused run passed 49 cases and detected 33 edits.
+Coverage for a replayed file now requires the original count of
+test functions to agree with the union of active and separately
+scheduled cases. The evidence records the names. This check covers
+execution. It does not show that K owns every operation in a case.
+The table adapter still recurses between pages and sums key capacity
+before asking for the decoded page's charge.
+
+[observed] The 922-case join passed the three arms, rejected 260
+mutations, passed Wasm and ran 347 store, three allocation and 106
+dependent tests. The compiler changed from 378c10b8 to 2f0700f0 during
+the mutations. The run ended with
+`assert proof["compiler_pin"]==pin.read_text().strip()`,
+`AssertionError` in oracle/run.py line 273. The evidence file stays
+at the earlier checkpoint pending a clean join.

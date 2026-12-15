@@ -72,7 +72,7 @@ initialize	init_wrap	if number==SW_LIMIT: return SA_FULL	if number==0: return SA
 initialize	init_sync	if token==1: return sw_log_request(edit state:, op: 4	if token==2: return sw_log_request(edit state:, op: 4
 repair	certify	prior!=4 and not	prior==4 and not
 repair	read_only	prior!=5 and status==SF_NO_SPACE	prior==5 and status==SF_NO_SPACE
-repair	durable	if rule!=3: state[3]=state[2]	if rule==3: state[3]=state[2]
+repair	repair_durable	if rule!=3: state[3]=state[2]	if rule==3: state[3]=state[2]
 repair	cut	if extent>keep: return sw_log_request	if extent<keep: return sw_log_request
 frame	continuation	let extra=1+(bytes-first-1)/4088	let extra=2+(bytes-first-1)/4088
 frame	measure	total[0]=32	total[0]=31
@@ -203,7 +203,7 @@ packet	packet_truncate	s[5]=68	s[5]=69
 packet	packet_work	s[7]=60+s[5]	s[7]=64+s[5]
 groupwork	frame_work	meter[0]+=60+n	meter[0]+=64+n
 groupwork	host_work	meter[0]+=8184	meter[0]+=4092
-groupwork	read_work	n>=4096: meter[0]+=4092	n>=4095: meter[0]+=4092
+groupwork	group_read_work	n>=4096: meter[0]+=4092	n>=4095: meter[0]+=4092
 sessions	chain_session	if c[17]!=0 or c[3]==1: c[7]=0	if true: c[7]=0
 sessions	chain_kept	if c[3]!=5: c[10]=as_u64(used)	if false: c[10]=as_u64(used)
 sessions	chain_start	rows[pos+3]=1	rows[pos+3]=0
@@ -225,3 +225,36 @@ witness	chain_read_cost	c[4]+=p[7]	c[4]+=60
 chainerror	chain_break	return SW_LOGICAL_BREAK	return SW_COPY_CONFLICT
 chainerror	chain_absent	if c[15]==0: return SW_NO_SEGMENT	if c[15]==0: return SW_COPY_CONFLICT
 flatten	chain_project	cursor[2]=cursor[1]	cursor[2]=0
+stored	family_length	as_u64(before)+as_u64(bytes)	as_u64(before)+as_u64(bytes)+1
+stored	family_order	b: key)>=0: return false	b: key)>0: return false
+stored	family_prefix	ends[i]=sa_copy(edit dst: all, pos:, src: key)	ends[i]=sa_copy(edit dst: all, pos: 0, src: key)
+stored	family_lookup	start: all.tail(pos).take(end-pos)	start: all.take(end-pos)
+resume	resume_key	return sa_copy(edit dst:, pos: 0, src: last)==last.len	return true
+resume	resume_kept	saved[i]=kept[i]	saved[i]=kept[0]
+queue	output_size	return live+need	return need
+queue	output_compact	tape[i]=tape[i+q[0]]	tape[i]=tape[i]
+queue	output_origin	tape[pos+4+j]=src[j]	tape[pos+4+j]=src[0]
+queue	output_take	q[0]+=4+2*as_u32(tape[pos+1])	q[0]+=4
+walkparts	walk_step	path[pos+2]+=1	path[pos+2]+=2
+walkpages	walk_reverse	if reverse: c[2]=n-1-next	if reverse: c[2]=next
+walkpages	walk_leaf	if pages and level==0: path[at+2]=count	if pages and level==0: path[at+2]=0
+walkrefusal	walk_level	if c[3]!=SW_NONE and level!=c[3]: return 5	if c[3]!=SW_NONE and level!=c[3]: return 4
+leafmerge	leaf_keep	if cmp==0:	if cmp==1:
+leafmerge	leaf_drop	if c[3]!=removed: return 4	if c[3]!=removed: return 0
+leafmerge	leaf_order	sa_compare(a: old, b: insert)<=0	sa_compare(a: old, b: insert)>=0
+treeedit	edit_fence	sa_compare(a: drop_key, b: fence)<0	sa_compare(a: drop_key, b: fence)<=0
+treeedit	edit_move	c[5]==2 and not reaches and not whole	c[5]==2 and not whole
+treeedit	edit_seed	c[5]==2 and not reaches and not whole	c[5]==2 and not reaches
+treeedit	edit_insert	sa_compare(a: insert, b: fence)<0	sa_compare(a: insert, b: fence)<=0
+treepoint	point_scan	if scan and c[2]<below-1:	if scan and c[2]>below-1:
+treepoint	point_edge	return inner or not boundary	return inner or boundary
+treepoint	point_level	c[1]=level-1	c[1]=level
+leafgroups	group_request	c[3]=c[1]	c[3]=0
+leafgroups	group_count	if answer!=0: return 5	if answer==0: return 5
+innergroups	group_index	if inner: c[2]-=1	if inner: c[2]-=0
+resident	resident_counts	base+2*word+cap*%width+keys	base+word+cap*%width+keys
+resident	child_push	return count-i-1	return i
+resident	page_matches	return sum==expected	return sum!=expected
+raise	raise_level	if pages==1: return 0	if pages==1: return 1
+moving	moving_file	if as_u64(file)==moving: return 1	if as_u64(file)!=moving: return 1
+search	start_mode	return inner or not included	return inner or included

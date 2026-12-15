@@ -1,5 +1,6 @@
 """One reproducible join. No changes to the reference or the compiler."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -21,7 +22,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table", "F/segment", "F/group", "F/packet", "F/chain"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -86,8 +87,15 @@ page_reader=(rust/"src/native/parts/table.rs").read_text()
     +tables[tables.index("#[derive(Default)]"):tables.index("fn table(")]
     +tables[tables.index("fn parts(count:"):tables.index("#[test]\nfn a_lookup_reads")]
     +"struct Child { key:Vec<u8> }\n"
-    +page_reader[page_reader.index("fn starting_child("):page_reader.index("/// Visits the part intervals")])
-env.update(SW_TABLE=str(d/"table.rs"))
+    +page_reader[page_reader.index("fn starting_child("):page_reader.index("struct Reader<")]+f'#[path="{rust}/src/native/parts/table.rs"] mod rawtable;\n')
+meter=(rust/"tests/checks/parts.rs").read_text()
+main=Path("oracle/main.rs").read_text()
+(d/"table_private.rs").write_text(f'#[path="{private}/mod.rs"] mod format;\n'+
+    'mod checks { use std::cell::Cell;\n'+
+    meter[meter.index("thread_local! {\n    /// The bytes of blocks"):meter.index("static SUMMED:")+meter[meter.index("static SUMMED:"):].index("\n}")+2]+
+    meter[meter.index("pub(crate) fn summed("):meter.index("mod burst;")]+'}\n'+
+    main[main.index("fn literal("):main.index("fn crc()")])
+env.update(SW_TABLE=str(d/"table.rs"),SW_TABLE_PRIVATE=str(d/"table_private.rs"))
 
 
 native=(rust/"src/native/mod.rs").read_text()
@@ -103,11 +111,11 @@ group_cases=(rust/"src/native/group_tests.rs").read_text()
 env.update(SW_GROUP=str(d/"group.rs"))
 
 
-def run(section, *args, mutant=False, **kwargs):
+def run(section, *args, **kwargs):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     proof[section]["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, env=env, **kwargs)
-    if bool(p.returncode) != mutant:
+    if p.returncode:
         raise RuntimeError(cmd + "\n" + p.stderr + p.stdout)
     return p.stdout
 
@@ -160,10 +168,17 @@ def inventory():
     proof["inventory"]={"rust_files":len(rows),"rust_lines":sum(expected.values())}
 
 
+def table_inputs():
+    output=run("rung2","cargo","test",*cargo,"--features","monitor","--lib","--","--nocapture")
+    assert "1 passed; 0 failed" in output
+    return output.split("BEGIN_TABLE_INPUTS\n",1)[1].split("END_TABLE_INPUTS",1)[0]
+
+
 def check():
     inventory()
+    proof["rustc"]=run("rung2","rustc","--version").strip()
     run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
-    vectors=run("rung2",exe/"web-vectors")
+    vectors=run("rung2",exe/"web-vectors")+"\n"+table_inputs()
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
     tests.write_text(raw+"\n"+vectors)
@@ -187,7 +202,10 @@ def check():
                           for name in sorted(set(re.findall(r"pub fn test_sw_(\w+)_\d+",vectors)))}
     info.update(tests=count,arms=result["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),rejected=[])
     print("Three arms",count,flush=True)
-    for suite,name,old,new in csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(),delimiter="\t"):
+    seeds=list(csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(),delimiter="\t"))
+    assert len({name for _,name,_,_ in seeds})==len(seeds)
+    def mutation(seed):
+        suite,name,old,new=seed
         assert old in raw,old
         cases=[t for t in vectors.split("@export_abi") if "pub fn test_sw_"+suite+"_" in t]
         assert cases,suite
@@ -195,10 +213,20 @@ def check():
         subset=slice_for_mutation(raw+"\n"+vectors.partition("@export_abi")[0],"".join("@export_abi"+t for t in cases))
         assert old in subset,(name,old)
         mutant.write_text(subset.replace(old,new,1))
-        m=json.loads(run("rung2",laser,"test",mutant,"--json",mutant=True))
-        assert m["failed"]>0,m
-        info["rejected"].append({"name":name,"failed":m["failed"]})
-        print("Rejected",name,m["failed"],flush=True)
+        # Separate programs and cache entries. Keep the two workers
+        # independent and publish the results in the manifest order.
+        args=[laser,"test",mutant,"--json"]
+        p=sp.run(args,text=True,capture_output=True,env=env)
+        if p.returncode==0:
+            raise RuntimeError(f"mutation {name} survived\n"+p.stdout+p.stderr)
+        m=json.loads(p.stdout)
+        assert m["failed"]>0 and not m["ok"],(name,m)
+        return name,m["failed"],shlex.join(list(map(str,args))).replace(laser,"$LASER").replace(str(lane),"$LANE_ROOT")
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        for name,failed,cmd in workers.map(mutation,seeds):
+            info["commands"].append(cmd)
+            info["rejected"].append({"name":name,"failed":failed})
+            print("Rejected",name,failed,flush=True)
     assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
     verify("native64","rung1")
     build()
@@ -218,7 +246,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Native group framing, copies, settlement, packet and chain replay, part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)

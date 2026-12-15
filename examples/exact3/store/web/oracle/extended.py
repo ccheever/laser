@@ -1,10 +1,41 @@
 """Run the scheduled replay/open cases separately from the active suites."""
+import csv
 import json
 import os
 from pathlib import Path
 import re
 import shlex
 import subprocess as sp
+
+def file_evidence(evidence,schedule):
+    # The original Rust names distinguish test execution from a code-path claim.
+    log=(d/"integrated.log").read_text()
+    ordinary=re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$",log,re.M)
+    scheduled=set(schedule)
+    replayed={}
+    totals={}
+    for row in csv.DictReader(Path("coverage.csv").read_text().splitlines()):
+        key=row["rust_path"]
+        status=row["status"]
+        count=totals.setdefault(row["rung"],{})
+        count[status]=count.get(status,0)+1
+        if status!="replayed":
+            continue
+        name=Path(key).stem
+        if "/src/native/" in key:
+            prefix={"group_tests":"native::group::tests"}.get(name,"native::"+name)
+        elif "/native_parts/" in key:
+            prefix="native::parts::checks::"+name
+        else:
+            prefix="checks::"+name
+        cases=[t for t in ordinary if t.rpartition("::")[0]==prefix]
+        extra=sorted(t for t in scheduled if t.rpartition("::")[0]==prefix)
+        expected=(lane/"rust"/key).read_text().count("#[test]")
+        assert len(cases)+len(extra)==expected>0,(key,expected,cases,extra)
+        replayed[key]={"ordinary":sorted(cases),"scheduled":extra}
+    evidence["rung3"]["replayed_files"]=replayed
+    evidence["inventory"]["by_rung"]=totals
+
 
 lane=Path(os.environ["LANE_ROOT"])
 d=lane/"scratch/web"
@@ -24,6 +55,7 @@ path=d/"evidence.next.json"
 evidence=json.loads(path.read_text())
 assert evidence["compiler_pin"]==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
 evidence["rung3"]["extended"]={"commands":[shlex.join(args)],"passed":len(tests),"cases":tests}
+file_evidence(evidence,tests)
 path.write_text(json.dumps(evidence,indent=2)+"\n")
 path.replace("evidence.json")
 print("Additional ignored-by-default cases",len(tests))

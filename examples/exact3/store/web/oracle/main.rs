@@ -66,6 +66,11 @@ fn main() {
     println!("{}", include_str!("table_tests.lsrk"));
     println!("{}", include_str!("group_tests.lsrk"));
     println!("{}", include_str!("chain_tests.lsrk"));
+    println!("{}", include_str!("tree_tests.lsrk"));
+    table::traversal();
+    table::estimates();
+    plan::stored();
+    cut::queued();
     group::walk();
     group::tests();
     table::tests();
