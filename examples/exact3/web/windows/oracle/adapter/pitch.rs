@@ -36,16 +36,10 @@
     let root=out[2] as usize;
     let row=plan.node(NodesId(out[2]));
     let mut constrained=0;
-    let (mut parent,mut outer)=(node.parent,node.arm);
-    while parent.is_some()||outer.is_some(){
-        if let Some(p)=parent {
-            let n=plan.node(p);
-            constrained+=u32::from(!k::web_window_ancestor(n.node_type as u32,&facts(&n)).unwrap());
-            (parent,outer)=(n.parent,n.arm);
-        }else{
-            let region=plan.region(plan.arm(outer?).region);
-            (parent,outer)=(region.parent,region.arm);
-        }
+    let count=table.chain(node.parent,node.arm,4,&mut ids);
+    for &parent in &ids[..count] {
+        let n=plan.node(NodesId(parent));
+        constrained+=u32::from(!k::web_window_ancestor(n.node_type as u32,&facts(&n)).unwrap());
     }
     let topology=[node.node_type as u32,0,0,1,region.kind as u32,region.key.len as u32,
         region.arms.len as u32,1,0,row.node_type as u32,constrained];
@@ -91,12 +85,6 @@
     let patch_items=mask&32768!=0;
     let (lazy,recycle,item_only_key)=lazy::classify(plan,arm,&row,root,&region,fragments,patch_items,
         &|_,_,_,_,f|descendants(f));
-    let items=k::web_window_items(id.0+1,mask as u32,u32::from(margin.is_some()),item_only_key).unwrap();
-    assert_eq!(items.window,id.0+1);
-    Some(Window{
-        pitch:f64::from_bits(result[0]),port:(result[1]!=0).then(||f64::from_bits(result[1])),
-        measured,document:result[2]&1!=0,pins:mask&64!=0,fragments,patch_items:items.patch_items!=0,
-        fragment_children:items.fragment_children!=0,start:events&2048!=0,end:events&4096!=0,
-        scroll:events&8192!=0,edge_margin:events&262144!=0,margin:margin.filter(|_|items.margin!=0),lazy,recycle,item_only_key:items.item_only_key!=0,row_root:root,
-    })
+    let lazy=k::flags(&[lazy,recycle,item_only_key]);
+    Some((root as u32,[result[0],result[1],result[2],mask as u64,events as u64,lazy as u64],tag,a,b))
 }

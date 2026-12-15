@@ -278,3 +278,45 @@ pub fn test_web_windows_unused_spring() -> bool:
 	if web_height_validate(written: true,numeric: true,rows: row.as_slice())!=11: return false
 	row[2]=0
 	return web_height_validate(written: true,numeric: true,rows: row.as_slice())==0
+
+pub fn test_web_windows_cache() -> bool:
+	facets fuel
+	if web_windows_insertable(length: 0, limit: 0, previous: 0, site: 0): return false
+	if not web_windows_insertable(length: 0, limit: 1, previous: 0, site: 0): return false
+	if web_windows_insertable(length: 1, limit: 2, previous: 2, site: 2): return false
+	if not web_windows_insertable(length: 1, limit: 2, previous: 2, site: 3): return false
+	var rows: FixedArray[WebWindowsEntry, 2]=fixed_new()
+	rows[0]=WebWindowsEntry(site: 0, root: 0, flags: 8, tag: 0, pitch: 1, port: 0, before: 0, after: 0)
+	rows[1]=WebWindowsEntry(site: 2, root: 0, flags: 9, tag: 0, pitch: 1, port: 0, before: 0, after: 0)
+	if web_window_find(rows: rows.as_slice(), site: 0)!=1 or web_window_find(rows: rows.as_slice(), site: 2)!=2: return false
+	if web_window_find(rows: rows.as_slice(), site: 1)!=0 or web_window_find(rows: rows.as_slice(), site: 0xffffffff)!=0: return false
+	if web_window_mixed(rows.as_slice())!=0xfffffff7: return false
+	var nodes: FixedArray[WebWindowsLink, 3]=fixed_new()
+	var arms: FixedArray[WebWindowsLink, 1]=fixed_new()
+	nodes[0]=WebWindowsLink(parent: 0xffffffff, arm: 0xffffffff, kind: 4)
+	nodes[1]=WebWindowsLink(parent: 0xffffffff, arm: 0, kind: 3)
+	nodes[2]=WebWindowsLink(parent: 1, arm: 0xffffffff, kind: 4)
+	arms[0]=WebWindowsLink(parent: 0, arm: 0xffffffff, kind: 2)
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	if web_window_candidates(nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=2 or ids[0]!=0 or ids[1]!=2: return false
+	if web_window_candidates(nodes: nodes.as_slice(), edit ids: short.as_mut_slice())!=-1: return false
+	for policy in 0..<6:
+		var expected: i64=1
+		if policy==2: expected=0
+		if policy==4: expected=2
+		if policy==5: expected=-3
+		if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy:, edit path: ids.as_mut_slice())!=expected: return false
+	if ids[0]!=1 or ids[1]!=0: return false
+	if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 4, edit path: short.as_mut_slice())!=-1: return false
+	nodes[1]=WebWindowsLink(parent: 1, arm: 0xffffffff, kind: 4)
+	if web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 1, edit path: ids.as_mut_slice())!=0: return false
+	return web_window_chain(nodes: nodes.as_slice(), arms: arms.as_slice(), rows: rows.as_slice(), parent: 1, owner: 0xffffffff, policy: 0, edit path: ids.as_mut_slice())==-2
+
+pub fn test_web_windows_optional_port() -> bool:
+	let minus=f64_from_bits(0x8000000000000000)
+	if web_window_visible(pitch: 1.0, port: minus, present: true, count: 8)!=1: return false
+	if web_window_visible(pitch: 1.0, port: minus, present: false, count: 8)!=8: return false
+	if web_window_visible(pitch: minus, port: 1.0, present: true, count: 8)!=1: return false
+	if web_window_visible(pitch: 0.0, port: 1.0, present: true, count: 8)!=8: return false
+	return web_window_visible(pitch: f64_from_bits(0x7ff8000000000000), port: 1.0, present: true, count: 8)==1

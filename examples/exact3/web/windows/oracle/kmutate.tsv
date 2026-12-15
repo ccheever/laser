@@ -1,6 +1,7 @@
 file	line	class	was	became	result	seconds	source
 bytes.lsrk	21	1	p<0	false	refused	53	if p<0: return p
-cold.lsrk	8	1	ratio>=u32_to_f64(count)	false	refused	49	if ratio>=u32_to_f64(count): return count
+cache.lsrk	60	1	site!=0xffffffff or arm!=0xffffffff	false	refused	29	while site!=0xffffffff or arm!=0xffffffff:
+cold.lsrk	7	1	not present	false	refused	27	if not present: height=960.0
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	49	if site<pc or site>program.len or site%3!=0: return -2
 height_drag.lsrk	155	1	rows[at+2]==0	false	refused	40	if rows[at+2]==0: continue
 height_style.lsrk	81	1	comma	true	refused	86	"if comma: p=web_windows_put(edit dst:, p:, s: b"","")"

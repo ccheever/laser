@@ -293,3 +293,30 @@ does not change the integration exit status.
 unchanged replay. Each sampled change was refused with no timeouts
 or survivors. The recorded rows in oracle/kmutate.tsv cover one
 change per file. This sampling does not establish branch coverage.
+
+## Update 6 ownership pass
+
+[observed] Baseline af103cebcd reran the unchanged adapter and all
+88 targets with 335a4d45. The 1,033 passes, 51 failures and 250 ignored
+matched the earlier inventory. The seven new cold count pairs had
+medians of 13,837,492 ns in Rust and 11,530,211 ns in K. Both recorded
+20,676 KiB peak RSS. The checks ran in components to reuse the unchanged
+per-file mutation archive under the compiler team's Update 6 guidance.
+
+[observed] The new K window table stores one typed row per admitted
+list in ascending site order, rejects duplicate and descending inserts,
+and searches only the initialized prefix. A K traversal follows parent
+and arm links for document constraints, repeat detection and all three
+containment policies. The scratch overlay substitutes a buffer holder
+for the plan's BTreeMap field. Rust still owns its OnceCell lifetime.
+The initial compile exposed three map accessors used by tests. Test-only
+views now read the same K rows (oracle/failures/cache-compile.txt).
+The unchanged 21 tests passed after this fix with 45 K row publications.
+
+[observed] A generated reference used the original contains and
+has_enclosing_repeat bodies on 128 plans, 16,384 lookups and 65,536
+visits. For cold_count 2,016 comparisons cover presence, both zeros,
+subnormals, infinities and NaN on each dimension. A present zero port
+now has a separate presence bit. The old zero sentinel remains valid
+only for the previously admitted port interface. Raw f64 fields are
+copied by bits. Cold count is compared as an integer.

@@ -20,15 +20,18 @@ def install(tree, work, rust):
        +(adapter/'pitch.rs').read_text()
        +s[s.index('pub(crate) fn lazy_parent'):s.index('fn descendants(')]
        +(adapter/'index.rs').read_text()
-       +s[s.index("fn windows<'"):s.index('fn contains(')]
-       +s[s.index('pub(crate) fn enabled'):s.index('enum Retention')]
+       +(adapter/'cache.rs').read_text()
+       +s[s.index('pub(crate) fn contains_region'):s.index('fn contains(')]
+       +s[s.index('pub(crate) fn enabled'):s.index('fn has_enclosing_repeat')]
        +s[s.index('#[derive(Default, Clone, Copy)]'):s.index('impl Selection')]
        +(adapter/'selection.rs').read_text()
        +s[s.index('#[allow('):s.index('    let counter = |body|')]+(adapter/'window.rs').read_text()
        +s[s.index('#[cfg(test)]'):])
-    s=s.replace('fn admit(plan: &Plan, id:', 'fn admit(index:&WindowIndex, plan: &Plan, id:')
-    s=s.replace('list_windows.get_or_init(|| {','list_windows.get_or_init(|| { let mut index=None;')
-    s=s.replace('admit(plan, NodesId(i as u32), &node)','admit(index.get_or_insert_with(||WindowIndex::new(plan)),plan, NodesId(i as u32), &node)')
+    s=s.replace('fn admit(plan: &Plan, id:', 'fn admit(index:&WindowIndex, table:&WindowRows, plan: &Plan, id:')
+    s=s.replace('node: &NodesRow) -> Option<Window> {\n    use StyleId::*;', 'node: &NodesRow) -> Option<(u32,[u64;6],u32,u64,u64)> {\n    use StyleId::*;')
+    field='OnceCell<BTreeMap<usize, crate::list_window::Window>>'
+    assert read('plan').count(field)==1
+    (src/'plan.rs').write_text(read('plan').replace(field,'OnceCell<crate::list_window::WindowRows>'))
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
     s=s[:s.index('pub(super) struct LazyParts')]+s[s.index('pub(super) fn classify'):s.index('    let parent = Some(')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]

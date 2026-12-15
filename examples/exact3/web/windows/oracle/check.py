@@ -74,6 +74,14 @@ def cold():
     exe=work/'cold'
     run('rustc','--edition=2021','-O','oracle/cold.rs','-L',work,'-lstatic=windows','-o',exe)
     snapshot('cold.tsv',run(exe))
+    if mode!='bench':
+        ancestors=work/'ancestors.rs'
+        ancestors.write_text(original[original.index('fn contains('):original.index('pub(crate) fn enabled')]+
+                             original[original.index('fn has_enclosing_repeat'):original.index('enum Retention')])
+        env['ANCESTORS']=str(ancestors)
+        run('rustc','--edition=2021','-O','oracle/cache.rs','-L',work,'-lstatic=windows','-o',work/'cache-tests')
+        visible,lookups,visits=map(int,run(work/'cache-tests').split())
+        stage['window_table']=dict(visible=visible,lookups=lookups,visits=visits)
     if mode=='bench':
         rows=[]
         for i in range(7):
@@ -114,7 +122,7 @@ def tests():
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)+height(stage)+diagnostics(stage)+metrics(stage)+ratchets.replay(stage)+Path('oracle/policy.lsrk').read_text()+''.join('\n'+p.read_text() for p in sorted(Path('repro').glob('*.lsrk')))
 
 def replay(body):
     path=work/'replay.lsrk'
