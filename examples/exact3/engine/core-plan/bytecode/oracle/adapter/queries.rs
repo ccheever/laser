@@ -10,11 +10,11 @@ pub fn any_command(p: &Plan, mut pred: impl FnMut(&str, u64) -> bool) -> bool {
             return false;
         }
         cursor = r.1[0] as u32;
-        let mut hit = false;
-        for pair in r.1[1..].chunks_exact(2) {
-            hit |= pred(p.str(StrId(pair[0] as u32)), pair[1]);
-        }
-        if hit {
+        let replies: Vec<_> = r.1[1..]
+            .chunks_exact(2)
+            .map(|pair| u8::from(pred(p.str(StrId(pair[0] as u32)), pair[1])))
+            .collect();
+        if crate::code::k::cp_command_replies(&replies).unwrap() == 1 {
             return true;
         }
     }

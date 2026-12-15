@@ -3,7 +3,7 @@ use exact_plan::{
     ActionsId, BindingsRow, Code, ModulesRow, NodesRow, Opcode, Plan, SlotsId, Stdlib, StrId,
     Value as V,
 };
-mod k {
+pub(crate) mod k {
     include!(concat!(env!("OUT_DIR"), "/bytecode.rs"));
 }
 mod tables;

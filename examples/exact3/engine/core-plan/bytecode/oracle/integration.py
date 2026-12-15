@@ -40,14 +40,22 @@ def integrated(root,rust,work,target,config,records):
         with log.open('w') as f:
             status=subprocess.run(cmd,cwd=cwd,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         out=log.read_text()
-        results=Counter(re.findall(r'^test (.*?) \.\.\. (ok|FAILED|ignored)$',out,re.M))
+        results=Counter(re.findall(r'^test (.*?) \.\.\. (ok|FAILED|ignored)(?:, .*?)?$',out,re.M))
+        suites={}
+        for block in re.split(r"^ +Running ",out,flags=re.M)[1:]:
+            name=block.splitlines()[0]
+            package=next((pkg for pkg in ['exact-core-plan','exact-core-cost'] if pkg in name),None)
+            if not package: continue
+            totals=suites.setdefault(package,dict(passed=0,failed=0,ignored=0))
+            for m in re.finditer(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;',block,re.M):
+                for key,value in zip(totals,m.groups()): totals[key]+=int(value)
         counts=Counter()
         for (name,result),n in results.items(): counts[result]+=n
         entry=dict(command=' '.join(cmd),cwd=label,exit=status,passed=counts['ok'],failed=counts['FAILED'],ignored=counts['ignored'],
-                   failures=[name for name,result in results if result=='FAILED'])
+                   packages=suites,failures=[name for name,result in results if result=='FAILED'])
         if census.exists(): entry['census_sha256']=hashlib.sha256(census.read_bytes()).hexdigest()
         if status:
-            entry['errors']=[l for l in out.splitlines() if 'census differs' in l or l.startswith(('error','thread '))][:20]
+            entry['errors']=[l for l in out.splitlines() if 'census differs' in l or l.startswith('error')][:20]
         if reference is None: reference=results
         else:
             entry.update(same_tests=results==reference,same_census=census.exists() and (work/'stock.tsv').read_bytes()==census.read_bytes())

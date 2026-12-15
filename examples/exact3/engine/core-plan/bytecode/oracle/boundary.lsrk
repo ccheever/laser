@@ -1,0 +1,24 @@
+// Rust iterators do not expose a cursor outside the body table.
+@export_abi
+pub fn test_cp_bytecode_cursor() -> bool:
+	var p: FixedArray[u32, 28]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	return not cp_any_command(p: p.as_slice(), text: b"", pool: b"", kind: 0, cursor: 1, edit dst: dst.as_mut_slice())
+
+// Separate descriptor and binding-table indices can denote the same
+// optional display. Equality includes the written bit.
+@export_abi
+pub fn test_cp_bytecode_arm_membership() -> bool:
+	var p: FixedArray[u32, 74]=fixed_new()
+	p[5]=64
+	p[12]=69
+	p[13]=74
+	p[35]=1
+	p[40]=1
+	p[41]=31
+	p[64]=1
+	p[65]=31
+	p[71]=1
+	if not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE): return false
+	p[44]=1
+	return not cp_bytecode_arm(p: p.as_slice(), pool: b"", b: 40, slot: CP_BC_NONE)

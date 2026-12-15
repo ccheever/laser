@@ -189,3 +189,14 @@ fn cp_surface_resource_reads(p: Slice[u32], text, pool: Slice[u8], edit w: Slice
 		if w[d+i]==1 and p[at+4]<2:
 			if not cp_bytecode_sorted(p:, text:, id: p[at], edit dst:): return false
 	return true
+
+// The external predicate returns a flag for every command of one body.
+// A hit suppresses later bodies. Observe all replies even after a hit.
+@export_abi
+pub fn cp_command_replies(replies: Slice[u8]) -> u32:
+	facets fuel
+	var hit: u32=0
+	for i in 0..<replies.len:
+		if replies[i]>1: return 2
+		if replies[i]==1: hit=1
+	return hit
