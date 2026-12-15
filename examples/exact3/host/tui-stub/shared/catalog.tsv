@@ -9,3 +9,4 @@ ReloadStatus	reload_status	TuiReloadStatusRow
 WorkerReloadEvent	worker_reload_event	TuiWorkerReloadEventRow
 PropertyRequest	property_request	TuiPropertyRequestRow
 CapturedLogs	captured_logs	TuiCapturedLogsRow
+ReloadSocket	reload_socket	TuiReloadSocketRow

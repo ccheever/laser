@@ -141,6 +141,7 @@ not free the rest of a source file.
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | ipc.rs, supervisor.rs, bin/exact_tui_build.rs |
 | ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | ipc.rs, supervisor.rs |
+| ReloadSocket | reload_socket.lsrk | tui_reload_socket | ipc.rs, supervisor.rs |
 
 ### worker
 
@@ -167,3 +168,4 @@ not free the rest of a source file.
 | ReloadResult | reload_result.lsrk | tui_reload_result | dev_driver.rs |
 | ReloadStatus | reload_status.lsrk | tui_reload_status | dev_driver.rs |
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | dev_driver.rs |
+| ReloadSocket | reload_socket.lsrk | tui_reload_socket | dev_driver.rs, bin/exact_tui_stub.rs |
