@@ -1,5 +1,6 @@
 """Replace only app.rs in a disposable tree. Preserve all tests and fixtures."""
 from pathlib import Path
+import hashlib
 import os
 import re
 import shutil
@@ -16,9 +17,15 @@ def overlay(tmp, tree, abi):
     engine=root/package
     lib=engine/"ce-windows"
     lib.mkdir()
-    (lib/"Cargo.toml").write_text("""[package]
+    # Separate Cargo artifacts for different linked K programs and adapters.
+    digest=hashlib.sha256()
+    for path in [abi/"libwindows.a",abi/"libroute_k.a",abi/"windows.rs",abi/"route.rs",
+                 Path("effects.lsrk"),*sorted(base.glob("*.rs"))]:
+        digest.update(path.read_bytes())
+    version="0.1.0-k"+digest.hexdigest()[:16]
+    (lib/"Cargo.toml").write_text(f"""[package]
 name = "ce-windows"
-version = "0.1.0"
+version = "{version}"
 edition = "2021"
 [lib]
 path = "lib.rs"
@@ -28,9 +35,17 @@ serde_json = "1"
     for name in ["windows.rs","route.rs"]:
         shutil.copyfile(abi/name,lib/name)
     (lib/"lib.rs").write_text('include!("windows.rs");\npub mod route { include!("route.rs"); }\npub use serde_json;\n')
+    ops=re.findall(r"^const CE_WINDOWS_OP_(\w+): u32=(\d+)$",Path("effects.lsrk").read_text(),re.M)
+    assert len(ops)==len({value for name,value in ops}) and ops
+    constants="".join(f"pub const {name}: u32={value};\n" for name,value in ops)
+    with (lib/"lib.rs").open("a") as stream:
+        schema=re.search(r"^const CE_NAV_SNAPSHOT_SCHEMA: u32=(\d+)$",Path("snapshot.lsrk").read_text(),re.M)
+        stream.write(f"pub const NAV_SNAPSHOT_SCHEMA: u32={schema[1]};\n")
+        stream.write("pub mod operation {\n"+constants+"}\n")
     os.environ["CE_WINDOWS_ABI"]=str(abi)
     (lib/"build.rs").write_text("""fn main(){
     let dir=std::env::var("CE_WINDOWS_ABI").unwrap();
+    println!("cargo:rerun-if-env-changed=CE_WINDOWS_ABI");
     println!("cargo:rustc-link-search=native={dir}");
     for name in ["windows","route_k"] {
         println!("cargo:rerun-if-changed={dir}/lib{name}.a");
@@ -44,7 +59,7 @@ serde_json = "1"
     text=lock.read_text()
     offset=text.index("dependencies = [",text.index('name = "exact-core-engine"'))+len("dependencies = [")
     lock.write_text(text[:offset]+'\n "ce-windows",'+text[offset:]+
-                    '\n[[package]]\nname = "ce-windows"\nversion = "0.1.0"\ndependencies = [\n "serde_json",\n]\n')
+                    f'\n[[package]]\nname = "ce-windows"\nversion = "{version}"\ndependencies = [\n "serde_json",\n]\n')
     (engine/"src/app").mkdir(exist_ok=True)
     for file in base.glob("*.rs"):
         if file.name!="app.rs":
