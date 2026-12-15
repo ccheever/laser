@@ -136,3 +136,22 @@ that measurement. The 18 sweeps recorded 696 faults. The final
 measurements show 687 rejected, nine equivalent and no timeouts.
 Each equivalent survivor has its own row in
 [the ledger](mutation-survivors.tsv).
+
+## Final gates
+
+The default check and the combined report both exited 3. The linked
+publisher recorded 1,041 passes, 43 failures and 250 ignored tests.
+The dependent recorded 86 passes, five failures and 21 ignored tests.
+Stock Rust reproduced every failed name and panic location, including
+the four assigned failures. The assigned output matched on 89
+publication lines and on draft.raw at 7,138 bytes versus a 6,916-byte
+limit. The command tests passed 9 of 9 and native controls 49 of 49.
+
+The package run began before the census and base snapshot merge. The
+later independent run refreshed the affected checks. The combined
+report verifies both input pins, host, rustc and source fingerprint
+before using those checkpoints. All six vendored files were already
+identical to snapshot 007. The K library and linked adapters used by
+the package run were unchanged. No integration promotion follows from
+matching stock failures. See [REPORT.md](REPORT.md) for the remaining
+provider and test gaps and [evidence.json](evidence.json) for the gates.
