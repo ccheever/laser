@@ -40,7 +40,11 @@ pub fn test_gd_wire_capacity() -> bool:
 
 @export_abi
 pub fn test_gd_descriptor_limits() -> bool:
+	var short: FixedArray[u64, 4]=fixed_new()
+	if gd_measure(edit nodes: short.as_mut_slice())!=0: return false
 	var words: FixedArray[u64, 8]=fixed_new()
+	words[4]=9
+	if gd_measure(edit nodes: words.as_mut_slice())!=0: return false
 	words[0]=16
 	words[1]=51
 	words[4]=8
