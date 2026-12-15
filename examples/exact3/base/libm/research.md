@@ -140,13 +140,12 @@ The median of nine Rust/K/Rust rounds in that process was
 2309977667125742636. This is a shared-host baseline.
 
 With NaN-class comparison the new nine-round benchmark on 262,144
-hypot calls had medians of 1,094,125 / 1,313,792 / 1,347,209 ns and
+hypot calls had medians of 1,143,125 / 1,409,333 / 1,242,417 ns and
 checksum 2742366292879487983 in all arms. The benchmark now adds
 the same sentinel for every NaN to make the checksum portable.
 A separate run of the same driver under /usr/bin/time -l reported
 8,486,912 bytes peak RSS. These runs overlapped other lane checks.
-The Rust controls varied by more than the gap between the first
-control and K.
+The Rust control medians differed from each other by about 9%.
 
 The original macOS optimized differential compared every binary32 input
 to the unmodified default libm::sqrtf with exact word equality. All
@@ -166,7 +165,7 @@ FAIL test_count: pilot=Err("Trap(FuelExhausted)") arm1=`test_count 0 1` arm2=`te
 ```
 
 The successful shards used 128 cases per test. The measured laser test
-time of 694.663 seconds for eight shards per function projects to 24.5
+time of 562.375 seconds for eight shards per function projects to 19.9
 days serially, excluding input generation and encoding. The remaining
 199,934,464 positions per entry have no Pilot result. See the continuation
 command in README.md. These timings are on a shared machine.

@@ -124,7 +124,12 @@ Run `python3 oracle/recheck.py` to repeat both sets.
 ## F4. Compiler and measurements
 
 The new [check evidence](evidence.json) and [stream evidence](volume.json)
-use `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
+use `2f0700f0c59dbe568fb89bcc0548a577065dcede` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
+The original mutation scan used the reviewer's compiler 378c10b8.
+After the pin changed I repeated the offline check, both NaN controls,
+both standalone K builds, all 109 mutation replays, the benchmark,
+the platform smoke test, and the Pilot and volume runs. The Lean counts
+and all platform differences stayed the same.
 The stream validator checks both source pins, toolchain, host, NaN
 policy and joined K source against the default run, and requires
 complete counts, Wasm completions and contiguous Pilot ranges.
@@ -137,7 +142,7 @@ complete counts, Wasm completions and contiguous Pilot ranges.
   200,000,000 Rust results per entry, 15,200,000,000 per target.
 - Pilot matched 65,536 seeded results per entry, 4,980,736 total.
   Its 5,000,000-step per-test limit requires sharding. At the observed
-  rate the full stream would take about 24.5 days serially excluding
+  rate the full stream would take about 19.9 days serially excluding
   generation. The remaining 199,934,464 per entry are unverified on
   Pilot. The README gives the continuation command.
 

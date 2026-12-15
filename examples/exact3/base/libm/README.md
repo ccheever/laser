@@ -110,7 +110,7 @@ Run from this directory with the coordinator environment sourced.
 Set RUST_TREE to the Exact3 checkout or let it default to EXACT3_BASE.
 LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN and
 RUSTUP_TOOLCHAIN identify the tools and reference. [The recorded run](evidence.json)
-used `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+used `2f0700f0c59dbe568fb89bcc0548a577065dcede`
 and `rustc 1.100.1 (20ddd0171 2026-11-25)`. Set
 CARGO_TARGET_DIR and LASER_CACHE_DIR for persistent caches. Otherwise
 the runner uses temporary storage. Python 3.9+, Clang with sanitizers,
