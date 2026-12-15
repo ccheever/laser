@@ -8,4 +8,5 @@ export S="$CARGO_TARGET_DIR/gp-oracle" R="$RUST_TREE/gpu/painter"
 mkdir -p "$S" "$LASER_CACHE_DIR"
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export CFLAGS="-ffp-contract=off"
+export CARGO_PROFILE_RELEASE_LTO=false
 exec python3 oracle/check.py "$@"

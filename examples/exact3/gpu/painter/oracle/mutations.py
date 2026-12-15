@@ -46,7 +46,9 @@ def geometry(modes, selected=None):
         branch=[b for b in arms if b and (mode in map(int,re.findall(r"mode==(\d+)",b.split(':')[0])) or (mode<2 and b.startswith("\tif mode<2:")))]
         assert len(branch)==1
         body+=f"\nfn gp_replay_{mode}("+header+branch[0]+"\tif remaining[0]!=left:"+check
-    for line,t in zip(rows,replay.generate("\n".join(rows)),strict=True):
+    tests=list(replay.generate("\n".join(rows)))
+    assert len(rows)==len(tests)
+    for line,t in zip(rows,tests):
         body+=t.replace("gp_replay(",f"gp_replay_{line.split()[0]}(")
     return body
 

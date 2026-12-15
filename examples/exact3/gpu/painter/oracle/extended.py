@@ -31,7 +31,8 @@ def check(s,r,target,run,test,e,laser,math_deps):
             name,n,diff,ulp=values
             e['math'][name]=dict(libm='0.2.16',matched=int(n),platform_differences=int(diff),max_ulp=int(ulp))
         elif tag=='growth':
-            e['growth'].append(dict(zip(['edges','rust_us','k_us','words'],map(int,values),strict=True)))
+            assert len(values)==4
+            e['growth'].append(dict(zip(['edges','rust_us','k_us','words'],map(int,values))))
         elif tag=='exgl':
             enc,valid,bad,*versions=map(int,values)
             assert min(enc,valid+bad)>=1_000_000 and valid==sum(versions)
