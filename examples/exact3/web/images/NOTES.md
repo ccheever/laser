@@ -69,3 +69,16 @@ plan, lowering and per-build table views to replace the integration adapter.
   unchanged. Status 0 commits, 1 needs more message space, 2 rejects a
   malformed or stale reply, 4 cancels and 5 refuses. Reasons 1 and 2
   supply a K diagnostic. Reason 3 propagates the host error.
+
+## Join checks
+
+At 74a884c05 I ran the lead's oracle/join.py build in scratch with
+embed, chunks, sanitize, facts, images, styles and draw. All 36 main
+image exports survived on native and Wasm. The full 40-group assembly
+and the same assembly excluding images both stopped at the first
+duplicate below. Removing records and then modes from the earlier
+joined.json list exposed two further collisions.
+
+    records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk
+    modes/vendor/modes_join.lsrk: duplicate num_byte also defined in styles/support/printer.lsrk
+    edits/vendor/num/records.lsrk: duplicate NumDecimal also defined in styles/support/printer.lsrk

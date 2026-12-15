@@ -118,6 +118,14 @@ the Lean cutpoint gate. Separating the inner scan and the eight flag trials
 kept both in K and passed. Full native and Wasm verification retain runtime
 checks at residual sites. A byte-counted boundary lends one slab per call.
 The twelve state words carry no borrowed pointers across effects.
+A later mutation control stopped before seeding bytes.lsrk. The
+unchanged test binary produced the following diagnostic.
+
+    Lean certify gate failed on `mutant` (496 residual site(s)): test_web_images_failure (function 126) failed Lean cutpoint check
+
+Splitting test_web_images_job_limits from test_web_images_failure
+preserved all checks and restored the unchanged control. The sweep
+resumed with bytes.lsrk after the 40 resource mutations.
 
 The first adapter run hit offline socket errors in exact-session-web.
 After 62 library failures its CLI fixture was stopped during the nested
@@ -137,10 +145,10 @@ lists entries by calling thread so the counts can be checked.
 
 ## Differential results
 
-Three stock Rust harvest tests and 41 K tests passed. The 1,435 vectors
+Three stock Rust harvest tests and 42 K tests passed. The 1,435 vectors
 consist of 1,085 headers, 268 fixture rows, six ordered walks, 16 cache
 histories and 60 plan values. Optimized native, ASan/UBSan and Pilot
-passed all 33 image tests and eight resource tests without exhausting
+passed all 34 image tests and eight resource tests without exhausting
 fuel. Native generation returned 176,288 dimension pairs, 823,689 absent
 results and 23 panic sentinels. Wasm replayed all 1,085 headers. The
 native and Wasm image builds each reported 1,287 approved sites and
@@ -220,13 +228,11 @@ dimensions, URLs, media and policy through K (six calls). Four failures
 concern Notes source or expected counts, including nine held and one
 unknown where the test expected eight and two. The other failures are
 the unlisted ACCOUNT_SOURCES static in engine/core-link and a retired
-Boolean operator in a Contract fixture. Rustdoc also reported E0463 on
-two dependencies after the nested CLI build. See the [failure output](oracle/failures/exact-session-verify.txt).
-The logs keep the failed assertions and omit repeated successful test
-lines and dependency compiler warnings. Full logs stay in scratch.
-An [isolated retry](oracle/failures/doc-retry-exact-session-verify.txt)
-after the web suite rebuilt the dependencies and rustdoc exited zero.
-There were no doctests in this package.
+Boolean operator in a Contract fixture. The [failure output](oracle/failures/exact-session-verify.txt)
+keeps the failed assertions and omits repeated successful test lines
+and dependency compiler warnings. Full logs stay in scratch. Rustdoc
+passed directly with no doctests. In an earlier run E0463 on two
+dependencies after a nested CLI build required an [isolated retry](oracle/failures/doc-retry-exact-session-verify.txt).
 
 The [stock control](oracle/failures/control.txt) ran exactly the six
 failed tests across five targets. It used another copy of the pinned
