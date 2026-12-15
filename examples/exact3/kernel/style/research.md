@@ -102,3 +102,29 @@ tests in Node. ks_word and ks_trim_start are local byte matchers for
 the two whitespace rules. No CSS or numeric behavior is delegated
 to Rust. Scalar and lexical slice operations require no retained K
 allocation.
+
+## Integrated evidence and first baseline
+
+[observed] With the three completed files and the private pixel helper
+replaced, all 153 style and 30 SVG tests passed. The style suite called
+the four adapters 93, 108, 63,153 and 38,405 times respectively (fallback,
+ratio, viewport and pixel). The SVG suite called the last two 38 and one
+times. No direct evidence of dependent fallback or ratio use.
+
+[observed] The planned fallback benchmark at 1449d6f0 used the same
+seven inputs, full string outputs, warmup, iteration count and drop
+behavior on both builds. Each timed call uses black_box, including the
+returned String. Every process matched the seven canonical results and
+checksum. Nine rotating-order triples of 140,000 calls had medians
+of 20.749 ms stock, 13.374 ms K overlay and 20.898 ms repeat stock.
+The median paired time change was −35.55%, with the third and seventh
+ordered changes −38.94% and −33.52%. Median maximum RSS was 2,342,912,
+2,260,992 and 2,342,912 bytes respectively. [Raw pairs](baseline.json)
+include whole-process peak memory, not allocation counts.
+
+[inferred] The K overlay changes the representation from a nested list
+of string references to packed bytes and changes allocation strategy.
+That difference and the foreign call are part of the measured workload.
+The fixed schedule, shared machine and short samples give weak timing
+evidence. This is one section, with no tuned Rust or whole-system
+comparison and no recommendation to replace shipping Rust.
