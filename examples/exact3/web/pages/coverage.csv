@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/head.rs,517,src,untouched,0,,Pending
 web/src/native_route.rs,902,src,untouched,0,,Pending
-web/src/static_pages.rs,327,src,untouched,0,,Pending
+web/src/static_pages.rs,327,src,partial,2,root.lsrk,Root validation only
 web/tests/headings.rs,95,test,untouched,0,,Pending
 web/tests/pages.rs,158,test,untouched,0,,Engine and location tests plus ignored build
 web/tests/root-route.rs,91,test,untouched,0,,Pending
