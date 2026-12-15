@@ -208,7 +208,7 @@ fn wm_end_drag(edit s: Slice[u64],node,g,q: u32,now: f64,cancel: bool,edit b: Sl
 fn wm_apply_event(edit s: Slice[u64],g: u32,e: Slice[u64],edit b: Slice[u64]) -> u32:
 	let node=wm_find(s:,id: e[1])
 	let q=wm_slot(node:,p: as_u32(s[g+2]))
-	let now=color_larger(a: f64_from_bits(e[3]),b: wm_f(s:,i: 2))
+	let now=motion_runtime_event_time(event: f64_from_bits(e[3]),engine: wm_f(s:,i: 2))
 	let phase=e[2]
 	if e[4]>=2:
 		let advanced=wm_seek(edit s:,now:,strict: true)
@@ -229,10 +229,8 @@ fn wm_apply_event(edit s: Slice[u64],g: u32,e: Slice[u64],edit b: Slice[u64]) ->
 	if s[g+37]==0: return 1
 	if phase>=2: return wm_end_drag(edit s:,node:,g:,q:,now:,cancel: phase==3,edit b:)
 	s[g+52]=e[8]
-	var raw=f64_from_bits(e[7])
-	if s[g+48]==1: raw=f64_from_bits(e[8])
-	if s[g+48]==3: raw-=1.0
-	if s[g+48]==4 and s[g+2]==2: raw=raw*(180.0/COLOR_PI)
+	let input=motion_runtime_input(ch: s[g+48],p: s[g+2],ev: e)
+	let raw=input.x
 	return wm_drag(edit s:,node:,g:,q:,now:,raw:,edit b:)
 
 // Keep a program's presentation independent of a later manual takeover.

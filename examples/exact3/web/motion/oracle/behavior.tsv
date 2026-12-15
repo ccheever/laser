@@ -24,7 +24,7 @@ abi.lsrk	error status	if op==16 and b[0]>1: return 2	if op==16 and b[0]>1: retur
 abi.lsrk	events clear	m[5]=as_u64(size)	m[5]=0
 abi.lsrk	node cast	a[1]=wm_cast(id)	a[1]=wm_cast(id)+1
 gesture.lsrk	press deadline	b[1]=next	b[1]=0
-contacts.lsrk	photo translation	i: q+5+i)+delta	i: q+5+i)-delta
+contacts.lsrk	photo translation	s[q+5]=a[201]	s[q+5]=a[202]
 recognizers.lsrk	tap commit	if actions==1: return wm_event(edit b:,pos: 1,tag: 3,pid: 0,id: s[g+63],prop: 0,k: 5)	if actions==1: return wm_event(edit b:,pos: 1,tag: 3,pid: 0,id: s[g+63],prop: 0,k: 6)
 gesture.lsrk	swipe threshold	projected>=knee	projected>=knee+500.0
 gesture.lsrk	edge refusal	f64_from_bits(a[6])>=0.0	f64_from_bits(a[6])>= -1.0
