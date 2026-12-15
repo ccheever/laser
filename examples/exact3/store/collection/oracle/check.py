@@ -11,7 +11,10 @@ def revision(name,tree):
         return subprocess.check_output(['cat',Path(os.environ['KPORT'])/name],text=True).strip()
     return subprocess.check_output(['git','-C',tree,'rev-parse','HEAD'],text=True).strip()
 def compiler():
-    return revision('compiler-pin',Path(laser).resolve().parent)
+    value=os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+    if not value: value=revision('compiler-pin',Path(laser).resolve().parent)
+    if os.environ.get('KPORT'): assert revision('compiler-pin',None)==value
+    return value
 start=compiler()
 rustc=subprocess.check_output(['rustc','--version'],text=True).strip()
 assert rustc.startswith('rustc 1.100.1 '),rustc
@@ -54,9 +57,11 @@ def join_wire():
     layout=(api_dir/'layout.lsrk').read_text()
     layout=layout[:layout.index('fn ca_apart_rows(')]+layout[layout.index('fn ca_open_layouts('):]
     layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
+    layout+=apart[:apart.index('fn ca_prefix_matches(')]+apart[apart.index('fn ca_apart_keys('):apart.index('fn ca_apart_puts(')]
+    layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
     return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):apart.index('fn ca_complete(')]+layout
 ex=workspace(stock)
-src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/004/digest vendor/collection-api/digest storage layout checkpoint vendor/base/004/text vendor/base/004/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions'.split())
+src=join_wire()+'\n'+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/004/digest vendor/collection-api/digest storage layout checkpoint vendor/base/004/text vendor/base/004/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
 # Snapshot 004 digest uses two spaces. Joined K permits a single style.
 src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
@@ -71,7 +76,7 @@ run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s
 if sys.argv[1:]==['bench']:
     shutil.copyfile('oracle/bench.rs',ex/'bench.rs')
     run('cargo','rustc','--offline','--locked','--release','-p','exact-collection','--example','bench','--','-L',s/'native','-l','static=col',cwd=stock,log='bench-build.log')
-    run('/usr/bin/time','-l',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench',log='bench.log')
+    run(sys.executable,'oracle/time_sample.py',Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench',log='bench.log')
     print((s/'bench.log').read_text())
     sys.exit()
 lean={}
@@ -89,7 +94,7 @@ j=json.loads(run(laser,'verify',owner,'--lean','--json'))
 assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
 a=j['lean_approved_sites']
 lean['spans_native']=dict(approved=a,residual=j['lean_total_sites']-a,functions=j['total_fns'])
-writes='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/api/types vendor/api/utf8 vendor/api/bytes vendor/api/api types bytes point'.split())
+writes='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/api/store types bytes point'.split())
 wsrc=s/'writes.lsrk'
 check_names(writes)
 wsrc.write_text(writes)
@@ -110,7 +115,7 @@ cases=defaultdict(list)
 for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
-test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
+test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
@@ -317,6 +322,49 @@ seeds.extend([
     ('cursor[0]=2+as_u64(ranked)', 'cursor[0]=2+as_u64(not ranked)'),
     ('if cursor[1]>=count:', 'if cursor[1]>count:'),
     ('if fresh:\n\t\t\tcursor[0]', 'if not fresh:\n\t\t\tcursor[0]')])
+seeds.extend([
+    ('h[q+k]=h[p+k]', 'h[q+k]=h[p]'),
+    ('return 2*h[7]+1', 'return 2*h[7]+2'),
+    ('return 2*h[p+1]', 'return 2*h[p+1]+1'),
+    ('if count!=1: return 17', 'if count==1: return 17'),
+    ('if error!=0: return ca_store_refusal(code: error-1)', 'if error!=0: return 17'),
+    ('h[v+3]=h[v+1]', 'h[v+3]=0'),
+    ('if position and length: return 4', 'if position or length: return 4'),
+    ('if number: return 5', 'if number: return 9'),
+    ('h[14]=as_u64(h[old+3]==old_generation)', 'h[14]=as_u64(h[old+3]!=old_generation)'),
+    ('h[12]=1\n\t\t\treturn 2', 'h[12]=1\n\t\t\treturn 3'),
+    ('h[15]=5+h[14]', 'h[15]=6-h[14]'),
+    ('held=as_u32(h[old+5])', 'held=ca_vec(edit h:,n: 0)'),
+    ('effect=3\n\t\tif h[12]', 'effect=2\n\t\tif h[12]'),
+    ('if ca_same(h:,old: as_u32(h[old])', 'if not ca_same(h:,old: as_u32(h[old])'),
+    ('h[16]=as_u64(not col_eq(a: old_order', 'h[16]=as_u64(col_eq(a: old_order'),
+    ('h[root+3]=generation\n\th[root+4]=seq', 'h[root+3]=generation+1\n\th[root+4]=seq'),
+    ('h[root+4]=seq\n\th[root+5]', 'h[root+4]=seq+1\n\th[root+5]'),
+    ('if h[19]<h[list]', 'if h[19]>h[list]'),
+    ('h[10]==0 or h[16]!=0', 'h[10]==0 and h[16]!=0'),
+    ('h[10]!=0 and h[16]!=0', 'h[10]!=0 or h[16]!=0'),
+    ('if h[9]!=0: return 5', 'if h[9]==0: return 5'),
+    ('counts[effect-1]+=1', 'counts[effect-1]+=2'),
+    ('if key==0: return 4', 'if key==0: return 3'),
+    ('if size>CA_MAX_BATCH: return 3', 'if size<CA_MAX_BATCH: return 3'),
+    ('h[c+1]!=0 or ca_owner(h:,d:,id:)!=0', 'h[c+1]!=0 and ca_owner(h:,d:,id:)!=0'),
+    ('if kind==1 or kind==2: return kind', 'if kind==1 and kind==2: return kind'),
+    ('total+=sizes[i]', 'total+=sizes[0]')])
+seeds.extend([
+    ('if c==0: return 8', 'if c!=0: return 8'),
+    ('if not hole: return 3', 'if hole: return 3'),
+    ('if issuer!=source or target!=id', 'if issuer!=source and target!=id'),
+    ('h[7]=1\n\t\treturn 4', 'h[7]=0\n\t\treturn 4'),
+    ('if holes and not checked', 'if holes and checked'),
+    ('if holes and hidden', 'if holes and not hidden'),
+    ('log[3+log[0]]=effect', 'log[3+log[0]]=effect+1'),
+    ('if present and stamp>capture', 'if present and stamp>=capture'),
+    ('if generation==live: return 3', 'if generation!=live: return 3'),
+    ('if protected: return 3', 'if not protected: return 3'),
+    ('let matches=ca_starts(h:,v: order,prefix:)', 'let matches=not ca_starts(h:,v: order,prefix:)'),
+    ('hi:,prefix: matches,unique:)', 'hi:,prefix: matches,unique: not unique)'),
+    ('dst: upper,at: n,src: hi', 'dst: upper,at: n,src: lo'),
+    ('if order.len<prefix.len: return false', 'if order.len<prefix.len: return true')])
 # Compile independent copies of the changed definitions and their callers
 # together. Each copy must fail its own named test on the real vectors.
 targets=('key key key key read start start start start start start rank declaration digest '
@@ -326,6 +374,8 @@ targets=('key key key key read start start start start start start rank declarat
 targets+=['page_admit']*4+['empty_source']*1+['page_resume']*16
 targets+=['limits']*1
 targets+=['page_gc']*5+['page_rank']*4+['page_write']*9+['seen']*2+['page_session']*6+['walk']*3
+targets+=['gather_slots']*5+['point_position']*3+['point']*14+['point_source']*2+['point_local']*2+['point_payload']*1
+targets+=['delta']*4+['effects']*3+['protect']*3+['offer']*4
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const )(\w+)',src+test,re.M))
@@ -364,6 +414,18 @@ setup(root)
 run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-collection','-p','exact-collection-host',cwd=root,log='integrated.log')
 counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;', (s/'integrated.log').read_text())
 assert len(counts)==13,counts
+# Every named case in these integration modules runs through the
+# replacement origin entry points. Count tests from the pinned files.
+published={}
+output=(s/'integrated.log').read_text()
+for stem in 'records order generated held set work mod faults'.split():
+    path='tests/origin/'+stem+'.rs'
+    code=(rust_tree/'store/collection'/path).read_text()
+    names=re.findall(r'#\[test\]\s+fn (\w+)',code)
+    assert names and len(names)==code.count('#[test]'),path
+    prefix='origin::'+('' if stem=='mod' else stem+'::')
+    assert all('test '+prefix+n+' ... ok' in output for n in names),path
+    published[path]=len(names)
 def totals(indices):
     return dict(passed=sum(int(counts[i][0]) for i in indices),ignored=sum(int(counts[i][1]) for i in indices))
 run('cargo','test','--offline','--locked','-p','exact-store-file-host','--features','profile-reads','--test','collection_probe','--test','collection','--no-fail-fast',cwd=root,log='file-host.log')
@@ -375,5 +437,5 @@ evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc
     host=platform.platform(),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=1,spans_tests=1,wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
+    3:dict(commands=commands,origin_cases=published,collection=totals([*range(8),11]),collection_host=totals([8,9,10,12]),file_host=results(file_counts[0]),probe=results(file_counts[1]),scope="partial K replacements in oracle/adapter")})
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

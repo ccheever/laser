@@ -25,3 +25,39 @@ pub fn test_col_limits() -> bool:
 	var state: FixedArray[u64,5]=fixed_new()
 	state[3]=1
 	return not col_space_take(edit state: state.as_mut_slice(),size: 1,limit: 4096,delete_only: false)
+
+@export_abi
+pub fn test_col_gather_slots() -> bool:
+	var h: FixedArray[u64,2048]=fixed_new()
+	var key: FixedArray[u8,2]=fixed_new()
+	for i in 0..<80:
+		key[0]=as_u8(i)
+		if col_rows_slot(edit h: h.as_mut_slice(),key: key.as_slice())!=2*as_u64(i)+3: return false
+	for i in 0..<80:
+		key[0]=as_u8(79-i)
+		if col_rows_slot(edit h: h.as_mut_slice(),key: key.as_slice())!=2*as_u64(80-i): return false
+	if col_rows_reply(count: 0,error: 5)!=15: return false
+	if col_rows_reply(count: 0,error: 0)!=17: return false
+	if col_rows_reply(count: 1,error: 0)!=0: return false
+	return true
+
+@export_abi
+pub fn test_col_effects() -> bool:
+	for mode in 0..<2:
+		var log: FixedArray[u32,7]=fixed_new()
+		for i in 0..<4:
+			if not col_apply_push(edit log: log.as_mut_slice(),effect: i+1): return false
+		if col_apply_push(edit log: log.as_mut_slice(),effect: 1): return false
+		for j in 0..<4:
+			let code=col_apply_drain(edit log: log.as_mut_slice(),holes: mode!=0,checked: false,hidden: false)
+			if log[2]!=j: return false
+			if mode==0:
+				if code!=j+1: return false
+			else:
+				if code!=5: return false
+				let event=col_apply_drain(edit log: log.as_mut_slice(),holes: true,checked: true,hidden: j==2)
+				if j==2:
+					if event!=6: return false
+				else if event!=j+1: return false
+		if col_apply_drain(edit log: log.as_mut_slice(),holes: true,checked: false,hidden: false)!=0: return false
+	return true

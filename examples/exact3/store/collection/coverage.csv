@@ -10,8 +10,8 @@ store/collection/src/layout.rs,73,src,complete,3,layout.lsrk vendor/collection-a
 store/collection/src/lib.rs,785,src,partial,3,engine.lsrk,Delivery and commit decisions. Rust still owns engine state and drives staging
 store/collection/src/origin.rs,256,src,complete,3,origin.lsrk origin_records.lsrk vendor/collection-api/origin.lsrk,K selects catalog recovery authorization edit checks and retained refusal. Rust performs requested store calls and projects results
 store/collection/src/origin/records.rs,482,src,complete,3,origin_records.lsrk primary.lsrk positions.lsrk,K owns catalog and head codecs identity validation primary scans both gathers edit ordering collision checks and charged output. Rust forwards Store requests
-store/collection/src/pages.rs,248,src,partial,3,pages.lsrk,K supplied index offer and omission. Rust coordinates replacement
-store/collection/src/point.rs,411,src,partial,3,point.lsrk bytes.lsrk types.lsrk,K pending write owner and charges. Rust still gathers rows and stages point edits
+store/collection/src/pages.rs,248,src,complete,3,pages.lsrk point_apply.lsrk,K owns binding effect log protection supplied index omission and ranges. Rust invokes point and mark dependencies
+store/collection/src/point.rs,411,src,complete,3,point.lsrk point_apply.lsrk primary.lsrk types.lsrk bytes.lsrk vendor/collection-api/apart.lsrk,K owns pending writes charge gather index local and source decisions and effects. Rust lends slots and translates operations
 store/collection/src/reclaim.rs,382,src,partial,3,reclaim.lsrk,K requests commits and drains and selects pressure fallback and validates cuts. Rust computes the deletion plan and holds jobs
 store/collection/src/reclaim/job.rs,241,src,complete,3,job.lsrk coverage.lsrk window_read.lsrk,K owns range loading and error priority plus durable codecs and the sorted job index. Test-only key view in Rust
 store/collection/src/served_page.rs,568,src,complete,3,served_page.lsrk pages.lsrk checkpoint.lsrk space.lsrk,K directs admission resume row walk rank retries strict commit and debt. Rust projects typed rows and invokes the point and mark modules
@@ -77,18 +77,18 @@ store/collection/tests/model/window_candidate.rs,1363,test,untouched,0,,
 store/collection/tests/model/window_schedules.rs,796,test,untouched,0,,
 store/collection/tests/origin/catalog.rs,672,test,untouched,0,,
 store/collection/tests/origin/edges.rs,406,test,untouched,0,,
-store/collection/tests/origin/faults.rs,393,test,untouched,0,,
+store/collection/tests/origin/faults.rs,393,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
 store/collection/tests/origin/fixture.rs,180,test,untouched,0,,
-store/collection/tests/origin/generated.rs,227,test,untouched,0,,
-store/collection/tests/origin/held.rs,103,test,untouched,0,,
-store/collection/tests/origin/mod.rs,26,test,untouched,0,,
-store/collection/tests/origin/order.rs,528,test,untouched,0,,
+store/collection/tests/origin/generated.rs,227,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/held.rs,103,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/mod.rs,26,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/order.rs,528,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
 store/collection/tests/origin/probe.rs,257,test,untouched,0,,
-store/collection/tests/origin/records.rs,306,test,untouched,0,,
-store/collection/tests/origin/set.rs,411,test,untouched,0,,
-store/collection/tests/origin/work.rs,139,test,untouched,0,,
-store/collection/tests/paged_retention.rs,327,test,untouched,0,,
-store/collection/tests/point_charge.rs,568,test,untouched,0,,
+store/collection/tests/origin/records.rs,306,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/set.rs,411,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/origin/work.rs,139,test,replayed,3,origin.lsrk origin_records.lsrk window_origin.lsrk,Every named case passed through the K origin adapter. Case count in evidence.json
+store/collection/tests/paged_retention.rs,327,test,replayed,3,served_page.lsrk point_apply.lsrk,Both retention tests passed through the page and point adapter
+store/collection/tests/point_charge.rs,568,test,replayed,3,point.lsrk point_apply.lsrk,Eight tests of charges and admissions passed with K point writes
 store/collection/tests/reading.rs,45,test,untouched,0,,
 store/collection/tests/reading/law.rs,38,test,untouched,0,,
 store/collection/tests/reading/mod.rs,701,test,untouched,0,,
