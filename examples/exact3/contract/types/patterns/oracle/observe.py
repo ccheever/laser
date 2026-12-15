@@ -22,3 +22,29 @@ def instrument(src):
     s=s.replace("            return;","            "+trace+"0); return;")
     s=s.replace("    for line in &prop.lines {","    "+trace+"if selected!=0{selected}else if allow_old{3}else{2});for line in &prop.lines {")
     p.write_text(s)
+    # Observe successful visit sequences in the reference implementation.
+    # Early returns stay in the whole-application comparison.
+    p=src/"match_arms.rs"
+    s=p.read_text()
+    for family,(name,end) in enumerate([("infer_expr_match","check_view_match"),("check_view_match","check_view_let"),("collect_owner_match_arms","collect_owner_each"),("check_view_with_style","check_view_section"),("check_view_section","collect_owner_match_arms")]):
+        lo=s.index("pub(crate) fn "+name+"(")
+        hi=s.index("pub(crate) fn "+end+"(")
+        part=s[lo:hi]
+        count="arms" if family<3 else "attrs"
+        trace='let mut trace=Vec::<u32>::new();'
+        finish='crate::harvest::visits::trace('+str(family)+','+count+'.len(),'+('when.is_some()' if family==4 else 'false')+',trace);'
+        push=f'trace.push((trace.len()as u32)<<3|{family});'
+        if family<2:
+            part=part.replace("for arm in arms {",trace+"for arm in arms {"+push)
+            key="check_exhaustive(&kind" if family==0 else "sink.keep_unit(check_exhaustive("
+            part=part.replace(key,"trace.push(5);"+finish+key)
+        elif family==2:
+            part=part.replace("for (i, arm) in arms.iter().enumerate() {",trace+"for (i, arm) in arms.iter().enumerate() {"+push)
+            part=part.replace("\n    complete\n","\n    "+finish+"complete\n")
+        else:
+            part=part.replace("for a in attrs {",trace+"for a in attrs {"+push)
+            part=part.replace("if let Some(cond) = when {","if let Some(cond) = when {trace.push(6);")
+            part=part.replace("checks::check_view(body,","trace.push(7);"+finish+"checks::check_view(body,")
+        assert part.count(finish)==1,name
+        s=s[:lo]+part+s[hi:]
+    p.write_text(s)

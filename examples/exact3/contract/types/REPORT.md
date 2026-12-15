@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 14 | 11,335 |
+| 0 | 13 | 10,477 |
 | 1 | 0 | 0 |
-| 2 | 4 | 549 |
+| 2 | 5 | 1,407 |
 | 3 | 49 | 14,839 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -914,3 +914,12 @@ runner reported “ValueError: not enough values to unpack” because
 one selection crossed a function boundary. Narrowed it to the
 same return expression inside its function. All 26 directed property
 faults failed by assertion. Overlay passed 78 and 2 tests again.
+
+The first four files matched across 2,420 whole-application observations
+and the probe detected all five suppressed exports. With match arms
+the totals reached 4,946 Wasm observations, 827 tests per native
+and interpreter arm, 118 directed changes caught, 7,907 whole-application
+observations and nine suppressions detected. The crate and analyzer
+again passed 78 and 2 tests. A sampled change in subjects.lsrk removing
+the short-prefix guard initially survived. It fails a new short-buffer
+test. The sampled arm run had one Wasm timeout, counted separately.

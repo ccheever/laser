@@ -10,3 +10,7 @@ def install(src,group,original_src):
     if (oracle/"adapter/persist.rs").exists():
         reference=(original_src/"persist.rs").read_text()
         with p.open("a") as f:f.write("\n"+reference[reference.index("#[cfg(test)]"):])
+    p=src/"match_arms.rs"
+    if (oracle/"adapter/match_arms.rs").exists():
+        reference=(original_src/"match_arms.rs").read_text()
+        with p.open("a") as f:f.write("\n"+reference[reference.index("#[cfg(test)]"):])

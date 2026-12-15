@@ -39,10 +39,17 @@ pub(crate) fn site(i: u32) -> Span {
 pub fn run() {
     resources::run();
     predicates::run();
+    arms::run();
+    visits::run();
 }
+#[path = "arm_cases.rs"]
+mod arms;
 #[path = "pa_input.rs"]
 pub(crate) mod input;
 #[path = "property_cases.rs"]
 pub(crate) mod predicates;
 #[path = "resource_cases.rs"]
 mod resources;
+
+#[path = "visit_cases.rs"]
+pub(crate) mod visits;

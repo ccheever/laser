@@ -156,3 +156,134 @@ pub fn tree(c: &Component, e: &Expr, allow: bool) -> (Tape, Vec<Span>) {
     visit(&mut x, &mut spans, e);
     (x, spans)
 }
+
+use crate::{match_arms::MatchKind, Shapes};
+use contract_syntax::ast::vnext::{MatchPattern, OutcomeSubject};
+use std::collections::BTreeSet;
+pub fn subject(t: &Ty, o: Option<&OutcomeSubject>, sh: &Shapes) -> ([u32; 5], String) {
+    let en = if let Ty::TaggedEnum(n) = t {
+        n.clone()
+    } else {
+        String::new()
+    };
+    (
+        [
+            1,
+            tag(t),
+            o.is_some() as u32,
+            o.map_or(false, |o| o.is_mutation) as u32,
+            sh.tagged_enums.contains_key(&en) as u32,
+        ],
+        en,
+    )
+}
+pub fn kind_id(kind: &MatchKind) -> u32 {
+    match kind {
+        MatchKind::Unknown => 0,
+        MatchKind::Outcome { .. } => 1,
+        MatchKind::TaggedEnum(_) => 2,
+        MatchKind::StringEnum(_) => 3,
+        MatchKind::String => 4,
+    }
+}
+pub fn arm<'a>(
+    kind: &'a MatchKind,
+    pat: &'a MatchPattern,
+    sh: &Shapes,
+    prior: &BTreeSet<String>,
+    wild: bool,
+    loose: bool,
+) -> (Tape, &'a str, &'a str, &'a str) {
+    let mut x = Tape::default();
+    x.p.extend([
+        kind_id(kind),
+        0,
+        0,
+        wild as u32,
+        loose as u32,
+        0,
+        0,
+        0,
+        prior.len() as u32,
+        0,
+    ]);
+    fn row(x: &mut Tape, name: &str, n: usize) {
+        let [a, b] = x.word(name);
+        x.p.extend([a, b, n as u32])
+    }
+    let b = match kind {
+        MatchKind::Outcome {
+            name,
+            is_mutation,
+            has_gate,
+            ..
+        } => {
+            x.p[1] = *is_mutation as u32;
+            x.p[2] = *has_gate as u32;
+            name.as_str()
+        }
+        MatchKind::TaggedEnum(n) => {
+            if let Some(rows) = sh.tagged_enums.get(n) {
+                for (key, fields) in rows {
+                    row(&mut x, key, fields.len());
+                    x.p[7] += 1
+                }
+            }
+            n.as_str()
+        }
+        MatchKind::StringEnum(keys) => {
+            for k in keys {
+                row(&mut x, k, 0);
+                x.p[7] += 1
+            }
+            ""
+        }
+        _ => "",
+    };
+    for k in prior {
+        row(&mut x, k, 0)
+    }
+    let (c, d, names) = match pat {
+        MatchPattern::Variant {
+            qualifier,
+            variant,
+            bindings,
+        } => {
+            x.p[5] = 2;
+            x.p[6] = qualifier.is_some() as u32;
+            (
+                variant.as_str(),
+                qualifier.as_deref().unwrap_or(""),
+                bindings.as_slice(),
+            )
+        }
+        MatchPattern::StrLits(keys) => {
+            x.p[5] = 1;
+            ("", "", keys.as_slice())
+        }
+        MatchPattern::Wildcard => ("", "", &[][..]),
+    };
+    x.p[9] = names.len() as u32;
+    for k in names {
+        row(&mut x, k, 0)
+    }
+    (x, b, c, d)
+}
+
+pub fn reference(r: Option<crate::Ref>) -> u32 {
+    use crate::Ref::*;
+    match r {
+        None => 0,
+        Some(Slot(_)) => 1,
+        Some(Derive(_)) => 2,
+        Some(Resource(_)) => 3,
+        Some(Mutation(_)) => 4,
+        Some(Action(_)) => 5,
+        Some(Prop(_)) => 6,
+        Some(Param(_)) => 7,
+        Some(Item(_)) => 8,
+        Some(Index(_)) => 9,
+        Some(Bound(_)) => 10,
+        Some(Local(_)) => 11,
+    }
+}

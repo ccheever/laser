@@ -112,7 +112,7 @@ fn args(r: &ResourceDecl, sc: &Scope, sh: &Shapes) {
         fail.map_or(&[], |e| e.message.as_bytes()),
     )
 }
-fn types() -> Vec<Ty> {
+pub fn types() -> Vec<Ty> {
     let v = vec![
         Ty::Number,
         Ty::Bool,

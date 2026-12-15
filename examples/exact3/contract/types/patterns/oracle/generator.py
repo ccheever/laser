@@ -13,6 +13,8 @@ def prepare(src,tree,oracle,abi):
     shutil.copy(oracle/"pa_input.rs",src)
     for name in ['each.rs', 'injects.rs', 'match_arms.rs', 'owned.rs', 'persist.rs', 'properties.rs']:
         body=(installed/name).read_text()
+        if name=="match_arms.rs":
+            body=body[:body.index("/// Resolved kind")]+"use crate::match_arms::MatchKind;\n"+body[body.index("pub(crate) fn classify"):]
         (src/("other_"+name)).write_text(body)
     entries=re.findall(r"(?m)^pub fn (ct_patterns_\w+)\(",abi)
     assert 0<len(entries)<64

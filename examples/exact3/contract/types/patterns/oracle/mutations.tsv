@@ -10,7 +10,7 @@ complete	p[2]==0:\n\t\t\treturn ct_ag_msg(code: 7	p[2]!=0:\n\t\t\treturn ct_ag_m
 key-id	tag==0 or tag==1	tag==0 or tag==2
 key-bool	tag>=3 and tag<=5	tag>=3 and tag<5
 key-unsolved	ct_pa_scalar(tag:) or tag==12	ct_pa_scalar(tag:) or tag==11
-key-explicit	a key must be	a key should be
+key-explicit	code: 9,fmt: b"a key must be	code: 9,fmt: b"a key should be
 key-implicit	no two elements share	no three elements share
 when	if tag==5: return 0	if tag==6: return 0
 child-state	root's state	child's state
@@ -65,3 +65,54 @@ old-derive	key: slot,low: 1,high: 3	key: slot,low: 1,high: 2
 old-span	code: i+2,fmt:	code: i+1,fmt:
 old-node	p[at]>9	p[at]>=9
 old-rewrite	n:,k: i,edit dst:)\n\t\ti=next	n:,k: i+1,edit dst:)\n\t\ti=next
+gate-type	t==5 or t==12: return 0\n\t\treturn ct_ag_msg(code: 8	t==4 or t==12: return 0\n\t\treturn ct_ag_msg(code: 8
+subject-mutation	if p[3]==0: return 0x100000000	if p[3]!=0: return 0x100000000
+subject-option	if t==7: return 0x200000000	if t==6: return 0x200000000
+subject-string	if t==4: return 0x600000000	if t==6: return 0x600000000
+subject-declared	if p[4]!=0: return 0x400000000	if p[4]==0: return 0x400000000
+subject-other	`match` needs a declared	`match` needed a declared
+cover-wild	p[3]!=0 or p[0]==0	p[3]!=0 and p[0]==0
+cover-open	requires a wildcard arm	requires a wildcard case
+cover-idle	return p[1]!=0 or p[2]!=0	return p[1]!=0 and p[2]!=0
+cover-pending	key: b"Pending",start:	key: b"Done",start:
+cover-failed	key: b"Failed",start:	key: b"pending",start:
+cover-string	quoted: p[0]==3,comma: n!=pos	quoted: p[0]==2,comma: n!=pos
+cover-comma	if comma: n=ct_ag_put	if not comma: n=ct_ag_put
+cover-variants	is missing variant(s)	is missing variant
+arm-unknown	if loose or p[0]==0: return ct_ag_result	if loose and p[0]==0: return ct_ag_result
+arm-wild	if not loose and p[3]!=0:	if not loose and p[3]==0:
+arm-literal-prefix	commit: i,fmt: b"value	commit: 0,fmt: b"value
+arm-enum-members	allowed values:	legal values:
+arm-duplicate	count: p[8]+i	count: p[8]
+arm-insert	n: 0,k: p[9],edit dst:	n: 0,k: 0,edit dst:
+arm-qualifier	a: d,b: b"Outcome"	a: d,b: b"OutcomE"
+arm-qualifier-tagged	not loose and p[6]!=0 and not ct_ag_eq(a: d,b: b)	not loose and p[6]!=0 and ct_ag_eq(a: d,b: b)
+arm-arity	` carries "	` holds "
+arm-arity-commit	k: 1,edit dst:)\n\tif outcome	k: 0,edit dst:)\n\tif outcome
+arm-arity-bound	n: bound,pos: n	n: expected,pos: n
+arm-arity-expected	n: expected,pos: n	n: bound,pos: n
+arm-duplicate-variant	variant `$c` is matched twice	variant `$c` matched twice
+arm-outcome-failure	c:,source: 2,count: 1	c:,source: 1,count: 1
+arm-idle	if not idle: return ct_pa_error	if idle: return ct_pa_error
+arm-tagged-fields	source: found+2	source: found+1
+arm-loose	if i>=count: break	if i>count: break
+arm-hole	b: b"_"): continue	b: b"-"): continue
+arm-unknown-variant	unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`, `Idle`	unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`
+arm-first-source	count: p[9+3*found]	count: p[8+3*found]
+let-state	ref_id==1: n=ct_ag_put	ref_id==2: n=ct_ag_put
+let-action	b"an action"	b"a handler"
+let-local	ref_id>=8: n=ct_ag_put	ref_id>8: n=ct_ag_put
+let-root	key.len>=6 and	key.len>6 and
+let-fresh	key[i]==64 or key[i]==35	key[i]==64 and key[i]==35
+let-base	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: base)	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: key)
+view-list	`for` needs a typed list	`for` expects a typed list
+view-key	if ct_pa_scalar(tag: t): return 0	if not ct_pa_scalar(tag: t): return 0
+view-option	`match` needs an option	`match` expects an option
+view-condition	`when` needs a bool"	`when` wants a bool"
+owner-each	if ct_pa_list(tag: t): return 0x800000000	if not ct_pa_list(tag: t): return 0x800000000
+owner-option	if t==7: return 0x800000000	if t==6: return 0x800000000
+owner-match	if t!=0 and p[2]!=0: return 0x800000000	if t!=0 or p[2]!=0: return 0x800000000
+visit-order	(i<<3)|family	(i<<2)|family
+visit-complete	if family<2: n=ct_ca_selector	if family<1: n=ct_ca_selector
+section-guard	if family==4 and p[3]!=0	if family==4 and p[3]==0
+section-body	if family>=3: n=ct_ca_selector	if family>3: n=ct_ca_selector
