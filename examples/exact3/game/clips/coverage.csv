@@ -3,7 +3,7 @@ game/clips/examples/clips_digest.rs,9,example,partial,2,examples.lsrk,K digests 
 game/clips/examples/clips_digest_wasm.rs,11,example,partial,2,examples.lsrk,K computes the digest over borrowed words on Wasm. The self-contained sampling entry is absent.
 game/clips/examples/indexed_fixture.rs,13,example,partial,2,examples.lsrk,K encodes lowercase hexadecimal in 32-byte lines. Rust generates the asset record.
 game/clips/examples/indexed_run.rs,88,example,partial,2,indexed_run.lsrk indexed_fixture.lsrk examples.lsrk,K reads the embedded model and samples all 64 poses using the indexed provider. K schedules the CLI and computes the time per frame. The host still drives and formats the report.
-game/clips/examples/indexed_wasm.rs,9,example,partial,2,examples.lsrk,K owns the request loop and accumulator. The model and index-only sampler are external.
+game/clips/examples/indexed_wasm.rs,9,example,partial,2,indexed_run.lsrk indexed_fixture.lsrk,K exports full model evaluation on Wasm through the checked status and output slot ABI. The plain three-argument symbol remains external.
 game/clips/src/blend.rs,427,src,partial,2,blend.lsrk wide.lsrk,"Winner, fade, weight quantization, two-word clock, rescaling, folding and clip mapping. Rust still traverses channels, world queries and markers."
 game/clips/src/clip.rs,709,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
 game/clips/src/curves.rs,31,src,partial,2,curves.lsrk interpolation.lsrk,Packed and indexed sampling and weighted blending including empty-run and invalid-weight refusal. Rust carries the callback and converts records.
