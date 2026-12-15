@@ -22,7 +22,7 @@ pub fn ce_rem(a, b: u64) -> u64:
 // The logical stack occupies the first quarter of mem. Its values
 // point into append-only K storage. Locals form the second quarter.
 fn ce_push(edit f: CeFrame, edit mem: Slice[u32], p: u32) -> u32:
-	if f.sp>=f.limit: return CE_SPACE
+	if f.sp>=f.limit: return CE_WORDS
 	mem[f.sp]=p
 	f.sp+=1
 	return 0

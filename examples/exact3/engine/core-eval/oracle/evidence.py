@@ -27,7 +27,7 @@ vectors = json.loads(read('replayed.json'))
 faults = [line for line in read('fault.log').splitlines() if line.startswith('refused ')]
 assert faults and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
-assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 4
+assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 7
 assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',

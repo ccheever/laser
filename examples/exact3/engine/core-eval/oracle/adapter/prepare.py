@@ -60,7 +60,7 @@ with (root/'eval/lib.rs').open('a') as out:
             if not name: continue
             token=index if module=='op' else 33|(index<<8)
             if name not in names[:index]:
-                out.write(f'#[inline(never)] pub fn {name}(f:&mut Frame<\'_>,_:&Step)->Result<(),Trap>{{f.token={token};Ok(())}}\n')
+                out.write(f'#[inline(never)] pub fn {name}(f:&mut Frame<\'_>,s:&Step)->Result<(),Trap>{{(f.dispatch)(f.scope,{token},s)}}\n')
             entries.append(f'({token},{module}::{name})')
         out.write('}\n')
     entries.append('(62,projected)')

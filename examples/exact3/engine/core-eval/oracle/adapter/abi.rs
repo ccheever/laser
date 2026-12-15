@@ -171,3 +171,121 @@ component Home
         Err(Trap::TypeMismatch { pc: 0, .. })
     ));
 }
+
+#[test]
+fn delegate_on_live_frame() {
+    fn custom(f: &mut ce::Frame<'_>, s: &Step) -> Result<(), Trap> {
+        let mut delegated = s.clone();
+        delegated.operand = 0;
+        ce::op::load_slot(f, &delegated)?;
+        ce::calls::length(f, &delegated)?;
+        delegated.operand = 2f64.to_bits();
+        ce::op::number(f, &delegated)?;
+        ce::op::add(f, s)?;
+        ce::op::finish(f, s)
+    }
+    let p = contract::compile("component Home\n  state name = \"abc\"\n  view\n    text name\n")
+        .unwrap();
+    let mut host = Host(Value::str("hello"));
+    assert_eq!(
+        ce::run(
+            &[Step {
+                run: custom,
+                pc: 7,
+                operand: 1
+            }],
+            &p,
+            &mut host
+        )
+        .unwrap(),
+        Value::Number(7.)
+    );
+}
+
+#[test]
+fn grow_after_host_effect() {
+    let mut wire = vec![38, 0, 0];
+    wire.extend(std::iter::repeat_n(4, 600));
+    wire.extend(std::iter::repeat_n(36, 600));
+    wire.extend([33, 2, 40]);
+    let large = Value::str(&"a".repeat(32768));
+    let p = Plan::default();
+    let mut count = 0;
+    let mut host = Host(Value::Unit);
+    let mut marked = vec![3, 37];
+    marked.extend(wire);
+    let result = ce::run_marked(
+        &ce::lower(&marked).unwrap(),
+        &marked,
+        &p,
+        &mut host,
+        &[0],
+        |_, _, _, bind| {
+            assert!(bind);
+            count += 1;
+            Ok(Some(large.clone()))
+        },
+    )
+    .unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(result, Value::Number(32768.));
+}
+
+#[test]
+fn nested_traps() {
+    use ce::{QuestionSite as Q, ReadSite as R};
+    let p = contract::compile(
+        "component Home:\n  state n = 1\n  derive d = n\n  view:\n    text \"x\"\n",
+    )
+    .unwrap();
+    let derive = R::Derive(exact_plan::DerivesId(0));
+    for leaf in [
+        Trap::Constraint("key. reason\n\"\u{1}"),
+        Trap::SlotValue {
+            slot: 0,
+            typed: false,
+        },
+        Trap::NonFiniteSourceArgument {
+            pc: Some(7),
+            argument: 0,
+        },
+        Trap::NonFiniteSourceArgument {
+            pc: None,
+            argument: 11,
+        },
+        Trap::MissingCapability {
+            pc: 3,
+            capability: "geometry",
+        },
+        Trap::ValueTooDeep { pc: 2 },
+    ] {
+        let wrapped = leaf
+            .clone()
+            .asking(Q::List)
+            .at(R::Region(6))
+            .asking(Q::Argument(4))
+            .asking(Q::Gate);
+        let expected = format!("Trap({wrapped:?}) in derive {:?}", p.str(p.derives[0].name));
+        let outer = wrapped.at(derive);
+        assert_eq!(outer.request_message(&p), expected);
+        assert_eq!(
+            outer.message(&p),
+            format!(
+                "derive `d` refused because region 6 refused because {}",
+                leaf.message(&p)
+            )
+        );
+        assert_eq!(outer.constraint(), leaf.constraint());
+        assert!(!outer.refused());
+        assert_eq!(outer.clone().at(R::Region(42)), outer);
+    }
+    assert_eq!(
+        Trap::Constraint("key. reason").asking(Q::Key).constraint(),
+        Some("key")
+    );
+    let slot = Trap::SlotValue {
+        slot: 0,
+        typed: true,
+    };
+    assert_eq!(slot.clone().at(derive), slot);
+}
