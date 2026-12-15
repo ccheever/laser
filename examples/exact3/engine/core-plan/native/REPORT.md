@@ -69,5 +69,5 @@ BLOCKERS.md for the Rust-only reproducer.
 
 The eleven-group join at 513a16a27 passed laser check with zero
 diagnostics and no changes outside native. See NOTES.md.
-The repository’s `npm run check` passed, including 22/22 capability
+The repository’s `npm run check` passed, including 22/22 repository budget
 checks and 2,089 references across 310 LLP documents.
