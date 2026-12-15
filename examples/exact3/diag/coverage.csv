@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-diag/build.rs,197,build,partial,2,build.lsrk trees.lsrk parse.lsrk emit.lsrk walk.lsrk,K schedules traversal and emits declarations. Pinned table subset and build diagnostics remain
+diag/build.rs,197,build,partial,2,build.lsrk trees.lsrk ingest.lsrk emit.lsrk walk.lsrk vendor/toml/reader.lsrk,K schedules traversal and emits declarations. General build error text differs
 diag/fixtures/governs.malformed/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.ungoverned/input/src/lib.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive
 diag/fixtures/governs.unknown-llp/input/src/layout.rs,2,fixture,complete,3,catalog.lsrk fixture.lsrk,Comment-only bytes in original fixture archive

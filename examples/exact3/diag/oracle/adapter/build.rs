@@ -39,7 +39,42 @@ fn tree(root: &Path) -> Vec<u8> {
     }
     run(21, &files, &[]).unwrap()
 }
+fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
+    let mut cap = 65536 + table.len() + payload.len();
+    loop {
+        let mut dst = vec![0; cap];
+        let result = k::dg_compile(
+            op,
+            table,
+            payload,
+            &mut vec![0; cap / 2],
+            &mut vec![0; cap],
+            &mut vec![0; cap],
+            &mut vec![0; cap],
+            &mut dst,
+        )
+        .unwrap();
+        if result == u64::MAX {
+            cap = cap.checked_mul(2).unwrap();
+            continue;
+        }
+        match result >> 32 {
+            0 => {
+                dst.truncate(result as usize);
+                return dst;
+            }
+            2 => panic!(
+                "tables/diagnostics.toml does not parse at byte {}",
+                result as u32
+            ),
+            _ => panic!("diagnostic build request {op} refused"),
+        }
+    }
+}
+
 fn main() {
+    println!("cargo:rerun-if-changed=tables/diagnostics.toml");
+    let table = fs::read("tables/diagnostics.toml").unwrap();
     let dest = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let fixtures = Path::new("fixtures");
     println!("cargo:rerun-if-changed=fixtures");
@@ -47,8 +82,8 @@ fn main() {
     for item in fs::read_dir(fixtures).unwrap() {
         part(&mut inventory, item.unwrap().file_name().as_encoded_bytes());
     }
-    run(22, &inventory, &[]).expect("fixture list disagrees with table");
-    let schedule = run(24, &[], &[]).unwrap();
+    build(&table, 22, &inventory);
+    let schedule = build(&table, 24, &[]);
     let mut requests = schedule.as_slice();
     let mut wire = vec![];
     while !requests.is_empty() {
@@ -65,8 +100,8 @@ fn main() {
             part(&mut wire, &reply);
         }
     }
-    let catalog = run(27, &wire, &[]).expect("incomplete fixtures");
-    let ids = run(26, &[], &[]).unwrap();
+    let catalog = build(&table, 27, &wire);
+    let ids = build(&table, 26, &[]);
     fs::write(dest.join("ids.rs"), ids).unwrap();
     fs::write(dest.join("catalog.rs"), catalog).unwrap();
 }

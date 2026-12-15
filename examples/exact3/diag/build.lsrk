@@ -63,9 +63,8 @@ fn dg_find(t: Slice[u64], b: Slice[u8], list: u32, id: u64) -> u32:
 		j=dg_next(t:, n: j)
 	return 0
 
-fn dg_catalog(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], table: Slice[u8]) -> u32:
+fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
 	facets no_gc, fuel
-	let root=dg_table(edit p:, edit t:, edit b:, s: table, single: false)
 	if root==0 or dg_count(t:, n: root)!=2: return 0
 	let budget=dg_get(t:, b:, n: root, key: b"budget")
 	let ids=dg_get(t:, b:, n: budget, key: b"ids")
