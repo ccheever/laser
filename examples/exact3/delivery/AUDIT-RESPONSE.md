@@ -3,8 +3,9 @@
 The two reports cover the same implementation at 1769894ff. The findings
 below use the numbering in AUDIT.md and name the additional findings in
 AUDIT-2.md. The new archive run uses compiler 91ed8193, Rust 1.100.1
-and the unmodified Exact3 checkout. The tests and K implementation are
-from b94ff5aae. The available host runs Linux x86-64. An independent
+and the unmodified Exact3 checkout. The standalone K run and paired measurements
+used b94ff5aae. The full rerun uses 2a40558fe, with identical K and
+a correction to the outer test command described below. The available host runs Linux x86-64. An independent
 macOS arm64 rerun is still needed.
 
 ## F1 in both reports — use the K answer
@@ -60,14 +61,28 @@ explains all five. The unchanged dependencies are verified separately.
   rustc link now consumes native dependency objects without asking the
   Apple linker to read LLVM 23 bitcode.
 * The directory adapter converts mode bits with checked conversion to
-  the platform RawMode. Darwin uses u16 and Linux uses u32.
+  the platform RawMode. The conversion compiled with both u16 and u32
+  stand-ins on Linux. With actual K flags for kinds 0 through 9 and both
+  write modes, the results were 448 for kind 3, 384 for kind 5 and 0
+  otherwise. This checks width conversion only.
 * Both Cargo suites use captured libtest output and one test thread.
   The check requires the number of named successes to equal the sum
   of unfiltered suite totals. A missing boot test line now fails even
-  if both logs omit it. The nested filtered test is excluded.
+  if both logs omit it. Removing the boot line from a successful Linux
+  log gave `incomplete test log` with 125 of 126 passes accounted for.
+  The nested filtered test is excluded.
+* The first Linux archive run set RUST_TEST_THREADS=1 in every process.
+  Its nested libtest prefixed the timing line with the test name. Stock
+  launch_work.rs:454 reported `called Option::unwrap() on a None value`
+  in 12 tests. Passing --test-threads=1 to the outer suite only and
+  using the standard parallel output format for the child restored all
+  13 tests. The assertions and the upstream test source are unchanged.
 * The macOS Swift mutation driver remains in the stock and mixed suites.
   Its external run is recorded separately from tests that require hits on
-  a Rust thread. All other dependent cases still require completed K calls.
+  a Rust thread. I added a simulated Swift pass to both Linux logs and
+  exercised the Darwin parser branch. It kept the three native hit
+  requirements and recorded the Swift driver separately. A different
+  hitless test failed, as did the Swift exemption on the Linux branch.
 * Cargo remains locked and offline. A populated dependency cache is
   required. I used the original workspace without stubbing the parser or
   removing dependencies. Linux strace injection and APFS disk exclusions
