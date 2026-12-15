@@ -78,3 +78,8 @@ pub fn test_plan_schema_interleaving() -> bool:
 	if plan_schema_rows_unpack(data:, layout:, edit dst: row.as_mut_slice())!=PLAN_NONE: return false
 	if plan_schema_rows_unpack(data: data.tail(1), layout:, edit dst: row.as_mut_slice())!=1: return false
 	return row[0]==513 and row[1]==1027
+
+pub fn test_plan_schema_reader_boundary() -> bool:
+	facets no_gc, fuel
+	let data=b"a\xc3\xa9"
+	return plan_utf8(data:, offset: 1, len: 2) and not plan_utf8(data:, offset: 1, len: 1)

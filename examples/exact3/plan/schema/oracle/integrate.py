@@ -27,9 +27,9 @@ def integrate(run, work, rust, src):
     run(3,run(3,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021',
         '--crate-type=rlib','--crate-name=schema_rows',adapter/'rows.rs',
         '-L.','-lstatic=schema','-lstatic=rows','-o','libschema_rows.rlib')
-    flags='-Ldependency='+str(work)+' --extern=schema_rows='+str(work/'libschema_rows.rlib')
-    os.environ['RUSTFLAGS']=flags
-    os.environ['RUSTDOCFLAGS']=flags
+    flags='-Ldependency='+str(work)+'\x1f--extern=schema_rows='+str(work/'libschema_rows.rlib')
+    os.environ['CARGO_ENCODED_RUSTFLAGS']=flags
+    os.environ['CARGO_ENCODED_RUSTDOCFLAGS']=flags
     os.environ['CARGO_TARGET_DIR']=str(work/'target')
     for crate in ['exact-plan','exact-plan-observe']:
         log=run(3,'cargo','test','--offline','--locked','-p',crate,cwd=root)

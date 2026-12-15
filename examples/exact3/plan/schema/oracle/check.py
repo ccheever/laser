@@ -13,20 +13,17 @@ import sys
 import tempfile
 
 env = os.environ
-rust = Path(env.get('RUST_TREE','rust')).resolve()
+emit_only = sys.argv[1:]==['emit']
+rust = None if emit_only else Path(env['RUST_TREE']).resolve()
 src = Path.cwd()
-work = Path(tempfile.mkdtemp(prefix='schema-', dir=env.get('TMPDIR')))
+work = Path(tempfile.mkdtemp(prefix='schema-', dir=env.get('TMPDIR'))).resolve()
 laser = env['LASER']
 print(work, flush=True)
-if shutil.which('llvm-ar'): (work / 'ar').symlink_to(shutil.which('llvm-ar'))
-env['PATH'] = str(work) + ':' + env['PATH']
-report = dict(exact3_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
-              host=platform.platform(), commands=[], files={}, ok=False)
-
+report = dict(host=platform.platform(), commands=[], files={}, ok=False)
 def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
     cmd = shlex.join(list(map(str, args)))
-    for path, name in [(work, '$WORK'), (src, '$SRC'), (rust,'$RUST_TREE'), (env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'), (laser, '$LASER')]:
+    for path, name in [(work, '$WORK'), (src, '$SRC'), (rust,'$RUST_TREE'), (env.get('CARGO_TARGET_DIR'),'$CARGO_TARGET_DIR'), (laser, '$LASER')]:
+        if not path: continue
         cmd = cmd.replace(str(path), name)
     if str(args[0]).endswith('/rustc'):
         cmd = cmd.replace(str(args[0]),'$RUSTC')
@@ -130,6 +127,13 @@ def replay(name, code, mutations):
         report['commands'][-1]['mutation'] = [old,new]
 
 def main():
+    if not emit_only:
+        report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
+        assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
+        checkout=Path(env.get('LASER_REPO',Path(shutil.which(laser)).resolve().parent))
+        report['compiler_pin']=run(1,'git','-C',checkout,'rev-parse','HEAD').strip()
+        report['commands'][-1]['command']='git -C "$LASER_REPO" rev-parse HEAD'
+        report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
     code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
         build('schema',code)
@@ -154,7 +158,7 @@ def main():
     wire=run(1,'node',src/'oracle/wire.js')
     report['wasm_wire_cases']=int(wire.split()[-1])
     assert report['wasm_wire_cases']==240
-    rows = join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    rows = join('vendor/base/text').replace('@export_abi\n','')+'\n'+join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
     build('rows', rows)
     run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
     if sys.argv[1:]==['integration']:
@@ -172,7 +176,7 @@ def main():
     replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
     if sys.argv[1:]==['meta']: return
     replay('projections',rows+'\n'+projections(work),[])
-    replay('tables',rows+'\n'+join('oracle/rows_test')+'\n'+row_vectors,[
+    replay('tables',rows+'\n'+join('oracle/arena_probe','oracle/rows_test')+'\n'+row_vectors,[
         ('as_u64(data[pos+j])<<(j*8)','as_u64(data[pos+j])<<(j*7)'),('it.back-=1','it.front+=1'),('fresh.rows+=1','fresh.rows+=2'),
         ('cells[p+j]=row[j]','cells[p+j]=0')])
     report['files'].update({'plan/build.rs':1,'plan/build/rows.rs':2})
@@ -201,4 +205,5 @@ try:
     main()
 finally:
     if len(sys.argv)==1:
-        (src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        print('Receipt',work/'evidence.json',flush=True)
