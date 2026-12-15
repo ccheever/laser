@@ -1,5 +1,7 @@
 """Rebuild the unmodified oracle and replay its projections on every backend."""
 from pathlib import Path
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, shutil, struct, subprocess, sys, tempfile
 from join import src, lower, library, order
 
@@ -39,7 +41,7 @@ def suite(rows):
     code = (oracle/'replay.lsrk').read_text()
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
-        labels = dict(port='ds a b text expect',actions='events coords table error expected',
+        labels = dict(dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
             graphql='path ok',paths='text fields expected',write='input expected',
             slot='subject i name init',status='name slots expected',subject='reads expected',
             order='key field served ordered descending account paged result',
@@ -59,13 +61,23 @@ def parity(source, tests, label, reject=False):
         return n
 
 source = library()
+names = re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
+duplicates=[name for name,n in Counter(names).items() if n>1]
+if duplicates: sys.exit(f'duplicate declarations: {duplicates}')
+pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
+def compiler():
+    if pin and pin.read_text().strip()!=env['K_PIN']: sys.exit('refresh the compiler environment')
+    return (env['K_PIN'],
+            hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(port=['port'],work=['bound'],actions=['actions','status','slot','subject'],
-        writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach'])
+    tags=dict(port=['port'],work=['bound','fixture','filter'],actions=['actions','held','status','slot','subject'],
+        writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
     return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
 
+from focus import focus
 if mode==['probe']:
-    parity(source,subset(env['CL_MODULE'],vectors.read_text()),'parity')
+    parity(focus(source,subset(env['CL_MODULE'],vectors.read_text()),env['CL_MODULE']),'','parity')
     sys.exit(0)
 if mode==['replay']:
     parity(source,suite(vectors.read_text().splitlines()),'parity')
@@ -75,6 +87,7 @@ tree = Path(env['RUST_TREE']).resolve()
 manifest = tree/'contract/lower'
 env['CARGO_MANIFEST_DIR']=str(manifest)
 tests = ['origin_lowering','origin_row_kinds','origin_set','served_lowering']
+cases_seen=set()
 def harness():
     output=run('cargo','test','--offline','--locked','-p','contract-lower','--no-run',
                '--test','origin_lowering','--message-format=json',cwd=tree,label='cargo')
@@ -88,7 +101,7 @@ def harness():
     args = ['rustc','--edition=2021','--test','harvest.rs','-o','harvest']
     for d in sorted(paths):
         args.extend(['-L',f'dependency={d}'])
-    for name in ['serde_json','sha2','exact_plan','contract_syntax','contract_types','contract_analyze','contract_lower']:
+    for name in ['serde_json','sha2','exact_kernel_style','exact_plan','contract_syntax','contract_types','contract_analyze','contract_lower']:
         args.extend(['--extern',f'{name}={deps[name]}'])
     root=(oracle/'harvest.rs').read_text()
     for t in tests:
@@ -102,12 +115,13 @@ def harness():
     res=run('./harvest','--test-threads=1',label='harvest')
     inputs=(work/'inputs').read_text().splitlines()
     cases={json.loads(row)[0] for row in inputs}
+    cases_seen.update(cases)
     assert int(re.search(r'(\d+) passed',res)[1])==len(cases)
     original=(manifest/'src/origin/work.rs').read_text()
     def section(a,b):
         i=original.index(a)
         return original[i:original.index(b,i)]
-    (work/'work.rs').write_text(section('#[derive','fn source')+section('fn within_descriptor_bound','#[test]')+
+    (work/'work.rs').write_text('use std::fmt::Write; use exact_plan::collection::CollectionPlan;\n'+section('#[derive','fn visits')+section('fn seeded_filter_visits','#[test]')+section('fn within_descriptor_bound','#[test]')+
         section('fn within_admission_bound','#[test]')+(oracle/'probes.rs').read_text())
     shutil.copyfile(oracle/'adapter/actions.rs',work/'actions.rs')
     shutil.copyfile(oracle/'vectors.rs',work/'vectors.rs')
@@ -115,13 +129,13 @@ def harness():
     raw=run('./vectors',label='vectors')
     counts=dict(cases=len(cases),calls=len(inputs),distinct=len(set(json.loads(row)[1] for row in inputs)))
     print(counts,flush=True)
-    return raw,counts
+    return raw,counts,args[6:]
 
 if mode not in ([],['record'],['bench'],['kernels']): sys.exit('usage: ./check.sh [bench|replay|record]')
 if mode==['kernels']:
     raw=vectors.read_text()
 elif mode!=['bench']:
-    raw,counts=harness()
+    raw,counts,reference_args=harness()
     if mode==['record']:
         vectors.write_text(raw)
         sys.exit(0)
@@ -131,6 +145,8 @@ elif mode!=['bench']:
 verify=run(laser,'verify','collections.lsrk','--lean',label='verify')
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 run(laser,'build','collections.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libcollections.a',label='native')
+from adapter.bypass import instrument,verify as verify_bypass
+if not mode: instrument(work/'abi/collections.rs')
 abi=['rustc','--edition=2021','--crate-name','cl_ffi','--crate-type=rlib','abi/collections.rs','-O','-L','.','-l','static=collections','-o','libcl_ffi.rlib']
 run(*abi,label='ffi')
 if mode==['bench']:
@@ -147,17 +163,61 @@ if mode==['bench']:
     run('rustc','--edition=2021','-O','-C','panic=abort',oracle/'bench.rs','-o','bench','--extern','cl_ffi=libcl_ffi.rlib',*flags,label='bench_compile')
     print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',label='bench'))
     sys.exit(0)
+if not mode:
+    from generated import reference
+    reference(manifest,work)
+    shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
+    run('rustc','--edition=2021','-O','generate.rs','-o','generate','--extern',
+        'cl_ffi=libcl_ffi.rlib',*reference_args,label='compile_generator')
+    comparison=run('./generate',label='generator')
+    print(comparison,flush=True)
+    generated=dict(v.split('=') for v in comparison.split())
+    seed=generated.pop('seed')
+    assert set(generated)=={'reach','graphql','fetch','paths','port'}
+    generated={name:int(n) for name,n in generated.items()}
+    assert min(generated.values())>=1_000_000
+    # Cargo has two workers. Run one K check alongside the hosted tests.
+    executor=ThreadPoolExecutor(max_workers=1)
+    hosted=executor.submit(run,sys.executable,'-B',oracle/'adapter/run.py',label='adapter')
 replay=suite(raw.splitlines())
 total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('flow','if outer>=depth:', 'if outer>depth:'),
+    ('flow','if not math_done and depth<8:', 'if not math_done and depth<=8:'),
+    ('flow','if depth>=8: return 0','if depth>8: return 0'),
+    ('flow','if not compact and bits==0x80000000:', 'if false:'),
+    ('flow','count>2: return 3','count>1: return 3'),
+    ('flow','if value>0.0:', 'if value<0.0:'),
+    ('flow','allowed=v==17','allowed=v!=17'),
+    ('flow','if state[0]!=kind or state[1]!=value:', 'if state[0]!=kind and state[1]!=value:'),
+    ('flow','if dialog: return 3','if dialog: return 2'),
+    ('flow','if depth<=outer:', 'if depth<outer:'),
+    ('flow','if not height and not maximum and not row:', 'if true:'),
+    ('flow','side>=4 or claimed>15','side>=4 or claimed>=15'),
+    ('actions','if top==0 or stack[top-3]!=1:', 'if false:'),
+    ('actions','stack.len-top<3','stack.len-top<=3'),
+    ('actions','state[0]=region', 'state[0]=0'),
+    ('actions','if reads.len%4!=0 or at.len!=4:', 'if false:'),
+    ('actions','if t==2 or t==6:', 'if t==2:'),
     ('actions','if count==8:', 'if count==7:'),
     ('actions','if call!=CL_NONE: slots[0]=call','if false: slots[0]=call'),
+    ('served','if map[index+1]==CL_NONE:', 'if true:'),
+    ('actions','if failure: code[7]=1','if failure: code[7]=0'),
+    ('writes','if op==3: return 3','if op==3: return 2'),
     ('actions','code[6]=22','code[6]=21'),
     ('actions','b"#collection:pending:"','b"#collection:current:"'),
+    ('work','op==2: return cl_put','op==1: return cl_put'),
+    ('work','if offsets[prior]==key:', 'if false:'),
+    ('work','next=4+job[4]', 'next=4'),
+    ('work','if names[j]==i:', 'if names[j]!=i:'),
     ('work','work[3]!=','work[3]=='),
     ('work','as_u64(visits)<=','as_u64(visits)<'),
+    ('writes','if dst.len<1: return CL_NONE','if dst.len<=1: return CL_NONE'),
+    ('writes','if p==used or n>used-p-1:', 'if false:'),
+    ('writes','if cache.len==0 or numbers.len==0:', 'if false:'),
+    ('served','if keys.len<n or keys.len-n<text.len:', 'if false:'),
     ('writes','dst[1]=n','dst[1]=0'),
     ('writes','site[2]=5-op','site[2]=op'),
     ('writes','return as_u64(cache[p+1])','return as_u64(next)'),
@@ -171,21 +231,39 @@ for i,(module,before,after) in enumerate(mutations):
     print(i,module,before,flush=True)
     piece=(src/(module+'.lsrk')).read_text()
     assert piece.count(before)==1
-    parity(source.replace(piece,piece.replace(before,after)),subset(module,raw),f'mut{i}',True)
+    selected=focus(source,subset(module,raw),module)
+    if selected.count(before)!=1:
+        selected=focus(source.replace(piece,piece.replace(before,after)),subset(module,raw),module)
+    else:
+        selected=selected.replace(before,after)
+    parity(selected,'',f'mut{i}',True)
 wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total
 (work/'suite.lsrk').write_text(source+'\n'+wasm)
-run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+wasm_build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],label='wasm')
+wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_build).groups())
 print(run('node',oracle/'wasm.js',str(total),label='wasm_run'),flush=True)
 if mode==['kernels']: sys.exit(0)
-pin=Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None
+print(hosted.result(),flush=True)
+executor.shutdown()
+from adapter.audit import audit
+if audit(work)!=(oracle/'reach.tsv').read_text():
+    sys.exit('per-case K call coverage changed, inspect the traces in '+str(work/'reach'))
+skips=verify_bypass(work)
+print('adapter bypasses rejected',len(skips),flush=True)
+assert started==compiler(), "compiler changed during this run"
+integrated=json.loads((work/'integration.json').read_text())
+for name,item in integrated.items():
+    assert item['passed'] and not item['failed'] and {'bound','select','encode','flow','write'}<=set(item['observed']), (name,item)
+counts['by_case_file']=dict(sorted(Counter(case.split('::')[0] for case in cases_seen).items()))
+counts['by_operation']=dict(Counter(json.loads(line)[0] for line in raw.splitlines()))
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
-info=dict(exact3=exact,laser=pin.read_text().strip() if pin else env['K_PIN'],
+info=dict(exact3=exact,laser=started[0],
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,vectors=len(raw.splitlines()),tests=total,wasm=total,mutations=len(mutations)),
-          commands=commands)
+          rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
+          integration=integrated,bypasses=skips,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 (src/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')

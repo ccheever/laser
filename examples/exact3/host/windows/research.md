@@ -30,7 +30,7 @@ The K programs do not inspect their layouts. The editable constant
 is checked against the Rust provider during integration. There are no
 shared K records here for the native record import update.
 
-In oracle/bench.txt, eight 200,000-call batches took 2.08–3.61 ms in K
+The earlier eight 200,000-call batches took 2.08–3.61 ms in K
 including adapter versus 0.80–1.03 ms in Rust. Both use the same test
 process and host, with opt-level 3 on exact-windows and release K.
 Peak RSS was 44,452 KiB for the combined process. This does not isolate
@@ -57,3 +57,43 @@ Requests can delegate this operation to a real Windows host. Registering
 and owning that callback, window handles, threads, and pixel presentation
 is the platform interface left in win32.rs. A workspace search at the
 pin still finds no Cargo dependent of exact-windows.
+
+The refreshed check compares the actual passing test names from
+both Cargo runs. All four passed with K and all four failed when
+dispatch returned early. Separate early returns changed startup
+cases 0 through 4, covering Linux, missing and extra arguments and
+the two path diagnostics. The two simulated launches stayed the
+same. All 64 checks passed per arm and under Node. Lean approved
+12 sites with 7 residual and the 14 deliberate edits all failed.
+
+The updated oracle/bench.txt contains eight alternating optimized
+Tick batches, each 200,000 calls. K including bindings took 11.35–19.46 ms,
+Rust 0.94–7.06 ms, and process high-water RSS was 44,900 KiB. These
+are elapsed times on a heavily shared Linux host. The K batches are
+slower and the change in machine load makes comparisons between
+runs unreliable. The sample does not include Win32 presentation.
+
+## Compiler update 3
+
+The archive run on Linux x86-64 used compiler 2f0700f0 and Rust
+1.100.1. All 65 tests passed per arm and under Node. These include
+a fifth private test combining a host error with a leave request or
+an editable control and checking argument versus platform precedence.
+The process adapter uses a checked argument count. Dispatch continues
+to pass signed coordinates as the same 32 bits. All four original
+integration cases and seven process cases agreed. The 14 seeded
+changes, the early-return checks and both 40-edit kmutate samples
+were refused. Lean approved 12 sites with seven residual checks.
+
+The static library and Wasm module also built without RUST_TREE.
+An extra development Wasm trace reached all seven implementation
+functions. The non-Windows process refusal and simulated launches
+do not establish Win32 parity. Update 3 still rejects the function
+value in repro/window_callback.lsrk. No real dependent was found.
+
+The latest eight paired Tick batches in oracle/bench.txt took
+10.78–22.05 ms in K with bindings and 0.92–11.63 ms in Rust. Peak
+child RSS was 43,008 KiB. Timings are noisy on this host. The median
+K batch remains slower. The memory measurement now uses getrusage
+for the test process and the executable comes from Cargo JSON.
+The macOS path is untested here.

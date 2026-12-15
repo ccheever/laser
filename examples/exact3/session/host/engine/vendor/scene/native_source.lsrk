@@ -1,0 +1,237 @@
+// The bridge supplies typed, counted ASCII schema tokens in source order.
+// slots stores (wire, spelling offset) pairs for the current enumeration.
+// Optional groups use u32::MAX. An empty present group still emits a type.
+fn scene_ui_case(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u32, swift: bool) -> unit:
+	facets no_gc, fuel
+	let n=b.read_u32_le(at)
+	var capital=true
+	for i in 0..<n:
+		var c=b[at+4+i]
+		if c==45 or (not swift and c==95):
+			capital=true
+			continue
+		if swift and c>=65 and c<=90: c+=32
+		if not swift and capital and c>=97 and c<=122: c-=32
+		capital=false
+		let _=scene_emit_byte(edit dst:, edit w:, c:)
+
+fn scene_ui_enum(b, name: Slice[u8], slots: Slice[u32], edit dst: Slice[u8], edit w: SceneEmitter, n: u32, swift: bool) -> unit:
+	facets no_gc, fuel
+	if swift:
+		let _=scene_template(b:, fmt: b"enum Scene", edit dst:, edit w:)
+	else:
+		let _=scene_template(b:, fmt: b"#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]\n#[repr(u32)]\npub enum ", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: name, edit dst:, edit w:)
+	if swift:
+		let _=scene_template(b:, fmt: b": UInt32", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b" {\n", edit dst:, edit w:)
+	for j in 0..<n:
+		w.number=as_u64(slots[2*j])
+		if swift:
+			let _=scene_template(b:, fmt: b"case \x60", edit dst:, edit w:)
+		let _=scene_ui_case(b:, edit dst:, edit w:, at: slots[2*j+1], swift:)
+		if swift:
+			let _=scene_template(b:, fmt: b"\x60 = @N\n", edit dst:, edit w:)
+		else:
+			let _=scene_template(b:, fmt: b" = @N,\n", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b"}\n", edit dst:, edit w:)
+	if swift: return
+	let _=scene_template(b:, fmt: b"impl ", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: name, edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b" {\n/// Every spelling, in the order of the values.\npub const SPELLINGS: &'static str = \"", edit dst:, edit w:)
+	var prior: u32=0
+	for j in 0..<n:
+		while prior<slots[2*j]:
+			let _=scene_emit_byte(edit dst:, edit w:, c: 32)
+			if w.too_small: return
+			prior+=1
+		w.name_at=slots[2*j+1]
+		let _=scene_template(b:, fmt: b"@R", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b"\";\n/// The table's spelling, compared ASCII case-insensitively.\npub fn named(name: &str) -> Option<Self> { Self::of(crate::spelled(Self::SPELLINGS, name)?) }\n/// This value's spelling in the table.\npub fn name(self) -> &'static str { crate::spelling(Self::SPELLINGS, self as u32) }\n/// The value a record carries.\npub fn of(value: u32) -> Option<Self> { match value {\n", edit dst:, edit w:)
+	for j in 0..<n:
+		w.number=as_u64(slots[2*j])
+		let _=scene_template(b:, fmt: b"@N => Some(Self::", edit dst:, edit w:)
+		let _=scene_ui_case(b:, edit dst:, edit w:, at: slots[2*j+1], swift:)
+		let _=scene_template(b:, fmt: b"),\n", edit dst:, edit w:)
+	let _=scene_template(b:, fmt: b"_ => None } }\n}\n", edit dst:, edit w:)
+
+// Append a group, maintaining wire order. Equal wire IDs are invalid.
+fn scene_ui_group(b: Slice[u8], edit slots: Slice[u32], at, used: u32, numbered: bool) -> u32:
+	facets no_gc, fuel
+	if at>b.len or b.len-at<4: return 0
+	let n=b.read_u32_le(at)
+	var p=at+4
+	if n==4294967295: return p
+	if used>slots.len/2 or n>slots.len/2-used: return 0
+	for i in 0..<n:
+		var id=i
+		if numbered:
+			if b.len-p<4: return 0
+			id=b.read_u32_le(p)
+			p+=4
+		var j=used+i
+		while j!=0:
+			let k=2*j
+			if slots[k-2]==id: return 0
+			if slots[k-2]<id: break
+			slots[k]=slots[k-2]
+			slots[k+1]=slots[k-1]
+			j-=1
+		slots[2*j]=id
+		slots[2*j+1]=p
+		p=scene_name_after(b:, at: p)
+		if p==0: return 0
+	return p
+
+fn scene_ui_enums(b: Slice[u8], edit slots: Slice[u32], edit dst: Slice[u8], edit w: SceneEmitter, swift: bool) -> u32:
+	facets no_gc, fuel
+	if b.len<8: return 0
+	let fields=b.read_u32_le(0)!=0
+	var p: u32=8
+	var admission=false
+	let tables=b.read_u32_le(4)
+	for i in 0..<tables:
+		if b.len-p<4: return 0
+		let n=b.read_u32_le(p)
+		p+=4
+		if n>b.len-p: return 0
+		let tail=b.tail(p)
+		if base_compare(a: tail.take(n), b: b"admission")==0: admission=true
+		p+=n
+	for group in 0..<2:
+		let end=scene_ui_group(b:, edit slots:, at: p, used: 0, numbered: false)
+		if end==0: return 0
+		if admission:
+			let n=b.read_u32_le(p)
+			if n==4294967295: return 0
+			if group==0:
+				let _=scene_ui_enum(b:, name: b"ScopeScheme", slots:, edit dst:, edit w:, n:, swift:)
+			else:
+				let _=scene_ui_enum(b:, name: b"ScopeAccent", slots:, edit dst:, edit w:, n:, swift:)
+		p=end
+	let more=scene_ui_group(b:, edit slots:, at: p, used: 0, numbered: true)
+	if more==0: return 0
+	let first=b.read_u32_le(p)
+	if first==4294967295: return scene_ui_group(b:, edit slots:, at: more, used: 0, numbered: true)
+	if not swift and not fields:
+		let _=scene_ui_enum(b:, name: b"NativeEvent", slots:, edit dst:, edit w:, n: first, swift:)
+	let end=scene_ui_group(b:, edit slots:, at: more, used: first, numbered: true)
+	if end==0 or b.read_u32_le(more)==4294967295: return 0
+	if swift:
+		let _=scene_template(b:, fmt: b"#if CANVAS_FIELD_EVENTS\n", edit dst:, edit w:)
+	if swift or fields:
+		let _=scene_ui_enum(b:, name: b"NativeEvent", slots:, edit dst:, edit w:, n: first+b.read_u32_le(more), swift:)
+	if swift:
+		let _=scene_template(b:, fmt: b"#else\n", edit dst:, edit w:)
+		let again=scene_ui_group(b:, edit slots:, at: p, used: 0, numbered: true)
+		let _=scene_ui_enum(b:, name: b"NativeEvent", slots:, edit dst:, edit w:, n: first, swift:)
+		let _=scene_template(b:, fmt: b"#endif\n", edit dst:, edit w:)
+	return end
+
+fn scene_ui_commands(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u32, swift: bool) -> u32:
+	facets no_gc, fuel
+	if b.len-at<4: return 0
+	let n=b.read_u32_le(at)
+	var p=at+4
+	if n==4294967295: return p
+	if not swift:
+		let _=scene_template(b:, fmt: b"pub fn native_command(value:&str) -> Result<u32,String> { match value.to_ascii_lowercase().as_str() { ", edit dst:, edit w:)
+	for j in 0..<n:
+		w.name_at=p
+		p=scene_name_after(b:, at: p)
+		if p==0 or b.len-p<4: return 0
+		w.number=as_u64(b.read_u32_le(p))
+		p+=4
+		if not swift:
+			let _=scene_template(b:, fmt: b"\"@R\" => Ok(@N),", edit dst:, edit w:)
+	if not swift:
+		let _=scene_template(b:, fmt: b"_ => Err(format!(\"command \x60{value}\x60 has no native presentation; use show-modal, close, request-close or a popover command\")) } }\n", edit dst:, edit w:)
+	return p
+
+fn scene_ui_trait(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u32, swift: bool) -> u32:
+	facets no_gc, fuel
+	w.name_at=at
+	var p=scene_name_after(b:, at:)
+	if p==0 or b.len-p<4: return 0
+	let name=b.tail(at+4)
+	let key=name.take(b.read_u32_le(at))
+	let content=base_compare(a: key, b: b"content")==0
+	if swift:
+		let _=scene_template(b:, fmt: b"#if canImport(UIKit)\nimport UIKit\nfunc field", edit dst:, edit w:)
+		if content:
+			let _=scene_template(b:, fmt: b"Content(_ value: UInt32) -> UITextContentType?", edit dst:, edit w:)
+		else:
+			let _=scene_template(b:, fmt: b"_@R(_ value: UInt32) -> ", edit dst:, edit w:)
+			if base_compare(a: key, b: b"capitalization")==0:
+				let _=scene_template(b:, fmt: b"UITextAutocapitalizationType", edit dst:, edit w:)
+			else:
+				if base_compare(a: key, b: b"keyboard")==0:
+					let _=scene_template(b:, fmt: b"UIKeyboardType", edit dst:, edit w:)
+				else:
+					if base_compare(a: key, b: b"returnkey")!=0: return 0
+					let _=scene_template(b:, fmt: b"UIReturnKeyType", edit dst:, edit w:)
+		let _=scene_template(b:, fmt: b" { switch value { ", edit dst:, edit w:)
+	else:
+		let _=scene_template(b:, fmt: b"pub fn field_@R(value: &str) -> Result<u32,String> { match value { ", edit dst:, edit w:)
+	let count=b.read_u32_le(p)
+	p+=4
+	for j in 0..<count:
+		w.number=as_u64(j)
+		let words=p
+		p=scene_name_after(b:, at: p)
+		if p==0: return 0
+		w.field_at=p
+		p=scene_name_after(b:, at: p)
+		if p==0 or b.len-p<4: return 0
+		let raw=b.tail(w.field_at+4)
+		w.mod_at=p
+		let version=b.read_u32_le(p)
+		p+=4
+		if version>b.len-p: return 0
+		p+=version
+		if swift:
+			let _=scene_template(b:, fmt: b"case @N: ", edit dst:, edit w:)
+			if content and version!=0:
+				let _=scene_template(b:, fmt: b"if #available(iOS @M, *) { ", edit dst:, edit w:)
+			let _=scene_template(b:, fmt: b"return ", edit dst:, edit w:)
+			if not content or base_compare(a: raw.take(b.read_u32_le(w.field_at)), b: b"nil")!=0:
+				let _=scene_emit_byte(edit dst:, edit w:, c: 46)
+			let _=scene_template(b:, fmt: b"@F", edit dst:, edit w:)
+			if content and version!=0:
+				let _=scene_template(b:, fmt: b" }; preconditionFailure(\"autocomplete requires iOS @M\")", edit dst:, edit w:)
+			let _=scene_emit_byte(edit dst:, edit w:, c: 10)
+		else:
+			let _=scene_emit_byte(edit dst:, edit w:, c: 34)
+			let length=b.read_u32_le(words)
+			for k in 0..<length:
+				let c=b[words+4+k]
+				if c==32:
+					let _=scene_template(b:, fmt: b"\" | \"", edit dst:, edit w:)
+				else:
+					let _=scene_emit_byte(edit dst:, edit w:, c:)
+			let _=scene_template(b:, fmt: b"\" => Ok(@N),\n", edit dst:, edit w:)
+	if swift:
+		if content:
+			let _=scene_template(b:, fmt: b"default: preconditionFailure(\"unknown content type; regenerate scene\") } }\n#endif\n", edit dst:, edit w:)
+		else:
+			let _=scene_template(b:, fmt: b"default: preconditionFailure(\"unknown @R; regenerate scene\") } }\n#endif\n", edit dst:, edit w:)
+	else:
+		let _=scene_template(b:, fmt: b"_ => Err(format!(\"@R \x60{value}\x60 has no UIKit meaning; use a token in scene/tables/scene.json\")) } }\n", edit dst:, edit w:)
+	return p
+
+@export_abi
+fn scene_generate_native(b: Slice[u8], swift: bool, edit slots: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=SceneEmitter(split: 0, pos: 0, too_small: false, mod_at: 0, name_at: 0, field_at: 0, ty_at: 0, repeat_count: 0, number: 0)
+	let after=scene_ui_enums(b:, edit slots:, edit dst:, edit w:, swift:)
+	if after==0: return -2
+	var p=scene_ui_commands(b:, edit dst:, edit w:, at: after, swift:)
+	if p==0 or b.len-p<4: return -2
+	let n=b.read_u32_le(p)
+	p+=4
+	for i in 0..<n:
+		p=scene_ui_trait(b:, edit dst:, edit w:, at: p, swift:)
+		if p==0: return -2
+	if p!=b.len: return -2
+	if w.too_small: return -1
+	return as_i64(w.pos)

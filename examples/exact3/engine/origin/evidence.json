@@ -1,18 +1,237 @@
 {
+  "unmodified": {
+    "passed": 182,
+    "ignored": 2,
+    "tests_without_K": [
+      "a_manifest_the_lock_cannot_see_is_refused_unless_listed",
+      "a_marker_inside_a_callback_body_is_refused_at_decode",
+      "a_projected_origin_refuses_flat_product_links_at_open",
+      "a_put_whose_argument_builds_a_scalar_is_refused_at_decode",
+      "engine/origin/src/development.rs - development::Collecting::style_traced (line) - compile fail",
+      "the_check_refuses_a_new_compiler_edge_and_an_awaited_edge_gone",
+      "the_check_refuses_a_start_that_reaches_the_compiler_or_a_session",
+      "the_device_graphs_reach_no_compiler",
+      "the_ordinary_core_refuses_a_collection_envelope"
+    ]
+  },
+  "successful_call_traces": 184,
+  "fixtures": {
+    "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-host": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-styled-seed": "Ok(Texts([\"a\"]))\n",
+    "notebook-origin-session": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "notebook-origin-session-seed": "Ok(Texts([\"a\"]))\n[] / 8\nAccepted\nStaleGeneration\n",
+    "flat-served-host": "[\"first\", \"second\"]\n",
+    "mapped-served-host": "[\"one\", \"two\"]\n",
+    "paged-served-host": "[\"first\", \"second\"]\n"
+  },
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 0,
-    "sites": 1,
-    "residual": 1,
-    "sha256": "08afc4449180d77742ac45407930de70d23bf4d7e33c001fd56d9d7a0c23e767"
+    "approved": 360,
+    "sites": 556,
+    "residual": 196,
+    "sha256": "896fbdb46c110e8e0b20e605ae10d5605f14b02592902a2903bfe71dcb94911e",
+    "wasm_tests": {
+      "approved": 3131,
+      "sites": 3914,
+      "residual": 783,
+      "tests": 499
+    },
+    "wasm": {
+      "approved": 360,
+      "sites": 556,
+      "residual": 196
+    }
   },
   "rung2": {
     "vectors": 294,
+    "events": 74998,
+    "unique": 474,
+    "observer": {
+      "origin": 179,
+      "dependent": 5,
+      "ignored": 2
+    },
+    "passed": 499,
+    "mutations": [
+      [
+        "place+1",
+        "place+2"
+      ],
+      [
+        "bits&4",
+        "bits&2"
+      ],
+      [
+        "bits|2",
+        "bits|4"
+      ],
+      [
+        "first[i]=prev",
+        "first[i]=0"
+      ],
+      [
+        "accepted or refused",
+        "accepted and refused"
+      ],
+      [
+        "number>=limit",
+        "number>limit"
+      ],
+      [
+        "if repeated: return 2",
+        "if repeated: return 1"
+      ],
+      [
+        "links&31",
+        "links&15"
+      ],
+      [
+        "links=links|64",
+        "links=links|32"
+      ],
+      [
+        "b\"served-v2\"",
+        "b\"served-v3\""
+      ],
+      [
+        "dst[x+1]=1",
+        "dst[x+1]=2"
+      ],
+      [
+        "owner!=1",
+        "owner==1"
+      ],
+      [
+        "counter!=log[p+2]",
+        "counter==log[p+2]"
+      ],
+      [
+        "if not fits:",
+        "if fits:"
+      ],
+      [
+        "state[6]!=0: return 2",
+        "state[6]==0: return 2"
+      ],
+      [
+        "if value==1: return 1",
+        "if value==2: return 1"
+      ],
+      [
+        "ids[i]==slot",
+        "ids[i]!=slot"
+      ],
+      [
+        "pairs[i*2+1]==size",
+        "pairs[i*2+1]!=size"
+      ],
+      [
+        "checked<sites",
+        "checked>sites"
+      ],
+      [
+        "if op==1 or op==2",
+        "if op==1 and op==2"
+      ],
+      [
+        "status<300",
+        "status<=300"
+      ],
+      [
+        "n>9007199254740991",
+        "n>=9007199254740991"
+      ],
+      [
+        "state[8]+=value",
+        "state[8]+=1"
+      ],
+      [
+        "if paged: state[4]=0",
+        "if not paged: state[4]=0"
+      ],
+      [
+        "version!=1",
+        "version!=2"
+      ],
+      [
+        "tag==2 or tag==3",
+        "tag==2 and tag==3"
+      ],
+      [
+        "code[5]=40",
+        "code[5]=41"
+      ],
+      [
+        "if offer==2",
+        "if offer==3"
+      ],
+      [
+        "dst[at+i]=text[i]",
+        "dst[at+i]=text[0]"
+      ],
+      [
+        "pair[0]=ticket",
+        "pair[0]=0"
+      ],
+      [
+        "if accepted: return 4",
+        "if accepted: return 6"
+      ],
+      [
+        "return scroll and",
+        "return scroll or"
+      ],
+      [
+        "sample>=0.0",
+        "sample>0.0"
+      ],
+      [
+        "log.eq_at(p,token)",
+        "not log.eq_at(p,token)"
+      ],
+      [
+        "ops[i*2]==33",
+        "ops[i*2]==32"
+      ],
+      [
+        "b\"exactTime\"",
+        "b\"exacttime\""
+      ],
+      [
+        "elapsed: elapsed or wake",
+        "elapsed: elapsed and wake"
+      ],
+      [
+        "elem==shape",
+        "elem!=shape"
+      ],
+      [
+        "c=c+32",
+        "c=c+31"
+      ],
+      [
+        "built==session",
+        "built!=session"
+      ],
+      [
+        "dynamic or not configured",
+        "dynamic and not configured"
+      ]
+    ]
+  },
+  "mixed_integration": {
+    "origin": 177,
+    "dependent": 5,
+    "ignored": 2
+  },
+  "ignored": {
     "passed": 2,
-    "mutations": 3
+    "ORIGIN_MODEL_SEED": 7
   },
   "rung3": null,
   "commands": [
@@ -26,7 +245,8 @@
     },
     {
       "command": "cargo build --offline --locked -p exact-engine-origin --message-format=json",
-      "exit": 0
+      "exit": 0,
+      "cwd": "$RUST_TREE"
     },
     {
       "command": "rustc --edition=2021 ./oracle/reference.rs -o reference [Cargo artifact search paths] --extern exact_engine_origin=$CARGO_TARGET_DIR/debug/libexact_engine_origin.rlib",
@@ -34,23 +254,344 @@
     },
     {
       "command": "$WORK/reference",
+      "exit": 0,
+      "cwd": "$RUST_TREE"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0,
+      "cwd": "$RUST_TREE"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-projected-host $WORK/projected",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-seed $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session-seed $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/flat-served-host $WORK/flat",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/mapped-served-host $WORK/mapped",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/paged-served-host $WORK/paged",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 0,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js cases.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build origin.lsrk --target=wasm32 --release --lean -o origin.wasm",
       "exit": 0
     },
     {
       "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "$LASER test cases.lsrk",
+      "exit": 1,
+      "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
+    },
+    {
+      "command": "rustc --edition=2021 --crate-name eo_k --crate-type rlib -O -L native=. -l static=origin calls.rs -o libeo_k.rlib",
       "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features -- --test-threads=1",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
     },
     {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "command": "$WORK/integration/debug/examples/notebook-origin-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
     },
     {
-      "command": "$LASER test cases.lsrk",
-      "exit": 1
+      "command": "$WORK/integration/debug/examples/notebook-projected-host $WORK/projected",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-host $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-styled-seed $WORK/notebook",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/notebook-origin-session-seed $WORK/notebook $WORK/reply-body",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/flat-served-host $WORK/flat",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/mapped-served-host $WORK/mapped",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "$WORK/integration/debug/examples/paged-served-host $WORK/paged",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-engine-origin -p exact-engine-origin-development --all-features --test origin_model -- --ignored --test-threads=1",
+      "exit": 0,
+      "cwd": "$WORK/mirror"
     }
   ]
 }

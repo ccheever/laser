@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+url.lsrk	6	1	n==16	false	refused	8	if n==16: return 256
+url.lsrk	6	1	n==16	true	refused	6	if n==16: return 256
+url.lsrk	28	1	s.len==0	false	refused	4	if s.len==0: return 0
+url.lsrk	29	1	s[0]==91	false	refused	8	if s[0]==91:
+url.lsrk	32	1	n>dst.len	false	refused	7	if n>dst.len: return 0
+url.lsrk	42	1	or	and	refused	7	if n==gr_NONE or n==0: return 0
+url.lsrk	49	1	or	and	refused	5	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	49	1	==	!=	refused	6	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	49	1	or	and	refused	5	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	49	1	or	and	refused	7	if c<=32 or c==127 or c==35 or c==37 or c==47 or c==58 or c==60 or c==62 or c==63 or c==64 or c==91 or c==92 or c==93 or c==94 or c==124: return 0
+url.lsrk	54	1	n>dst.len	true	refused	4	if n>dst.len: return 0
+url.lsrk	58	1	c==9 or c==10 or c==13	false	refused	4	if c==9 or c==10 or c==13: return p
+url.lsrk	59	1	or	and	refused	4	let path=part==0 and (c==94 or c==96 or c==123 or c==125)
+url.lsrk	60	1	==	!=	refused	8	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+url.lsrk	60	1	<=	<	refused	7	if path or (part==1 and c==39) or (part==2 and c==96) or c<=32 or c>=127 or c==34 or c==60 or c==62:
+url.lsrk	80	1	lo<hi and s[lo]<=32	false	refused	8	while lo<hi and s[lo]<=32:
+url.lsrk	95	1	or	and	refused	5	if c==9 or c==10 or c==13: continue
+url.lsrk	97	1	path and c==92	true	refused	6	if path and c==92: c=47
+url.lsrk	97	1	and	or	refused	5	if path and c==92: c=47
+url.lsrk	97	1	==	!=	refused	5	if path and c==92: c=47
+url.lsrk	119	1	<=	<	refused	9	if dst.len<=start: return 0
+url.lsrk	127	1	i==end	true	refused	6	if i==end: return 0
+url.lsrk	129	1	i<end and s[i]!=58	false	refused	6	if i<end and s[i]!=58: return 0
+url.lsrk	139	1	j<end	false	refused	7	while j<end:
+url.lsrk	142	1	>	>=	refused	6	if s[k]<48 or s[k]>57: return 0
+url.lsrk	142	1	s[k]<48 or s[k]>57	true	refused	6	if s[k]<48 or s[k]>57: return 0
+url.lsrk	142	1	s[k]<48 or s[k]>57	false	refused	6	if s[k]<48 or s[k]>57: return 0
+url.lsrk	146	1	==	!=	refused	7	if value>0 and s[first]==48: first=k
+url.lsrk	162	1	i<s.len and s[i]==47	true	refused	6	if i<s.len and s[i]==47: i+=1
+url.lsrk	163	1	!=	==	refused	6	while i<s.len and s[i]!=63 and s[i]!=35:
+url.lsrk	163	1	!=	==	refused	13	while i<s.len and s[i]!=63 and s[i]!=35:
+url.lsrk	166	1	and	or	refused	5	if dot==2 and p>root+1:
+url.lsrk	171	1	dst.len-p<stop-i	true	refused	8	if dst.len-p<stop-i: return 0
+url.lsrk	173	1	q<stop	false	refused	6	while q<stop:
+url.lsrk	177	1	p==FETCH_NONE	false	refused	6	if p==FETCH_NONE: return 0
+url.lsrk	185	1	<	<=	refused	8	while i<s.len:
+url.lsrk	188	1	==	!=	refused	6	if s[k]==35: part=2
+url.lsrk	188	1	s[k]==35	true	refused	7	if s[k]==35: part=2
+url.lsrk	199	1	<	<=	refused	6	if sep==0 or dst.len<4: return 0
+url.lsrk	202	1	<=	<	refused	7	if (c>=65 and c<=90) or (c>=97 and c<=122): continue

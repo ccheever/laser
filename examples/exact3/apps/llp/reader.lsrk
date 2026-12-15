@@ -95,3 +95,64 @@ pub fn llp_page(path,number,title,kind,status,blocks,outline,marks,links,prev,ne
 	let _=llp_tag(edit b:, edit w:, v: 0)
 	if w.failed: return 0
 	return w.pos
+
+// 1 stat file, 2 stat directory, 3 acquire scan slot, 4 read,
+// 5 project index, 6 project page, 7 empty, 8 unreadable, 9 cancelled.
+// Resolve an explicit page before acquiring the directory cache. A
+// failed direct read must not leave the reader with a stale snapshot.
+@export_abi
+pub fn llp_request(op,step: u32, file,has_entries,ok,cancel: bool) -> u32:
+	if cancel: return 9
+	if step==0:
+		if op==2: return 1
+		if op==3: return 2
+		return 9
+	if step==1:
+		if file: return 4
+		return 2
+	if step==2: return 3
+	if step==3:
+		if op==3: return 5
+		if file: return 6
+		if has_entries: return 4
+		return 7
+	if step==4:
+		if not ok: return 8
+		if file: return 2
+		return 6
+	return step
+
+@export_abi
+pub fn llp_parent(directory,has_parent: bool) -> u32:
+	if directory: return 0
+	if has_parent: return 1
+	return 2
+
+// A link without an href is a text piece. Only a cache miss on a
+// local path needs a stat. Never stat a fragment or an external URL.
+@export_abi
+pub fn llp_probe(href: Slice[u8],hit,checked,file: bool) -> u32:
+	facets no_gc, fuel
+	if href.len==0: return 0
+	if llp_link(href:)==0: return 1
+	if hit: return 2
+	if not checked: return 3
+	if file: return 4
+	return 1
+
+@export_abi
+pub fn llp_start(src,path: Slice[u8],edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=LlpWriter(pos: 0,failed: false)
+	if llp_reader(src:)==1:
+		let _=llp_tag(edit b:,edit w:,v: 3)
+		let _=llp_str(edit b:,edit w:,s: path)
+		let _=llp_tag(edit b:,edit w:,v: 0)
+	else:
+		let p=llp_begin(edit b:,edit w:)
+		let _=llp_raw(edit b:,edit w:,s: b"unknown llp reader source `")
+		let _=llp_raw(edit b:,edit w:,s: src)
+		let _=llp_tag(edit b:,edit w:,v: 96)
+		let _=llp_end(edit b:,w:,p:)
+	if w.failed: return 0
+	return w.pos

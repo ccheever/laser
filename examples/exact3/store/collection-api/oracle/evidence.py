@@ -10,7 +10,7 @@ def get(p):
 def one(key,p):
     return int(re.search(key,get(p))[1])
 
-root=Path(os.environ['LANE_ROOT'])/'rust'
+root=Path(os.environ['RUST_TREE'])
 # The supplied inventory counts the final empty segment after a newline.
 pinned={str(p.relative_to(root)):len(p.read_bytes().split(b'\n'))
         for p in (root/'store/collection-api').rglob('*.rs')}
@@ -72,8 +72,8 @@ other={key:one(r'(\d+) '+key,'build.log') for key in
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
 commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
           *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
-evidence=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=(Path(os.environ["KPORT"])/'compiler-pin').read_text().strip(),
+evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
+    compiler_pin=os.environ["CA_PIN"],
     rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
     host=platform.platform(),rungs={
     1:dict(commands=["source oracle/check.sh","laser verify --lean","laser build --release --lean","node oracle/wasm.js"],

@@ -1,0 +1,61 @@
+@export_abi
+pub fn core_font_column_from_index(column: u64) -> bool:
+	return column<4
+
+@export_abi
+pub fn core_font_column_heading(column: u32) -> u32:
+	if column>=4: return 0xffffffff
+	return CORE_FONT_HEADING.read_u32_le(column*4)
+
+@export_abi
+pub fn core_leading_flags(kind: u32) -> u8:
+	if kind==1: return 2
+	if kind==2: return 6
+	if kind==3: return 10
+	if kind==4: return 18
+	return 0
+
+@export_abi
+pub fn core_set_leading(tag, value: u32) -> u64:
+	if tag==1: return (as_u64(3)<<32)|as_u64(core_font_points(units: as_i32(value), precise: 0))
+	if tag==17: return (as_u64(3)<<32)|as_u64(value)
+	if tag==13: return (as_u64(2)<<32)|as_u64(value)
+	if tag==3: return as_u64(4)<<32
+	return CORE_FONT_REFUSED
+
+// Borrow the nine font fields in ComputedStyle. Perform every
+// fallible step before writing. Weight and leading inherit separately.
+// [units, precise, inherits, presence, weight, start weight, said,
+//  leading, leading kind]
+@export_abi
+pub fn core_named_start(column, id, cap, body: u32, shorthand, own_leading: bool, edit fields: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if fields.len<9 or column>=4: return CORE_INVALID_PLAN
+	if id>=CORE_FONT_COUNT: return CORE_MALFORMED_STYLE
+	let b=f32_from_bits(body)
+	let size=core_named_ramp(table: CORE_FONT_SIZES, id:, body: b)
+	var capped=size
+	if f32_from_bits(cap)<size: capped=f32_from_bits(cap)
+	let r=core_range_font_size(f64_to_bits(f32_to_f64(capped)))
+	if r==CORE_FONT_REFUSED: return 34
+	fields[0]=as_u32(r>>32)
+	fields[1]=as_u32(r)
+	fields[2]=fields[2]&0xfffd
+	fields[3]=fields[3]|1
+	let index=(id*4+column)*4
+	if shorthand: fields[2]=fields[2]&0xff9f
+	if (fields[3]&8)==0 and (shorthand or fields[6]==0):
+		let weight=CORE_FONT_WEIGHTS.read_u32_le(index)
+		fields[5]=weight
+		fields[6]=0
+		if shorthand: fields[6]=1
+		if fields[4]!=0: fields[4]=weight
+	if not own_leading and (shorthand or fields[8]==0):
+		var leading=CORE_FONT_LEADING.read_u32_le(index)
+		if column==CORE_IOS_COLUMN:
+			let pitch=core_named_ramp(table: CORE_FONT_IOS_PITCHES, id:, body: b)
+			leading=f32_to_bits(pitch/size)
+		fields[7]=leading
+		fields[8]=0
+		if shorthand: fields[8]=1
+	return CORE_OK

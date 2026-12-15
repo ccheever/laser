@@ -1,13 +1,13 @@
 # Shared Exact3 foundations
 
-Use [snapshot 005](snapshot/005/INDEX.md) for 17 executable base
+Use [snapshot 006](snapshot/006/INDEX.md) for 17 executable base
 modules, [scalar math](libm/README.md) and [TOML](toml/README.md). Start with [JSON.md](JSON.md) for the pull reader,
 writers and serde derives. [ADOPT.md](ADOPT.md) gives exact replacement
 calls and compatibility limits. [DUPLICATES.md](DUPLICATES.md) ranks
 local copies and [EXTERNAL.md](EXTERNAL.md) tracks external dependencies
 at the earlier survey pin.
 
-Snapshots [004](snapshot/004/INDEX.md), [003](snapshot/003/INDEX.md), [002](snapshot/002/INDEX.md)
+Snapshots [005](snapshot/005/INDEX.md), [004](snapshot/004/INDEX.md), [003](snapshot/003/INDEX.md), [002](snapshot/002/INDEX.md)
 and [001](snapshot/001/INDEX.md) remain unchanged. Copy each needed file
 and its dependencies from one snapshot to vendor/base/ and record the
 number. Include fields.lsrk with number, vector, cursor or json. Pull
@@ -16,7 +16,7 @@ number and fields. Imports resolve relative to the same directory.
 
 For libm join all twelve files in lexical order and retain the license.
 For TOML copy position and reader beside fields, number and text from
-005. This dependency list supersedes the older vendor list in the TOML
+006. This dependency list supersedes the older vendor list in the TOML
 README. Compile sizes separately with an explicit target. The other
 base modules use sibling imports.
 
@@ -30,28 +30,32 @@ and measurements. There are no assigned Exact3 source files.
 
 | File | Rust counterpart | K interface and owner | Evidence |
 |---|---|---|---|
-| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode 18 predicates, char and string case | alphabetic, numeric, alphanumeric, control, uppercase, lowercase, char_case, compare, find, split, ascii, validate, scalar, case, encode_scalar, whitespace. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, 131,328 UTF-8 combinations, 170 additional edges, every scalar |
-| number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | 24,000 traces, oracle/number.rs |
+| text | slice cmp, windows, split, ASCII case, str::from_utf8, chars, Unicode 18 predicates, char and string case | alphabetic, numeric, alphanumeric, control, uppercase, lowercase, char_case, compare, find, split, ascii, validate, scalar, case, encode_scalar, whitespace. Caller owns offsets, buffers and cursor | 4,096 comparisons, 4,096 byte traces, one million generated strings, 131,328 UTF-8 combinations, 170 additional edges, every scalar |
+| number | u64/i64/f32/f64 FromStr, Display | integer, digits, float, display. K owns scratch, caller keeps bits | one million generated decimals and integers per mode, 24,000 traces, oracle/number.rs |
 | order | sort_by_key, partition_point | sort32, sort64, sort_signed, lower32, lower64, lower_signed. K writes stable permutation, keys stay put | 3,000 sorts and 9,000 searches |
 | merge | slice::sort_by and binary_search_by | merge, binary_search. Caller supplies keys, direction, permutation and scratch | 4,016 permutations, 20,080 searches |
 | ascii | percent-encoding 2.3.2, u8 case, eq_ignore_ascii_case | percent, percent_custom, percent_decode, ascii_byte, ascii_eq. Caller owns buffers and any custom mask | 13 sets, 65,536 pairs, 26,624 encodings |
 | narrow | TryFrom, checked_mul and checked_add | to_u8, to_u16, to_u32, signed_u32, to_i32, extent. No storage | 100,000 trials |
 | sizes | usize and u32::try_from | usize_u32, fits_usize. No storage | 10 native edges plus both target widths |
-| [libm](libm/README.md) | libm 0.2.16 and Rust methods | 76 raw-word entries, no allocation | [34,489 vectors](snapshot/005/libm/evidence.json) |
-| [TOML](toml/README.md) | toml 1.2.3 | toml, toml_get, toml_position. Caller owns text and event words | [1,234 documents](snapshot/005/toml/evidence.json), [005 replay](snapshot/005/toml/replay.json) |
+| [libm](libm/README.md) | libm 0.2.16 and Rust methods | 76 raw-word entries, no allocation | [36,784 vectors](snapshot/006/libm/evidence.json) |
+| [TOML](toml/README.md) | toml 1.2.3 | toml, toml_sorted, toml_get, toml_position. Caller owns text and event words | [1,356 documents and generated comparisons](snapshot/006/toml/evidence.json) |
 | table | HashMap get, insert, remove | map64, map_bytes, bit. K owns probing and mutation in zeroed caller slots, byte keys reference an immutable blob | 20,000 commands and 16,384 bit operations, oracle/table.rs |
 | vector | Vec push, extend, pop, truncate | bytes, records. K owns Arena growth and drop during a command batch, caller keeps snapshot | 64,000 operations, native only |
-| codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | 4,096 traces and all hex pairs |
-| pull | serde_json slice deserializer | pull, read_number. Caller owns immutable input and state | 215,367 documents, 120,038 numeric inputs and bulk replay |
-| ignore | serde::de::IgnoredAny | ignore, skip_field. Caller lends one byte per skipped nesting level | 215,367 documents |
-| json | serde_json Value, to_vec, to_vec_pretty | accept, json, json_pretty, quote, unquote. K owns ordering, validation and serialization | 215,367 compact and pretty pairs, 44,806 earlier inputs, 8,192 string trials |
-| digest | sha2 Digest | sha256, sha384, sha512, crypto_digest. K owns padding, compression and state | 3,072 digests, 3,072 dispatches, 3,072 short buffers |
-| radix | digit conversion and integer formatting | nibble, hex_digit, hex4, padded. Caller keeps destination | all 65,536 quads, 4,096 writes, oracle/radix.rs |
-| cursor | slice ranges and LE words | reserve, read_le, write_le, append. Caller keeps position, error and buffer | 49,152 commands, oracle/cursor.rs |
+| codec | LowerHex, from_str_radix, base64 STANDARD | hex, unhex, encode64, decode64. K checks capacity and syntax | one million generated decodes per codec and all hex pairs |
+| pull | serde_json slice deserializer | pull, read_number. Caller owns immutable input and state | 1,015,754 documents, 1,000,038 numeric inputs and bulk replay |
+| ignore | serde::de::IgnoredAny | ignore, skip_field. Caller lends one byte per skipped nesting level | 1,015,754 documents |
+| json | serde_json Value, to_vec, to_vec_pretty | accept, json, json_pretty, quote, unquote. K owns ordering, validation and serialization | 1,015,754 compact and pretty pairs, 44,806 earlier inputs, one million quoted tokens and one million edits |
+| digest | sha2 Digest | sha256, sha384, sha512, crypto_digest. K owns padding, compression and state | 3,072 digests, 3,072 dispatches, 3,072 short buffers and six full long messages |
+| radix | digit conversion and integer formatting | nibble, hex_digit, hex4, hex4_strict, padded. Caller keeps destination | 1,500,625 fields and 65,536 quads, 4,096 writes, oracle/radix.rs |
+| cursor | slice ranges and LE words | reserve, read_le, write_le, append. Caller keeps position, error and buffer | one million generated reads and 49,152 commands, oracle/cursor.rs |
 | checksum | fnv, crc32fast, crc32c | fnv64, crc32. Caller keeps prior hash | 4,096 split streams per algorithm, oracle/checksum.rs |
 
 The [evidence](evidence.json) gives counts, hashes and commands per module.
-The table lists the additional native differentials. With no assigned
+The table lists the additional optimized native differentials. The
+[sample on all four builds](AUDIT-RESPONSE.md) covers rounding ties,
+typed nesting, surrogate endpoints and SHA length words. NaN results
+compare by class. All other numeric results compare bit for bit,
+including signed zero. With no assigned
 Rust crate there are zero source and test rows in coverage.csv. Module
 rung 2 covers three-arm replay, mutation testing and Lean. There is no
 crate API or Rust test suite for an integration adapter or rung 3.
@@ -63,40 +67,38 @@ Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and
 CARGO_TARGET_DIR supplied by the environment. Put LLVM 22 tools,
 wasm-ld, rustc, Cargo, Python 3 and Node on PATH. No Exact3 Rust source
 is read. Set RUSTUP_TOOLCHAIN=1.100.1. Cargo runs offline and locked.
-The runner reads the compiler commit from its checkout and records
-the binary SHA-256. For a detached binary supply its matching commit
-in COMPILER_PIN. The published run used 378c10b8.
+Set K_PIN or LASER_PIN to the compiler commit. The runner records
+the executable SHA-256 and rustc version. The published run used
+2f0700f0. See [the audit response](AUDIT-RESPONSE.md) for changes.
 
 The full command regenerates evidence.json. The Rust vector producer
 reads the tests from the installed serde_json 1.0.157 source found by
 cargo metadata. It supplies answers to the three K arms and Wasm.
 The larger native oracle checks exact bytes, refusals and state using
-generated bindings. The consumer imports all 71 sibling functions.
+generated bindings. The consumer imports all 72 sibling functions.
 The two standalone usize functions have explicit-target tests.
 A single module, e.g. `./check.sh pull`, or `./check.sh bulk` writes
 `$CARGO_TARGET_DIR/base-check/partial.json`. Each run gets a fresh
 directory under base-check. `./check.sh allchars` runs only the full
 scalar sweep. Use `./check.sh bench` for compare256 and
 `./check.sh bench-merge` for the stable permutation benchmark.
+Use `./check.sh bench-json` for the wide-object comparison.
 See [supplementary checks](CHECKS.md) for the libm, TOML, Unicode
 database and kmutate reruns.
 
-For the additional upstream Rust test suites, set SERDE_TEST_CARGO_HOME
-to the Cargo home containing **the crate’s own locked dev dependencies**.
-Use `./check.sh upstream` to run them alone. With this variable set, the
-full check includes them, as in the published evidence. The runner
-copies the crate into scratch and tests debug, map, regression, stream
-and test unmodified. The Rust suites use their own Cargo.lock. They
-are separate from the K input replay. See [research.md](research.md)
-for scope and known compiler failures.
+The full check attempts five upstream serde_json suites offline.
+If a dev dependency is missing from the default Cargo home, it prints
+the package and records a skip. Set SERDE_TEST_CARGO_HOME to require
+the suites using a populated cache. An explicit `./check.sh upstream`
+also requires them. A missing normal dependency always fails the stage.
 
 | Scaffolding excluding manifests and generated data | Lines |
 | --- | ---: |
-| Rust oracle, generators and measurement tools | 3,009 |
-| Three-arm K regression cases | 368 |
-| Bulk, Unicode and fault replay helpers, TOML cases | 116 |
-| Import consumer | 103 |
-| Python runners and audits, Node runner, shell entry | 748 + 11 + 5 |
+| Rust oracle, generators and measurement tools | 3,368 |
+| Three-arm K regression cases | 413 |
+| Bulk, Unicode, typed JSON and fault helpers, TOML cases | 176 |
+| Import consumer | 104 |
+| Python runners and audits, Node runner, shell entry | 871 + 11 + 6 |
 | Rust integration adapter | 0 |
 
 ## Text
@@ -211,7 +213,9 @@ Native only. The runner records the known Wasm compiler failure.
 
 ## Codec
 
-hex emits lowercase, unhex accepts either case. encode64 and decode64
+hex emits lowercase. unhex accepts either case and decodes each
+two-byte chunk like u8::from_str_radix(pair, 16), including +f.
+Use a digit guard first when a protocol disallows plus. encode64 and decode64
 use the standard padded alphabet and reject nonzero discarded bits.
 All return a byte length, -1 for short output or -2 for invalid input.
 Publish only on success. Decoding can leave scratch bytes on error.
@@ -222,7 +226,7 @@ accept validates a complete byte slice. json reads the same grammar
 and writes compact JSON in serde_json::Value order. json_pretty applies
 the default pretty formatter. Provide one u32
 of scratch tape per input byte. Duplicate decoded object keys keep
-the last value. quote writes a JSON string from unquoted UTF-8.
+the last value. Key ordering takes O(n log n) comparisons in the worst case and O(n) on ascending input. quote writes a JSON string from unquoted UTF-8.
 Writers return byte length, -1 for short storage, -2 for malformed
 input. Discard scratch and unpublished output on failure. json imports
 pull, text, radix, number and fields. The default serde_json feature set
@@ -242,7 +246,7 @@ buffer on refusal where specified. The following interfaces extend 002.
 
 | Module | Counterpart | Caller contract |
 | --- | --- | --- |
-| radix | char::to_digit, from_digit, from_str_radix and integer formatting | nibble returns 16 for invalid input, hex_digit returns 0 for invalid value. hex4 reads four digits at an offset or returns 65536. padded writes a u64 in decimal or hex with minimum width and returns the new end or -1 without writing. |
+| radix | char::to_digit, from_digit, from_str_radix and integer formatting | nibble returns 16 for invalid input, hex_digit returns 0 for invalid value. hex4 reads a four-byte field with u32::from_str_radix(field, 16) or returns 65536. hex4_strict requires four hex digits. padded writes a u64 in decimal or hex with minimum width and returns the new end or -1 without writing. |
 | text | char::from_u32, encode_utf8 and is_whitespace | encode_scalar returns the new end, -2 for invalid scalar or -1 for capacity without writing. whitespace tests one code point. |
 | json | serde_json string stream | unquote decodes one quoted token into dst and publishes the next byte in next[0] on success. |
 | cursor | slice ranges, u64::from_le_bytes and to_le_bytes | reserve, read_le, write_le and append use [position, sticky error]. Widths 1 through 8. |

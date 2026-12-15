@@ -18,12 +18,4 @@ fn main() {
             println!("{pair} {} {ns}", if k { "K" } else { "Rust" });
         }
     }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!(
-        "{}",
-        status
-            .lines()
-            .find(|line| line.starts_with("VmHWM"))
-            .unwrap()
-    );
 }

@@ -15,15 +15,15 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 One complete source file (present_work.rs), 17 partial sources and one replayed Rust test file (tests/hash.rs) reached rung 3 for the behavior in coverage.csv. The totals count input files and their full lengths. Only the named operations of a partial row run in K. Twelve source files, 28 test files and two examples remain untouched. The ledger excludes harnesses, adapter, vendor and generated bindings.
 
-K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Three generated native owner bindings hold the slab, hold stacks and work state, including the diagnostic queue. Rust still owns the physical typed rows and many of the algorithms around them.
+K owns reduction choices, entity bytes, work transitions, statistics, page reference and reclamation state, hold reservations and rollback, allocator decisions, mark probes, query masks and runs, fallback refusal text and receipt construction, canonical row hashes and paged path and span decisions. Native group implementations join against one type file. Four generated native owner bindings hold the slab, table directory, hold stacks and work state, including the diagnostic queue. Rust still owns the physical typed rows and many of the algorithms around them.
 
 ## Current integrated checkpoint
 
-The fifth run finished at 02:49 Pacific on Dec 15 with the production operations at adb5a59d7, Laser 378c10b8 and Rust 1.100.1. All 370 store tests and 887 dependent core tests that ran passed. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries with 32 matching isolated controls. The native owners passed 23 more three-arm tests. Twenty-nine bounded variants also passed all three arms. Node ran 61 Wasm exports. All 169 manual mutations compiled and failed as required. The three dynamic Wasm builds still report unknown type name LaserArena. No group checks or requests had landed by the sixth merge.
+The ninth combined check finished at 03:54 Pacific on Dec 15. It started at e793b7350 and included the cross-module checks, generated comparisons and deliberate adapter skips. Laser 2f0700f0 and Rust 1.100.1 passed the release compile check and 370 store and 887 dependent core tests. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries and 32 matching isolated controls. The four native owners passed 28 additional three-arm tests. Thirty-five bounded variants passed all three arms. Node ran 67 Wasm exports. All 183 manual mutations compiled and failed as required. All four dynamic builds still report unknown type name LaserArena. No group checks or requests had landed by the ninth merge.
 
-Lean approved 348 of 477 sites on each portable target. Native owners approved 19 of 25 for the slab, 27 of 37 for holds and 48 of 61 for work. The full transition library contains 407 declarations. It approved 394 of 551 sites and linked eleven referenced public records through a sibling module. These checks overlap.
+Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 15 of 18 for the directory, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 415 declarations. It approved 407 of 569 sites and linked eleven referenced public records through a sibling module. These checks overlap. The five million generated comparisons agreed. All 94 individual binding bypasses failed their checks. The sixteen additional record round trips passed on the three arms and in Node. Their counts are separate from the portable and bounded suites.
 
-The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
+The [timing sample on 2f0700f0](bench.json) reports a median paired K change of −20.40% and a control change of −0.32%. Peak RSS was 1,998,848 bytes for each arm. On 378c10b8 the change was −15.44%, and the [initial sample](bench-initial.json) gave +20.47%. All three ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
 The fourth run added 385 inputs covering 289 entity comparisons with individual hash writes, 72 marker tables and 24 generation tables. Standalone three-arm and Wasm replays passed. All nine new mutations failed after adding exact allocation boundaries. The complete dependent rerun passed.
 
@@ -60,7 +60,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 * K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
 * The adjacent game/data port is partial. All seven K files were copied unchanged. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * Dynamic Arena storage is unavailable in freestanding Wasm. The bounded storage replay establishes behavior for the given capacities. It cannot establish equivalence of dynamic allocation or the full Wasm host.
-* Nested record imports and function arguments still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
+* Nested records, sum fields and shared record calls with preconditions still require joining source text. The driver checks for duplicate declarations. Update 2 fixes native arena byte budgets. K enforces logical capacity separately.
 
 Use PLAN.md for writer boundaries, README.md for the public interface, coverage.csv for individual ownership and evidence.json for commands, counts and the dynamic Wasm diagnostics. BLOCKERS.md maps the open files to the missing capabilities. The scripts and reproduction files stay under the lane. No review rung was assigned.
 
@@ -78,8 +78,28 @@ The separate audit of twelve original group files sampled 421 changes. Including
 
 ## Table retain follow-up
 
-A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The full checkpoint above predates this change.
+A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The seventh check includes this change.
 
 ## Clean checkout
 
 The same-host clean run of d59b79bac via EXACT3_BASE, with fresh targets and no lane identity, reproduced the fifth evidence.json byte for byte. It finished at 03:05 Pacific. The seventh sync at 03:00 brought no group checks, ledgers or requests. The updated snapshot owner compiled in the 408-declaration combined library. Store and core passed a separate release compile check and both release-enabled hash tests passed.
+
+## Directory owner
+
+GsSlots now stores the page ids. Four native and five bounded entries passed all arms on 130 observations from the Rust table and additional refusal cases. The bounded module ran five exports in Node. The dynamic module failed with `unknown type name 'LaserArena'`. The new bindings and the three existing native sessions passed direct tests. The joined library now has 415 declarations. All 11 manual directory changes and 62 sampled changes were refused after strengthening the rollback and capacity tests. The first rollback mutation had passed all four entries. The adapted release check first failed on paged.rs lines 49 and 264 with E0599 and E0608. It passed after both calls were forwarded. See research.md for the failure details. The base audit now covers 18 files, with 596 of 607 sampled changes refused and eleven equivalent changes. An isolated full integration on the new directory, linked with the existing slab, holds, ties and portable libraries, passed 370 store and 887 core tests with five and 19 ignored. This run finished at 03:15 Pacific. The table remains partial because Rust maps ids to allocated addresses and owns payload callbacks.
+
+## Eighth merge and new checks
+
+Compiler 2f0700f0 supports shared record calls and explicit Wasm targets. All 16 eligible records passed a cross-module round trip under the three test arms and Node. The new three-module replay passed 32 entries under all four. The static library still exposes the 11 referenced records through the sibling provider. Contracts and nested types still force joins. No writer requests had landed at 03:20 Pacific.
+
+Two separate seeded comparisons matched the original Rust for one million entity decodes and one million table decodes. In separate debug replays, all 94 deliberately skipped binding calls failed their tests. Two original selections caught and suppressed the panic. The committed case map uses tests that fail on those two skips. Neither comparison contributes additional file coverage. The combined check now includes both sets of probes.
+
+The generated comparison also matched one million normal row hashes and one million calls each to the message and receipt encoders. Of these, 216,922 messages and 422,222 receipts accepted all supplied text. The other loans failed the UTF-8 test in both Rust and K. The counts cover five million calls in total including the two decoders. The ninth combined run reproduced these standalone results.
+
+## Ninth merge and renewed audit
+
+The 03:40 Pacific sync was already up to date. No additional writer checks or requests arrived. The repeated [base audit](base/mutations.json) on 2f0700f0 matched each of the 18 prior files by hash, sample count and refusal count. There were 596 refusals including compile failures, eleven known equivalent changes and no timeouts.
+
+## Entity schema trial
+
+The new K descriptor covers the Entity name, two field names, tags, kinds and default and retired metadata. The Rust adapter still interns names for static references. List lookup now crosses the ABI in batches without a second allocation for large registration lists. A separate run with this change passed 33 portable entries on all three arms and Node, the seven additional targeted mutations, 39 of 40 sampled changes with one equivalent, and the release compile and full development tests of both packages. The boundary executable compared the complete record, multi-batch lookups and missing and overflowing registration panics with stock Rust. All 95 deliberate call skips were detected. This change leaves the partial component.rs status unchanged.

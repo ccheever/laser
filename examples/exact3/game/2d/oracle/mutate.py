@@ -19,6 +19,7 @@ def mutants(run,work,laser,src,checks,tests):
         cases=[]
         for i,line in enumerate(seeds[base:base+16],base):
             label,old,new=line.split('\t')
+            old,new=[s.replace(r'\n','\n').replace(r'\t','\t') for s in (old,new)]
             assert src.count(old)==1,old
             changed,=[k for k,b in bodies.items() if old in b and k.startswith('g2_') and not k.startswith('g2_check')]
             prefix=f'mut{i}_'

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	18	1	start<s.len and (s[start]==34 or s[start]==39)	false	refused	8	if start<s.len and (s[start]==34 or s[start]==39): return ec_quoted(s:, start:)
+manifest.lsrk	21	1	==	!=	refused	7	if c==45 or c==95 or (c>=48 and c<=57) or ((c|32)>=97 and (c|32)<=122): continue
+manifest.lsrk	21	1	c==45 or c==95 or (c>=48 and c<=57) or ((c|32)>=97 and (c|32)<=122)	true	refused	8	if c==45 or c==95 or (c>=48 and c<=57) or ((c|32)>=97 and (c|32)<=122): continue
+manifest.lsrk	41	1	<=	<	refused	9	if end<=i: return 99
+manifest.lsrk	48	1	depth==0 or (target and depth==2)	false	refused	9	else if depth==0 or (target and depth==2):
+manifest.lsrk	51	1	ec_is(s: line, lo: i, hi: end, word: b"build-dependencies")	false	refused	9	if ec_is(s: line, lo: i, hi: end, word: b"build-dependencies"): kind=3
+manifest.lsrk	53	1	kind>=2 and kind<=6	true	refused	10	else if kind>=2 and kind<=6:
+manifest.lsrk	53	1	<=	<	refused	9	else if kind>=2 and kind<=6:
+manifest.lsrk	61	1	line[i]==93	true	refused	7	if line[i]==93: return kind
+manifest.lsrk	72	1	i<s.len	false	refused	8	while i<s.len:
+manifest.lsrk	74	1	==	!=	refused	8	if s[i]==34 or s[i]==39 or (s[i]>=65 and s[i]<=122):
+manifest.lsrk	76	1	end<=i	false	SURVIVED	8	if end<=i: return 0
+manifest.lsrk	77	1	ec_is(s:, lo: i, hi: end, word: key)	false	refused	8	if ec_is(s:, lo: i, hi: end, word: key):
+manifest.lsrk	89	1	end==0	false	refused	8	if end==0: return STYLE_BAD
+manifest.lsrk	93	1	i<end-1	false	refused	8	while i<end-1:
+manifest.lsrk	95	1	>=	>	SURVIVED	9	if step==0 or p>=dst.len: return STYLE_BAD
+manifest.lsrk	106	1	base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len)	true	refused	9	if base_validate(s)!=as_u64(s.len) or base_validate(root)!=as_u64(root.len): return STYLE_BAD
+manifest.lsrk	118	1	<	<=	refused	8	if start<s.len: start+=1
+manifest.lsrk	122	1	==	!=	refused	9	if end-i>=2 and s[i+1]==91: continue
+manifest.lsrk	124	1	section==99	true	refused	9	if section==99: return STYLE_BAD
+manifest.lsrk	125	1	section==6	true	refused	8	if section==6:
+manifest.lsrk	126	1	patches	true	refused	8	if patches: return STYLE_BAD
+manifest.lsrk	128	1	mode==2 and (section==6 or section==22)	true	refused	9	if mode==2 and (section==6 or section==22):
+manifest.lsrk	130	1	==	!=	refused	9	if p==STYLE_BAD: return STYLE_BAD
+manifest.lsrk	135	1	at!=0	true	SURVIVED	8	if at!=0:
+manifest.lsrk	139	1	section<2	true	refused	8	if section<2: continue
+manifest.lsrk	141	1	mode==2 and section!=6 and section!=22	true	refused	8	if mode==2 and section!=6 and section!=22: continue
+manifest.lsrk	148	1	at==0	true	refused	8	if at==0:
+manifest.lsrk	149	1	mode==2	false	refused	8	if mode==2:
+manifest.lsrk	151	1	p==STYLE_BAD	false	SURVIVED	8	if p==STYLE_BAD: return STYLE_BAD
+manifest.lsrk	154	1	or	and	refused	10	if at>=end or (s[at]!=34 and s[at]!=39): continue
+manifest.lsrk	158	1	at>=end or (s[at]!=34 and s[at]!=39)	true	refused	8	if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+manifest.lsrk	158	1	!=	==	refused	8	if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+manifest.lsrk	167	1	q==STYLE_BAD	true	refused	8	if q==STYLE_BAD: return STYLE_BAD
+manifest.lsrk	170	1	==	!=	refused	9	if p==STYLE_BAD: return STYLE_BAD
+manifest.lsrk	176	1	false	true	refused	9	p=ec_quote(s: data, edit dst:, pos: p, plan: false)
+manifest.lsrk	191	1	==	!=	refused	9	if e[a]<=3 or e[a]==6: return STYLE_BAD
+manifest.lsrk	191	1	e[a]<=3 or e[a]==6	false	refused	9	if e[a]<=3 or e[a]==6: return STYLE_BAD
+manifest.lsrk	191	1	<=	<	refused	9	if e[a]<=3 or e[a]==6: return STYLE_BAD
+manifest.lsrk	211	1	!=	==	refused	9	if path!=0 or j!=e[row+10]: p=style_write(edit dst:, p:, s: b",")

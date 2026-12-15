@@ -1,0 +1,111 @@
+// Each slot contains generation, presence bits (Heat, Count, Step,
+// Spin with Transform) with the setup ordinal above bit 3, Heat, Count,
+// translation y and rotation. The ordinal determines Step and x. Spin
+// repeats every lcm(3,4,5) rows. Its table shares the fixed backing.
+record GcTwinLayout:
+	n: u32
+	holes: bool
+	empty: bool
+
+fn gc_twin_quat(rows: Slice[u32], at: u32) -> GcTwinsMathQuat:
+	return GcTwinsMathQuat(x: f32_from_bits(rows[at]), y: f32_from_bits(rows[at+1]), z: f32_from_bits(rows[at+2]), w: f32_from_bits(rows[at+3]))
+
+fn gc_twin_write(edit rows: Slice[u32], at: u32, q: GcTwinsMathQuat) -> u32:
+	rows[at]=f32_to_bits(q.x)
+	rows[at+1]=f32_to_bits(q.y)
+	rows[at+2]=f32_to_bits(q.z)
+	rows[at+3]=f32_to_bits(q.w)
+	return at+4
+
+fn gc_twin_number(i: u32) -> f32:
+	return f64_to_f32(u32_to_f64(i))
+
+fn gc_twin_step(flags: u32) -> u32:
+	if flags==7: return 3
+	return (flags>>4)*%2654435761
+
+fn gc_twin_spin(flags, size: u32) -> u32:
+	return size-240+((flags>>4)%60)*4
+
+fn gc_twin_setup(edit rows: Slice[u32], layout: GcTwinLayout) -> GsAllocator:
+	var a=GsAllocator(generations: 0, alive: 1, len: 0, free: 0, retired: 0, lowest: 0)
+	let one: f32=1.0
+	let half: f32=0.5
+	let base: f32=0.3
+	let step: f32=0.1
+	let angle: f32=0.01
+	let n=layout.n
+	for i in 0..<n:
+		let next=gs_allocator_request(a:)
+		let index=gs_allocator_spawn(edit a:, candidate: next)
+		let p=index*9
+		if next==GS_NONE: rows[p]=0
+		rows[p+1]=1
+		rows[p+2]=i
+		if layout.empty and i>=512 and i<1024: continue
+		let axis=gc_twins_math_v3_unit(a: GcTwinsMathV3(x: one, y: gc_twin_number(i%5), z: gc_twin_number(i%3)+half))
+		let rotation=gc_twins_math_axis(axis:, angle: base+gc_twin_number(i%9)*step)
+		let spin=gc_twins_math_axis(axis:, angle: angle*gc_twin_number(1+i%4))
+		rows[p+1]=11|(i<<4)
+		rows[p+3]=i
+		rows[p+4]=f32_to_bits(one)
+		let stored=gc_twin_write(edit rows:, at: p+5, q: rotation)
+		let end=gc_twin_write(edit rows:, at: gc_twin_spin(flags: rows[p+1], size: rows.len), q: spin)
+		if not layout.holes or i%7!=3:
+			rows[p+1]=15|(i<<4)
+		if layout.holes and i%11==5:
+			rows[p]=gs_allocator_despawn(edit a:, index:, generation: rows[p], keep: false)
+			rows[p+1]=0
+	return a
+
+// A set bit means the complete term tuple is present. Lend each run
+// once, never across a page boundary. Page end includes the last row.
+fn gc_twin_run(edit rows: Slice[u32], len, mask: u32) -> u32:
+	var mem: FixedArray[u64, 8]=fixed_new()
+	let words=mem.as_mut_slice()
+	let delta: f32=0.25
+	var page: u32=0
+	while page<len:
+		for i in 0..<8:
+			words[i]=0
+		var last=len-page
+		if last>512: last=512
+		for j in 0..<last:
+			if (rows[(page+j)*9+1]&mask)==mask:
+				words[j/64]=words[j/64]|(as_u64(1)<<(j&63))
+		var start: u32=0
+		while start<last:
+			let run=gs_dense_next(words:, start:)
+			if run.count==0: break
+			let count=run.count
+			for i in 0..<count:
+				let p=(page+run.first+i)*9
+				if mask==7:
+					let value=rows[p+3]*%31+%gc_twin_step(rows[p+1])
+					rows[p+3]=value
+					rows[p+2]=rows[p+2]+%(value>>7)
+				else:
+					let q=gc_twin_quat(rows:, at: p+5)
+					let spin=gc_twin_quat(rows:, at: gc_twin_spin(flags: rows[p+1], size: rows.len))
+					let turn=gc_twins_math_q_mul(a: spin, b: q)
+					let end=gc_twin_write(edit rows:, at: p+5, q: gc_twins_math_q_normalize(turn))
+					rows[p+4]=f32_to_bits(f32_from_bits(rows[p+4])+delta)
+			start=run.first+count
+		page+=last
+	return page
+
+fn gc_twin_tick(edit rows: Slice[u32], edit a: GsAllocator, tick, n: u32) -> u32:
+	let end=gc_twin_run(edit rows:, len: a.len, mask: 7)
+	let high=gc_twin_run(edit rows:, len: end, mask: 8)
+	if tick%37==36 and n>1:
+		// In this game the only hole before a tick can be the last
+		// row. Releasing a live row makes it the lowest free index.
+		let index=as_u32((as_u64(tick)*13)%as_u64(a.len-a.free))
+		let p=index*9
+		rows[p]=gs_allocator_despawn(edit a:, index:, generation: rows[p], keep: false)
+		let fresh=gs_allocator_spawn(edit a:, candidate: index)
+		let at=fresh*9
+		rows[at+1]=7
+		rows[at+2]=0
+		rows[at+3]=7
+	return high

@@ -114,3 +114,136 @@ while (offset<closing.length) {
 }
 assert.equal(offset,closing.length)
 console.log(closed,"Wasm file close streams matched")
+
+// Exercise the same four-row window that the native parser lends.
+const views = fs.readFileSync("nodes.bin")
+let cursor=0, dispatched=0
+function word() {
+  const value=views.readUInt32LE(cursor)
+  cursor+=4
+  return value
+}
+function bytes() {
+  const n=word()
+  cursor+=n
+  return views.subarray(cursor-n,cursor)
+}
+const reasons=[
+  "syntax-view-depth","syntax-state","syntax-expected-node","syntax-continuation-indent",
+  "syntax-provide-in-view","syntax-stray-keyword","syntax-map-view","syntax-map-view",
+  "syntax-expected-newline"
+]
+while(cursor<views.length) {
+  const src=bytes(), depth=word()
+  word() // at_continuation has its own comparison in the K replay.
+  const request=word()
+  assert(src.length<=4096)
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,79,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,events,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const size=Math.min(words[27],4)*11, length=words[29]
+  assert.equal(api.laser_cs_p_node(depth,pair(0,leaves,size),pair(1,order,length),pair(2,addr,4096),out),0)
+  const command=words[24], value=words[25]
+  if(request) {
+    assert.equal(command,request)
+    assert.equal(value,request===3?word():depth+1)
+  } else {
+    const at=command===28?1:0
+    assert.equal(word(),at)
+    assert.equal(bytes().toString(),reasons[command-20])
+    for(let i=1;i<=4;i++) assert.equal(mem.readUInt32LE(leaves+44*at+4*i),word())
+    const message=bytes()
+    assert.equal(value,message.length)
+    assert(mem.subarray(addr,addr+value).equals(message))
+  }
+  dispatched++
+}
+assert.equal(cursor,views.length)
+console.log(dispatched,"Wasm node requests matched")
+
+// Compare heads directly with the Rust statement result. For a child
+// failure, check that cancellation pops the depth without advancing.
+const statements=fs.readFileSync("statements.bin")
+let offsetStmt=0, heads=0, closes=0, headsRefused=0, cancelled=0
+function stmtWord() {
+  const x=statements.readUInt32LE(offsetStmt)
+  offsetStmt+=4
+  return x
+}
+function stmtBytes() {
+  const length=stmtWord()
+  offsetStmt+=length
+  return statements.subarray(offsetStmt-length,offsetStmt)
+}
+const stmtErrors=["syntax-statement-depth","syntax-expected-name","syntax-expected",
+  "syntax-expected-statement","syntax-expected-statement"]
+while(offsetStmt<statements.length) {
+  const src=stmtBytes(), depth=stmtWord(), end=stmtWord(), error=stmtBytes().toString()
+  const expected=error?null:stmtWord()
+  const payload=stmtBytes(), span=[stmtWord(),stmtWord(),stmtWord(),stmtWord()]
+  assert(src.length<=4096)
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,87,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,events,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const count=words[27], length=words[29]
+  const state=new Uint32Array(api.memory.buffer,events,4)
+  const text=pair(1,order,length), meta=pair(2,events,4), msg=pair(3,addr,4096)
+  assert.equal(api.laser_cs_p_statement(depth,0,pair(0,leaves,Math.min(count,5)*11),text,meta,msg,out),0)
+  const tag=words[24], n=words[25]
+  if(tag>=20) {
+    assert.equal(stmtErrors[tag-20],error)
+    assert.equal(state[0],end)
+    assert.equal(state[2],depth)
+    headsRefused++
+  } else {
+    assert.equal(state[2],depth+1)
+    if(!error) assert.equal(tag,expected)
+  }
+  if(tag>=20 || !error) {
+    const row=(tag>=20 || tag===0)?state[1]:0
+    assert.deepEqual([...new Uint32Array(api.memory.buffer,leaves+44*row+4,4)],span)
+    assert.equal(n,payload.length)
+    assert(mem.subarray(addr,addr+n).equals(payload))
+  }
+  heads++
+  if(tag>=20) continue
+  const failed=error==="syntax-expected-name"
+  if(failed) cancelled++
+  else if(error) assert.equal(error,"syntax-expected-newline")
+  // Single-token expressions, a simple source name and zero or
+  // one numeric argument are the only child fixtures here.
+  let stop=state[0]
+  if(!failed) {
+    if(tag===0 || tag===1) stop++
+    if(tag===3) stop+=2
+    if(tag===2 || tag===3) {
+      if(mem.readUInt32LE(leaves+stop*44)===1) stop++
+      stop++
+    }
+    if(tag===7 || tag===8) stop=end
+  }
+  const prev=Number(stop>0), start=stop-prev
+  const window=pair(0,leaves+44*start,Math.min(count-start,prev+2)*11)
+  assert.equal(api.laser_cs_p_statement_close(tag,depth+1,prev,Number(failed),window,text,meta,msg,out),0)
+  assert.equal(words[24],failed?1:error?25:0)
+  assert.equal(state[2],depth)
+  if(failed) assert.equal(state[0],0)
+  else {
+    assert.equal(stop+state[0],end)
+    if(error) {
+      assert.equal(words[25],payload.length)
+      assert(mem.subarray(addr,addr+words[25]).equals(payload))
+    }
+  }
+  closes++
+}
+assert.equal(offsetStmt,statements.length)
+assert.equal(heads,closes+headsRefused)
+assert(cancelled>0)
+console.log(heads,"Wasm statement requests,",closes,"closes,",cancelled,"cancelled")

@@ -1,0 +1,8 @@
+file	line	was	became	outcome
+corpus.lsrk	8	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	false	refused
+corpus.lsrk	18	j==q.len	true	refused
+corpus.lsrk	55	or	and	refused
+corpus.lsrk	137	n<m	false	refused
+corpus.lsrk	182	==	!=	refused
+corpus.lsrk	230	>	>=	refused
+corpus.lsrk	231	false	true	refused

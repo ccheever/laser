@@ -2,11 +2,11 @@
   "reproduce": "./check.sh audit",
   "seed": 1,
   "maximum": 40,
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "totals": {
-    "seeded": 545,
-    "refused": 534,
+    "seeded": 607,
+    "refused": 596,
     "equivalent": 11
   },
   "files": [
@@ -26,7 +26,7 @@
     },
     {
       "file": "base/component.lsrk",
-      "sha256": "187d1cdbe7f7253686adf1ff7ad117151b007d90e8224fab15b513e61af44fc3",
+      "sha256": "52815dc2e1313c648bb4334c9e84ed79337923d84df4acca9499a2e6fe429023",
       "seeded": 40,
       "refused": 39,
       "equivalent": 1
@@ -58,6 +58,27 @@
       "seeded": 40,
       "refused": 38,
       "equivalent": 2
+    },
+    {
+      "file": "base/page/directory.lsrk",
+      "sha256": "664fae62af627a719027e814ecc84547aa4149d1f1188ce77f8ac5bbda651aa3",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    {
+      "file": "base/page/directory_bounded.lsrk",
+      "sha256": "1466b07ce0e1373699a9aebf433375af05d1798552927da951d3a8ed2461a3ca",
+      "seeded": 21,
+      "refused": 21,
+      "equivalent": 0
+    },
+    {
+      "file": "base/page/directory_owner.lsrk",
+      "sha256": "38a3f4a620b4e9f079d64caa898ed56a88eeb4b0e5679d1de1e528eb135cec69",
+      "seeded": 1,
+      "refused": 1,
+      "equivalent": 0
     },
     {
       "file": "base/page/layout.lsrk",

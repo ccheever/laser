@@ -6,5 +6,5 @@ contract/syntax/src/parser/keyframes.rs,101,src,partial,1,view/keyframes.lsrk vi
 contract/syntax/src/parser/parts.rs,94,src,partial,1,view/parts.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
 contract/syntax/src/parser/states.rs,120,src,partial,1,view/states.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
 contract/syntax/src/parser/theme.rs,52,src,partial,1,view/theme.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
-contract/syntax/src/parser/view.rs,504,src,partial,2,view/extent.lsrk,Extent end selection. Cursor map and node grammar pending.
-contract/syntax/src/parser/vnext_decls.rs,1229,src,untouched,0,,App and grouped use plus first component member productions in review. Awaiting Lean.
+contract/syntax/src/parser/view.rs,504,src,partial,1,view/view.lsrk view/regions.lsrk view/extent.lsrk view/entry.lsrk,All region and element requests built. Extent parity. Adapter comparison passed.
+contract/syntax/src/parser/vnext_decls.rs,1229,src,partial,1,view/imports.lsrk view/members.lsrk view/entry.lsrk view/function.lsrk view/assertions.lsrk view/api.lsrk view/style.lsrk,All requests pass native differential and integrated tests. Three-arm replay pending.

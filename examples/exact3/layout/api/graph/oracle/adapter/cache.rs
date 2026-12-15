@@ -21,18 +21,38 @@ impl NodeCache {
     fn update(&mut self, src: &[u64]) {
         let mut s = self.arena.store.borrow_mut();
         let g = &mut s.graph;
+        if src[0] == 7 || src[0] == 8 {
+            assert!(
+                k::la_graph_live(&g.slots, src[6].try_into().unwrap()).unwrap(),
+                "unknown fragment"
+            );
+        }
         g.reserve(12);
-        assert!(
-            k::la_graph_cache(
-                &mut g.slots,
-                &g.rows,
-                &mut g.fifo,
-                &mut *self.data,
-                src,
-                &mut [0; 2]
-            )
-            .unwrap()
-        );
+        let accepted = k::la_graph_cache(
+            &mut g.slots,
+            &g.rows,
+            &mut g.fifo,
+            &mut *self.data,
+            src,
+            &mut [0; 2],
+        )
+        .unwrap();
+        if !accepted && (src[0] == 7 || src[0] == 8) {
+            // Recover the diagnostic payload only after K has refused.
+            let row = g.copy(FragmentId(src[6].try_into().unwrap()));
+            let actual = NodeKey {
+                index: row[0] as u32,
+                generation: (row[0] >> 32) as u32,
+            };
+            assert_eq!(actual, self.node);
+            if src[0] == 8 {
+                assert_eq!(
+                    (SpaceId(row[1] as u32), Epoch(row[2])),
+                    (SpaceId(src[3] as u32), Epoch(src[4]))
+                );
+            }
+        }
+        assert!(accepted);
     }
     fn read(&self, src: &[u64]) -> Option<[u64; 2]> {
         let mut dst = [0; 2];

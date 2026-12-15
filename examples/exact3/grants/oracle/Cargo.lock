@@ -35,6 +35,9 @@ name = "grants-oracle"
 version = "0.1.0"
 dependencies = [
  "exact-grants",
+ "icu_normalizer",
+ "idna",
+ "idna_adapter",
  "serde_json",
  "url",
 ]
