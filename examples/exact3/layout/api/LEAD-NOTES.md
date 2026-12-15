@@ -1031,7 +1031,7 @@ copy and runs the observe check. Use its install function as the patch.
 Import `LaOverlayCursor, la_overlay_begin, la_overlay_next` from the
 same bookmark module. Include the la_saved_view body from
 `oracle/storage/bookmarks.lsrk` after index.lsrk. Replace the derived
-BTreeSet with the checked output loan. Keep the original lower-bound
+BTreeSet with the checked output loan. Keep the existing overlay-view
 witness and add the MAX child and new binding to bypass.rs. Extend
 the negative tests to replace an emitted child as in oracle/seams.py.
 A completion claim needs both the live storage change and a passing

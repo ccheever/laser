@@ -45,16 +45,16 @@ def install(tree):
     src='from "bookmarks.lsrk" import LaOverlayCursor, la_overlay_begin, la_overlay_next\\n'+src
     src+='\\n'+(API/'oracle/storage/bookmarks.lsrk').read_text().replace('var cursor=', 'var cursor: LaOverlayCursor=')
     path=OUT/'observe.lsrk'""")
-    # The direct lower-bound binding is now only used by the witness.
+    # The previous overlay view binding is now only used by the witness.
     # Keep its original negative test in addition to the new binding.
     change(harness / "bypass.py", "    assert names and names==",
-           "    names.add('la_obs_lower_leaf')\n    assert names and names==")
-    change(harness / "bypass.rs", "    assert_eq!(la_obs_lower_leaf", """    let mut keys=[0;8];
+           "    names.add('la_obs_overlay_view')\n    assert names and names==")
+    change(harness / "bypass.rs", "    assert!(la_obs_overlay_view", """    let mut keys=[0;8];
     assert_eq!(la_obs_put(&mut keys,u64::MAX,1).unwrap(),1);
     let mut ordered=[0];
     assert!(la_saved_view(&keys,&mut ordered).unwrap());
     assert_eq!(ordered,[u64::MAX]);
-    assert_eq!(la_obs_lower_leaf""")
+    assert!(la_obs_overlay_view""")
 
 
 def main():
