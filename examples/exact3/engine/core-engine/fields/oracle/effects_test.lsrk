@@ -123,4 +123,6 @@ pub fn test_ce_fields_motion_limits() -> bool:
 	if ce_fields_anim(entry:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
 	if ce_fields_motion_document(owned:0,lists:p.as_slice().take(7),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
 	if ce_fields_motion_document(owned:4,lists:p.as_slice(),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice().take(15),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
+	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice(),stops:stop.as_slice().take(19),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
 	return ce_fields_layers(src:p.as_slice().take(7),edit dst:wire.as_mut_slice())==-2
