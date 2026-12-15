@@ -291,3 +291,38 @@ fresh process, confirm the early branch ran, then require a failing
 fixture or a changed vector or syntax result. An initial trial detected
 only a missing trace for cl_native_prop_step. A direct property admission
 comparison now exercises both a refusal and a matching declaration.
+
+## Results after steering
+
+The library on 2f0700f0 had 2,021 of 3,517 sites approved with 1,496
+checks retained. A separate `laser verify transforms.lsrk --lean` run
+reported no loop cutpoint failure. Sharing one guarded schema stack
+push between the two descents resolved the message reported by the
+lead. Runtime checks remain, including frame index bounds where the
+verifier could not establish the scaled offset.
+
+All 601 Rust vectors and private checks passed in 77 groups on native
+-O3, ASan/UBSan, Pilot and Wasm. The generated Wasm suite had 2,984
+approvals and 1,591 residual checks. The regression run detected
+59 independent faults, 57 by wrong answers and two by the exact
+overflows above. These results include tests of private K contracts
+with no corresponding Rust slice API.
+
+The linked stock suites passed 205 contract-lower tests with three
+ignored and 177 exact-engine-origin tests with two ignored. The latter
+count includes a documentation test. They reached 25 and 11 exports
+respectively. The four supplementary tests reached all 54 exports.
+The 601 vector lines and 88 syntax snapshots matched byte for byte.
+One million generated iterations compared eight entries per iteration.
+The 54 early returns caused 25 fixture failures, 27 vector mismatches
+and two syntax mismatches. Function reach and these particular faults
+do not establish exhaustive input coverage. The per-export outcomes
+and observed counts are in [evidence.json](evidence.json).
+
+The second admission run in [bench-steer.txt](oracle/bench-steer.txt)
+had nine paired measurements on the same 1,110,000-call workload.
+Median Rust time was 29,556,157 ns, K time was 14,442,013 ns and the
+Rust control was 30,630,278 ns. Peak RSS for the combined process was
+2,304 KiB. Both arms changed substantially from the earlier baseline
+on this shared host. There is no per-arm memory measurement or timing
+claim for the entire lowering pipeline.
