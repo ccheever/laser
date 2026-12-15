@@ -128,7 +128,7 @@ def integrated(run,build):
             failed.append((p,args))
         if not data['calls']:
             results['ok']=False
-    expected={'dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
+    expected={'dt_exp_verdict','dt_digest_init','dt_digest_add','dt_digest_hex','dt_property_step','dt_property_clock','dt_suggest_frame','dt_property_action',
               'dt_launch_key','dt_mutation_clock','dt_script_holds','dt_script_delivered',
               'dt_observe_value','dt_oracle_hash','dt_gen_choice','dt_gen_names',
               'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
