@@ -140,7 +140,7 @@ def main():
         stage=report['rung3']=dict(commands=[])
         if not suite.suite(work,rust,run,clean,stage):
             report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
-        if stage.get('authored-data',{}).get('failed'):
+        if any(stage.get(k,{}).get('failed') for k in ('authored-data','app-data')):
             from reference import run_reference
             report['reference']=run_reference(work,rust)
         if report['failures']: raise SystemExit(1)

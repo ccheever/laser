@@ -111,6 +111,14 @@ fn main() {
         members.extend([f.ty.0,words.len() as u32,text.len() as u32]);
         words.extend(text.as_bytes());
     }
+    let mut types=vec![];
+    for row in &p.types {
+        match row.kind {
+            TypeKind::List | TypeKind::Option => types.extend([if row.kind==TypeKind::List {2}else{1},row.elem.unwrap().0,0]),
+            TypeKind::Record => types.extend([3,row.fields.start,row.fields.len]),
+            _=>types.extend([0,0,0])
+        }
+    }
     let mut done=0;
     let mut bytes=[0;96];
     for i in 0..1_000_000u32 {
@@ -163,6 +171,7 @@ fn main() {
         if i%7==4 {wire.truncate((r as usize)%wire.len())}
         let expected=Value::from_bytes(&wire).map(|v|u32::from(v.conforms(p,ty))).unwrap_or(2);
         assert_eq!(k::web_data_conforms(&wire,ty.0,&rows,&members,&words).unwrap(),expected,"value={wire:?} type={ty:?}");
+        javascript(p,&types,&members,&words,ty,&s,r);
         done+=1;
     }
     println!("{done}");
@@ -218,4 +227,60 @@ fn keys(s:&str,r:u32) {
         else if !path.starts_with("./")&&!path.starts_with("../"){5}
         else {match extension {Some("ts")=>2,Some(_)=>4,None=>3}};
     assert_eq!(k::web_data_import(path.as_bytes(),extension.is_some(),extension.unwrap_or_default().as_bytes()).unwrap(),category,"path={path:?}");
+}
+
+// The extracted bodies read the real type table. The four feature
+// decisions are supplied independently to both implementations.
+struct Plan<'a> {
+    inner:&'a exact_plan::Plan,
+    resource_pages:&'a [u8],
+    enabled:bool, keyed:bool, repeat:bool,
+}
+impl std::ops::Deref for Plan<'_> {
+    type Target=exact_plan::Plan;
+    fn deref(&self)->&Self::Target {self.inner}
+}
+fn enabled(p:&Plan)->bool {p.enabled}
+mod resource {pub mod sources {pub fn keyed(p:&crate::Plan)->bool {p.keyed}}}
+mod routes {pub fn repeat_page_gates(p:&crate::Plan)->bool {p.repeat}}
+fn quote(s:&str)->String {
+    assert_eq!(s,"field");
+    serde_json::to_string(s).unwrap()
+}
+
+fn javascript(inner:&exact_plan::Plan,types:&[u32],members:&[u32],names:&[u8],ty:TypesId,s:&str,r:u32) {
+    let pages=r&1!=0;
+    let delivery=r&2!=0;
+    let p=Plan{inner,resource_pages:if pages {&[1]}else{&[]},enabled:r&4!=0,keyed:r&8!=0,repeat:r&16!=0};
+    let mut dst=[0;2048];
+    let mut detail=[0];
+    let depth=(r>>7)%36;
+    let n=k::web_data_encode_arg(types,members,names,ty.0,s.as_bytes(),depth,pages,&mut dst,&mut detail).unwrap();
+    match encode_arg(&p,ty,s,depth as usize) {
+        Ok(want)=>{assert_eq!(n,want.len() as i64,"{s:?} {r}"); assert_eq!(&dst[..n as usize],want.as_bytes(),"{s:?} {r}")},
+        Err(message)=>{
+            assert_eq!(message,"JavaScript argument type nests deeper than 32");
+            assert_eq!((n,detail[0]),(-3,2),"{s:?} {r}");
+        }
+    }
+    let anchors=["function gates(){","resources.forEach((f,family)=>{","r.entries||r.platform",
+        "do{changed=false;for(const [index,r]of resources.entries()){","function release(){",
+        "forced.clear();}","putBack(saved);","function routeGates(){","for(const [index,row]of resources.entries()){"];
+    let mut head=s.to_owned();
+    for (i,token) in anchors.iter().enumerate(){
+        let count=match (r>>(5+2*i))&3 {0=>0,1=>2,_=>1};
+        for _ in 0..count {head.push_str(token)}
+    }
+    let n=k::web_data_wire_route_gates(head.as_bytes(),p.repeat,&mut dst).unwrap();
+    let want=wire_route_gates(head.clone(),p.repeat);
+    assert_eq!(n,want.len() as i64,"{head:?} {r}");
+    assert_eq!(&dst[..n as usize],want.as_bytes(),"{head:?} {r}");
+    let n=k::web_data_wire(head.as_bytes(),p.enabled,delivery,p.keyed,pages,p.repeat,&mut dst,&mut detail).unwrap();
+    match wire(&p,head.clone(),delivery) {
+        Ok(want)=>{assert_eq!(n,want.len() as i64,"{head:?} {r}"); assert_eq!(&dst[..n as usize],want.as_bytes(),"{head:?} {r}")},
+        Err(message)=>{
+            assert_eq!(n,-3,"{head:?} {r}");
+            assert_eq!(message,format!("event attachment needs exactly one {:?} hook; restore the DOM attachment seam",anchors[detail[0] as usize-1]),"{head:?} {r}");
+        }
+    }
 }

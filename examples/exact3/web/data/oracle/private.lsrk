@@ -482,3 +482,42 @@ pub fn test_web_data_module_request() -> bool:
 	if web_data_module_path(resolved: true, inside: false, regular: true)!=2: return false
 	if web_data_module_path(resolved: true, inside: true, regular: false)!=2: return false
 	return web_data_module_path(resolved: true, inside: true, regular: true)==0
+
+pub fn test_web_data_edit_utf8() -> bool:
+	var row: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	row[1]=1
+	row[3]=1
+	dst[0]=42
+	if web_data_apply_edits(src: b"\xff", replacements: b"y", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_data_apply_edits(src: b"x", replacements: b"\x80", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_data_apply_edits(src: b"x", replacements: b"y", rows: row.as_slice().take(3), edit dst: dst.as_mut_slice())!=-3: return false
+	let pair=b"\xc3\xa9"
+	if web_data_apply_edits(src: pair, replacements: b"y", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	row[1]=2
+	row[0]=1
+	if web_data_apply_edits(src: pair, replacements: b"y", rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	row[0]=0
+	if web_data_apply_edits(src: pair, replacements: pair, rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	row[2]=1
+	if web_data_apply_edits(src: pair, replacements: pair, rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	row[2]=0xffffffff
+	if web_data_apply_edits(src: pair, replacements: pair, rows: row.as_slice(), edit dst: dst.as_mut_slice())!=-3 or dst[0]!=42: return false
+	row[2]=0
+	row[3]=2
+	return web_data_apply_edits(src: pair, replacements: pair, rows: row.as_slice(), edit dst: dst.as_mut_slice())==2 and dst.as_slice().eq_at(0,pair)
+
+pub fn test_web_data_protocol_edges() -> bool:
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var larger: FixedArray[u8,65]=fixed_new()
+	var offset: FixedArray[u32,1]=fixed_new()
+	let long=b"\x220123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0\x22\n"
+	if web_data_rust_specialize(response: long, success: true, sent: true, edit digest: scratch.as_mut_slice(), edit offset: offset.as_mut_slice())!=6: return false
+	if web_data_rust_specialize(response: long, success: true, sent: true, edit digest: larger.as_mut_slice(), edit offset: offset.as_mut_slice())!=5: return false
+	var fields: FixedArray[u32,6]=fixed_new()
+	let line=b"{\x22id\x22:\x22\x22,\x22detail\x22:\x22\x22,\x22source\x22:\x22\x22} \t"
+	if web_data_refusal(line:, edit scratch: scratch.as_mut_slice(), edit decoded: larger.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	for i in 0..<6:
+		if fields[i]!=0: return false
+	let extra=b"{\x22id\x22:\x22x\x22,\x22detail\x22:\x22y\x22}{}"
+	return web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: larger.as_mut_slice(), edit fields: fields.as_mut_slice())==2
