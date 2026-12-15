@@ -11,9 +11,10 @@ The delivery writer returns an unpublished prefix on insufficient space.
 
 The adapter retains Rust clip construction, contents and codecs, named
 channel and event dispatch, root transforms, World registration and
-queries, and the error display layer. The example host supplies sampled
-poses and the raw sample stream. K owns the indexed request loop and
-the digest. Indexed model decoding is still external.
+queries, and the error display layer. Rust supplies the named sample
+table. For the separate indexed example, K reads an embedded model,
+samples the poses, adds the rotation words and drives the timing requests.
+The CLI still needs a host for clock reads and formatted output.
 
 ## Checks
 
@@ -34,6 +35,12 @@ directory. The harness and replay contain 1019 lines and the adapter
 contains 274 lines. These are physical lines of Rust, K, Python and
 JavaScript under the two oracle directories, excluding vectors, mutation
 data and generated bindings. The shell launcher adds 21 lines.
+
+The second join in `indexed.modules` uses the indexed provider's own
+frozen clips dependencies. It is a separate Wasm module. Its K entry
+`gcx_indexed_frames` has a status and an output slot. It does not
+export the original unchecked Rust symbol. The older request interface
+`gcx_indexed` and `gcx_poses` remains a separate trace comparison.
 
 ## Interface plan
 
@@ -74,4 +81,4 @@ the joined source and the same file can build for Wasm.
 | frame | FrameClips.at | gcx_snapshot | Borrow a captured clock without a Library. |
 | refusal | typed errors and fragments | gcx_receipt | String and child receipt ranges reference a separate payload. |
 | examples | clips_digest and main | gcx_digest, gcx_print_digest | Consume the sample words and render a hexadecimal line. |
-| examples | indexed_fixture, run, indexed_frames | gcx_fixture, gcx_indexed, gcx_poses | The host supplies model bytes and completions. |
+| examples | indexed_fixture, run, indexed_frames | gcx_fixture, gcx_indexed_frames, gcx_record_frames, gcx_reading, gcx_complete_reading | Static model bytes, local poses and value-state clock requests. |
