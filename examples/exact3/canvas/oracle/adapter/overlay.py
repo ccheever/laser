@@ -225,3 +225,30 @@ replace("    /// `lineWidth = v", "    // --- Fill and stroke styles", Path(__fi
 replace("    /// `globalAlpha = v", "    // --- Shadows", "")
 s=s[:s.index("    /// `shadowBlur = v")]+"}\n"
 p.write_text(s)
+
+p=Path("canvas/src/context.rs")
+s=p.read_text().replace("pub(crate) image_ids: Vec<(String, u32)>,", """pub(crate) image_ids: Vec<ffi::canvas_ImageKey>,
+    image_keys: Vec<u8>,
+    image_order: Vec<u32>,""")
+p.write_text(s)
+p=p.with_name("context")/"image.rs"
+s=p.read_text().replace("use crate::list::{text_operands, Op};","use crate::list::Op;")
+replace("        if let Some((_, id)) = self.image_ids", "    #[allow(clippy::too_many_arguments)]", """        let pos=self.image_keys.len();
+        self.image_keys.resize(pos+src.len(),0);
+        self.image_order.resize(self.image_ids.len()+1,0);
+        let mut row=ffi::canvas_ImageKey::default();
+        let mut args=vec![0.;src.len()+1];
+        let result=ffi::canvas_image_key(src.as_bytes(),&self.image_ids,self.next_id,&mut self.image_keys,&mut self.image_order,&mut row,&mut args).unwrap();
+        let n=(result>>32) as usize;
+        if n==0 {
+            self.image_keys.truncate(pos);
+        } else {
+            self.next_object();
+            self.op(Op::Image,&args[..n]);
+            self.image_ids.push(row);
+        }
+        result as u32
+    }
+
+""")
+p.write_text(s)

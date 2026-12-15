@@ -31,7 +31,7 @@ families = {
     'image': 'pixels',
     'outline': 'a1_move_count rectangle through',
     'opposite': 'opposite',
-    'images': 'image-resume pending release subscription zero-image',
+    'images': 'image-key image-resume pending release subscription zero-image',
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
     'detached': 'snapshot-copy path-append path-radius path-rule',

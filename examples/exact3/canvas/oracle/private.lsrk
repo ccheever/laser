@@ -401,3 +401,23 @@ fn test_canvas_private_detached_snapshot() -> bool:
 	for i in 0..<4:
 		if as_u32(bytes[i])!=97+i or f64_to_bits(cursor[i])!=f64_to_bits(point[i]): return false
 	return true
+
+@export_abi
+fn test_canvas_private_images_key() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[canvas_ImageKey,3]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	var args: FixedArray[f64,4]=fixed_new()
+	var entry=canvas_ImageKey(start: 0,size: 0,id: 0)
+	let first=canvas_image_key(src: b"z",rows: rows.as_slice(),next_id: 3,edit pool: pool.as_mut_slice().take_mut(1),edit order: order.as_mut_slice().take_mut(1),edit entry:,edit args: args.as_mut_slice())
+	if first!=0x200000003 or args[0]!=3.0 or args[1]!=122.0 or entry.id!=3: return false
+	rows[0]=entry
+	let second=canvas_image_key(src: b"a",rows: rows.as_slice(),next_id: 4,edit pool: pool.as_mut_slice().take_mut(2),edit order: order.as_mut_slice().take_mut(2),edit entry:,edit args: args.as_mut_slice())
+	if second!=0x200000004 or order[0]!=1 or order[1]!=0: return false
+	rows[1]=entry
+	let third=canvas_image_key(src: b"ab",rows: rows.as_slice(),next_id: 5,edit pool: pool.as_mut_slice().take_mut(4),edit order: order.as_mut_slice().take_mut(3),edit entry:,edit args: args.as_mut_slice())
+	if third!=0x300000005 or order[0]!=1 or order[1]!=2 or order[2]!=0 or entry.start!=2 or entry.size!=2: return false
+	rows[2]=entry
+	if canvas_image_key(src: b"ab",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(6),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())!=5: return false
+	return canvas_image_key(src: b"z",rows: rows.as_slice(),next_id: 6,edit pool: pool.as_mut_slice().take_mut(5),edit order: order.as_mut_slice(),edit entry:,edit args: args.as_mut_slice())==3
