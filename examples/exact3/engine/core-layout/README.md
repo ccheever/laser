@@ -235,6 +235,13 @@ select, mount plus rollback and three bulk insertion sizes in stock and
 mixed drivers. Both print
 CSV. To repeat only the dependency probes run `python3 repro/check.py`.
 
+Inline capture runs only in the reference tree. It instruments the
+private operations temporarily, verifies the 12 test bodies against
+the pinned source and restores the module after capture. The stock
+and mixed Cargo packages use a separate package-target directory.
+The harness rejects inline trace markers in their logs. Run
+`python3 repro/tests/check.py` for the test scope index and probes.
+
 The reference copy exposes private calls with appended probes. Its Rust
 algorithms are unchanged. The separate adapter copy replaces only the
 listed bodies. Its successes exercise a mixed driver. The select control

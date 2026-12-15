@@ -227,3 +227,24 @@ engine/core-cost/tests/column_edits.rs:306.
 The original bound is twice the untouched count. Three isolated
 repeats and a full unchanged mixed cost rerun passed. The initial failure remains
 unexplained. The test, limit and same-host comparison are unchanged.
+
+## Update 6 verification incidents
+
+The first post-edit comparison reused a Cargo artifact from a scratch
+copy whose inline methods printed trace rows. The evidence was
+`!policy` lines in stock output, including 33,442 in the plan log.
+The layout reposting test saw 65,536 against zero. The plan sibling
+loop saw 1,937 against 1,934. The cost tail test read 3,285,323
+against 1,610,086 untouched. The entire stock comparison from this
+run is invalid. These are distinct from the pre-edit baseline above.
+
+The test harness now sends the package builds to a separate
+`package-target` directory. Capture refuses to share that directory.
+Both package runs reject inline trace markers. No Rust oracle file,
+expectation or allocation bound was changed.
+
+The first post-edit line map sweep had 31 refusals and nine timeouts.
+The check rejected that sweep. A separate retry under the same
+60-second per-fault limit refused all 40. The first two attempts at
+the repository-wide npm check also exceeded their shared 60-second
+budget after the initial budget scan succeeded.
