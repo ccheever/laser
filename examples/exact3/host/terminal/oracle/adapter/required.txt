@@ -29,6 +29,7 @@ term_inline_prefix
 term_inline_view
 term_input_edit
 term_input_focus
+term_input_move
 term_input_paste
 term_input_shortcut
 term_key_indices
@@ -52,7 +53,6 @@ term_paint_color
 term_paint_layout
 term_paint_inner
 term_paint_snap_rect
-term_paint_vertical
 term_pointer_hit_test
 term_pointer_overflows
 term_pointer_primary_scroller

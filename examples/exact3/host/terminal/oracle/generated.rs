@@ -465,6 +465,7 @@ fn texts(count: usize) {
         "trim",
         "field",
         "viewport",
+        "motion",
         "publication",
         "overlay",
         "fixture",
@@ -514,15 +515,15 @@ fn binary(count: usize) {
             buf.push(i as u8);
         }
         let mut span = [0; 2];
-        let mut kept=buf.clone();
-        let actual=k::term_unix_reply(&mut kept).unwrap();
-        let mut rust=buf.clone();
-        let want=parse_osc11_dark(&buf).map_or(0,|(dark,first,last)| {
+        let mut kept = buf.clone();
+        let actual = k::term_unix_reply(&mut kept).unwrap();
+        let mut rust = buf.clone();
+        let want = parse_osc11_dark(&buf).map_or(0, |(dark, first, last)| {
             rust.drain(first..last);
-            (if dark {1u64} else {2})<<32 | rust.len() as u64
+            (if dark { 1u64 } else { 2 }) << 32 | rust.len() as u64
         });
-        assert_eq!(actual,want,"startup {i} {buf:02x?}");
-        assert_eq!(rust,&kept[..rust.len()],"startup bytes {i} {buf:02x?}");
+        assert_eq!(actual, want, "startup {i} {buf:02x?}");
+        assert_eq!(rust, &kept[..rust.len()], "startup bytes {i} {buf:02x?}");
         let code = k::term_unix_osc11(&buf, &mut span).unwrap();
         let expected = parse_osc11_dark(&buf).map(|(d, a, b)| {
             (
@@ -674,6 +675,81 @@ mod field {
         caret: usize,
     }
 
+    struct Motion {
+        presented: Option<Presented>,
+        companion: Companion,
+    }
+    struct Presented {
+        fields: Vec<Field>,
+    }
+    struct Field {
+        node: u32,
+        width: usize,
+    }
+    struct Companion {
+        nodes: std::collections::HashMap<u32, Meta>,
+    }
+    struct Meta {
+        secure: bool,
+    }
+    enum After {
+        Continue,
+        At(usize),
+    }
+    impl Motion {
+        fn apply(
+            &self,
+            text: &str,
+            name: &str,
+            pos: usize,
+            multiline: bool,
+        ) -> Result<Option<After>, ()> {
+            let node = 1;
+            include!("motion.inc")
+        }
+    }
+    fn motion(i: usize, text: &str) {
+        let name = [
+            "Home",
+            "End",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "unknown",
+        ][i % 7];
+        let multiline = i % 3 != 0;
+        let secure = i % 5 == 0;
+        let present = i % 11 != 0;
+        let pos = i % 19;
+        let width = 1 + i % 13;
+        let state = Motion {
+            presented: present.then_some(Presented {
+                fields: vec![Field { node: 1, width }],
+            }),
+            companion: Companion {
+                nodes: std::collections::HashMap::from([(1, Meta { secure })]),
+            },
+        };
+        let want = match state.apply(text, name, pos, multiline).unwrap() {
+            None => 1u64 << 32,
+            Some(After::Continue) => 2u64 << 32,
+            Some(After::At(p)) => p as u64,
+        };
+        let got = k::term_input_move(
+            text.as_bytes(),
+            name.as_bytes(),
+            pos as u64,
+            multiline,
+            secure,
+            present,
+            width as u32,
+            &mut vec![0; text.len()],
+            &mut vec![0; 2 * (text.len() + 1)],
+        )
+        .unwrap();
+        assert_eq!(got, want, "motion {i} {text:?} {name}");
+    }
     fn viewport(i: usize, display: &str, multiline: bool, secure: bool) {
         let rect = CellRect {
             x: 1,
@@ -758,6 +834,7 @@ mod field {
         let multi = i % 2 == 0;
         let secure = i % 3 == 0;
         viewport(i, text, multi, secure);
+        motion(i, text);
         let layout = FieldLayout::new(text, width, multi, secure);
         let mut ends = vec![0; text.len()];
         let n = k::term_measure_boundaries(text.as_bytes(), false, &mut ends).unwrap();

@@ -272,3 +272,19 @@ pub fn test_term_startup() -> bool:
 	if not term_equal(a: buf.as_slice().take(5),b: b"abxyz"): return false
 	let m=term_copy(edit dst: buf.as_mut_slice(),p: 0,s: b"\x1b]11;rgb:f/f/f\x1b\x5c")
 	return term_unix_reply(edit buf: buf.as_mut_slice().take_mut(m))==8589934592
+
+pub fn test_term_motion() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var stops: FixedArray[i32,14]=fixed_new()
+	let text=b"a\x0d\x0abc\x0a"
+	if term_input_move(text:,name: b"Home",caret: 4,multi: true,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=2: return false
+	if term_input_move(text:,name: b"End",caret: 1,multi: true,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if term_input_move(text:,name: b"ArrowRight",caret: 0xffffffffffffffff,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=5: return false
+	if term_input_move(text:,name: b"ArrowLeft",caret: 0,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0: return false
+	if term_input_move(text:,name: b"ArrowUp",caret: 4,multi: true,secure: false,present: true,width: 2,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 0,multi: true,secure: true,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=3: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: true,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0x200000000: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: false,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0x100000000: return false
+	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: true,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice().take_mut(11))!=0x300000000: return false
+	return term_input_move(text:,name: b"End",caret: 4,multi: false,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice().take_mut(4),edit stops: stops.as_mut_slice())==0x300000000

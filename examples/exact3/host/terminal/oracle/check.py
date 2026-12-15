@@ -146,6 +146,8 @@ def original(module,begin,end):
 
 publication=original("host","let shown_set:", "self.presented = Some(painted);")
 (crate/"examples/publication.inc").write_text("{"+publication+"}")
+motion=original("input","let len = text.graphemes(true).count();","if self.caret != next {")
+(crate/"examples/motion.inc").write_text("{"+motion+"Ok(Some(After::At(next)))}")
 edit=original("input","let mut boundaries = value.grapheme_indices","self.field_text.insert(node, value.clone());")
 edit=edit.replace("return Ok(());","return None;").replace("self.caret = value","let caret = value")
 (crate/"examples/edit.inc").write_text("{"+edit+"Some((value,caret))}")
@@ -193,7 +195,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport publication overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport motion publication overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()

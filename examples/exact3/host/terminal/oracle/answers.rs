@@ -74,6 +74,22 @@ fn answers() {
     let mut ids = [0];
     assert!(term_key_indices(b"aa", &[key, key], &[key], &mut [0; 4], &mut ids).unwrap());
     assert_eq!(ids, [2]);
+    assert_eq!(term_paint_vertical(&[0, 0, 1, 0], 0, false).unwrap(), 1);
+    assert_eq!(
+        term_input_move(
+            b"xy",
+            b"End",
+            0,
+            false,
+            false,
+            false,
+            0,
+            &mut [0; 2],
+            &mut [0; 6]
+        )
+        .unwrap(),
+        2
+    );
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.
@@ -131,7 +147,7 @@ fn answers() {
     let mut dims = [0; 4];
     assert!(term_unix_size(true, 100, 2, 100, 24, &mut dims).unwrap());
     assert_eq!(dims, [100, 2, 1, 12]);
-    assert_eq!(term_unix_reply(&mut reply.to_vec()).unwrap(),1<<32);
+    assert_eq!(term_unix_reply(&mut reply.to_vec()).unwrap(), 1 << 32);
     let n = term_inline_cursor(4, 1, 0, 0, 0, false, false, false, true, &mut buf).unwrap();
     assert_eq!(n, 6);
     assert_eq!(&buf[..6], b"\x1b[2B\r\n");

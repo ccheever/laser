@@ -314,6 +314,20 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
                 2=>self.cells[base+copy_cols].text=" ".into(),
                 _=>()
             }""")
+    swap("input","use crate::paint::FieldLayout;","")
+    section("input","let len = text.graphemes(true).count();","if self.caret != next {","""
+                let field=self.presented.as_ref().and_then(|p|p.fields.iter().find(|f|f.node==node));
+                let secure=self.companion.nodes.get(&node).is_some_and(|m|m.secure);
+                let result=crate::k::term_input_move(text.as_bytes(),name.as_bytes(),pos as u64,
+                    multiline,secure,field.is_some(),field.map_or(0,|f|f.width as u32),
+                    &mut vec![0;text.len()],&mut vec![0;2*(text.len()+1)]).unwrap();
+                let next=match result>>32 {
+                    0=>result as usize,
+                    1=>return Ok(None),
+                    2=>return Ok(Some(After::Continue)),
+                    _=>unreachable!()
+                };
+                """)
     section("input","let mut value = self.current_field_text(node);","self.field_text.insert(node, value.clone());","""
         let text=self.current_field_text(node);
         let mut dst=vec![0;text.len()+replacement.len()];
@@ -516,7 +530,7 @@ fn ibex_message(init:bool,error:&str)->String {
         let n=crate::k::term_paint_caret(&self.stops[..2*self.count],row,col).unwrap();
         if n==0 {0} else {self.stops[self.stops.len()-n as usize] as usize}""")
     section("paint","struct FieldCell", "#[allow(clippy::too_many_arguments)]",
-            Path("oracle/adapter/fields.rs").read_text())
+            "")
     section("paint","let width = rect.w.max(1) as usize;\n    let FieldLayout", "\n}\n\n#[cfg(test)]",
             Path("oracle/adapter/field_draw.inc").read_text())
     swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
