@@ -131,8 +131,7 @@ replace('hosted/native.rs','Format::Rgba8Unorm | Format::Bgra8Unorm => Ok(())','
 replace('lib.rs','if generation <= s.generation {','let action=ffi::gs_rebuild(s.generation,generation,s.seeded(Seed::RebuildCommitsFirst)).unwrap(); if action==0 {')
 replace('lib.rs','if s.seeded(Seed::RebuildCommitsFirst) {','if action==2 {')
 replace('lib.rs','s.arriving |= s.arrive.is_some() && !s.seeded(Seed::RebuildLeavesGateOpen);','s.arriving=ffi::gs_reopen(s.arriving,s.arrive.is_some(),s.seeded(Seed::RebuildLeavesGateOpen)).unwrap();')
-replace('keys.rs','if self.renderer.is_some() {','if !crate::ffi::gs_keys(self.renderer.is_some(),true).unwrap() {')
-replace('keys.rs','self.renderer.as_ref().ok_or(', 'self.renderer.as_ref().filter(|_|crate::ffi::gs_keys(true,false).unwrap()).ok_or(')
+shutil.copyfile('oracle/adapter/keys.rs',src/'keys.rs')
 replace('publications.rs','if !reset && held.born() == value.born() && held.bytes() == value.bytes() {',
     'if !crate::ffi::gs_changed(reset,held.born(),value.born(),held.bytes(),value.bytes()).unwrap() {')
 replace('publications.rs','if lifetime_changed || self.reset != sim.looks().reset_serial() {',

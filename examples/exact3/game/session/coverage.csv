@@ -10,7 +10,7 @@ game/session/src/devices/travel.rs,347,src,partial,3,types.lsrk travel.lsrk vend
 game/session/src/held.rs,54,src,complete,1,held.lsrk,K computes 65-bit distances and writes live and released event orders. Bridge translates borrowed core event tokens.
 game/session/src/hosted.rs,19,src,untouched,0,,Only forwards to rebuild_inner with a renderer callback. Renderer remains upstream Rust.
 game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K plans timed steps and checks rebuild formats. Host owns callbacks and renderer.
-game/session/src/keys.rs,48,src,partial,3,keys.lsrk,K checks recording preconditions. Renderer owns shaders and handles.
+game/session/src/keys.rs,48,src,complete,1,keys.lsrk,"K owns recording, dispatch, absence, refusal text and panic selection. Renderer owns shader payloads."
 game/session/src/lib.rs,905,src,partial,3,lib.lsrk advance.lsrk hosted.lsrk seed.lsrk,K checks sizes seeds and generation changes and drives steps. Rust owns Sim renderer and panic isolation.
 game/session/src/live.rs,277,src,partial,3,advance.lsrk clock.lsrk,K samples live and split due. Rust handles frame composition and resume.
 game/session/src/origin.rs,156,src,partial,3,origin.lsrk,K splits the content trailer. Core still inspects and loads saves and content.

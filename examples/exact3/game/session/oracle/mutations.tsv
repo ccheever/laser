@@ -121,3 +121,6 @@ release-order	order[kept+i]=at+i	order[kept+i]=0
 incoming-order	order[at]=n	order[at]=0
 rebind-installed	if installed: return 2	if installed: return 1
 restore-atomic	if failed: return 4	if failed: return 3
+commit-keys	if made: return keep+4	if made: return keep+3
+keys-origin	if made: return keep+1	if made: return keep+4
+record-state	record: true): return 258	record: true): return 2

@@ -202,7 +202,7 @@ def mutations():
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity'}
         for file,tests_for_file in {
             'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
-            'hosted':'rebuild|supported|reopen','keys':'keys','publications':'history|changed',
+            'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed',
             'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
             'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
         }.items():

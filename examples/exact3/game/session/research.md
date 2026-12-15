@@ -372,3 +372,12 @@ loans and exact fits. The snapshot path uses two intermediate word buffers
 in the Rust bridge. Input supplies its binding text service. The unmodified
 settings tests compare saved worlds as well as levels. Their world hashes
 still use core.
+
+## Shader keys
+
+K dispatches four requests and carries the recording bit through absence,
+success and refusal. The renderer is external. The Rust fixture invokes
+all four methods on a recording renderer and without a renderer, checks
+the payload passed through and captures messages including the panic.
+The first mutation sample found that a tiny destination made a spurious
+message invisible. Retest absent and invalid tags with ample room.

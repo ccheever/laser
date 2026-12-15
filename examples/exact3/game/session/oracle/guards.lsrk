@@ -127,3 +127,14 @@ pub fn test_gs_restore_exact_fit() -> bool:
 	if full.error!=0 or full.end!=14: return false
 	let text=gs_settings_header(b"EXACT3PS\x01\x01\x01\x00\x00\x00X")
 	return text.error==0 and text.end==15 and dst[26]==232 and dst[27]==3
+
+pub fn test_gs_key_guard() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=53
+	if gs_key_message(action: 5, edit dst: dst.as_mut_slice())!=0 or dst[0]!=53: return false
+	var full: FixedArray[u8, 128]=fixed_new()
+	if gs_key_message(action: 8, edit dst: full.as_mut_slice())!=0: return false
+	if gs_key_message(action: 0, edit dst: full.as_mut_slice())!=0: return false
+	if gs_key_request(op: 4, made: true, recording: true)!=264: return false
+	return gs_key_request(op: 99, made: true, recording: false)==8
