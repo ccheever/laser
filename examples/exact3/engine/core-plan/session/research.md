@@ -82,9 +82,9 @@ tests/routes.rs supplies the routed plan for modal tests. A repeated
 request can return true twice. The split writer removes unprojected
 groups in apply_column_styles, so the previous pair is zero on that
 fixture. A private case tests the equal nonzero pair and the actual
-packed output. Constraints::from_points has no matching K function in
-the vendored core yet. The four-line cp_session_length conversion is
-the local stand-in. It widens f32, adds half a grid unit and rejects
+packed output. Constraints::from_points initially had no matching K helper in
+the vendored core. The four-line cp_session_length conversion was
+the local stand-in. It widened f32, added half a grid unit and rejected
 nonpositive or overflowing dimensions before narrowing.
 
 [baseline.json](baseline.json) records the nine pairs. Every digest
@@ -1036,3 +1036,16 @@ The 362 cases include opcode 50, truncated bodies and chains of
 three derives. Of one million generated programs, 967,339 had work
 on both sides and 3,479,678 vertices were deferred. The mounted
 fixture ran one derive on each side and matched all 6,073 operations.
+
+## Split dimensions
+
+The shared core provider now includes core_env_units. It accepts a
+binary32 word and converts to the unsigned grid. The session still
+enforces the positive signed range for both members of the constraint.
+I removed cp_session_length. The full graph, the session assembly and
+the import probe all take the two definitions from the unchanged
+geometry/env.lsrk. The generator compares both acceptance and the
+packed value with Constraints::from_points. Its inputs include signed
+zeros, adjacent words at the upper boundary, arbitrary float bits
+and half-grid cases. All one million pairs matched with 612,035
+refusals on seed da7a55c014f4.

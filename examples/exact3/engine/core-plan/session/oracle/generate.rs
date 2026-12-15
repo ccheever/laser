@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_dimensions();
     differential_boot_order();
     differential_viewports();
     let source = include_str!("parameters.rs").split_once("let source = r#\"").unwrap().1
@@ -508,4 +509,31 @@ fn differential_boot_order() {
             "case {case} {router:?} {hold:?} {selected:?} {spans:?} {pool:?}");
     }
     println!("1000000 {mixed} {held}");
+}
+
+fn differential_dimensions() {
+    use exact_core::layout_seam::Constraints;
+    let mut rng=Seed(0xda7a55c014f4);
+    let mut rejected=0;
+    for i in 0..1_000_000 {
+        let mut length=|| match rng.next()%4 {
+            0 => (rng.next() as u32 & 0x7fffffff) as f32/64.,
+            1 => ((rng.next() as u32 & 32767) as f32 + 0.5)/64.,
+            2 => f32::from_bits(0x4c000000 + (rng.next()%7) as u32 - 3),
+            _ => f32::from_bits(rng.next() as u32),
+        };
+        let w=length();
+        let h=length();
+        let mut msg=[1,1,1,w.to_bits() as u64,h.to_bits() as u64,1,0];
+        let result=ffi::cp_session_bounds(true,&mut msg).unwrap();
+        match Constraints::from_points(w,h) {
+            Some(c) => assert_eq!((result,msg[0],msg[1]),(0,1,(c.width as u64)<<32 | c.height as u64),
+                "case {i} {w:?} {h:?}"),
+            None => {
+                rejected+=1;
+                assert_eq!((result,msg[0]),(5,0),"case {i} {w:?} {h:?}");
+            }
+        }
+    }
+    println!("1000000 {rejected}");
 }

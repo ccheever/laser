@@ -1337,3 +1337,7 @@ In the concurrent full run frozen at op 86, the million-row list
 case exposed the cost of the new parameter and write projections.
 Encoding the whole value twice on a supplied end edit breaks the
 allocation bound. The index work counts stayed within their limits.
+
+The shared geometry provider now replaces the local point conversion.
+A million pairs matched the pinned layout constraints, including
+612,035 rejections. See session/research.md for the input mix.

@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,228 production K lines respectively. All twenty
+and session, 1,741 and 2,289 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 268/268 native and wasm32 | 5,711 operations in 220 traces plus 48 private tests |
+| Session owner | 283/283 native and wasm32 | 6,073 operations in 234 traces plus 49 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
-| Native session adapter | 5,711/5,711 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 6,073/6,073 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 88 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 2,800/4,105 on the
+Lean certified 662/1,323 sites on the index trace, 2,857/4,190 on the
 session trace and 5,910/11,602 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -483,3 +483,10 @@ state/list/work_tests.rs:356 in drawn_turn_work_counts_index_entries_and_allocat
 
 The parameter and write adapters both construct whole-list byte
 vectors. This failure remains open pending bounded loans and retest.
+
+The op 86 overlay cost run passed 25 cases and ignored six. Its
+retained readings were 153,788 and 81,681,964 bytes. The local
+dimension helper has been retired. The core provider matched one
+million comparisons against Constraints::from_points with 612,035
+refusals. The session passed 283 cases on both targets and the
+portable subset passed all 226 vectors.

@@ -58,7 +58,17 @@ def mounted_regions():
     return "\n".join(chunks)
 
 
+def unit_declarations():
+    source = (Path(__file__).resolve().parents[2] / "vendor/engine/core/geometry/env.lsrk").read_text()
+    import re
+    for name in ("core_env_dimension", "core_env_units"):
+        block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        yield block
+
+
 def region_declarations():
+    for block in unit_declarations():
+        yield "vendor/engine/core/geometry/env.lsrk", block
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     for path, name in [

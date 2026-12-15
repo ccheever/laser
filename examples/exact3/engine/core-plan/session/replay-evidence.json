@@ -20,22 +20,22 @@
         "command": "$LASER verify trace.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2856,
-        "lean_residual": 1332
+        "lean_approved": 2857,
+        "lean_residual": 1333
       },
       {
         "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 284,
-        "lean_residual": 2
+        "lean_approved": 285,
+        "lean_residual": 3
       },
       {
         "command": "$LASER build trace.lsrk --release --lean --target=wasm32 -o trace.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2856,
-        "lean_residual": 1332
+        "lean_approved": 2857,
+        "lean_residual": 1333
       }
     ],
     "2": [
@@ -84,6 +84,9 @@
         "command": "./generate",
         "cwd": "$BUILD",
         "exit": 0,
+        "dimensions": 1000000,
+        "rejected_dimensions": 612035,
+        "dimension_seed": "da7a55c014f4",
         "boot_partitions": 1000000,
         "mixed": 967339,
         "deferred": 3479678,
