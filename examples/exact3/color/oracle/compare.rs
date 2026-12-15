@@ -31,6 +31,7 @@ fn check_hue() {
 }
 fn main() {
     check_raw();
+    check_guards();
     check_hue();
     check_named();
     check_text();
@@ -103,7 +104,9 @@ const METHODS: [HueMethod; 4] = [
     HueMethod::Decreasing,
 ];
 
-fn bits(v:f64) -> u64 { v.to_bits() }
+fn bits(v: f64) -> u64 {
+    v.to_bits()
+}
 fn triple(v: [f64; 3]) -> [u64; 3] {
     v.map(bits)
 }
@@ -526,4 +529,52 @@ fn check_raw() {
     assert!(cases >= 29);
     assert_eq!(bad, 0);
     println!("Matched {cases} raw ABI triples");
+}
+
+fn check_guards() {
+    use k::LaserError::ContractViolation;
+    let t = kt([0.5, 0.25, 0.]);
+    let w = k::color_new(0, &t, 1.).unwrap();
+    let mut count = 0;
+    for space in [18, 19, 32, u32::MAX] {
+        assert_eq!(k::color_to_linear_srgb(space, &t), Err(ContractViolation));
+        assert_eq!(k::color_from_linear_srgb(space, &t), Err(ContractViolation));
+        assert_eq!(k::color_new(space, &t, 1.), Err(ContractViolation));
+        assert_eq!(
+            k::color_linear_srgb(&k::ColorWide { space, ..w }),
+            Err(ContractViolation)
+        );
+        count += 4;
+    }
+    for (space, hue) in [
+        (18, 9),
+        (18, 0),
+        (13, 0),
+        (14, 1),
+        (15, 2),
+        (0, 4),
+        (16, 9),
+        (17, u32::MAX),
+    ] {
+        let how = k::ColorInterpolation { space, hue };
+        assert_eq!(k::color_mix(&w, &w, 0.5, how), Err(ContractViolation));
+        assert_eq!(k::color_interpolation_css(how, &mut [0; 64]), Ok(0));
+        count += 2;
+    }
+    assert_eq!(k::color_hue(0., 1., 4, true), Err(ContractViolation));
+    assert_eq!(
+        k::color_mix(
+            &k::ColorWide { missing: 16, ..w },
+            &w,
+            0.5,
+            k::color_oklab().unwrap()
+        ),
+        Err(ContractViolation)
+    );
+    count += 2;
+    for space in MIX {
+        assert_eq!(k::color_mix_tag(space as u32), Ok(space.own() as u32));
+        assert_eq!(k::color_mix_index(space.own() as u32), Ok(space as u32));
+    }
+    println!("Matched {count} ABI refusals and 15 mix-space mappings both ways");
 }
