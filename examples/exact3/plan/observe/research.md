@@ -15,3 +15,38 @@ appending escaped Unicode text from an empty destination with reusable
 storage, including the Rust ABI conversion. Alternate order across 15
 samples, compare medians and paired quartiles with a second Rust timing.
 Report memory separately. No adoption claim from this baseline.
+
+[observed] The explicit preorder stack preserves option nodes, IEEE bits,
+finite decimal grammar, string enums, list limits and ordered record fields.
+The bridge flattens Plan rows into columns until the plan owner publishes
+its APIs. vendor/plan/types.lsrk is unchanged. No enum, nested record or
+slice-bearing row here qualifies for the new integer-only record import.
+The scratch join strips import and export directives from vendored inputs.
+The empty digest and a shared record graph matched Rust. Digest scratch
+stores 33 bytes per type and a reusable suffix of the schema transcript.
+The capture carries one plan row plus 61 cases. The 2 MiB refusal uses
+a length in the vector and the actual oversized string in integration.
+Four short option reads trapped before adding eq_at length checks. Lean
+rejected computed loop bounds until the values were bound to locals.
+
+[observed] oracle/bench.csv gives 15 pairs of 50,000 operations. Median
+40.67 ns Rust and 77.81 ns K, paired +92.0% with quartiles +90.5% and
++93.8%. Rust repeat quartiles −1.29% to +0.01%. Both use a 128-byte
+String, K also uses 128 bytes of staging and Clang reports 48 and 112
+bytes for the quote wrapper and body. K validates both input and output
+across this ABI. This excludes Plan packing and adapter allocation.
+No evidence of parity. A follow-up should profile packing and reuse
+storage before considering language changes. Keep K unchanged.
+
+[observed] Initial contract-difftest result was 98 passed, 10 ignored,
+four failed. The module, polled module and unanswered module tests report
+`package ... is declared in an enclosing package.json but not installed`
+for @fixture/location and @fixture/motion. The other failure reports
+`not suggested without existing block: caltrain: chooseScheme writes only none`.
+No installs in this lane. No independent assessment. Astra, Fable and
+Neon seats remain open under the lane fence.
+
+The same four failures reproduced with stock Rust. Additional dependent
+attempts stopped at an engine fixture missing Links.clipboard and the
+Apple source limits on Swift lines and static state. See lane BLOCKERS.md.
+No successful integrated dependent suite yet.

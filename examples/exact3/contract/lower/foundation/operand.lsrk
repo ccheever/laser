@@ -1,0 +1,35 @@
+from "types.lsrk" import ClOperand
+
+// On overflow the caller's diagnostic builder needs the exact field limit.
+fn cl_operand_result(n: u64, width: u32) -> ClOperand:
+  facets no_gc
+  var maximum: u64=65535
+  if width==8:
+    maximum=255
+  else if width==32:
+    maximum=4294967295
+  else if width==64:
+    maximum=18446744073709551615
+  else if width!=16:
+    return ClOperand(status: 5, value: 0, maximum: 0)
+  if n>maximum: return ClOperand(status: 1, value: 0, maximum:)
+  return ClOperand(status: 0, value: n, maximum:)
+
+@export_abi
+pub fn cl_operand(n: u64, width: u32, edit result: Slice[u64]) -> u32:
+  facets no_gc
+  certify no_alloc
+  if result.len<1: return 2
+  let r=cl_operand_result(n:, width:)
+  if r.status==0: result[0]=r.value
+  if r.status==1: result[0]=r.maximum
+  return r.status
+
+// Low word holds the next count. High word is the old slot or NONE.
+@export_abi
+pub fn cl_next_local(count: u32) -> u64:
+  facets no_gc
+  certify no_alloc
+  let r=cl_operand_result(n: as_u64(count)+1, width: 16)
+  if r.status!=0: return 0xffffffff00000000|as_u64(count)
+  return (as_u64(count)<<32)|r.value

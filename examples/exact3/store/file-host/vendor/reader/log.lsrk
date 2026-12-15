@@ -1,0 +1,98 @@
+fn sr_empty() -> srRecord:
+	facets no_gc
+	return srRecord(num: 0,flushed: 0,before: 0,sum: 0,body: 0,size: 0,end: 0,padding: true)
+
+fn sr_align(at: u32) -> u32:
+	facets no_gc
+	if at>4294963200: return SR_NONE
+	return ((at+4095)/4096)*4096
+
+// Keep the original file immutable. Even the length words may straddle a unit.
+fn sr_record(edit b: Arena[u8], base, at, limit: u32, edit r: srRecord) -> u32:
+	facets no_gc, fuel
+	if at>limit or limit-at<32: return 0
+	let start=b.len
+	var need: u32=8
+	var cursor=at
+	var pad=true
+	while b.len-start<need:
+		if cursor!=at and cursor%4096==0:
+			if limit-cursor<8: return 0
+			if not sr_zero(b: b, p: base+cursor, end: base+cursor+8): pad=false
+			cursor+=8
+		var n=4096-cursor%4096
+		let left=need-(b.len-start)
+		if left<n: n=left
+		if n>limit-cursor: return 0
+		if not sr_copy(edit b: b, p: base+cursor, n: n): return SR_SPACE
+		cursor+=n
+		if b.len-start==8:
+			let length=sr32(b: b, p: start)
+			if sr32(b: b, p: start+4)!=~length or length>limit-at-32: return 0
+			need=length+32
+	let finish=b.len
+	if not sr_sealed(b: b, p: start, end: finish): return 0
+	r=srRecord(num: sr64(b: b, p: start+8),flushed: sr64(b: b, p: start+16),before: sr32(b: b, p: start+24),sum: sr32(b: b, p: finish-4),body: start+28,size: need-32,end: cursor,padding: pad)
+	return 1
+
+fn sr_log(edit b: Arena[u8], f: srFile, reserved, frozen: bool, edit rows: Arena[srRow], edit state: srStore) -> u32:
+	facets no_gc, fuel
+	let base=f.base
+	let header=sr_header(b: b, p: base, n: f.size, kind: 2)
+	if header!=0: return header
+	var unit: u32=4096
+	if f.size<unit:
+		if not reserved or f.size<36: return SR_FIRST
+		unit=f.size
+	let first=sr64(b: b, p: base+24)
+	let epoch=sr64(b: b, p: base+16)
+	if first==0 or not sr_sealed(b: b, p: base+16, end: base+36) or not sr_zero(b: b, p: base+36, end: base+unit): return SR_FIRST
+	var expected=state.last
+	if expected<SR_MAX: expected+=1
+	if first!=expected: return SR_SEQUENCE
+	var prev=sr_crc(b: b, p: base, end: base+unit, poly: SR_C)
+	var last=first-as_u64(1)
+	var pos: u32=4096
+	while pos<=f.size:
+		let boundary=sr_align(pos)
+		var r=sr_empty()
+		var chosen=false
+		var link=false
+		if boundary!=pos:
+			let a=sr_record(edit b: b, base: base, at: boundary, limit: f.size, edit r: r)
+			if a==SR_SPACE: return a
+			if a==1:
+				let follows=last!=SR_MAX and r.num==last+%1
+				link=follows or r.before==prev
+				chosen=follows and r.before==prev and r.flushed>=last
+		if not chosen:
+			let d=sr_record(edit b: b, base: base, at: pos, limit: f.size, edit r: r)
+			if d==SR_SPACE: return d
+			if d==0:
+				if link: return SR_SEQUENCE
+				break
+		if last==SR_MAX or r.num!=last+%1 or r.before!=prev or r.flushed>=r.num: return SR_SEQUENCE
+		if not r.padding or r.size>SR_BATCH: return SR_ENTRIES
+		var p=r.body
+		let end=p+r.size
+		while p<end:
+			var row=srRow(key: 0,n: 0,value: 0,size: 0,pointer: false)
+			p=sr_entry(b: b, p: p, end: end, part: false, edit r: row)
+			if p==0: return SR_ENTRIES
+			if not sr_put(b: b, edit rows: rows, r: row, replace: true): return SR_SPACE
+		pos=r.end
+		prev=r.sum
+		last=r.num
+	var witness=sr_align(pos)
+	while witness<f.size:
+		var probe=sr_empty()
+		let ok=sr_record(edit b: b, base: base, at: witness, limit: f.size, edit r: probe)
+		if ok==SR_SPACE: return ok
+		if ok==1 and probe.padding and probe.flushed<probe.num and probe.flushed>last: return SR_LOST
+		if f.size-witness<=4096: break
+		witness+=4096
+	if frozen:
+		if f.size>sr_align(pos) or not sr_zero(b: b, p: base+pos, end: base+f.size): return SR_SEQUENCE
+	if epoch>state.epoch: state.epoch=epoch
+	state.last=last
+	return 0

@@ -1,0 +1,42 @@
+required>as_u64(limit)	required>=as_u64(limit)	charge_test
+stride>((~as_u64(0))-used)/count: return 1	stride>((~as_u64(0))-used)/count: return 2	charge_test
+if x==PC_ZERO: return PC_ZERO	if x==PC_ZERO: return x	9
+if first<PC_ZERO: sign=-PC_ONE	if first>PC_ZERO: sign=-PC_ONE	4
+let b=h*omega*a	let b=h*omega	16
+if swept: return -cap	if swept: return bound	18
+bucket>=end	bucket>end	8
+return gm_axis(axis:, angle:)	return gm_identity()	7
+PC_HALF*curve*dt*dt	PC_HALF*curve*dt	19
+dst[6]=4	dst[6]=3	20
+as_u64(rows)*%192	as_u64(rows)*%191	21
+dst[11]=30	dst[11]=29	22
+if src[15]==0	if src[15]==1	23
+hz>max_hz	hz>=max_hz	24
+if relaxed>n	if relaxed<n	24
+if src[27]==0	if src[27]==1	24
+pc_mask(a>=b), a: x	pc_mask(b>a), a: x	44
+pc_mask(a<=b), a: x	pc_mask(b<a), a: x	45
+a: y, b: PC_F_ONE	a: y, b: PC_F_ZERO	46
+(m&a)|((~m)&b)	(m&b)|((~m)&a)	43
+bound*scale+f32_from_bits(0x00800000)	bound*scale	51
+if op==30: return f32_to_bits(a+b)	if op==30: return f32_to_bits(a-b)	30
+if op==40: return x&y	if op==40: return x|y	40
+work=work+%1	work=work+%2	batch_test
+if tmp[b]>level	if tmp[b]<level	batch_test
+dst[3+%tmp[k]]=row	dst[3+%tmp[k]]=j	batch_test
+a.x*b.x+a.y*b.y+a.z*b.z	a.x*b.x-a.y*b.y+a.z*b.z	wide_scalar
+a.y*b.z-a.z*b.y	a.y*b.z+a.z*b.y	wide_point
+2.0/(s*s+pc_point_length_squared(u))	1.0/(s*s+pc_point_length_squared(u))	wide_point
+return f32_from_bits(bits-%1)	return f32_from_bits(bits-%2)	wide_lower
+if not translating: offset=	if translating: offset=	wide_anchor
+relative, b: anchor.rotation	relative, b: gm_identity()	wide_anchor
+a: pc_point_from(start.t), b: d	a: pc_point_from(start.t), b: rotation	wide_vec
+axis.offset+pc_point_dot	axis.offset-pc_point_dot	wide_axis
+if a==b: return false	if a!=b: return false	pair_test
+max_index>=16384	max_index>16384	bins_test
+dst[pos]=i	dst[pos]=j	indices_test
+if not same:	if same:	pairs_test
+time<=one	time<one	impact_test
+if duplicate:	if not duplicate:	impact_test
+if not earlier: return	if earlier: return	impact_test
+events[at+%2]=1	events[at+%2]=0	contacts_test

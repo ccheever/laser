@@ -1,0 +1,52 @@
+use exact_game_core::Entity;
+use exact_game_physics_kinematic::Pair;
+fn entity(x:u64)->Entity {Entity{index:(x>>32) as u32,generation:x as u32}}
+fn low(a:u64,b:u64)->u64 {
+    let e=Pair::of(entity(a),entity(b)).low;
+    (e.index as u64)<<32|e.generation as u64
+}
+fn main(){
+    fixtures::run();script_digest();
+    let mut seed=17u64;
+    for (a,b) in [(0,1<<32),(2<<32,0),(1,0),(7,7),(u64::MAX,1<<32)]
+        .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);(seed,seed.rotate_left(43))})) {
+        println!("kin_pair_of(a: {a}, b: {b})=={}",low(a,b));
+    }
+}
+mod fixtures {
+    use exact_game_core::*;
+    use exact_game_core::math::{self,Pose,Vec3,Quat};
+    use exact_game_collide::{self as collide,Collider,Shape,Contact,Phase};
+    use exact_game_physics_kinematic::{self as kinematic,Character,Limits,touching,walk};
+    use exact_game_spatial::Grid;
+    fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
+    include!(concat!(env!("S"),"/fixture.rs"));
+    pub fn run(){
+        for &(r,h) in CASES {
+            let c=Character::new(r,h);
+            println!("kin_defaults(radius: {}, height: {}, slope: {}, step: {}, snap: {}, skin: {})",
+                r.to_bits(),h.to_bits(),c.slope.to_bits(),c.step.to_bits(),c.snap.to_bits(),c.skin.to_bits());
+        }
+        let mut sim=Sim::new::<Walk>(Course::Flat,1,Identity::default()).unwrap();
+        for i in 1..=50 {
+            let v=sim.edit(|w|{let e=character(w);walk(w,e,Vec3::new(0.1,-0.1,0.0));w.require::<Transform>(e).0.translation});
+            if [1,2,10,20,50].contains(&i) {
+                println!("kin_flat_course(n: {i}, x: {}, y: {})",v.x.to_bits(),v.y.to_bits());
+            }
+        }
+        let mut scene=Sim::new::<Scenes>(2,1,Identity::default()).unwrap();
+        let a=scene.edit(heard);
+        let b=scene.edit(heard);
+        let mut data=String::new();
+        for c in a {data.push_str(&format!("\\x{:02x}\\x{:02x}",c.low.index,c.high.index));}
+        println!("kin_sensors(expected: b\"{data}\", again: {})",b.len());
+    }
+}
+#[path="SCRIPT_PATH"]
+mod script;
+fn script_digest(){
+    use exact_game_core::{Sim,Identity};
+    let mut sim=Sim::new::<script::Crowd>((),7,Identity::default()).unwrap();
+    sim.step(script::TICKS);
+    println!("kin_digest(script: {}, world: {})=={}",sim.world().resource::<script::Digest>().0,sim.hash(),script::digest());
+}

@@ -11,10 +11,10 @@ fn dispatch(
     kinds: &str,
     faces: &str,
     spoken: bool,
-) -> Vec<u32> {
+) -> Vec<u8> {
     let mut n = 8192 + 128 * s.len() + 64 * (arg.len() + kinds.len() + faces.len());
     loop {
-        let mut w = vec![0; n];
+        let mut w = vec![0; n * 4];
         let st = k::md_request(
             op,
             r.start,
@@ -31,16 +31,19 @@ fn dispatch(
             0 => return w,
             1 => {
                 n = n.checked_mul(2).unwrap();
-                assert!(n <= u32::MAX as usize)
+                assert!(n <= u32::MAX as usize / 4)
             }
             _ => panic!("md request {op} status {st}"),
         }
     }
 }
-fn output(w: Vec<u32>) -> String {
-    let out = w[w[2] as usize..w[0] as usize]
-        .iter()
-        .map(|&c| u8::try_from(c).unwrap())
+fn word(w: &[u8], i: usize) -> usize {
+    u32::from_le_bytes(w[4 * i..4 * i + 4].try_into().unwrap()) as usize
+}
+fn output(w: Vec<u8>) -> String {
+    let out = w[4 * word(&w, 2)..4 * word(&w, 0)]
+        .chunks_exact(4)
+        .map(|c| u8::try_from(u32::from_le_bytes(c.try_into().unwrap())).unwrap())
         .collect();
     String::from_utf8(out).unwrap()
 }
@@ -53,10 +56,16 @@ fn configured(op: u32, s: &str, r: Range, a: &Atoms) -> String {
 }
 impl Range {
     pub fn new(start: u32, end: u32) -> Self {
-        Self { start, end }
+        Self::from_pair(k::md_range(start, end).unwrap())
     }
     pub fn caret(at: u32) -> Self {
-        Self::new(at, at)
+        Self::from_pair(k::md_caret(at).unwrap())
+    }
+    fn from_pair(pair: u64) -> Self {
+        Self {
+            start: (pair >> 32) as u32,
+            end: pair as u32,
+        }
     }
 }
 fn num(v: &mut String, n: impl std::fmt::Display) {
@@ -228,10 +237,13 @@ impl Atoms {
         Self::load(&k, &f, true)
     }
     pub fn is_empty(&self) -> bool {
-        self.kinds.is_empty()
+        k::md_empty(self.kinds.len().try_into().unwrap()).unwrap() == 1
     }
     pub fn face(&self, s: &str) -> Option<&AtomFace> {
-        self.faces.get(s)
+        let slot = configured(38, s, Range::default(), self)
+            .parse::<usize>()
+            .unwrap();
+        self.faces.values().nth(slot.checked_sub(1)?)
     }
 }
 pub fn style(s: &str, r: Option<Range>) -> Styled {
@@ -367,7 +379,12 @@ pub fn embed(s: &str) -> Option<Embed> {
 }
 impl Provider {
     pub fn name(self) -> &'static str {
-        ["youtube", "x", "instagram", "tiktok"][self as usize]
+        let result = call(39, "", Range::caret(self as u32 + 1), "");
+        let name = Read(&result).text();
+        ["youtube", "x", "instagram", "tiktok"]
+            .into_iter()
+            .find(|&x| x == name)
+            .unwrap()
     }
 }
 pub fn video(s: &str) -> bool {
@@ -694,16 +711,16 @@ fn analyze_selection(s: &str, r: &std::ops::Range<usize>) -> Analysis {
         "",
         false,
     );
-    let constructs = (0..w[7] as usize)
+    let constructs = (0..word(&w, 7))
         .map(|i| {
-            let p = w[6] as usize + i * 8;
+            let p = word(&w, 6) + i * 8;
             Construct {
-                inner: w[p + 1] as usize - 128..w[p + 2] as usize - 128,
+                inner: word(&w, p + 1) - 128..word(&w, p + 2) - 128,
             }
         })
         .collect();
     Analysis {
-        blocks: vec![(); w[5] as usize],
+        blocks: vec![(); word(&w, 5)],
         constructs,
     }
 }

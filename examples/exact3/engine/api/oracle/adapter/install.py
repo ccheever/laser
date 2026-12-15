@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
-from harvest import prepare, splice, api, root, stock, scratch, lane
+from harvest import prepare, splice, api, root, stock, scratch, reference
 
 prepare()
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
@@ -27,7 +27,7 @@ shutil.copy2(scratch/'abi/api.rs',bridge/'api.rs')
 shutil.copy2(scratch/'libengine_k.a',bridge/'libengine_k.a')
 manifest = (stock.parent/'Cargo.toml').read_text()
 (api.parent/'Cargo.toml').write_text(manifest.replace('[dependencies]', '[dependencies]\nea-k = { path = "ea-k" }'))
-lock = (lane/'rust/Cargo.lock').read_text()
+lock = (reference/'Cargo.lock').read_text()
 at = lock.index('dependencies = [\n',lock.index('name = "exact-engine-api"'))+len('dependencies = [\n')
 (root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+'\n[[package]]\nname = "ea-k"\nversion = "0.1.0"\n')
 
@@ -60,6 +60,30 @@ lib = splice(lib,'pub fn scroll_observation(', """
         value_offset:h[8] as u32,value_count:h[9] as u32};
     (record,bytes[..h[9] as usize].to_vec())
 """)
+lib=splice(lib,'pub fn with_observation(',"""
+    let bits=ea_k::ea_observe(self.ingress_bits.get(),observed_ms.to_bits()).unwrap();
+    if bits==0 {return Err("supply a finite reading on the session clock")}
+    self.observed_ms=f64::from_bits(!bits);
+    Ok(self)
+""")
+lib=splice(lib,'fn replay_delivery(',"""
+    match ea_k::ea_default_method(8,arrival.is_some()).unwrap() {
+        7=>self.deliver(capability,reply),
+        u32::MAX=>Verdict::AppRefused,
+        _=>unreachable!()
+    }
+""")
+lib=splice(lib,'fn resize_recorded(',"""
+    match ea_k::ea_default_method(12,recorded.is_some()).unwrap() {
+        11=>(self.resize(viewport),None),
+        u32::MAX=>(Verdict::AppRefused,None),
+        _=>unreachable!()
+    }
+""")
+lib=splice(lib,'fn completions_held(', 'ea_k::ea_default_value(6,0).unwrap()!=0')
+lib=splice(lib,'fn retire_step(', 'ea_k::ea_default_value(21,0).unwrap()!=0')
+lib=splice(lib,'fn next_turn_index(', 'ea_k::ea_default_value(19,self.turns(0).len().try_into().unwrap()).unwrap()')
+lib=splice(lib,'fn post_worker(', 'match ea_k::ea_default_value(3,0).unwrap() {1=>Err(event),_=>unreachable!()}')
 (api/'lib.rs').write_text(lib)
 
 view = (stock/'viewport.rs').read_text()
@@ -83,59 +107,56 @@ view=splice(view,'pub fn edges_or(', """
     r.map(f32::from_bits)
 """)
 view=splice(view,'pub fn is_valid(', 'ea_k::ea_valid_segment(self.x.to_bits(),self.y.to_bits(),self.width.to_bits(),self.height.to_bits()).unwrap()')
+for ty,expr in [('ViewportFold','ea_default_sample(true).fold'),('LayoutEnv','ea_default_sample(true).layout_env()'),('ViewportSample','ea_default_sample(false)')]:
+    view=splice(view,'fn default()',expr,view.index('impl Default for '+ty+' {'))
 (api/'viewport.rs').write_text(view)
 
-auth = (stock/'reply_authority.rs').read_text()
-auth = auth.replace('use core::sync::atomic::{AtomicU64, Ordering};','').replace('BuildHasher, Hasher, RandomState','BuildHasher, RandomState')
-auth=splice(auth,'pub fn construction(', """
-    static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    static SALT: std::sync::LazyLock<u64>=std::sync::LazyLock::new(|| RandomState::new().hash_one(0u64));
-    let mut process=SERIAL.lock().unwrap();
-    let mut words=[*process,self.stamp.map_or(0,|s|s.0.get()),self.generation];
-    assert!(ea_k::ea_mint(session,*SALT,&mut words).unwrap(),"reply construction identity space exhausted");
-    *process=words[0];
-    self.stamp=NonZeroU64::new(words[1]).map(ReplyStamp);
-    self.generation=words[2];
-    Construction{session,generation:self.generation,stamp:self.stamp.unwrap()}
-""")
-auth=splice(auth,'pub fn check_construction(', """
-    let stamp=self.stamp.map_or(0,|s|s.0.get());
-    for site in [Comparison::Session, Comparison::Generation, Comparison::Stamp] {
-        let mask=if compares(site) {1 << site as u32} else {0};
-        match ea_k::ea_check(session,self.generation,stamp,construction.session,construction.generation,
-            construction.stamp.0.get(),mask).unwrap() {
-            0=>(), 5=>return Err(Verdict::WrongSession),6=>return Err(Verdict::StaleGeneration),
-            other=>panic!("unexpected construction code {other}")
-        }
-    }
-    Ok(())
-""")
-auth=splice(auth,'pub fn admit(', """
-    let c=Construction{session:info.session,generation:info.generation,stamp:*stamp};
-    if let Err(v)=self.check_construction(session,&c,|_|true){return v}
-    let ticket=issued(info.ticket);
-    let (owner,value)=ticket.unwrap_or((0,Verdict::UnknownCapability));
-    match ea_k::ea_owner_status(info.owner,owner,ticket.is_some(),value as u32).unwrap() {
-        8=>Verdict::OwnerGone,11=>Verdict::UnknownCapability,code=>{assert_eq!(code,value as u32);value}
-    }
-""")
-auth=auth.replace('if info.class() != Class::Durable {','if ea_k::ea_class_allowed(matches!(info.kind,Kind::Durable(_))).unwrap()!=0 {').replace('CapabilityInfo, Class, Kind','CapabilityInfo, Kind')
-auth=splice(auth,'pub fn scene_generation(', """
-    match ea_k::ea_scene_generation(self.0.get()).unwrap() {
-        0=>Err("scene construction generations exhausted; restart the process".into()),
-        n=>Ok(n)
-    }
-""")
-(api/'reply_authority.rs').write_text(auth)
+import authority
+(api/'reply_authority.rs').write_text(authority.adapt((stock/'reply_authority.rs').read_text()))
 
 draw=(stock/'drawing.rs').read_text()
+draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
+draw=splice(draw,'pub fn advance(', """
+    static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
+    let mut serial=SERIAL.lock().unwrap();
+    let next=ea_k::ea_draw_stamp(self.0,*serial).unwrap();
+    assert_ne!(next,0,"drawing identity space exhausted");
+    *serial=next;
+    DrawIncarnation{session:self.0,stamp:DrawStamp(next)}
+""")
+draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
     let h=self.shown;
     match ea_k::ea_canvas_check(h.session,h.revision,h.generation,
-        std::sync::Arc::as_ptr(&self.incarnation.0) as u64,incarnation.session(),
-        std::sync::Arc::as_ptr(&incarnation.stamp().0) as u64).unwrap() {
+        self.incarnation.0,incarnation.session(),
+        incarnation.stamp().0).unwrap() {
         0=>Ok(h), 5=>Err(exact_model::Verdict::WrongSession),
         6=>Err(exact_model::Verdict::StaleGeneration), other=>panic!("unexpected canvas code {other}")
     }
 """)
 (api/'drawing.rs').write_text(draw)
+
+# Public re-export in the overlay lets the split image and collection
+# packages use the same generated bindings without a second native library.
+with (api/'lib.rs').open('a') as libfile:
+    libfile.write('\n#[doc(hidden)] pub use ea_k;\n')
+door=(stock/'collections.rs').read_text().replace('    collection_id, Edit,','    Edit,')
+door=splice(door,'fn fmt(', 'ea_message(f,match self {Self::Replace(why)=>Some(why),Self::DifferentRows=>None})')
+door=splice(door,'fn fmt(', 'ea_message(f,Some(self))',door.index('impl std::fmt::Display for ReplaceRefusal'))
+door=splice(door,'pub fn kind(', '''
+    ea_kind(match self {Self::Open{..}=>0,Self::Edit(_)=>1,Self::Read{..}=>2,
+        Self::Replace{..}=>3,Self::CommitPage(_)=>4},false)
+''')
+door=splice(door,'pub fn kind(', '''
+    ea_kind(match self {Self::Opened(_)=>0,Self::Edited(_)=>1,Self::Read(_)=>2,
+        Self::Replaced(_)=>3,Self::Paged(_)=>4},true)
+''',door.index('impl CollectionReply'))
+(api/'collections.rs').write_text(door+Path('oracle/adapter/collections.rs').read_text())
+example=api.parent/'collections/examples/ea_calls.rs'
+example.parent.mkdir(exist_ok=True)
+example.write_text('''
+use exact_collection_door as door;
+use exact_collection_api as store;
+fn hex(data:&[u8])->String {data.iter().map(|b|format!("{b:02x}")).collect()}
+fn main(){collection()}
+'''+Path('oracle/collection.rs').read_text())

@@ -1,0 +1,63 @@
+// The generated subset has single-byte keys and uniform values.
+// A value of length zero encodes Delete, never an empty Put.
+fn sf_edge(seed: u64) -> u32:
+	facets no_gc
+	let k=seed%6
+	if k==0: return 510
+	if k==1: return 4094
+	if k==2: return 514
+	if k==3: return 4098
+	if k==4: return 4096
+	return 12288
+
+fn sf_script(seed: u64, count: u32, publish: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var rng=seed
+	var p: u32=0
+	for i in 0..<count:
+		if count>=2 and count!=4 and i<2:
+			if publish:
+				dst[p]=0
+				dst[p+1]=i
+				dst[p+2]=1
+				dst[p+3]=8+i
+				dst[p+4]=sf_edge(seed)-39
+				dst[p+5]=7
+				if i==1:
+					dst[p+4]=1
+					dst[p+5]=9
+			p+=6
+			continue
+		var strict: u32=0
+		if sf_below(edit state: rng,n: 3)==0: strict=1
+		let n=sf_below(edit state: rng,n: 4)
+		var kind: u32=0
+		if count>=4 and i+3==count:
+			strict=1
+			kind=1+as_u32(seed&as_u64(1))
+		if publish:
+			dst[p]=kind
+			dst[p+1]=strict
+			dst[p+2]=n
+		p+=3
+		for j in 0..<n:
+			let key=sf_below(edit state: rng,n: 8)
+			var size: u32=0
+			var value: u32=0
+			if sf_below(edit state: rng,n: 4)!=0:
+				size=1
+				value=sf_below(edit state: rng,n: 256)
+			if publish:
+				dst[p]=key
+				dst[p+1]=size
+				dst[p+2]=value
+			p+=3
+	return p
+
+@export_abi
+pub fn sf_generated(seed: u64, count: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if count>65535: return 4294967295
+	let need=sf_script(seed: seed,count: count,publish: false,edit dst: dst)
+	if dst.len<need: return 4294967295
+	return sf_script(seed: seed,count: count,publish: true,edit dst: dst)

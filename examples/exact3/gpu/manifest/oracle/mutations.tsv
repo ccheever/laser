@@ -57,3 +57,4 @@ utf8	base_validate(span)==as_u64(n)	as_u32(base_validate(span))<=n
 quote	c=110	c=111
 unicode	if c<128: return c<32	if c>127: return false
 library-unknown	kind=255	kind=1
+a-import-count6	count<6 or not gm_eq	count<5 or not gm_eq

@@ -1,0 +1,8 @@
+// laser build n25_owner_record_result.lsrk --release --lean --owner OrHolder --emit-abi $OUT -> native K build: only scalars and private messages may cross a persistent owner boundary. laser check passes. (An owner build refuses a file name that starts with a digit or holds a hyphen, hence the name.)
+record OrPoint:
+	x: u32
+owner OrHolder:
+	x: u32=0
+	fn read() -> OrPoint:
+		facets no_gc
+		return OrPoint(x: 0)

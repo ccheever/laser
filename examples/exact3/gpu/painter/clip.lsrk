@@ -134,17 +134,86 @@ pub fn gp_scissor(src: Slice[u32],w,h: u32,edit dst: Slice[u32]) -> bool:
 	dst[3]=r.height
 	return true
 
-// Only indices into immutable clip states survive a save. A restored mask
-// is still referenced by earlier saves until their own restore.
+// States are a tag followed by a scissor (1) or full sparse mask (2).
+// The save stack holds independently owned snapshots, each followed by
+// its length. Its first word is the number of live words after the header.
 @export_abi
-pub fn gp_stack(edit stack: Slice[u32],depth,current: u32,save: bool) -> u64:
-	if depth>stack.len: return 18446744073709551615
-	if save:
-		if depth==stack.len: return 18446744073709551615
-		stack[depth]=current
-		return (as_u64(depth+1)<<32)|as_u64(current)
-	if depth==0: return as_u64(current)
-	let index=depth-1
-	let restored=stack[index]
-	stack[index]=0
-	return (as_u64(index)<<32)|as_u64(restored)
+pub fn gp_save(edit stack: Slice[u32],current: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if stack.len<2 or current.len==0 or stack[0]>stack.len-2: return false
+	let at=1+stack[0]
+	if current.len>=stack.len-at: return false
+	for i in 0..<current.len:
+		stack[at+i]=current[i]
+	stack[at+current.len]=current.len
+	stack[0]=at+current.len
+	return true
+
+@export_abi
+pub fn gp_restore(edit stack: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if stack.len==0 or stack[0]>=stack.len: return 18446744073709551615
+	let top=stack[0]
+	if top==0: return 0
+	let n=stack[top]
+	if n>=top or n==0: return 18446744073709551615
+	if dst.len>=n:
+		let start=top-n
+		for i in 0..<n:
+			dst[i]=stack[start+i]
+		stack[0]=start-1
+	return as_u64(n)
+
+@export_abi
+pub fn gp_push_clip(current,src: Slice[u32],rule,w,h: u32,debug: bool,edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let bad: u64=18446744073709551615
+	if current.len==0 or current[0]>2: return bad
+	let mode=current[0]
+	var verbs: Arena[gp_Verb]=arena_new(0)
+	if not gp_load(src:,edit verbs:): return bad
+	let t=gp_transform(src)
+	var r=gp_Rect(x: 0,y: 0,width: w,height: h)
+	var old=r
+	if mode==1:
+		if current.len!=5: return bad
+		old=gp_Rect(x: current[1],y: current[2],width: current[3],height: current[4])
+	let integer=gp_integer_rect(verbs:,t:,w:,h:,edit r:)
+	if integer and mode!=2:
+		if mode==1: r=gp_intersect(a: old,b: r)
+		if dst.len>=5:
+			dst[0]=1
+			dst[1]=r.x
+			dst[2]=r.y
+			dst[3]=r.width
+			dst[4]=r.height
+		return 5
+	var shape: Arena[gp_Span]=arena_new(0)
+	var pixels: Arena[u8]=arena_new(0)
+	var clip: Arena[gp_Span]=arena_new(0)
+	var alpha: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	var how=mode
+	if integer:
+		if not gp_unpack_mask(src: current.tail(1),edit spans: shape,edit data: pixels): return bad
+		how=1
+	else:
+		var pts: Arena[gp_P]=arena_new(0)
+		var cs: Arena[gp_Contour]=arena_new(0)
+		var left: u64=18446744073709551615
+		if not gp_device(verbs:,t:,edit left:,edit pts:,edit cs:): return bad
+		if not gp_rasterize(pts:,cs:,rule:,w:,h:,edit spans: shape,edit data: pixels,edit stats:): return bad
+		if mode==2 and not gp_unpack_mask(src: current.tail(1),edit spans: clip,edit data: alpha): return bad
+		r=old
+	var n: u64=0
+	if dst.len==0: return bad
+	if how==0:
+		n=gp_mask(spans: shape,data: pixels,stats:,edit dst: dst.tail_mut(1),debug:)
+	else:
+		var spans: Arena[gp_Span]=arena_new(0)
+		var data: Arena[u8]=arena_new(0)
+		stats=gp_empty_stats()
+		if not gp_apply(shape:,pixels:,clip:,alpha:,mode: how,r:,edit spans:,edit data:,edit stats:): return bad
+		n=gp_mask(spans:,data:,stats:,edit dst: dst.tail_mut(1),debug:)
+	if n<as_u64(dst.len): dst[0]=2
+	return n+1

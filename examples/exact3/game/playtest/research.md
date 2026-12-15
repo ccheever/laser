@@ -1,0 +1,61 @@
+# Playtest port study
+
+## Protocol codec
+
+Snapshot 002 supplies base_encode64 and base_six. The playtest decoder
+accepts intermediate padding, noncanonical low bits and ASCII whitespace
+except vertical tab. Length refusal precedes alphabet and padding checks.
+The decoder leaves an unpublished prefix on refusal. The initial mutation
+selector matched two shifts. After narrowing it the changed shift passed
+all five tests because dynamic eq_at ignored the comparison. The explicit
+byte loop catches it. The original run printed 5/5 passed on the mutant.
+
+The baseline workload encodes a 4096-byte repeating ramp 5000 times per
+sample including result allocation. The two arms alternate order for ten
+pairs. Compare elapsed ns per pair. See oracle/bench.csv. Both allocate
+5464 result bytes per iteration. Rust directly fills the String. The K
+binding receives a zeroed loan. Neither needs another heap buffer. No
+process peak or adoption claim. The machine is shared.
+
+The core types, game/data modules and available replay kernels are
+vendored unchanged. Their presence does not provide generic Game, Sim,
+checkpoint, Recorder or Replay implementations. No ID-pass K is present.
+
+## Owner actionability
+
+The K ABI receives typed provider rows flattened into one borrowed
+buffer. K computes the groups, union, clipped fallback, first visible
+selection and order of occluder indices. The caller marshals keys and
+reconstitutes returned Rust objects. Scratch capacity is nine u32 words
+per look, one per occluder and one truncation word. A short loan returns
+zero before publication. The 42 vectors include the private multi-owner
+fixture and target-specific variants. A mutation ignoring point presence
+initially passed because the visible point equaled the center. A distinct
+point and an infinite rectangle close that hole. K retains a quadratic
+scan, with extra byte packing absent in Rust. This is a correctness
+experiment. No actionability speed claim.
+
+## Gesture schedules
+
+K requests space for six u64 words per event plus two words of status.
+It performs duration rounding, velocity projection, exact endpoint or
+interpolated movement, dwell and 1/64-point conversion. The original
+tests supply the game and adapter for 80 drive comparisons. Another
+96 cases use the crate's private resolver verbatim. Leases and the
+transaction around Sim are still Rust at this checkpoint. The first
+integration attempt had a nonunique mutation selector after adding
+the flags argument. Qualifying it to the point check fixed the harness.
+
+## Text boundary
+
+A 33-frame stack permits an empty container at depth 32 but no child.
+The K parser follows the crate's permissive number scanner before
+calling snapshot 002 integer and float conversion. The full tape loan
+costs 16 bytes per source byte plus an eight-byte header and a text
+buffer the size of the input. This is wasteful for long strings. The
+adapter materializes OrderedMap and Vec results, including duplicate
+replacement. Raw request vectors check parsing status. Additional
+examples compare the complete preorder tape, decoded text and selected
+error offsets. Rust still handles command-specific conversion and the
+outer serialization. Mutant runs use just the affected replay and its
+callee closure to keep compile time down.

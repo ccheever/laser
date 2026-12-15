@@ -9,7 +9,7 @@ pub(crate) fn host_strictly_under(h: &str, s: &str) -> bool {
 }
 
 // Intern unknown schemes in a shared per-call dictionary. K compares IDs.
-fn encode<'a>(
+pub(crate) fn encode<'a>(
     items: impl Iterator<Item = &'a Grant>,
     schemes: &mut Vec<String>,
 ) -> (Vec<u32>, Vec<u8>) {
