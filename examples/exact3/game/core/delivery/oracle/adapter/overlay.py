@@ -51,11 +51,3 @@ sim.write_text(s[:begin] + '''let through = if seeded { 0 } else { delivery.thro
             return Ok(Vec::new());
         }
         Ok(crate::outbox::project(order, messages, cues))''' + s[end:])
-
-# Only the separate scratch example needs private entry access.
-save = src / 'save.rs'
-save.write_text(save.read_text().replace('mod lz;', 'pub(crate) mod lz;'))
-with sim.open('a') as f:
-    f.write('\npub(crate) fn probe_lifetime() -> Lifetime { Lifetime::new() }\n')
-with (src / 'lib.rs').open('a') as f:
-    f.write(Path(__file__).with_name('entries.rs').read_text())

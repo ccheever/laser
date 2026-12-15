@@ -24,10 +24,6 @@ for package in exact-game-core exact-game-drift; do
     }
     grep '^test result:' "$out/$package.log"
 done
-mkdir -p core/examples/probe
-cp "$d/oracle/deep.rs" core/examples/probe/
-cp "$d/oracle/adapter/probe.rs" core/examples/gc_delivery_probe.rs
-cargo run --offline --locked -p exact-game-core --example gc_delivery_probe | tee "$out/probe.log"
-python3 "$d/oracle/adapter/skip.py" "$out" "$CARGO_TARGET_DIR/debug/examples/gc_delivery_probe"
 bash "$d/oracle/fixtures.sh" "$out" integrated
 diff -qr "$out/stock-trace" "$out/integrated-trace"
+python3 "$d/oracle/adapter/probe.py" "$out"
