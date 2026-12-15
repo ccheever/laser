@@ -1079,7 +1079,10 @@ host style inputs through la_lengths_host_root without supplied answers.
 It also checks the views inset against core, then uses the computed inset
 for all 480 stock forwarding requests. [LEAD-NOTES.md](LEAD-NOTES.md)
 describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
-The root writes evidence.json. It reads the compiler pin in KPORT when
+The root writes evidence.json. A failed group check keeps its exit code
+and any fresh counts. The core run still executes after a successful joined
+build. Check both `core_passed` and the overall `passed` result. The root
+reads the compiler pin in KPORT when
 available. Standalone checkouts use the recorded pin in oracle/compiler-pin.
 It inventories all 61 reference files, runs the stock suite, harvests fixture
 calls on a copy, and regenerates the vectors against the unmodified package.
@@ -1140,12 +1143,12 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh | 18 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 1000 |
-| oracle/*.py excluding bench.py | 850 |
-| oracle/probe.lsrk, replay.lsrk, check.mjs | 490 |
-| oracle/adapter sources | 1098 |
+| oracle/*.py excluding bench.py | 937 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, check.mjs | 533 |
+| oracle/adapter sources | 1100 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1340 |
-| core/tests.lsrk | 247 |
+| oracle/storage sources | 1299 |
+| core/tests.lsrk | 302 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements

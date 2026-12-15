@@ -167,6 +167,10 @@ def main(e):
         "row_vector_tags":{f"layout/api/src/{m}.rs":tags for m,tags in CLAIMS.items()}
     }
     assert PIN.read_text().strip()==e["compiler_pin"],"compiler changed during gate"
+    e["core_passed"]=True
+    failures=e["combined"]["failed_groups"]
+    if failures:
+        raise RuntimeError(f"group checks failed {failures}")
     e["passed"]=True
 
 
