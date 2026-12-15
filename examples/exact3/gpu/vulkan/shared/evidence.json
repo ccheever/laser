@@ -65,6 +65,10 @@
     "swapchain": {
       "source": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
       "test": "a6d41ecd533dd2705702663a676b0e8d028ba52d489c8289bd9049b654beb65d"
+    },
+    "adapter": {
+      "source": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
+      "test": "46f503e079c35146c3c99a1080815c9e7c8ddb0499cfa5a7dc292e24447149fb"
     }
   },
   "commands": [
@@ -81,17 +85,17 @@
       "exit": 0
     }
   ],
-  "tests": 17,
+  "tests": 18,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 17,
-  "contracts": 20,
+  "wasm": 18,
+  "contracts": 21,
   "wasm_lean": [
-    80,
-    101
+    86,
+    110
   ],
-  "sweeps_sha256": "31cefd84198d5be59eb9d404ca039a5176ad36e8457886481540d034319c88d5"
+  "sweeps_sha256": "db36b164d849a525c3611bf175788128bc49fb387366535acdd94660507d7a2a"
 }

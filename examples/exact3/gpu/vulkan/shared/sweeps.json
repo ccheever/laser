@@ -1,4 +1,29 @@
 {
+  "adapter": {
+    "command": [
+      "kmutate",
+      "adapter.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build adapter_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs adapter_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "4b1c5814dca7154c3f65b81f33c94962baacbabda30da9b757aad844b1e262e7",
+    "refused": 23,
+    "seeded": 23
+  },
   "compile_turn": {
     "command": [
       "kmutate",

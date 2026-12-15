@@ -108,3 +108,9 @@ Replace UpdateSink callback posting. Remember the run before requesting a post a
 Replace Swapchain.pending. Preserve the original slot and image on abort and consume them only on submission.
 
 `GvChainAcquisition`, `gv_swapchain_find`, `gv_swapchain_store`, `gv_swapchain_hold`, `gv_swapchain_submitted`
+
+## [adapter](shared/adapter.lsrk)
+
+Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate.
+
+`GvAdapterCandidate`, `gv_adapter_find`, `gv_adapter_store`, `gv_adapter_best`
