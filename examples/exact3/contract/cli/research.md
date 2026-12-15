@@ -517,3 +517,15 @@ The original supplies a throwaway unreadable field there. K now produces
 the same final refusal directly for a view and asks to publish an
 unreadable export only for source resolution. All 276 package traces
 and all 154 specifier and relative-path tests then passed.
+
+## Agent group
+
+The release Cargo log has two serde_json artifacts with the same version
+and distinct features. Using the first for a public Value passed to
+contract caused E0308. The shared group driver now chooses release target
+libraries for --extern and keeps the full dependency search path.
+The face sweep (5ca7a117) compared a million cases each for canonical
+JSON, type text, tool signatures and SHA-256 face digests. Both loan
+growth and original borrowed arguments were exercised. The initial
+52 vectors gave 37 face and 16 value tests including the extra ordering
+and short-buffer test. All three injected bypasses changed the result.

@@ -1,0 +1,36 @@
+from "values.lsrk" import cli_canonical, cli_put, cli_compare
+
+fn cli_unpack_words(raw: Slice[u8], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<raw.len/4:
+		let at=i*4
+		words[i]=as_u32(raw[at]) | (as_u32(raw[at+1])<<8) | (as_u32(raw[at+2])<<16) | (as_u32(raw[at+3])<<24)
+	return raw.len/4
+
+fn cli_test_value(raw, buf, full, skipped: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 384]=fixed_new()
+	var stack: FixedArray[u32, 256]=fixed_new()
+	var order: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=cli_unpack_words(raw:, edit words: rows.as_mut_slice())
+	for mode in 0..<3:
+		var cap=full.len
+		if mode==1: cap=skipped.len
+		if mode==2: cap-=1
+		let k=cli_canonical(skip_digest: mode==1, rows: rows.as_slice().take(n), buf:, edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap))
+		if mode==0 and (k!=as_i64(cap) or not dst.as_slice().eq_at(0,full)): return false
+		if mode==1 and (k!=as_i64(cap) or not dst.as_slice().eq_at(0,skipped)): return false
+		if mode==2 and k!=-1: return false
+	return true
+
+pub fn test_cli_value_order() -> bool:
+	facets no_gc, fuel
+	if cli_compare(a: b"a", b: b"aa")!=-1 or cli_compare(a: b"ab", b: b"aa")!=1: return false
+	if cli_compare(a: b"x", b: b"x")!=0 or cli_compare(a: b"ab", b: b"a")!=1: return false
+	if cli_compare(a: b"a", b: b"b")!=-1: return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if cli_put(pos: 0, s: b"q", edit dst: dst.as_mut_slice())!=1: return false
+	if cli_put(pos: 1, s: b"", edit dst: dst.as_mut_slice())!=1: return false
+	return cli_put(pos: 1, s: b"x", edit dst: dst.as_mut_slice())==4294967295 and dst[0]==113
