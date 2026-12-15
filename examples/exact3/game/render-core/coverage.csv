@@ -22,7 +22,7 @@ game/render-core/src/layers.rs,388,src,untouched,0,,assets pending
 game/render-core/src/lib.rs,140,src,untouched,0,,frame pending
 game/render-core/src/lit.rs,81,src,untouched,0,,passes pending
 game/render-core/src/looks.rs,16,src,untouched,0,,values pending
-game/render-core/src/mirror.rs,195,src,complete,2,storage/mirror.lsrk storage/dirty.lsrk,K controls checked backing requests and dirty cursor. Host loans up to u32::MAX bytes
+game/render-core/src/mirror.rs,195,src,complete,3,storage/mirror.lsrk storage/dirty.lsrk,K controls checked backing requests and dirty cursor. Host loans up to u32::MAX bytes
 game/render-core/src/order.rs,374,src,untouched,0,,storage pending
 game/render-core/src/phases.rs,793,src,untouched,0,,passes pending
 game/render-core/src/pixel.rs,641,src,untouched,0,,passes pending

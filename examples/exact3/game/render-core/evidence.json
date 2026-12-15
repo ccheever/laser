@@ -339,24 +339,19 @@
       "log": "fitted_camera"
     },
     {
-      "command": "$LASER build rc.lsrk --release --lean --emit-abi abi --static-lib librc.a",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_63276b0e9df6630c $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib",
       "exit": 0,
       "log": "log67"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_f76287c660c64606 $work/abi/rc.rs -Lnative=$work -lstatic=rc -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_f76287c660c64606.rlib",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_63276b0e9df6630c.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_f76287c660c64606.rlib $work/constant.rs -o $work/constant",
-      "exit": 0,
-      "log": "log69"
-    },
-    {
       "command": "./constant",
       "exit": 0,
-      "log": "log70"
+      "log": "log69"
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
@@ -397,7 +392,8 @@
     "3": {
       "files": [
         "schedule.rs",
-        "depth_fit.rs"
+        "depth_fit.rs",
+        "mirror.rs"
       ],
       "dependent": "exact-game-2d",
       "lit_scheduled": [
@@ -421,7 +417,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "49037f2e9db03887af3b7ab32bc8e1df59156771293754df7f165d8833149ad6"
+      "archive_sha256": "f77a36789a2b9a36875f5c3ba794d027ec97b1c25187d8fb9ef61a4475e01a03"
     }
   },
   "native_tests": 9,
@@ -431,22 +427,26 @@
       "types.lsrk",
       "schedule/builders.lsrk",
       "schedule/projection.lsrk",
-      "schedule/depth_fit.lsrk"
+      "schedule/depth_fit.lsrk",
+      "storage/dirty.lsrk",
+      "storage/mirror.lsrk"
     ],
-    "sha256": "e8bd9ee8298967a59c5744e5e6044f4f1c4e752ea946bbfe781da9922c6b45b3",
+    "sha256": "b17c453e4082790f9a6d865d248d9bcbe4a0765f69b55e39e6613c08805b83d3",
     "native64": {
-      "verified_fns": 28,
-      "lean_approved_sites": 81,
-      "lean_total_sites": 81,
+      "verified_fns": 47,
+      "lean_approved_sites": 175,
+      "lean_total_sites": 175,
       "residual_sites": 0
     },
     "wasm32": {
-      "verified_fns": 28,
-      "lean_approved_sites": 81,
-      "lean_total_sites": 81,
+      "verified_fns": 47,
+      "lean_approved_sites": 175,
+      "lean_total_sites": 175,
       "residual_sites": 0
     },
-    "group_checks": [],
+    "group_checks": [
+      "storage"
+    ],
     "schema": {
       "native_imports": 98,
       "fields": 484,
