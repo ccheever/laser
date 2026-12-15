@@ -27,16 +27,17 @@ and the six border inputs ran through K in the joined archive.
 ## Checks
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 46-file joined archive had 1,655
-  approved and 460 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 47-file joined archive had 1,685
+  approved and 490 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 1,068 differential vectors and four private rejections
-  on each native arm and Wasm. Lean approved 488 with 327 residual in the
-  library and 31,260 with 2,337 residual in the Wasm tests. All 55 adapter
+* Selection passed 1,178 differential vectors and five private rejections
+  on each native arm and Wasm. Lean approved 518 with 357 residual in the
+  library and 32,294 with 2,367 residual in the Wasm tests. All 60 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
-  style sweep rejected all 271 changes. The grid sweep rejected 45 of 48 changes. The other three encode the same fixed
+  style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
+  changes. The other three encode the same fixed
   length. See selection/mutation-survivors.tsv.
   The generated comparison passed one million
   typed plans. The base 006 refresh is in progress. The corrected

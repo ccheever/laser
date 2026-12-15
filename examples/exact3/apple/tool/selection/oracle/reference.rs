@@ -15,6 +15,7 @@ include!("at_registry_types.in");
 include!("at_registry.in");
 include!("at_access_cases.in");
 include!("at_styles.in");
+include!("at_parents.in");
 use serde_json::json;
 use std::fmt::Write;
 #[path = "at_views.in"]
@@ -122,6 +123,7 @@ fn main() {
     record("scene-switch-hello", &contract::compile_path(&hello).unwrap());
     canvas_cases();
     style_cases(&bound);
+    parent_cases(&bound);
     access_cases(&bound);
     grid_cases(&bound);
     registry_cases();

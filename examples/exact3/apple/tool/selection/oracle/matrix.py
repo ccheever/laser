@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import link_tests
 import registry_tests
+import parent_tests
 import subprocess
 import sys
 import tempfile
@@ -34,11 +35,23 @@ def checker():
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=2) return 1;
     sites_bad[26]=1;
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
+    uint8_t field[33]={5},type[12]={0,15};
+    field[17]=1; sites_bad[26]=UINT32_MAX;sites_bad[28]=5;
+    LaserSliceU32 proj={sites_bad,36}, no_derives={sites_bad,0};
+    LaserMutSliceU32 short_words={short_dst,1};
+    LaserSliceU8 field_rows={field,33}, type_rows={type,12};
+    if(laser_at_selection_prompt_fields(proj,field_rows,type_rows,empty,empty,empty,short_words,&id)||id!=2)return 1;
+    if(laser_at_selection_header_search(proj,field_rows,type_rows,no_derives,empty,empty,empty,true,short_words,&id)||id!=2)return 1;
+    sites_bad[26]=1;
+    if(laser_at_selection_header_search(proj,field_rows,type_rows,no_derives,empty,empty,empty,true,short_words,&id)||id!=3)return 1;
     """)
     # Start with a lone Call whose operand is itself a multi-byte
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "parents" in r:
+            lines.extend(parent_tests.comparison(r))
+            continue
         if "styles" in r:
             lines.append("{")
             for key in ["nodes","bindings"]:

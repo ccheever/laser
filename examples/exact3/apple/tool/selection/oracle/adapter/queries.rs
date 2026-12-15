@@ -328,3 +328,49 @@ pub(crate) fn link_border_grid(header: &mut String, swift: &mut String) {
         return;
     }
 }
+
+pub fn inline_paragraphs(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_inline_paragraphs(&at_views::sites(plan), &v.nodes).expect("K inline paragraphs")
+}
+
+pub(crate) fn accessibility_hidden(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_accessibility_hidden(&at_views::sites(plan), &v.nodes, &v.bindings)
+        .expect("K accessibility hidden")
+}
+
+pub fn alerts(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    crate::at_bridge::at_selection_alerts(&v.bindings, &plan.code, &v.spans, &v.text).expect("K alerts")
+}
+
+pub(crate) fn header_search(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_header_search(&sites, &v.nodes, &v.bindings, &v.derives,
+            &plan.code, &v.spans, &v.text, plan.router.is_some(), &mut scratch).expect("K header search") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}
+
+pub(crate) fn prompt_fields(plan: &exact_plan::Plan) -> bool {
+    let v = at_views::project(plan);
+    let sites = at_views::sites(plan);
+    let mut scratch = vec![0; sites.len()];
+    loop {
+        match crate::at_bridge::at_selection_prompt_fields(&sites, &v.nodes, &v.bindings,
+            &plan.code, &v.spans, &v.text, &mut scratch).expect("K prompt fields") {
+            0 => return false,
+            1 => return true,
+            2 => scratch.resize(scratch.len().checked_mul(2).unwrap(), 0),
+            _ => panic!("invalid plan ancestry"),
+        }
+    }
+}

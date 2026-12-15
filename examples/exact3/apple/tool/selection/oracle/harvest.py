@@ -21,8 +21,10 @@ def harvest(work, root):
     end = source.index(".unwrap();", begin) + len(".unwrap()")
     (examples / "at_password.in").write_text(source[begin:end])
     selection = (app / "src/selection.rs").read_text()
-    excerpts = []
-    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(",
+    excerpts = ["use exact_apple_stamp::classify::container_nodes;"]
+    shutil.copyfile("oracle/parents.rs", examples / "at_parents.in")
+    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(", "pub(crate) fn accessibility_hidden(",
+                 "pub(crate) fn prompt_fields(", "pub(crate) fn header_search(",
                  "pub(crate) fn image_control_hit(", "fn control_kind(",
                  "pub(crate) fn select_control(", "pub(crate) fn slider(",
                  "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:

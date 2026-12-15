@@ -4,6 +4,8 @@ fn at_selection_role_matches(role, query: u32) -> bool:
 	if query==1: return role==60
 	if query==2: return role==7 or role==72
 	if query==3: return role==69
+	if query==8: return role==8
+	if query==24: return role==24
 	if role==7 or role==8 or role==37 or role==39: return true
 	if role>=57 and role<=60: return true
 	return role==69 or role==72 or role==78 or role==80 or role==81

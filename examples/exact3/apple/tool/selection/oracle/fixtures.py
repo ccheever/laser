@@ -81,3 +81,27 @@ def scene_inputs(app, examples):
     b=grid.index("        let (header, swift)",a)
     body=grid[a:b].replace("row, selected","row, _selected")
     (examples/"at_borders.in").write_text("{\n"+body+"        grid_case(&plan);\n    }\n}\n")
+    # Harvest both sides of the removed-region-edge seed, and preserve
+    # the original contract literals for prompt and router selection.
+    a=tests.index("    for (body, selected)",tests.index("fn accessibility_hidden_follows_the_hidden"))
+    b=tests.index("        assert_eq!(accessibility_hidden",a)
+    parent_inputs=tests[a:b].replace("body, selected","body, _selected")+'        parent_record(&plan);\n    }\n'
+    a=tests.index("    for (form, region)",tests.index("fn accessibility_hidden_follows_each"))
+    b=tests.index("        assert!(",a)
+    parent_inputs+=tests[a:b]+'        parent_record(&plan);\n        plan.regions[0].parent=None;\n        parent_record(&plan);\n    }\n'
+    a=tests.index("    let check =",tests.index("fn check_prompt_fields"))
+    b=tests.index("\n}",a)
+    prompt=tests[a:b]
+    prompt=prompt[:prompt.index("        assert!")]+"        parent_record(&plan);\n"+prompt[prompt.index("    };"):]
+    prompt=prompt.replace("|source, selected|","|source, _selected|")
+    for name in ["self-hidden-prompt","field-beside-alert"]:
+        fixture=(app/f"tests/accessibility/{name}.contract").read_bytes()
+        (examples/f"at_{name}.contract").write_bytes(fixture)
+        prompt=prompt.replace(f"../tests/accessibility/{name}.contract",f"at_{name}.contract")
+    hooks=(app/"src/build/swift_hooks_tests.rs").read_text()
+    a=hooks.index("    let body =",hooks.index("fn header_search_selects_the_uikit_editor"))
+    b=hooks.index("    assert!",a)
+    c=hooks.index("    for (routes",b)
+    d=hooks.index("        let mut sources",c)
+    router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
+    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+"}\n")

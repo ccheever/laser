@@ -173,3 +173,18 @@ Bit zero of its result selects the UIKit border grid. Bit one returns
 router presence. Origin constructors handle their own display scale.
 at_selection_link_border_grid writes just the two grid fragments in
 the same sized frame as the complete registry.
+
+## Containers and fields
+
+Pass the same sites projection as image_control_hit, including all
+four classes of parent edges. inline_paragraphs also takes nodes.
+accessibility_hidden additionally takes bindings. A node counts as a
+container only if some node, region, component use or component slot
+names it as parent.
+
+alerts takes bindings and the code and string pools. prompt_fields
+adds sites, nodes and the same scratch and status convention as image
+hits. It includes the field itself in the ancestor walk. header_search
+also takes derives and router presence. It starts above the field.
+A dynamic field type might be search. The enclosing tag must resolve
+to the exact header literal.

@@ -235,3 +235,23 @@ All three bodies passed through the joined adapter.
 
 The standalone seed-1 style sweep rejected all 271 changes with zero
 timeouts. The K file is identical to the one in the 46-source join.
+
+## Parent edges and field ancestry
+
+The local four-table scan implements the stamp container_nodes iterator
+until that iterator is exported by the upstream K provider. The stamp
+site marker consumes a different projection. The ancestor walk uses
+the unchanged cp_ancestor_nodes implementation. The 110 cases include
+the two original removed-region-edge seeds, both prompt placements,
+the conditional field, the Swift hook's routed search inputs and
+explicit component use and slot edges. Nine selected a hidden container,
+89 an inline paragraph, 18 an alert, eight a prompt and four a search
+field. These are overlapping answers. No additional test file is
+claimed for these partial replays.
+
+The first native run passed 1,183 of 1,183 and then the harness exited
+with status 1 before Wasm. It expected four private checks after the
+new short-workspace and bad-parent case brought the total to five.
+The corrected exact count passed all native arms and Wasm. The join
+rejected 60 individual bypasses. Original tests passed 125 with six
+ignored in the filtered tool library and 13 with one ignored in macOS.
