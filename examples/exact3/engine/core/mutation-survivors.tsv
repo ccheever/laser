@@ -10,3 +10,4 @@ storage/table.lsrk	50	>	>=	On an empty free stack Arena.pop returns false withou
 lead/column.lsrk	21	>=	>	At equality the following strict slot limit prevents even one iteration and returns CORE_NO_SLOT.
 lead/column.lsrk	21	start>=CORE_SLOT_LIMIT	false	Every out-of-range start fails the loop guard before any directory access and falls through to the same sentinel.
 storage/shared.lsrk	112	>	>=	The byte count is a multiple of 24. Adjacent counts 65,520 and 65,544 straddle 65,536, so equality cannot occur.
+lead/window2d.lsrk	98	<	<=	The preceding equality branch returns the stored id. Only unequal keys reach the comparison.

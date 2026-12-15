@@ -179,6 +179,8 @@ fn test_core_window_capacity_limit() -> bool:
 	if core_view_open(edit w:, rows: 4294967295, cols: 2, sticky_rows: 0, sticky_cols: 0)!=0: return false
 	let large=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2147483648, c0: 0, c1: 2)
 	if large!=CORE_RESOURCE_EXHAUSTED or live.len!=0: return false
+	let maximal=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 4294967295, c0: 0, c1: 1)
+	if maximal!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
 	let too_many=core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1431655766, c0: 0, c1: 1)
 	if too_many!=CORE_ALLOCATION_REFUSED or live.len!=0: return false
 	// Three words per cell fit exactly. Now the arena budget decides.

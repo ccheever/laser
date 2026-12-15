@@ -5,7 +5,8 @@
 The lead assignment covers one common file, group A and storage. The plan
 partitions 94 paths across 15 groups. Shared declarations alone leave
 the corresponding implementations partial. The integration experiment
-replaces three modules and the binary record part of a fourth in a disposable copy. The rest of the session
+replaces three modules plus the binary record and keyed index parts of
+a fourth in a disposable copy. The rest of the session
 and the other groups are still Rust. No dependency crate was ported
 locally. There are no normal Rust dependencies in exact-core.
 
@@ -22,7 +23,7 @@ visible ranges, removes departed cells and preserves arrivals only
 up to the failed increment. K stores that sparse result as ordered
 coordinate and ID pairs. The private oracle compiles the unchanged
 Rust module with a same-scope test driver to seed both counters. It
-compares 72 steps including clones, retries and later departures.
+compares 80 steps including clones, retries and later departures.
 Native staging has a u32 word-count limit and the Wasm trace uses
 fixed backing. This keeps the implementation partial.
 
@@ -60,14 +61,16 @@ checksum.
 | Window construction and ranges | 4,104 |
 | Viewport steps in 68 traces | 4,109 |
 | Ordered viewport output words | 1,366,339 |
-| Private counter exhaustion steps | 72 |
+| Private counter exhaustion steps | 80 |
 | Paged column commands | 2,064 |
+| Sparse debug page operations and rows | 13 and 1,344 |
+| Allocator snapshots and rows | 39 and 3,328 |
 | Allocation, retirement, rollback and ack commands | 654 |
 | Table snapshots in each of debug and release | 105 |
 | Number bit patterns | 4,107 |
 | Action error and name cases | 240 |
 
-The native join passed 53 tests on each of optimized native, forced
+An earlier native join passed 53 tests on each of optimized native, forced
 checks with ASan and UBSan, and Pilot. This includes the two tests
 in the copied base helper. All 33 edits compiled, then failed their
 named test. The verification counts are 575 approved and 476 residual
@@ -573,3 +576,17 @@ number from a successful edit. The native replay matched 2,506,631
 distinct input bytes. The replay join verified 720 sites with 514
 remaining checks. The page probe still retained eleven blocks and
 then returned all eleven on opposite sides of the Rust threshold.
+
+
+## Sparse departure after ID exhaustion
+
+The first staging survey showed that the counter trace never attempted
+a successful move which removed a cell from a sparse map. Replacing the
+sparse ID read with the dense offset survived that trace. Each private
+Rust history now shrinks to the common rectangle. It can then report a
+departure without asking for another ID. This brings the trace from
+72 to 80 steps. The focused test rejected the wrong offset. A separate
+probe now distinguishes the u32 maximum cell count, which exceeds the
+staging budget, from an unrepresentable cell count. The strict bound
+mutation failed the new probe. A binary-search comparison survived
+because the preceding equality branch has already returned the ID.

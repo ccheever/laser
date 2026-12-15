@@ -38,6 +38,8 @@ check("window",["lead/window2d","lead/window_storage","lead/window2d_tests","ora
     ("traces_0","\t\tw.entered=0","\t\tw.entered=1"),
     ("window_overlap_capacity","let arrivals=count-kept","let arrivals=count"),
     ("window_overlap_capacity","let departures=as_u64(previous)-kept","let departures=as_u64(previous)"),
+    ("window_counters","if core_view_sparse(w): removed=live.at(2*k+1)","if false: removed=live.at(2*k+1)"),
+    ("window_capacity_limit","count>4294967295: return CORE_RESOURCE_EXHAUSTED","count>=4294967295: return CORE_RESOURCE_EXHAUSTED"),
     ("window_sparse_word_limit","if n>2147483647: return CORE_ALLOCATION_REFUSED","if n>=2147483647: return CORE_ALLOCATION_REFUSED"),
     ("window_capacity_limit","need>4294967295", "need>=4294967295"),
     ("window_capacity_limit","count>18446744073709551615-next_id", "count>=18446744073709551615-next_id"),

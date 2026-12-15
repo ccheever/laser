@@ -98,7 +98,7 @@ the importable subset, group manifests and integration procedure.
 The harness harvests both window tests directly, including every explicit
 cell lookup and refused range, and retains their earlier K translations.
 A private oracle additionally compiles the original window module in a
-test scope, seeding exhausted counters for 72 steps across eight traces.
+test scope, seeding exhausted counters for 80 steps across eight traces.
 The debug and release traces agree for 654 allocator operations.
 At 39 checkpoints the K replay compares all six heads and all 3,328
 rows against the public debug slot image, including unoccupied rows.
@@ -121,7 +121,7 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,296 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,301 lines of harness and measurement
 code outside `oracle/adapter/`, which has 1,068 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,818 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
