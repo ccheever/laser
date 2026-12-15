@@ -558,7 +558,10 @@ for function in ('words', 'push', 'take', 'entity'):
 assert bypasses['gc_world_missing'] == 'required_components'
 assert 'gc_world_emission' in bypasses and 'gc_resource_reason' in bypasses
 assert 'gc_scratch_text' in bypasses and 'gc_scratch_probe' in bypasses and 'gc_delivery_loan' in bypasses
+laser_hash, checker_hash = Path('compiler-pair').read_text().splitlines()
+assert all(re.fullmatch('[0-9a-f]{64}', value) for value in (laser_hash, checker_hash))
 evidence = {
+    'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core', 'group': 'world', 'entry': './check.sh',
     'compiler_pin': Path('compiler-pin').read_text().strip(),
     'exact3_pin': os.environ.get('EXACT3_PIN', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),

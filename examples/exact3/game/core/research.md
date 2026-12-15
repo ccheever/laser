@@ -1316,3 +1316,18 @@ controls with one ignored and refused 49 independent omissions.
 Each break omission now runs the same six-presentation observer.
 Its 103 observations include duplicate requests, cancelled
 staging, a dead generation, live slot reuse and an empty frame.
+
+[observed] Pinning the individual ledger too strictly during the
+switch would have compared a fresh combined run with the prior
+checkout receipt. During collection the ledger now reads only
+the new run's compiler-pin. After publication it requires the
+root receipt and each recorded digest. Replaying all 17 captured
+14:38 ledgers reproduced the same 166 rows. Supplying 91ed8193
+for those 2f0700f0 receipts failed. The post-publication check
+refused the missing matching digest. Individual reporting still
+reproduced the 17:18 aggregate.
+
+[observed] The initial 17:18 native verification had no entry
+diagnostics and 12 certification errors. The join diagnostic now
+maps those back to source declarations. The first failing
+cutpoint appeared at world/dense/geometry.lsrk line 105.
