@@ -28,6 +28,7 @@ fn st_keyed(data: Slice[u8]) -> u32:
 			start=past
 			j+=1
 		if n!=10: return at
+		let record=data.tail(at)
 		let keys=rows.as_slice()
 		if not st_order(data: pool, rows: keys, edit order: rank.as_mut_slice().take_mut(n)): return at
 		if not st_range(data: pool, rows: keys, order: rank.as_slice().take(n), key: query, edit pair: pair.as_mut_slice()): return at+1
@@ -40,6 +41,8 @@ fn st_keyed(data: Slice[u8]) -> u32:
 			if decisions[j]!=data.read_u64_le(at+24): return at+5
 			j+=1
 			at+=32
+		if not st_check_slots(pool:, record:, answer: data.tail(at)): return at+6
+		at+=33
 	return 0
 
 pub fn test_st_index_limits() -> u32:
@@ -65,4 +68,47 @@ pub fn test_st_index_limits() -> u32:
 		if st_order(data: b"x", rows: rows.as_slice(), edit order: rank.as_mut_slice()): return 9
 		if st_range(data: b"x", rows: rows.as_slice(), order: rank.as_slice(), key: b"x", edit pair: pair.as_mut_slice()): return 10
 		if st_scene_keys(data: b"x", rows: rows.as_slice(), mode: 2, flags: 0, edit decisions: decisions.as_mut_slice())!= -1: return 11
+	return 0
+
+fn st_check_slots(pool, record, answer: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[StKey,5]=fixed_new()
+	var written: FixedArray[StKey,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var slots: FixedArray[u32,5]=fixed_new()
+	var errors: FixedArray[u8,5]=fixed_new()
+	var start: u32=0
+	for i in 0..<10:
+		let pos=i*32
+		let end=record.read_u32_le(pos)
+		let r=StKey(at: start, past: end, major: as_u64(i), minor: record.read_u64_le(pos+12))
+		if i<5: fields[i]=r
+		else: written[i-5]=r
+		start=end
+	let probes=st_bind(data: pool, fields: fields.as_slice(), written: written.as_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit errors: errors.as_mut_slice())
+	if probes!=as_i64(answer.read_u64_le(0)): return false
+	for i in 0..<5:
+		if errors[i]!=answer[8+i] or slots[i]!=answer.read_u32_le(13+i*4): return false
+	return true
+
+pub fn test_st_field_limits() -> u32:
+	facets no_gc, fuel
+	var f: FixedArray[StKey,1]=fixed_new()
+	var w: FixedArray[StKey,1]=fixed_new()
+	var rank: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	var err: FixedArray[u8,1]=fixed_new()
+	f[0]=StKey(at: 0, past: 1, major: 0, minor: 1)
+	w[0]=f[0]
+	for i in 0..<4:
+		let a=as_u32(i!=0)
+		let b=as_u32(i!=1)
+		let c=as_u32(i!=2)
+		let got=st_bind(data: b"x", fields: f.as_slice(), written: w.as_slice(), edit order: rank.as_mut_slice().take_mut(a), edit slots: slots.as_mut_slice().take_mut(b), edit errors: err.as_mut_slice().take_mut(c))
+		if i==3 and (got!=1 or err[0]!=0 or slots[0]!=0): return 1
+		if i<3 and got!= -1: return 2
+	for i in 0..<2:
+		w[0]=StKey(at: 1, past: i*2, major: 0, minor: 0)
+		if st_bind(data: b"x", fields: f.as_slice(), written: w.as_slice(), edit order: rank.as_mut_slice(), edit slots: slots.as_mut_slice(), edit errors: err.as_mut_slice())!= -1: return 3
+		if st_bind(data: b"x", fields: w.as_slice(), written: f.as_slice(), edit order: rank.as_mut_slice(), edit slots: slots.as_mut_slice(), edit errors: err.as_mut_slice())!= -1: return 4
 	return 0

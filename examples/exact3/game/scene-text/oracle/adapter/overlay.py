@@ -34,6 +34,10 @@ def integrate(here, out, root, run, env, timings=False):
     replace('describe','        out.push(format!', '    });\n    out.join', 'controls')
     replace('inspect','pub(crate) fn values(',None)
     replace('development','pub(crate) fn describe(', '#[cfg(all(test')
+    replace('value','                let mut slot: Vec<Option<usize>>', '                            let message = format!("`{short}` has no field', 'bind')
+    replace('value','                        Some(i) => slot[i] = Some(w),', '            }\n            _ => {\n                let form = match form', 'bind_steps')
+    value=src/'value.rs'
+    value.write_text(value.read_text().replace('Some(i) if slot[i].is_some() => {','2 => {'))
     replace('value','        let n = if self.near.has(Seed::ColourOfFour)', '    /// `turn(z,', 'srgb')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('value','        let (whole, frac) = number.split_once', '        let Some(next) = ticks.checked_add', 'ticks')

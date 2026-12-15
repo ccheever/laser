@@ -10,6 +10,7 @@ st_ambiguity
 st_args
 st_bake_charge
 st_baked_fields
+st_bind
 st_canonical
 st_canonical_path
 st_catalog

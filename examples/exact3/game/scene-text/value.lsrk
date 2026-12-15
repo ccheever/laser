@@ -1,3 +1,5 @@
+from "index.lsrk" import StKey, st_order, st_bound
+
 // Four little-endian limbs retain the Rust u128 magnitude. A bad
 // digit after overflow is still a syntax error. Zero is invalid, one
 // is a valid magnitude and two is an otherwise valid overflow.
@@ -169,3 +171,33 @@ pub fn st_color(hex: Slice[u8], width: u32, byte_item, force_four: bool, edit ds
 		dst[i]=as_u8(hi*16+lo)
 	if n==4 and hex.len==6: dst[3]=255
 	return as_i64(n)
+
+// Each field carries its declaration index and whether it has a default.
+// Preserve the reference's logical probe cost even with indexed lookup.
+// A missing field consumes either its default (MAX-1) or a fault (MAX).
+@export_abi
+pub fn st_bind(data: Slice[u8], fields, written: Slice[StKey], edit order: Slice[u32], edit slots: Slice[u32], edit errors: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if slots.len<fields.len or errors.len<written.len or order.len!=fields.len: return -1
+	if not st_order(data:, rows: fields, edit order:): return -1
+	for j in 0..<fields.len:
+		slots[j]=0xffffffff-as_u32(fields[j].minor!=0)
+	var probes: u64=0
+	for w in 0..<written.len:
+		let r=written[w]
+		if r.at>r.past or r.past>data.len: return -1
+		let key=data.tail(r.at).take(r.past-r.at)
+		let pos=st_bound(data:, rows: fields, order:, key:, upper: false)
+		var cost=fields.len
+		errors[w]=1
+		if pos<as_u64(order.len):
+			let j=order[as_u32(pos)]
+			let field=fields[j]
+			if field.past-field.at==key.len and data.eq_at(field.at,key):
+				cost=j+1
+				if slots[j]<w: errors[w]=2
+				else:
+					slots[j]=w
+					errors[w]=0
+		probes+=as_u64(cost)
+	return as_i64(probes)

@@ -141,6 +141,7 @@ pub fn run(save: bool) {
             (probes, &answer),
             "{round} {names:?} flags={flags} mode={mode}"
         );
+        let binds = binding(&names, &bytes, &rows);
         if save {
             let mut record = vec![
                 mode as u8,
@@ -161,6 +162,7 @@ pub fn run(save: bool) {
                 record.extend(perm[i].to_le_bytes());
                 record.extend(answer[i].to_le_bytes());
             }
+            record.extend(binds);
             for b in record {
                 print!("{b:02x}")
             }
@@ -171,4 +173,53 @@ pub fn run(save: bool) {
     if !save {
         println!("{count}")
     }
+}
+
+fn binding(names: &[&str], bytes: &[u8], rows: &[k::StKey]) -> Vec<u8> {
+    let n = names.len() / 2;
+    let mut fields = rows[..n].to_vec();
+    let mut expected = vec![u32::MAX; n];
+    for (i, f) in fields.iter_mut().enumerate() {
+        f.major = i as u64;
+        if f.minor != 0 {
+            expected[i] -= 1;
+        }
+    }
+    let mut faults = vec![];
+    let mut probes = 0;
+    for (i, s) in names[n..].iter().enumerate() {
+        let found = names[..n].iter().position(|v| v == s);
+        probes += found.map_or(n, |j| j + 1) as i64;
+        faults.push(match found {
+            None => 1,
+            Some(j) if expected[j] < u32::MAX - 1 => 2,
+            Some(j) => {
+                expected[j] = i as u32;
+                0
+            }
+        });
+    }
+    let mut order = vec![0; n];
+    let mut slots = vec![0; n];
+    let mut errors = vec![0; names.len() - n];
+    let got = k::st_bind(
+        bytes,
+        &fields,
+        &rows[n..],
+        &mut order,
+        &mut slots,
+        &mut errors,
+    )
+    .unwrap();
+    assert_eq!(
+        (got, &errors, &slots),
+        (probes, &faults, &expected),
+        "fields {names:?}"
+    );
+    let mut result = probes.to_le_bytes().to_vec();
+    result.extend(faults);
+    for x in expected {
+        result.extend(x.to_le_bytes());
+    }
+    result
 }
