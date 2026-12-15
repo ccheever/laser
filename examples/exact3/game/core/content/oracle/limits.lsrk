@@ -390,3 +390,48 @@ pub fn test_gc_content_private_default_limits() -> bool:
 		let over=gc_authoring_description_check_command_extents(nodes: nodes.as_slice(), members: members.as_slice(), defaults: defaults.as_slice(), data: b"", root: 1, edit trace: trace.as_mut_slice(), edit stack: stack.as_mut_slice())
 		if over.code!=1 or over.node!=1 or over.depth!=0: return false
 	return true
+
+pub fn test_gc_content_private_resolve_span() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var work=gc_content_empty_work()
+	let request=GcContentEdit(resource: 0, digest: gc_content_hash(b"x"))
+	plan[2]=1
+	plan[3]=1
+	rows[0]=request.digest
+	rows[2]=1
+	let empty=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	if empty.code!=493 or empty.first!=1: return false
+	rows[4]=1
+	let over=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	if over.code!=8 or work.resolutions!=0: return false
+	rows[2]=0
+	let exact=gc_content_resolve_edit(plan: plan.as_slice(), rows: rows.as_slice(), storage: b"x", request:, edit work:, edit temporary: temp.as_mut_slice())
+	return exact.code==0 and work.resolutions==1
+
+pub fn test_gc_content_private_reuse_range() -> bool:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 10]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var session=GcContentSession(active: 0, pending: 1, sealed: 0, supplied: true, work: gc_content_empty_work())
+	let request=GcContentEdit(resource: 0, digest: 0)
+	for i in 0..<3:
+		table[3]=4294967295
+		table[4]=4294967295
+		if i<2: table[3+i]=4294967296
+		let r=gc_content_queue(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: plan.as_slice().take(0), storage: b"", request:, tick: 1, loading: false, duplicate: false, edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if i<2 and (r.code!=8 or session.pending!=1): return false
+		if i==2 and (r.code!=0 or session.pending!=2): return false
+	return table[8]==4294967295 and table[9]==4294967295
+
+pub fn test_gc_content_private_look_declaration() -> bool:
+	if gc_content_declared(keys: b"\x01\x00\x00\x00\xff", key: b"\xff"): return false
+	if not gc_content_declared(keys: b"\x02\x00\x00\x00\xc3\xa9", key: b"\xc3\xa9"): return false
+	if gc_content_provider(delivery: false, overrides: false, listing: false, constants: true)!=0: return false
+	let read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 1, count: 0, probes: 0)
+	if gc_content_read_request(provider: 1, read:, bytes: b"x")!=1: return false
+	for i in 0..<15:
+		if gc_content_baked(read:, bytes: b"x", codec: i)!=751: return false
+	return true

@@ -181,3 +181,10 @@ for word in (1, 3, 5):
     faults.append(([init],f'plan[p+{word}]>0xffffffff',f'plan[p+{word}]>=0xffffffff',443))
 for word in ('defaults[m*2]', 'defaults[m*2+1]', 'members[m*2+1]'):
     faults.append(([extents],word+'>0xffffffff',word+'>=0xffffffff',444))
+faults.extend([
+    (['gc_content_resolve_edit'],'held.first>storage.len','held.first>=storage.len',445),
+    (['gc_content_resolve_edit'],'held.count>storage.len-held.first','held.count>=storage.len-held.first',445),
+    ([queue],'table[j+3]>0xffffffff or table[j+4]', 'table[j+3]>0xffffffff and table[j+4]',446),
+    (['gc_content_declared'],'not gd_utf8(key)','false',447),
+    (['gc_content_provider'],'if listing:', 'if true:',447),
+])
