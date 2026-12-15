@@ -54,7 +54,13 @@ The initial region measurement gave median elapsed times of 3,076,024 ns
 for Rust, 1,675,028 ns for K and 2,877,245 ns for the Rust control.
 Each produced 3,220,000 diagnostic bytes per round. Peak RSS was
 1,536 KiB for the combined process. The samples predate the final
-compiler update and measure a small writer in isolation.
+compiler update and measure a small writer in isolation. For paired K
+minus Rust times, the median was −1,395,167 ns and the middle half ran
+from −1,584,092 to −932,272 ns using inclusive quartiles. Two rounds
+were slower in K. The control minus Rust ranged from −539,992 to
+272,630 ns. The measurement combines a binding call with the difference
+between a borrowed byte buffer and allocation on the refusal path.
+It excludes the hosted AST conversion, index storage and Plan cloning.
 
 The first arm replay reported `24/29 passed`. Cases 0, 8, 16, 40 and
 56 disagreed on a condition endpoint. The fixture numbered two uses of
@@ -101,3 +107,9 @@ comparison is explained in [the survivor list](mutation-survivors.tsv).
 The samples are finite. A kmutate refusal can include compile rejection.
 For example changing the exclusive range spelling in the style loop
 does not produce valid K. The targeted checks require test failures.
+
+Results of the final `./check.sh mutations` steps, also runnable
+individually with `python3 -B oracle/mutate.py FILE.lsrk` after the join,
+were 31 refusals, one equivalent survivor and zero timeouts. Per-edit
+records are in [regions](oracle/regions.tsv), [sites](oracle/sites.tsv),
+[choices](oracle/choices.tsv) and [arms](oracle/arms.tsv).
