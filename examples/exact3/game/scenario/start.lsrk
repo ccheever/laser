@@ -4,8 +4,9 @@ pub fn sc_unit(bits: u32) -> i32:
 	let scale: f32=64.0
 	let scaled=f32_from_bits(bits)*scale
 	let value=f32_to_f64(scaled)
-	if value<0.0: return f64_to_i32_sat(value-0.5)
-	return f64_to_i32_sat(value+0.5)
+	let half: f64=0.5
+	if value<0.0: return f64_to_i32_sat(value-half)
+	return f64_to_i32_sat(value+half)
 
 // Actions are u32-length-prefixed UTF-8. The returned permutation borrows
 // distinct names from the caller in lexical byte order.
