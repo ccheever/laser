@@ -2,6 +2,8 @@
 import csv, gzip, hashlib, json, os, subprocess, sys
 from pathlib import Path
 
+RUN='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; python3 oracle/audit.py'
+
 def check_copy():
     out=Path(os.environ['S'])/'audit'
     out.mkdir(exist_ok=True)
@@ -54,7 +56,7 @@ def sweep():
         if selected and path.name not in selected:continue
         print(path.name,flush=True)
         env=dict(os.environ,CA_FILE=path.name)
-        command=['kmutate',path.name,'--root','.','--run','python3 oracle/audit.py',
+        command=['kmutate',path.name,'--root','.','--run',RUN,
                  '--max','1','--seed','1','--jobs','1','--timeout','600','--out',str(out/(path.stem+'.tsv'))]
         p=subprocess.run(command,env=env,capture_output=True,text=True)
         log=p.stdout+p.stderr

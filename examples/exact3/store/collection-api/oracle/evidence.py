@@ -1,4 +1,6 @@
 from index import rows,s
+from audit import RUN
+import shlex
 from suites import digest,suites,verify
 import os,json,re,platform,csv,subprocess
 from pathlib import Path
@@ -108,7 +110,7 @@ assert set(audit['results'])=={p.name for p in Path('.').glob('*.lsrk') if not p
 audit['counts']=Counter(r['result'] for file in audit['results'].values() for r in file)
 assert set(audit['counts'])<={'refused','equivalent'}
 commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"',
-           'python3 oracle/audit.py', 'kmutate FILE --root . --run "python3 oracle/audit.py" --max 1 --seed 1 --jobs 1 --timeout 600']
+           'python3 oracle/audit.py', 'kmutate FILE --root . --run '+shlex.quote(RUN)+' --max 1 --seed 1 --jobs 1 --timeout 600']
 evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
     compiler_pin=os.environ["CA_PIN"],
     rustc=subprocess.check_output(["rustc","-V"],text=True).strip(),
