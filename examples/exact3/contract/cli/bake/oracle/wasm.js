@@ -266,6 +266,11 @@ resultCode("bake_scope",words(6,0,1,3,0,0,1,1,0,1),0)
 resultCode("bake_scope",words(5,1,1,3,0,0,1,1,0,1),0)
 resultCode("bake_scope",words(6,1,1,3,0,0,0,1,1),4)
 const loanRead=Buffer.from([9,1,1,1,1,1,0,0,0,65,0,0,0,0,1,0,0,0,66])
+// Exactly four bytes remain for the final empty reason's length.
+const emptyReason=Buffer.concat([Buffer.of(9,0,0,0,1),words(0,0,0)])
+resultCode("bake_read",emptyReason,22,22)
+resultCode("bake_read",emptyReason,-1,21)
+malformed("bake_read",emptyReason.subarray(0,16))
 for(const [fn,loan,fields] of [
   ["tree_frames",loanFrames,[[0,3],[12,6],[20,2]]],
   ["layout_dimension",words(8,0,0),[[0,9]]],
