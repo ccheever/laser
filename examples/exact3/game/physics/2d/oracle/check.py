@@ -106,14 +106,47 @@ def faults(code,rows):
     r={"passed":int(re.search(r"(\d+)/\d+ passed",output)[1])}
     assert r.get('passed')==len(seeds),r
     return dict(rejected=len(seeds),seeds=seeds)
+def exercise(jobs):
+    for job in jobs:
+        folder=s/job
+        produced={'latest':['integrated.json','physics-2d.log','wharf.log'],
+            'trace':['calls.json'],'contacts':['contact_reference.log','contact_expanded.log'],
+            'schedule-tests':['contact_expanded.log'],
+            'body-tests':[name+'.log' for name in ('earlier_rows','authoring','compounds',
+                'durable_save','kinematic','queries','topology')]}[job]
+        before={p:p.stat().st_mtime_ns for p in map(folder.joinpath,produced) if p.is_file()}
+        child=subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
+        for p in map(folder.joinpath,produced):
+            if not p.is_file() or p.stat().st_mtime_ns==before.get(p):
+                raise SystemExit(f'{job} returned {child.returncode} without writing {p.name}')
+
+def extras():
+    from ignored import extra,drawn
+    from release import extra as release_tests
+    from sweeps import replay as sweep_tests
+    from wide import wide
+    latest=s/'latest'
+    target,workspace=latest/'integrated-target',latest/'integrated/game'
+    extra(target,workspace,s/'extras/adapter')
+    drawn(target,workspace,s/'extras/adapter')
+    sweep_tests(target,workspace,s/'selected/adapter')
+    for profile in [False,True]:
+        release_tests(game,latest,s/'extra-release',profile,arms=['adapter'])
+    wide(game,latest,s/'extra-release','adapter')
+
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-    if mode not in ('all','adapted','report','latest','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
+    if mode not in ('all','adapted','report','latest','isolated','extra','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
                     'integrate','contacts','schedule-tests','body-tests','trace'):
         raise SystemExit('Unknown check '+mode)
+    if mode=='isolated':return exercise(['contacts','schedule-tests','body-tests','trace'])
+    if mode=='extra':return extras()
+    from snapshot import snapshots
+    e['base_snapshots']=snapshots()
     if mode=='report':
         from results import report
         manifest=json.loads((s/'verified.json').read_text())
+        manifest['base_snapshots']=e['base_snapshots']
         assert manifest['laser']==e['laser'] and manifest['rust']==e['rust']
         assert manifest['rustc']==run('rustc','--version').strip()
         report(manifest,s/'stock.log',s/'latest',s/'contacts',s/'schedule-tests',s/'body-tests',
@@ -208,33 +241,11 @@ def main():
     assert set(e['operations'])<={seed[2] for seed in e['mutations']['seeds']}
     print(e['native64'],len(rows),'vectors',e['mutations']['rejected'],'faults rejected',flush=True)
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
     if mode in ('all','adapted'):
-        (s/'verified.json').write_text(json.dumps(e,indent=2)+'\n')
         subprocess.run([root/'oracle/sample.sh'],check=True)
-        for job in ['latest','contacts','schedule-tests','body-tests','trace']:
-            folder=s/job
-            produced={'latest':['integrated.json','physics-2d.log','wharf.log'],
-                'trace':['calls.json'],'contacts':['contact_reference.log','contact_expanded.log'],
-                'schedule-tests':['contact_expanded.log'],
-                'body-tests':[name+'.log' for name in ('earlier_rows','authoring','compounds',
-                    'durable_save','kinematic','queries','topology')]}[job]
-            before={p:p.stat().st_mtime_ns for p in map(folder.joinpath,produced) if p.is_file()}
-            child=subprocess.run([root/'check.sh',job],env=dict(os.environ,P2_SCRATCH=str(folder)))
-            for p in map(folder.joinpath,produced):
-                if not p.is_file() or p.stat().st_mtime_ns==before.get(p):
-                    raise SystemExit(f'{job} returned {child.returncode} without writing {p.name}')
-        from ignored import extra,drawn
-        from release import extra as release_tests
-        from sweeps import replay as sweep_tests
-        from wide import wide
-        latest=s/'latest'
-        target,workspace=latest/'integrated-target',latest/'integrated/game'
-        extra(target,workspace,s/'extras/adapter')
-        drawn(target,workspace,s/'extras/adapter')
-        sweep_tests(target,workspace,s/'selected/adapter')
-        for profile in [False,True]:
-            release_tests(game,latest,s/'extra-release',profile,arms=['adapter'])
-        wide(game,latest,s/'extra-release','adapter')
+        exercise(['latest','contacts','schedule-tests','body-tests','trace'])
+        extras()
         if mode=='all':
             subprocess.run([root/'check.sh','report'],check=True)
 if __name__=='__main__':main()

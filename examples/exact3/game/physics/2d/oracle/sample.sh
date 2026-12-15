@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 if [[ -n "${LANE_ROOT:-}" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
+export P2_SNAPSHOTS="${P2_SNAPSHOTS:-$(realpath ../../../base/snapshot)}"
 out="${P2_SCRATCH:-${CARGO_TARGET_DIR:?}/planar}/samples"
 mkdir -p "$out"
 export TMPDIR="$out" P2_SCRATCH="$out/work"
