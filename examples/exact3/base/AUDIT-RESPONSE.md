@@ -6,6 +6,12 @@ and test gaps. All 32 shipped K files remain unchanged. **006 remains
 the latest snapshot.** The per-module evidence covers 17 executable
 modules at rung 2. There are no assigned Rust files or test rows.
 
+The [clean run](evidence.json) passed 1,093 tests on each hosted arm
+and 1,093 on Wasm, including seven with the test-only Arena support
+below. All 140 deliberate mutations and 74 binding bypasses were
+detected. The separate 1,184-trial sweep found the same 38 documented
+equivalent changes and no timeouts.
+
 ## Adoption
 
 [Five-minute refresh](ADOPT.md#five-minute-refresh-to-006) gives the

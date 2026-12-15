@@ -728,3 +728,38 @@ copy and an explicit assembly order resolve that friction here. There
 is no need for a new language proposal or another snapshot. These
 changes only concern adoption and correctness checks. The lane brief
 excludes additional reviewers. Integrated timing remains a later pass.
+
+### Clean rerun after the second audit
+
+[observed] The Git archive of a520b9953 used a fresh Cargo target
+and the populated upstream dev cache. All 17 generated vector files
+matched the frozen 006 answers byte for byte. All 74 skipped bindings
+were detected. The 32-file supplementary sweep reran against the
+same pinned answers and the additional regressions. Of 1,184 trials,
+1,146 were refused and the 38 documented equivalents survived.
+No trial timed out. The tests column is per hosted arm. Seven Wasm
+tests use the test heap described above. Proof counts include repeated
+dependencies. Sites that remain residual retain their checks.
+
+| Unit | Groups | Tests | Seeds | Wasm tests | Native approved | Native residual | Wasm approved | Wasm residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 53 | 56 | 21 | 56 | 1165 | 42 | 1165 | 42 |
+| vector | 3 | 7 | 6 | 7 | 245 | 14 | 245 | 14 |
+| number | 42 | 43 | 12 | 43 | 1134 | 138 | 1134 | 138 |
+| order | 3 | 9 | 5 | 9 | 176 | 54 | 176 | 54 |
+| table | 3 | 5 | 5 | 5 | 87 | 16 | 87 | 16 |
+| codec | 5 | 10 | 7 | 10 | 177 | 42 | 177 | 42 |
+| json | 26 | 31 | 12 | 31 | 634 | 300 | 634 | 300 |
+| digest | 13 | 15 | 9 | 15 | 265 | 17 | 265 | 17 |
+| radix | 9 | 13 | 7 | 13 | 131 | 11 | 131 | 11 |
+| cursor | 10 | 12 | 5 | 12 | 148 | 9 | 148 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 | 22 | 2 |
+| pull | 89 | 93 | 16 | 93 | 604 | 128 | 604 | 128 |
+| ignore | 62 | 64 | 6 | 64 | 553 | 158 | 553 | 158 |
+| merge | 24 | 25 | 7 | 25 | 741 | 28 | 741 | 28 |
+| ascii | 20 | 21 | 9 | 21 | 161 | 18 | 161 | 18 |
+| narrow | 19 | 19 | 8 | 19 | 301 | 2 | 301 | 2 |
+| sizes | 5 | 6 | 2 | 6 | 16 | 0 | 15 | 1 |
+| bulk | 115 | 115 | 0 | 115 | 363 | 143 | 363 | 143 |
+| allchars | 543 | 543 | 0 | 543 | 622 | 49 | 622 | 49 |
+| Total | 1049 | 1093 | 140 | 1093 | 7545 | 1171 | 7544 | 1172 |
