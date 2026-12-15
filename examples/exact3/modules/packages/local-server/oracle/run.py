@@ -34,6 +34,13 @@ pkg='exact-pkg-local-server'
 def harvest():
     dest=mirror()
     base=dest/'modules/packages/local-server'
+    # An interrupted adapter run must never supply the reference answers.
+    (base/'build.rs').unlink(missing_ok=True)
+    source_dir=tree/'modules/packages/local-server/src'
+    for f in source_dir.glob('*.rs'):
+        copy=base/'src'/f.name
+        if copy.read_bytes()!=f.read_bytes():
+            shutil.copyfile(f,copy)
     (base/'examples').mkdir(exist_ok=True)
     cb=(base/'src/callback.rs').read_text()
     lib=(base/'src/lib.rs').read_text()
@@ -56,6 +63,10 @@ def generate():
     assert count>=1_000_000
     return count
 exec((root/'oracle/integration.py').read_text())
+exec((root/'oracle/swift.py').read_text())
+if sys.argv[1:]==['swift']:
+    print(swift_check())
+    sys.exit()
 if sys.argv[1:]==['integrate']:
     print(integrate())
     sys.exit()
@@ -133,6 +144,7 @@ assert portable==total
 evidence['rung2']=dict(vectors=total-private,private=private,
     arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=generate())
 evidence['rung3']=integrate()
+evidence['dependent_hourly']=swift_check()
 evidence['rung2']['mutated_port_failures']=replay(answers,True)
 files=sorted(p.name for p in root.glob('*.lsrk'))
 evidence['rung2']['mutations']=scan(files,collect=sys.argv[1:]==['collect'])

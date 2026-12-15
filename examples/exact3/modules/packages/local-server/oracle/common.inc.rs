@@ -71,4 +71,3 @@ mod reference {
         (n, String::new(), String::new(), vec![])
     }
 }
-

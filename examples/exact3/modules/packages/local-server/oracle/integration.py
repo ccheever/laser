@@ -58,6 +58,20 @@ def integrate():
                 calls[current].add(line.split()[1])
         if package==pkg and os.name=='posix':
             exhaustion_children(log)
+        # These tests deliberately execute only the broken alternative.
+        controls={
+            'callback_tests::seeded_any_host_accepted_fails_the_host_check',
+            'callback_tests::seeded_last_value_wins_fails_the_duplicate_check',
+            'callback_tests::seeded_per_read_timeout_lets_a_trickling_client_hold_the_reader',
+            'callback_tests::seeded_polling_accept_loop_fails_the_cost_law',
+            'seeded_connecting_wake_hangs_with_no_descriptor_left',
+        }
+        for name in passed:
+            seen=calls[package+' '+name]
+            if package==pkg and name not in controls:
+                assert seen,'no K call in '+name
+            if package!=pkg and name.startswith('tests::loopback_'):
+                assert {'ls_bind','ls_read','ls_head','ls_response'}<=seen,(name,seen)
         result=dict(passed=sum(int(x) for x,y in counts),ignored=sum(int(y) for x,y in counts))
         result['with_captured_calls']=sum(bool(calls[package+' '+name]) for name in passed)
         assert len(passed)==result['passed'] and result['with_captured_calls']>0
@@ -69,7 +83,7 @@ def integrate():
             assert p.read_bytes()==(base/p.relative_to(ref)).read_bytes()
         results={name:tests(name) for name in [pkg,'exact-pkg-auth-session']}
         (root/'oracle/cases.tsv').write_text('package\ttest\tcompleted_calls\n'+''.join(
-            name.replace(' ','\t')+'\t'+' '.join(sorted(ops))+'\n' for name,ops in sorted(calls.items())))
+            name.replace(' ','\t')+'\t'+(' '.join(sorted(ops)) or '-')+'\n' for name,ops in sorted(calls.items())))
         # Negative control in the mirror only. Require an assertion
         # failure in this exact test, not a failed compilation.
         src=base/'src/callback.rs'

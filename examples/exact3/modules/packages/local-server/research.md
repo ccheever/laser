@@ -112,3 +112,24 @@ the absence of an integrated timing control preclude a performance
 claim. Peak RSS here says little about the head buffer, ordered maps
 or worker stacks. K requests the entire head budget plus one chunk
 up front. Rust starts with one chunk and grows as needed.
+
+## Evidence boundary
+
+The final split run combined the per-file mutation scans using
+`./check.sh collect`. The live gate checked 271 reference vectors and 12
+private tests on each of the three test arms and on Wasm. A separate
+port-equality mutant failed 47 of the 283 cases. The integration overlay
+recorded 35 local-server tests with completed K calls, including two
+descriptor-limited child reruns, and three auth-session tests with calls.
+Other auth-session tests exercise independent behavior. Controls for
+accepting every Host, keeping the last duplicate, resetting the read
+deadline, polling while idle and connecting to wake never enter K.
+Their good counterparts exercise the same corpus or client under K.
+
+Two partial source rows report integrated evidence for the FFI status
+and wake controllers only. Three mixed source rows stop at differential
+evidence because higher-level binding code still constructs typed values,
+formats errors and holds state. Five test rows report the corresponding
+integrated inputs. No complete source row or whole-crate replacement is
+claimed. There is no stand-in for an absent Exact3 port. The live door
+boundary remains Rust. Review and platform work remain with the coordinator.

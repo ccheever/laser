@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/local-server/src/callback.rs,566,src,partial,1,authority.lsrk address.lsrk http.lsrk query.lsrk response.lsrk transport.lsrk,host and typed projection details in research.md
-modules/packages/local-server/src/callback_tests.rs,493,test,untouched,0,,pending
-modules/packages/local-server/src/ffi.rs,249,src,partial,1,ffi.lsrk,host and typed projection details in research.md
-modules/packages/local-server/src/ffi_tests.rs,182,test,untouched,0,,pending
-modules/packages/local-server/src/host_tests.rs,437,test,untouched,0,,pending
-modules/packages/local-server/src/lib.rs,867,src,partial,1,address.lsrk websocket.lsrk session.lsrk http.lsrk response.lsrk transport.lsrk,host and typed projection details in research.md
-modules/packages/local-server/src/server.rs,385,src,partial,1,server.lsrk session.lsrk,host and typed projection details in research.md
-modules/packages/local-server/src/tests.rs,446,test,untouched,0,,pending
-modules/packages/local-server/src/wake.rs,318,src,partial,1,wake.lsrk,host and typed projection details in research.md
-modules/packages/local-server/tests/no_descriptor_left.rs,212,test,untouched,0,,pending
+modules/packages/local-server/src/callback.rs,566,src,partial,2,authority.lsrk address.lsrk http.lsrk query.lsrk response.lsrk transport.lsrk effects.lsrk,K parses and selects responses and controls workers. Rust projects serde fields and error detail and holds thread and channel.
+modules/packages/local-server/src/callback_tests.rs,493,test,replayed,3,authority.lsrk http.lsrk query.lsrk response.lsrk transport.lsrk,12 tests. Four broken Rust controls share the inputs of the K-backed positive cases.
+modules/packages/local-server/src/ffi.rs,249,src,partial,3,ffi.lsrk address.lsrk session.lsrk,K status and effect decisions through C and JNI. Rust owns pointers and mutex and native value conversion.
+modules/packages/local-server/src/ffi_tests.rs,182,test,replayed,3,ffi.lsrk session.lsrk,All four cases made K calls including concurrent binds.
+modules/packages/local-server/src/host_tests.rs,437,test,replayed,3,server.lsrk session.lsrk effects.lsrk,All ten cases made K calls including refusal and wake ordering.
+modules/packages/local-server/src/lib.rs,867,src,partial,2,address.lsrk websocket.lsrk session.lsrk http.lsrk response.lsrk transport.lsrk effects.lsrk schema.lsrk,K validators and wire data and slot state. Rust holds descriptors and typed serde schema and reducer map projection and responder.
+modules/packages/local-server/src/server.rs,385,src,partial,2,server.lsrk session.lsrk effects.lsrk,K queue and publication policy. Rust owns typed door arguments and payload stores and error detail.
+modules/packages/local-server/src/tests.rs,446,test,replayed,3,session.lsrk server.lsrk schema.lsrk websocket.lsrk http.lsrk transport.lsrk,Seven integrated cases including Unix IPC and trace parity.
+modules/packages/local-server/src/wake.rs,318,src,partial,3,wake.lsrk,K setup and readiness and wake order. Rust holds platform sockets and poll ABI. Windows and unsupported-target code untested.
+modules/packages/local-server/tests/no_descriptor_left.rs,212,test,replayed,3,wake.lsrk transport.lsrk,Three exhaustion cases. Two children observed directly under the same limit. Broken connecting-wake control stays Rust.
