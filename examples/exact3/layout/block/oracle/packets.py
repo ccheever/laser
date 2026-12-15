@@ -103,7 +103,7 @@ def record(name,extra=True):
     return suite("reference","block",directory)
 
 def validate(name,program,raw,words,changes):
-    checks=dict(three_arms=replay(name,program,raw,words))
+    checks=dict(three_arms=replay(name,program,raw,words,360 if name=='lines' else 90))
     for tag in ("release","forced"):
         checks[tag]=wasm(name,program,raw,words,tag)
     changes_run={}

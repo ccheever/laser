@@ -728,3 +728,30 @@ one, including for otherwise unused copies. The combined link includes
 the API journal, roots, shaping service and observation index. The K
 layout API inputs are copied unchanged. The text engine and tables
 production sources had no newer changes at this merge.
+
+## Lines
+
+The scheduler owns the order and limits for scanning relative boxes,
+visiting cells, painting glyphs and ranges, publishing pieces and placing
+atomics. Node keys include the generation. K links the rows of a loan
+and sets growth requests. Rust lends typed fragments, tree styles,
+shaper metrics and text payloads. Geometry resolves sides and flow
+supplies relative positioning over the integrated K link. The arena
+retains its role as the external line store.
+
+K separately plans the 256-part hash window, moves the coordinate
+cursor, charges for a second hash pass and directs gathering at most
+one 256-line chunk before returning to the caller. The adapter reads
+only the six endpoints K supplies for hashing. The stream uses the
+vendored layout API hash functions with part offsets relative to that
+window. The API overlay exposes its prehashed constructor, preserving
+the original debug assertion against the whole Rust list. The Rust
+counterpart of the computed hash is never supplied to K.
+
+Supplemental recorder cases re-use the stock static-position, piece
+geometry and overflow blocks with explicit tree and arena answers.
+They include absent extents, both hanging edges, RTL precedence and
+inverted extents. The seven publication sizes include zero, one, both
+sides of a chunk boundary and a three-chunk gather. Nine assigned
+non-text cases have no line requests. The group also checks the real
+Metrics calls of those tests against the geometry recording.
