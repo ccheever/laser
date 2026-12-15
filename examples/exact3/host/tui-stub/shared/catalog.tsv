@@ -33,3 +33,4 @@ SourceSignature	source_signature	TuiSourceSignatureRow
 AotBootSpec	aot_boot_spec	TuiAotBootSpecRow
 CoalescerState	coalescer_state	TuiCoalescerStateRow
 PromiseContext	promise_context	TuiPromiseContextRow
+PromiseHook	promise_hook	TuiPromiseHookRow

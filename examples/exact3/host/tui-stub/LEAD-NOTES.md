@@ -186,6 +186,7 @@ not free the rest of a source file.
 | AotBootSpec | aot_boot_spec.lsrk | tui_aot_boot_spec | worker.rs |
 | CoalescerState | coalescer_state.lsrk | tui_coalescer_state | worker.rs |
 | PromiseContext | promise_context.lsrk | tui_promise_context | worker.rs |
+| PromiseHook | promise_hook.lsrk | tui_promise_hook | worker.rs |
 
 ### driver
 
