@@ -41,6 +41,11 @@ def suite(text):
             assert path == '/item/42'
             tests += (f'\tif not ce_test_image(mode:{mode},image:{boolean(image)},cold:{boolean(cold)},'
                       f'live:{boolean(live)},clean:{boolean(clean)}): return false\n')
+        elif kind == 'revision':
+            opened, flight, observed = args
+            tests += (f'\tif ce_engine_revision(prior:2,reveals:false,held:{boolean(flight)},'
+                      f'opened:{boolean(opened)},ready:{boolean(opened and not flight)},'
+                      f'dialog:false,blocked_walk:false,routes:false,native:false)!={6 if observed else 0}: return false\n')
         elif kind == 'queue':
             queue.extend(bytes(args))
         elif kind == 'selection':
@@ -57,6 +62,15 @@ def suite(text):
 
 def mutations():
     return [
+        ('held reveal', 'if reveals and not held:', 'if reveals or not held:'),
+        ('probe after reveal', 'if prior==1: return 2', 'if prior==1: return 0'),
+        ('closed revision', 'if not opened: return 0', 'if not opened: return 3'),
+        ('dialog override', 'dialog and not held', 'dialog or not held'),
+        ('blocked walk', 'if blocked_walk: return 3', 'if blocked_walk: return 0'),
+        ('expire inspector', 'if routes: return 4', 'if routes: return 5'),
+        ('native walk', 'if native: return 5', 'if native: return 6'),
+        ('freeze frame', 'if prior==6: return 7', 'if prior==6: return 8'),
+        ('return revision', 'if prior==7: return 8', 'if prior==7: return 9'),
         ('idle', 'if (facts&1)==0: return 16', 'if (facts&1)!=0: return 16'),
         ('ended clock', '(facts&4)==0: return 18', '(facts&4)!=0: return 18'),
         ('due precedence', 'if (facts&4)!=0: return 20', 'if (facts&4)==0: return 20'),
@@ -123,7 +137,7 @@ def main():
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
     entry.update(operations=counts.count("life"), queue=counts.count("queue"),
-                 opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
+                 revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
     c.report['passed'] = True

@@ -44,11 +44,11 @@ pub fn sc_satisfied(value,goal: u32, step,target: u64, tolerance: u32, ticks: u6
 	return sc_delta(value:,goal:)<=f32_from_bits(tolerance) and sc_distance(a: step,b: target)<=ticks
 
 @export_abi
-pub fn sc_workers(n,threads: u32) -> u32:
+pub fn sc_workers(n: u32, threads: u64) -> u32:
 	if n==0: return 0
 	if threads==0: return 1
-	if threads>n: return n
-	return threads
+	if threads>as_u64(n): return n
+	return as_u32(threads)
 
 // Results may arrive in worker-major order. Include the original index
 // as a secondary key even for equal and negative-zero error values.
@@ -98,5 +98,16 @@ pub fn sc_worker(edit st: Slice[u64], n,first,stride: u32, ok: bool, pages: u64)
 @export_abi
 pub fn sc_sample(start,done,ticks: u64, edit next: Slice[u64]) -> bool:
 	if next.len!=1 or done>=ticks: return false
+	if start>=18446744073709551615-done: return false
 	next[0]=start+done+1
 	return true
+
+// First check the Rust allocation layout, then the fixed-width K index.
+// A refused step is distinguishable from a completed trace.
+@export_abi
+pub fn sc_capture(start,done,ticks,limit: u64, edit next: Slice[u64]) -> u32:
+	if ticks>limit: return 2
+	if ticks>4294967295: return 3
+	if done==ticks: return 0
+	if not sc_sample(start:,done:,ticks:,edit next:): return 4
+	return 1

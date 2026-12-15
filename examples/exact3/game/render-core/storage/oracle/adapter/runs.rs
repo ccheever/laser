@@ -22,13 +22,15 @@ impl Slots {
             .map_or(self.one.high, |m| m.allocator.high)
     }
     pub fn single(&mut self) -> u32 {
-        self.many
-            .as_mut()
-            .map_or(&mut self.one, |m| &mut m.allocator)
-            .take(1)
+        match k::rc_slots_route(self.many.is_some(), false, self.one.used).unwrap() {
+            0 => self.one.take(1),
+            1 => self.many.as_mut().unwrap().allocator.take(1),
+            _ => unreachable!(),
+        }
     }
     pub fn run(&mut self, len: u32) -> u32 {
-        if self.many.is_none() {
+        let step = k::rc_slots_route(self.many.is_some(), true, self.one.used).unwrap();
+        if step as u32 == 2 {
             let mut allocator = std::mem::take(&mut self.one);
             #[cfg(debug_assertions)]
             {
@@ -37,7 +39,7 @@ impl Slots {
             let used = allocator.used;
             #[cfg(debug_assertions)]
             {
-                self.converted += u64::from(used);
+                self.converted += step >> 32;
                 #[cfg(test)]
                 if self.repeat_conversion {
                     for _ in 0..used {

@@ -1,5 +1,5 @@
-// A failed pulse must preserve even the previous batch, diagnostic,
-// visits and device preference. Retry without restoring from a copy.
+// Only the attempted tick, device preference and one binding visit
+// change on overflow. Preserve the queue and reject the lower tick.
 pub fn test_gi_atomic_pulse() -> bool:
 	var owner: FixedArray[u32,640]=fixed_new()
 	var copy: FixedArray[u32,640]=fixed_new()
@@ -14,9 +14,14 @@ pub fn test_gi_atomic_pulse() -> bool:
 	for i in 0..<640:
 		copy[i]=h[i]
 	if gi_raw(edit h:,id: 1,at: 0xffffffffffffffff,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())!=GI_OVERFLOW: return false
+	copy[GI_CLOCK]=0xffffffff
+	copy[GI_CLOCK+1]=0xffffffff
+	copy[32]=3
+	copy[GI_VISITS]+=1
 	for i in 0..<640:
 		if copy[i]!=h[i]: return false
-	return gi_raw(edit h:,id: 1,at: 4,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())==0 and h[GI_EVENTS]==4
+	if gi_raw(edit h:,id: 1,at: 0xfffffffffffffffe,tag: 5,a: 64,b: 64,s: b"",ptr: copy.as_slice())!=400: return false
+	return h[GI_EVENTS]==2
 
 // At exactly the dead zone, the private shape helper returns positive
 // zero before scaling. A negative input exposes a signed-zero change.

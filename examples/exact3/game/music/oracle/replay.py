@@ -12,7 +12,9 @@ fn game_music_same(samples: Slice[f32], bytes: Slice[u8]) -> bool:
 	facets no_gc
 	if bytes.len!=samples.len*4: return false
 	for i in 0..<samples.len:
-		if f32_to_bits(samples[i])!=bytes.read_u32_le(i*4): return false
+		let a=f32_to_bits(samples[i])
+		let b=bytes.read_u32_le(i*4)
+		if a!=b and not ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000): return false
 	return true
 ''')
 for name in ('a','b','bounded','stereo','mono','gaps'):

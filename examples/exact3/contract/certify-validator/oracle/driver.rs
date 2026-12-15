@@ -22,7 +22,7 @@ pub fn run(reference: fn(&str) -> Option<String>) {
     let mut dst = vec![0u8; 65536];
     // A value constructed in Rust bypasses serde_json's input depth
     // budget. Exercise the adapter's typed entry independently from cv_run.
-    if args.len() == 1 {
+    if args.get(1).map(String::as_str) == Some("typed") {
         let mut cert: api::Certificate = serde_json::from_str(
             include_str!("cases.jsonl").lines().next().unwrap()
         ).unwrap();
@@ -35,8 +35,13 @@ pub fn run(reference: fn(&str) -> Option<String>) {
         let n = k::cv_value(&bytes, &mut store, &mut tmp, &mut dst).unwrap();
         let validated = api::validate(&cert).unwrap();
         let expected = serde_json::to_vec(&(validated.obligation, validated.steps_checked)).unwrap();
-        assert_eq!(&dst[..n as usize - 1], expected.as_slice());
+        assert_eq!(n, expected.len() as u64 + 1, "cv_value result length");
+        assert_eq!(&dst[..expected.len()], expected.as_slice());
+        // Preserve the Rust input and answer for the mutation runner.
+        println!("{}", String::from_utf8(bytes).unwrap());
+        println!("{}", String::from_utf8(expected).unwrap());
         eprintln!("1 deep typed comparison");
+        return;
     }
     let mut lines = 0;
     for line in io::stdin().lock().lines() {

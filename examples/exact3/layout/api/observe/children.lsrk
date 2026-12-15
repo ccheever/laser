@@ -66,6 +66,7 @@ pub fn la_bookmarks_is_empty(count: u32) -> bool:
 // consumes one marker or one overlay. A zero result ends the iterator.
 @export_abi
 pub fn la_bookmarks_clear(edit cursor: Slice[u32], counts: Slice[u32]) -> u32:
+	if cursor.len<2: return LA_OBS_NONE
 	if cursor[1]>0:
 		cursor[1]=cursor[1]-1
 		return 2
@@ -88,10 +89,10 @@ fn la_obs_lower(values: Slice[u32], needle: u32) -> u32:
 @export_abi
 pub fn la_bookmarks_overlay(edit values: Slice[u32], count, child: u32) -> u32:
 	facets fuel
-	if count>values.len: return LA_OBS_NONE
+	if count>values.len or child==LA_OBS_NONE: return LA_OBS_NONE
 	let at=la_obs_lower(values: values.take(count), needle: child)
 	if at<count and values[at]==child: return count
-	if count==values.len: return LA_OBS_NONE
+	if count==values.len or count==4294967294: return LA_OBS_NONE
 	var i=count
 	while i>at:
 		values[i]=values[i-1]
@@ -153,6 +154,7 @@ pub fn la_saved_children_begin(edit c: Slice[u32], accepted, run: u64, fragment:
 @export_abi
 pub fn la_saved_children_placements(edit c: Slice[u32], values: Slice[u32]) -> u64:
 	facets fuel
+	if c.len<8: return 8589934592
 	var at=la_obs_lower(values:, needle: c[5])
 	if at<values.len and values[at]>=c[0] and values[at]<c[3]:
 		at=la_obs_lower(values:, needle: c[3])
@@ -184,6 +186,7 @@ pub fn la_saved_children_resolve(placed: bool, actual, expected, patched, parent
 // While waiting neither the bookmark nor the isolated serial is consumed.
 @export_abi
 pub fn la_job_state_enter(recording, layout, marked, polled, waiting, resumed: bool, serial: u64, edit state: Slice[u64]) -> u32:
+	if state.len<2: return 4
 	if not recording or not layout: return 1
 	if marked and not polled: return 2
 	if waiting: return 0
@@ -214,7 +217,7 @@ fn la_observed_node_covers_descendants(row: Slice[u64]) -> bool:
 @export_abi
 pub fn la_layout_job_asked_by_accepted_layout(row: Slice[u64], isolating, root, live: bool, epoch, above_run, above_id, above_epoch: u64) -> u32:
 	facets fuel
-	if row.len<74: return 0
+	if row.len<74 or row[10]>6: return 0
 	if row[0]==0:
 		if root: return 1
 		return 0
@@ -226,6 +229,7 @@ pub fn la_layout_job_asked_by_accepted_layout(row: Slice[u64], isolating, root, 
 @export_abi
 pub fn la_layout_job_isolates(edit walked: Slice[u32], decision: u32) -> u32:
 	if decision!=2: return decision
+	if walked.len==0 or walked[0]>=64: return 0
 	walked[0]=walked[0]+1
 	if walked[0]!=64: return 2
 	walked[0]=0
@@ -272,3 +276,29 @@ pub fn la_obs_dirty_range(first, end: u32) -> u64:
 	mark.end=end
 	let pair=la_bookmark_dirty_range(mark)
 	return (as_u64(pair.first)<<32)|as_u64(pair.second)
+
+// Host widths are checked before a draft or its spare cell is allocated.
+// Modes 0, 1 and 2 accept a count, an index needing a successor, or a
+// dirty endpoint with the native MAX sentinel. Zero refuses the conversion.
+@export_abi
+pub fn la_obs_index(value: u64, mode: u32) -> u64:
+	if mode>2: return 0
+	if mode==2 and value==18446744073709551615: return LA_OBS_SOME|4294967295
+	if value>4294967295 or (mode!=0 and value==4294967295): return 0
+	return LA_OBS_SOME|value
+
+// The Rust boundary restores the matching invariant panic after refusal.
+// A missing frame outranks any attempt to read its saved payload.
+@export_abi
+pub fn la_obs_frame_refusal(entering, waiting, frame, reading, typed: bool) -> u32:
+	if not frame:
+		if entering: return 1
+		if waiting: return 2
+	if reading and not typed: return 3
+	return 0
+
+@export_abi
+pub fn la_obs_child_range(present: bool, index: u64) -> u64:
+	if not present: return 0
+	if index>=4294967294: return 0
+	return (index<<32)|(index+1)

@@ -397,6 +397,10 @@ pub fn harvest() {
 }
 
 pub fn codecs() {
+    for n in [-0.0,0.0,1.5,-1.0,0.00001,1e-7,999999999999999.,1e15,1e30,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::MAX,f64::from_bits(1)]{
+        let rendered=encoding::num(n).to_string();
+        bytes(format!("seam_encoding_number(bits: {},edit dst: buf.as_mut_slice())",n.to_bits()),rendered.as_bytes());
+    }
     for s in [
         "", "AQ==", "A", "AQ=====", "AB==", "A=Q=", "AQ", "AQI", "AB", "AQI=", "++++", "////",
         "AQ===", "AQ=", "AAAAA",

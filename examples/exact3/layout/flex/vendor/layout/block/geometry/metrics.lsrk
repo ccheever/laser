@@ -60,17 +60,20 @@ fn lb_metrics_clamp(m: LbMetrics, axis: u32, border: i32) -> i32:
 	if axis==0: return lb_clamp_size(n: border,lower: m.min_inline,upper: m.max_inline)
 	return lb_clamp_size(n: border,lower: m.min_block,upper: m.max_block)
 
-fn lb_metrics_used(m: LbMetrics, axis: u32, content: i32) -> i32:
+fn lb_metrics_natural(m: LbMetrics, axis: u32, content: i32) -> i32:
 	var edges=m.edges_inline
+	if axis!=0: edges=m.edges_block
+	return lb_metrics_clamp(m:,axis:,border: lu_add(a: content,b: edges))
+
+fn lb_metrics_used(m: LbMetrics, axis: u32, content: i32) -> i32:
 	var size=m.size_inline
 	var has=m.has_size_inline
 	var grows=m.grows_inline
 	if axis!=0:
-		edges=m.edges_block
 		size=m.size_block
 		has=m.has_size_block
 		grows=m.grows_block
-	let natural=lb_metrics_clamp(m:,axis:,border: lu_add(a: content,b: edges))
+	let natural=lb_metrics_natural(m:,axis:,content:)
 	if has==0: return natural
 	if grows!=0: return lb_max(a: size,b: natural)
 	return size
@@ -122,17 +125,7 @@ fn lb_axis_length(pair: LaLengthPair, axis: u32) -> LaLengthValue:
 fn lb_measure_value(s: LbSizing, l: LaLengthValue, axis: u32, basis, inline_basis: LaOptionalUnit, edges,gutter: i32, calc: Slice[u8]) -> LaResolvedLength:
 	facets no_gc, fuel
 	if lb_stretch(l):
-		if not basis.present: return lb_value(lb_absent())
-		let margins=lb_block_margins(values: s.margin,trimmed: s.trimmed,basis: inline_basis,calc:)
-		if margins.diagnostic!=0: return lb_invalid(margins.diagnostic)
-		let pair=lb_physical_axis_sides(mode: s.mode,s: margins.sides)
-		var low=pair.inline_low
-		var high=pair.inline_high
-		if axis!=0:
-			low=pair.block_start
-			high=pair.block_end
-		let width=lu_sub(a: lu_sub(a: basis.raw,b: low),b: high)
-		return lb_value(lb_some(lb_max(a: width,b: edges)))
+		return lb_api_stretch(margin: s.margin,trimmed: s.trimmed,mode: s.mode,axis:,basis:,inline_basis:,edges:,calc:)
 	let r=lb_resolve(l:,basis:,calc:)
 	if not r.ok or not r.value.present: return r
 	return lb_value(lb_some(lb_specified(s:,value: r.value.raw,edges:,gutter:)))

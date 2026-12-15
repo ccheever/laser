@@ -557,6 +557,17 @@ pub fn frames() {
             q.strings_used() as u64,
         ],
     );
+
+    // Exercise both count words on successful and rejected checked encodes.
+    for n in [2, 33] {
+        let mut parts = vec![InterpPart::Literal("!".into()); n];
+        parts[0] = InterpPart::Expr(Interp(vec![
+            InterpPart::Literal("x".into()),
+            InterpPart::Expr(Cell(0)),
+        ]));
+        let f = tree(vec![], vec![], vec![Interp(parts)]);
+        assert_eq!(encode(Profile::Sandboxed, &f, true).is_ok(), n == 2);
+    }
 }
 
 pub fn numeric() {

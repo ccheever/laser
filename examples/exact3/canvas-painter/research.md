@@ -121,6 +121,13 @@ mutant triggers checked overflow. No exhaustive mutation claim is made.
 
 ## Audit changes
 
+The complete check ran from a git archive of 18c071632 on Linux x86-64
+with K 378c10b8 and Rust 1.100.1. Hashes for all 148 files in the
+archived crate directory were identical before and after the run.
+The K-only build passed in this archive with RUST_TREE, R, LANE_ROOT
+and KPORT unset. macOS arm64 was unavailable. The quiet NaN convention
+and host math functions are possible sources of differences there.
+
 Two circle corners were evaluated in binary64 by native C. For a round
 dot of width 0.6 centered at (1, 1), both coordinates of the second arc
 centre must have bits 1065353215. The K code now rounds the far side
@@ -168,6 +175,10 @@ of those may scan extra empty rows. This comparison observes results
 and point charges, and does not check performance equivalence. The
 native mutation command treats a compiler refusal or checked trap as
 a rejection. The separate fixed mutation suite requires test failures.
+After the capacity helper and marker conversion changed, another 40
+edits per file on the final K rejected 40 for dashes and 38 for store.
+Only the two documented equality edits in store survived. There were no
+timeouts in either repeat.
 
 ## Timing and memory
 

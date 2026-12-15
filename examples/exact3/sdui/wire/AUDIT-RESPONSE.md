@@ -14,16 +14,15 @@ crate has no inline f32 literal arithmetic. `oracle/math.rs` records
 the reported tree, indexed roots, scripts, delimiters, mixed matrices,
 the size threshold and a maximum finite size. `sw_math_step` checks
 run positions, metrics, rule points and text with both recorded and
-built-in measurements. The comparisons use raw geometry bits.
+built-in measurements. Only NaN results compare by class.
 
 A later maximum-size mixed row exposed the remaining NaN sign difference.
 `test_sw_math_40` failed on all three arms before the correction.
 When two positive infinite dimensions are subtracted, the x86 Rust
 reference produces the negative quiet NaN bits `0xffc00000`. K's float
-conversion discards the sign. `sw_shift` now emits the reference bits for
-NaN coordinates. The test compares the full result without normalizing
-the reference. This encoding follows the pinned host. Preservation of
-arbitrary NaN payloads from custom measurers is outside this evidence.
+conversion discards the sign. The encoding in `sw_shift` matches the
+pinned host for this case. Round 2 covers the platform dependence of
+NaN signs and payloads.
 
 ## F2 — checked encode precedence
 
@@ -141,11 +140,39 @@ compares the entire reconstructed frame. Stream replay uses 1 MiB
 partial-frame storage. The maximum-length prefix cases test header
 acceptance and incomplete finish, separately from complete frames.
 
+## Round 2
+
+### R2-1 — custom measurer NaNs
+
+The reviewer's two-identifier row at 17 pt failed the original bitwise
+comparison with `FAIL test_sw_math_160`. The seven new vectors override
+the width of “i” and keep proportional measurements for “m”. They include
+`0x7fc00000`, `0xffc00000` and `0x7fc00001`, positive infinity, both zeros
+and −1. The input triples retain their original bits. The Rust recorder
+stores one canonical word for NaN geometry so regeneration is portable.
+K replay and the native comparison require both values to be NaN in
+that case. All other results compare bit for bit. `test_sw_math_guard`
+also checks that infinity cannot match NaN in either direction and that
+the two zeros remain distinct. README.md and the math coverage row now
+state the sign and payload limitation.
+
+### R2-2 — header preflight restoration
+
+The previous codec replay accepted N2, which leaves interpolation progress
+in the high half of the count word. `sw_restored` now rereads the original
+tape and compares all 64 bits of every word after each checked frame
+encode, even on rejection. Two new nested interpolation frames have
+2 and 33 outer parts. Rust accepts the first and rejects the second.
+Replacing the restoration with `d[head+1]=d[head+1]` now fails
+`test_sw_codec_120`, `test_sw_codec_360` and `test_sw_codec_440` on all
+three arms. `oracle/mutate.py` runs N2 on every full check. The test
+coverage row now lists both K test files alongside the replay driver.
+
 ## Verification
 
 The clean archive rerun used compiler `378c10b8` and Exact3 `fa6a2bcc`.
-It regenerated all 2,562 observations, passed 88 of 88 three-arm tests
-and 81 of 81 local Wasm tests, and refused all 48 specified edits.
+It regenerated all 2,571 observations, passed 88 of 88 three-arm tests
+and 81 of 81 local Wasm tests, and refused all 49 specified edits.
 Six reference tests and six additional native comparison groups passed.
 Integration passed six wire and 17 host tests. The standalone K-only
 run passed 88 of 88 and Lean verification. See [evidence.json](evidence.json)

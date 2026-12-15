@@ -24,13 +24,19 @@ def focus(paths):
 
 name = Path(sys.argv[1]).stem
 if name == 'types': name='url'
-paths = Path('modules').read_text().split()
+launch = name in ("launch","top")
+paths = Path("launch_modules" if launch else "modules").read_text().split()
+if name == 'exls': paths.append('oracle/round.lsrk')
 if name == 'loaded': paths.append("oracle/history.lsrk")
 if name == "core": paths += ["oracle/leases.lsrk","oracle/boundaries/driver.lsrk"]
 paths += [f'oracle/boundaries/{name}.lsrk']
 with tempfile.TemporaryDirectory() as work:
     src = Path(work)/"trial.lsrk"
-    src.write_text(focus(paths))
+    source=focus(paths)
+    if name == "exls":
+        assert source.count("EXLS_OVERSIZE_VECTOR")==1
+        source=source.replace("EXLS_OVERSIZE_VECTOR","x"*65537)
+    src.write_text(source.expandtabs(2) if launch else source)
     wasm = src.with_suffix(".wasm")
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.mjs',wasm],check=True,timeout=8)

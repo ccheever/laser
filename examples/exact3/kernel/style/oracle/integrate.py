@@ -16,26 +16,18 @@ def overlay(dest, trace):
     manifest = crate/"Cargo.toml"
     manifest.write_text(manifest.read_text().replace('build = "build.rs"', 'build = "k_build.rs"'))
     shutil.copytree(crate/"build",crate/"k_build")
-    spec = build.read_text().replace('include!("build/','include!("k_build/')
-    (crate/"k_build.rs").write_text(spec.replace('include!("k_build/validate.rs");',
-        'include!("k_build/schema_input.rs");\ninclude!("k_build/validate.rs");'))
+    shutil.copyfile("oracle/adapter/main.rs",crate/"k_build.rs")
+    shutil.copyfile("oracle/adapter/raw.rs",crate/"k_build/host.rs")
+    shutil.copyfile("oracle/adapter/raw.rs",crate/"examples/raw.inc")
     for name in ("validate.rs","schema_input.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
     apply_codec(dest, Path("oracle/adapter/codec.rs"))
     for name in ("codec_tag.rs","default_input.rs","defaults.rs"):
         shutil.copy(Path("oracle/adapter")/name,crate/"k_build")
-    kbuild = crate/"k_build.rs"
-    kbuild.write_text(''.join(line if line!='include!("k_build/codec.rs");\n'
-                              else 'include!("k_build/codec_tag.rs");\ninclude!("k_build/default_input.rs");\n'+line
-                              for line in kbuild.read_text().splitlines(keepends=True)))
     example = crate/"examples/generator.rs"
     example.write_text(example.read_text().replace('include!("../build/', 'include!("../k_build/').replace('include!("storage_input.inc");',''))
     driver=Path("oracle/adapter/driver_adapter.rs")
     shutil.copyfile(driver,example.parent/"driver.inc")
-    code=kbuild.read_text()
-    kbuild.write_text(code[:code.index("fn generate(")]+
-                      Path("oracle/adapter/driver_input.rs").read_text()+
-                      driver.read_text()+code[code.index("fn main()"):])
     apply_errors(source,Path("oracle/adapter"))
     lib = source/"lib.rs"
     prefix = lib.read_text().split("// A terminal host")[0]

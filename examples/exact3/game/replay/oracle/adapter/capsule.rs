@@ -24,13 +24,43 @@ impl Capsule {
                 .iter()
                 .flat_map(|r| r.frames.iter().flat_map(Frame::events)),
         ) {
-            exact_game_core::development::capsule_input(event).map_err(Error)?;
+            let topic = match &event.kind {
+                exact_game_core::InputKind::Message(m) => Some(m.topic.as_bytes()),
+                _ => None,
+            };
+            let mut reason = [0; 192];
+            let code = match k::gr_input_gate(
+                topic.is_some(),
+                topic.unwrap_or_default(),
+                exact_game_core::development::DELIVERY,
+                &mut reason,
+            )
+            .unwrap()
+            {
+                0 => continue,
+                760 => "E0760",
+                761 => "E0761",
+                _ => unreachable!(),
+            };
+            let n = reason.iter().position(|&ch| ch == 0).unwrap();
+            return Err(Error(Fragment::new(
+                String::from_utf8(reason[..n].to_vec()).unwrap(),
+                code,
+                vec![],
+            )));
         }
-        for save in self
-            .starting_save
-            .iter()
-            .chain(self.checkpoints.iter().map(|(_, s)| s))
-        {
+        for i in 0.. {
+            let slot = k::gr_inspect_slot(
+                self.starting_save.is_some(),
+                self.checkpoints.len() as u32,
+                i,
+            )
+            .unwrap();
+            let save = match slot {
+                u32::MAX => break,
+                x if x == u32::MAX - 1 => self.starting_save.as_ref().unwrap(),
+                x => &self.checkpoints[x as usize].1,
+            };
             exact_game_core::Sim::inspect_capsule(save)
                 .map_err(|e| Error(crate::cause::load(e)))?;
         }

@@ -66,7 +66,7 @@ impl View<'_>{
             let max=self.greatest("a nearest query's greatest distance",r.max);
             front.f=k::game_space_front(&wide3(wide(r.point)),self.index.size,max,r.k as u64,self.occupied.is_some()).unwrap();
             let c=front.f.c;
-            if front.f.open{homes.push([c.x as u32,c.y as u32,c.z as u32,i as u32]);}
+            if front.f.open{homes.push([c.x as u32,c.y as u32,c.z as u32,u32::try_from(i).expect("nearest request index")]);}
         }
         if let Some(coarse)=self.coarse(){
             for (front,q) in fronts.iter_mut().zip(requests){

@@ -10,7 +10,8 @@ impl Atlas {
         }
     }
     pub fn from_rgba(size: [u32; 2], rgba: Vec<u8>) -> Self {
-        Self::new(size, [1, 1], rgba)
+        let grid = crate::g2::g2_single_grid().unwrap();
+        Self::new(size, [grid as u32, (grid >> 32) as u32], rgba)
     }
     pub fn flat(cell: u32, columns: u32, colours: &[[u8; 4]]) -> Self {
         let mut dims = [0; 3];
@@ -29,7 +30,8 @@ impl Atlas {
         }
     }
     pub fn size(&self) -> [u32; 2] {
-        self.size
+        let w = crate::g2::g2_dimensions(self.size[0], self.size[1]).unwrap();
+        [w as u32, (w >> 32) as u32]
     }
     pub fn cells(&self) -> u32 {
         crate::g2::g2_cells(self.grid[0], self.grid[1]).unwrap()

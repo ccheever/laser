@@ -14,13 +14,13 @@ mod changes {
     }
     /*diff*/
     /*packet*/
-    fn view(mut seed: u32) -> View {
+    fn view(mut seed: u32, full: bool) -> View {
         let mut rows = Map::new();
         let mut keys = Map::new();
         let collection = SCHEMA.collection(MESSAGES).unwrap();
-        for i in 0..6 {
+        for i in 0..(if full { 256 } else { 6 }) {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            if seed % 3 == 0 {
+            if !full && seed % 3 == 0 {
                 continue;
             }
             let id = format!("k{i}");
@@ -48,9 +48,9 @@ mod changes {
         View { rows, keys }
     }
     pub fn cases() {
-        for i in 0..35 {
-            let a = view(i);
-            let b = view(if i % 5 == 0 { i } else { 91 + i });
+        for i in 0..36 {
+            let a = view(i, i == 35);
+            let b = view(if i % 5 == 0 { i } else { 91 + i }, i == 35);
             let bytes = packet(&a, &b);
             let mut changes = vec![];
             let index =
@@ -69,7 +69,8 @@ mod changes {
             vector(
                 "diff",
                 &[
-                    &[a.rows.len() as u8, b.rows.len() as u8],
+                    &(a.rows.len() as u32).to_be_bytes(),
+                    &(b.rows.len() as u32).to_be_bytes(),
                     &(bytes.len() as u32).to_be_bytes(),
                     &bytes,
                     &changes,

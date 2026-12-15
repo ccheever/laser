@@ -23,6 +23,8 @@ e = dict(host=platform.platform(), rung1={}, rung2={}, rung3={})
 portable = ['vendor/layout/api/shared', 'vendor/layout/unit/lib',
             'vendor/layout/api/core/budget', 'vendor/layout/api/core/types',
             'vendor/layout/api/graph/lifetime', 'vendor/layout/api/graph/values', 'vendor/layout/api/lengths/percentage',
+            'vendor/base/libm/integral', 'vendor/layout/block/shared',
+            'vendor/layout/block/geometry/geometry', 'vendor/layout/block/geometry/metrics',
             'tracks', 'types', 'lib', 'intrinsic']
 modules = ['vendor/base/fields', 'vendor/base/cursor'] + portable + ['tree', 'input', 'record', 'edges', 'scope', 'scan', 'pieces',
                       'cut', 'balance', 'positioned_flow', 'frame']
@@ -42,7 +44,19 @@ def run(r, *args, cwd=s, fail=False, **kw):
 
 
 def joined(files):
-    text = '\n'.join(Path(x+'.lsrk').read_text() for x in files)
+    # Select whole declarations from the frozen producer sources. The
+    # remainder uses unrelated style, table and sizing services.
+    def source(name):
+        text = Path(name+'.lsrk').read_text()
+        if name == 'vendor/layout/block/shared':
+            return text[text.index('pub record LbMetrics:'):].split('\n\n', 1)[0]
+        if name == 'vendor/layout/block/geometry/geometry':
+            return text[:text.index('fn lb_join(')]
+        if name == 'vendor/layout/block/geometry/metrics':
+            return (text[text.index('fn lb_flag('):text.index('fn lb_column_content(')] +
+                    text[text.index('fn lb_clamp_size('):text.index('fn lb_metrics_inner(')])
+        return text
+    text = '\n'.join(source(x) for x in files)
     if 'vendor/base/fields' in files:
         text = text.replace('from "fields.lsrk" import BaseCursor', '')
     return text
@@ -95,7 +109,20 @@ def bench():
     (s/'bench.json').write_text(json.dumps(records, indent=2)+'\n')
 
 
+def floors():
+    os.environ['COLUMNS_BINDINGS'] = str(s/'columns.rs')
+    run(2, 'cargo', 'rustc', '--offline', '--locked', '--release',
+        '--manifest-path', Path('oracle/Cargo.toml').resolve(), '--',
+        '-Lnative='+str(s), '-lstatic=columns')
+    exe = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'release/columns-floor'
+    samples, different, ulp = map(int, run(2, exe).split())
+    assert samples == 20472
+    return dict(libm_exact=samples, platform_different=different, max_ulp=ulp)
+
+
 def differential(body):
+    e['rung2']['floor'] = floors()
+    print('floor', e['rung2']['floor'])
     opts = libraries(run, rust, True)
     run(2, 'rustc', *opts, Path('oracle/trace.rs').resolve(), '-o', s/'trace', cwd=rust)
     rows = run(2, s/'trace')

@@ -78,3 +78,32 @@ pub fn la_txn_end_poll(edit state: Slice[u32], commit,pending,wide,retiring,remo
 @export_abi
 pub fn la_txn_wide_credit(records,ancestors: u32) -> bool:
 	return records==31 and ancestors==64
+
+// Drive the final release pass. A nonempty graph queue consumes the
+// remainder of this charge. Clearing the removal directory precedes the
+// transaction reset, even when the job had no edits.
+// 1 reclaim marks, 2 drain edges, 3 clear removed, 4 finish, 5 yield.
+@export_abi
+pub fn la_txn_close_request(previous: u32, pending,removed: bool) -> u64:
+	if previous==0: return 1
+	if previous==1: return la_graph_pair(hi: LA_RELEASE_PER_CHARGE, lo: 2)
+	if previous==2:
+		if pending: return 5
+		if removed: return 3
+		return 4
+	if previous==3: return 4
+	return 0
+
+// Preserve a suspended allocation on yield even if its last path was
+// consumed. Only allocate a new box for an unfinished local walk.
+@export_abi
+pub fn la_txn_suspend(boxed,pending: bool) -> u32:
+	if boxed: return 1
+	if pending: return 2
+	return 0
+
+@export_abi
+pub fn la_txn_restore_epoch(live: bool, epoch: u64, edit value: Slice[u64]) -> bool:
+	if not live or value.len==0: return false
+	value[0]=epoch
+	return true

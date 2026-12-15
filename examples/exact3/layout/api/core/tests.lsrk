@@ -315,3 +315,16 @@ fn test_la_map_refused_unlink_keeps_bucket() -> bool:
 	if la_map_len(meta.as_slice())!=2: return false
 	if la_map_remove(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 2)!=1: return false
 	return la_map_probe(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice(), hash: 19, id: 0, equal: 0)==0x200000001
+
+fn test_la_host_padding_ignores_unused_payload() -> bool:
+	facets no_gc
+	// An Auto slot is skipped. Its reply may still hold the last value
+	// published for that slot. An absent resolution also owns no raw value.
+	let auto_value=la_host_length(tag: LA_LENGTH_VALUE_AUTO, word: 0)
+	let px=la_host_px(19)
+	let keyword=la_host_length(tag: LA_LENGTH_VALUE_KEYWORD, word: LA_SIZE_KEYWORD_MIN_CONTENT)
+	let stale=LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: true, raw: 19))
+	let absent=LaResolvedLength(ok: true, diagnostic: 0, value: LaOptionalUnit(present: false, raw: 19))
+	if la_host_padding(length: auto_value, reply: stale)!=0: return false
+	if la_host_padding(length: keyword, reply: absent)!=0: return false
+	return la_host_padding(length: px, reply: stale)==19

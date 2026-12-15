@@ -53,3 +53,12 @@ pub fn test_ce_fields_projection_capacity() -> bool:
 	if ce_journal_lines(session:true,lines:lines.as_slice(),edit dst:one.as_mut_slice())!=-1: return false
 	if ce_fields_debug_float(bits:5357498594607601382,edit dst:dot.as_mut_slice())!=-1: return false
 	return ce_fields_debug_float(bits:4532020583610935537,edit dst:small.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ce_fields_fallback() -> bool:
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ce_fields_slot(session:false,numbered:true,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:false,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=3: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:false,reader_key:8,edit dst:dst.as_mut_slice())!=5: return false
+	if ce_fields_slot(session:true,numbered:false,host_key:7,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())!=0 or dst[0]!=8: return false
+	return ce_fields_slot(session:true,numbered:true,host_key:0,resolved:true,found:true,reader_key:8,edit dst:dst.as_mut_slice())==0 and dst[0]==0

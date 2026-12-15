@@ -8,7 +8,7 @@ libs=()
 while IFS= read -r libdir; do libs+=("$libdir"); done < <(python3 "$here/libs.py" "$out/libs.jsonl")
 cp core/src/outbox.rs "$here/bench.rs" "$out/"
 lib="$CARGO_TARGET_DIR/release"
-GC_ABI="$out/abi/gc.rs" GC_ADAPTER="$here/adapter/outbox.rs" rustc --edition 2021 \
+GC_ABI="$out/abi/gc.rs" GC_CAPS="$here/adapter/caps.rs" GC_ADAPTER="$here/adapter/outbox.rs" rustc --edition 2021 \
     -O -C overflow-checks=yes -C codegen-units=1 "${libs[@]}" -Lnative="$out" -lstatic=gc \
     --extern exact_game_core="$lib/libexact_game_core.rlib" \
     --extern exact_game_store="$lib/libexact_game_store.rlib" "$out/bench.rs" -o "$out/bench"

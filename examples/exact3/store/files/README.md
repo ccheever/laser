@@ -50,14 +50,17 @@ The portable interface retains the native AccessDenied tag on Wasm.
 ## Reproduce
 
 Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
-Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
-override the recorded pin labels when supplied. Use Bash, Python 3.9+,
-Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Export K_PIN and
+EXACT3_PIN for the compiler and source tree in use. The check records
+both values and the output of `rustc --version` in [evidence.json](evidence.json).
+Use Bash, Python 3.9+, Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
 wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
 macOS if the default SDK is incompatible with lld.
 
 `./check.sh k` tests and builds the committed K with no Rust tree.
+Each seeded mutation has a 60-second deadline. A timeout fails the
+check. Direct Laser calls have 180 seconds and each reference or integration
+stage has 600 seconds, including its child processes.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
@@ -66,8 +69,8 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 134 local lines and 394 shared lines
-in store/api/oracle. The adapter has 123 local lines and 19
+The differential harness has 134 local lines and 441 shared lines
+in store/api/oracle. The adapter has 109 local lines and 19
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

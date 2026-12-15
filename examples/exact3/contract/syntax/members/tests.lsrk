@@ -4,3 +4,369 @@ pub fn test_cs_mem_tool_refusal() -> bool:
   if cs_tool_derive(tool: b"ab", clause: b"c", edit dst: dst.as_mut_slice())!=CS_NONE: return false
   if cs_tool_derive(tool: b"\xff", clause: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
   return cs_tool_derive(tool: b"", clause: b"\xff", edit dst: dst.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_idiom_refusal() -> bool:
+  var dst: FixedArray[u8, 256]=fixed_new()
+  var small: FixedArray[u8, 10]=fixed_new()
+  if cs_method_form(name: b"\xff", count: 0, ident: false, first: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_method_form(name: b"trim", count: 1, ident: true, first: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_argument(name: b"\xff", i: 1, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_method_fix(name: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_method_fix(name: b"sort", edit dst: small.as_mut_slice())!=CS_NONE: return false
+  if cs_refusal(name: b"sort", edit dst: small.as_mut_slice())!=CS_NONE: return false
+  return cs_argument(name: b"x", i: 1, edit dst: small.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_step_refusal() -> bool:
+  var dst: FixedArray[u8, 16]=fixed_new()
+  if cs_step_kind(tag: 47, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_failure_word(call: true, tag: 3, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_failure_word(call: false, tag: 4, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_failure_line(step: 10, text: b"", kind: 4, counted: false, times: 0, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_failure_line(step: 10, text: b"\xff", kind: CS_NONE, counted: false, times: 0, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_failure_line(step: 10, text: b"\x10", kind: CS_NONE, counted: false, times: 0, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_mem_escape(code: 31, pos: 13, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_mem_escape(code: 2, pos: 13, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  var large: FixedArray[u8, 60]=fixed_new()
+  if cs_failure_line(step: 11, text: b"", kind: 3, counted: true, times: 0, edit dst: large.as_mut_slice())!=CS_NONE: return false
+  return cs_failure_line(step: 11, text: b"", kind: 0, counted: false, times: 0, edit dst: large.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_lookup_refusal() -> bool:
+  var p: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u8, 1]=fixed_new()
+  if cs_param_text(number: true, bits: 1, text: b"", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_param_text(number: false, bits: 0, text: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  p[0]=1
+  if cs_param_attr(name: b"", text: b"x", pairs: p.as_slice())!=CS_NONE: return false
+  p[0]=0
+  p[1]=2
+  if cs_sequence_option(name: b"", text: b"x", pairs: p.as_slice())!=CS_NONE: return false
+  p[1]=1
+  if cs_param_attr(name: b"\xff", text: b"\xff", pairs: p.as_slice())!=CS_NONE: return false
+  if cs_param_attr(name: b"x", text: b"x\xff", pairs: p.as_slice())!=CS_NONE: return false
+  let pairs=p.as_slice()
+  return cs_sequence_option(name: b"x", text: b"x", pairs: pairs.take(2))==CS_NONE
+
+fn cs_mem_bad_row(t, tag, n: u32, value: u64, index: u32) -> bool:
+  var cur: FixedArray[u32, 2]=fixed_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 6]=fixed_new()
+  var data: FixedArray[u64, 6]=fixed_new()
+  data[index]=value
+  let f=data.as_slice()
+  let id=cs_member_put(type_id: t, variant: tag, fields: f.take(n), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())
+  return id==CS_NONE and cur[0]==0 and cur[1]==0 and rows[0]==0 and cells[0]==0
+
+pub fn test_cs_mem_payload_refusal() -> bool:
+  if not cs_mem_bad_row(t: 0, tag: 0, n: 0, value: 0, index: 0): return false
+  if not cs_mem_bad_row(t: 163, tag: 47, n: 1, value: 0, index: 0): return false
+  if not cs_mem_bad_row(t: 136, tag: 3, n: 4, value: 2, index: 3): return false
+  if not cs_mem_bad_row(t: 163, tag: 9, n: 6, value: 65536, index: 2): return false
+  if not cs_mem_bad_row(t: 157, tag: 5, n: 1, value: 4294967296, index: 0): return false
+  if not cs_mem_bad_row(t: 157, tag: 4, n: 1, value: 4294967295, index: 0): return false
+  if not cs_mem_bad_row(t: 13, tag: 0, n: 1, value: 0, index: 0): return false
+  var dst: FixedArray[u8, 1]=fixed_new()
+  if cs_member_constant(id: 8, edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  return cs_member_constant(id: 1, edit dst: dst.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_payload_retry() -> bool:
+  var cur: FixedArray[u32, 2]=fixed_new()
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 2]=fixed_new()
+  var data: FixedArray[u64, 2]=fixed_new()
+  var tiny: FixedArray[u32, 1]=fixed_new()
+  data[1]=7
+  if cs_member_put(type_id: 13, variant: 0, fields: data.as_slice(), edit cursor: tiny.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=CS_NONE: return false
+  cur[1]=3
+  if cs_member_put(type_id: 13, variant: 0, fields: data.as_slice(), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=CS_NONE: return false
+  cur[1]=1
+  if cs_member_put(type_id: 13, variant: 0, fields: data.as_slice(), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=CS_NONE: return false
+  if cur[0]!=0 or cur[1]!=1 or rows[0]!=0: return false
+  cur[1]=0
+  if cs_member_put(type_id: 13, variant: 0, fields: data.as_slice(), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=0: return false
+  let f=data.as_slice()
+  if cs_member_put(type_id: 157, variant: 0, fields: f.take(0), edit cursor: cur.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=CS_NONE: return false
+  return cur[0]==1 and cur[1]==2 and cells[1]==7 and rows[0]==13
+
+fn cs_mem_tree_probe(roots, tag, first, end, a, b, lo, hi: u32, text: Slice[u8], stack_n, keep_n, marks_n: u32) -> u32:
+  var nodes: FixedArray[u32, 5]=fixed_new()
+  nodes[0]=tag
+  nodes[1]=first
+  nodes[2]=end
+  nodes[3]=a
+  nodes[4]=b
+  var attrs: FixedArray[u32, 3]=fixed_new()
+  attrs[0]=lo
+  attrs[1]=hi
+  var stack: FixedArray[u32, 1]=fixed_new()
+  var keep: FixedArray[u32, 1]=fixed_new()
+  var marks: FixedArray[u32, 4]=fixed_new()
+  let s=stack.as_mut_slice()
+  let k=keep.as_mut_slice()
+  let m=marks.as_mut_slice()
+  return cs_take_marks(roots:, nodes: nodes.as_slice(), attrs: attrs.as_slice(), text:, edit stack: s.take_mut(stack_n), edit keep: k.take_mut(keep_n), edit marks: m.take_mut(marks_n))
+
+pub fn test_cs_mem_marks_declared_refusal() -> bool:
+  var ends: FixedArray[u32, 2]=fixed_new()
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if cs_anatomy_written(name: b"\xff", edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_anatomy_declared(name: b"\xff", text: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_anatomy_declared(name: b"", text: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[1]=2
+  if cs_anatomy_declared(name: b"", text: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[0]=1
+  if cs_anatomy_declared(name: b"", text: b"\xc2\xaf", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[1]=0
+  return cs_anatomy_declared(name: b"", text: b"x", ends: ends.as_slice(), edit dst: dst.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_marks_bad_partition() -> bool:
+  var n: FixedArray[u32, 5]=fixed_new()
+  var a: FixedArray[u32, 3]=fixed_new()
+  let ns=n.as_slice()
+  let ax=a.as_slice()
+  if cs_mem_partition(roots: 0, nodes: ns.take(1), attrs: ax.take(0)): return false
+  if cs_mem_partition(roots: 0, nodes: ns.take(0), attrs: ax.take(1)): return false
+  return not cs_mem_partition(roots: 1, nodes: ns.take(0), attrs: ax.take(0))
+
+pub fn test_cs_mem_marks_full_stack() -> bool:
+  var n: FixedArray[u32, 15]=fixed_new()
+  n[1]=1
+  n[2]=3
+  n[6]=3
+  n[7]=3
+  n[11]=3
+  n[12]=3
+  var s: FixedArray[u32, 1]=fixed_new()
+  var k: FixedArray[u32, 1]=fixed_new()
+  var m: FixedArray[u32, 1]=fixed_new()
+  var a: FixedArray[u32, 1]=fixed_new()
+  let attrs=a.as_slice()
+  return cs_take_marks(roots: 1, nodes: n.as_slice(), attrs: attrs.take(0), text: b"", edit stack: s.as_mut_slice(), edit keep: k.as_mut_slice(), edit marks: m.as_mut_slice())==CS_NONE
+
+pub fn test_cs_mem_marks_refusal() -> bool:
+  if cs_mem_tree_probe(roots: 0, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 2, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 1, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 3, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 0, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 0, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 2, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 1, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 0, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 2, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 5, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 5, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 0, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 0, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 3)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"par\xff", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  return cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)==1
+
+pub fn test_cs_mem_after_refusal() -> bool:
+  var ranges: FixedArray[u32, 16]=fixed_new()
+  var dst: FixedArray[u32, 8]=fixed_new()
+  var tiny: FixedArray[u32, 7]=fixed_new()
+  if cs_splice_after(ranges: ranges.as_slice(), edit at: tiny.as_mut_slice()): return false
+  if cs_splice_after(ranges: tiny.as_slice(), edit at: dst.as_mut_slice()): return false
+  ranges[14]=2
+  return not cs_splice_after(ranges: ranges.as_slice(), edit at: dst.as_mut_slice())
+
+pub fn test_cs_mem_names_refusal() -> bool:
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var ends: FixedArray[u32, 11]=fixed_new()
+  var dst: FixedArray[u32, 1]=fixed_new()
+  if cs_members_declared(ends: ids.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[10]=2
+  if cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[10]=1
+  ends[9]=1
+  ends[8]=1
+  if cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  ends[8]=0
+  ends[2]=1
+  return cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())==CS_NONE
+
+fn cs_mem_try_splice(h, b, cut, dst_n, h_n, b_n, cut_n, ends_n, last_h, last_b: u32) -> bool:
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var host: FixedArray[u32, 8]=fixed_new()
+  var block: FixedArray[u32, 8]=fixed_new()
+  var at: FixedArray[u32, 8]=fixed_new()
+  host[6]=h
+  host[7]=last_h
+  block[6]=b
+  block[7]=last_b
+  at[6]=cut
+  let hs=host.as_slice()
+  let bs=block.as_slice()
+  let cuts=at.as_slice()
+  var dst: FixedArray[u32, 2]=fixed_new()
+  var ends: FixedArray[u32, 8]=fixed_new()
+  let target=dst.as_mut_slice()
+  let sizes=ends.as_mut_slice()
+  return cs_splice(host: ids.as_slice(), host_ends: hs.take(h_n), at: cuts.take(cut_n), block: ids.as_slice(), block_ends: bs.take(b_n), edit dst: target.take_mut(dst_n), edit ends: sizes.take_mut(ends_n))
+
+pub fn test_cs_mem_splice_refusal() -> bool:
+  if cs_mem_try_splice(h: 2, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 2, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 2, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 1, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 0, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 7, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 7, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 7, ends_n: 8, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 7, last_h: 1, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 0, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 0): return false
+  if cs_mem_try_splice(h: 0, b: 1, cut: 0, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 0, last_b: 1): return false
+  if cs_mem_try_splice(h: 1, b: 0, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 0): return false
+  return cs_mem_try_splice(h: 1, b: 1, cut: 1, dst_n: 2, h_n: 8, b_n: 8, cut_n: 8, ends_n: 8, last_h: 1, last_b: 1)
+
+pub fn test_cs_mem_marks_gap() -> bool:
+  // Child intervals must be rooted, with no gap at either boundary.
+  if cs_mem_tree_probe(roots: 0, tag: 0, first: 0, end: 1, a: 0, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 1, b: 1, lo: 0, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=CS_NONE: return false
+  if cs_mem_tree_probe(roots: 1, tag: 0, first: 1, end: 1, a: 0, b: 1, lo: 4, hi: 4, text: b"part", stack_n: 1, keep_n: 1, marks_n: 4)!=0: return false
+  var nodes: FixedArray[u32, 5]=fixed_new()
+  nodes[0]=3
+  nodes[1]=1
+  nodes[2]=1
+  var attrs: FixedArray[u32, 1]=fixed_new()
+  let empty=attrs.as_slice()
+  return not cs_mem_partition(roots: 1, nodes: nodes.as_slice(), attrs: empty.take(0))
+
+pub fn test_cs_mem_splice_exact_capacity() -> bool:
+  var lengths: FixedArray[u32, 8]=fixed_new()
+  var empty: FixedArray[u32, 8]=fixed_new()
+  var ends: FixedArray[u32, 8]=fixed_new()
+  var dst: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  lengths[7]=1
+  ids[0]=3
+  let x=ids.as_slice()
+  let z=empty.as_slice()
+  if not cs_splice(host: x, host_ends: lengths.as_slice(), at: z, block: x.take(0), block_ends: z, edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice()): return false
+  return dst[0]==3 and ends[7]==1
+
+pub fn test_cs_mem_lookup_boundaries() -> bool:
+  var p: FixedArray[u32, 6]=fixed_new()
+  p[1]=1
+  p[2]=9
+  p[3]=2
+  p[4]=1
+  let a=p.as_slice()
+  if cs_param_attr(name: b"x", text: b"x", pairs: a.take(3))!=9: return false
+  // A malformed triple count rejects the whole input before any match.
+  if cs_sequence_option(name: b"x", text: b"x", pairs: a.take(4))!=CS_NONE: return false
+  // A match wins before any subsequent malformed range is visited.
+  if cs_sequence_option(name: b"x", text: b"x", pairs: a)!=9: return false
+  if cs_param_attr(name: b"\xc2", text: b"\xc2\x80", pairs: a.take(3))!=CS_NONE: return false
+  if cs_param_attr(name: b"x", text: b"x\xff", pairs: a.take(3))!=CS_NONE: return false
+  var dst: FixedArray[u8, 1]=fixed_new()
+  let d=dst.as_mut_slice()
+  if cs_param_text(number: true, bits: 0, text: b"", edit dst: d.take_mut(0))!=CS_NONE: return false
+  if cs_param_text(number: true, bits: 0, text: b"\xff", edit dst: d)!=1: return false
+  if cs_param_text(number: false, bits: 0, text: b"xx", edit dst: d)!=CS_NONE: return false
+  return cs_param_text(number: false, bits: 0, text: b"x", edit dst: d)==1
+
+pub fn test_cs_mem_payload_limits() -> bool:
+  var f: FixedArray[u64, 1]=fixed_new()
+  f[0]=4294967294
+  if not cs_mem_shape(schema: b"r/", variant: 0, fields: f.as_slice()): return false
+  f[0]=4294967295
+  if cs_mem_shape(schema: b"r/", variant: 0, fields: f.as_slice()): return false
+  if not cs_mem_shape(schema: b"o/", variant: 0, fields: f.as_slice()): return false
+  f[0]=4294967296
+  if cs_mem_shape(schema: b"o/", variant: 0, fields: f.as_slice()): return false
+  if not cs_mem_shape(schema: b"f/", variant: 0, fields: f.as_slice()): return false
+  var cursor: FixedArray[u32, 2]=fixed_new()
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 1]=fixed_new()
+  if cs_member_put(type_id: 144, variant: 1, fields: f.as_slice(), edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=0: return false
+  let data=f.as_slice()
+  if cs_member_put(type_id: 157, variant: 0, fields: data.take(0), edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice())!=1: return false
+  return cursor[0]==2 and cursor[1]==1 and rows[4]==157 and rows[6]==1 and rows[7]==1 and cells[0]==4294967296
+
+pub fn test_cs_mem_step_capacity() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  let d=dst.as_mut_slice()
+  if cs_failure_line(step: 10, text: b"", kind: CS_NONE, counted: false, times: 0, edit dst: d.take_mut(12))!=CS_NONE: return false
+  if cs_failure_line(step: 10, text: b"", kind: CS_NONE, counted: false, times: 0, edit dst: d.take_mut(13))!=13: return false
+  if cs_failure_line(step: 10, text: b"", kind: 4, counted: false, times: 0, edit dst: d)!=CS_NONE: return false
+  if cs_failure_line(step: 10, text: b"\xff", kind: CS_NONE, counted: false, times: 0, edit dst: d)!=CS_NONE: return false
+  if cs_failure_line(step: 11, text: b"x", kind: 2, counted: false, times: 0, edit dst: d)!=CS_NONE: return false
+  if cs_failure_line(step: 11, text: b"x", kind: 2, counted: true, times: 0, edit dst: d)==CS_NONE: return false
+  if cs_mem_escape(code: 15, pos: 0, edit dst: d.take_mut(4))!=CS_NONE: return false
+  if cs_mem_escape(code: 15, pos: 0, edit dst: d.take_mut(5))!=5: return false
+  if cs_mem_escape(code: 16, pos: 0, edit dst: d.take_mut(5))!=CS_NONE: return false
+  return cs_mem_escape(code: 16, pos: 0, edit dst: d.take_mut(6))==6
+
+pub fn test_cs_mem_tool_exact() -> bool:
+  var buf: FixedArray[u8, 9]=fixed_new()
+  let d=buf.as_mut_slice()
+  if cs_tool_derive(tool: b"ab", clause: b"c", edit dst: d)!=9: return false
+  if cs_consequence_word(tag: 2, edit dst: d.take_mut(7))!=CS_NONE: return false
+  return cs_consequence_word(tag: 2, edit dst: d.take_mut(8))==8
+
+pub fn test_cs_mem_idiom_capacity() -> bool:
+  var buf: FixedArray[u8, 1024]=fixed_new()
+  let d=buf.as_mut_slice()
+  let n=cs_method_form(name: b"x", count: 2, ident: true, first: b"a", edit dst: d)
+  if n==0 or n==CS_NONE: return false
+  if cs_method_form(name: b"x", count: 2, ident: true, first: b"a", edit dst: d.take_mut(n-1))!=CS_NONE: return false
+  if cs_method_form(name: b"x", count: 2, ident: true, first: b"a", edit dst: d.take_mut(n))!=n: return false
+  let r=cs_refusal(name: b"sort", edit dst: d)
+  if r==0 or r==CS_NONE: return false
+  if cs_refusal(name: b"sort", edit dst: d.take_mut(r-1))!=CS_NONE: return false
+  if cs_refusal(name: b"sort", edit dst: d.take_mut(r))!=r: return false
+  if cs_method_fix(name: b"sort", edit dst: d.take_mut(r-1))!=CS_NONE: return false
+  return cs_method_fix(name: b"sort", edit dst: d.take_mut(r))==r
+
+pub fn test_cs_mem_marks_boundaries() -> bool:
+  var dst: FixedArray[u8, 8]=fixed_new()
+  let d=dst.as_mut_slice()
+  if cs_anatomy_written(name: b"x", edit dst: d.take_mut(7))!=CS_NONE: return false
+  if cs_anatomy_written(name: b"x", edit dst: d)!=8: return false
+  var ends: FixedArray[u32, 2]=fixed_new()
+  ends[0]=1
+  ends[1]=1
+  if cs_anatomy_declared(name: b"x", text: b"z", ends: ends.as_slice(), edit dst: d.take_mut(4))!=CS_NONE: return false
+  if cs_anatomy_declared(name: b"x", text: b"z", ends: ends.as_slice(), edit dst: d.take_mut(5))!=5: return false
+  var nodes: FixedArray[u32, 10]=fixed_new()
+  nodes[1]=2
+  nodes[2]=2
+  nodes[4]=1
+  nodes[5]=2
+  nodes[6]=2
+  nodes[7]=2
+  nodes[8]=1
+  nodes[9]=1
+  var attrs: FixedArray[u32, 3]=fixed_new()
+  if not cs_mem_partition(roots: 2, nodes: nodes.as_slice(), attrs: attrs.as_slice()): return false
+  nodes[5]=0
+  nodes[9]=0
+  if cs_mem_partition(roots: 2, nodes: nodes.as_slice(), attrs: attrs.as_slice()): return false
+  let a=attrs.as_slice()
+  return not cs_mem_partition(roots: 2, nodes: nodes.as_slice(), attrs: a.take(0))
+
+pub fn test_cs_mem_names_capacity() -> bool:
+  var ends: FixedArray[u32, 11]=fixed_new()
+  ends[8]=1
+  ends[9]=1
+  ends[10]=1
+  var ids: FixedArray[u32, 1]=fixed_new()
+  ids[0]=45
+  var dst: FixedArray[u32, 2]=fixed_new()
+  if cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==45 and dst[1]==1
+
+pub fn test_cs_mem_splice_cut_order() -> bool:
+  var ends: FixedArray[u32, 8]=fixed_new()
+  var cuts: FixedArray[u32, 8]=fixed_new()
+  var dst: FixedArray[u32, 1]=fixed_new()
+  var written: FixedArray[u32, 8]=fixed_new()
+  let ids=ends.as_slice()
+  cuts[0]=1
+  cuts[7]=1
+  written[0]=99
+  if cs_splice(host: ids.take(0), host_ends: ids, at: cuts.as_slice(), block: ids.take(0), block_ends: ids, edit dst: dst.as_mut_slice(), edit ends: written.as_mut_slice()): return false
+  return written[0]==99

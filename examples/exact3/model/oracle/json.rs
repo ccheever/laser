@@ -122,9 +122,59 @@ fn main() {
         raw,
         text(&serde_json::from_str::<InstanceKey>(raw).unwrap()).unwrap()
     );
+    // Round 2. Keep the five published examples and exercise another
+    // fifteen placements of isolated UTF-16 units in skipped values.
+    let mut ignored = vec![
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\uD800"}"#.to_owned()),
+        (18, r#"{"file":1,"start":2,"end":3,"x":{"\uDC00":1}}"#.to_owned()),
+        (18, r#"{"file":1,"x":"\uD83DA","start":2,"end":3}"#.to_owned()),
+        (16, r#"{"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3,"x":"\uD800"}"#.to_owned()),
+        (12, r#"{"x":{"y":[1,2,{"z":"\uDFFF"}]},"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3}"#.to_owned())
+    ];
+    for value in [
+        r#""\ud800X""#,
+        r#""\uDFFF""#,
+        r#""\uD800\uD800""#,
+        r#"["\uDBFF\u1234"]"#,
+        r#"{"\uDD00":{"\uD800":0}}"#,
+    ] {
+        for input in [
+            format!(r#"{{"x":{value},"file":1,"start":2,"end":3}}"#),
+            format!(r#"{{"file":1,"x":{value},"start":2,"end":3}}"#),
+            format!(r#"{{"file":1,"start":2,"end":3,"x":{value}}}"#),
+        ] {
+            ignored.push((18, input));
+        }
+    }
+    assert_eq!(ignored.len(), 20);
+    for (mode, input) in ignored {
+        let answer = match mode {
+            12 => serde_json::from_str::<InstanceKey>(&input)
+                .unwrap()
+                .owner_key()
+                .to_string(),
+            16 => text(&serde_json::from_str::<InstanceKey>(&input).unwrap()).unwrap(),
+            _ => text(&serde_json::from_str::<Source>(&input).unwrap()).unwrap(),
+        };
+        emit!(mode, input, answer);
+    }
     // Deserialization shapes and refusal cases. Only status 48 is the
     // K contract for invalid JSON, independent of serde's diagnostic text.
     for (mode, input) in [
+        (18, "[1;2,3]"),
+        (16, r#"[1,2,["\uD800\xDC00"],3]"#),
+        (16, r#"[1,2,["\u0080","\u07FF"],3]"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\"\\\/\b\f\n\r\t"}"#),
+        (18, r#"{"x":"abc\"#),
+        (18, r#"{"x":"abc"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":1E5}"#),
+        (18, "[ 1 ,\t2 ,\r\n3 ]"),
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\u123"}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\uXX00"}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":"\x00"}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"x":{"\u000Z":1}}"#),
+        (18, r#"{"file":1,"start":2,"end":3,"\uD800":1}"#),
+        (18, "{\"file\":1,\"start\":2,\"end\":3,\"x\":\"\t\"}"),
         (
             16,
             r#"{"parent_instance":1,"use_or_slot_site":2,"keyed_row_path":["a"],"mount_incarnation":3,"extra":true}"#,

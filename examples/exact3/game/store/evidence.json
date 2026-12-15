@@ -152,12 +152,12 @@
     ]
   },
   "joined": {
-    "declarations": 391,
-    "source_sha256": "c6edee60727617ce90e00d59e0cf1273cf90eafaefe5453ab0750d637eda063b",
+    "declarations": 398,
+    "source_sha256": "a6ce9b937d9d905c792d507a033f71bdbbdd43725752ab4dedd8f3fc6fafecf7",
     "native64": {
-      "approved": 372,
-      "residual": 138,
-      "functions": 147
+      "approved": 380,
+      "residual": 144,
+      "functions": 154
     },
     "imports": [
       "GsSpan",
@@ -173,7 +173,7 @@
     ],
     "built": true
   },
-  "source_sha256": "7fee4b3164c1a28a249d03554a9bc67d1bc462d3187efaf4aec16fd2e6435898",
+  "source_sha256": "0449eb81f7bfbb2765e98f13270951968ded5b55f5dd4b465bcea3b19a828c8d",
   "rung2": {
     "vectors": {
       "rounded": 281,
@@ -202,10 +202,11 @@
       "layout": 48,
       "identity": 289,
       "marker": 72,
-      "generations": 24
+      "generations": 24,
+      "charges": 96
     },
-    "sha256": "ea4a28e1ba9b3cdb8499c0d378c9d70d53b4f79e71ea25bdcae9aac139f65354",
-    "tests": 27,
+    "sha256": "aad3fd7aa6db3e9029053b4694e210fc14fc3dfb3f47ded6edaa600461cae13e",
+    "tests": 28,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -322,7 +323,15 @@
       "marker_slot",
       "marker_equal",
       "generation_exact",
-      "generation_short"
+      "generation_short",
+      "stats_snapshot",
+      "stats_bytes",
+      "stats_page",
+      "stats_write",
+      "stats_epoch",
+      "stats_distinct",
+      "stats_word",
+      "stats_population"
     ],
     "controls": [
       "rounded",
@@ -351,19 +360,20 @@
       "layout",
       "identity",
       "marker",
-      "generations"
+      "generations",
+      "charges"
     ]
   },
   "rung1": {
     "native64": {
-      "approved": 327,
-      "residual": 111,
-      "functions": 123
+      "approved": 334,
+      "residual": 116,
+      "functions": 129
     },
     "wasm32": {
-      "approved": 327,
-      "residual": 111,
-      "functions": 123
+      "approved": 334,
+      "residual": 116,
+      "functions": 129
     }
   },
   "native_imports": [
@@ -378,9 +388,8 @@
     "GsAllocator",
     "GsPresentWork"
   ],
-  "wasm_tests": 27,
+  "wasm_tests": 28,
   "page": {
-    "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
     "rejected": [
       "slab_retain",
       "slab_release",
@@ -394,7 +403,8 @@
     ],
     "traces": 4,
     "operations": 360,
-    "tests": 8,
+    "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
+    "tests": 9,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -406,9 +416,9 @@
       "residual": 6
     },
     "wasm32": {
-      "approved": 54,
-      "residual": 31,
-      "functions": 16,
+      "approved": 68,
+      "residual": 32,
+      "functions": 18,
       "blocked": "$LASER build $LANE_ROOT/scratch/store-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1679:44: error: unknown type name 'LaserArena'\n 1679 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
     },
     "bounded": {
@@ -418,17 +428,16 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 8,
+      "tests": 10,
       "wasm32": {
-        "approved": 62,
-        "residual": 56,
-        "functions": 17
+        "approved": 82,
+        "residual": 58,
+        "functions": 20
       },
-      "wasm_tests": 8
+      "wasm_tests": 10
     }
   },
   "holds": {
-    "vectors_sha256": "bd1c04fdc220333deb5f807b8eb6a7b386c3e314d88ca6f963c54843d739a453",
     "rejected": [
       "hold_conflict",
       "hold_reads",
@@ -442,6 +451,7 @@
       "hold_pending"
     ],
     "pairs": 288,
+    "vectors_sha256": "bd1c04fdc220333deb5f807b8eb6a7b386c3e314d88ca6f963c54843d739a453",
     "tests": 5,
     "arms": [
       "native-o3",
@@ -476,7 +486,6 @@
     }
   },
   "ties": {
-    "vectors_sha256": "c2806da46f869d5a91a5b4c646f9ab92e6b0d1e8771afd4583dfd7124b3b529a",
     "rejected": [
       "tie_winner",
       "tie_generation",
@@ -494,60 +503,39 @@
     "entries": 40,
     "drains": 6,
     "counter_rows": 39,
-    "tests": 3,
+    "vectors_sha256": "c2806da46f869d5a91a5b4c646f9ab92e6b0d1e8771afd4583dfd7124b3b529a",
+    "tests": 7,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "source_sha256": "3e00827d044c59ee6d06705fa418aa90ec0c457cd098d453e3704429040bb25b",
+    "source_sha256": "99f8067b2f4425cc0e4c133e629ce54e3f79678b715cd74677c03800b0a61aca",
     "native": {
-      "approved": 47,
-      "residual": 12
+      "approved": 48,
+      "residual": 13
     },
     "wasm32": {
-      "approved": 66,
-      "residual": 24,
-      "functions": 26,
-      "blocked": "$LASER build $LANE_ROOT/scratch/store-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/ties.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1683:28: error: unknown type name 'LaserArena'\n 1683 | uint32_t laser_gs_tie_trim(LaserArena * l_0, uint32_t l_1, bool *out_ret);\n      |                            ^"
+      "approved": 86,
+      "residual": 25,
+      "functions": 31,
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-check/ties-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/ties.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1687:28: error: unknown type name 'LaserArena'\n 1687 | uint32_t laser_gs_tie_trim(LaserArena * l_0, uint32_t l_1, bool *out_ret);\n      |                            ^"
     },
     "bounded": {
-      "source_sha256": "5ddec6b80af7dd3c8d2bd7e447e45f05397773507f2a6df6d2ad2d94fe4c86a5",
+      "source_sha256": "0cb7f378b15cc5c30902fd58d667fb2b757efac529d037aa8720b1af9ffbc3f8",
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 5,
+      "tests": 10,
       "wasm32": {
-        "approved": 118,
+        "approved": 158,
         "residual": 62,
-        "functions": 32
+        "functions": 38
       },
-      "wasm_tests": 5
+      "wasm_tests": 10
     }
-  },
-  "rung3": {
-    "scope": "Base operations, tie queue, page slots, masks and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
-    "tests": {
-      "store": {
-        "passed": 370,
-        "ignored": 5,
-        "failed": 0
-      },
-      "core": {
-        "passed": 887,
-        "ignored": 19,
-        "failed": 0
-      }
-    }
-  },
-  "totals": {
-    "portable_rows": 4280,
-    "three_arm_tests": 43,
-    "bounded_three_arm_tests": 19,
-    "wasm_tests": 46,
-    "rejected": 142
   },
   "commands": {
     "setup": [
@@ -745,7 +733,16 @@
       "$LASER test $LANE_ROOT/scratch/store-check/marker_equal.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/control_generations.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-check/generation_exact.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/store-check/generation_short.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/store-check/generation_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/control_charges.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_snapshot.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_page.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_write.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_distinct.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_word.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-check/stats_population.lsrk --json"
     ],
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-check/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-check/replay.wasm",
@@ -814,6 +811,35 @@
     ],
     "rung3": [
       "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core"
+    ],
+    "rung3_retry": [
+      "export CARGO_TARGET_DIR=\"$LANE_ROOT/scratch/store-integrated-target\"",
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core"
     ]
+  },
+  "rung3": {
+    "scope": "Base operations, tie queue, page slots, masks and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
+    "tests": {
+      "store": {
+        "passed": 370,
+        "ignored": 5,
+        "failed": 0
+      },
+      "core": {
+        "passed": 887,
+        "ignored": 19,
+        "failed": 0
+      }
+    }
+  },
+  "resolved_failures": [
+    "First integrated run failed with E0463 missing exact_game_drift in seven core doctests. Full store and core suites rerun with isolated target on the same libraries."
+  ],
+  "totals": {
+    "portable_rows": 4376,
+    "three_arm_tests": 49,
+    "bounded_three_arm_tests": 26,
+    "wasm_tests": 54,
+    "rejected": 150
   }
 }

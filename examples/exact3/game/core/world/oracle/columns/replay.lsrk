@@ -1,0 +1,17 @@
+@export_abi
+pub fn gc_columns_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var saved: FixedArray[u64, 48]=fixed_new()
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<16: return p+1
+		let id=input.read_u64_le(p)
+		let expected=input.read_u32_le(p+8)
+		let n=input.read_u32_le(p+12)
+		if n>16 or input.len-p-16<n*24: return p+1
+		let words=n*3
+		for i in 0..<words:
+			saved[i]=input.read_u64_le(p+16+8*i)
+		if gc_staging_column(saved: saved.as_slice().take(words), id:)!=expected: return p+1
+		p+=16+n*24
+	return 0

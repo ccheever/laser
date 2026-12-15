@@ -10,4 +10,3 @@ fn ce_snapshot_equal(got: Slice[u32], want: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if got[i]!=want.read_u32_le(i*4): return false
 	return true
-
