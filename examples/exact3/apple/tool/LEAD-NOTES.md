@@ -558,6 +558,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+Import `shared/world_lock.lsrk` in the world group order. In `table_crate_with_dirs` replace the `[app, game].find(is_file)` and `if !lock.exists()` branches with `at_world_lock_step`. Start with three zero words, action and path 0. Map 1, 2 and 3 to the app, game and output Cargo.lock paths. For actions 1 or 2 send is_file(words[0]), for 3 send exists(words[0]), for 4 copy words[0] to 3 and keep the OS error. Echo the action, words[0] and the Boolean answer. Return success on 0 or the saved copy error on 5. Reject misuse on 6. This covers world.rs and world_tests.rs (858 + 830 lines). Reuse the 36 rows in shared/world-lock-vectors.tsv.
+
 Import `AtWorldSource` and `AtWorldArchiveProduct` from `shared/world_product.lsrk`. In `world.rs` (858 lines), replace the ordered map entries and the verified-bundle list in the archive driver with a job arena. Append `at_world_source_new` rows in surface order at stage 1, look up the surface by `at_world_source_find`, and call `at_world_source_attach` only on successful stages 6 and 9. Borrow the rows for table emission. Use `at_world_source_bundles` before the embedded-range audit. Construct `at_world_product_new` with the manifest and isolated object handles. Call `at_world_product_report` after decoding the Cargo artifact at 17 and after the successful Darwin audit at 27. Return only its published slot at j[8]. Replay world_tests.rs (830 lines) with the same arena. Keep directory iteration, lock selection and staging separate until their own checks pass.
 
 Accepted at 549c1a092f. The full base number and json sources are in

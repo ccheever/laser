@@ -22,3 +22,4 @@ message.lsrk
 ../vendor/base/text.lsrk
 stream.lsrk
 ../shared/world_product.lsrk
+../shared/world_lock.lsrk

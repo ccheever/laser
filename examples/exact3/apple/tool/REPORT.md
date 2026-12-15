@@ -954,3 +954,14 @@ The 342-source graph passed `./check.sh targets` with 13,492 approvals,
 without launching independent group suites. See joined-world-product.json.
 The separately launched full build retains group results. No world
 coverage row changed before the owning lane adopts the interface.
+
+## World lockfile
+
+The Cargo.lock handoff is published for the same 1,688 lines. The original
+branch generated 36 real filesystem observations. App, game and output
+files, directories and absence, plus a blocked output parent, all matched
+on native and Wasm. Three protocol cases passed on each target. Of 133
+mutations, 131 were rejected. Two weaken preconditions only. The
+343-source target check passed with 13,502 approvals, 7,563 residuals
+and five Wasm calls. See joined-world-lock.json. The world writer still
+owns adoption and the whole-file check.

@@ -16,3 +16,5 @@ shared/restore.lsrk	44	4	5	Only adds an invalid action to the precondition. The 
 shared/world_product.lsrk	20	and	or	Only weakens the surface and package validity requirement. No admitted surface, package or directory can be the missing handle.
 shared/world_product.lsrk	20	and	or	Only weakens the directory validity requirement. Every admitted source has all three handles.
 shared/world_product.lsrk	32	and	or	Only weakens the two-handle precondition. A successful child supplies a name and a byte slot before either is attached.
+shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition between app and game. Every admitted input already has both source handles and a destination.
+shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition for the destination. No missing path is admitted by the published contract.

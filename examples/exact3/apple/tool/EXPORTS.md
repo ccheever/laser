@@ -126,3 +126,7 @@ result, including after a successful rename.
 ## World archive product
 
 `shared/world_product.lsrk` supplies `AtWorldSource` with surface, package, directory, asset and shader name and byte handles. Use `at_world_source_new`, `at_world_source_find`, `at_world_source_attach` and `at_world_source_bundles` in ordered arena storage. A negative bundle count requests a larger loan without writes. `AtWorldArchiveProduct` stores the manifest, archive, isolated object, Darwin flag and published handle. Use `at_world_product_new` and `at_world_product_report` with successful stages 17 and 27. The absent handle is u32::MAX.
+
+## World lockfile selection
+
+`shared/world_lock.lsrk` publishes `AtWorldLockChoice` and `at_world_lock_new`, `at_world_lock_find`, `at_world_lock_path`, `at_world_lock_advance` and the three-word `at_world_lock_step` ABI. The app lockfile wins over the game workspace. An existing output is never replaced. A failed copy propagates its original error.
