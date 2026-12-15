@@ -83,3 +83,19 @@ pub fn test_hw_nested_number() -> bool:
 	if hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x3f", edit stack: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=HW_BAD or dst[0]!=0: return false
 	if hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x7f", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=HW_BAD or dst[0]!=91 or dst[1]!=0: return false
 	return hw_plain(schema: s.as_slice(), names: b"", data: b"\x00\x00\x80\x3f", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==3 and dst[1]==49
+
+// State changes must leave neighboring slots alone, even across reuse.
+pub fn test_hw_reuse_slots() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var life: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<38: w[i]=99
+	if hw_init(edit w: w.as_mut_slice(), hz: 50, devices: true)!=0 or w[37]!=0: return false
+	if hw_pressure(edit w: w.as_mut_slice(), memory: 1, thermal: 3) or w[23]!=3 or w[24]!=0: return false
+	if hw_install(edit w: w.as_mut_slice(), hook: 3)!=0: return false
+	if hw_delivery(edit w: w.as_mut_slice(), kind: 0, flag: false, origin: 0)!=0 or w[35]!=1 or w[34]!=8: return false
+	if hw_delivery(edit w: w.as_mut_slice(), kind: 4, flag: false, origin: 0)!=3 or w[35]!=0 or w[34]!=8: return false
+	w[16]=1
+	life[0]=1
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 0, arrived: true, paused: false)!=4: return false
+	if hw_frame(edit w: w.as_mut_slice(), life: life.as_slice(), period: 1, target: 10000000, arrived: true, paused: false)!=4: return false
+	return w[29]==1056964608 and w[30]==10000000 and w[37]==0
