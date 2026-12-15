@@ -126,3 +126,21 @@ operand_limits cases in both runs. The suite retains 46 Forma unit
 tests, four file tests, four inheritance tests and 225 integration
 tests. Passing them does not establish that every operation they
 exercise has a K implementation.
+
+## Timing with all three substitutions available
+
+The [second measurement](baseline.json) uses the same K library digest
+as the combined [verification run](evidence.json). Each of its 27
+processes returned checksum 3011914679949512704 for 1,466,368 calls to
+`is_name`. Nine paired rounds gave the following results.
+
+| Arm | Median time (ms) | Median peak RSS (bytes) | Median paired time / stock | Range |
+|---|---:|---:|---:|---:|
+| Rust | 17.431 | 2,162,688 | 1.000 | 1.000–1.000 |
+| K through the ABI | 9.744 | 2,162,688 | 0.558 | 0.541–0.594 |
+| Rust control | 17.530 | 2,162,688 | 0.998 | 0.956–1.037 |
+
+The K call was faster in all nine rounds on this machine. The equal
+median RSS values include process startup and inputs. The loop omits
+line materialization, JSON projection and every other pipeline stage.
+It cannot measure their cost or predict whole-crate performance.
