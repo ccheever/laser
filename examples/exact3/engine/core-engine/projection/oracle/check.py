@@ -73,7 +73,8 @@ def build(text, report):
         approved = info['lean_approved_sites']
         report[target] = dict(approved=approved,residual=info['lean_total_sites']-approved)
         outputs = ['--emit-abi',abi,'--static-lib',abi/'libprojection.a'] if target=='native64' else ['-o',work/'projection.wasm']
-        run(laser,'build',path,*flags,'--release',*outputs)
+        build_flags=['--owner','CeProjectionSizes','--lean'] if target=='native64' else flags
+        run(laser,'build',path,*build_flags,'--release',*outputs)
 
 def replay(name, text, cases, changes, quick=False):
     path = work/(name+'_test.lsrk')
@@ -167,7 +168,9 @@ def suites():
     yield 'publication',P('publication.lsrk').read_text(),flag_tests(),{
         'editor':('flags=flags|facts[2]','flags=flags|facts[1]')}
     yield 'intrinsics',P('intrinsics.lsrk').read_text(),P('oracle/intrinsics_test.lsrk').read_text(),{
-        'retire':('if op==2:', 'if op==3:')}
+        'retire':('if op==2:', 'if op==3:'),
+        'snapshot':('shown[i]!=as_u64(value.generation)','shown[i]==as_u64(value.generation)'),
+        'commit':('let op=2-as_u32(updates[9+i*2])','let op=2+as_u32(updates[9+i*2])')}
     yield 'image_sizes',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('image_sizes.lsrk').read_text(),images_tests(),{
         'future':('row[1]>header[2]','row[1]>=header[2]'),
         'caption':('row[13]==0','row[13]!=0'),
@@ -179,7 +182,7 @@ def generate():
     a=pub.index('let spec = format!(')
     b=pub.index('                insert(sides, exact_scene::MenuCommand',a)
     original='fn original_spec(menu_placement:&str,key_shortcuts:&str,title:&str)->String{'+pub[a:b]+'spec}'
-    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+original
+    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+P('oracle/dimensions.rs').read_text()+original
     private=(src/'publication/structure.rs').read_text()
     generated+='\n'+private[private.index('fn heaviest_increasing('):]+'\n'+P('oracle/gaps.rs').read_text()
     (work/'generated.rs').write_text(generated)
@@ -216,8 +219,10 @@ def main():
     build(source(),report['rungs'][1])
     generate()
     run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
-    count,structural=map(int,run('./generated',cwd=work).split())
-    assert structural>0
+    count,structural,owner=map(int,run('./generated',cwd=work).split())
+    assert structural>0 and owner>0
+    report['owner_operations']=owner
+    report['float_cases_per_entry']=count
     report['generated_reorders']=structural
     assert count>=1000000
     report['byte_ranges_per_entry']=count

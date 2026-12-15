@@ -48,7 +48,8 @@ fn main() {
         assert_eq!(got,want,"companion {i} {at} {len} {data:?}");
         if got==0 {assert_eq!(changes,[1,5,1,1,9,7,5,3,0,1],"companion {i} {at} {len} {data:?}");}
         projection_candidate(i as usize,i as u32 ^ 0x6a44,data);
+        check_dimensions(i as u32,(i as u32).wrapping_mul(0x43b0d7e5).rotate_right(17));
         count+=1;
     }
-    println!("{count} {}",check_gaps());
+    println!("{count} {} {}",check_gaps(),check_owner());
 }
