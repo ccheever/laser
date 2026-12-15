@@ -2,14 +2,19 @@
 // The package library it calls is the K-backed adapter.
 use exact_svg_file as port;
 
+fn size_bits((x,y): (f32,f32)) -> (u32,u32) {
+    // The Rust optimizer and the host may select different NaN signs and payloads.
+    let bits = |v: f32| if v.is_nan() { f32::NAN.to_bits() } else { v.to_bits() };
+    (bits(x), bits(y))
+}
+
 fn compare(text: &str, raw: &[u8], attrs: &[(String,String)], entity: &str, line: usize) {
     assert_eq!(sniff(raw), port::sniff(raw), "sniff {raw:?}");
     assert_eq!(format!("{:?}", natural(raw)), format!("{:?}", port::natural(raw)), "natural {raw:?}");
     let a = Natural::read(attrs);
     let b = port::Natural::read(attrs);
     assert_eq!(format!("{a:?}"), format!("{b:?}"), "read {attrs:?}");
-    let bits = |(x,y): (f32,f32)| (x.to_bits(), y.to_bits());
-    assert_eq!(bits(a.size()), bits(b.size()), "size {attrs:?}");
+    assert_eq!(size_bits(a.size()), size_bits(b.size()), "size {attrs:?}");
     assert_eq!(xml::root_tag(text), port::xml::root_tag(text), "root {text:?}");
     assert_eq!(format!("{:?}", xml::decode(entity, line)), format!("{:?}", port::xml::decode(entity, line)), "decode {entity:?}");
     assert_eq!(format!("{:?}", xml::tokenize(text)), format!("{:?}", port::xml::tokenize(text)), "tokens {text:?}");
@@ -21,6 +26,12 @@ fn compare(text: &str, raw: &[u8], attrs: &[(String,String)], entity: &str, line
 }
 
 fn main() {
+    for x in [0.0, -0.0, f32::NAN, f32::INFINITY, f32::from_bits(1)] {
+        let view_box = Some([0.0, 0.0, x, 0.0]);
+        let a = Natural {width: Some(x), height: None, view_box};
+        let b = port::Natural {width: Some(x), height: None, view_box};
+        assert_eq!(size_bits(a.size()),size_bits(b.size()),"constructed Natural {a:?}");
+    }
     let mut state = 0x7baf_a901_16d1_e308u64;
     let mut next = || {
         state ^= state << 13;

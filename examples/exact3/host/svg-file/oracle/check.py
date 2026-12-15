@@ -160,5 +160,8 @@ results["rung3"] = {k:len(v) for k,v in adapted.items()}
 assert calls(svg,run)==entry_tests
 results["generated"] = generated(svg,rust,run)
 results["bypass"] = calls(svg,run,skip=True)
+with (svg/"src/lib.rs").open("a") as out:
+    out.write("\n"+Path("oracle/capacity.rs").read_text())
+results["adapter_capacity"]=passing(cargo("--lib","--","--exact","check_scan_capacity"))
 (d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 print("Evidence written to", d/"evidence.json", flush=True)
