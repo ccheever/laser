@@ -50,3 +50,16 @@ the unit period admits every u64. The first 1,911 vectors agreed. The
 clock mismatch in the GPU test is visible before conversion. A host
 trace recorded (4934327748291, 0, 1.0) for the render pass and (0, 0,
 1.0) for compute. Both Rust and K refuse reversed ticks.
+
+## Upload belt
+
+The driver lends a seven-word session and storage for byte and copy
+prefixes. K splits at 2 MiB, fills staging, emits five-word copies,
+debits and restores map credits and sets all three retention actions.
+Mapped device memory and the channel remain in the shim. A failed map
+consumes its credit without returning a free buffer. The Rust harness
+observes split lengths on either side of a chunk, maps around four
+in-flight buffers and retention at and above each ceiling. The integration
+test runs a 256 MiB spike. Both the ordinary and seeded cost checks passed.
+Rust backing vectors still grow and zero-fill before K writes into them.
+That extra CPU traffic remains a performance risk.

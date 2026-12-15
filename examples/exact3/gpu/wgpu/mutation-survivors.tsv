@@ -1,0 +1,2 @@
+file	line	change	reason
+execute.lsrk	50	< to <=	Equal candidate starts return the same integer on either branch.

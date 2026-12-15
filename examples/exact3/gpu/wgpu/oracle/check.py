@@ -70,6 +70,7 @@ if mode=='bench':
     sys.exit()
 with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
 with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
+with (src/"upload.rs").open("a") as f: f.write(Path("oracle/upload.rs").read_text())
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']

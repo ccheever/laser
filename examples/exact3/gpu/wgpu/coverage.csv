@@ -8,7 +8,7 @@ gpu/wgpu/src/lib.rs,604,src,untouched,0,,Pending
 gpu/wgpu/src/submit.rs,591,src,untouched,0,,Pending
 gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas actions and attachment edit gate. Host retains attachments and diagnostics.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
-gpu/wgpu/src/upload.rs,190,src,untouched,0,,Pending
+gpu/wgpu/src/upload.rs,190,src,partial,1,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.
 gpu/wgpu/src/window.rs,1160,src,partial,1,window.lsrk,Format latency readback acquisition and release. Host owns window map setup report and blit.
 gpu/wgpu/tests/arrays.rs,151,test,untouched,0,,Pending
 gpu/wgpu/tests/batching.rs,871,test,untouched,0,,Pending

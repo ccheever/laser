@@ -88,6 +88,72 @@ wg_arm(copy: false, completion: 0)==3
 wg_arm(copy: false, completion: 1)==4
 wg_arm(copy: true, completion: 0)==4
 wg_arm(copy: true, completion: 0)==4
+wg_chunk_size()==2097152
+wg_take(staged: 0, remaining: 1)==1
+wg_take(staged: 0, remaining: 4)==4
+wg_take(staged: 0, remaining: 5)==5
+wg_take(staged: 0, remaining: 16)==16
+wg_take(staged: 0, remaining: 65536)==65536
+wg_take(staged: 0, remaining: 2097152)==2097152
+wg_take(staged: 0, remaining: 2097153)==2097152
+wg_take(staged: 1, remaining: 1)==1
+wg_take(staged: 1, remaining: 4)==4
+wg_take(staged: 1, remaining: 5)==5
+wg_take(staged: 1, remaining: 16)==16
+wg_take(staged: 1, remaining: 65536)==65536
+wg_take(staged: 1, remaining: 2097152)==2097151
+wg_take(staged: 1, remaining: 2097153)==2097151
+wg_take(staged: 2097148, remaining: 1)==1
+wg_take(staged: 2097148, remaining: 4)==4
+wg_take(staged: 2097148, remaining: 5)==4
+wg_take(staged: 2097148, remaining: 16)==4
+wg_take(staged: 2097148, remaining: 65536)==4
+wg_take(staged: 2097148, remaining: 2097152)==4
+wg_take(staged: 2097148, remaining: 2097153)==4
+wg_take(staged: 2097151, remaining: 1)==1
+wg_take(staged: 2097151, remaining: 4)==1
+wg_take(staged: 2097151, remaining: 5)==1
+wg_take(staged: 2097151, remaining: 16)==1
+wg_take(staged: 2097151, remaining: 65536)==1
+wg_take(staged: 2097151, remaining: 2097152)==1
+wg_take(staged: 2097151, remaining: 2097153)==1
+wg_take(staged: 2097152, remaining: 1)==1
+wg_take(staged: 2097152, remaining: 4)==4
+wg_take(staged: 2097152, remaining: 5)==5
+wg_take(staged: 2097152, remaining: 16)==16
+wg_take(staged: 2097152, remaining: 65536)==65536
+wg_take(staged: 2097152, remaining: 2097152)==2097152
+wg_take(staged: 2097152, remaining: 2097153)==2097152
+wg_take(staged: 2097156, remaining: 1)==1
+wg_take(staged: 2097156, remaining: 4)==4
+wg_take(staged: 2097156, remaining: 5)==5
+wg_take(staged: 2097156, remaining: 16)==16
+wg_take(staged: 2097156, remaining: 65536)==65536
+wg_take(staged: 2097156, remaining: 2097152)==2097148
+wg_take(staged: 2097156, remaining: 2097153)==2097148
+wg_take(staged: 4194300, remaining: 1)==1
+wg_take(staged: 4194300, remaining: 4)==4
+wg_take(staged: 4194300, remaining: 5)==4
+wg_take(staged: 4194300, remaining: 16)==4
+wg_take(staged: 4194300, remaining: 65536)==4
+wg_take(staged: 4194300, remaining: 2097152)==4
+wg_take(staged: 4194300, remaining: 2097153)==4
+wg_retain(free: 0, flight: 0, keep: true)==true
+wg_retain(free: 0, flight: 1, keep: true)==true
+wg_retain(free: 0, flight: 2, keep: true)==true
+wg_retain(free: 0, flight: 3, keep: true)==true
+wg_retain(free: 0, flight: 4, keep: true)==true
+wg_retain(free: 0, flight: 5, keep: true)==true
+wg_trim(staged: 4194304, ops: 8192, free: 8, keep: true)==0
+wg_trim(staged: 4194305, ops: 8193, free: 9, keep: true)==0
+wg_retain(free: 0, flight: 0, keep: false)==true
+wg_retain(free: 0, flight: 1, keep: false)==true
+wg_retain(free: 0, flight: 2, keep: false)==true
+wg_retain(free: 0, flight: 3, keep: false)==true
+wg_retain(free: 0, flight: 4, keep: false)==false
+wg_retain(free: 0, flight: 5, keep: false)==false
+wg_trim(staged: 4194304, ops: 8192, free: 8, keep: false)==0
+wg_trim(staged: 4194305, ops: 8193, free: 9, keep: false)==7
 wg_surface_edit(staged: false, waiting: false, present: false, attached: false)==0
 wg_surface_edit(staged: false, waiting: false, present: false, attached: true)==2
 wg_surface_edit(staged: false, waiting: true, present: false, attached: false)==1
@@ -97,6 +163,8 @@ wg_surface_edit(staged: false, waiting: false, present: true, attached: true)==0
 wg_surface_edit(staged: false, waiting: true, present: true, attached: false)==1
 wg_surface_edit(staged: false, waiting: true, present: true, attached: true)==1
 wg_surface_edit(staged: true, waiting: false, present: true, attached: true)==1
+wg_ticks(start: 0, end: 0, bits: 2139095040, presence: true)==0
+wg_ticks(start: 0, end: 0, bits: 2139095040, presence: false)==0
 wg_ticks(start: 100, end: 100, bits: 1065353216, presence: true)==1
 wg_ticks(start: 100, end: 100, bits: 1065353216, presence: false)==0
 wg_ticks(start: 0, end: 18446744073709551615, bits: 1065353216, presence: true)==1

@@ -124,3 +124,10 @@ def install(src):
                         .collect();''','''let mut bytes=vec![0;row as usize*desc.size.height as usize];
                     assert!(crate::k::wg_unpad(&data,&mut bytes,row,pitch).unwrap());''')
     p.write_text(s)
+    copy(here/'upload.rs',src)
+    for name in ['lib','submit']:
+        p=src/(name+'.rs')
+        s=p.read_text()
+        for stat,slot in [('allocations',4),('encoders',5),('submissions',5),('written',6)]:
+            s=s.replace('self.uploads.stats.'+stat,f'self.uploads.counter({slot})')
+        p.write_text(replace(s,'self.uploads.stats.','self.uploads.'))

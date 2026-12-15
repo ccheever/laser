@@ -18,6 +18,8 @@ pub fn test_wg_browser() -> bool:
 
 pub fn test_wg_unpad() -> bool:
 	var data: FixedArray[u8, 4]=fixed_new()
+	if wg_unpad(mapped: b"", edit dst: data.as_mut_slice(), row: 0, pitch: 0): return false
+	if wg_unpad(mapped: b"", edit dst: data.as_mut_slice(), row: 3, pitch: 2): return false
 	if wg_unpad(mapped: b"abc", edit dst: data.as_mut_slice(), row: 2, pitch: 0): return false
 	if wg_unpad(mapped: b"abcd", edit dst: data.as_mut_slice(), row: 4, pitch: 3): return false
 	if wg_unpad(mapped: b"abcde", edit dst: data.as_mut_slice(), row: 2, pitch: 2): return false
@@ -30,6 +32,44 @@ pub fn test_wg_views() -> bool:
 	if wg_layers(0)!=1 or wg_layers(1)!=1 or wg_layers(2)!=2: return false
 	if wg_array(layers: 0, seed: 0) or wg_array(layers: 1, seed: 2): return false
 	if not wg_array(layers: 1, seed: 1) or not wg_array(layers: 2, seed: 0): return false
+	if wg_excerpt(column: 1, count: 200)!=0 or wg_excerpt(column: 100, count: 120)!=0: return false
 	if wg_excerpt(column: 81, count: 200)!=0 or wg_excerpt(column: 82, count: 200)!=1: return false
 	if wg_excerpt(column: 160, count: 160)!=0 or wg_excerpt(column: 161, count: 161)!=1: return false
 	return wg_position(source: b"\xff", offset: 0, length: 1, line: 1, column: 1)==0
+
+pub fn test_wg_upload_state() -> bool:
+	var b: FixedArray[u64, 7]=fixed_new()
+	var op: FixedArray[u64, 5]=fixed_new()
+	var data: FixedArray[u8, 2]=fixed_new()
+	if wg_copy(src: b"a", edit dst: data.as_mut_slice()): return false
+	if not wg_copy(src: b"xy", edit dst: data.as_mut_slice()): return false
+	if data[0]!=120 or data[1]!=121: return false
+	if wg_upload(edit belt: b.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 42, remaining: 0)!=0: return false
+	b[0]=4194302
+	if wg_upload(edit belt: b.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 42, remaining: 3)!=2: return false
+	if op[0]!=1 or op[1]!=2097150 or op[2]!=7 or op[3]!=42 or op[4]!=2: return false
+	if b[0]!=4194304 or b[1]!=1: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 0, count: 4, keep: false)!=0: return false
+	if b[4]!=0 or b[6]!=4: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 1, count: 10, keep: false)!=0: return false
+	if b[4]!=1 or b[6]!=14: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 2, count: 0, keep: false)!=0: return false
+	if b[0]!=0 or b[1]!=0 or b[5]!=1: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: false)!=2: return false
+	for i in 0..<4:
+		if wg_belt(edit belt: b.as_mut_slice(), event: 3, count: 0, keep: false)!=1: return false
+	if b[3]!=4 or wg_belt(edit belt: b.as_mut_slice(), event: 3, count: 0, keep: false)!=0: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 5, count: 0, keep: false)!=0: return false
+	if b[3]!=3 or b[2]!=0: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: false)!=1: return false
+	if b[3]!=2 or b[2]!=1: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 1, count: 1, keep: false)!=1: return false
+	if b[2]!=0 or b[4]!=1 or b[6]!=15: return false
+	b[2]=4
+	if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: false)!=0: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: true)!=1: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 6, count: 0, keep: true)!=5: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 6, count: 0, keep: false)!=4: return false
+	b[2]=3
+	if wg_belt(edit belt: b.as_mut_slice(), event: 6, count: 0, keep: false)!=3: return false
+	return b[3]==0 and b[2]==3 and not wg_retain(free: 1, flight: 3, keep: false)

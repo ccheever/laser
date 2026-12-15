@@ -58,6 +58,7 @@ fn masks() {
 
 fn edits(){
     let mut device=pollster::block_on(WgpuDevice::new(Capabilities::default())).unwrap();
+    upload::collect(&device.raw,&device.queue);
     let id=SurfaceId(7);
     for present in [false,true]{
         if present{device.attach(id,Handle::new(1,1),Size{width:1,height:1}).unwrap()}
