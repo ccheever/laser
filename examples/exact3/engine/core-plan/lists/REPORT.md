@@ -14,19 +14,19 @@ zero files at that highest rung. No Rust test files belong to this lane.
 
 ## Validation
 
-The full `./check.sh` run uses compiler 9d7587d8 and Rust 1.100.1
+The full `./check.sh` run uses compiler 91ed8193 and Rust 1.100.1
 from the pinned environment. The check writes evidence.json and
 returns a failure if the stock, observed or adapted Cargo suite
-fails. See README.md for the adapter boundary and research.md for
-the Update 4 audit.
+fails. See README.md for the adapter boundary and AUDIT-RESPONSE.md
+for the independent audit findings and new checks.
 
-* Lean approved 632 sites in the release library and retained 575
+* Lean approved 634 sites in the release library and retained 580
   checks. The final replay suite and its wasm32 build each had
-  1,892 approvals and 639 residuals. The parent source joined in
-  scratch verified with 5,600 approvals and 5,453 residuals.
-* The optimized, sanitizer and Pilot builds passed 824/824 tests.
-  Node passed 824/824 wasm32 tests. Native replay matched 16,190
-  ordered replies from 815 distinct snapshots, with zero mismatches.
+  1,930 approvals and 650 residuals. The parent source joined in
+  scratch verified with 5,836 approvals and 5,702 residuals.
+* The optimized, sanitizer and Pilot builds passed 832/832 tests.
+  Node passed 832/832 wasm32 tests. Native replay matched 16,440
+  ordered replies from 821 distinct snapshots, with zero mismatches.
   The saved string suites contain 100 margin cases and 41 advice
   and lookup rows.
 * All 1,000,004 generated margin comparisons matched, including
@@ -34,14 +34,19 @@ the Update 4 audit.
   each, including 899,996 repair misses and 900,126 lookup misses.
   All 12 generated entry probes passed and all 12 detected the
   skipped-call control.
-* Of 176 sampled mutations, 173 were refused and three were
-  equivalent on validated inputs. Two change an unreachable check
-  after exact basis point conversion. One adds a redundant scan
-  whose result is overwritten before publication. See
-  mutation-survivors.tsv for the individual changes.
+* The audit control matched all replies. M4 changed two nested
+  arm replies, M7 one Reachend finding and M11 all 154 prefilled
+  rule replies. A separate raw-order test refused M6. All eight
+  deep chain requests passed and all 16 malformed chains were
+  refused with untouched output.
+* All ten kmutate campaigns passed the pristine control. Of 176
+  sampled mutations, 174 were refused. Both survivors change an
+  unreachable check after exact basis point conversion. There
+  were no timeouts. mutation-survivors.tsv also retains the earlier
+  equivalent query change, which was absent from this sample.
 * Seven margin benchmark pairs each processed 370,000 calls per
-  implementation. Median elapsed time was 97.2 ms in Rust and
-  243.4 ms in K. Both median peak RSS values were 11,648 KiB.
+  implementation. Median elapsed time was 56.1 ms in Rust and
+  233.8 ms in K. Both median peak RSS values were 11,648 KiB.
   This shared-machine comparison covers only parsing and resolution.
 
 ## Integration blocker
