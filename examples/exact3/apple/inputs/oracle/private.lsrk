@@ -50,3 +50,107 @@ pub fn test_ai_head() -> bool:
 	if ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: false, verdict: 0)!=0: return false
 	if ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: true, verdict: 15)!=1: return false
 	return ai_head(observed: true, interaction: 1, wanted: 1, value: true, completed: true, verdict: 0)==2
+
+pub fn test_ai_post() -> bool:
+	if ai_post_shown(1)!=1 or ai_post_shown(5)!=2 or ai_post_shown(6)!=2 or ai_post_shown(8)!=0: return false
+	if ai_turn(verdict: 0, draining: false)!=1 or ai_turn(verdict: 2, draining: false)!=1: return false
+	if ai_turn(verdict: 4, draining: false)!=2 or ai_turn(verdict: 5, draining: false)!=2 or ai_turn(verdict: 6, draining: false)!=2: return false
+	return ai_turn(verdict: 8, draining: false)==0
+
+pub fn test_ai_shared_clock() -> bool:
+	var origin: FixedArray[u64,1]=fixed_new()
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if ai_needs_origin(0.0) or ai_needs_origin(-1.0) or not ai_needs_origin(1.0): return false
+	if ai_origin(host: inf, local: 1.0, edit origin: origin.as_mut_slice()): return false
+	if ai_origin(host: 1.0, local: 2.0, edit origin: origin.as_mut_slice().take_mut(0)): return false
+	if not ai_origin(host: 5001.0, local: 1.0, edit origin: origin.as_mut_slice()): return false
+	let shift=f64_from_bits(origin[0])
+	if shift!=5000.0: return false
+	if ai_translate(value: 4.0, origin: shift, aligned: true, to_host: true)!=5004.0: return false
+	if ai_sample(last: 4.0, value: 5003.0, origin: shift, aligned: true)!=4.0: return false
+	if ai_sample(last: 4.0, value: inf, origin: shift, aligned: false)!=4.0: return false
+	if ai_sample(last: 4.0, value: 5.0, origin: shift, aligned: false)!=5.0: return false
+	return ai_sample(last: 4.0, value: 5006.0, origin: shift, aligned: true)==6.0
+
+pub fn test_ai_scroll_pressure() -> bool:
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if ai_height(nan)!=200.0 or ai_height(201.0)!=201.0: return false
+	if ai_scroll(offset: 70.0, maximum: -1.0, appkit: false, completed: false)!=0: return false
+	if ai_scroll(offset: nan, maximum: 90.0, appkit: false, completed: false)!=0: return false
+	if ai_scroll(offset: 70.0, maximum: f64_from_bits(0x7ff0000000000000), appkit: true, completed: true)!=0: return false
+	if ai_scroll(offset: 60.0, maximum: 0.0, appkit: true, completed: false)!=2: return false
+	if ai_scroll(offset: 60.0, maximum: 90.0, appkit: true, completed: true)!=1: return false
+	if ai_after_scroll(verdict: 20, appkit: true, completed: false, had: false, previous: 0.0, offset: 45.0, height: 700.0)!=0: return false
+	if ai_after_scroll(verdict: 20, appkit: false, completed: false, had: false, previous: 0.0, offset: 45.0, height: 700.0)!=1: return false
+	if ai_after_scroll(verdict: 20, appkit: false, completed: true, had: false, previous: 0.0, offset: 45.0, height: 700.0)!=-1: return false
+	if ai_after_scroll(verdict: 0, appkit: false, completed: false, had: true, previous: 0.0, offset: 600.0, height: 200.0)!=2: return false
+	if ai_after_scroll(verdict: 0, appkit: false, completed: true, had: true, previous: 0.0, offset: 601.0, height: 200.0)!=3: return false
+	return ai_after_scroll(verdict: 0, appkit: false, completed: true, had: true, previous: 610.0, offset: 9.0, height: 200.0)==3
+
+pub fn test_ai_replacement() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,5]=fixed_new()
+	var delta: FixedArray[u32,6]=fixed_new()
+	ids[0]=8
+	delta[0]=2
+	delta[1]=1
+	delta[2]=1
+	delta[3]=1
+	delta[4]=2
+	delta[5]=1
+	if ai_nodes(edit live: ids.as_mut_slice(), count: 1, whole: true, changes: delta.as_slice())!=2: return false
+	if ids[0]!=1 or ids[1]!=2: return false
+	delta[0]=1
+	delta[1]=0
+	if ai_nodes(edit live: ids.as_mut_slice().take_mut(2), count: 2, whole: false, changes: delta.as_slice().take(2))!=-1: return false
+	if ids[0]!=1: return false
+	if ai_nodes(edit live: ids.as_mut_slice(), count: 2, whole: false, changes: delta.as_slice().take(2))!=1: return false
+	return ids[0]==2
+
+pub fn test_ai_callbacks() -> bool:
+	if ai_commands(enabled: 15, completed: 0)!=1: return false
+	if ai_commands(enabled: 15, completed: 1)!=2: return false
+	if ai_commands(enabled: 15, completed: 3)!=4: return false
+	if ai_commands(enabled: 15, completed: 7)!=8: return false
+	if ai_commands(enabled: 15, completed: 15)!=0: return false
+	if ai_callback(dropping: false, has_wake: true, has_drop: true)!=1: return false
+	if ai_callback(dropping: true, has_wake: true, has_drop: true)!=2: return false
+	if ai_callback(dropping: true, has_wake: true, has_drop: false)!=0: return false
+	if ai_callback(dropping: false, has_wake: false, has_drop: true)!=0: return false
+	if ai_take(session: false, receiver: true, count: 1)!=0 or ai_take(session: true, receiver: false, count: 2)!=0: return false
+	return ai_take(session: true, receiver: true, count: 2)==2
+
+pub fn test_ai_short_haptic() -> bool:
+	facets fuel
+	var cues: FixedArray[u8,2]=fixed_new()
+	cues[0]=3
+	cues[1]=4
+	let status=ai_haptics(edit queue: cues.as_mut_slice(), count: 1, cues: b"xy", closed: false)
+	if status!=-1 or cues[1]!=4: return false
+	return ai_haptics(edit queue: cues.as_mut_slice(), count: 1, cues: b"x", closed: false)==1 and cues[1]==120
+
+pub fn test_ai_private_retirement() -> bool:
+	facets fuel
+	var ids: FixedArray[u64,1]=fixed_new()
+	var mask: FixedArray[u8,2]=fixed_new()
+	ids[0]=9
+	if ai_retire(work: ids.as_slice().take(0), replies: ids.as_slice(), separate: b"\x01", cancelled: ids.as_slice(), edit keep: mask.as_mut_slice().take_mut(1)): return false
+	if not ai_retire(work: ids.as_slice().take(0), replies: ids.as_slice(), separate: b"\x01", cancelled: ids.as_slice(), edit keep: mask.as_mut_slice()): return false
+	if mask[0]!=1 or mask[1]!=1: return false
+	if ai_poll(cancelled: 2, requests: 1)!=1 or ai_poll(cancelled: 0, requests: 1)!=2 or ai_poll(cancelled: 0, requests: 0)!=0: return false
+	return ai_retry(pending: true, worker: true) and not ai_retry(pending: false, worker: true) and not ai_retry(pending: true, worker: false)
+
+pub fn test_ai_subscription() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var live: FixedArray[u64,3]=fixed_new()
+	var notices: FixedArray[u64,3]=fixed_new()
+	var stamp: FixedArray[u64,1]=fixed_new()
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 9, stamp: 811, payload: 5, start: true, stream: true)!=0: return false
+	if ai_modules(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), edit notices: notices.as_mut_slice(), id: 7, stamp: 3, payload: 8, start: true, stream: true)!=-1: return false
+	if ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 7, finish: true, body: true, edit stamp: stamp.as_mut_slice()): return false
+	if ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 9, finish: false, body: false, edit stamp: stamp.as_mut_slice()): return false
+	if not ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 9, finish: false, body: true, edit stamp: stamp.as_mut_slice()): return false
+	if state[0]!=1 or stamp[0]!=811: return false
+	if not ai_answer(edit state: state.as_mut_slice(), edit live: live.as_mut_slice(), id: 9, finish: true, body: false, edit stamp: stamp.as_mut_slice()): return false
+	return state[0]==0 and stamp[0]==811

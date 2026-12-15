@@ -8,6 +8,8 @@ def libraries(run,tree,package):
     paths=set()
     libs={}
     for item in map(json.loads,output.splitlines()):
+        if item.get('reason')=='build-script-executed' and 'exact-apple-vectors' in item['package_id']:
+            os.environ['OUT_DIR']=item['out_dir']
         if item.get('reason')!='compiler-artifact': continue
         for name in item['filenames']:
             if name.endswith(('.rlib','.dylib','.so')):

@@ -62,3 +62,23 @@ snapshots. Only files listed in order are in the current K binary.
 Apple session has no K sibling. The isolated Probe and SessionLoader
 in oracle/edge.rs provide deterministic completions only in the oracle.
 The crate still needs a real session, loader and worker for integration.
+
+## Worker state and callbacks
+
+The worker oracle reuses the original KeyCompletion, Recovery, Publisher,
+Projection, receive_requests, admit_signal and publish_haptics code with
+local typed payloads. It takes the key steps from worker_tests.rs, includes
+zero and u64::MAX requests and varies cancellation overlap, retries and
+the order of start, drain and cancel. The two queue classes have separate
+ownership. A haptic batch is lent as bytes only for the append. A reply is
+an opaque Rust value, so K returns a retention mask to apply before
+publication. The cancellation scan uses quadratic worst-case comparisons
+rather than the BTreeSet cost in Rust. There is no performance claim.
+
+The K module projection has explicit capacity failure and ordered
+compaction. The exact_mac_modules configuration still needs registration,
+pending lease collection, Swift delivery and foreign payload destruction.
+It has no default Rust test. The Mac identifier helper compares the
+concatenated name bytes and slot boundaries. The Rust scene still owns
+the frames. The wider worker retains mailbox and engine objects. Only
+named adapter fragments execute in the mixed run.

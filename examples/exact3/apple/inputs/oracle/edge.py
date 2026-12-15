@@ -1,5 +1,5 @@
 from pathlib import Path
-import re
+import re, worker
 
 def prepare(tree,root):
     src=tree/'apple/inputs'
@@ -13,11 +13,13 @@ def prepare(tree,root):
     code+=re.search(r'pub enum DialogAction \{.*?\n\}',enums,re.S)[0]+'\n'
     for name in ('run_recorded','run_captured','drain','run_wake','deliver_dialog_commands'):
         code+=re.search('pub fn '+name+r'\b.*?\n\}',cap,re.S)[0]+'\n'
+    code+=worker.prepare(src,root)
     (root/'private.rs').write_text(code)
     (root/'edge.rs').write_text(Path('oracle/edge.rs').read_text())
 
 def replay():
-    tests=[]
+    lines=Path('oracle/edge.tsv').read_text().splitlines()
+    tests=[worker.keys([s for s in lines if s.startswith('key ')])]
     for line in dict.fromkeys(Path('oracle/edge.tsv').read_text().splitlines()):
         kind,*a=line.split()
         body=[]
@@ -39,6 +41,7 @@ def replay():
                   f'actions[0]={x}',f'actions[1]={y}','modal[0]=7','modal[1]=7',
                   'let ok=ai_dialog(actions: actions.as_slice(), edit modal: modal.as_mut_slice())',
                   f'return ok=={ok} and modal[0]=={a} and modal[1]=={b}']
-        else: raise ValueError(line)
+        elif kind=='key': continue
+        else: worker.replay(kind,a,body)
         tests.append(f'pub fn test_ai_{kind}_{len(tests)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(body)+'\n')
     return ''.join(tests)

@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge
+import arm, linked, edge, integration, mutants
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -9,13 +9,19 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 stage='1'
 commands={}
 
-def run(*args, cwd=None):
+def run(*args, cwd=None, allow_survivors=False):
     cmd=list(map(str,args))
     label=' '.join(cmd).replace(laser,'$LASER').replace(str(root),'$BUILD')
     label=label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
     commands.setdefault(stage,[]).append(label)
+    if len(label)>512:
+        label=re.sub(r'-Ldependency=\S+ ', '', label)
+        label=re.sub(r'(--extern \w+)=\S+',r'\1=<cargo-artifact>',label)
+        commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
     print(label, flush=True)
     p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
+        return p.stdout+p.stderr
     if p.returncode:
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
@@ -50,20 +56,12 @@ def replay(work):
     assert count==passed
     return dict(three_arm=passed,wasm=count)
 
-def seeds():
-    results={}
-    for name in Path('order').read_text().splitlines():
-        if name.startswith('vendor/'): continue
-        path=root/(name+'.tsv')
-        print(run('kmutate',name,'--root','.','--run','./check.sh replay',
-                  '--max','4','--seed','1','--out',path),flush=True)
-        rows=list(csv.DictReader(path.open(),delimiter='\t'))
-        results[name]=dict(tried=len(rows),refused=sum(r['result']=='refused' for r in rows))
-        assert rows and all(r['result']=='refused' for r in rows),rows
-    return results
-
 def main():
     global stage
+    if mode=='mutant':
+        return mutants.replay(sys.argv[2],root,laser,run)
+    if mode=='seeds':
+        return mutants.seeds(root,run)
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
@@ -95,8 +93,11 @@ def main():
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
-    if mode!='verify': diff['mutations']=seeds()
-    if mode=='full': diff['linked_rust']=linked.compare(run,tree,root)
+    if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
+    if mode in ('full','integrate'):
+        diff['linked_rust']=linked.compare(run,tree,root)
+        stage='3'
+        evidence['rung3']=integration.integrated(run,tree,root)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     Path('evidence.json').write_bytes((root/'evidence.json').read_bytes())
     print('Evidence written',flush=True)

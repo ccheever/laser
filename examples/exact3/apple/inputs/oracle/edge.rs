@@ -1,3 +1,4 @@
+#![allow(private_interfaces,private_bounds,dead_code)]
 // Compile private Rust bodies in isolation with deterministic completion
 // sources. No K output is available to this executable.
 use std::{collections::{VecDeque,BTreeMap,BTreeSet}, ffi::c_void};
@@ -45,6 +46,7 @@ extern "C" fn receive(p:*mut c_void,id:u32,modal:bool) {
 }
 struct DialogCommand {target:u32,action:DialogAction}
 fn main(){
+    worker_cases();
     for &v in Verdict::ALL {
         let mut s=probe(v,v,true);
         let mut ran=false;

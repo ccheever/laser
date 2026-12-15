@@ -2,3 +2,9 @@ vendor/engine/api/types.lsrk
 entries.lsrk
 vendor/base/text.lsrk
 captured.lsrk
+worker.lsrk
+worker_carrier.lsrk
+worker_commands.lsrk
+worker_haptics.lsrk
+worker_mac.lsrk
+worker_modules.lsrk

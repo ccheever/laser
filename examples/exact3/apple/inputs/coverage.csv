@@ -9,10 +9,10 @@ apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk,Leeway inputs only.
 apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Pending
 apple/inputs/tests/turn_retention.rs,461,test,untouched,0,,Pending
 apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Pending
-apple/inputs/worker.rs,1500,src,untouched,0,,Pending
-apple/inputs/worker_carrier.rs,397,src,untouched,0,,Pending
-apple/inputs/worker_commands.rs,79,src,untouched,0,,Pending
-apple/inputs/worker_haptics.rs,41,src,untouched,0,,Pending
-apple/inputs/worker_mac.rs,1273,src,untouched,0,,Pending
-apple/inputs/worker_modules.rs,217,src,untouched,0,,Pending
-apple/inputs/worker_tests.rs,1279,test,untouched,0,,Pending
+apple/inputs/worker.rs,1500,src,partial,1,worker.lsrk,K owns clock math and scroll decisions. Rust retains engine orchestration and shared objects.
+apple/inputs/worker_carrier.rs,397,src,partial,1,worker_carrier.lsrk,Cancellation and retry selection in K. Rust retains JSON and work buffers.
+apple/inputs/worker_commands.rs,79,src,partial,1,worker_commands.lsrk,K selects callbacks and producer order. Rust retains clipboard strings and callback ownership.
+apple/inputs/worker_haptics.rs,41,src,partial,1,worker_haptics.lsrk,K controls append wake and emission. Host lends Vec storage and holds lock.
+apple/inputs/worker_mac.rs,1273,src,partial,1,worker_mac.lsrk,K handles keys and recovery plus projection checks. Host retains frames and AppKit objects.
+apple/inputs/worker_modules.rs,217,src,partial,1,worker_modules.lsrk,K live rows and cancellation tested independently. Session leases and delivery still Rust.
+apple/inputs/worker_tests.rs,1279,test,partial,0,worker_mac.lsrk worker.lsrk,Key and signal traces only.
