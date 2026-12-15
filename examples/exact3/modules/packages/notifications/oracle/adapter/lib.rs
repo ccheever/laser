@@ -8,7 +8,6 @@ use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState,
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
-use std::collections::BTreeMap;
 
 pub const PACKAGE_ID: &str = "@exact/notifications";
 

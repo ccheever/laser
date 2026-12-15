@@ -326,3 +326,13 @@ pub fn test_oa_short_images() -> bool:
   if oa_refresh_token(image: b.as_slice().take(17), edit dst: d.as_mut_slice())!=-2: return false
   b[0]=0
   return oa_refresh_token(image: b.as_slice(), edit dst: d.as_mut_slice())==-2
+
+pub fn test_oa_expiry_limits() -> bool:
+  let high: i64=9223372036854775807
+  let low: i64=-9223372036854775807-1
+  if not oa_expired(exp: high-2, now: high, leeway: 1): return false
+  if oa_expired(exp: high-1, now: high, leeway: 1): return false
+  if oa_expired(exp: high, now: high, leeway: 1): return false
+  if oa_expired(exp: low, now: low, leeway: -1): return false
+  if not oa_expired(exp: low+1, now: low+1, leeway: -1): return false
+  return not oa_expired(exp: low+2, now: low+1, leeway: -1)
