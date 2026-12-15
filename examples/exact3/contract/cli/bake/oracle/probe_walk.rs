@@ -105,3 +105,65 @@ pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
     }
     crate::vector("lint", &crate::lint_loan::pack(r, vp, answered), &answer);
 }
+
+// Exercise the Rust lint pass with measured frames lent by the probe.
+// No layout rounding obscures the exact half-point boundaries.
+pub fn lint_boundaries(r: &mut BakedSession) {
+    use exact_kernel_style::{NodeType, PropId, PropValue, style_tree::StyleOp};
+    for (kind, virtualized) in [
+        (NodeType::ScrollView, None),
+        (NodeType::List, None),
+        (NodeType::List, Some(false)),
+        (NodeType::List, Some(true)),
+    ] {
+        let mut ops = vec![
+            StyleOp::CreateView {
+                id: 1,
+                node_type: kind,
+            },
+            StyleOp::CreateView {
+                id: 2,
+                node_type: NodeType::View,
+            },
+            StyleOp::SetChildren {
+                id: 1,
+                children: vec![2],
+            },
+            StyleOp::AttachRoot { id: 1 },
+        ];
+        if let Some(b) = virtualized {
+            ops.push(StyleOp::SetProp {
+                id: 1,
+                prop: PropId::Virtualized,
+                value: PropValue::Bool(b),
+            });
+        }
+        r.tree = StyleTree::new();
+        r.tree.apply(&ops).unwrap();
+        r.roots = vec![1];
+        r.frames.insert(
+            2,
+            Frame {
+                y: 3.,
+                height: 7.,
+                ..Frame::default()
+            },
+        );
+        let vp = (0.75, 0.6);
+        for edge in [9.5f32, 10.5] {
+            for bits in edge.to_bits() - 1..=edge.to_bits() + 1 {
+                r.frames.insert(
+                    1,
+                    Frame {
+                        height: f32::from_bits(bits),
+                        ..Frame::default()
+                    },
+                );
+                let mut trace = crate::sample_lint::Replay(r, vec![]);
+                let got = crate::sample_lint::lint_at(&mut trace, vp, true);
+                assert_eq!(trace.1, [(1, vp.0, vp.1)]);
+                crate::lint_result(r, vp, true, got);
+            }
+        }
+    }
+}

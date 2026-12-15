@@ -46,6 +46,10 @@ for(const fn of ["midi_shape","activities_shape"]){
     b.writeUInt32LE(v,off)
     malformed(fn,b)
   }
+  const wrap=Buffer.from(plan)
+  wrap.writeUInt32LE(1,types+12)
+  wrap.writeUInt32LE(0xffffffff,types+16)
+  malformed(fn,wrap)
   // An admitted final string may end at the last byte.
   const b=Buffer.concat([plan,plan.subarray(strings,types)])
   b.writeUInt32LE(plan.length,4)
@@ -204,7 +208,7 @@ resultCode("bake_check_finite_args",Buffer.from([6,1,0,0,0,6,1,0,0,0,3]),0)
 const badArg=Buffer.from(vectors.find(x=>x.startsWith("finite\t")&&!x.endsWith("-")).split("\t")[1],"hex")
 for(let n=0;n<10;n++) resultCode("bake_check_finite_args",badArg,-1,n)
 function diagnostic(id) {
-  const x = vectors.find(line=>line.startsWith("lint\t")&&line.split("\t")[2].includes(Buffer.from(id).toString("hex")))
+  const x = vectors.find(line=>line.startsWith("lint\t")&&Buffer.from(line.split("\t")[1],"hex").readFloatLE(0)===390.5&&line.split("\t")[2].includes(Buffer.from(id).toString("hex")))
   return x.split("\t").slice(1).map(hex=>Buffer.from(hex,"hex"))
 }
 const [press,zero]=diagnostic("bake-zero-size")

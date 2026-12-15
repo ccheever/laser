@@ -21,7 +21,7 @@ ev = dict(host=platform.platform(), exact3_pin=pin('exact3-pin','EXACT3_PIN',tre
           rungs={'1':[], '2':[], '3':[]}, failed_steps=[])
 assert env.get('K_PIN',ev['compiler_pin'])==ev['compiler_pin']
 def clean(s):
-    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR'),(env.get('LANE_ROOT','/_unset_lane_'),'LANE_ROOT')]:
+    for p,label in [(work,'WORK'),(target.parent/'cli-bake-fixtures','FIXTURES'),(root,'BAKE'),(tree,'RUST_TREE'),(laser,'LASER'),(target,'CARGO_TARGET_DIR')]:
         s=s.replace(str(p),'$'+label)
     return s
 def run(level,name,args,cwd=work,reject=False,allow=False):
@@ -202,9 +202,13 @@ def main():
     def fault(line):
         name,before,after=line.split('\t')
         assert source.count(before)==1,before
-        groups={"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
+        groups={"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+                "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
+        if name=='field_wrap':
+            with (work/path).open("a") as out:
+                out.write((oracle/'guards.lsrk').read_text())
         run(2,'reject_'+name,[laser,'test',path],reject=True)
     with ThreadPoolExecutor(max_workers=2) as workers:
         list(workers.map(fault,(oracle/'mutations.tsv').read_text().splitlines()))
