@@ -1,0 +1,15 @@
+fn gc_world_roll_n(clock: GcClock, key: GcRollKey, purpose: Slice[u8], index: u32) -> u64:
+	facets no_gc
+	return gc_roll(seed: clock.seed, purpose:, key:, tick: clock.tick, index:)
+
+fn gc_world_roll(clock: GcClock, key: GcRollKey, purpose: Slice[u8]) -> u64:
+	facets no_gc
+	return gc_world_roll_n(clock:, key:, purpose:, index: 0)
+
+fn gc_world_roll_n_at(clock: GcClock, at: GcTick, key: GcRollKey, purpose: Slice[u8], index: u32) -> u64:
+	facets no_gc
+	return gc_roll(seed: clock.seed, purpose:, key:, tick: at.value, index:)
+
+fn gc_world_roll_at(clock: GcClock, at: GcTick, key: GcRollKey, purpose: Slice[u8]) -> u64:
+	facets no_gc
+	return gc_world_roll_n_at(clock:, at:, key:, purpose:, index: 0)

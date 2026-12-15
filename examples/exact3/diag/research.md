@@ -1,0 +1,1 @@
+1000 binary revisions matched. The digest uses a local K translation of std/sha256.lsr. Baseline will alternate nine paired optimized runs of Rust and K hashing the same source, checking results and measuring peak process RSS separately.

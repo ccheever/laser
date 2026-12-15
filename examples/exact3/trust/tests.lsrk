@@ -1,0 +1,10 @@
+pub fn test_trust_origin() -> bool:
+  facets no_gc, fuel
+  if not trust_valid_origin_url(s: b"https://alpha.example.:65535/a%Af",allow: false): return false
+  if not trust_valid_origin_url(s: b"https://[2001:db8::ffff:192.0.2.1]",allow: false): return false
+  if trust_valid_origin_url(s: b"https://[1::2::3]",allow: true): return false
+  if trust_valid_origin_url(s: b"http://127.0.0.1",allow: false): return false
+  if not trust_valid_origin_url(s: b"http://[::1]:0080",allow: true): return false
+  if trust_valid_origin_url(s: b"https://-a/",allow: false): return false
+  if trust_valid_origin_url(s: b"https://a:65536/",allow: false): return false
+  return not trust_valid_origin_url(s: b"https://a/%1",allow: false)
