@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
-  "joined_sha256": "d7d46f8b76d70611b6704ac94b0324433abb9522ae9651d36d39c83df92a0d32",
+  "joined_sha256": "295216f245d12d039f2d829331da67a9b9ff1cb5f43d06a65d46150b1c3d72a8",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
@@ -11,14 +11,14 @@
       "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
     ],
     "native64": {
-      "approved": 177,
-      "total": 212,
-      "residual": 35
+      "approved": 380,
+      "total": 602,
+      "residual": 222
     },
     "wasm32": {
-      "approved": 177,
-      "total": 212,
-      "residual": 35
+      "approved": 380,
+      "total": 602,
+      "residual": 222
     }
   },
   "rung2": {
@@ -28,9 +28,9 @@
       "laser test replay.lsrk --json",
       "laser test mutation.lsrk"
     ],
-    "cases": 18,
+    "cases": 423,
     "test": {
-      "passed": 18,
+      "passed": 425,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -39,7 +39,122 @@
       ]
     },
     "mutations": [
-      "width"
-    ]
+      {
+        "replace": "width: line.used",
+        "by": "width: line.height",
+        "witness": "test_la_text_bounds_405"
+      },
+      {
+        "replace": "hash*%0x100000001b3",
+        "by": "hash*%3",
+        "witness": "test_la_text_shape_57"
+      },
+      {
+        "replace": "family)&7",
+        "by": "family)&3",
+        "witness": "test_la_text_shape_4"
+      },
+      {
+        "replace": "bits|65536",
+        "by": "bits|32768",
+        "witness": "test_la_text_shape_1"
+      },
+      {
+        "replace": "font.index<0xfffe0000",
+        "by": "font.index<=0xfffe0000",
+        "witness": "test_la_text_shape_16"
+      },
+      {
+        "replace": "font.index>=LA_FONT_INSTANCE_GENERIC_BASE",
+        "by": "font.index>LA_FONT_INSTANCE_GENERIC_BASE",
+        "witness": "test_la_text_shape_20"
+      },
+      {
+        "replace": "size>0x80000000",
+        "by": "size>=0x80000000",
+        "witness": "test_la_text_shape_158"
+      },
+      {
+        "replace": "&192)!=128",
+        "by": "&192)==128",
+        "witness": "test_la_text_shape_121"
+      },
+      {
+        "replace": "req.font.size_bits==font.size_bits",
+        "by": "true",
+        "witness": "test_la_text_shape_127"
+      },
+      {
+        "replace": "and c>previous.id",
+        "by": "and c<previous.id",
+        "witness": "test_la_text_shape_194"
+      },
+      {
+        "replace": "and c<previous.id",
+        "by": "and c>previous.id",
+        "witness": "test_la_text_shape_123"
+      },
+      {
+        "replace": "la_text_finite(glyph.advance)",
+        "by": "true",
+        "witness": "test_la_text_shape_129"
+      },
+      {
+        "replace": "la_text_finite(glyph.x_offset)",
+        "by": "true",
+        "witness": "test_la_text_shape_131"
+      },
+      {
+        "replace": "la_text_finite(glyph.y_offset)",
+        "by": "true",
+        "witness": "test_la_text_shape_133"
+      },
+      {
+        "replace": "c>=req.target.end",
+        "by": "c>req.target.end",
+        "witness": "test_la_text_shape_210"
+      },
+      {
+        "replace": "i=n-1-j",
+        "by": "i=j",
+        "witness": "test_la_text_shape_193"
+      },
+      {
+        "replace": "flags[n+i]=0",
+        "by": "flags[n+i]=1",
+        "witness": "test_la_text_shape_122"
+      },
+      {
+        "replace": "high: f32=0.8",
+        "by": "high: f32=0.7",
+        "witness": "test_la_text_shape_29"
+      },
+      {
+        "replace": "present: n!=0",
+        "by": "present: true",
+        "witness": "test_la_text_shape_26"
+      },
+      {
+        "replace": "a: a.metric_revision, b: b.metric_revision",
+        "by": "a: b.metric_revision, b: a.metric_revision",
+        "witness": "test_la_text_shape_116"
+      },
+      {
+        "replace": "let unique=slots[id]==1",
+        "by": "let unique=true",
+        "witness": "test_la_text_detach"
+      },
+      {
+        "replace": "slots[id]=slots[id]-1",
+        "by": "slots[id]=slots[id]",
+        "witness": "test_la_text_detach"
+      },
+      {
+        "replace": "batch.posting=not ready",
+        "by": "batch.posting=ready",
+        "witness": "test_la_text_batch"
+      }
+    ],
+    "mutations_rejected": 23
   }
 }

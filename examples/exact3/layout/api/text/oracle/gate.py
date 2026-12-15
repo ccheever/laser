@@ -38,9 +38,19 @@ def vectors():
     run("rustc",*rust(),HERE/"oracle/check.rs","-o",OUT/"make",cwd=RUST)
     return run(OUT/"make")
 
+def literal(data):
+    return 'b"'+''.join(chr(92)+f'x{x:02x}' for x in data)+'"'
+
+def words(row):
+    return literal(b''.join(x.to_bytes(4,"little") for x in row))
+
 def replay(data):
     src=Path("oracle/replay.lsrk").read_text()
     for i,line in enumerate(data.splitlines()):
+        if line.startswith("[["):
+            v,text,result=json.loads(line)
+            src+=f"\npub fn test_la_text_shape_{i}() -> bool:\n\treturn la_text_replay(raw: {words(v)}, text: {literal(text)}, expect: {words(result)})\n"
+            continue
         args=", ".join(f"{k}: {v}" for k,v in zip(["x","y","height","used","a","b","w","h"],json.loads(line),strict=True))
         src+=f"\npub fn test_la_text_bounds_{i}() -> bool:\n\treturn la_text_bounds({args})\n"
     return src
@@ -54,8 +64,14 @@ def test(source):
     print(result)
     return {k:result[k] for k in ("passed","failed","arms")}
 
+def binding():
+    lib=OUT/"libtext_k.rlib"
+    run("rustc","--edition=2024","--crate-type=rlib","--crate-name=text_k","-Copt-level=3",
+        OUT/"text.rs",f"-Lnative={OUT}","-lstatic=text","-o",lib,cwd=RUST)
+    return [f"-Ldependency={OUT}",f"--extern=text_k={lib}"]
+
 def main():
-    source=join()
+    source=join()+Path("oracle/shape_abi.lsrk").read_text()
     path=OUT/"text.lsrk"
     path.write_text(source)
     e["joined_sha256"]=sha256(source.encode()).hexdigest()
@@ -69,6 +85,11 @@ def main():
         e["rung1"][target]=dict(approved=a,total=n,residual=n-a)
         run(LASER,"build",path,"--release","--lean","--target="+target,*flags)
     if "build" in sys.argv: return
+    if "bench" in sys.argv:
+        flags=binding()
+        run("rustc",*rust(),*flags,HERE/"oracle/bench.rs","-o",OUT/"bench",cwd=RUST)
+        print(run(OUT/"bench"),end="")
+        return
     data=vectors()
     assert data==Path("oracle/vectors.jsonl").read_text()
     suite=replay(data)
@@ -76,16 +97,14 @@ def main():
         "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
         "laser test replay.lsrk --json","laser test mutation.lsrk"],
         cases=len(data.splitlines()),test=test(source+suite))
-    bad=OUT/"mutation.lsrk"
-    bad.write_text(source.replace("width: line.used","width: line.height")+suite)
-    r=subprocess.run([LASER,"test",bad],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    (OUT/"mutation.log").write_text(r.stdout)
-    assert r.returncode and "test_la_text_bounds_" in r.stdout
-    e["rung2"]["mutations"]=["width"]
+    from seeds import mutate
+    seeds=mutate(source,suite,LASER,OUT,{})
+    e["rung2"]["mutations"]=seeds
+    e["rung2"]["mutations_rejected"]=len(seeds)
     e["passed"]=True
 
 if __name__=="__main__":
     try: main()
     finally:
-        if "build" not in sys.argv:
+        if len(sys.argv)==1:
             Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

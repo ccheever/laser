@@ -1,3 +1,4 @@
+mod shape;
 use exact_layout::*;
 
 mod stock {
@@ -11,6 +12,7 @@ fn capture(record: &LineRecord) {
 }
 
 fn main() {
+    shape::cases();
     stock::typed_lines_preserve_the_canonical_payload_and_refuse_changed_fields();
     let mut x = 132749u32;
     let mut unit = || {
