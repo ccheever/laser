@@ -1,0 +1,184 @@
+fn cl_controls_email(q: Slice[u8], list: u32) -> bool:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    let v=cl_controls_child(q:, p: p)
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"type") and as_u32(q[v+4])==1 and cl_controls_fold(s: q.tail(v+9).take(q.read_u32_le(v+5)), words: b"email"): return true
+    p=q.read_u32_le(p)
+  return false
+
+fn cl_controls_kind(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_controls_fold(s:, words: b"checkbox"): return 3
+  if cl_controls_fold(s:, words: b"radio"): return 4
+  if cl_controls_fold(s:, words: b"file"): return 5
+  if cl_controls_fold(s:, words: b"range"): return 6
+  if cl_controls_fold(s:, words: b"date"): return 7
+  if cl_controls_fold(s:, words: b"time"): return 8
+  if cl_controls_fold(s:, words: b"datetime-local"): return 9
+  return 0
+
+fn cl_controls_file(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let capture=cl_controls_find(q:, list: list, names: b"capture", last: false)
+  if capture!=0:
+    return cl_controls_error(edit dst:, at: capture, fmt: b"lower-picker-capture\x00`capture` is not admitted on the picker; take a photo with an app native module behind the `device.camera` grant, as `apps/recorder` is for the microphone: \x01", x: CL_CONTROLS_PICKER_ADMISSION, y: b"")
+  let a=cl_controls_find(q:, list: list, names: b"accept", last: false)
+  if a==0: return cl_controls_reply(edit dst:, code: 5)
+  let v=cl_controls_child(q:, p: a)
+  if as_u32(q[v+4])!=1:
+    return cl_controls_error(edit dst:, at: a, fmt: b"lower-picker-accept\x00`accept` is a literal, so the bake can bound it: \x01", x: CL_CONTROLS_PICKER_ADMISSION, y: b"")
+  let s=q.tail(v+9).take(q.read_u32_le(v+5))
+  var tokens: Arena[u8]=arena_new(s.len)
+  for j in 0..<s.len:
+    if not tokens.push(0): return CL_NONE
+  let n=cl_controls_accept_tokens(list: s, edit dst: tokens.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let bytes=tokens.as_slice().take(n)
+  var i: u32=0
+  while i<n:
+    let start=i
+    var slash=CL_NONE
+    while i<n and bytes[i]!=44:
+      if bytes[i]==47 and slash==CL_NONE: slash=i
+      i+=1
+    let token=bytes.take(i).tail(start)
+    var bad=slash==CL_NONE and token[0]!=46
+    if slash!=CL_NONE and i-slash==2 and bytes[slash+1]==42:
+      let group=bytes.take(slash).tail(start)
+      bad=not cl_controls_one(s: group, words: b"*|image|video")
+    if bad:
+      return cl_controls_error(edit dst:, at: a, fmt: b"lower-picker-accept\x00`accept` may not name `\x01`: \x02", x: token, y: CL_CONTROLS_PICKER_ADMISSION)
+    if i<n: i+=1
+  return cl_controls_reply(edit dst:, code: 5)
+
+fn cl_controls_input(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let a=cl_controls_find(q:, list: list, names: b"type", last: false)
+  var kind: u32=0
+  if a!=0:
+    let v=cl_controls_child(q:, p: a)
+    var text=true
+    var p=v
+    while p<q.read_u32_le(a):
+      let k=as_u32(q[p+4])
+      if k==1:
+        if cl_controls_fold(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: b"button|submit|reset|image"):
+          return cl_controls_error(edit dst:, at: a, fmt: b"lower-input-type\x00`input type=\"\x01\"` is a non-text control Exact does not support; use `button` for an action", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: b"")
+        let found=cl_controls_kind(q.tail(p+9).take(q.read_u32_le(p+5)))
+        if p==v: kind=found
+        if found!=0: text=false
+      else if k!=4 and k!=5:
+        text=false
+      if k==4 or k==5 or k==7 or k==9:
+        p=cl_controls_child(q:, p: p)
+      else:
+        p=q.read_u32_le(p)
+    if as_u32(q[v+4])!=1 and not text:
+      return cl_controls_error(edit dst:, at: a, fmt: b"lower-input-type\x00`input`'s `type` is a literal (`type=\"text\"`, `\"password\"`, `\"checkbox\"`, …), or a choice between text fields' (`type=shown ? \"text\" : \"password\"`): it picks the kind of node when the view compiles", x: b"", y: b"")
+  let checked=cl_controls_find(q:, list: list, names: b"checked", last: false)
+  if kind!=3 and kind!=4 and checked!=0:
+    return cl_controls_error(edit dst:, at: checked, fmt: b"lower-attr-tag\x00`checked` belongs to `input type=\"checkbox\"` and `\"radio\"`; a text field's is `value`", x: b"", y: b"")
+  let name=cl_controls_find(q:, list: list, names: b"name", last: false)
+  if kind!=4 and name!=0:
+    return cl_controls_error(edit dst:, at: name, fmt: b"lower-attr-tag\x00`name` groups `input type=\"radio\"`s: the radios of one name are exclusive", x: b"", y: b"")
+  if kind==5: return cl_controls_file(q:, list:, edit dst:)
+  var extra=cl_controls_find(q:, list: list, names: b"accept|capture|multiple", last: false)
+  if extra!=0 and cl_same(a: q.tail(extra+9).take(q.read_u32_le(extra+5)), b: b"multiple"):
+    if not cl_controls_email(q:, list:):
+      return cl_controls_error(edit dst:, at: extra, fmt: b"lower-attr-tag\x00`multiple` belongs to `input type=\"file\"` or `input type=\"email\"`", x: b"", y: b"")
+    extra=cl_controls_find(q:, list: list, names: b"accept|capture", last: false)
+  if extra!=0:
+    return cl_controls_error(edit dst:, at: extra, fmt: b"lower-attr-tag\x00`\x01` belongs to `input type=\"file\"`", x: q.tail(extra+9).take(q.read_u32_le(extra+5)), y: b"")
+  return cl_controls_reply(edit dst:, code: kind)
+
+pub fn cl_controls_control(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let tag=q.tail(0+9).take(q.read_u32_le(0+5))
+  let role=cl_controls_find(q:, list: list, names: b"role", last: false)
+  if cl_controls_is(q:, p: role, words: b"search") and cl_controls_find(q:, list: list, names: b"aria-controls", last: false)!=0:
+    return cl_controls_error(edit dst:, at: role, fmt: b"lower-attr-value\x00a tablist owns only tabs (WAI-ARIA), so keep `role=\"tab\"`; write `rel=\"search\"` to make this the app's search tab", x: b"", y: b"")
+  let rel=cl_controls_find(q:, list: list, names: b"rel", last: false)
+  if rel!=0 and not cl_controls_one(s: tag, words: b"link|form") and not cl_controls_is(q:, p: role, words: b"tab"):
+    return cl_controls_error(edit dst:, at: rel, fmt: b"lower-attr-tag\x00`rel` belongs to `link` and `form` (HTML's link types), or to a `role=\"tab\"` of the root tablist, where `rel=\"search\"` makes it the app's search tab", x: b"", y: b"")
+  let rows=cl_controls_find(q:, list: list, names: b"rows", last: false)
+  if rows!=0 and not cl_same(a: tag, b: b"textarea"):
+    return cl_controls_error(edit dst:, at: rows, fmt: b"lower-attr-tag\x00HTML rows belongs to textarea", x: b"", y: b"")
+  let length=cl_controls_find(q:, list: list, names: b"maxlength", last: false)
+  if length!=0 and not cl_controls_one(s: tag, words: b"input|textarea"):
+    return cl_controls_error(edit dst:, at: length, fmt: b"lower-attr-tag\x00HTML maxlength belongs to input or textarea", x: b"", y: b"")
+  if cl_same(a: tag, b: b"button") and as_u32(q[0+4])!=0:
+    let checked=cl_controls_find(q:, list: list, names: b"checked", last: false)
+    if checked!=0:
+      return cl_controls_error(edit dst:, at: checked, fmt: b"lower-attr-tag\x00`checked` belongs to `input type=\"checkbox\"`, not `button`", x: b"", y: b"")
+    return cl_controls_reply(edit dst:, code: 1)
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    if as_u32(q[p+4])==1 and cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: b"-exact-control-size|-exact-corner-style"):
+      return cl_controls_error(edit dst:, at: p, fmt: b"lower-button-style-attr\x00`\x01` belongs to a native button: `button appearance=\"auto\"`", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: b"")
+    p=q.read_u32_le(p)
+  let style=cl_controls_find(q:, list: list, names: b"buttonStyle", last: false)
+  if style!=0:
+    return cl_controls_error(edit dst:, at: style, fmt: b"lower-button-style\x00`buttonStyle` styles a native button: `button appearance=\"auto\"`", x: b"", y: b"")
+  if cl_same(a: tag, b: b"select"):
+    let select=cl_controls_find(q:, list: list, names: b"select", last: false)
+    if select!=0:
+      return cl_controls_error(edit dst:, at: select, fmt: b"lower-attr-tag\x00`select` uses `change=handler` when an option is chosen; `select=` is text selection", x: b"", y: b"")
+    let bad=cl_controls_find(q:, list: list, names: b"type|checked|name", last: false)
+    if bad!=0:
+      return cl_controls_error(edit dst:, at: bad, fmt: b"lower-attr-tag\x00`select` takes no `\x01`: its options are its choices", x: q.tail(bad+9).take(q.read_u32_le(bad+5)), y: b"")
+    return cl_controls_reply(edit dst:, code: 2)
+  if cl_same(a: tag, b: b"input"): return cl_controls_input(q:, list:, edit dst:)
+  var bad=cl_controls_find(q:, list: list, names: b"checked|name", last: false)
+  if cl_same(a: tag, b: b"iframe"): bad=cl_controls_find(q:, list: list, names: b"checked", last: false)
+  if bad!=0:
+    if cl_same(a: q.tail(bad+9).take(q.read_u32_le(bad+5)), b: b"name"):
+      return cl_controls_error(edit dst:, at: bad, fmt: b"lower-attr-tag\x00`name` belongs to `input type=\"radio\"`, not `\x01`", x: tag, y: b"")
+    return cl_controls_error(edit dst:, at: bad, fmt: b"lower-attr-tag\x00`checked` belongs to `input type=\"checkbox\"`, not `\x01`", x: tag, y: b"")
+  return cl_controls_reply(edit dst:, code: 0)
+
+pub fn cl_controls_check_nesting(q: Slice[u8], arg: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"option"):
+    if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"select"):
+      return cl_controls_error(edit dst:, at: 0, fmt: b"lower-option-parent\x00`option` belongs in a `select`", x: b"", y: b"")
+  else if cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"select"):
+    return cl_controls_error(edit dst:, at: 0, fmt: b"lower-option-parent\x00a `select` holds `option`s, not `\x01`", x: q.tail(0+9).take(q.read_u32_le(0+5)), y: b"")
+  return 0
+
+pub fn cl_controls_check_search_results(q: Slice[u8], arg, list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=cl_controls_find(q:, list: list, names: b"searchResultsPlacement", last: false)
+  if p==0: return 0
+  let ty=cl_controls_find(q:, list: list, names: b"type", last: false)
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"input") or not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"header") or not cl_controls_is(q:, p: ty, words: b"search"):
+    return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-tag\x00use searchResultsPlacement on a header’s input type=\"search\"", x: b"", y: b"")
+  let ctrl=cl_controls_find(q:, list: list, names: b"aria-controls", last: false)
+  let v=cl_controls_value(q:, p: ctrl)
+  if ctrl==0 or (as_u32(q[v+4])==1 and cl_controls_blank(q.tail(v+9).take(q.read_u32_le(v+5)))):
+    return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-tag\x00searchResultsPlacement needs aria-controls naming the results container", x: b"", y: b"")
+  if not cl_controls_is(q:, p: p, words: b"detail"):
+    return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-value\x00use searchResultsPlacement=\"detail\" or omit it for local results", x: b"", y: b"")
+  return 0
+
+pub fn cl_controls_check_progress(q: Slice[u8], list, nodes: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"progress"): return 0
+  var p=cl_controls_find(q:, list: list, names: b"type|aria-valuenow|aria-valuemin|aria-valuemax|max", last: false)
+  if cl_controls_find(q:, list: list, names: b"value|start", last: false)!=0: p=cl_controls_find(q:, list: list, names: b"type|aria-valuenow|aria-valuemin|aria-valuemax", last: false)
+  if p!=0:
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"type"):
+      return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-tag\x00`progress` takes no `type`: it is the platform's progress bar with a `value` and its activity indicator without one", x: b"", y: b"")
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"max"):
+      return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-tag\x00`progress` takes no `max`: `max` is the top of the bar a `value` makes; without one it is the platform's activity indicator", x: b"", y: b"")
+    return cl_controls_error(edit dst:, at: p, fmt: b"lower-attr-tag\x00`progress` takes no `\x01`: its `value` and `max` are its range, which every platform reads (`\x01` is for a drawn `role=\"progressbar\"`)", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: b"")
+  let child=cl_controls_child(q:, p: nodes)
+  if child!=q.read_u32_le(nodes):
+    return cl_controls_error(edit dst:, at: child, fmt: b"lower-void\x00`progress` takes no children: it is the platform's own control (name it with `aria-label`)", x: b"", y: b"")
+  return 0
+
+pub fn cl_controls_check_zero_size(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if as_u32(q[0+4])==0 and cl_controls_one(s: q.tail(0+9).take(q.read_u32_le(0+5)), words: b"button|link") and not cl_controls_find(q:, list: list, names: b"width|height|flex|flex-grow|flex-basis|padding|padding-top|padding-right|padding-bottom|padding-left|min-width|min-height", last: false)!=0:
+    return cl_controls_error(edit dst:, at: 0, fmt: b"lower-zero-size\x00`\x01` has no children and no size, so it has zero area and nothing to press: give it children or a size", x: q.tail(0+9).take(q.read_u32_le(0+5)), y: b"")
+  return 0

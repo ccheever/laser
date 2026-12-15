@@ -1,0 +1,91 @@
+pub fn cl_controls_button_context(tag, control: Slice[u8], menu_row: bool) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: tag, b: b"canvas"): return 1
+  if cl_same(a: control, b: b"button"): return 2
+  if cl_same(a: tag, b: b"button"): return 3
+  if menu_row: return 4
+  return 0
+
+pub fn cl_menu_rows_step(q: Slice[u8], arg, list: u32) -> u32:
+  facets no_gc, fuel
+  let parent=as_u32(q[0+4])&3
+  let role=cl_controls_find(q:, list: list, names: b"role", last: true)
+  var next: u32=0
+  if cl_controls_find(q:, list: list, names: b"popover", last: false)!=0:
+    next=1
+  else if parent==1 and as_u32(q[0+4])<4 and cl_controls_is(q:, p: role, words: b"group"):
+    next=2
+  let context=cl_controls_button_context(tag: q.tail(0+9).take(q.read_u32_le(0+5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), menu_row: parent!=0 and next==0)
+  return next+context*4
+
+fn cl_controls_children(q: Slice[u8], node: u32) -> u32:
+  let attrs=cl_controls_child(q:, p: node)
+  let pos=q.read_u32_le(attrs)
+  return q.read_u32_le(pos)
+
+fn cl_controls_literal(q: Slice[u8], list: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=cl_controls_find(q:, list:, names: name, last: true)
+  let v=cl_controls_value(q:, p: p)
+  if v!=0 and as_u32(q[v+4])==1: return v
+  return 0
+
+fn cl_controls_opens(q: Slice[u8], list: u32) -> u32:
+  facets no_gc, fuel
+  let cmd=cl_controls_find(q:, list: list, names: b"commandfor", last: true)
+  if cmd!=0 and not cl_controls_is(q:, p: cmd, words: b""):
+    let how=cl_controls_literal(q:, list:, name: b"command")
+    if how==0 or not cl_controls_fold(s: q.tail(how+9).take(q.read_u32_le(how+5)), words: b"show-popover|toggle-popover"): return 0
+    return cl_controls_literal(q:, list:, name: b"commandfor")
+  if cl_controls_find(q:, list: list, names: b"popovertargetaction", last: false)!=0:
+    let action=cl_controls_literal(q:, list:, name: b"popovertargetaction")
+    if action==0 or cl_controls_fold(s: q.tail(action+9).take(q.read_u32_le(action+5)), words: b"hide"): return 0
+  return cl_controls_literal(q:, list:, name: b"popovertarget")
+
+// Resolve a target against the whole generation. A disagreement, dynamic
+// role or any menu definition suppresses the note, independent of order.
+fn cl_controls_other(q: Slice[u8], nodes, target: u32) -> bool:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: nodes)
+  var found=false
+  while p<q.read_u32_le(nodes):
+    if as_u32(q[p+4])!=1:
+      p=cl_controls_child(q:, p: p)
+      continue
+    let list=cl_controls_child(q:, p: p)
+    let id=cl_controls_literal(q:, list:, name: b"id")
+    let dialog=cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"dialog")
+    if id!=0 and (dialog or cl_controls_find(q:, list: list, names: b"popover", last: false)!=0) and cl_same(a: q.tail(id+9).take(q.read_u32_le(id+5)), b: q.tail(target+9).take(q.read_u32_le(target+5))):
+      let role=cl_controls_find(q:, list: list, names: b"role", last: true)
+      let v=cl_controls_value(q:, p: role)
+      if dialog or cl_controls_is(q:, p: role, words: b"menu|alertdialog") or (v!=0 and as_u32(q[v+4])!=1): return false
+      found=true
+    p=cl_controls_children(q:, node: p)
+  return found
+
+pub fn cl_menu_rows_notes(q: Slice[u8], nodes: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: nodes)
+  var end: u32=0
+  var n: u32=0
+  while p<q.read_u32_le(nodes):
+    if as_u32(q[p+4])!=1:
+      p=cl_controls_child(q:, p: p)
+      continue
+    let list=cl_controls_child(q:, p: p)
+    if p<end and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"button"):
+      let target=cl_controls_opens(q:, list:)
+      if target!=0 and cl_controls_other(q:, nodes:, target:):
+        n=cl_controls_write(edit dst:, pos: n, word: p)
+        let size=n
+        n=cl_controls_write(edit dst:, pos: n, word: 0)
+        if n==CL_NONE: return CL_NONE
+        let first=n
+        n=cl_controls_format(edit dst:, pos: n, fmt: b"note: this menu row's `\x01` opens from the menu's own invoker (the button that opened the menu, or the node its context menu opened on), not nested in the menu, so it stays open as the menu closes on choose, unless it is written inside the menu: exact3's menu rule (docs/contract-for-agents.md)", x: q.tail(target+9).take(q.read_u32_le(target+5)), y: b"")
+        if n==CL_NONE: return CL_NONE
+        let written=cl_controls_write(edit dst:, pos: size, word: n-first)
+    if p>=end and cl_controls_find(q:, list: list, names: b"popover", last: false)!=0:
+      let role=cl_controls_find(q:, list: list, names: b"role", last: true)
+      if cl_controls_is(q:, p: role, words: b"menu"): end=q.read_u32_le(p)
+    p=cl_controls_children(q:, node: p)
+  return n

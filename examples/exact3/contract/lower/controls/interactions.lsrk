@@ -1,0 +1,57 @@
+pub fn cl_controls_check_material_placement(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let kind=as_u32(q[0+4])
+  if kind==1 or kind==2 or kind==10 or kind==12:
+    let p=cl_controls_find(q:, list: list, names: b"backgroundMaterial|glassGroup|glassInteractive|-exact-glass-tint", last: false)
+    if p!=0:
+      if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"glassGroup"):
+        return cl_controls_error(edit dst:, at: p, fmt: b"lower-glass-group\x00Move `\x01` from `\x02` to an enclosing `box`, `row` or `column`.", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: q.tail(0+9).take(q.read_u32_le(0+5)))
+      return cl_controls_error(edit dst:, at: p, fmt: b"lower-material-placement\x00Move `\x01` from `\x02` to an enclosing `box`, `row` or `column`.", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: q.tail(0+9).take(q.read_u32_le(0+5)))
+  let a=cl_controls_find(q:, list: list, names: b"glassGroup", last: false)
+  if a==0: return 0
+  let own=cl_controls_find(q:, list: list, names: b"backgroundMaterial|backdrop-filter", last: false)
+  if own!=0:
+    return cl_controls_error(edit dst:, at: a, fmt: b"lower-glass-group\x00`glassGroup` and `\x01` on one element: the group's glass would fuse with the element's own; put the group on the parent", x: q.tail(own+9).take(q.read_u32_le(own+5)), y: b"")
+  let arg=cl_controls_child(q:, p: 0)
+  if cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"1"):
+    return cl_controls_error(edit dst:, at: a, fmt: b"lower-glass-group\x00`glassGroup` on an element that scrolls: put the group on a child inside the scroll", x: b"", y: b"")
+  return 0
+
+fn cl_controls_count(q: Slice[u8], list: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i=cl_controls_child(q:, p: list)
+  var n: u32=0
+  while i<q.read_u32_le(list):
+    if cl_same(a: q.tail(i+9).take(q.read_u32_le(i+5)), b: name): n+=1
+    i=q.read_u32_le(i)
+  return n
+
+fn cl_controls_local(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len<=8 or not cl_controls_starts(s: s, word: b"x-exact/"): return false
+  for i in 8..<s.len:
+    if not cl_controls_type_char(s[i]): return false
+  return true
+
+pub fn cl_controls_check_link_interactions(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let link=cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"link")
+  let drag=cl_controls_find(q:, list: list, names: b"draggable|dataTransfer|dragstart|dragend|-exact-lift-shape|-exact-lift-background", last: false)
+  if drag!=0:
+    if not link or cl_controls_count(q:, list:, name: b"href")!=1 or cl_controls_count(q:, list:, name: b"draggable")!=1 or cl_controls_count(q:, list:, name: b"dataTransfer")!=1:
+      return cl_controls_error(edit dst:, at: drag, fmt: b"lower-attr-tag\x00use draggable and dataTransfer together on a link with an href", x: b"", y: b"")
+  let first=cl_controls_find(q:, list: list, names: b"dropAccept|dropReject", last: false)
+  if first!=0:
+    let k=as_u32(q[0+4])
+    if k!=0 and k!=6 and k!=3 and k!=4:
+      return cl_controls_error(edit dst:, at: first, fmt: b"lower-attr-tag\x00put dropAccept on a container, link, scroll view or list", x: b"", y: b"")
+    if cl_controls_count(q:, list:, name: b"drop")!=1 or cl_controls_count(q:, list:, name: b"dropAccept")!=1 or cl_controls_count(q:, list:, name: b"dropReject")>1:
+      return cl_controls_error(edit dst:, at: first, fmt: b"lower-attr-tag\x00use dropAccept with one drop handler and at most one dropReject list", x: b"", y: b"")
+    let accept=cl_controls_find(q:, list: list, names: b"dropAccept", last: false)
+    let v=cl_controls_child(q:, p: accept)
+    if as_u32(q[v+4])!=1 or not cl_controls_local(q.tail(v+9).take(q.read_u32_le(v+5))):
+      return cl_controls_error(edit dst:, at: accept, fmt: b"lower-attr-value\x00use one literal local type such as x-exact/landmark", x: b"", y: b"")
+  let request=cl_controls_find(q:, list: list, names: b"springload", last: false)
+  if request!=0 and (not link or not cl_controls_find(q:, list: list, names: b"href", last: false)!=0):
+    return cl_controls_error(edit dst:, at: request, fmt: b"lower-attr-tag\x00use springload on a link with an href", x: b"", y: b"")
+  return 0

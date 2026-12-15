@@ -1,0 +1,84 @@
+pub fn cl_alert_parts_check_authored(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=cl_controls_reserved(q:, list:, name: b"alertPart")
+  if p==0: return 0
+  return cl_controls_error(edit dst:, at: p, fmt: b"lower-alert-part\x00`alertPart` is the compiler's: it groups an alert's title, message and buttons itself. Write the alert's texts and buttons as the dialog's rows", x: b"", y: b"")
+
+fn cl_controls_layout(s: Slice[u8], parent: bool) -> bool:
+  facets no_gc, fuel
+  if parent:
+    if cl_controls_one(s: s, words: b"display|gap|row-gap|column-gap|flex-direction|flex-wrap|flex-flow") or cl_controls_starts(s: s, word: b"grid"): return true
+    return (cl_controls_starts(s: s, word: b"align-") or cl_controls_starts(s: s, word: b"justify-") or cl_controls_starts(s: s, word: b"place-")) and not cl_controls_ends(s: s, word: b"-self")
+  if cl_controls_one(s: s, words: b"position|top|right|bottom|left|width|height|inline-size|block-size|aspect-ratio|order|flex"): return true
+  return cl_controls_starts(s: s, word: b"inset") or cl_controls_starts(s: s, word: b"margin") or cl_controls_starts(s: s, word: b"min-") or cl_controls_starts(s: s, word: b"max-") or cl_controls_starts(s: s, word: b"flex-") or cl_controls_starts(s: s, word: b"grid-") or cl_controls_ends(s: s, word: b"-self")
+
+fn cl_controls_lays_out(q: Slice[u8], list: u32, parent: bool) -> bool:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    if as_u32(q[p+4])!=0 and cl_controls_layout(s: q.tail(p+9).take(q.read_u32_le(p+5)), parent:): return true
+    p=q.read_u32_le(p)
+  return false
+
+// A transparent wrapper must contribute at least one node, and all its
+// immediate and nested lists together must agree on one part.
+fn cl_controls_part(q: Slice[u8], node: u32) -> u32:
+  facets no_gc, fuel
+  var p=node
+  var part: u32=0
+  while p<q.read_u32_le(node):
+    if as_u32(q[p+4])==0:
+      p=cl_controls_child(q:, p: p)
+      continue
+    if as_u32(q[p+4])!=1:
+      if as_u32(q[p+4])==9 or as_u32(q[p+4])==10: return 0
+      var a=cl_controls_child(q:, p: p)
+      while a<q.read_u32_le(p) and cl_controls_child(q:, p: a)==q.read_u32_le(a):
+        a=q.read_u32_le(a)
+      if a==q.read_u32_le(p): return 0
+      p=cl_controls_child(q:, p: p)
+      continue
+    if cl_controls_lays_out(q:, list: cl_controls_child(q:, p: p), parent: false): return 0
+    var next: u32=0
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"text"): next=1
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"input"): next=2
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"button"): next=3
+    if next==0 or (part!=0 and part!=next): return 0
+    part=next
+    p=q.read_u32_le(p)
+  return part
+
+// Title source, message end and field end are byte handles. The builder
+// emits the title when it came from the first child and always emits actions.
+pub fn cl_alert_parts_alert_parts(q: Slice[u8], list, nodes: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if as_u32(q[0+4])==0 or not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"dialog") or cl_controls_lays_out(q:, list:, parent: true): return 0
+  var p=cl_controls_child(q:, p: nodes)
+  let label=cl_controls_find(q:, list: list, names: b"aria-label", last: true)
+  var title=cl_controls_value(q:, p: label)
+  if label==0:
+    if p==q.read_u32_le(nodes) or as_u32(q[p+4])!=1 or cl_controls_part(q:, node: p)!=1: return 0
+    let attrs=cl_controls_child(q:, p: p)
+    let pos=q.read_u32_le(attrs)
+    let kids=q.read_u32_le(pos)
+    if cl_controls_child(q:, p: kids)!=q.read_u32_le(kids) or cl_controls_child(q:, p: pos)==q.read_u32_le(pos): return 0
+    title=cl_controls_child(q:, p: pos)
+    if q.read_u32_le(title)!=q.read_u32_le(pos): return 0
+    p=q.read_u32_le(p)
+  if as_u32(q[title+4])!=1 or cl_controls_blank(q.tail(title+9).take(q.read_u32_le(title+5))): return 0
+  var messages: u32=0
+  var fields: u32=0
+  var prev: u32=1
+  while p<q.read_u32_le(nodes):
+    let part=cl_controls_part(q:, node: p)
+    if part<prev: return 0
+    prev=part
+    if part==1: messages+=1
+    if part==2: fields+=1
+    p=q.read_u32_le(p)
+  if dst.len<13: return CL_NONE
+  dst[0]=0
+  if label==0: dst[0]=1
+  let first=cl_controls_write(edit dst:, pos: 1, word: title)
+  let second=cl_controls_write(edit dst:, pos: first, word: messages)
+  return cl_controls_write(edit dst:, pos: second, word: fields)

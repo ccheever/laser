@@ -1,1 +1,10 @@
 picker.lsrk
+view.lsrk
+menus.lsrk
+tips.lsrk
+popover_surface.lsrk
+alert_parts.lsrk
+controls.lsrk
+interactions.lsrk
+menu_rows.lsrk
+dispatch.lsrk

@@ -51,7 +51,26 @@ def picker(tree):
     return run('picker',work.parent/'release/examples/picker')
 
 def sha(x): return hashlib.sha256(x).hexdigest()
+def benchmark():
+    import resource
+    examples=work/'stock/contract/lower/examples'
+    shutil.copy(here/'bench.rs',examples)
+    shutil.copytree(work/'abi',examples/'abi',dirs_exist_ok=True)
+    run('bench_build','cargo','rustc','--release','--offline','--locked','-p','contract-lower','--example','bench','--','-L',work,'-l','static=controls',cwd=work/'stock')
+    proc=subprocess.Popen([work.parent/'release/examples/bench'],stdout=subprocess.PIPE,text=True)
+    data=proc.stdout.read()
+    _,status,usage=os.wait4(proc.pid,0)
+    proc.returncode=os.waitstatus_to_exitcode(status)
+    assert proc.returncode==0
+    rss=usage.ru_maxrss/(1024 if sys.platform=='darwin' else 1)
+    print('sample engine(0=Rust 1=K) ns accepted')
+    print(data,'combined peak KiB',rss)
+    return dict(pairs=data.splitlines(),peak_KiB=rss)
+
 def main():
+    sys.path.insert(0,str(here/'adapter'))
+    from integrate import integrate,counts
+    from harvest import harvest,packets
     code=program()
     os.chdir(work)
     Path('controls.lsrk').write_text(code)
@@ -64,22 +83,31 @@ def main():
         raw=picker(tree)
         if 'harvest' in sys.argv: vector.write_text(raw)
         assert vector.read_text()==raw
+        samples=benchmark()
+        if 'bench' in sys.argv: return
+        observed,stock=harvest(tree)
+        assert observed==(here/'vectors.tsv').read_text(),'private harvest drift'
     raw=vector.read_text()
-    suite=code+replay(raw)
+    extra=(here/'vectors.tsv').read_text()
+    suite=code+replay(raw)+packets(extra)
     Path('suite.lsrk').write_text(suite)
     result=run('parity',laser,'test','suite.lsrk')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
     print(result[-180:])
     assert f'{len(names)}/{len(names)} passed' in result and '3-arm' in result
     if 'k-only' in sys.argv: return
-    Path('fault.lsrk').write_text(suite.replace('token[i]!=42','token[i]!=43'))
+    Path('fault.lsrk').write_text((code+replay(raw)).replace('token[i]!=42','token[i]!=43'))
     assert 'FAIL test_cl_controls_' in run('fault',laser,'test','fault.lsrk',refuse=True)
+    adapted=integrate(tree,work,run)
     version=subprocess.check_output([laser,'--version'],text=True).strip()
     assert env['K_PIN'] in version
     evidence=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],laser=version),
         rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
-        source_sha256=sha(code.encode()),vectors_sha256=sha(raw.encode()),
+        source_sha256=sha(code.encode()),vectors_sha256=sha((raw+extra).encode()),bench=samples,
         rung1=dict(commands=commands[1],approved=ok,residual=total-ok),
-        rung2=dict(commands=commands[2],vectors=len(raw.splitlines()),tests=len(names),mutations=1))
+        rung2=dict(commands=commands[2],vectors=len(raw.splitlines())+len(extra.splitlines()),tests=len(names),mutations=1,harvest=counts(stock)),
+        rung3=dict(commands=commands[3],suites=adapted))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-if __name__=='__main__': main()
+if __name__=='__main__':
+    sys.modules['check']=sys.modules[__name__]
+    main()

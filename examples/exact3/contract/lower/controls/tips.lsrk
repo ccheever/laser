@@ -1,0 +1,24 @@
+// Result after success is a symbol-service request at the original image.
+// Expand ternaries only, matching the symbols producer's literal walk.
+pub fn cl_tips_check(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let tip=cl_controls_find(q:, list: list, names: b"tip", last: false)
+  if tip==0:
+    let part=cl_controls_find(q:, list: list, names: b"tipMessage|tipImage|tipDone", last: false)
+    if part!=0:
+      return cl_controls_error(edit dst:, at: part, fmt: b"lower-tip-parts\x00`\x01` belongs beside a `tip`, the tip's title (LLP 1035.006.000 D1)", x: q.tail(part+9).take(q.read_u32_le(part+5)), y: b"")
+    return 0
+  if not cl_controls_find(q:, list: list, names: b"id", last: false)!=0:
+    return cl_controls_error(edit dst:, at: tip, fmt: b"lower-tip-id\x00a tip needs its element's `id`: the platform remembers by it whether the person has seen or done the tip, across launches and whatever the title's language (LLP 1035.006.000 D1)", x: b"", y: b"")
+  let image=cl_controls_find(q:, list: list, names: b"tipImage", last: false)
+  if image==0: return 0
+  var p=cl_controls_child(q:, p: image)
+  while p<q.read_u32_le(image):
+    if as_u32(q[p+4])==4:
+      p=cl_controls_child(q:, p: p)
+      continue
+    let s=q.tail(p+9).take(q.read_u32_le(p+5))
+    if as_u32(q[p+4])==1 and s.len>0 and not cl_controls_starts(s: s, word: b"symbol:"):
+      return cl_controls_error(edit dst:, at: image, fmt: b"lower-tip-image\x00`tipImage` takes a symbol, `symbol:<role>` or `symbol:sf/<name>`; given `\x01`", x: s, y: b"")
+    p=q.read_u32_le(p)
+  return cl_controls_write(edit dst:, pos: 0, word: image)
