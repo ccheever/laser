@@ -18,7 +18,8 @@ operations. vm.lsrk keeps that order and calls the shared byte reader.
 roster.lsrk supplies the missing Stdlib name, arity and unsupported
 opcode display tables. The plan schema query operates on a borrowed
 schema token tape. This validator needs the fixed Format 7 mappings
-from names to IDs and from IDs to arities without a schema input. No plan source is read during the K build.
+from names to IDs and from IDs to arities without a schema input.
+No plan source is read during the K build.
 
 The vendored syntax helpers provide text and Debug escaping. Their number
 helper is the matching upstream version because of a signed flag rename.
@@ -39,16 +40,16 @@ operation. A shared forward reference exposed a problem with hashing
 by pointer. The hash and equality now use public child IDs. Doubling a
 subtree crosses both unshared weight caps. The expanded corpus includes
 all 63 standard-library names, unsupported opcodes, duplicate
-declarations, shared forward
-references, string hash collisions and differing effect lists. The
+declarations, shared forward references, string hash collisions and
+differing effect lists. The
 private tests probe failed allocations, ordered comparisons, instruction
 guards, exact-fit loans and the image used for arena resumption.
 
 ## Audit on Laser 2f0700f0
 
 Both targets retained 999 sites approved by Lean and 981 residual
-dynamic checks from 378c10b8. The 174 Rust vectors passed on Wasm and all three native test
-arms, with 16 more K tests in the native run. The separate table check
+dynamic checks from 378c10b8. The 174 Rust vectors passed on Wasm and
+all three native test arms, with 16 more K tests in the native run. The separate table check
 reconstructed every Unicode escape boundary from Rust 1.100.1. The
 joined library has unique declarations. It uses no eq_at, f32 literal
 arithmetic, Slice[i64] or arena_new. Large work arrays belong to the
@@ -62,8 +63,10 @@ vectors detected 38 and the tests detected 32. Four changes are
 equivalent, including one in a test. The TSVs retain each result.
 The full-size vector number is one-based. An early allocation
 failure test missed a write to reserved storage because a subsequent
-child operation overwrote the same word. A zero-child
-case with a nonzero sentinel now isolates that guard.
+child operation overwrote the same word. A zero-child case with a
+nonzero sentinel now isolates that guard. The original samples span
+the compiler rollout. The explicit release gate in [evidence.json](evidence.json)
+was rerun in full on 2f0700f0.
 
 The projection assumes valid Rust table relationships, u32-sized offsets
 and lengths and typed AST children. There is no exhaustive generator for
@@ -78,7 +81,8 @@ The release gate rejected all 36 explicit source mutations and checked
 public transcripts passed through the adapter. The unchanged dependent
 exact-session-verify reported 114 passed, 6 failed and 16 ignored. The
 stock run had identical counts and all six panic excerpts matched after
-normalizing process IDs. This is the only direct dependent at the pin.
+removing process IDs and the optional Rust backtrace hint. The raw
+excerpts retain both. This is the only direct dependent at the pin.
 The gate exits nonzero and the three coverage rows remain at rung 2.
 
 ## Release baseline
