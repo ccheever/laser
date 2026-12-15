@@ -3,8 +3,8 @@ fn main() {
     let check_utf8 = |bytes: &[u8]| {
         let s=[&[0xc3,0xa9][..],bytes].concat();
         let (code,first)=utf8_result(&s);
-        assert_eq!(base_validate(&s).unwrap(),code);
-        assert_eq!(base_scalar(&s,2).unwrap(),first);
+        assert_eq!(base_validate(&s).unwrap(),code,"{s:?}");
+        assert_eq!(base_scalar(&s,2).unwrap(),first,"{s:?}");
     };
     for lead in 0..=255 {
         check_utf8(&[lead]);
@@ -154,6 +154,22 @@ fn main() {
         }
     }
     println!("all Unicode 18 predicates, char mappings, scalar writes and short buffers");
+    // Extend the decoder differential through every first byte, damaged
+    // prefixes and valid mixed-width scalar sequences.
+    let mut corpus=Seed(0x43985213);
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let x=corpus.next();
+        let c=char::from_u32((x%0x110000) as u32).unwrap_or('Σ');
+        let mut s=format!("A{c}Σ'ß").into_bytes();
+        if i%3==0 {s.truncate(1+i%s.len());}
+        if i%2==1 {s[1]=(i/2) as u8;}
+        check_utf8(&s);
+        if let Ok(valid)=std::str::from_utf8(&s) {check(valid);}
+        else {assert_eq!(base_case(&s,false,&mut [0;32]).unwrap(),-2,"{s:?}");}
+        count+=1;
+    }
+    println!("{count} generated UTF-8 validator, scalar and case traces");
     let a = g.bytes(256);
     let mut b = a.clone();
     b[255] ^= 1;

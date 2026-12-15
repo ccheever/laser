@@ -1,6 +1,5 @@
 use sha2::{Digest, Sha256, Sha384, Sha512};
 fn main() {
-    long_messages();
     let mut g = Seed(87482049);
     for i in 0..1024 {
         let n = if i < 256 { i } else { g.next() as usize % 8193 };
@@ -28,6 +27,7 @@ fn main() {
             assert!(dst[size..].iter().all(|&b| b == 0x5a));
         }
     }
+    long_messages();
     println!("3072 digests, 3072 dispatch checks and 3072 short-buffer refusals");
 }
 
