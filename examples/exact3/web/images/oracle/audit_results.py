@@ -50,10 +50,25 @@ def audit(work,files):
         summary[file]=dict(seeded=len(data),refused=refused+len(retries),equivalent=equivalent,rechecked=retries)
     return summary
 
-def assemble(work):
+def check_trace(stage):
+    unit,root=stage['unit'],stage['root-assets']
+    assert unit['passed']==11 and root['passed']==5
+    def entries(suite):
+        records=[k.split(chr(9)) for k,v in suite['observed'].items() if v>0]
+        return {r[0] for r in records},{r[-1] for r in records}
+    names,api=entries(unit)
+    required={'collect','dims','inspect','install','media','policy','row','url_for','urls','walk'}
+    assert required|{'decode'}<=api and len(names)>=9
+    calls,api=entries(root)
+    assert required<=api and len(calls)==5
+    assert all(root['observed'].get(name+chr(9)+'collect',0)>0 for name in calls)
+    stage['traced_unit_cases']=len(names)
+    stage['traced_root_cases']=len(calls)
+
+def assemble(work,integrated=True):
     def read(name):return json.loads((work/(name+'.json')).read_text())
     out=read('vectors')
-    whole=read('full')
+    whole=read('full') if integrated else out
     faults=read('seeds')
     files=Path('order').read_text().split()
     sha=hashlib.sha256('\n'.join(Path(f).read_text() for f in files).encode()).hexdigest()
@@ -67,7 +82,13 @@ def assemble(work):
     out['rung2']['commands'].extend(['./check.sh seeds','./check.sh mutations'])
     out['rung2']['refused']=faults['seeds']['refused']
     out['rung2']['kmutate']=dict(seed=41,files=audit(work/'mutations',[f[:-5] for f in files if f!='imports.lsrk']))
+    assert out['rung1']['plan']==whole['rung1']['plan']
+    if not integrated:
+        Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
+        return
     out['rung3']=whole['rung3']
+    if not {'unit','root-assets'}.intersection(out['rung3'].get('failed_suites',[])):
+        check_trace(out['rung3'])
     if 'failure' in whole: out['failure']=whole['failure']
     Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
     if 'failure' in out: raise RuntimeError(out['failure'])

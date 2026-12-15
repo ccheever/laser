@@ -111,9 +111,9 @@ def replay(src):
     print(result,flush=True)
 def main():
     global stage
-    if mode=='evidence':
+    if mode in ('evidence','differential'):
         from audit_results import assemble
-        return assemble(work)
+        return assemble(work,mode=='evidence')
     if mode=='seeds':
         from seeds import seeds
         evidence['sha256']=hashlib.sha256('\n'.join(Path(n).read_text() for n in Path('order').read_text().split()).encode()).hexdigest()

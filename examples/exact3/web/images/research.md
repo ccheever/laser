@@ -100,3 +100,21 @@ Other hint cases reach K, including the normally ignored table. The
 media URL refusal unit directly tests the sibling props function.
 Neither of these tests is evidence of a K call by itself. The test trace
 lists entries by calling thread so the counts can be checked.
+
+## Differential results
+
+Three stock Rust harvest tests and 29 K tests passed. The 1,375 vectors
+consist of 1,085 headers, 268 fixture rows, six ordered walks and 16 cache
+histories. All three K test arms passed with no fuel exhaustion. Native
+generation returned 176,288 dimension pairs, 823,689 absent results and
+23 panic sentinels. Wasm replayed all 1,085 headers. The native and Wasm
+module builds each reported 1,215 approved sites and 675 residual checks
+across their dependency graph. The native upstream plan helper library
+reported 232 and 93 respectively. Builds also passed with RUST_TREE unset.
+
+All 36 named faults were rejected. Of 320 sampled mutations, 311 were
+refused including two on recheck. The nine equivalents are documented.
+The K plan adapter resolved the earlier link failure with an independent
+build-script path. The final focused run recorded 394 calls from nine of
+11 unit cases and 408 from all five root cases. The root publication
+assertions ran on native only, so that replayed row stays at rung 1.

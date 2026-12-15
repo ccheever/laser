@@ -13,6 +13,7 @@ if [[ $# -ne 0 ]]; then exec python3 -B oracle/check.py "$@"; fi
 python3 -B oracle/check.py vectors
 python3 -B oracle/check.py seeds
 ( . oracle/audit.sh )
+python3 -B oracle/check.py differential
 result=0
 python3 -B oracle/check.py full || result=$?
 python3 -B oracle/check.py evidence
