@@ -245,3 +245,43 @@ fn audit_stairs() -> bool:
 	if kin_out(depth: 1.5, skin: 1.0, least: 1.0, i: 4)!=2: return false
 	if f32_to_bits(kin_travel(length: 1.0, distance: 0.25, found: false))!=0x3f800000: return false
 	return f32_to_bits(kin_carry(start: z, by: x, distance: 0.5, least: 0.1, found: true, unrest: false).x)==0x3f000000
+
+fn audit_mover_selection() -> bool:
+	let z=gm_v3_zero()
+	let y=gm_v3_y()
+	let n=GMV3(x: 1.0, y: 0.25, z: 0.0)
+	var c=kin_character_new(radius: 0.5, height: 2.0)
+	c.skin=0.25
+	if f32_to_bits(kin_mover(c:, fixed: false).radius)!=0x3f400000: return false
+	if kin_support(point: z, normal: n, cosine: 0.5, skin: 0.1, loose: false, sourced: true).action!=3: return false
+	if kin_support(point: z, normal: n, cosine: 0.5, skin: 0.1, loose: false, sourced: false).action!=2: return false
+	if kin_body_query(known: false, gone: true, unseen: true, unread: true)!=2: return false
+	if kin_body_query(known: false, gone: true, unseen: true, unread: false)!=3: return false
+	if kin_body_write(collider: true, same: false, clear: true, keep: false)!=0: return false
+	if kin_body_write(collider: false, same: false, clear: true, keep: false)!=3: return false
+	let at=kin_body_placement(y)
+	if kin_ride_motion(at:, local: z, start: z, plane: y, free: true, twice: false).action!=1: return false
+	if kin_ride_motion(at:, local: z, start: z, plane: y, free: false, twice: false).action!=0: return false
+	if kin_keep(at:, start: z, carried: z, end: y, old: z, grounded: true, had: true, same: true, whole: false, blocked: false, product: false, rewrite: false).action!=0: return false
+	if kin_keep(at:, start: z, carried: z, end: y, old: z, grounded: true, had: true, same: false, whole: false, blocked: false, product: false, rewrite: false).action!=1: return false
+	if kin_reverse(q: y, start: z, tries: 0, clear: true).action!=0: return false
+	if kin_reverse(q: y, start: z, tries: 4, clear: false).action!=0: return false
+	if not gm_v3_eq(a: kin_direction(y).direction, b: y): return false
+	if f32_to_bits(kin_retract(dir: y, normal: z, distance: 1.0, length: 1.0, skin: 0.25))!=0: return false
+	if f32_to_bits(kin_retract(dir: y, normal: gm_v3_neg(y), distance: 1.0, length: 1.0, skin: 0.25))!=0x3f400000: return false
+	if not kin_past(me: 1, ground: 2, hit: 3, met: false): return false
+	return kin_deeper(depth: 1.0, other: 1.0, entity: 3, second: 2)==1
+
+fn audit_penetration() -> bool:
+	let z=gm_v3_zero()
+	let y=gm_v3_y()
+	let start=kin_leave_new(start: z, bare: false)
+	let bare=kin_leave_new(start: z, bare: true)
+	if start.action!=1 or bare.action!=2: return false
+	if kin_leave(prev: bare, skin: 0.5, depth: 0.5, answer: y, found: true, entity: 1).action!=2: return false
+	let push=kin_leave(prev: start, skin: 0.5, depth: 1.0, answer: y, found: true, entity: 7)
+	if push.action!=3 or push.first!=7: return false
+	let next=kin_leave(prev: push, skin: 0.5, depth: 1.0, answer: y, found: true, entity: 8)
+	if next.action!=1 or next.iteration!=1 or not gm_v3_eq(a: next.position, b: y): return false
+	if kin_leave(prev: next, skin: 0.5, depth: 1.0, answer: y, found: true, entity: 8).action!=5: return false
+	return kin_leave(prev: next, skin: 0.5, depth: 0.0, answer: z, found: false, entity: 0).action==4
