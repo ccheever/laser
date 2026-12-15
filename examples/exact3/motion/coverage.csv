@@ -26,11 +26,11 @@ motion/src/gesture/program.rs,870,src,partial,0,gesture_program.lsrk gesture_mod
 motion/src/gesture/reorder/a11y.rs,313,src,partial,0,gesture_reorder_a11y.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
 motion/src/gesture/reorder/helpers.rs,603,src,partial,0,gesture_reorder_helpers.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
 motion/src/gesture/reorder/mod.rs,1121,src,partial,0,gesture_reorder_mod.lsrk,"K reorder state, callbacks and engine request preflight passed. Full mutation run pending"
-motion/src/gesture/runtime.rs,1465,src,untouched,0,,Group 17 runtime
+motion/src/gesture/runtime.rs,1465,src,partial,0,gesture_runtime.lsrk gesture_program.lsrk gesture_commit.lsrk,"K binding table, staged registration, holds, threshold tracking and request flow. Full mutation run pending"
 motion/src/gesture/script.rs,266,src,partial,0,gesture_script.lsrk gesture_types.lsrk math.lsrk,"Script allocation, gestures, execution requests and refusal. Awaiting full run"
 motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Gesture definitions, presets, validation and swipe behavior"
 motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
-motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
+motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. Checked wasm32 multiplication now uses compiler support
 motion/src/parse.rs,705,src,complete,3,parse.lsrk word.lsrk transition.lsrk vendor/base/text.lsrk,Declarations and timings including linear stop expansion and diagnostics
 motion/src/path.rs,151,src,complete,3,path.lsrk types.lsrk vendor/num,Arity matching interpolation finiteness and path writing
 motion/src/property.rs,527,src,complete,3,property.lsrk types.lsrk vendor/color,Wire and CSS mapping and value arithmetic. Three const constructors are runtime calls in adapter
@@ -48,12 +48,12 @@ motion/tests/it/descriptor.rs,146,test,replayed,3,oracle/tracks.rs oracle/holds.
 motion/tests/it/easing.rs,315,test,replayed,3,oracle/easing.rs oracle/animation_parse.rs,"All nine cases integrated. Progress, validation and animation arguments also harvested"
 motion/tests/it/engine.rs,635,test,replayed,3,oracle/engine.rs oracle/velocity.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/first_frame.rs,514,test,replayed,3,oracle/players.rs oracle/playback.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
-motion/tests/it/gesture/commit.rs,484,test,partial,0,oracle/gesture_commit.rs,Commit actions and wire payloads harvested. Gesture runtime remains
-motion/tests/it/gesture/dsl.rs,125,test,partial,0,oracle/gesture_dsl.rs,Direct and runtime declarations harvested. Execution requires runtime
-motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs oracle/gesture_script.rs oracle/gesture_arena_mod.rs,All arena cases observed. Full run pending
-motion/tests/it/gesture/program.rs,1095,test,partial,0,oracle/gesture_program.rs,Program calls observed. Runtime and arena remain
-motion/tests/it/gesture/reorder.rs,1461,test,partial,0,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk,"Recorded both session branches, requests and outputs. Full run pending"
-motion/tests/it/gesture/reorder/clipping.rs,147,test,partial,0,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk,"Recorded both session branches, requests and outputs. Full run pending"
+motion/tests/it/gesture/commit.rs,484,test,partial,0,oracle/gesture_commit.rs oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
+motion/tests/it/gesture/dsl.rs,125,test,partial,0,oracle/gesture_dsl.rs oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
+motion/tests/it/gesture/mod.rs,1338,test,partial,0,oracle/gesture_types.rs oracle/gesture_script.rs oracle/gesture_arena_mod.rs oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
+motion/tests/it/gesture/program.rs,1095,test,partial,0,oracle/gesture_program.rs oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
+motion/tests/it/gesture/reorder.rs,1461,test,partial,0,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
+motion/tests/it/gesture/reorder/clipping.rs,147,test,partial,0,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original gesture suite including private runtime dispatch recorded. Full run pending
 motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/main.rs,47,test,untouched,0,,Group 18 integration

@@ -34,7 +34,7 @@ def adapter(entry,original,impl):
         msgs=re.findall('s: b("[^"]+")',k)
         assert len(msgs)==32
         reasons="pub(crate) const PROGRAM_REASONS:&[&str]=&["+','.join(msgs)+"];"
-        return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/program_rows.rs").read_text())
+        return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/program_rows.rs").read_text().replace("fn program_rows(","pub(crate) fn program_rows("))
     if entry=="gesture_dsl":
         head=original[:original.index("/// Parses and validates")]
         assert "fn " not in head
@@ -71,4 +71,6 @@ def adapter(entry,original,impl):
         return impl.replace("// DECLARATIONS",head).replace("// ROWS",Path("oracle/reorder_rows.rs").read_text())
     if entry in ("gesture_reorder_helpers","gesture_reorder_a11y"):
         return impl
+    if entry=="gesture_runtime":
+        return impl.replace("// ROWS",Path("oracle/runtime_rows.rs").read_text())
     raise ValueError(entry)

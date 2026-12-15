@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod","gesture_runtime"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
@@ -277,6 +277,7 @@ def replay(body):
             **{e:["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","engine_clock","gesture_mod","gesture_types","gesture_program","gesture_dsl",other] for e,other in [("gesture_arena_mod","gesture_arena_step"),("gesture_arena_step","gesture_arena_mod")]},
             "gesture_script": num+color_math+["velocity","gesture_mod","gesture_types","math"],
             "gesture_dsl": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","parse","gesture_types","gesture_mod","gesture_program"],
+            "gesture_runtime": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod","gesture_program","gesture_commit"],
             "gesture_program": num+color+["velocity","word","easing","math","spring","property","gesture_types","gesture_mod"],
             "gesture_commit": ["vendor/base/text"]+num+["velocity"],
             "gesture_mod": num+["velocity","gesture_types"],

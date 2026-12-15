@@ -2,7 +2,7 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9862 lines of harness and 6529 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 10739 lines of harness and 7153 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 ## Replay
 
@@ -15,6 +15,8 @@ The velocity recorder compiles the original engine integration module with a for
 K decides sparse slot expansion, index growth, node removal, changes, frame publication and retirement. The adapter supplies backing memory, applies K edit requests and keeps borrowed Rust views for the remaining engine modules. An ordered index can shift later entries on each insertion. See [research](research.md) for limits and failure logs.
 
 K owns the gesture arena, streams of pointer samples, DSL parser, program validation, reorder session, overlay and displacement requests. Reorder stores its active strings in an owned byte region and copies the live subset when publishing a new layout. The host reserves space, encodes typed inputs, invokes requested viewport callbacks in K order and services engine requests. A dropped Rust facade releases the backing allocation. The portable ABI addresses at most 32 bits of elements per slice. A Rust allocator failure is fatal.
+
+The runtime owns an ordered K binding table. It stages a registration at the unpublished tail, keeps active hold serials and captures with the binding, and compacts on unregister. The arena and reorder session remain separate K owners. The facade lends direct references to those two backing stores and presents the results of engine requests. K decides activation, updates, per-token release, cancellation, lifecycle and commit order. The named records in the frozen design describe logical state. The joined runtime, arena, script and reorder implementations encode that state as words and slices.
 
 ## Interface contract
 
@@ -608,17 +610,17 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/runtime.rs | `GestureRuntime::platform_feel` | `motion_gesture_runtime_platform_feel` | runtime |
 | gesture/runtime.rs | `GestureRuntime::primary_gesture_id` | `motion_gesture_runtime_primary_gesture_id` | runtime |
 | gesture/runtime.rs | `GestureRuntime::handoff_detent_bounds` | `motion_gesture_runtime_handoff_detent_bounds` | runtime |
-| gesture/runtime.rs | `GestureRuntime::arena` | `motion_gesture_runtime_arena` | runtime |
-| gesture/runtime.rs | `GestureRuntime::arena_mut` | `motion_gesture_runtime_arena_mut` | runtime |
+| gesture/runtime.rs | `GestureRuntime::arena` | `motion_gesture_arena` borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::arena_mut` | `motion_gesture_arena` mutable borrow | runtime |
 | gesture/runtime.rs | `GestureRuntime::register_dsl` | `motion_gesture_runtime_register_dsl` | runtime |
 | gesture/runtime.rs | `GestureRuntime::register` | `motion_gesture_runtime_register` | runtime |
 | gesture/runtime.rs | `GestureRuntime::register_photo_drag` | `motion_gesture_runtime_register_photo_drag` | runtime |
 | gesture/runtime.rs | `GestureRuntime::unregister` | `motion_gesture_runtime_unregister` | runtime |
 | gesture/runtime.rs | `GestureRuntime::detach_node` | `motion_gesture_runtime_detach_node` | runtime |
 | gesture/runtime.rs | `GestureRuntime::cancel_node` | `motion_gesture_runtime_cancel_node` | runtime |
-| gesture/runtime.rs | `GestureRuntime::touch_action_for_node` | `motion_gesture_runtime_touch_action_for_node` | runtime |
-| gesture/runtime.rs | `GestureRuntime::reorder` | `motion_gesture_runtime_reorder` | runtime |
-| gesture/runtime.rs | `GestureRuntime::reorder_mut` | `motion_gesture_runtime_reorder_mut` | runtime |
+| gesture/runtime.rs | `GestureRuntime::touch_action_for_node` | `motion_gesture_arena_touch_action_for_node` | runtime |
+| gesture/runtime.rs | `GestureRuntime::reorder` | `motion_reorder_session` borrow | runtime |
+| gesture/runtime.rs | `GestureRuntime::reorder_mut` | `motion_reorder_session` mutable borrow | runtime |
 | gesture/runtime.rs | `GestureRuntime::next_deadline` | `motion_gesture_runtime_next_deadline` | runtime |
 | gesture/runtime.rs | `GestureRuntime::step_down` | `motion_gesture_runtime_step_down` | runtime |
 | gesture/runtime.rs | `GestureRuntime::step` | `motion_gesture_runtime_step` | runtime |

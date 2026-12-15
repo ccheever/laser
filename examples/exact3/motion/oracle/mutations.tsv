@@ -559,3 +559,54 @@ gesture_reorder_a11y	down	a[s+6]!=a[s+1]+1	a[s+6]==a[s+1]+1
 gesture_reorder_a11y	action	z[p+1]=a[d+1]	z[p+1]=a[l+1]
 gesture_reorder_a11y	access	op: 8,node:,p: 1	op: 8,node:,p: 0
 gesture_reorder_a11y	screen	if before==0 or not	if before!=0 or not
+gesture_runtime	clock	return motion_runtime_max(x: event,y: engine)	return motion_runtime_max(x: event+1.0,y: engine)
+gesture_runtime	deadline	if arena==0xffffffffffffffff: return reorder	if arena==0xffffffffffffffff: return 0
+gesture_runtime	feel	a[4+i]=f64_to_bits(feel[i])	a[4+i]=0
+gesture_runtime	height	a[r+6]==4:	a[r+6]!=4:
+gesture_runtime	handoff	dst[0]=f64_from_bits(a[r+54])	dst[0]=f64_from_bits(a[r+54])+1.0
+gesture_runtime	primary	return as_u32(a[r+2])	return as_u32(a[r+3])
+gesture_runtime	photo	low: f64_from_bits(0x36a0000000000000)	low: 1.0
+gesture_runtime	spec	spec[4]=2.0	spec[4]=1.0
+gesture_runtime	clipped	a[r+37+i]=0	a[r+37+i]=f64_to_bits(1.0)
+gesture_runtime	spring	a[r+38+j]=a[6+j]	a[r+38+j]=0
+gesture_runtime	publish	a[2]=a[r]	a[2]=a[r]+1
+gesture_runtime	rollback	a[dst+11]=1	a[dst+11]=0
+gesture_runtime	relation	return left|(right<<32)	return right|(left<<32)
+gesture_runtime	detach	ids[count]=a[r]	ids[count]=a[r]+1
+gesture_runtime	input	if ch==0: return MotionPoint(x:,y: 0.0)	if ch==0: return MotionPoint(x: y,y: 0.0)
+gesture_runtime	read	if p==0 and ch==1: return v.y	if p==0 and ch==1: return v.x
+gesture_runtime	patch	if ch==1: return motion_value_four(x: v.x,y: x	if ch==1: return motion_value_four(x: x,y: v.y
+gesture_runtime	haptics	let up=side==0 and x>=v	let up=side==2 and x>=v
+gesture_runtime	direction	up and dir!=1.0	up and dir==1.0
+gesture_runtime	companion	op: 10,node:,p:	op: 2,node:,p:
+gesture_runtime	mapped	x: f64_from_bits(a[r+196]))	x: f64_from_bits(a[r+196])+1.0)
+gesture_runtime	capture	a[r+196]=f64_to_bits(caught)	a[r+196]=f64_to_bits(caught+10.0)
+gesture_runtime	change	let dx=(input.x-f64_from_bits(a[r+194]))*gain	let dx=(input.x-f64_from_bits(a[r+194]))*gain+1.0
+gesture_runtime	detent	current: last,velocity: speed	current: last+10000.0,velocity: speed
+gesture_runtime	threshold	let projected=last+speed*tau	let projected=0.0
+gesture_runtime	signed	if (f64_to_bits(projected)>>63)!=0	if (f64_to_bits(projected)>>63)==0
+gesture_runtime	velocity	x: f64_from_bits(env[13]),y: f64_from_bits(env[14])	x: 0.0,y: 0.0
+gesture_runtime	commit	op: 15,node:,p: tag	op: 15,node:,p: 9
+gesture_runtime	target	if env[10]!=0 and f64_from_bits(q[1])	if env[10]==0 and f64_from_bits(q[1])
+gesture_runtime	serial	q[j+9+i]=a[r+37+i]	q[j+9+i]=0
+gesture_runtime	pivot	a[r+198+i]=1	a[r+198+i]=0
+gesture_runtime	pan	x=x+dx	x=x-dx
+gesture_runtime	pinch	let k=next/denom	let k=next/denom+1.0
+gesture_runtime	focal	y=fy-k*(f64_from_bits(a[r+193])-cy-y)	y=fy+k*(f64_from_bits(a[r+193])-cy-y)
+gesture_runtime	rotate	x=fx+vx*cos-vy*sin	x=fx+vx*cos-vy*sin+1.0
+gesture_runtime	angle	delta*57.29577951308232	delta*57.0
+gesture_runtime	paired	q[j+10]=a[r+13]	q[j+10]=0
+gesture_runtime	partial	if a[r+198]!=0 or a[r+199]!=0 or a[r+200]!=0	if a[r+198]==0 and a[r+199]!=0 and a[r+200]!=0
+gesture_runtime	bounds	if f64_from_bits(a[r+50])!=0.0	if f64_from_bits(a[r+50])==0.0
+gesture_runtime	stale	if a[r+12+i]!=0 and env[10+i]!=0	if a[r+12+i]!=0 and env[10+i]==0
+gesture_runtime	translate	env[1]==0: return 400	env[1]==0: return 401
+gesture_runtime	scale	env[2]==0: return 401	env[2]==0: return 400
+gesture_runtime	seed	op: 2,node:,p:,serial: 0,v: initial	op: 10,node:,p:,serial: 0,v: initial
+gesture_runtime	recognizer	op: 11,node:,p:	op: 9,node:,p:
+gesture_runtime	cancel	op: 9,node:,p:,serial: a[r+12]	op: 8,node:,p:,serial: a[r+12]
+gesture_runtime	strict	motion_runtime_flag(strict)	motion_runtime_flag(not strict)
+gesture_runtime	unregister	op: 16,node: 0	op: 6,node: 0
+gesture_runtime	down	return 0x0601	return 0x0602
+gesture_runtime	step	return 0x0602	return 0x0601
+gesture_runtime	advance	return 0x080603	return 0x0603
+gesture_runtime	cancelNode	return 0x070504	return 0x060504
