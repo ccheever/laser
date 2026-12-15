@@ -3,7 +3,7 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "source_sha256": "e642086c02eaa42067e8bb0f171ffc0325919e11ec4b3cbd42085f716ca15075",
+  "source_sha256": "8484132f649f03e75198fda71d44b9510a7d423c786c43e17dfc14bfb7de79b0",
   "coverage": {
     "rung": {
       "3": 24
@@ -21,14 +21,14 @@
         "laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a",
         "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm"
       ],
-      "approved": 1925,
-      "total": 3399,
-      "residual": 1474,
+      "approved": 1931,
+      "total": 3401,
+      "residual": 1470,
       "ok": true,
-      "verified_fns": 237,
+      "verified_fns": 239,
       "total_fns": 409,
-      "diagnostics": 1896,
-      "counterexamples": 6
+      "diagnostics": 1891,
+      "counterexamples": 0
     },
     "2": {
       "commands": [
@@ -40,8 +40,9 @@
         "laser test mutants.lsrk",
         "bash oracle/harvest.sh"
       ],
-      "vectors_sha256": "3305a2e38d07ab919e98e2ded1dbb864268fa20c30fc12e52764140feb03efe9",
+      "vectors_sha256": "3a28097aba14ee5a787e26b499a2cc88145d482dbaf3e23564415b5ec8bcc7a9",
       "tests": [
+        "test_ga_domains",
         "test_ga_math",
         "test_ga_ledger",
         "test_ga_retry",
@@ -68,12 +69,12 @@
         "test_ga_ring_5"
       ],
       "arms": {
-        "Native -O3": 24,
-        "ASan/UBSan": 24,
-        "Pilot": 24
+        "Native -O3": 25,
+        "ASan/UBSan": 25,
+        "Pilot": 25
       },
       "wasm": [
-        "wasm32 24 passed",
+        "wasm32 25 passed",
         "laser_ga_audio_digest 747643874a81c314",
         "laser_ga_audio_heard_digest 686a4f375328f7fb"
       ],
@@ -81,6 +82,7 @@
         "bad_rate",
         "bad_tag",
         "bus",
+        "bus_index",
         "ceiling",
         "changed",
         "clear",
@@ -117,6 +119,7 @@
         "seam",
         "sequence",
         "shift",
+        "slot_index",
         "snapshot",
         "stereo",
         "trailing",
@@ -124,9 +127,11 @@
         "undo",
         "version",
         "wrap",
+        "zero_ceil",
+        "zero_divisor",
         "zero_hz"
       ],
-      "refused": 47,
+      "refused": 51,
       "native_only": {
         "trace_counts": {
           "case": 114,

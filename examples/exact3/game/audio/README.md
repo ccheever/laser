@@ -90,10 +90,10 @@ a single compilation unit.
 
 ## Size and evidence
 
-There are 2,778 lines of audio K including the generated sampling module.
+There are 2,793 lines of audio K including the generated sampling module.
 The example and replay files add 47 K lines including fixture literals.
-The differential harness has 928 Rust lines, 200 Python lines, 43 shell
-lines and 21 JavaScript lines. The adapter has 1,959 Rust lines, 84 Python
+The differential harness has 932 Rust lines, 204 Python lines, 43 shell
+lines and 21 JavaScript lines. The adapter has 1,961 Rust lines, 84 Python
 lines and an 18-line shell driver. This includes explicit conversions for
 each refusal and command. The top-level check and Clang wrapper are
 separate. Generated ABI files, vendor copies and all harness and adapter

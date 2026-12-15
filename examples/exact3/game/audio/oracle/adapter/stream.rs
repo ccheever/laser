@@ -2,11 +2,13 @@ use crate::{k, rows};
 #[cfg(test)]
 pub(crate) fn div_u32(n: u128, d: u32) -> u128 {
     let w = k::ga_div32((n >> 64) as _, n as _, d).unwrap();
+    assert_eq!(w.valid, 1);
     (w.hi as u128) << 64 | w.lo as u128
 }
 #[cfg(test)]
 pub(crate) fn div_ceil_u64(n: u128, d: u64) -> u128 {
     let w = k::ga_ceil64((n >> 64) as _, n as _, d).unwrap();
+    assert_eq!(w.valid, 1);
     (w.hi as u128) << 64 | w.lo as u128
 }
 #[derive(Clone, Debug, Default)]

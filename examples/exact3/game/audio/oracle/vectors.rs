@@ -81,6 +81,10 @@ fn check_bytes(actual: &str, bytes: &[u8], tag: &str) {
 }
 fn more() {
     use exact_game_core::{CueKey, Entity};
+    start("domains");
+    println!("\tlet d=ga_div32(hi: 2147483647, lo: 4294967295, divisor: 0)\n\tlet c=ga_ceil64(hi: 2147483647, lo: 4294967295, d: 0)");
+    println!("\tif d.valid!=0 or c.valid!=0: return false\n\tif ga_slot(2147483647)!=GD_NONE or ga_bus(2147483647)!=GD_NONE: return false");
+    println!("\tif gm_exact_track_past(tick_lo: 0, tick_hi: 1, start_lo: 2, start_hi: 16): return false\n\treturn gm_exact_colour_channel(a: 2, b: 16, w: 2147483647)==GD_NONE");
     start("math");
     for (i, (n, d)) in [
         (u128::MAX, u64::MAX),
@@ -95,8 +99,8 @@ fn more() {
         let (a, b) = (n >> 64, n as u64);
         let wide = n.div_ceil(d as u128);
         let small = n / (d as u32 as u128);
-        println!("\tlet a{i}=ga_ceil64(hi: {a}, lo: {b}, d: {d})\n\tif a{i}.hi!={} or a{i}.lo!={}: return false",wide>>64,wide as u64);
-        println!("\tlet b{i}=ga_div32(hi: {a}, lo: {b}, divisor: {})\n\tif b{i}.hi!={} or b{i}.lo!={}: return false",d as u32,small>>64,small as u64);
+        println!("\tlet a{i}=ga_ceil64(hi: {a}, lo: {b}, d: {d})\n\tif a{i}.valid!=1 or a{i}.hi!={} or a{i}.lo!={}: return false",wide>>64,wide as u64);
+        println!("\tlet b{i}=ga_div32(hi: {a}, lo: {b}, divisor: {})\n\tif b{i}.valid!=1 or b{i}.hi!={} or b{i}.lo!={}: return false",d as u32,small>>64,small as u64);
     }
     let mut seed = 181u32;
     for _ in 0..24 {
