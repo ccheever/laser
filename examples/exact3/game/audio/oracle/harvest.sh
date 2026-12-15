@@ -1,7 +1,7 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
-export S="$LANE_ROOT/scratch/audio" R="$LANE_ROOT/rust/game/audio" TMPDIR="$LANE_ROOT/scratch"
+export TMPDIR="$S"
 here=$PWD
 (cd "$R"; cargo build --message-format=json --offline --locked -p exact-game-audio) | python3 oracle/paths.py stock
 (cd "$S/overlay/game"; CARGO_TARGET_DIR="$S/target" RUSTFLAGS="-Ldependency=$S --extern audio_ffi=$S/libaudio_ffi.rlib" cargo build --message-format=json --offline --locked -p exact-game-audio) | python3 oracle/paths.py overlay
@@ -10,7 +10,7 @@ cd "$R"
 for variant in stock overlay; do
     target="$CARGO_TARGET_DIR/debug"
     if [[ "$variant" == overlay ]]; then target="$S/target/debug"; fi
-    deps=(-L "dependency=$S")
+    deps=(-L "dependency=$S" -L "dependency=$target/deps")
     for d in "$target"/build/*/*/out; do deps+=(-L "dependency=$d"); done
     # Cargo --message-format names the exact output used for this build.
     for dep in core audio; do

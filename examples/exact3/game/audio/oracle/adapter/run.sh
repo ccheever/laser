@@ -1,9 +1,9 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
-export S="$LANE_ROOT/scratch/audio" R="$LANE_ROOT/rust/game/audio" TMPDIR="$LANE_ROOT/scratch"
+export TMPDIR="$S"
 export K_BINDINGS="$S/abi/audio.rs"
-if [[ ! -d "$S/overlay" ]]; then cp -a --reflink=auto "$LANE_ROOT/rust" "$S/overlay"; fi
+if [[ ! -d "$S/overlay" ]]; then cp -a --reflink=auto "$RUST_TREE" "$S/overlay"; fi
 python3 oracle/adapter/overlay.py
 diff -r "$R/tests" "$S/overlay/game/audio/tests"
 diff -r "$R/../music" "$S/overlay/game/music"
@@ -14,3 +14,5 @@ export RUSTFLAGS="-Ldependency=$S --extern audio_ffi=$S/libaudio_ffi.rlib" RUSTD
 touch audio/src/lib.rs
 cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music >"$S/integrated.log" 2>&1 || { tail -60 "$S/integrated.log"; exit 1; }
 grep 'test result' "$S/integrated.log"
+cargo run --offline --locked -p exact-game-audio --example audio_digest >"$S/overlay-example.log"
+cmp "$S/reference-example.log" "$S/overlay-example.log"

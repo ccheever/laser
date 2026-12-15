@@ -38,7 +38,8 @@ fn decode_error(r: k::GDReader) -> DecodeError {
 pub fn encode(b: &Batch) -> Vec<u8> {
     let mut w: Vec<_> = b.commands.iter().flat_map(rows::row).collect();
     let mut h = [b.history, b.rate as _, b.hz as _, b.first, 0];
-    let mut dst = vec![0; 32 + 112 * b.commands.len()];
+    let mut dst =
+        vec![0; k::ga_wire_room(b.commands.len().try_into().unwrap(), true).unwrap() as usize];
     let r = k::ga_wire(&[], &mut dst, &mut w, &mut h, 1, 0, 0).unwrap();
     assert_eq!(r.code, 0);
     dst.truncate(r.pos as usize);
@@ -61,7 +62,7 @@ pub fn decode_seeded(bytes: &[u8], seed: Fault) -> Result<Batch, DecodeError> {
 fn read(bytes: &[u8], b: &mut Batch, seed: u32) -> Result<(), DecodeError> {
     b.commands.clear();
     let mut h = [0; 5];
-    let mut w = vec![0; (bytes.len() / 13 + 1) * 32];
+    let mut w = vec![0; k::ga_wire_room(bytes.len().try_into().unwrap(), false).unwrap() as usize];
     let r = k::ga_wire(bytes, &mut [], &mut w, &mut h, 0, seed, 0).unwrap();
     if r.code != 0 {
         return Err(decode_error(r));

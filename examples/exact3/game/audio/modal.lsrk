@@ -94,3 +94,9 @@ pub fn ga_crossings(rate: u32, pcm: Slice[i32]) -> f32:
 		let b=pcm[i]
 		if (a<0 and b>=0) or (a>0 and b<=0): count+=1
 	return ga_real(count)*ga_half/(ga_real(n)/ga_real(rate))
+
+@export_abi
+pub fn ga_impact_defaults(edit params: Slice[u64]) -> u32:
+	params[0]=ga_bits(0.25)
+	params[1]=48000
+	return 2

@@ -146,3 +146,20 @@ pub fn ga_retry(edit state: Slice[u64], edit places: Slice[u64], undo: Slice[u64
 			n=ga_place(edit places:, n:, id: undo[j], placed: undo[j+1]!=0)
 		state[6]=as_u64(n)
 	return true
+
+@export_abi
+pub fn ga_stream_room(state: Slice[u64], count: u32, edit request: Slice[u64]) -> bool:
+	request[0]=state[6]+as_u64(count)
+	request[1]=request[0]*2
+	return request[1]<=4294967295
+
+@export_abi
+pub fn ga_seed_stream(edit state: Slice[u64], seed: u32) -> u32:
+	state[8]=as_u64(seed)
+	return seed
+
+@export_abi
+pub fn ga_command_at(tick: u64, edit stamp: Slice[u64]) -> u32:
+	stamp[0]=tick
+	stamp[1]=0
+	return 2

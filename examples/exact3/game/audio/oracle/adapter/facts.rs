@@ -7,7 +7,11 @@ fn bits(x: f32) -> u64 {
 impl AudioFacts {
     pub fn from_rendered(rendered: &Rendered) -> Self {
         let mut levels = vec![];
-        if let Some((_, master)) = rendered.levels.iter().find(|(id, _)| *id == BusId::MASTER) {
+        if let Some((_, master)) = rendered
+            .levels
+            .iter()
+            .find(|(id, _)| crate::k::ga_bus_match(id.0, BusId::MASTER.0).unwrap())
+        {
             for l in master {
                 levels.extend([bits(l.peak), bits(l.rms), l.clipped as u64, l.silent as u64]);
             }
