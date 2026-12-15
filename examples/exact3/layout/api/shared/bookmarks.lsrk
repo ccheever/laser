@@ -1,0 +1,76 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_read, la_value_exchange
+
+// The full-width dirty range belongs to the saved run. An overlay
+// token owns a separate ordered index. Zero denotes the empty index.
+pub record LaSavedBookmark:
+	fragment: u32
+	serial: u64
+	first: u64
+	end: u64
+	overlay: u32
+
+pub fn la_saved_new(fragment: u32, serial: u64) -> LaSavedBookmark:
+	return LaSavedBookmark(fragment:, serial:, first: 0xffffffffffffffff, end: 0, overlay: 0)
+
+// Preserve even inverted endpoints. Placements clamps each separately.
+pub fn la_saved_changed(edit mark: LaSavedBookmark, first,end: u64) -> void:
+	if first<mark.first: mark.first=first
+	if end>mark.end: mark.end=end
+
+pub fn la_saved_reserve(edit slots: Arena[LaPageSlot], edit words: Arena[u64]) -> bool:
+	return la_value_grow(edit slots:, edit words:, width: 5)
+
+fn la_saved_decode(value: Slice[u64]) -> LaSavedBookmark:
+	requires value.len==5
+	return LaSavedBookmark(fragment: as_u32(value[0]), serial: value[1], first: value[2], end: value[3], overlay: as_u32(value[4]))
+
+pub fn la_saved_find(slots: Arena[LaPageSlot], words: Arena[u64], slot: u32, node: u64, edit mark: LaSavedBookmark) -> bool:
+	var value: FixedArray[u64, 5]=fixed_new()
+	if not la_value_read(slots:, words:, slot:, lo: node, hi: 0, edit dst: value.as_mut_slice()): return false
+	mark=la_saved_decode(value.as_slice())
+	return true
+
+// Moving a mark includes moving its overlay token. On 2 the caller
+// retires the displaced overlay. On 1 the caller no longer owns mark.
+pub fn la_saved_exchange(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node: u64, take: bool, edit mark: LaSavedBookmark) -> u32:
+	var value: FixedArray[u64, 5]=fixed_new()
+	value[0]=as_u64(mark.fragment)
+	value[1]=mark.serial
+	value[2]=mark.first
+	value[3]=mark.end
+	value[4]=as_u64(mark.overlay)
+	let code=la_value_exchange(edit slots:, edit words:, slot:, lo: node, hi: 0, take:, edit value: value.as_mut_slice())
+	if code!=0: mark=la_saved_decode(value.as_slice())
+	return code
+
+// A dirty edit keeps the existing hold in the same slot.
+pub fn la_saved_dirty(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node,first,end: u64) -> bool:
+	var mark=la_saved_new(fragment: 0, serial: 0)
+	if not la_saved_find(slots:, words:, slot:, node:, edit mark:): return false
+	la_saved_changed(edit mark:, first:, end:)
+	return la_saved_exchange(edit slots:, edit words:, slot:, node:, take: false, edit mark:)==2
+
+// One step of the cold ordered view. Start at next=0, done=0. The
+// caller passes la_obs_lower_leaf(index, next), including its zero
+// end marker. The maximum usize is an element, never a sentinel.
+pub record LaOverlayCursor:
+	next: u64
+	child: u64
+	done: u32
+
+pub fn la_overlay_begin() -> LaOverlayCursor:
+	return LaOverlayCursor(next: 0, child: 0, done: 0)
+
+pub fn la_overlay_next(edit cursor: LaOverlayCursor, index: Slice[u64], leaf: u32) -> u32:
+	if cursor.done!=0: return 1
+	if leaf==0:
+		cursor.done=1
+		return 1
+	if leaf<4 or leaf%4!=0 or leaf>index.len or index.len-leaf<4: return 0
+	if index[leaf]!=0 or index[leaf+2]!=1: return 0
+	let child=index[leaf+1]
+	if child<cursor.next: return 0
+	cursor.child=child
+	if child==0xffffffffffffffff: cursor.done=1
+	else: cursor.next=child+1
+	return 2

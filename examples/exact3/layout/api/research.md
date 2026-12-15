@@ -1647,3 +1647,20 @@ are now in the gate. The final kmutate sweep on shared/pages.lsrk
 with `./oracle/seam-sweep.sh pages` refused 40/40 without timeouts.
 The exported interface covers fixed-width payloads within an invocation.
 The generic Rust adapter still owns arbitrary V across host calls.
+
+## Saved bookmarks and ordered overlays, 335a4d45
+
+The shared bookmark module specializes the new page slots. The mark
+owns its overlay and borrows the fragment. The ordered view uses the
+observe radix index in place. The compatibility adapter copies the
+ordered child indices into a borrowed slice. Its integration experiment
+is separate from the writer's tree and keeps the grid consumer unchanged.
+The proposal changes the adapter's public cold-view return type.
+
+The first run of oracle/seams.py with these modules passed eight cases
+on native, sanitizer, Pilot and Wasm, 810/1,259 sites on each release
+target and all 822 Rust page operations. The 40 mutations in
+shared/bookmarks.lsrk gave 37 rejections and three equivalent comparisons
+listed in mutation-survivors.tsv. See the joined report for the extra
+replacement check on la_saved_view. No coverage changes in another
+writer's directory.

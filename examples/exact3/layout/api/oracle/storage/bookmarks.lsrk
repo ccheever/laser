@@ -1,0 +1,14 @@
+// Consumer for the observe writer's radix index. A Rust compatibility
+// view borrows the resulting slice. No second ordered set is built.
+@export_abi
+pub fn la_saved_view(index: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if index.len==0: return dst.len==0
+	if index.len<4 or index[2]>as_u64(index.len) or index[3]!=as_u64(dst.len): return false
+	var cursor=la_overlay_begin()
+	for i in 0..<dst.len:
+		let leaf=la_obs_lower_leaf(t: index, key: cursor.next)
+		if la_overlay_next(edit cursor:, index:, leaf:)!=2: return false
+		dst[i]=cursor.child
+	if cursor.done!=0: return true
+	return la_obs_lower_leaf(t: index, key: cursor.next)==0

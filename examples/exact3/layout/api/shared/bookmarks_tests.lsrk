@@ -1,0 +1,64 @@
+from "pages.lsrk" import LaPageSlot
+from "bookmarks.lsrk" import LaSavedBookmark, la_saved_new, la_saved_changed, la_saved_reserve, la_saved_find, la_saved_exchange, la_saved_dirty, LaOverlayCursor, la_overlay_begin, la_overlay_next
+
+pub fn test_la_saved_bookmark() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	let node: u64=0x8000000000000001
+	let max: u64=0xffffffffffffffff
+	var a: LaSavedBookmark=la_saved_new(fragment: 0xffffffff, serial: max)
+	if a.first!=max or a.end!=0 or a.overlay!=0: return false
+	a.overlay=34
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark: a)!=0: return false
+	if a.serial!=max or a.overlay!=34: return false
+	if not la_saved_reserve(edit slots:, edit words:): return false
+	if words.len!=5 or slots.len!=1: return false
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark: a)!=1: return false
+	if a.serial!=0 or a.overlay!=0 or a.fragment!=0: return false
+	if la_saved_dirty(edit slots:, edit words:, slot: 0, node: 1, first: 0, end: 99): return false
+	if not la_saved_dirty(edit slots:, edit words:, slot: 0, node:, first: 4294967296, end: 4294967294): return false
+	if not la_saved_find(slots:, words:, slot: 0, node:, edit mark: a): return false
+	if a.first!=4294967296 or a.end!=4294967294 or a.serial!=max or a.overlay!=34 or a.fragment!=0xffffffff: return false
+	la_saved_changed(edit mark: a, first: 4294967297, end: 3)
+	if a.first!=4294967296 or a.end!=4294967294: return false
+	if not la_saved_dirty(edit slots:, edit words:, slot: 0, node:, first: 6, end: max): return false
+	var b=la_saved_new(fragment: 17, serial: 19)
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark: b)!=2: return false
+	if b.fragment!=0xffffffff or b.serial!=max or b.overlay!=34 or b.first!=6 or b.end!=max: return false
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node: 1, take: true, edit mark: a)!=0: return false
+	if a.overlay!=34: return false
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: true, edit mark: a)!=2: return false
+	if a.fragment!=17 or a.serial!=19 or a.first!=max or a.end!=0 or a.overlay!=0: return false
+	if la_saved_find(slots:, words:, slot: 0, node:, edit mark: a): return false
+	return a.fragment==17 and a.serial==19
+
+pub fn test_la_saved_ordered_view() -> bool:
+	var index: FixedArray[u64, 12]=fixed_new()
+	var c: LaOverlayCursor=la_overlay_begin()
+	if c.done!=0 or c.child!=0 or c.next!=0: return false
+	let max: u64=0xffffffffffffffff
+	for i in 1..<4:
+		if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: i)!=0: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 12)!=0: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 16)!=0: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 4)!=0: return false
+	index[6]=1
+	index[4]=8
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 4)!=0: return false
+	index[4]=0
+	index[7]=1
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 5)!=0: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 4)!=2: return false
+	if c.child!=0 or c.next!=1 or c.done!=0: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 4)!=0: return false
+	index[5]=4294967296
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 4)!=2: return false
+	if c.child!=4294967296 or c.next!=4294967297 or c.done!=0: return false
+	index[9]=max
+	index[10]=1
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 8)!=2: return false
+	if c.child!=max or c.done!=1: return false
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 8)!=1: return false
+	c=la_overlay_begin()
+	if la_overlay_next(edit cursor: c, index: index.as_slice(), leaf: 0)!=1: return false
+	return c.done==1 and c.next==0 and c.child==0

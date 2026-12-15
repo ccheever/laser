@@ -25,3 +25,6 @@ core/dense.lsrk	61	<	<=	A valid 81-word header has no page descriptors. The page
 core/map.lsrk	31	<	<=	A valid header of length three has no token storage. Its high water mark is zero. The first call returns zero for every starting cursor.
 core/counters.lsrk	32	old!=0	true	On a miss the extra la_pages_remove reads the absent key again. la_pg_take returns zero before its first edit, assigning the same old value.
 core/owners.lsrk	26	(found>>32)!=2	false	la_map_probe with id zero returns a miss, a comparison token, or LA_MAP_BAD. A miss already returned. BAD has low word zero and la_map_live always rejects token zero in the next guard.
+shared/bookmarks.lsrk	17	<	<=	At equal first endpoints the extra assignment writes the same u64 back to the same field.
+shared/bookmarks.lsrk	18	>	>=	At equal end endpoints the extra assignment writes the same u64 back to the same field.
+shared/bookmarks.lsrk	69	>	>=	At leaf equal to the slice length the next disjunct rejects the zero remaining words before a read. Both comparisons refuse with cursor unchanged.

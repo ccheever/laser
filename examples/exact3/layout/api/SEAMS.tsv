@@ -1,6 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
 Pages<V> typed slots	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/pages.rs	6455	published
-Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4769	open
+Bookmarks + Bookmark	storage	layout/api/src/incremental.rs,layout/api/src/incremental/children.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4769	published
 NodeCache including ObservedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open
 PatchedLive chains	map	layout/api/src/incremental.rs,layout/api/src/incremental/revalidate.rs,layout/api/src/incremental/rollback.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs	4717	open
 SimpleTree writable slots and free list	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	4277	open
@@ -21,7 +21,7 @@ ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold
 InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	open
 TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	open
 AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	1622	open
-Bookmark.overlays ordered view	map	layout/api/src/incremental/children.rs,layout/api/src/job/cold.rs	1432	open
+Bookmark.overlays ordered view	map	layout/api/src/incremental/children.rs,layout/api/src/job/cold.rs	1432	published
 Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	open
 LineGlyph::hash	callback	layout/api/src/lines.rs	579	open
 LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	open

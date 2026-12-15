@@ -8,7 +8,7 @@ import shutil
 import struct
 import subprocess
 
-from run import API, LASER, OUT, build, join, run, verify
+from run import LASER, OUT, build, join, run, verify
 from storage.typed import fixture
 
 
@@ -39,8 +39,20 @@ def check():
         shutil.copyfile(path,folder/path.name)
     source=folder/"published.lsrk"
     trace=fixture(folder)
-    tests=(folder/"pages_tests.lsrk").read_text()+"\n"+stock_test(trace)
-    source.write_text(tests+"\n"+join(["oracle/storage/slots.lsrk"]))
+    # Keep one import per sibling when several clients name the same record.
+    imports={}
+    bodies=[]
+    for path in (p for p in inputs if p.name.endswith("_tests.lsrk")):
+        for line in path.read_text().splitlines():
+            if line.startswith("from "):
+                prefix,names=line.split(" import ")
+                imports.setdefault(prefix,set()).update(names.split(", "))
+            else:
+                bodies.append(line)
+    header=[prefix+" import "+", ".join(sorted(names)) for prefix,names in imports.items()]
+    tests="\n".join(header+bodies)+"\n"+stock_test(trace)+Path("oracle/storage/bookmark_tests.lsrk").read_text()
+    some,=re.findall(r"^const LA_OBS_SOME: .+$",Path("observe/observe.lsrk").read_text(),re.M)
+    source.write_text(tests+"\n"+some+"\n"+join(["observe/index.lsrk","oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
     control=json.loads(run(LASER,"test",source,"--target=native64","--json",capture=True))
     assert control["ok"] and control["passed"]==len(names)>0 and control["fuel_exhausted"]==0
@@ -59,10 +71,11 @@ def check():
     # Mutate the consumer. A skipped exchange and a forged read must
     # each break the stock replay, even with an intact page directory.
     result["bypasses_rejected"]=[]
-    for label,needle,wrong in [
-            ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1"),
+    for label,needle,wrong,witness in [
+            ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
-             "value[0]=0xffffffff")]:
+             "value[0]=0xffffffff","test_la_stock_slots"),
+            ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:
         text,n=re.subn(needle,wrong,source.read_text())
         assert n==1
         path=folder/(label+".lsrk")
@@ -71,7 +84,7 @@ def check():
         if not proc.stdout:
             raise RuntimeError(proc.stderr)
         checked=json.loads(proc.stdout)
-        assert proc.returncode and checked["failed"]==1 and "test_la_stock_slots" in str(checked["failures"]),checked
+        assert proc.returncode and checked["failed"]==1 and witness in str(checked["failures"]),checked
         result["bypasses_rejected"].append(label)
     print("shared modules",len(names),"tests and",count,"stock page operations",flush=True)
     return result

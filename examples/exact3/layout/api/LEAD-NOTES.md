@@ -1008,3 +1008,52 @@ the packed key in lo and zero in hi. Reserve space before la_obs_put.
 An exchange on replacement or take transfers the overlay owner to
 the existing retirement cursor. A read never retires it. The ordered
 cold view also needs the jobs handoff below before this row can move.
+
+## Saved runs and the cold ordered view
+
+### observe
+
+For `layout/api/src/incremental/children.rs` (501 lines), import
+`LaPageSlot` from `shared/pages.lsrk` and `LaSavedBookmark,
+la_saved_new, la_saved_reserve, la_saved_exchange, la_saved_find,
+la_saved_dirty` from `shared/bookmarks.lsrk`. In the K job, replace
+the dense Rust mark vector with the five-word arena pair. Use the
+existing la_obs index and stable slots. Push a freed slot on the
+directory's free list instead of swap-removing a row. On keep reserve
+a slot before la_obs_put and install la_saved_new via la_saved_exchange.
+On get use la_saved_find. Replace get_mut().changed with la_saved_dirty.
+On remove take that exact key and slot, erase its directory entry, then
+retire the returned overlay. Keep saved placement polling on la_obs_poll.
+
+For the host boundary, `python3 -B oracle/adapter/bookmark.py` from
+the API root applies the precise borrowed-view change in a disposable
+copy and runs the observe check. Use its install function as the patch.
+Import `LaOverlayCursor, la_overlay_begin, la_overlay_next` from the
+same bookmark module. Include the la_saved_view body from
+`oracle/storage/bookmarks.lsrk` after index.lsrk. Replace the derived
+BTreeSet with the checked output loan. Keep the original lower-bound
+witness and add the MAX child and new binding to bypass.rs. Extend
+the negative tests to replace an emitted child as in oracle/seams.py.
+A completion claim needs both the live storage change and a passing
+integrated gate with these witnesses. The lead leaves this row partial.
+
+### jobs
+
+For `src/job/cold.rs` change the temporary adapter return of
+`ColdContext::bookmark_overlays` to `Option<&[usize]>` and project
+the K-ordered view only for a matching fragment. Grid's existing
+`for &idx in overlays` consumes it without a source change. This
+changes the concrete type for clients that require a BTreeSet. The
+disposable trial does not change the pinned Rust interface. In the
+K job use `la_saved_find` from `shared/bookmarks.lsrk` for both
+bookmark_dirty and bookmark_overlays. In `src/job.rs` publish through
+la_saved_exchange only after a frame keeps the finished run.
+
+### txn
+
+For `src/incremental.rs` replace the four mark.changed sites after
+insert, reparent and remove with `la_saved_dirty` from
+`shared/bookmarks.lsrk`. Pass full endpoints, including usize::MAX.
+For `src/incremental/rollback.rs` take the saved mark through
+`la_saved_exchange` on rollback of an insertion. Return its overlay
+only once to the job retirement cursor. Use the same slot pair as jobs.
