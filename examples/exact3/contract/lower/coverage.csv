@@ -37,7 +37,7 @@ contract/lower/src/expr.rs,1353,src,untouched,0,,expressions
 contract/lower/src/fetches.rs,689,src,partial,2,sources/fetches.lsrk,RFC 6901 only
 contract/lower/src/fields.rs,197,src,untouched,0,,controls
 contract/lower/src/font_axes.rs,120,src,complete,2,assets/font_axes.lsrk,60 Rust vectors
-contract/lower/src/fonts.rs,527,src,untouched,0,,assets
+contract/lower/src/fonts.rs,527,src,partial,1,assets/fonts.lsrk assets/families.lsrk,Family parsing and file requests plus face merge
 contract/lower/src/formats.rs,177,src,untouched,0,,locales
 contract/lower/src/frames.rs,209,src,untouched,0,,locales
 contract/lower/src/grouped.rs,1501,src,untouched,0,,groups
@@ -52,9 +52,9 @@ contract/lower/src/grouped/title.rs,87,src,untouched,0,,groups
 contract/lower/src/grouped/value.rs,177,src,untouched,0,,groups
 contract/lower/src/handlers.rs,173,src,untouched,0,,attributes
 contract/lower/src/headings.rs,124,src,untouched,0,,controls
-contract/lower/src/icon_svg.rs,839,src,untouched,0,,assets
-contract/lower/src/icons.rs,514,src,untouched,0,,assets
-contract/lower/src/icons/confined.rs,112,src,untouched,0,,assets
+contract/lower/src/icon_svg.rs,839,src,complete,1,assets/svg_property.lsrk assets/svg_notes.lsrk assets/icon_svg.lsrk,97 SVG observations and capacity handling
+contract/lower/src/icons.rs,514,src,partial,1,assets/icons.lsrk assets/targets.lsrk,Home and declaration decisions plus target JSON and diagnostics
+contract/lower/src/icons/confined.rs,112,src,complete,1,assets/confined.lsrk,Five filesystem observations plus short reads and cancellation
 contract/lower/src/identity.rs,11,src,complete,3,foundation/identity.lsrk,Package version 0.1.0 at pin
 contract/lower/src/images.rs,207,src,complete,2,assets/images.lsrk,Property lookup and expression validation
 contract/lower/src/intersect.rs,40,src,complete,2,locales/intersect.lsrk,89 CSS and 27 margin vectors
@@ -85,7 +85,7 @@ contract/lower/src/roles.rs,63,src,complete,3,tags/roles.lsrk tags/valued.lsrk t
 contract/lower/src/root_names.rs,27,src,complete,2,sources/root_names.lsrk,First positions and state precedence
 contract/lower/src/routes.rs,1328,src,untouched,0,,attributes
 contract/lower/src/row_look.rs,51,src,untouched,0,,groups
-contract/lower/src/scale.rs,210,src,untouched,0,,params
+contract/lower/src/scale.rs,210,src,partial,1,params/scale.lsrk params/text.lsrk params/vendor/num/records.lsrk params/vendor/num/decimal.lsrk params/vendor/num/writer.lsrk params/vendor/num/lib.lsrk params/vendor/num/digits.lsrk params/vendor/num/text.lsrk,"Base sizes undeclared values px. Rust owns calc and shadows. Joined, awaiting fresh group evidence."
 contract/lower/src/scroll_bounds.rs,164,src,untouched,0,,attributes
 contract/lower/src/selection.rs,649,src,untouched,0,,sites
 contract/lower/src/shape_types.rs,32,src,untouched,0,,expressions
@@ -119,7 +119,7 @@ contract/lower/src/termination/coverage_tests.rs,57,test,untouched,0,,term
 contract/lower/src/termination/inputs.rs,101,src,partial,1,term/inputs.lsrk,panel and navigation walks
 contract/lower/src/termination/tests.rs,509,test,untouched,0,,term
 contract/lower/src/termination/values.rs,494,src,partial,1,term/values.lsrk term/graph.lsrk,graph estimates and shapes awaiting cause traversal
-contract/lower/src/termination/warnings.rs,440,src,untouched,0,,term
+contract/lower/src/termination/warnings.rs,440,src,partial,1,term/warnings.lsrk term/names.lsrk,"formatted step and row findings. Joined, awaiting fresh group evidence."
 contract/lower/src/theme.rs,1228,src,untouched,0,,design
 contract/lower/src/theme/bind.rs,460,src,untouched,0,,design
 contract/lower/src/theme/inherit.rs,552,src,untouched,0,,design_rows
