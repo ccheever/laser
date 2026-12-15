@@ -3,7 +3,7 @@ web/src/modules.rs,746,src,untouched,0,,Pending
 web/src/modules/local.rs,239,src,untouched,0,,Pending
 web/src/modules/local_tests.rs,199,test,untouched,0,,Pending
 web/src/preview.rs,210,src,untouched,0,,Pending
-web/src/world.rs,530,src,untouched,0,,Pending
+web/src/world.rs,530,src,partial,1,world.lsrk,Pagehide wiring only. Oracle uses isolated Rust bodies.
 web/src/world_bundle.rs,223,src,untouched,0,,Pending
 web/src/world_message.rs,109,src,untouched,0,,Pending
 web/tests/pinned_modules.rs,71,test,untouched,0,,Pending
