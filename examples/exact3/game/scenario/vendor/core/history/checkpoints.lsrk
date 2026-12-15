@@ -1,0 +1,312 @@
+// Root handles name session slots. One u64 per slot, generation above
+// reference count. A zero count is free. Exhausted generations retire.
+const GC_HISTORY_MASK: u64=4294967295
+
+fn gc_history_nil() -> GcHandle:
+	return GcHandle(slot: 0, generation: 0)
+
+fn gc_history_allocate(edit pins: Slice[u64]) -> GcHandle:
+	for i in 0..<pins.len:
+		let word=pins[i]
+		if (word&GC_HISTORY_MASK)!=0: continue
+		let gen=word>>32
+		if gen==GC_HISTORY_MASK: continue
+		pins[i]=((gen+1)<<32)|1
+		return GcHandle(slot: i, generation: as_u32(gen+1))
+	return gc_history_nil()
+
+fn gc_history_refs(pins: Slice[u64], h: GcHandle) -> u64:
+	if h.slot>=pins.len or h.generation==0: return 0
+	let word=pins[h.slot]
+	if (word>>32)!=as_u64(h.generation): return 0
+	return word&GC_HISTORY_MASK
+
+// Drop order is observable when a release fails. All provider payloads
+// remain in their own stores. No loan escapes the session.
+fn gc_history_root(c: GcCapture, i: u32) -> GcHandle:
+	if i==0: return c.store
+	if i==1: return c.resources
+	if i==2: return c.args
+	if i==3: return c.queued
+	if i==4: return c.content
+	if i==5: return c.content_args
+	if i==6: return c.outbox
+	if i==7: return c.pending
+	if i==8: return c.moves
+	if i==9: return c.anchors
+	if i==10: return c.capabilities
+	if i==11: return c.queued_log
+	return c.schema
+
+// A failed acquisition only undoes increments. It cannot reach zero.
+// This also accounts correctly for aliasing between args and content_args.
+fn gc_history_pin(edit pins: Slice[u64], c: GcCapture) -> bool:
+	for i in 0..<13:
+		let h=gc_history_root(c:, i:)
+		if h.generation==0 and h.slot==0: continue
+		let count=gc_history_refs(pins: pins.tail(0), h:)
+		if count==0 or count==GC_HISTORY_MASK:
+			for j in 0..<i:
+				let old=gc_history_root(c:, i: i-1-j)
+				if old.generation!=0: pins[old.slot]=pins[old.slot]-1
+			return false
+		pins[h.slot]=pins[h.slot]+1
+	return true
+
+record GcHistoryRetirement:
+	state: GcCapture
+	next: u32
+	waiting: GcHandle
+	quarantined: bool
+
+// Copy fields into the destination record. Forwarding a whole 160-byte
+// subrecord causes Clang to require libc memmove on freestanding wasm32.
+fn gc_history_copy(c: GcCapture) -> GcCapture:
+	return GcCapture(clock: c.clock, identity: c.identity, history: c.history, schema: c.schema, store: c.store, resources: c.resources, outbox: c.outbox, pending: c.pending, moves: c.moves, anchors: c.anchors, queued: c.queued, content: c.content, args: c.args, content_args: c.content_args, capabilities: c.capabilities, queued_log: c.queued_log, recording: c.recording, args_paused: c.args_paused, folded: c.folded)
+
+fn gc_history_retire(state: GcCapture) -> GcHistoryRetirement:
+	return GcHistoryRetirement(state: gc_history_copy(state), next: 0, waiting: gc_history_nil(), quarantined: false)
+
+// Only the final pin needs a provider release. Hold it until an
+// acknowledgement arrives. An interrupted release quarantines the suffix.
+fn gc_history_next_release(edit pins: Slice[u64], edit job: GcHistoryRetirement) -> GcHandle:
+	if job.quarantined or job.waiting.generation!=0: return gc_history_nil()
+	for i in job.next..<13:
+		let h=gc_history_root(c: job.state, i:)
+		job.next=i+1
+		if h.generation==0: continue
+		let count=gc_history_refs(pins: pins.tail(0), h:)
+		if count==0:
+			job.quarantined=true
+			return gc_history_nil()
+		if count==1:
+			job.waiting=h
+			return h
+		pins[h.slot]=pins[h.slot]-1
+	return gc_history_nil()
+
+fn gc_history_released(edit pins: Slice[u64], edit job: GcHistoryRetirement, h: GcHandle, ok: bool) -> bool:
+	if job.quarantined or h.generation==0: return false
+	if h.slot!=job.waiting.slot or h.generation!=job.waiting.generation: return false
+	if not ok or gc_history_refs(pins: pins.tail(0), h:)!=1:
+		job.quarantined=true
+		return false
+	pins[h.slot]=pins[h.slot]-1
+	job.waiting=gc_history_nil()
+	return true
+
+record GcCheckpoint:
+	state: GcCapture
+	presentation: GcLifetime
+	view_edits: u64
+	trace: GcSpan
+	paused: bool
+	live: bool
+
+record GcSim:
+	state: GcCapture
+	presentation: GcLifetime
+	origin: GcLifetime
+	origin_tick: u64
+	view_edits: u64
+	edit_serial: u64
+	confirmed: u64
+	holding: bool
+	fork: bool
+	left: u64
+	paused: bool
+	poison: u32
+	store_fault: u32
+	quarantined: bool
+	trace: GcSpan
+	stale: bool
+	revision: u64
+
+fn gc_history_blank(clock: GcClock, identity: GcIdentity) -> GcCapture:
+	let z=gc_history_nil()
+	return GcCapture(clock:, identity:, history: GcLifetime(stamp: 0), schema: z, store: z, resources: z, outbox: z, pending: z, moves: z, anchors: z, queued: z, content: z, args: z, content_args: z, capabilities: z, queued_log: z, recording: 0, args_paused: false, folded: false)
+
+fn gc_history_empty() -> GcCapture:
+	return gc_history_blank(clock: GcClock(seed: 0, tick: 0), identity: GcIdentity(logic: 0, content: 0))
+
+fn gc_history_over(state: GcCapture, presentation: GcLifetime) -> GcSim:
+	return GcSim(state: gc_history_copy(state), presentation:, origin: GcLifetime(stamp: 0), origin_tick: 0, view_edits: 0, edit_serial: 0, confirmed: state.clock.tick, holding: false, fork: false, left: 0, paused: state.args_paused, poison: 0, store_fault: 0, quarantined: false, trace: GcSpan(first: 0, count: 0), stale: true, revision: 0)
+
+fn gc_history_vacant() -> GcSim:
+	return gc_history_over(state: gc_history_empty(), presentation: GcLifetime(stamp: 0))
+
+fn gc_history_valid(s: GcSim) -> bool:
+	return not s.quarantined and s.state.history.stamp!=0 and gc_history_whole(store: s.store_fault!=0, changing: s.poison!=0)==0
+
+fn gc_checkpoint_tick(cp: GcCheckpoint) -> GcTick:
+	return GcTick(value: cp.state.clock.tick)
+
+fn gc_sim_checkpoint(edit pins: Slice[u64], s: GcSim) -> GcCheckpoint:
+	var live=false
+	if gc_history_valid(s): live=gc_history_pin(edit pins:, c: s.state)
+	return GcCheckpoint(state: gc_history_copy(s.state), presentation: s.presentation, view_edits: s.view_edits, trace: s.trace, paused: s.paused, live:)
+
+fn gc_checkpoint_drop(edit cp: GcCheckpoint) -> GcHistoryRetirement:
+	if not cp.live: return gc_history_retire(gc_history_empty())
+	cp.live=false
+	return gc_history_retire(cp.state)
+
+// Queue alone decodes the retained trace. A checkpoint owns a byte
+// window into that root. Advancing its start cannot mutate a twin.
+fn gc_history_range(rows: Slice[u8], span: GcSpan) -> bool:
+	return span.first<=rows.len and span.count<=rows.len-span.first
+
+fn gc_checkpoint_release_inputs(edit cp: GcCheckpoint, rows: Slice[u8], through: u64) -> bool:
+	facets fuel
+	if not cp.live or not gc_history_range(rows:, span: cp.trace): return false
+	let window=rows.tail(cp.trace.first).take(cp.trace.count)
+	if through==GC_HISTORY_NONE:
+		cp.trace=GcSpan(first: cp.trace.first+window.len, count: 0)
+		return true
+	let retained=gc_queue_retain(log: window, from_tick: through+1)
+	if retained.status!=0: return false
+	cp.trace=GcSpan(first: cp.trace.first+retained.at, count: retained.length)
+	return true
+
+fn gc_checkpoint_input_log_usage(cp: GcCheckpoint, rows: Slice[u8]) -> GcQueueView:
+	facets fuel
+	if not cp.live or not gc_history_range(rows:, span: cp.trace): return gc_queue_bad_log()
+	return gc_sim_input_log_usage(rows.tail(cp.trace.first).take(cp.trace.count))
+
+// A fresh history never inherits recording ownership, hold or fork
+// credit. Pin before issuing either identity. Never call setup on open.
+fn gc_checkpoint_open(edit pins: Slice[u64], edit serial: u64, cp: GcCheckpoint, edit child: GcSim) -> u32:
+	if not cp.live or child.state.history.stamp!=0: return GC_HISTORY_FOREIGN
+	if serial>GC_HISTORY_NONE-2: return GC_HISTORY_FULL
+	var c=cp.state
+	c.queued_log=gc_history_nil()
+	c.recording=0
+	if not gc_history_pin(edit pins:, c:): return GC_HISTORY_FULL
+	c.history=gc_history_issue(edit serial:)
+	let presentation=gc_history_issue(edit serial:)
+	child=gc_history_over(state: c, presentation:)
+	child.paused=cp.paused
+	return GC_HISTORY_OK
+
+// A refused slot indexes the sealed capability list, in declaration
+// order. Resolve its name against that same list while the parent lives.
+record GcHistoryFork:
+	status: u32
+	value: u64
+	slot: u32
+	budget: u64
+
+fn gc_history_fork_refused(result: GcHistoryFork, name: GcSpan) -> GcForkRefused:
+	return GcForkRefused(capability: name, bytes: result.value, budget: result.budget)
+
+fn gc_sim_fork(edit pins: Slice[u64], edit serial: u64, parent: GcSim, costs: Slice[u64], budget: GcForkBudget, edit child: GcSim) -> GcHistoryFork:
+	if not gc_history_valid(parent): return GcHistoryFork(status: GC_HISTORY_POISON, value: 0, slot: 0, budget: budget.bytes)
+	var bytes: u64=0
+	for i in 0..<costs.len:
+		let charge=gc_history_charge(bytes:, cost: costs[i], budget: budget.bytes)
+		if charge.status!=0: return GcHistoryFork(status: charge.status, value: charge.value, slot: i, budget: budget.bytes)
+		bytes=charge.value
+	let cp=GcCheckpoint(state: parent.state, presentation: parent.presentation, view_edits: parent.view_edits, trace: parent.trace, paused: parent.paused, live: true)
+	let status=gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)
+	if status==0:
+		child.fork=true
+		child.left=budget.ticks
+	return GcHistoryFork(status:, value: bytes, slot: costs.len, budget: budget.bytes)
+
+// Candidate roots are immutable and may be shared. The live owner
+// publishes the complete capture in one assignment before any release.
+// While poison is set only the restore continuation may touch the owner.
+record GcHistoryRestore:
+	old: GcHistoryRetirement
+	origin: GcLifetime
+	presentation: GcLifetime
+	edits: u64
+	active: bool
+
+fn gc_history_idle() -> GcHistoryRestore:
+	let none=GcLifetime(stamp: 0)
+	return GcHistoryRestore(old: gc_history_retire(gc_history_empty()), origin: none, presentation: none, edits: 0, active: false)
+
+fn gc_sim_restore(edit pins: Slice[u64], edit serial: u64, edit s: GcSim, cp: GcCheckpoint, rows: Slice[u8], edit job: GcHistoryRestore) -> u32:
+	facets fuel
+	if not gc_history_valid(s) or job.active: return GC_HISTORY_POISON
+	if not cp.live: return GC_HISTORY_FOREIGN
+	let saved=cp.state
+	let generation=s.state.recording
+	let active=generation!=0
+	let tick=saved.clock.tick
+	let check=gc_history_restore_check(same: gc_history_equal(a: saved.history.stamp, b: s.state.history.stamp), active:, generation:, recorded: saved.recording, tick:, confirmed: s.confirmed)
+	if check.status!=0: return check.status
+	let same=gc_history_same_view(current: cp.presentation.stamp==s.presentation.stamp, origin: cp.presentation.stamp==s.origin.stamp, prior: s.origin_tick, captured: tick, now: s.state.clock.tick, edits: s.view_edits, saved: cp.view_edits)
+	if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL
+	if s.revision==GC_HISTORY_NONE: return GC_HISTORY_FULL
+	var next=saved
+	var trace=GcSpan(first: 0, count: 0)
+	if active:
+		if not gc_history_range(rows:, span: cp.trace): return GC_HISTORY_FULL
+		let window=rows.tail(cp.trace.first).take(cp.trace.count)
+		let retained=gc_queue_retain(log: window, from_tick: s.confirmed)
+		if retained.status!=0: return GC_HISTORY_FULL
+		trace=GcSpan(first: cp.trace.first+retained.at, count: retained.length)
+	else:
+		next.recording=0
+		next.queued_log=gc_history_nil()
+	if not gc_history_pin(edit pins:, c: next): return GC_HISTORY_FULL
+	var presentation=s.presentation
+	if not same: presentation=gc_history_issue(edit serial:)
+	job=GcHistoryRestore(old: gc_history_retire(s.state), origin: cp.presentation, presentation:, edits: cp.view_edits, active: true)
+	s.poison=3
+	s.state=next
+	s.trace=trace
+	s.paused=cp.paused
+	s.stale=true
+	s.revision+=1
+	return GC_HISTORY_OK
+
+// Invoke after capability restore and boundary. A nonzero fault belongs
+// to the store. A failed capability leaves the simulation cause intact.
+fn gc_history_restore_done(edit s: GcSim, edit job: GcHistoryRestore, ok: bool, fault: u32) -> bool:
+	if not job.active or s.poison!=3: return false
+	if not ok or fault!=0 or job.old.quarantined:
+		s.store_fault=fault
+		s.quarantined=true
+		job.active=false
+		return false
+	if job.old.next!=13 or job.old.waiting.generation!=0: return false
+	job.active=false
+	s.origin=job.origin
+	s.origin_tick=s.state.clock.tick
+	s.view_edits=job.edits
+	s.presentation=job.presentation
+	s.poison=0
+	return true
+
+fn gc_history_close(edit s: GcSim) -> GcHistoryRetirement:
+	var job=gc_history_retire(s.state)
+	if s.store_fault!=0 or s.quarantined: job.quarantined=true
+	s=gc_history_vacant()
+	return job
+
+// An open already installed the pages. A restore replaces them first.
+// The adapter retains typed provider loans until K requests each drop.
+// State 0 starts, 15 commits, 16 quarantines. Each successful completion
+// consumes exactly one effect. A failed completion never issues a drop.
+record GcHistoryApply:
+	phase: u32
+	slot: u64
+
+@export_abi
+pub fn gc_history_apply_next(phase: u32, slot, capabilities: u64, pages, recording, ok: bool) -> GcHistoryApply:
+	if not ok or phase>15 or slot>capabilities: return GcHistoryApply(phase: 16, slot:)
+	if phase==15: return GcHistoryApply(phase:, slot:)
+	var next=phase+1
+	var index=slot
+	if phase==0 and not pages: next=2
+	if phase==5 and not recording: next=7
+	if phase==8:
+		if slot==capabilities: return GcHistoryApply(phase: 16, slot:)
+		index+=1
+		next=8
+	if next==8 and index==capabilities: next=9
+	if next==10 and not pages: next=11
+	return GcHistoryApply(phase: next, slot: index)

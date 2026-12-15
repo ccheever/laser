@@ -18,8 +18,10 @@ pub fn cs_ex_next(mode: u32, tokens: Slice[u32], text: Slice[u8], arg: Slice[u8]
   else if mode==3: op=cs_p_eat_tag_hash_id(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
   else if mode==4: op=cs_p_parse_slate_style_when(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
   else if mode==5:
-    let _=cs_p_eat_block_colon(edit p:, tokens:, text:)
-    let _=cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:)
+    let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+    if end.status!=0:
+      let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+      let _=cs_ex_fail(edit x:, code: 11, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   else if mode==6: op=cs_p_apply_optional_suffix(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
   else if mode==7: op=cs_p_parse_optional_refinement(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
   else if mode==8: op=cs_p_parse_enum_vocab(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)

@@ -1,4 +1,6 @@
 {
+  "coverage_files": 30,
+  "coverage_lines": 6920,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
@@ -8,24 +10,31 @@
       "laser build library.lsrk --release --lean --emit-abi abi",
       "laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"
     ],
-    "lean": "782/1217 CheckIr sites approved by Lean, 435 residual, output writes completed",
-    "wasm": "built library (wasm32 freestanding, -O3, 205189 bytes, 8681.02 ms, elided=347, emitted=422, LEAN 782/1217)"
+    "lean": "949/1413 CheckIr sites approved by Lean, 464 residual, output writes completed",
+    "wasm": "built library (wasm32 freestanding, -O3, 223958 bytes, 49273.25 ms, elided=401, emitted=451, LEAN 949/1413)"
   },
   "rung2": {
     "commands": [
       "rustc --edition 2021 oracle/grid.rs",
       "rustc --edition 2021 source.rs",
+      "bash oracle/build_trace.sh",
       "bash oracle/generated.sh",
+      "bash oracle/integrate.sh",
       "bash oracle/observe.sh reference",
       "laser test replay.lsrk",
       "laser build wtests.lsrk --target=wasm32 --release --lean",
       "node oracle/wasm.js tests.wasm",
       "bash oracle/km.sh $(grep -v vendor modules)"
     ],
+    "build_effects": 44,
+    "launches": 12,
+    "products": 63,
+    "turn_names": 7,
     "grid": 166,
-    "source": 32,
+    "source": 46,
     "generated": [
       "generated text 1000000",
+      "generated row options 1000000",
       "mode 1 refusals 23438",
       "mode 2 refusals 39063",
       "mode 3 refusals 39063",
@@ -34,7 +43,9 @@
       "mode 6 refusals 39063",
       "mode 7 refusals 39063",
       "mode 8 refusals 39063",
-      "generated 8000000"
+      "generated 8000000",
+      "bulk intervals 3 vs libm. Platform differences and max ULP for log10 and powf [0, 0] [0, 0]",
+      "generated schedule names, phase labels and launch arguments 1000000 each. Schedule refusals 702596"
     ],
     "vectors": {
       "row": 216,
@@ -50,34 +61,45 @@
     "actions": 16,
     "kmutate": {
       "grid.lsrk": {
-        "seeded": 8,
-        "refused": 8,
-        "survived": []
+        "seeded": 40,
+        "refused": 36,
+        "survived": [
+          "5",
+          "7",
+          "7",
+          "11"
+        ]
       },
       "sources.lsrk": {
-        "seeded": 8,
-        "refused": 8,
-        "survived": []
+        "seeded": 40,
+        "refused": 39,
+        "survived": [
+          "17"
+        ]
       },
       "rows.lsrk": {
-        "seeded": 8,
-        "refused": 8,
-        "survived": []
+        "seeded": 40,
+        "refused": 39,
+        "survived": [
+          "79"
+        ]
       },
       "judge.lsrk": {
-        "seeded": 8,
-        "refused": 8,
+        "seeded": 40,
+        "refused": 40,
         "survived": []
       },
       "phases.lsrk": {
-        "seeded": 8,
-        "refused": 8,
+        "seeded": 40,
+        "refused": 40,
         "survived": []
       },
       "calibrate.lsrk": {
         "seeded": 8,
-        "refused": 8,
-        "survived": []
+        "refused": 7,
+        "survived": [
+          "21"
+        ]
       },
       "notes.lsrk": {
         "seeded": 8,
@@ -100,8 +122,8 @@
         "survived": []
       },
       "examples.lsrk": {
-        "seeded": 8,
-        "refused": 8,
+        "seeded": 40,
+        "refused": 40,
         "survived": []
       },
       "compare.lsrk": {
@@ -117,17 +139,52 @@
         "survived": [
           "29"
         ]
+      },
+      "build.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "survived": [
+          "35"
+        ]
+      },
+      "launch.lsrk": {
+        "seeded": 33,
+        "refused": 32,
+        "survived": [
+          "21"
+        ]
+      },
+      "option.lsrk": {
+        "seeded": 24,
+        "refused": 24,
+        "survived": []
+      },
+      "verdict.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "survived": []
+      },
+      "actions.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survived": []
+      },
+      "frames.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survived": []
       }
     },
     "grid_mutant": "FAIL test_cc_grid0: pilot=Ok(0) arm1=`test_cc_grid0 0 0` arm2=`test_cc_grid0 0 0`",
-    "tests": "139/139 passed (Native -O3 == ASan/UBSan == Pilot) in 14275.23 ms",
-    "wasm": "139 wasm replays"
+    "tests": "182/182 passed (Native -O3 == ASan/UBSan == Pilot) in 78433.05 ms",
+    "wasm": "182 wasm replays"
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1",
       "bash oracle/observe.sh adapter",
       "bash oracle/extra.sh {reference,adapter}",
+      "bash oracle/hold.sh {reference,adapter}",
       "bash oracle/heap.sh",
       "bash oracle/examples.sh {reference,adapter}",
       "python3 oracle/bypass.py"
@@ -139,9 +196,9 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 2,
+            "passed": 9,
             "failed": 0,
-            "ignored": 0
+            "ignored": 9
           }
         },
         "examples": [
@@ -154,6 +211,13 @@
           "rows_core passed",
           "launch_core passed"
         ],
+        "profile": [
+          "HELD press-head 31785 times",
+          "HELD reply-one-head 145 times",
+          "HELD insert-tail 130 times",
+          "HELD move-head-to-tail 50 times",
+          "HELD notes-type 25064 times"
+        ],
         "counted": {
           "exit": 0,
           "counts": {
@@ -164,7 +228,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.94s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.89s"
           ]
         },
         "table": {
@@ -190,7 +254,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 39.93s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 66.01s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -219,7 +283,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9223 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.78s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 1.65s"
           ]
         }
       },
@@ -229,9 +293,9 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 2,
+            "passed": 9,
             "failed": 0,
-            "ignored": 0
+            "ignored": 9
           }
         },
         "examples": [
@@ -244,6 +308,13 @@
           "rows_core passed",
           "launch_core passed"
         ],
+        "profile": [
+          "HELD press-head 37292 times",
+          "HELD reply-one-head 328 times",
+          "HELD insert-tail 327 times",
+          "HELD move-head-to-tail 73 times",
+          "HELD notes-type 28989 times"
+        ],
         "counted": {
           "exit": 0,
           "counts": {
@@ -254,7 +325,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.75s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.25s"
           ]
         },
         "table": {
@@ -280,7 +351,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.70s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 50.47s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -309,7 +380,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9219 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.75s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.99s"
           ]
         }
       }
@@ -332,9 +403,10 @@
     "matched_counted_lines": 40,
     "matched_table_lines": 191,
     "negative_control": [
-      "89 early returns refused by cc_vectors"
+      "112 early returns refused by cc_vectors"
     ],
     "dependents": 0,
+    "consumer_manifests": [],
     "status": "blocked: no dependent, partial Rust bodies and macOS-only cases"
   }
 }

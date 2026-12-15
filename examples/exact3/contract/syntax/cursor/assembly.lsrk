@@ -82,3 +82,261 @@ fn cs_p_if_row(tokens: Slice[u32], edit t: CsTree, edit rows: Slice[u32], edit c
       if tail==CS_NONE: return CS_NONE
   t=work
   return item[0]
+
+// Collection writes have their own production. Consult the declaration
+// owner before treating the first identifier as an assignment target.
+fn cs_p_action_head(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let write=cs_p_at_write(p:, tokens:, text:)
+  return cs_p_stmt_head(edit p:, tokens:, text:, collection: write)
+
+// Complete a let or assignment directly in the expression owner's tree.
+// The two four-word logs have independent tag spaces. On CS_EX_FULL the
+// caller can retry from the accepted head with a longer scratch loan.
+fn cs_p_value_statement(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: CsResult, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit maps: Slice[u32], edit logs: u32) -> CsResult:
+  if head.status>CS_ST_ASSIGN or p.stmt_depth==0 or x.status!=0: return CsResult(status: CS_NONE, value: p.pos)
+  let full=CsResult(status: CS_EX_FULL, value: p.pos)
+  var work=x
+  var q=p
+  var count=logs
+  let expr=cs_p_expr(edit p: q, tokens:, text:, edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  if work.status==CS_EX_FULL: return full
+  if expr.status==0 and head.status==CS_ST_ASSIGN:
+    let last=cs_p_record_extent(p: q, tokens:)
+    if not cs_p_side_insert(edit p: q, edit side: maps, edit logs: count, kind: CS_SIDE_EXTENT, owner: head.value, first: head.value, last:): return full
+  let end=cs_p_stmt_end(edit p: q, tokens:, text:, request: head, child: expr)
+  if end.status!=0:
+    p=q
+    x=work
+    logs=count
+    return end
+  let key=cs_ex_name(tokens:, text:, edit x: work, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head.value)
+  let span=cs_ex_pos(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head.value))
+  let id=cs_ex_row(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 51, tag: head.status, n: 3, a: key, b: expr.value, c: span, d: 0, e: 0, g: 0)
+  if id==CS_NONE: return full
+  p=q
+  x=work
+  logs=count
+  return CsResult(status: CS_OK, value: id)
+
+// Argument IDs occupy the caller's stack up to x.top. Children allocate
+// above them. Copy the completed list to the document exactly once.
+fn cs_p_call_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var frame: FixedArray[u32, 2]=fixed_new()
+  let base=x.top
+  while x.status==0:
+    let start=p.pos
+    let ask=cs_p_call_next(edit p:, tokens:, text:, deepest: frame[1], edit dst: msg)
+    if ask.status==CS_P_ARGS_DONE: break
+    if ask.status==CS_P_ARG_COLON:
+      let n=cs_p_arg_colon_message(t: cs_token_at(tokens:, idx: start), text:, edit dst: msg)
+      return cs_ex_fail(edit x:, code: 112, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+    if ask.status!=0: return cs_ex_full(edit x:)
+    var key=CS_NONE
+    var params=CS_NONE
+    if ask.value!=0:
+      key=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(ask.value))
+    else if cs_p_arrow_ahead(p:, tokens:, text:):
+      let a=cs_p_arrow_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, pairs: false)
+      params=a.value
+    if x.status!=0: return CS_NONE
+    let expr=cs_p_expr(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+    if expr.status!=0: return CS_NONE
+    var arg=expr.value
+    if params!=CS_NONE:
+      arg=cs_p_arrow(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, edit msg:, start:, params:, body: expr.value)
+    else if key!=CS_NONE:
+      if p.last==CS_NONE: return cs_ex_full(edit x:)
+      p.last=p.last+1
+      arg=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 11, a: key, b: expr.value, c: 0, d: 0, at: cs_ex_token_span(tokens:, i: start))
+      let _=cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start:, id: arg)
+    if x.status!=0: return CS_NONE
+    let step=cs_p_call_resume(edit p:, tokens:, text:, arg:, edit frame: frame.as_mut_slice(), edit items: stk.tail_mut(base))
+    if step.status==CS_P_EXPECTED:
+      let n=cs_p_expected_message(tokens:, text:, word: b")", id: p.pos, option_case: false, edit dst: msg)
+      return cs_ex_fail(edit x:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+    if step.status!=0 and step.status!=CS_P_ARGS_DONE: return cs_ex_full(edit x:)
+    x.top=base+frame[0]
+    if step.status==CS_P_ARGS_DONE: break
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk:, mark: base)
+
+// Retain named_ident effects on a missing '=' as well as a bad child.
+// The opening keyword and the named target are consecutive tokens.
+fn cs_p_action_begin(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit maps: Slice[u32], edit logs: u32) -> CsResult:
+  var q=p
+  let head=cs_p_action_head(edit p: q, tokens:, text:)
+  let send=head.status==CS_ST_EQUAL and cs_p_at_ident(p:, tokens:, text:, word: b"send")
+  if send or (head.status>=CS_ST_SEND and head.status<=CS_ST_RETRY):
+    if not cs_p_side_insert(edit p: q, edit side: maps, edit logs:, kind: CS_SIDE_NAME, owner: p.pos, first: p.pos+1, last: 0):
+      return CsResult(status: CS_EX_FULL, value: p.pos)
+  p=q
+  return head
+
+// Command, send and the three resource verbs share the same close.
+// Aliases are cumulative byte ends in triples as in the view parser.
+fn cs_p_invocation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], head: CsResult, aliases: Slice[u32], names: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit maps: Slice[u32], edit logs: u32) -> CsResult:
+  if head.status<CS_ST_COMMAND or head.status>CS_ST_RETRY or p.stmt_depth==0 or x.status!=0:
+    return CsResult(status: CS_NONE, value: p.pos)
+  let full=CsResult(status: CS_EX_FULL, value: p.pos)
+  var work=x
+  var q=p
+  var count=logs
+  var first=head.value
+  if head.status!=CS_ST_COMMAND: first-=1
+  let dotted=head.status==CS_ST_COMMAND and p.pos==first+4
+  let n=cs_p_stmt_name(tokens:, text:, head: head.value, dotted:, pos: 0, edit dst: msg)
+  if n==CS_NONE: return full
+  let name=cs_ex_text(edit x: work, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
+  if name==CS_NONE: return full
+  var source=CS_NONE
+  var args=CS_NONE
+  var child=CsResult(status: CS_OK, value: 0)
+  if head.status==CS_ST_SEND:
+    var f: FixedArray[u32, 32]=fixed_new()
+    var scratch: FixedArray[u32, 1]=fixed_new()
+    let target=cs_p_parse_source_target(edit p: q, tokens:, text:, edit f: f.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: aliases, names:, context: b"", edit dst: msg, edit events:)
+    if target.status==CS_TEXT_FULL: return full
+    if f[11]!=CS_NONE:
+      if not cs_p_side_insert(edit p: q, edit side: maps, edit logs: count, kind: CS_SIDE_SOURCE, owner: first, first: f[11], last: 0): return full
+    if target.status!=0:
+      child=CsResult(status: CS_ST_NAME, value: target.value)
+    else:
+      source=cs_ex_text(edit x: work, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(target.value))
+      if source==CS_NONE: return full
+      child=cs_p_stmt_send(edit p: q, tokens:, text:)
+  if child.status==0 and head.status<=CS_ST_SEND:
+    args=cs_p_call_args(edit p: q, tokens:, text:, edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+    if work.status==CS_EX_FULL: return full
+    child=CsResult(status: work.status, value: q.pos)
+  let end=cs_p_stmt_end(edit p: q, tokens:, text:, request: head, child:)
+  if end.status!=0:
+    p=q
+    x=work
+    logs=count
+    return end
+  let span=cs_ex_pos(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: first))
+  var width: u32=2
+  var second=span
+  if head.status==CS_ST_COMMAND:
+    width=3
+    second=args
+  else if head.status==CS_ST_SEND:
+    width=4
+    second=source
+  var third=span
+  if head.status==CS_ST_SEND: third=args
+  let id=cs_ex_row(edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 51, tag: head.status, n: width, a: name, b: second, c: third, d: span, e: 0, g: 0)
+  if id==CS_NONE: return full
+  p=q
+  x=work
+  logs=count
+  return CsResult(status: CS_OK, value: id)
+
+// Fresh generation for one statement. The token and alias inputs come
+// from the lexer and source owner. Preserve the original count if the
+// expression owner has appended expanded template tokens beyond EOF.
+const CS_ACTION_CHILD: u32=201
+const CS_ACTION_EXPR_ERROR: u32=202
+
+@export_abi
+pub fn cs_p_action_line(tokens: Slice[u32], text: Slice[u8], aliases: Slice[u32], names: Slice[u8], edit state: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8], edit maps: Slice[u32]) -> CsResult:
+  let full=CsResult(status: CS_EX_FULL, value: CS_NONE)
+  if state.len<24 or state[0]>=state[1] or state[1]>tokens.len/11 or tokens[(state[1]-1)*11]!=CS_T_EOF: return full
+  var p=cs_p_init(state[1])
+  p.pos=state[0]
+  p.depth=state[2]
+  p.last=state[3]
+  p.opt_seq=state[4]
+  p.expression_ranges=state[5]
+  p.stop_before_strict_eq=state[6]!=0
+  if state[7]!=0: p.cst=0
+  p.stmt_depth=state[8]
+  var x=cs_ex_new()
+  var logs: u32=0
+  let head=cs_p_action_begin(edit p:, tokens:, text:, edit maps:, edit logs:)
+  var done=head
+  if head.status<=CS_ST_ASSIGN:
+    done=cs_p_value_statement(edit p:, tokens:, text:, head:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit maps:, edit logs:)
+  else if head.status<=CS_ST_RETRY:
+    done=cs_p_invocation(edit p:, tokens:, text:, head:, aliases:, names:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:, edit maps:, edit logs:)
+  else if head.status<CS_ST_DEPTH:
+    done=CsResult(status: CS_ACTION_CHILD, value: head.status)
+  if done.status==CS_EX_FULL: return full
+  if x.status!=0:
+    done=CsResult(status: CS_ACTION_EXPR_ERROR, value: x.status)
+  else if done.status!=0 and done.status!=CS_ACTION_CHILD:
+    x.error=cs_ex_token_span(tokens:, i: done.value)
+    x.size=cs_p_stmt_message(p:, tokens:, text:, r: done, edit dst: msg)
+    if x.size==CS_NONE: return full
+  let tree=x.tree
+  let doc=tree.doc
+  let bad=x.error
+  state[0]=p.pos
+  state[2]=p.depth
+  state[3]=p.last
+  state[4]=p.opt_seq
+  state[5]=p.expression_ranges
+  state[7]=p.cst
+  state[8]=p.stmt_depth
+  state[9]=x.logs
+  state[10]=bad.line
+  state[11]=bad.col
+  state[12]=bad.end_col
+  state[13]=bad.source_id
+  state[14]=x.size
+  state[15]=x.work
+  state[16]=doc.rows
+  state[17]=doc.cells
+  state[18]=tree.ranges
+  state[19]=doc.edges
+  state[20]=doc.bytes
+  state[21]=logs
+  state[22]=p.names
+  state[23]=head.status
+  return done
+
+// A successful request keeps the option binder or replaces the pending
+// pattern token with its checked MatchPattern row. The parent holds the
+// case span while the child parses the body. An allocation failure leaves
+// both cursor and published prefixes ready for another attempt.
+fn cs_p_case_open(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, slots: Slice[u32], head: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit maps: Slice[u32], edit logs: u32, edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  let full=CsResult(status: CS_EX_FULL, value: p.pos)
+  var work=x
+  var q=p
+  var count=logs
+  var arm=cs_p_match_logged(edit p: q, tokens:, text:, multi:, slots:, head:, edit side: maps, edit logs: count)
+  if arm.status==CS_STACK_FULL: return full
+  if arm.status==CS_M_PATTERN:
+    let at=cs_ex_token_span(tokens:, i: arm.value)
+    let pattern=cs_p_parse_match_pattern(edit p: q, tokens:, text:, edit x: work, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit msg:, arm: at)
+    if pattern.status==CS_EX_FULL: return full
+    if pattern.status!=0:
+      p=q
+      x=work
+      return CsResult(status: CS_ACTION_EXPR_ERROR, value: pattern.status)
+    arm.value=pattern.value
+  let header=cs_p_match_header(edit p: q, tokens:, text:, arm:)
+  if header.status!=0:
+    work.size=cs_p_match_message(p: q, tokens:, text:, head:, r: header, edit dst: msg)
+    if work.size==CS_NONE: return full
+    work.error=cs_ex_token_span(tokens:, i: header.value)
+    arm=header
+  else:
+    var start: u32=0
+    var end: u32=0
+    if header.value!=CS_NONE:
+      let ident=cs_token_at(tokens:, idx: header.value)
+      start=ident.text.start
+      end=ident.text.end
+    var f: FixedArray[u32, 32]=fixed_new()
+    var scratch: FixedArray[u32, 1]=fixed_new()
+    let finish=cs_p_case_end(edit p: q, tokens:, text:, edit f: f.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: slots.take(0), names: text.tail(start).take(end-start), context: b"statements", edit dst: msg, edit events:)
+    if finish.status==CS_TEXT_FULL: return full
+    if finish.status!=0:
+      work.size=f[3]
+      work.error=cs_ex_token_span(tokens:, i: finish.value)
+      arm=finish
+  p=q
+  x=work
+  logs=count
+  return arm

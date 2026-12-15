@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-definition.lsrk	3	1	>=	>	refused	4	if a>=b:
-definition.lsrk	44	1	not gm_exact_track_started(tick_lo: tlo, tick_hi: thi, start_lo: slo, start_hi: shi)	false	refused	4	if not gm_exact_track_started(tick_lo: tlo, tick_hi: thi, start_lo: slo, start_hi: shi):
-definition.lsrk	50	1	<	<=	refused	4	let borrow=gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: phase<start_phase))
-definition.lsrk	52	1	<	<=	refused	3	let dh=high-gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: low<borrow))
-definition.lsrk	54	1	<	<=	refused	5	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
-definition.lsrk	54	1	and	or	refused	3	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
-definition.lsrk	54	1	<=	<	SURVIVED	5	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
-definition.lsrk	58	1	!=	==	refused	5	if burst and (dh!=as_u32(0) or dl>(period>>as_u32(8)) or dl*as_u32(256)+dp>=period):
-definition.lsrk	58	1	>	>=	SURVIVED	4	if burst and (dh!=as_u32(0) or dl>(period>>as_u32(8)) or dl*as_u32(256)+dp>=period):
-definition.lsrk	64	1	ended and gm_exact_track_started(tick_lo: blo, tick_hi: bhi, start_lo: ulo, start_hi: uhi)	true	refused	5	if ended and gm_exact_track_started(tick_lo: blo, tick_hi: bhi, start_lo: ulo, start_hi: uhi):
-definition.lsrk	66	1	quotient	true	refused	3	if quotient:
-definition.lsrk	67	1	burst	false	SURVIVED	5	if burst:
-definition.lsrk	67	1	burst	true	refused	4	if burst:
-definition.lsrk	69	1	true	false	refused	4	return fx_sub(a: fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: true), b: gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: rem<offset)))
-definition.lsrk	69	1	<	<=	SURVIVED	4	return fx_sub(a: fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: true), b: gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: rem<offset)))
-definition.lsrk	74	1	x<f64_to_f32(1.0)	false	refused	3	if x<f64_to_f32(1.0):
-definition.lsrk	88	1	<	<=	refused	3	if x<f64_to_f32(1.0):
-definition.lsrk	88	1	x<f64_to_f32(1.0)	true	refused	4	if x<f64_to_f32(1.0):
-definition.lsrk	110	1	==	!=	refused	3	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
-definition.lsrk	110	1	==	!=	refused	4	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
-definition.lsrk	110	1	or	and	refused	4	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
-definition.lsrk	112	1	shape==as_u32(3)	true	refused	4	if shape==as_u32(3):
-definition.lsrk	119	1	shape==as_u32(1)	true	refused	3	if shape==as_u32(1):
-definition.lsrk	119	1	==	!=	refused	3	if shape==as_u32(1):
-definition.lsrk	120	1	==	!=	refused	5	if dimensions==as_u32(2):
-definition.lsrk	120	1	dimensions==as_u32(2)	false	refused	4	if dimensions==as_u32(2):
-definition.lsrk	122	1	axis==as_u32(0)	true	refused	3	if axis==as_u32(0):
-definition.lsrk	122	1	axis==as_u32(0)	false	refused	3	if axis==as_u32(0):
-definition.lsrk	127	1	axis==as_u32(1)	false	refused	4	if axis==as_u32(1):
-definition.lsrk	127	1	axis==as_u32(1)	true	refused	5	if axis==as_u32(1):
-definition.lsrk	130	1	axis==as_u32(0)	true	refused	5	if axis==as_u32(0):
-definition.lsrk	133	1	==	!=	refused	4	let along=gm_powf(x: r2, y: gm_select(f: f64_to_f32(0.33333334), t: f64_to_f32(0.5), c: dimensions==as_u32(2)))
-definition.lsrk	134	1	axis==as_u32(1)	true	refused	4	if axis==as_u32(1):
-definition.lsrk	136	1	==	!=	refused	3	if dimensions==as_u32(2):
-definition.lsrk	139	1	axis==as_u32(0)	false	refused	3	if axis==as_u32(0):
-definition.lsrk	146	1	axis==as_u32(0)	false	refused	6	if axis==as_u32(0):
-definition.lsrk	148	1	axis==as_u32(1)	false	refused	3	if axis==as_u32(1):
-definition.lsrk	148	1	==	!=	refused	3	if axis==as_u32(1):
-definition.lsrk	156	1	==	!=	refused	5	if axis==as_u32(0):
-definition.lsrk	156	1	axis==as_u32(0)	false	refused	4	if axis==as_u32(0):
+definition.lsrk	3	1	>=	>	refused	10	if a>=b:
+definition.lsrk	44	1	not gm_exact_track_started(tick_lo: tlo, tick_hi: thi, start_lo: slo, start_hi: shi)	false	refused	13	if not gm_exact_track_started(tick_lo: tlo, tick_hi: thi, start_lo: slo, start_hi: shi):
+definition.lsrk	50	1	<	<=	refused	11	let borrow=gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: phase<start_phase))
+definition.lsrk	52	1	<	<=	refused	9	let dh=high-gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: low<borrow))
+definition.lsrk	54	1	<	<=	refused	11	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
+definition.lsrk	54	1	and	or	refused	13	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
+definition.lsrk	54	1	<=	<	refused	9	if dh==as_u32(0) and dl<=(offset>>as_u32(8)) and (dl<(offset>>as_u32(8)) or dp<(offset&as_u32(255))):
+definition.lsrk	58	1	!=	==	refused	15	if burst and (dh!=as_u32(0) or dl>(period>>as_u32(8)) or dl*as_u32(256)+dp>=period):
+definition.lsrk	58	1	>	>=	refused	11	if burst and (dh!=as_u32(0) or dl>(period>>as_u32(8)) or dl*as_u32(256)+dp>=period):
+definition.lsrk	64	1	ended and gm_exact_track_started(tick_lo: blo, tick_hi: bhi, start_lo: ulo, start_hi: uhi)	true	refused	10	if ended and gm_exact_track_started(tick_lo: blo, tick_hi: bhi, start_lo: ulo, start_hi: uhi):
+definition.lsrk	66	1	quotient	true	refused	8	if quotient:
+definition.lsrk	67	1	burst	false	SURVIVED	16	if burst:
+definition.lsrk	67	1	burst	true	refused	8	if burst:
+definition.lsrk	69	1	true	false	refused	15	return fx_sub(a: fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: true), b: gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: rem<offset)))
+definition.lsrk	69	1	<	<=	refused	15	return fx_sub(a: fx_div(hi: dh, lo: dl, phase: dp, period: period, quotient: true), b: gm_u32(x: gm_select(f: f64_to_f32(0.0), t: f64_to_f32(1.0), c: rem<offset)))
+definition.lsrk	74	1	x<f64_to_f32(1.0)	false	refused	12	if x<f64_to_f32(1.0):
+definition.lsrk	88	1	<	<=	refused	12	if x<f64_to_f32(1.0):
+definition.lsrk	88	1	x<f64_to_f32(1.0)	true	refused	10	if x<f64_to_f32(1.0):
+definition.lsrk	110	1	==	!=	refused	13	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
+definition.lsrk	110	1	==	!=	refused	13	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
+definition.lsrk	110	1	or	and	refused	9	if shape==as_u32(0) or (dimensions==as_u32(2) and axis==as_u32(2)):
+definition.lsrk	112	1	shape==as_u32(3)	true	refused	18	if shape==as_u32(3):
+definition.lsrk	119	1	shape==as_u32(1)	true	refused	13	if shape==as_u32(1):
+definition.lsrk	119	1	==	!=	refused	14	if shape==as_u32(1):
+definition.lsrk	120	1	==	!=	refused	13	if dimensions==as_u32(2):
+definition.lsrk	120	1	dimensions==as_u32(2)	false	refused	10	if dimensions==as_u32(2):
+definition.lsrk	122	1	axis==as_u32(0)	true	refused	12	if axis==as_u32(0):
+definition.lsrk	122	1	axis==as_u32(0)	false	refused	11	if axis==as_u32(0):
+definition.lsrk	127	1	axis==as_u32(1)	false	refused	10	if axis==as_u32(1):
+definition.lsrk	127	1	axis==as_u32(1)	true	refused	7	if axis==as_u32(1):
+definition.lsrk	130	1	axis==as_u32(0)	true	refused	13	if axis==as_u32(0):
+definition.lsrk	133	1	==	!=	refused	10	let along=gm_powf(x: r2, y: gm_select(f: f64_to_f32(0.33333334), t: f64_to_f32(0.5), c: dimensions==as_u32(2)))
+definition.lsrk	134	1	axis==as_u32(1)	true	refused	14	if axis==as_u32(1):
+definition.lsrk	136	1	==	!=	refused	11	if dimensions==as_u32(2):
+definition.lsrk	139	1	axis==as_u32(0)	false	refused	11	if axis==as_u32(0):
+definition.lsrk	146	1	axis==as_u32(0)	false	refused	12	if axis==as_u32(0):
+definition.lsrk	148	1	axis==as_u32(1)	false	refused	10	if axis==as_u32(1):
+definition.lsrk	148	1	==	!=	refused	11	if axis==as_u32(1):
+definition.lsrk	156	1	==	!=	refused	14	if axis==as_u32(0):
+definition.lsrk	156	1	axis==as_u32(0)	false	refused	9	if axis==as_u32(0):

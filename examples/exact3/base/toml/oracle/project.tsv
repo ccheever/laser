@@ -1,0 +1,13 @@
+required	if mode==0: return bp_problem	if mode==1: return bp_problem
+default-window	rows[used+4]=16	rows[used+4]=15
+unknown	if op==2: return bp_problem	if op==1: return bp_problem
+tuple	if op==16 and rows[row+4]<5	if op==16 and rows[row+4]<4
+typed-number	op==9 and high!=0	op==9 and high==0
+enum-choice	if variant==0: return bp_problem	if true: return bp_problem
+precision	if real: len=base_display(bits:, single: false	if real: len=base_display(bits:, single: true
+exact-size	if i>dst.len: return 0	if i>=dst.len: return 0
+implicit-prose	if schema==6 and name.len==5	if false and name.len==5
+prose-schema	if schema==6 and name.len==5	if schema!=6 and name.len==5
+signed-type	op>=9 and op<=13	op>=9 and op<13
+short-row	if used>rows.len or rows.len-used<10	if false
+implicit-row	if defaults<=0: return defaults	if false: return defaults

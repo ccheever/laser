@@ -1,0 +1,42 @@
+fn core_style_program(rules: Arena[CoreStyleRule], subs: Arena[CoreStyleSubscription]) -> CoreStyleIr:
+	return CoreStyleIr(rules: CoreSpan(offset: rules.len, count: 0), subscriptions: CoreSpan(offset: subs.len, count: 0))
+
+fn core_style_truncate(mark: CoreStyleIr, edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription]) -> unit:
+	facets no_gc, fuel
+	while subs.len>mark.subscriptions.offset:
+		subs.pop()
+	while rules.len>mark.rules.offset:
+		rules.pop()
+
+fn core_sir_collect(s: Slice[u8], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=12
+	let count=s.read_u32_le(4)
+	var r=core_sir_blank()
+	for i in 0..<count:
+		let n=core_sir_read(s: s.tail(pos), edit result: r)
+		if n==0 or not rules.push(r): return false
+		pos+=n
+	while pos<s.len:
+		let e=CoreStyleSubscription(code: s.read_u32_le(pos), rule: s.read_u32_le(pos+4))
+		if not subs.push(e): return false
+		pos+=8
+	return true
+
+fn core_style_finish(mark: CoreStyleIr, rules: Arena[CoreStyleRule], subs: Arena[CoreStyleSubscription]) -> CoreStyleIr:
+	return CoreStyleIr(rules: CoreSpan(offset: mark.rules.offset, count: rules.len-mark.rules.offset), subscriptions: CoreSpan(offset: mark.subscriptions.offset, count: subs.len-mark.subscriptions.offset))
+
+fn core_sir_decode(s: Slice[u8], max_bytes, max_rules: u64, edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription], edit ir: CoreStyleIr) -> u32:
+	facets no_gc, fuel
+	let status=core_sir_validate(s:, max_bytes:, max_rules:)
+	if status!=0: return status
+	let mark=core_style_program(rules:, subs:)
+	if not core_sir_collect(s:, edit rules:, edit subs:):
+		let undo=core_style_truncate(mark:, edit rules:, edit subs:)
+		return CORE_ALLOCATION_REFUSED
+	ir=core_style_finish(mark:, rules:, subs:)
+	return CORE_OK
+
+fn core_sir_sandboxed(s: Slice[u8], edit rules: Arena[CoreStyleRule], edit subs: Arena[CoreStyleSubscription], edit ir: CoreStyleIr) -> u32:
+	facets no_gc, fuel
+	return core_sir_decode(s:, max_bytes: 16384, max_rules: 64, edit rules:, edit subs:, edit ir:)

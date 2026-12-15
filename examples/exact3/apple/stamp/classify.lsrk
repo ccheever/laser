@@ -108,3 +108,67 @@ pub fn ast_carried(id: u32, conflict, trim, basic, presentation, scale, scene, r
 	if basic or presentation or scale or scene or row: return true
 	if id==201 and not conflict and trim: return true
 	return plain or group or (selection and selectable) or visible or (heading_only and heading)
+
+// Each reason has three public strings. Read only the selected variant's
+// payload. A store mode is an unquoted string, link is compact JSON.
+@export_abi
+pub fn ast_reason(tag,scope,part: u32, key,value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=AstWriter(n: 0)
+	if part==0:
+		if tag==1: let _=ast_put(edit w:,edit dst:,s: b"unknown_manifest_key")
+		if tag==2: let _=ast_put(edit w:,edit dst:,s: b"raw_plist_or_entitlements_refused")
+		if tag==3 or tag==7: let _=ast_put(edit w:,edit dst:,s: b"manifest_native_binary")
+		if tag==4: let _=ast_put(edit w:,edit dst:,s: b"ota_store_requires_native_binary")
+		if tag==5: let _=ast_put(edit w:,edit dst:,s: b"ibex_runtime_unlinked")
+		if tag==6: let _=ast_put(edit w:,edit dst:,s: b"sqlite_unlinked")
+	else if part==2:
+		if tag==4:
+			let _=ast_put(edit w:,edit dst:,s: b"/deploy/store/ios")
+		else:
+			let _=ast_put(edit w:,edit dst:,s: b"/")
+			if scope==1: let _=ast_put(edit w:,edit dst:,s: b"app/")
+			if scope==2: let _=ast_put(edit w:,edit dst:,s: b"host/")
+			if scope==3: let _=ast_put(edit w:,edit dst:,s: b"host/ios/")
+			let _=ast_put(edit w:,edit dst:,s: key)
+	else if tag<=3:
+		if tag==1: let _=ast_put(edit w:,edit dst:,s: b"unclassified key ")
+		if tag==2: let _=ast_put(edit w:,edit dst:,s: b"raw ")
+		let _=ast_put(edit w:,edit dst:,s: b"\x60")
+		if scope==1: let _=ast_put(edit w:,edit dst:,s: b"app.")
+		if scope==2: let _=ast_put(edit w:,edit dst:,s: b"host.")
+		if scope==3: let _=ast_put(edit w:,edit dst:,s: b"host.ios.")
+		let _=ast_put(edit w:,edit dst:,s: key)
+		if tag==1: let _=ast_put(edit w:,edit dst:,s: b"\x60 fails closed")
+		if tag==2: let _=ast_put(edit w:,edit dst:,s: b"\x60 dictionaries are refused")
+		if tag==3: let _=ast_put(edit w:,edit dst:,s: b"\x60 requires a native iOS binary")
+	else if tag==4:
+		let _=ast_put(edit w:,edit dst:,s: b"deploy.store.ios = ")
+		if not ast_debug(s: value,fold: false,edit w:,edit dst:): return -1
+		let _=ast_put(edit w:,edit dst:,s: b" links the OTA store (LLP 1172.014 E1)")
+	else if tag==5:
+		let _=ast_put(edit w:,edit dst:,s: b"\x60")
+		let _=ast_put(edit w:,edit dst:,s: key)
+		let _=ast_put(edit w:,edit dst:,s: b"\x60 requires runtime/ibex3 in host surface_set (LLP 1208)")
+	else if tag==6:
+		let _=ast_put(edit w:,edit dst:,s: b"\x60link\x60 requests \x60sqlite\x60, excluded from prebuilt hosts (rules/DEFERRED.md)")
+	else if tag==7:
+		let _=ast_put(edit w:,edit dst:,s: b"\x60link\x60 requests native capabilities: ")
+		let _=ast_put(edit w:,edit dst:,s: value)
+	return as_i64(w.n)
+
+@export_abi
+pub fn ast_trim(text,selectable,container: bool, ancestors: Slice[u8]) -> bool:
+	facets fuel
+	if not text or selectable or container: return false
+	for i in 0..<ancestors.len:
+		if ancestors[i]!=0: return false
+	return true
+
+// The schema lane emits groups of four length-prefixed UTF-8 fields.
+// Stamp keeps the third field (the diagnostic) in candidate order.
+@export_abi
+pub fn ast_containment(input: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if input.len==0: return 0
+	return ms_check_ota_containment(s: input,edit dst:)

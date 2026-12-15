@@ -1,11 +1,20 @@
 // A tracker owns expiry rows in component order. Keys arrive as opaque path
 // components, framed in the same order as the rows. The high word requests
 // grow, insert, replace or unlink. The shim moves the matching path handle.
+// Keep the full count until checked against the loan, including for paths().
+@export_abi
+pub fn clip_paths(rows: Slice[u64]) -> u64:
+	if rows.len==0: return 0
+	if rows[0]>=as_u64(rows.len): return 0x500000000
+	return rows[0]
+
 @export_abi
 pub fn clip_tracker(edit rows: Slice[u64], keys, key: Slice[u8], op: u32, time: u64) -> u64:
 	facets fuel
 	if rows.len==0: return 0x100000000
-	let count=as_u32(rows[0])
+	let size=clip_paths(rows: rows)
+	if size==0x500000000: return size
+	let count=as_u32(size)
 	if op==0: return as_u64(count)
 	var at: u32=0
 	var p: u32=0

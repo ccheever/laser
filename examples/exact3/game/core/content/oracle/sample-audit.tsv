@@ -1,0 +1,79 @@
+run	file	line	was	became	result	source
+initial	command_value.lsrk	33	v<lower or v>upper	true	refused	if v<lower or v>upper: return false
+initial	command_value.lsrk	68	r.depth>=total or r.node>=total	true	refused	if r.depth>=total or r.node>=total: return r
+initial	command_value.lsrk	100	tag==1	false	refused	if tag==1:
+initial	command_value.lsrk	111	==	!=	refused	if tag==3 or tag==5: limit=b
+initial	command_value.lsrk	115	as_u64(a)+as_u64(b)>as_u64(members.len/2)	true	refused	if as_u64(a)+as_u64(b)>as_u64(members.len/2): return r
+initial	command_value.lsrk	139	or	and	SURVIVED	if tag!=5 or flags==0 or b!=1: r.kind=0
+initial	command_value.lsrk	175	r.code==0	true	refused	if r.code==0: return 0
+initial	command_value.lsrk	176	r.depth>stack.len/6 or r.code>7	true	refused	if r.depth>stack.len/6 or r.code>7: return GC_CONTENT_NONE
+final	display.lsrk	23	n>=32	false	refused	while n>=32:
+final	display.lsrk	32	n>0	false	refused	while n>0:
+final	display.lsrk	96	exponent>1077	false	refused	if exponent>1077:
+final	display.lsrk	99	not	(removed)	refused	if not gc_content_big_scale(edit a: low.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+final	display.lsrk	107	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	false	refused	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+final	display.lsrk	122	not	(removed)	refused	if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+final	display.lsrk	122	not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice())	false	refused	if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+final	display.lsrk	144	<=	<	refused	if point<=400:
+initial	look_read.lsrk	15	!=	==	refused	if present and not delivery and found!=expected: return 752
+initial	look_read.lsrk	34	not gd_utf8(key)	false	SURVIVED	if not gd_utf8(key): return false
+initial	look_read.lsrk	51	not	(removed)	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+initial	look_read.lsrk	51	or	and	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+initial	look_read.lsrk	98	listing	true	SURVIVED	if listing: return 1
+initial	look_read.lsrk	111	read.first>bytes.len or read.count>bytes.len-read.first	false	refused	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+initial	look_read.lsrk	111	>	>=	SURVIVED	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+initial	look_read.lsrk	128	and	or	refused	if provider!=1 and provider!=2: return 0
+final	look_rows.lsrk	23	a.len!=b.len	false	refused	if a.len!=b.len: return false
+final	look_rows.lsrk	53	rows[j]<row or (rows[j]==row and rows[j+1]<key)	false	refused	if rows[j]<row or (rows[j]==row and rows[j+1]<key): r.at=base+1
+final	look_rows.lsrk	78	bytes.len!=n	true	refused	if bytes.len!=n: return r
+final	look_rows.lsrk	131	x>as_u64(data.len) or y>as_u64(previous.len)	true	refused	if x>as_u64(data.len) or y>as_u64(previous.len): return false
+final	look_rows.lsrk	134	n>src.len or n>dst.len	false	refused	if n>src.len or n>dst.len: return false
+final	look_rows.lsrk	149	not	(removed)	refused	if other.found==0 or not gc_content_row_equal(rows:, data:, i:, old:, previous:, j: other.at):
+final	look_rows.lsrk	239	<	<=	refused	for i in 0..<ids.len:
+final	look_rows.lsrk	250	bytes[0]>1	false	refused	if bytes[0]>1: return 494
+initial	authoring.lsrk	42	true	false	refused	while true:
+initial	authoring.lsrk	64	>	>=	SURVIVED	if defaults[m*2]>0xffffffff or defaults[m*2+1]>0xffffffff or members[m*2+1]>0xffffffff: return r
+initial	authoring.lsrk	171	or	and	refused	if first>names.len or count>names.len-first:
+initial	authoring.lsrk	214	not	(removed)	refused	if not gc_content_strings(edit w:, edit dst:, text:, names:, span: node[2]): return false
+initial	authoring.lsrk	229	not	(removed)	refused	if not gc_content_string(edit w:, edit dst:, text:, span: node[7], raw: false, name: false): return false
+initial	authoring.lsrk	304	a>text.len or na>text.len-a or not gd_utf8(text.tail(a).take(na))	true	refused	if a>text.len or na>text.len-a or not gd_utf8(text.tail(a).take(na)): return GcContentListingResult(code: 5, first: i, second: 0)
+initial	content.lsrk	345	>	>=	refused	if held.first>storage.len or held.count>storage.len-held.first: return r
+initial	content.lsrk	373	!=	==	refused	if r.code!=0: return r
+initial	content.lsrk	390	or	and	SURVIVED	if plan.len%6!=0 or starts.len%2!=0 or restored.len%3!=0: return r
+initial	content.lsrk	400	>	>=	SURVIVED	if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+initial	content.lsrk	486	step<=n	true	refused	if step<=n:
+initial	content.lsrk	516	==	!=	refused	if stage==1:
+final	command_value.lsrk	33	v<lower or v>upper	true	refused	if v<lower or v>upper: return false
+final	command_value.lsrk	68	r.depth>=total or r.node>=total	true	refused	if r.depth>=total or r.node>=total: return r
+final	command_value.lsrk	100	tag==1	false	refused	if tag==1:
+final	command_value.lsrk	111	==	!=	refused	if tag==3 or tag==5: limit=b
+final	command_value.lsrk	115	as_u64(a)+as_u64(b)>as_u64(members.len/2)	true	refused	if as_u64(a)+as_u64(b)>as_u64(members.len/2): return r
+final	command_value.lsrk	139	or	and	refused	if tag!=5 or flags==0 or b!=1: r.kind=0
+final	command_value.lsrk	175	r.code==0	true	refused	if r.code==0: return 0
+final	command_value.lsrk	176	r.depth>stack.len/6 or r.code>7	true	refused	if r.depth>stack.len/6 or r.code>7: return GC_CONTENT_NONE
+after-maker-check	content.lsrk	345	>	>=	SURVIVED	if held.first>storage.len or held.count>storage.len-held.first: return r
+after-maker-check	content.lsrk	364	or	and	SURVIVED	if table[j+3]>0xffffffff or table[j+4]>0xffffffff: return r
+after-maker-check	content.lsrk	371	!=	==	refused	if r.code!=0: return r
+after-maker-check	content.lsrk	400	>	>=	refused	if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+after-maker-check	content.lsrk	490	plan[j+5]>=0xffffffff	true	refused	if plan[j+5]>=0xffffffff:
+after-maker-check	content.lsrk	509	==	!=	refused	if plan[j]==id and (not supplied or plan[j+2]!=0):
+final	authoring.lsrk	42	true	false	refused	while true:
+final	authoring.lsrk	64	>	>=	refused	if defaults[m*2]>0xffffffff or defaults[m*2+1]>0xffffffff or members[m*2+1]>0xffffffff: return r
+final	authoring.lsrk	171	or	and	refused	if first>names.len or count>names.len-first:
+final	authoring.lsrk	214	not	(removed)	refused	if not gc_content_strings(edit w:, edit dst:, text:, names:, span: node[2]): return false
+final	authoring.lsrk	229	not	(removed)	refused	if not gc_content_string(edit w:, edit dst:, text:, span: node[7], raw: false, name: false): return false
+final	authoring.lsrk	304	a>text.len or na>text.len-a or not gd_utf8(text.tail(a).take(na))	true	refused	if a>text.len or na>text.len-a or not gd_utf8(text.tail(a).take(na)): return GcContentListingResult(code: 5, first: i, second: 0)
+final	content.lsrk	345	>	>=	refused	if held.first>storage.len or held.count>storage.len-held.first: return r
+final	content.lsrk	364	or	and	refused	if table[j+3]>0xffffffff or table[j+4]>0xffffffff: return r
+final	content.lsrk	371	!=	==	refused	if r.code!=0: return r
+final	content.lsrk	400	>	>=	refused	if plan[p+1]>0xffffffff or plan[p+3]>0xffffffff or plan[p+5]>0xffffffff: return r
+final	content.lsrk	490	plan[j+5]>=0xffffffff	true	refused	if plan[j+5]>=0xffffffff:
+final	content.lsrk	509	==	!=	refused	if plan[j]==id and (not supplied or plan[j+2]!=0):
+final	look_read.lsrk	15	!=	==	refused	if present and not delivery and found!=expected: return 752
+final	look_read.lsrk	34	not gd_utf8(key)	false	refused	if not gd_utf8(key): return false
+final	look_read.lsrk	51	not	(removed)	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+final	look_read.lsrk	51	or	and	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+final	look_read.lsrk	98	listing	true	refused	if listing: return 1
+final	look_read.lsrk	111	read.first>bytes.len or read.count>bytes.len-read.first	false	refused	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+final	look_read.lsrk	111	>	>=	SURVIVED	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+final	look_read.lsrk	128	and	or	refused	if provider!=1 and provider!=2: return 0

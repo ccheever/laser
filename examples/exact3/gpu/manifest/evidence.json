@@ -1,10 +1,11 @@
 {
   "crate": "exact-gpu-manifest",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "joined_sha256": "cd8519820df46290b1d0e0ed3f4e7c5bde2d41571b8c34e79d2a638c9f0e4318",
+  "joined_sha256": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
   "rungs": {
     "1": {
       "commands": [
@@ -13,14 +14,14 @@
         "laser build gm.lsrk --target=wasm32 --release --lean --wasm-export laser_gm_call"
       ],
       "native64": {
-        "approved": 761,
-        "total": 1281,
-        "residual": 520
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
       },
       "wasm32": {
-        "approved": 761,
-        "total": 1281,
-        "residual": 520
+        "approved": 810,
+        "total": 1342,
+        "residual": 532
       }
     },
     "2": {
@@ -33,9 +34,45 @@
         "compare",
         "sanitize < vectors",
         "bash oracle/scale.sh",
+        "chunks",
+        "sweep sweep",
+        "bash oracle/runner.sh",
         "python3 oracle/mutations.py",
         "node oracle/wasm.js"
       ],
+      "generated": {
+        "8": {
+          "accepted": 6299,
+          "refused": 993701
+        },
+        "11": {
+          "accepted": 1000000,
+          "refused": 0
+        },
+        "12": {
+          "accepted": 24,
+          "refused": 999976
+        },
+        "21": {
+          "accepted": 257656,
+          "refused": 742344
+        },
+        "25": {
+          "accepted": 3471,
+          "refused": 996529
+        },
+        "27": {
+          "accepted": 8531,
+          "refused": 991469
+        },
+        "29": {
+          "accepted": 6497,
+          "refused": 993503
+        }
+      },
+      "chunk_comparisons": 87,
+      "unicode_scalars_per_message": 1112064,
+      "unicode_batches_per_message": 4344,
       "stock_tests": 23,
       "case_calls": {
         "dxil::tests::md5_compression_matches_rfc_1321": 4,
@@ -64,32 +101,32 @@
       },
       "operation_counts": {
         "0": 174,
-        "1": 3,
-        "2": 5,
+        "1": 4,
+        "2": 6,
         "3": 135,
-        "4": 4,
+        "4": 5,
         "5": 3,
         "6": 132,
         "7": 4,
-        "8": 8,
+        "8": 22,
         "9": 1,
         "10": 10,
         "11": 46,
         "12": 46,
         "13": 4,
         "14": 14,
-        "15": 54,
+        "15": 55,
         "16": 1,
-        "17": 13,
-        "18": 67,
+        "17": 22,
+        "18": 111,
         "19": 1,
         "20": 1,
-        "21": 16,
+        "21": 37,
         "22": 4,
         "23": 69,
-        "24": 6,
-        "25": 780,
-        "26": 19,
+        "24": 21,
+        "25": 805,
+        "26": 22,
         "27": 61,
         "28": 13,
         "29": 57,
@@ -98,17 +135,17 @@
         "32": 12,
         "33": 1
       },
-      "vectors": 1780,
-      "vector_sha256": "7698ebef991af52652a3e7fcae3e3787220010581c4cb69e91e275c2db636271",
-      "laser_test": 332,
-      "laser_test_frames": 1779,
+      "vectors": 1915,
+      "vector_sha256": "a3e7d96ef19223581b498b870c458f7730b39c4332e115acc0c9fe4a51253a41",
+      "laser_test": 344,
+      "laser_test_frames": 1914,
       "fips_checkpoints": 123,
       "pilot_unsplit_long_calls": 1,
-      "scale_cases": 6,
-      "native64": 1780,
-      "forced_asan_ubsan": 1780,
-      "wasm32": 1780,
-      "mutations_refused": 105
+      "scale_cases": 12,
+      "native64": 1915,
+      "forced_asan_ubsan": 1915,
+      "wasm32": 1915,
+      "mutations_refused": 110
     },
     "3": {
       "commands": [
@@ -116,6 +153,11 @@
         "cargo test --offline --locked --release -p exact-gpu-manifest -- --include-ignored --nocapture --test-threads=1",
         "cargo test --offline --locked --release -p exact-gpu-bake"
       ],
+      "bridge_tests": 5,
+      "skipped_k_control": {
+        "bindings_disabled": 11,
+        "tests_failed": 23
+      },
       "manifest": 23,
       "corruptions": 691,
       "dependent": "exact-gpu-bake",

@@ -11,17 +11,18 @@ fn rust_pan(input: &[[f64; 3]; 6]) -> [u64; 2] {
     [v.x.to_bits(), v.y.to_bits()]
 }
 fn k_pan(input: &[[f64; 3]; 6]) -> [u64; 2] {
+    let mut edges = [];
     let mut s = [0; 128];
     let mut b = [0; 256];
     let mut a = [0; 17];
-    assert_eq!(wm_call(&mut s, &a, &[], &mut b).unwrap(), 1);
+    assert_eq!(wm_call(&mut s, &a, &[], &mut b, &mut edges).unwrap(), 1);
     for (i, &[x, y, ms]) in input.iter().enumerate() {
         a[..6].copy_from_slice(&[20, 7, ms.to_bits(), (i == 0) as _, x.to_bits(), y.to_bits()]);
-        assert_eq!(wm_call(&mut s, &a, &[], &mut b).unwrap(), 1);
+        assert_eq!(wm_call(&mut s, &a, &[], &mut b, &mut edges).unwrap(), 1);
     }
     a[0] = 21;
     a[2] = 1080f64.to_bits();
-    assert_eq!(wm_call(&mut s, &a, &[], &mut b).unwrap(), 3);
+    assert_eq!(wm_call(&mut s, &a, &[], &mut b, &mut edges).unwrap(), 3);
     [b[1], b[2]]
 }
 fn main() {

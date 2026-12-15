@@ -71,7 +71,12 @@ impl ClipboardTempTracker {
             match r >> 32 {
                 1 => self.rows.resize(grow(self.rows.len()), 0),
                 5 => unreachable!("invalid path framing"),
-                tag => return (tag as u32, r as u32 as usize),
+                tag => {
+                    return (
+                        u32::try_from(tag).unwrap(),
+                        usize::try_from(r & u64::from(u32::MAX)).unwrap(),
+                    )
+                }
             }
         }
     }
@@ -81,7 +86,8 @@ impl ClipboardTempTracker {
         }
     }
     pub fn paths(&self) -> Vec<PathBuf> {
-        self.handles.clone()
+        let n = usize::try_from(clip_paths(&self.rows).unwrap()).unwrap();
+        self.handles[..n].to_vec()
     }
     fn cleanup(&mut self, op: u32, path: &Path, time: u64) -> usize {
         let mut count = 0;
@@ -100,6 +106,26 @@ impl ClipboardTempTracker {
     pub fn destroy(&mut self) -> usize {
         self.cleanup(4, Path::new(""), 0)
     }
+}
+
+fn number_loan(values: &[Json]) -> Vec<u64> {
+    values
+        .iter()
+        .map(|v| v.as_u64().unwrap_or(u64::MAX))
+        .collect()
+}
+
+// A refused array can exceed the portable slice width. Only lend bounded
+// windows, retaining the full length and checking for a later type error.
+fn oversized_numbers(total: u64, values: &[Json]) -> u32 {
+    let mut action = 0;
+    for chunk in values.chunks(65536) {
+        action = clip_check_numbers(total, &number_loan(chunk)).unwrap();
+        if action == 6 {
+            break;
+        }
+    }
+    action
 }
 
 pub struct ClipboardReducer;
@@ -121,15 +147,25 @@ impl L1Reducer for ClipboardReducer {
             } => (operation.as_str(), *request_id, Some(args)),
             _ => ("", 0, None),
         };
-        let op = clip_op(name.as_bytes()).unwrap();
+        // All four operation names are shorter than this prefix. A longer
+        // name remains unknown without lending an unbounded slice.
+        let bytes = name.as_bytes();
+        let op = clip_op(bytes.get(..32).unwrap_or(bytes)).unwrap();
         let arg = args.and_then(|a| a.get(["", "", "text", "html", "png"][op as usize]));
-        let text = arg.and_then(Json::as_str).unwrap_or_default();
-        let array = arg.and_then(Json::as_array);
-        let numbers: Vec<_> = array
-            .into_iter()
-            .flatten()
-            .map(|v| v.as_u64().unwrap_or(u64::MAX))
-            .collect();
+        let text = match op {
+            2 | 3 => arg.and_then(Json::as_str).unwrap_or_default(),
+            _ => "",
+        };
+        let array = arg.filter(|_| op == 4).and_then(Json::as_array);
+        let mut refusal = None;
+        let numbers = match array {
+            Some(v) if !clip_limit(v.len() as u64).unwrap() => {
+                refusal = Some(oversized_numbers(v.len() as u64, v));
+                Vec::new()
+            }
+            Some(v) => number_loan(v),
+            None => Vec::new(),
+        };
         let mut next = state.clone();
         let mut lengths = [0; 2];
         let mut cap = clip_reserve(op, text.len() as u64, numbers.len() as u64).unwrap() as usize;
@@ -138,22 +174,23 @@ impl L1Reducer for ClipboardReducer {
         let result = loop {
             let mut clean = vec![0; cap];
             let mut plain = vec![0; cap];
-            let action =
-                if clip_text_action(text.len() as u64, op).unwrap() == 5 && matches!(op, 2 | 3) {
-                    5
-                } else {
-                    clip_reduce(
-                        op,
-                        text.as_bytes(),
-                        array.is_some(),
-                        &numbers,
-                        &mut scratch,
-                        &mut clean,
-                        &mut plain,
-                        &mut lengths,
-                    )
-                    .unwrap()
-                };
+            let action = if let Some(code) = refusal {
+                code
+            } else if clip_text_action(text.len() as u64, op).unwrap() == 5 && matches!(op, 2 | 3) {
+                5
+            } else {
+                clip_reduce(
+                    op,
+                    text.as_bytes(),
+                    array.is_some(),
+                    &numbers,
+                    &mut scratch,
+                    &mut clean,
+                    &mut plain,
+                    &mut lengths,
+                )
+                .unwrap()
+            };
             if action == 7 {
                 cap = grow(cap);
                 continue;

@@ -1,18 +1,13 @@
-import os,shutil
+from link import libraries
+import os,re,shutil
 def harvest(run,rust,work,src,target):
     # Compile private modules for observation, retaining the pinned tests.
     # Public results are taken from the separately built stock rlib.
     names=['exact-canvas','exact-canvas-painter','exact-canvas-painter-dash','exact-gpu-painter']
-    run(2,'cargo','build','--offline','--locked',*[arg for name in names for arg in ('-p',name)],cwd=rust)
-    run(2,'cargo','build','--offline','--locked','-p','libm@0.2.16',cwd=rust)
-    out=target/'debug'
-    args=['-Ldependency='+str(d) for d in sorted({p.parent for p in out.rglob('*.rlib')})]
-    for name in names:
-        lib=name.replace('-','_')
-        args.extend(['--extern',lib+'='+str(out/('lib'+lib+'.rlib'))])
+    args=libraries(run,rust,names+['libm@0.2.16'])
     run(2,'rustc','--crate-name=dash_math','--crate-type=rlib','--edition=2021',
         'abi/unit.rs','-L',work,'-lstatic=unit')
-    args.extend(['--extern','libm='+str(out/'liblibm.rlib'),'-L',str(work),'--extern','dash_math=libdash_math.rlib'])
+    args.extend(['-L',str(work),'--extern','dash_math=libdash_math.rlib'])
     pin=rust/'canvas-painter/dash'
     root=work/'observer'
     shutil.copytree(pin/'src',root)
@@ -41,11 +36,13 @@ def harvest(run,rust,work,src,target):
     wide='f64::from(dx) * f64::from(dx) + f64::from(dy) * f64::from(dy)'
     hook('measure',[('squares.sqrt()', 'crate::math::sqrtf(squares)'),
                     ('('+wide+').sqrt()', 'crate::math::sqrt('+wide+')')],'')
-    hook('lib',[],'mod observe; mod math;\n#[test] fn zzz_report() { math::report(); }')
+    hook('lib',[],'mod observe; mod math;\n#[test] fn zz_rounding() { observe::rounding(); }\n#[test] fn zzz_report() { math::report(); }')
     shutil.copyfile(src/'oracle/math.rs',root/'math.rs')
     shutil.copyfile(src/'oracle/observe.rs',root/'observe.rs')
     os.environ['CARGO_MANIFEST_DIR']=str(pin)
     run(2,'rustc','--edition=2024','--test','-O','-Cdebug-assertions=yes','observer/lib.rs',*args,'-o','observe')
     log=run(2,'./observe','--test-threads=1')
-    assert '35 passed' in log
+    passed=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
+    assert 'test zz_rounding ... ok' in log and 'test observe::refusal_priority ... ok' in log
     print((work/'vectors.bin').stat().st_size, 'bytes',len((work/'names').read_text().splitlines()),'frames')
+    return passed

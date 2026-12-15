@@ -19,3 +19,11 @@ pub fn test_fetch_capacity() -> bool:
 	w[1]=0
 	let v=fetch_select(s:, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
 	return v!=0 and t[7]==0 and t[0]==5 and w[v]==FETCH_STR and w[v+2]==3 and b.as_slice().eq_at(w[v+1],b"abc")
+
+@export_abi
+pub fn test_fetch_float_oracle() -> bool:
+	if fetch_replay_number(lo: 0, hi: 0, want_lo: 0, want_hi: 2147483648): return false
+	if fetch_replay_number(lo: 0, hi: 2146435072, want_lo: 1, want_hi: 2146435072): return false
+	if fetch_replay_number(lo: 1, hi: 2146435072, want_lo: 0, want_hi: 4293918720): return false
+	if fetch_replay_number(lo: 0, hi: 1072693248, want_lo: 1, want_hi: 1072693248): return false
+	return fetch_replay_number(lo: 1, hi: 2146435072, want_lo: 0, want_hi: 4294443008)

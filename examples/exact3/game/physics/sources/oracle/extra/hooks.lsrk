@@ -1,0 +1,9 @@
+pub fn test_ps_ordinary_hooks() -> bool:
+	if ps_empty(op: 0, value: 8)!=0 or ps_empty(op: 1, value: 107)!=107: return false
+	if ps_empty(op: 2, value: 1)!=0 or ps_empty(op: 3, value: 1)!=0: return false
+	if ps_empty(op: 4, value: 1)!=0 or ps_empty(op: 5, value: 1)!=0: return false
+	if ps_empty(op: 6, value: 0xffffffff00000001)!=0xffffffff00000001 or ps_empty(op: 7, value: 7)!=1: return false
+	if ps_empty(op: 8, value: 9)!=0 or ps_empty(op: 9, value: 211)!=211: return false
+	if ps_empty(op: 10, value: 0)!=1 or ps_empty(op: 11, value: 8)!=0: return false
+	if ps_empty(op: 12, value: 7)!=0 or ps_empty(op: 13, value: 3)!=0: return false
+	return ps_ends(0)==1 and ps_ends(1)==2 and ps_ends(2)==3

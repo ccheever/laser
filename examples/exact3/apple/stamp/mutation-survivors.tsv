@@ -5,3 +5,4 @@ classify.lsrk	18	scope!=0 to false	At this point all non-root native keys and ho
 classify.lsrk	21	host test to true	The frozen top-level scoped keys are app and host. The app branch returned already.
 build.lsrk	65	< to <=	The empty annotation maps to tag zero and fails with the same code 5.
 info.lsrk	100	upper false to true	The case flag cannot change decimal digits.
+manifest_impact.lsrk	83	< to <=	The empty decoded string maps to tag zero in ast_annotation, identical to immediate refusal.

@@ -1,0 +1,54 @@
+fn lc_controls_leading_mixed(edit w: Slice[i32], i, d: i32) -> i32:
+	facets fuel
+	var a=i/2
+	if a>0: a=lci_pick(i: a-1, a: 3, b: 4, c: 1)
+	let font=37+53*(i%2)
+	let height=32+141*(i%2)
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_vertical(edit w:, a: a)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px font ")
+	let _=lci_num(edit w:, value: height)
+	let _=lci_text(edit w:, s: b"px line")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"x ")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: 20)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: 21)
+	let _=lci_prop(edit w:, key: LCI_PTU, value: 31)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 4*font)
+	let _=lci_node(edit w:, depth: 1, span: 1, s: b"xx xx xx")
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: height)
+	let _=lci_prop(edit w:, key: LCI_VERTICAL, value: a)
+	return w[0]
+
+fn lc_controls_leading_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	if i>=87: return lc_controls_leading_mixed(edit w:, i: i-87, d: 0)
+	// At 1px the font-minus-one height duplicates zero.
+	var font: i32=1
+	var height=i/3
+	if i>=12:
+		let r=(i-12)/15
+		font=lci_pick(i: r, a: 5, b: 20, c: 37)
+		if r>=3: font=90+39*(r-3)
+		let h=(i-12)/3%5
+		height=h
+		if h>=2: height=lci_pick(i: h-2, a: font-1, b: font+1, c: 2*font+1)
+	let p=lci_pick(i: i%3, a: 1, b: 31, c: 63)
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px font ")
+	let _=lci_num(edit w:, value: height)
+	let _=lci_text(edit w:, s: b"px line ")
+	let _=lci_num(edit w:, value: p)
+	let _=lci_text(edit w:, s: b"u top")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"x")
+	if height!=0:
+		let _=lci_extra(edit w:, s: b"x xx xx")
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_LINE, value: height)
+	let _=lci_prop(edit w:, key: LCI_PTU, value: p)
+	let _=lci_prop(edit w:, key: LCI_WIDTH, value: 2*font+1)
+	return w[0]

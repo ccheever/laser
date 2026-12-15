@@ -11,7 +11,7 @@ if [[ ${1:-check} == bench ]]; then
     VIEWS_ABI="$TMPDIR/abi/views.rs" rustc --edition 2021 -O -C overflow-checks=yes "$VIEWS/oracle/bench.rs" \
         --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" "${libs[@]}" -Lnative="$TMPDIR" -lstatic=views -o "$TMPDIR/bench"
     cd "$TMPDIR"
-    python3 "$VIEWS/oracle/bench.py" | tee "$VIEWS/bench.csv"
+    python3 "$VIEWS/oracle/bench.py" | tee "$TMPDIR/bench.csv"
     exit
 fi
 test "$(grep -c ^pixels "$TMPDIR/sizes.rs")" = 3

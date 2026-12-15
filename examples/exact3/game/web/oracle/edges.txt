@@ -13,4 +13,15 @@ resume 5 1 "E0121"
 attach 0
 read 0
 wants 2
+focus 0 0 0 13
+focus 1 0 0 13
+focus 2 0 0 13
+focus 4294967295 0 0 13
+omit [97, 98, 99] 1 "E0110" "the bytes end at offset 3, inside a value; fix: encode one InputEvent"
+omit [1, 0, 0, 0] 1 "E0110" "offset 0 does not hold a length within the bytes; fix: encode one InputEvent"
+omit [1, 0, 0, 0, 255] 1 "E0110" "offset 0 does not hold UTF-8; fix: encode one InputEvent"
+omit [1, 0, 0, 0, 255, 120] 1 "E0110" "offset 0 does not hold UTF-8; fix: encode one InputEvent"
+omit [0, 0, 0, 0, 120] 1 "E0110" "offset 4 does not hold the end of the value; fix: encode one InputEvent"
+omit [0, 0, 0, 0] 0 "" ""
+omit [2, 0, 0, 0, 194, 128] 0 "" ""
 print actions: duplicate "a"; fix: declare the name once in this table

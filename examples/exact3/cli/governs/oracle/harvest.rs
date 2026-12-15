@@ -1,3 +1,5 @@
+#[cfg(not(bench))]
+mod fixtures;
 use exact_governs::cite::scan;
 use serde_json::json;
 use std::hint::black_box;
@@ -60,6 +62,8 @@ include!(concat!(env!("LANE_ROOT"), "/scratch/abi/gv.rs"));
 fn main() {
     #[cfg(not(bench))]
     records();
+    #[cfg(not(bench))]
+    fixtures::harvest();
     #[cfg(bench)]
     {
         let data = inputs().join("\n").repeat(8);

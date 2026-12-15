@@ -72,7 +72,8 @@ wire.lsrk walks compact JSON by byte offset and counts output lengths
 on short loans. registry.lsrk uses decoded scalar comparisons for sorted
 names and replacement. tools.lsrk contains the URL segment encoder and
 typed effect spelling. K uses the base JSON reader at the frame boundary.
-Rust serde_json still moves typed host data to and from compact packets.
+The Rust bridge stages typed values using serde_json::Value. K mcp_encode
+writes the packets and K base_pull and base_unquote read them.
 The borrow checker initially rejected probe temporaries with E0597
 (`args`, `form` and `values` do not live long enough). The driver now
 keeps all backing arrays alive across one snapshot for the entire probe.
@@ -189,9 +190,9 @@ frame, so its Wasm link reserves 1 MiB. The lexical check in oracle/join.py
 is a regression guard for these source forms. It cannot infer the peak
 stack of a chain of nested calls.
 
-## External mutation sample
+## Previous external mutation sample on 378c10b8
 
-[Trials](oracle/mutations.tsv) record kmutate's first pass at the default
+The earlier trials recorded kmutate's first pass at the default
 seed over all twelve top-level implementation files. It sampled 40 edits
 per file except schema.lsrk, which offered two. Each run checked an
 unchanged copy first. The per-edit runner joins the copy, builds a native
@@ -226,7 +227,7 @@ A kmutate refusal can include a build failure or trap. The separate
 36 seeded negative checks require explicit test failures. The sample
 does not establish exhaustive mutation coverage.
 
-## Clean-checkout audit
+## Clean-checkout audit on 378c10b8
 
 The runner takes the compiler revision from K_PIN or LASER_PIN, plus
 EXACT3_PIN and the output of rustc --version. It checks the latter
@@ -269,9 +270,9 @@ run from initialized sessions before any external effect. The separate
 public-view test checks registration order, policy borrowing, schema,
 workspace and cache accessors, and budget round trips on both APIs.
 
-## Result on the pinned tree
+## Previous result on 378c10b8
 
-[Evidence](evidence.json) records native and wasm32 builds and 2,274
+The previous run recorded native and wasm32 builds and 2,274
 Lean-approved sites out of 2,866 in the joined MCP source. The other
 592 remain residual. Of 174 functions, 75 are fully verified. This
 includes vendored helpers used in the join.
@@ -295,4 +296,5 @@ and test links were checked against the selected Rust tree. All ten
 [coverage rows](coverage.csv) have rung 3 evidence. All six source
 rows have a K implementation (3,566 lines at the pin). Four Rust test
 rows cover 2,975 lines. This measures MCP at the service boundary above.
-No independent review was run.
+The subsequent independent audit confirmed the coverage rows and found
+four gaps discussed in the [response](AUDIT-RESPONSE.md).

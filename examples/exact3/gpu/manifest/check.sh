@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ulimit -c 0
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 cd "$(dirname "$0")"
 export LASER_TREE=${LASER_TREE:-$(cd ../../../.. && pwd)}
@@ -16,8 +17,11 @@ if [[ ${1:-} == build ]]; then
     exit
 fi
 export R="${RUST_TREE:?}/gpu"
-export GM_PIN=${K_PIN:-dc92ac9bdf9c69cb80b57c2959c232341494323a}
-export EXACT3_PIN=${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}
+export GM_PIN="${K_PIN:?}"
+export GM_RUSTC="$(rustc --version)"
+echo "Laser $GM_PIN, $GM_RUSTC"
+grep -Eq "^channel *= *\"$(rustc --version | cut -d' ' -f2)\"" "$RUST_TREE/rust-toolchain.toml"
+: "${EXACT3_PIN:?}"
 if [[ ${1:-} == bench ]]; then
     native
     bash oracle/bench.sh
@@ -54,6 +58,11 @@ rustc -O --edition 2024 oracle/compare.rs -L "$S" -lstatic=gm -o "$S/compare"
 clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -I"$S/forced" "$S/forced/gm.c" oracle/sanitize.c -o "$S/sanitize"
 "$S/sanitize" < "$S/vectors" | tee "$S/sanitize.log"
 bash oracle/scale.sh | tee "$S/scale.log"
+python3 oracle/link.py "$S/gpu.jsonl" exact_gpu_manifest -O oracle/chunks.rs -L "$S" -lstatic=gm -o "$S/chunks"
+"$S/chunks" | tee "$S/chunks.log"
+python3 oracle/link.py "$S/gpu.jsonl" exact_gpu_manifest,exact_gpu_device --cfg sweep -O oracle/reference.rs -L "$S" -lstatic=gm -o "$S/sweep"
+"$S/sweep" sweep | tee "$S/sweep.log"
+bash oracle/runner.sh
 python3 oracle/mutations.py | tee "$S/mutations.log"
 bash oracle/integrate.sh 2>&1 | tee "$S/integration.log"
 (cd "$S" && "$LASER" build gm.lsrk --target=wasm32 --release --lean --wasm-export laser_gm_call) | tee "$S/wasm.log"

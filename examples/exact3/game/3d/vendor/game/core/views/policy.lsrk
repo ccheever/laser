@@ -52,3 +52,17 @@ pub fn gc_views_extent(size, first, last: f32) -> f32:
 @export_abi
 pub fn gc_views_scene(linear, supported: bool) -> bool:
 	return not linear or supported
+
+@export_abi
+pub fn gc_views_install(installed, same_type: bool) -> u32:
+	if same_type: return 0
+	if installed: return 2
+	return 1
+
+@export_abi
+pub fn gc_views_recover(unfinished, keep_fault: bool) -> bool:
+	return unfinished and not keep_fault
+
+@export_abi
+pub fn gc_views_ordinal(current: u32) -> u32:
+	return current+%1

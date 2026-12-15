@@ -206,3 +206,11 @@ pub fn gr_history_keep(already_over, due, over, present: bool) -> u32:
 pub fn gr_history_export(start, last: u64, crashed: bool) -> u64:
 	if crashed: return last
 	return start
+
+// The ordered checkpoint directory can be empty on a crashed export.
+// Return the prefix to retire before installing the new starting save.
+@export_abi
+pub fn gr_history_cut(ticks: Slice[u64], from_tick: u64) -> u32:
+	for i in 0..<ticks.len:
+		if gr_history_retain(tick: ticks[i], from_tick:): return i
+	return ticks.len

@@ -137,8 +137,7 @@ for bit in (253, 254, 255):
 # 0 to 251 together.
 point = B
 for bit in range(253):
-    replay = bit in (0, 1, 7, 8, 127, 128, 251, 252)
-    vector('k:s_bit' if replay else 's_bit', I, encode(point)+le(2**bit))
+    vector('k:s_bit', I, encode(point)+le(2**bit))
     point = add(point, point)
 vector('k:s_low_bits', I, encode(mul(2**252-1))+le(2**252-1))
 # One of each class above for the K replay: every encoding of a small-order
@@ -159,3 +158,8 @@ vector('k:mixed_r', encode(t), encode(add(mul(5), t))+le(5))
 mixed = encode(add(B, t))
 for r in sorted(encodings)[:4]:
     vector('k:mixed_a', mixed, r+le(digest(r, mixed) % L))
+# The all-zero key encodes a point of order four. With R the identity and S
+# zero the equation holds when the challenge is a multiple of four, so ring
+# accepts about one message in four.
+for i in range(4, 20):
+    vector('k:zero_key', le(0), I+le(0), bytes([i]))

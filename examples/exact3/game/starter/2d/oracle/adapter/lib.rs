@@ -89,7 +89,7 @@ impl Game for TheGame {
         let found = w.query::<&Marker>().iter().next().map(|(e, m)| (e, *m));
         let Some((e, m)) = found else { return };
         let mut row = [0; 3];
-        let writes = k::st_tick(
+        let mut writes = k::st_tick(
             m.at,
             m.target,
             args.stride,
@@ -100,12 +100,29 @@ impl Game for TheGame {
             &mut row,
         )
         .unwrap();
-        match writes {
-            16 => panic!("attempt to add with overflow"),
-            32 => panic!("attempt to subtract with overflow"),
-            8 => panic!("short marker output loan"),
-            _ => {}
+        if writes == 16 || writes == 32 {
+            // Cargo profiles can enable overflow checks independently of
+            // debug assertions. Raise K's requested Rust overflow in this
+            // compilation unit. Only an unchecked profile reaches the retry.
+            let one = std::hint::black_box(1i32);
+            let _ = if writes == 16 {
+                i32::MAX + one
+            } else {
+                i32::MIN - one
+            };
+            writes = k::st_tick_release(
+                m.at,
+                m.target,
+                args.stride,
+                p.held("left"),
+                p.pressed("left"),
+                p.held("right"),
+                p.pressed("right"),
+                &mut row,
+            )
+            .unwrap();
         }
+        assert_ne!(writes, 8, "short marker output loan");
         let at = row[0] as i32;
         if writes & 1 != 0 {
             *w.require_mut::<Marker>(e) = Marker {

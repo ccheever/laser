@@ -1,9 +1,10 @@
-# Some lld releases cannot read the macOS 27 TAPI files. Discover the
-# older SDK beside the CLT default, independently of the active Xcode.
+# Respect SDKROOT. Otherwise try the installed Command Line Tools SDKs
+# in version order, since older lld builds reject newer TAPI records.
 if [ -z "${SDKROOT:-}" ] && command -v pkgutil >/dev/null; then
     default_sdk=$(pkgutil --files com.apple.pkg.CLTools_macOS_SDK | grep -m1 '/SDKs/MacOSX.sdk$' || true)
     if [ -n "$default_sdk" ]; then
-        sdk="/${default_sdk%/*}/MacOSX26.sdk"
-        if [ -d "$sdk" ]; then export SDKROOT="$sdk"; fi
+        for sdk in "/${default_sdk%/*}"/MacOSX[0-9]*.sdk; do
+            if [ -d "$sdk" ]; then export SDKROOT="$sdk"; break; fi
+        done
     fi
 fi

@@ -1,0 +1,86 @@
+// Validate both keys before examining the limit. Modes 0, 1, 2
+// are unbounded, included and excluded. An invalid key names the
+// offending side, so the caller can project its exact byte count.
+@export_abi
+pub fn sw_scan_open(lo, hi: Slice[u8], lower, upper: u32, limit: u64) -> u32:
+	facets no_gc, fuel
+	if lower!=0:
+		let left=sw_read_validate(key: lo)
+		if left!=0: return left+10
+	if upper!=0:
+		let right=sw_read_validate(key: hi)
+		if right!=0: return right+20
+	if limit==0: return 0
+	if lower!=0 and upper!=0:
+		let cmp=sa_compare(a: lo, b: hi)
+		if cmp>0 or (cmp==0 and (lower!=1 or upper!=1)): return 0
+	return 1
+
+@export_abi
+pub fn sw_scan_covers(key, lo, hi: Slice[u8], lower, upper: u32) -> bool:
+	facets no_gc, fuel
+	if lower!=0:
+		let cmp=sa_compare(a: key, b: lo)
+		if cmp<0 or (cmp==0 and lower==2): return false
+	if upper!=0:
+		let cmp=sa_compare(a: key, b: hi)
+		if cmp>0 or (cmp==0 and upper==2): return false
+	return true
+
+// In each round offer the heads of live, frozen, then up to seven
+// ordered runs. Keep first at equality and advance every equal source.
+// A separate put position makes the past-delete defect reproducible.
+// State is winner plus one, equal mask, delete mask and first put.
+@export_abi
+pub fn sw_scan_offer(edit state: Slice[u32], at: u32, key, best: Slice[u8], deleted, reverse: bool) -> bool:
+	facets no_gc, fuel
+	if state.len!=4 or at>=9: return false
+	var cmp: i32=-1
+	if state[0]!=0:
+		if reverse:
+			cmp=sa_compare(a: best, b: key)
+		else:
+			cmp=sa_compare(a: key, b: best)
+	if cmp>0: return true
+	if cmp<0:
+		state[0]=at+1
+		state[1]=0
+		state[2]=0
+		state[3]=0
+	let bit=1<<at
+	state[1]=state[1]|bit
+	if deleted:
+		state[2]=state[2]|bit
+	else:
+		if state[3]==0: state[3]=at+1
+	return true
+
+// No source ends the scan. A tombstone skips visitor delivery.
+@export_abi
+pub fn sw_scan_pick(state: Slice[u32], past_delete: bool) -> u32:
+	if state.len!=4 or state[0]==0: return SW_NONE
+	if past_delete: return state[3]
+	if (state[2]&(1<<(state[0]-1)))!=0: return 0
+	return state[0]
+
+// Work holds remaining limit, stepped sources and passing counts.
+// A reentrant visitor can have raised any run's adjacent count.
+// Read those counts only after delivery. A stopped visitor advances
+// neither the scan nor the work counters.
+@export_abi
+pub fn sw_scan_advance(state: Slice[u32], edit work: Slice[u64], edit adjacent: Slice[u64], delivered, continued, gap, unmarked: bool) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or work.len!=9 or adjacent.len>7 or work[0]==0: return 0
+	if delivered:
+		if not continued: return 0
+		work[0]-=1
+	for i in 0..<9:
+		let bit=1<<i
+		if (state[1]&bit)!=0: work[1]+=1
+		if i>=2 and i-2<adjacent.len:
+			let at=i-2
+			if delivered: work[i]=0
+			if (not delivered or gap) and (state[2]&bit)!=0:
+				work[i]+=1
+				if not unmarked and adjacent[at]<work[i]: adjacent[at]=work[i]
+	return state[1]

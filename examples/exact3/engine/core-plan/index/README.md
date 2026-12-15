@@ -56,6 +56,14 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 35 | Raw node number | Sum and minimum epoch for testing |
 | 36 | None | Total live key bytes and number of keys |
 | 42 | UTF-8 bytes and pairs of exclusive byte end and target position | Indexed replacement in target order, without retargeting an anchor |
+| 43 | None | Native preview token |
+| 44 | Token, row position, height bits | Replace one preview leaf |
+| 45 | Token | Raw root bits, without gap adjustment |
+| 46 | Token | Release preview and all edited paths |
+| 47 | None | Leading, trailing and item gap, without reading the tree |
+| 48 | Row number | Presence of a shared key, charging one read if present |
+| 49 | Row number and candidate height | Same as 18 with the work of denoised rather than noise_at |
+| 50 | None | Lifetime visits of the current tree, committed or provisional rebuild count |
 
 Use read_key after 12 or order after 36 with caller storage for the
 reported sizes. Order returns concatenated key bytes and exclusive u32
@@ -78,6 +86,22 @@ the index. A refused edit leaves the preview and source unchanged.
 The host batch interface (27) uses a single temporary arena. It never
 overwrites the live tree. Test frames 38 and 39 drive two separate
 previews against the same source.
+
+For a native caller use operations 43–46 via send. The token belongs
+to its owner. Keep its full 64 bits and release it once. Each token
+holds a separate sparse tree in a shared pool. While any token is live
+the owner refuses changes to the source with status 8. Other reads and
+preview operations can interleave. A stale token or missing row also
+returns 8. A path allocation failure returns 6 and leaves the previous
+preview intact. Failure to allocate a new generation returns 7.
+Closing the owner frees the pool. Releasing an individual token makes
+its slots reusable. The Rust wrapper holds a source borrow and sends
+46 when dropped.
+
+Same-source callers wanting these handles can use cp_index_host with
+an additional CpPreviewPool from cp_preview_empty and an initially
+empty Arena[CpIndexPreview] after the segment arena. Keep using that
+entry point for all calls while a handle is live.
 
 Word 8 reports node visits for operations 13, 15, 16 and 33. This
 per-call count includes branches pruned in positive range collection.
@@ -128,3 +152,52 @@ the rebuilt total, reads of surviving central rows, slice lengths
 on either side of a splice, and the whole checkpoint copy when armed.
 The end buffers are ordinary vectors outside the Rust observer. K's
 byte compaction is extra physical work outside that observer as well.
+
+On a repeated splice key the observer charges the prefix and any
+middle rows already reused. An overflowing splice does not copy the
+final order. If Rust reused the old capacity, it also refills the old
+tree. K charges these reads even though it can discard its candidate.
+For ordered replacement, duplicate detection precedes the second
+prefix comparison. Extent validation follows anchor retargeting. An
+overflow can therefore change the caller's anchor even when the keys
+and their measurements remain unchanged. Preserve output words 0–5
+on that status. Word 9 is valid on both duplicate and extent refusals.
+
+Splicing flattens both end buffers before checking for duplicate keys.
+Resizing checks estimate and gap first, then flattens before rebuilding.
+A duplicate splice or overflowing resize can therefore leave the keys
+unchanged and make both pops return false. Rollback restores the old
+buffer boundaries. Invalid resize inputs leave the boundaries alone.
+The native Rust adapter passes a map as position pairs, sends both
+elements of each splice move and uses the paired byte offsets to
+recover a rejected key. The adapter probe checks these methods through
+the emitted Rust bindings.
+
+## Logical measurement work
+
+Word 9 covers measurement by position and key, invalidation of one
+key and spreading over estimates. The central rows contribute one
+logical entry per access. The end buffers do not. Updating only
+height or only epoch counts two child reads per ancestor. Updating
+both counts four. A refused estimate spread can leave an earlier
+height visible until rollback.
+
+The native adapter keeps a borrowed key snapshot from order. A shared
+key access charges one entry even when the cache is warm. The cache
+preserves the key contents and the borrow lifetime. Pointer identity
+with an Rc passed in by the caller is outside this projection.
+
+A push can enlarge and recenter the tree before failing with status 5.
+The new tree still holds the old keys, but a capacity-dependent answer
+such as op 19 may change. The original tree is kept for rollback while
+armed. Ops 3 and 5–8 also report logical work in word 9. An undo of a
+row measurement or a push reads one old leaf plus five entries per
+ancestor. Undoing a pop only reads the five entries per ancestor.
+
+Visits follow the sum tree. In-place row edits and a same-capacity
+splice keep its count. A new tree starts at zero. While armed, the
+first whole snapshot or tree replacement freezes the old count for
+rollback. In the absence of such a snapshot, queries after arming
+still count after a row-only rollback. Rebuilds count successful
+ordered or indexed membership changes. Rollback restores the count
+from the first arm.

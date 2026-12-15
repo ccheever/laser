@@ -1,0 +1,4 @@
+error: wasm32 Lean certify gate failed (3655/6068 sites Lean-certified)
+qg.motion_runtime_check_registration (function 612), declared on K line 10190: Lean cutpoint check failed. Function not proved. See loops on K lines 10198, 10203, 10206, 10209, 10213, 10217, 10226, 10228, 10240.
+qg.motion_runtime_diff (function 614), declared on K line 10280: Lean cutpoint check failed. Function not proved. Calls motion_runtime_check_registration, whose cutpoint check also failed. See loops on K lines 10288, 10295.
+qg.test_motion_runtime (function 615), declared on K line 10309: Lean cutpoint check failed. Function not proved. Calls motion_runtime_diff, whose cutpoint check also failed.

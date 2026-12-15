@@ -1,4 +1,5 @@
 head.lsrk
+errors.lsrk
 parse.lsrk
 inspect.lsrk
 routes.lsrk

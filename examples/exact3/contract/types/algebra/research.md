@@ -184,3 +184,11 @@ and retained 764. All 78 type tests and two analyzer tests passed.
 See [evidence](evidence.json). The original and replacement test
 names and outcomes are compared on the host. The separate replay of
 the split Rust harvester reproduced the committed vectors exactly.
+
+The [independent mutation rerun](oracle/mutation-audit.tsv) split nine
+implementation files across three local runs with the same seed and
+40-fault cap. The first worker stopped after list_maximum to avoid
+duplicating the other two runs. The merged trial logs cover 342 faults.
+335 were refused, three changes to the escape search exceeded the
+eight-second execution budget and four are equivalent. The survivor
+set exactly matches mutation-survivors.tsv.

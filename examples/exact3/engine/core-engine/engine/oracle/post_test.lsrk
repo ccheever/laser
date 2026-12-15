@@ -1,0 +1,43 @@
+
+fn ce_post_trace(native, clock: bool, kind, bits, expected, order: u32) -> bool:
+	facets fuel
+	let shown=kind==1 or kind==2 or (native and kind==4)
+	var answer=false
+	var captured=clock and (bits&1)==0
+	var prior: u32=0
+	var calls: u32=0
+	for i in 0..<4:
+		prior=ce_post_step(prior:,clock:,captured:,shown:,native_submit:native and (bits&2)!=0,submit:native and kind==3,nested_submit:native and kind==2,answer:)
+		if prior==1:
+			calls=calls*8+1
+			captured=clock and (bits&1)!=0
+			continue
+		if prior==2:
+			if not clock: return false
+			calls=calls*8+2
+			answer=(bits&4)!=0
+			continue
+		if prior==4:
+			calls=calls*8+3
+			answer=(bits&8)!=0
+			continue
+		if prior==3:
+			calls=calls*8+4
+			if (bits&16)!=0: return calls==order and expected==2
+			return calls==order and expected==1
+		if calls!=order: return false
+		if prior==5: return expected==5
+		if prior==6: return expected==3
+		if prior==8: return expected==4
+		return false
+	return false
+
+@export_abi
+fn test_ce_post_requests() -> bool:
+	facets fuel
+	let rows=POST_VECTORS
+	if ce_post_step(prior:3,clock:true,captured:false,shown:false,native_submit:false,submit:false,nested_submit:false,answer:false)!=0: return false
+	for i in 0..<640:
+		let at=i*9
+		if not ce_post_trace(native:rows[at]!=0,clock:rows[at+1]!=0,kind:as_u32(rows[at+2]),bits:as_u32(rows[at+3]),expected:as_u32(rows[at+4]),order:rows.read_u32_le(at+5)): return false
+	return true

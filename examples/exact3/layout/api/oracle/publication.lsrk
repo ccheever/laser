@@ -1,0 +1,140 @@
+fn la_test_root_fragments(edit slots: Slice[u32], edit rows: Slice[u64], f: LaFragment) -> bool:
+	facets fuel
+	var children: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<2:
+		if la_fragment_arena_insert(edit slots: slots, edit rows: rows, fragment: f, children: children.as_slice().take(0), reserved: true)!=i: return false
+		if not la_fragment_arena_retain(edit slots: slots, id: 0): return false
+	return true
+
+// Root, legacy and the accepted observation start with separate holds
+// on the same fragment. The space has both dependent edge kinds.
+fn la_test_root_publication(single,commit: bool) -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var rows: FixedArray[u64, 52]=fixed_new()
+	var fifo: FixedArray[u64, 6]=fixed_new()
+	var spaces: FixedArray[u64, 512]=fixed_new()
+	var ex: FixedArray[u64, 512]=fixed_new()
+	var tokens: FixedArray[u64, 512]=fixed_new()
+	var spec: FixedArray[u64, 37]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var saved: FixedArray[u64, 74]=fixed_new()
+	var log: FixedArray[u64, 48]=fixed_new()
+	var cache: FixedArray[u64, 4]=fixed_new()
+	var receipts: FixedArray[u64, 2]=fixed_new()
+	let x=la_exclusion_space_interner_intern_try(edit a: ex.as_mut_slice(), rects: spec.as_slice().take(5))
+	let b=la_break_interner_intern_try(edit a: tokens.as_mut_slice(), data: spec.as_slice().take(1))
+	if x.status!=0 or b.status!=0: return 1
+	spec[27]=1
+	spec[28]=as_u64(x.id)
+	spec[32]=1
+	spec[33]=as_u64(b.id)
+	let s=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 17)
+	if s.status!=0: return 2
+	let sx=la_intern_id(a: ex.as_slice(), id: x.id)
+	let st=la_intern_id(a: tokens.as_slice(), id: b.id)
+	let ss=la_intern_id(a: spaces.as_slice(), id: s.id)
+	let key=LaNodeKey(index: 0, generation: 7)
+	let request=LaFragmentKey(space: s.id, epoch: 0x100000001)
+	var f=la_graph_blank()
+	f.node=key
+	f.key=request
+	if not la_test_root_fragments(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), f:): return 3
+	var legacy=LaOptionalId(present: true, id: 0)
+	var root=LaSessionRoot(node: key, fragment: legacy, space: s.id, solver: 13)
+	var present=true
+	row[0]=1
+	row[1]=0x100000001
+	row[4]=17
+	row[13]=LA_OBS_SOME
+	var w=la_session_root_begin(old: root, legacy:, single:, solver: 25, key: request)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	var serial: u64=0x100000003
+	var run: u64=111
+	if not single: run=0
+	if not la_session_root_box(edit w:, edit counts:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), fresh: 1, serial: run): return 5
+	if la_session_root_box(edit w:, edit counts:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), fresh: 1, serial: run) or counts.full_roots!=1 or counts.nodes_revalidated!=1 or slots[12]!=2: return 6
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 1): return 7
+	spec[1]=1
+	var t=la_layout_job_begin_txn(m: spec.as_slice(), calculations: 0)
+	var used: u32=0
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 8
+	log[4]=87
+	if la_session_root_save(edit t:, edit log: log.as_mut_slice(), root:, legacy:, save_legacy: false, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice().take_mut(0))!=2: return 9
+	if t.undo!=0 or log[4]!=87 or slots[7]!=3 or spaces[ss+1]!=1 or ex[sx+1]!=1: return 10
+	if la_session_root_save(edit t:, edit log: log.as_mut_slice(), root:, legacy:, save_legacy: false, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 11
+	if la_session_root_save(edit t:, edit log: log.as_mut_slice(), root:, legacy:, save_legacy: false, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=0 or slots[7]!=4 or spaces[ss+1]!=2 or ex[sx+1]!=2 or tokens[st+1]!=2: return 12
+	if single:
+		if la_session_root_save(edit t:, edit log: log.as_mut_slice(), root:, legacy:, save_legacy: true, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 13
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 14
+	if la_session_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, present:, row: row.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice())!=1: return 15
+	root.solver=14
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 16
+	root.solver=13
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice().take_mut(1), receipt: 42): return 17
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(2), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 18
+	if w.q.action!=LA_TXN_DIFF or root.fragment.id!=0 or legacy.id!=0 or row[4]!=17 or counts.receipts.count!=0: return 19
+	if slots[12]!=1 or spaces[ss+1]!=2 or ex[sx+1]!=2 or tokens[st+1]!=2 or fifo[0]!=0: return 20
+	if not la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 21
+	if w.q.action!=0 or w.q.answered!=0 or root.fragment.id!=1 or root.solver!=25 or not present: return 22
+	if la_session_root_publish(edit w:, t:, log: log.as_slice(), edit root:, edit legacy:, edit present:, edit row: row.as_mut_slice(), cache: cache.as_slice(), edit serial:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit exclusions: ex.as_mut_slice(), edit breaks: tokens.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit counts:, edit receipts: receipts.as_mut_slice(), receipt: 42): return 23
+	if counts.receipts.count!=1 or receipts[0]!=la_tree_pack(key) or receipts[1]!=0x10000002a: return 24
+	if fifo[0]!=2 or fifo[1]!=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: x.id) or fifo[2]!=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: b.id): return 25
+	if slots[7]!=3 or row[13]!=0x100000001 or row[0]!=0 or spaces[ss+1]!=2: return 26
+	if single:
+		if legacy.id!=1 or slots[12]!=3 or row[4]!=111 or serial!=0x100000003: return 27
+	else:
+		if legacy.id!=0 or slots[12]!=2 or row[4]!=0x100000004 or serial!=row[4]: return 28
+	if not la_session_finish_save(edit t:, edit log: log.as_mut_slice(), edit saved: saved.as_mut_slice(), edit used:, key:, edit present:, edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 29
+	if single:
+		if not la_session_root_finish_save(edit t:, edit log: log.as_mut_slice(), edit root:, edit legacy:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 30
+	if la_session_root_finish_save(edit t:, edit log: log.as_mut_slice(), edit root:, edit legacy:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(4), commit:): return 31
+	if t.undo!=1 or spaces[ss+1]!=2 or fifo[0]!=2: return 32
+	if not la_session_root_finish_save(edit t:, edit log: log.as_mut_slice(), edit root:, edit legacy:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:): return 33
+	if la_session_root_finish_save(edit t:, edit log: log.as_mut_slice(), edit root:, edit legacy:, edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice(), commit:) or t.undo!=0 or used!=0 or spaces[ss+1]!=1: return 34
+	if commit:
+		if root.fragment.id!=1 or row[13]!=0x100000001 or row[0]!=0: return 35
+		if single and (slots[8]!=1 or legacy.id!=1 or fifo[0]!=5): return 36
+		if not single and (slots[8]!=0 or legacy.id!=0 or fifo[0]!=4): return 37
+	else:
+		if root.fragment.id!=0 or root.solver!=13 or legacy.id!=0 or row[13]!=LA_OBS_SOME or row[4]!=17: return 38
+		if slots[7]!=3 or slots[13]!=1 or fifo[0]!=5 or fifo[5]!=la_graph_pair(hi: LA_GRAPH_FRAGMENT, lo: 1): return 39
+	return 0
+
+fn test_la_session_commit_root() -> u32:
+	facets fuel
+	return la_test_root_publication(single: true, commit: true)
+
+fn test_la_session_multiple_roots() -> u32:
+	facets fuel
+	return la_test_root_publication(single: false, commit: true)
+
+fn test_la_session_rollback_root() -> u32:
+	facets fuel
+	return la_test_root_publication(single: true, commit: false)
+
+fn test_la_session_cancel_root() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 9]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var children: FixedArray[u32, 1]=fixed_new()
+	let node=LaNodeKey(index: 0, generation: 4)
+	let key=LaFragmentKey(space: 2, epoch: 0x100000001)
+	var f=la_graph_blank()
+	f.node=node
+	f.key=key
+	let id=la_fragment_arena_insert(edit slots: slots.as_mut_slice(), edit rows: rows.as_mut_slice(), fragment: f, children: children.as_slice().take(0), reserved: true)
+	let old=LaSessionRoot(node:, fragment: la_job_none(), space: 0, solver: 0)
+	var w=la_session_root_begin(old:, legacy: la_job_none(), single: true, solver: 3, key: LaFragmentKey(space: 2, epoch: 1))
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	if la_session_root_box(edit w:, edit counts:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), fresh: id, serial: 0) or slots[7]!=1 or counts.full_roots!=0: return 1
+	w.key=key
+	if not la_session_root_box(edit w:, edit counts:, edit slots: slots.as_mut_slice(), rows: rows.as_slice(), fresh: id, serial: 0): return 2
+	if not la_fragment_arena_release(edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id:): return 3
+	if la_session_root_cancel(edit w:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(1), refusal: 37): return 4
+	if slots[7]!=1 or slots[8]!=0 or w.q.action!=LA_TXN_DIFF or fifo[0]!=0: return 5
+	if not la_session_root_cancel(edit w:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), refusal: 37): return 6
+	if w.q.refusal!=37 or w.q.action!=LA_TXN_REFUSE or w.q.answered!=0 or fifo[0]!=1: return 7
+	if la_session_root_cancel(edit w:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), refusal: 37) or slots[8]!=1: return 8
+	return 0

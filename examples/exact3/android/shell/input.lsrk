@@ -1,0 +1,116 @@
+// All coordinates arrive after the original f32 projection.
+@export_abi
+pub fn ash_points(px, density: u32) -> u32:
+	return f32_to_bits(f32_from_bits(px)/f32_from_bits(density))
+
+fn ash_units(p: f64) -> i64:
+	let value=p*64.0
+	if not (value>=-2147483648.5 and value<2147483647.5): return 2147483648
+	let whole=f64_to_i64_sat(value)
+	let part=value-i64_to_f64(whole)
+	if part>=0.5: return whole+1
+	if part< -0.5: return whole-1
+	return whole
+
+fn ash_square(a,b: i64) -> u64:
+	let diff=as_u64(a-b)
+	return diff*%diff
+
+fn ash_reach(x,y: f64) -> f64:
+	return f64_from_bits(base_hypot(x: f64_to_bits(x), y: f64_to_bits(y)))
+
+// The sum of two squares of unsigned 32-bit differences needs one carry bit.
+@export_abi
+pub fn ash_farther(ox,oy,ax,ay,bx,by: f64) -> bool:
+	let x=ash_units(ox)
+	let y=ash_units(oy)
+	let a=ash_units(ax)
+	let b=ash_units(ay)
+	let c=ash_units(bx)
+	let d=ash_units(by)
+	if x==2147483648 or y==2147483648 or a==2147483648 or b==2147483648 or c==2147483648 or d==2147483648:
+		return ash_reach(x: ax-ox, y: ay-oy)>ash_reach(x: bx-ox, y: by-oy)
+	let first=ash_square(a: a, b: x)
+	let second=ash_square(a: c, b: x)
+	let left=first+%ash_square(a: b, b: y)
+	let right=second+%ash_square(a: d, b: y)
+	if (left<first)!=(right<second): return left<first
+	return left>right
+
+// Sorted, packed device/mask pairs following [device count, booked places].
+// op 0 button, 1 axis, 2 removal. Status 2 asks for two more backing words.
+// Refusal never grows a table or changes a held bit.
+@export_abi
+pub fn ash_pad(edit t: Slice[u64], op: u32, device: i32, index, value: u32, spare: u64) -> u32:
+	facets fuel
+	if device<0 or op>2: return 0
+	let key=as_u64(device)
+	let end=2+2*as_u32(t[0])
+	var pos: u32=2
+	while pos<end:
+		if t[pos]>=key: break
+		pos+=2
+	let found=pos<end and t[pos]==key
+	var held: u64=0
+	if found: held=t[pos+1]
+	if op==2:
+		if not found: return 0
+		var bits=held
+		var release: u64=1
+		while bits!=0:
+			bits=bits&(bits-1)
+			release+=1
+		for i in pos..<end-2:
+			t[i]=t[i+2]
+		t[0]-=1
+		t[1]-=release
+		return 1
+	if index>=32: return 0
+	var active=value!=0
+	var shift=index
+	if op==1:
+		if (value&0x7fffffff)>=0x7f800000: return 0
+		active=(value&0x7fffffff)!=0
+		shift+=32
+	let bit=as_u64(1)<<shift
+	var next=held&(~bit)
+	if active: next=held|bit
+	var booked: u64=0
+	if not found: booked+=1
+	var freed: u64=0
+	if held!=next:
+		if active: booked+=1
+		else: freed=1
+	if spare<1+booked-freed: return 0
+	if not found:
+		if end+2>t.len: return 2
+		var at=end
+		while at>pos:
+			at-=1
+			t[at+2]=t[at]
+		t[pos]=key
+		t[0]+=1
+	t[pos+1]=next
+	t[1]=t[1]+booked-freed
+	return 1
+
+// Key decision 0 refuse, 1 reserve, 2 release, 3 acknowledge repeat.
+@export_abi
+pub fn ash_key(phase: u32, held, same: bool, repeats: i32, spare: u32) -> u32:
+	if phase==0:
+		if same: return 3
+		if not held and repeats<=0 and spare>=2: return 1
+	if (phase==2 or phase==3) and same: return 2
+	return 0
+
+@export_abi
+pub fn ash_spare(queued, pointers, keys, pads: u32) -> u32:
+	let used=queued+pointers+keys+pads
+	if used>=64: return 0
+	return 64-used
+
+@export_abi
+pub fn ash_projectable(x,y,d: u32) -> bool:
+	if not ash_density(d): return false
+	let density=f32_from_bits(d)
+	return ash_finite(f32_from_bits(x)/density) and ash_finite(f32_from_bits(y)/density)

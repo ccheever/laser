@@ -90,3 +90,16 @@ linker diagnosed `Unknown attribute kind (105)` when linking the oracle
 directly. Supplying `-Cembed-bitcode=yes -Clto=thin` uses rustc's own
 bitcode reader, matching the workspace release profile. This was a
 driver problem outside K.
+
+## Audit rerun on 2f0700f0
+
+No compiler issue blocks the repair. The lead's fixed join still
+supplies records shared with the other groups. Updating a nested
+`changed.offset.x` field in a fixture reported
+`[bridge] invalid assignment target`. Assigning a LaLayoutPoint to
+`changed.offset` worked. Direct nested field updates would simplify it.
+The first combined child boundary fixture reported
+`test_la_lists_child_short_loans ... failed Lean cutpoint check`.
+Separating the inline and prefix cases kept every assertion and made
+the failing loop independently testable. An indication of the exact
+loop and the unproved property would help.

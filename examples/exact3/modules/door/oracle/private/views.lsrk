@@ -1,0 +1,20 @@
+// Retirement suppresses delivery, but restore still reads the journal.
+// Reintroduce a stale pending bit to isolate the retired-target guard.
+@export_abi
+pub fn test_retired_delivery() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let target=door_step(edit r: rows,op: 40,x: x.as_slice())
+	x[0]=target
+	x[4]=1
+	x[5]=1
+	if door_step(edit r: rows,op: 41,x: x.as_slice())!=1: return false
+	if door_step(edit r: rows,op: 43,x: x.as_slice())!=1: return false
+	if door_step(edit r: rows,op: 42,x: x.as_slice())!=0: return false
+	if door_step(edit r: rows,op: 45,x: x.as_slice())!=1: return false
+	let saved=door_first(r: rows,t: 41,a: 1)
+	rows[saved].g=1
+	if door_step(edit r: rows,op: 42,x: x.as_slice())!=0: return false
+	let item=rows.at(saved)
+	return item.g==1 and door_count(r: rows,t: 44)==0

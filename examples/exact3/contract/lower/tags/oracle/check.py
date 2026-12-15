@@ -6,7 +6,7 @@ sys.path.insert(0,str(src.parent/'oracle'))
 from join import library,joined
 from groups import sources
 from replay import lit
-from capture import prepare,tree,target
+from capture import prepare,tree,target,generate
 
 def code():
     return library(syntax=True)+'\n'+'\n'.join(joined(f) for f in sources(src))
@@ -107,6 +107,7 @@ if __name__=='__main__':
             '-L',work,'-l','static=catalog',log='bench_build')
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
         sys.exit(0)
+    generated=generate(work)
     result=run(laser,'test','test.lsrk',log='tests')
     print(result.stdout,flush=True)
     passed,count=map(int,re.search(r'(\d+)/(\d+) passed',result.stdout).groups())
@@ -140,8 +141,8 @@ if __name__=='__main__':
                     'laser build catalog.lsrk --release --lean --static-lib libcatalog.a',
                     'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)'],
                     approved=approved,residual=total-approved),
-                  rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture',
+                  rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','rustc --cfg tag_generate -O capture.rs (see capture.py)','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
-                    tests=passed,wasm_tests=count,mutations_refused=len(seeds),
+                    tests=passed,wasm_tests=count,generated=generated,mutations_refused=len(seeds),
                     vectors={tag:len(v) for tag,v in cases.items()}))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

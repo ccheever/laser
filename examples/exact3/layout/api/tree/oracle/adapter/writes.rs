@@ -63,3 +63,8 @@ impl SimpleTree {
         }
     }
 }
+
+fn tree_count(value:usize)->u32 {
+    assert!(tree_k::la_tree_count_fits(value as u64).unwrap(),"tree count exceeds u32");
+    u32::try_from(value).unwrap()
+}

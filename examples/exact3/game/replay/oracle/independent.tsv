@@ -1,44 +1,44 @@
 file	line	class	was	became	result	seconds	source
-capsule.lsrk	21	1	hashed	false	refused	3	if hashed:
-capsule.lsrk	21	1	hashed	true	refused	4	if hashed:
-capsule.lsrk	35	1	or	and	refused	4	if every==0 or end<start: return 915
-capsule.lsrk	36	1	every>GR_HASH_INTERVAL_CEILING	true	refused	5	if every>GR_HASH_INTERVAL_CEILING: return 916
-capsule.lsrk	41	1	tick<start or every==0	true	refused	3	if tick<start or every==0: return 918
-capsule.lsrk	41	1	or	and	refused	5	if tick<start or every==0: return 918
-capsule.lsrk	43	1	!=	==	refused	4	if hash!=due or emitted!=due: return 920
-capsule.lsrk	49	1	!=	==	refused	3	if at<tick or tag!=category: return 914
-capsule.lsrk	49	1	<	<=	refused	3	if at<tick or tag!=category: return 914
-capsule.lsrk	56	1	tag==21	true	refused	4	if tag==21: name=925
-capsule.lsrk	57	1	==	!=	refused	4	if tag==22: name=926
-capsule.lsrk	59	1	count==0	false	refused	3	if count==0: code=913
-capsule.lsrk	64	1	>	>=	refused	3	if as_u64(events.len)+12>as_u64(dst.len): return GD_NONE
-capsule.lsrk	86	1	==	!=	refused	4	if size==0:
-capsule.lsrk	94	1	==	!=	refused	3	if wanted==found:
-capsule.lsrk	97	1	wanted<found	false	refused	4	if wanted<found:
-capsule.lsrk	97	1	wanted<found	true	refused	5	if wanted<found:
-capsule.lsrk	102	1	==	!=	refused	3	if q.low==q.high:
+capsule.lsrk	21	1	hashed	true	refused	2	if hashed:
+capsule.lsrk	35	1	every==0 or end<start	true	refused	5	if every==0 or end<start: return 915
+capsule.lsrk	36	1	every>GR_HASH_INTERVAL_CEILING	true	refused	2	if every>GR_HASH_INTERVAL_CEILING: return 916
+capsule.lsrk	43	1	hash!=due or emitted!=due	true	refused	2	if hash!=due or emitted!=due: return 920
+capsule.lsrk	43	1	hash!=due or emitted!=due	false	refused	2	if hash!=due or emitted!=due: return 920
+capsule.lsrk	44	1	not	(removed)	refused	3	if not due and (not frames or chain!=0): return 920
+capsule.lsrk	44	1	!=	==	refused	2	if not due and (not frames or chain!=0): return 920
+capsule.lsrk	44	1	not due and (not frames or chain!=0)	true	refused	2	if not due and (not frames or chain!=0): return 920
+capsule.lsrk	49	1	at<tick or tag!=category	false	refused	3	if at<tick or tag!=category: return 914
+capsule.lsrk	49	1	at<tick or tag!=category	true	refused	2	if at<tick or tag!=category: return 914
+capsule.lsrk	49	1	!=	==	refused	4	if at<tick or tag!=category: return 914
+capsule.lsrk	56	1	tag==21	true	refused	3	if tag==21: name=925
+capsule.lsrk	59	1	==	!=	refused	2	if count==0: code=913
+capsule.lsrk	94	1	==	!=	refused	2	if wanted==found:
+capsule.lsrk	97	1	wanted<found	false	refused	2	if wanted<found:
+capsule.lsrk	102	1	==	!=	refused	2	if q.low==q.high:
 capsule.lsrk	110	1	code==916 and not bounded	true	refused	4	if code==916 and not bounded: code=0
-capsule.lsrk	110	1	and	or	refused	3	if code==916 and not bounded: code=0
+capsule.lsrk	110	1	and	or	refused	2	if code==916 and not bounded: code=0
 capsule.lsrk	117	1	<	<=	refused	1	for i in 1..<ticks.len:
-capsule.lsrk	118	1	ticks[i-1]>=ticks[i]	true	refused	3	if ticks[i-1]>=ticks[i]: return false
-capsule.lsrk	118	1	false	true	refused	3	if ticks[i-1]>=ticks[i]: return false
-capsule.lsrk	123	1	tick<start or tick>=end or not gr_ordered(ordinals)	false	refused	5	if tick<start or tick>=end or not gr_ordered(ordinals): return 918
-capsule.lsrk	128	1	!=	==	refused	4	if tick!=recorded: return 919
+capsule.lsrk	119	1	true	false	refused	3	return true
+capsule.lsrk	123	1	or	and	refused	2	if tick<start or tick>=end or not gr_ordered(ordinals): return 918
+capsule.lsrk	123	1	tick<start or tick>=end or not gr_ordered(ordinals)	false	refused	2	if tick<start or tick>=end or not gr_ordered(ordinals): return 918
+capsule.lsrk	134	1	!=	==	refused	3	if q.code!=0: return q
 capsule.lsrk	134	1	q.code!=0	false	refused	3	if q.code!=0: return q
-capsule.lsrk	134	1	!=	==	refused	5	if q.code!=0: return q
-capsule.lsrk	135	1	q.count!=0 and tick<=q.last	true	refused	3	if q.count!=0 and tick<=q.last:
-capsule.lsrk	135	1	!=	==	refused	5	if q.count!=0 and tick<=q.last:
-capsule.lsrk	146	1	state.code!=0	false	refused	4	if state.code!=0: return state.code
-capsule.lsrk	146	1	!=	==	refused	3	if state.code!=0: return state.code
-capsule.lsrk	149	1	or	and	refused	5	if every==0 or end<state.tick: return 915
-capsule.lsrk	149	1	every==0 or end<state.tick	true	refused	3	if every==0 or end<state.tick: return 915
-capsule.lsrk	150	1	!=	==	refused	3	if state.anchors!=(end-state.tick)/every: return 921
-capsule.lsrk	158	1	boundary	false	refused	3	if boundary: q.write=value
-capsule.lsrk	158	1	boundary	true	refused	4	if boundary: q.write=value
-capsule.lsrk	159	1	stopped	false	refused	4	if stopped:
-capsule.lsrk	161	1	not rewrite and boundary and expected!=value	false	refused	4	else if not rewrite and boundary and expected!=value:
-capsule.lsrk	185	1	step==0	false	refused	3	if step==0: return GD_NONE-1
-capsule.lsrk	187	1	index>=count	true	refused	3	if index>=count: return GD_NONE
+capsule.lsrk	135	1	!=	==	refused	2	if q.count!=0 and tick<=q.last:
+capsule.lsrk	141	1	hashed	true	refused	3	if hashed: q.anchors=state.anchors+1
+capsule.lsrk	141	1	hashed	false	refused	2	if hashed: q.anchors=state.anchors+1
+capsule.lsrk	148	1	pending[i]<end	false	refused	2	if pending[i]<end: return 918
+capsule.lsrk	150	1	state.anchors!=(end-state.tick)/every	false	refused	2	if state.anchors!=(end-state.tick)/every: return 921
+capsule.lsrk	158	1	boundary	false	refused	2	if boundary: q.write=value
+capsule.lsrk	161	1	not	(removed)	refused	2	else if not rewrite and boundary and expected!=value:
+capsule.lsrk	174	1	code!=0	false	refused	2	if code!=0:
+capsule.lsrk	176	1	size==GD_NONE	true	refused	3	if size==GD_NONE: return GD_NONE
+capsule.lsrk	176	1	size==GD_NONE	false	refused	2	if size==GD_NONE: return GD_NONE
+capsule.lsrk	184	1	starting	true	refused	2	if starting:
+capsule.lsrk	184	1	starting	false	refused	2	if starting:
+capsule.lsrk	195	1	!=	==	refused	2	if status!=761: return status
+capsule.lsrk	195	1	status!=761	false	refused	3	if status!=761: return status
+capsule.lsrk	198	1	gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE	true	refused	2	if gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE: return GD_NONE
+capsule.lsrk	198	1	==	!=	refused	3	if gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE: return GD_NONE
 cause.lsrk	5	1	kind==1	false	refused	2	if kind==1: return 150
 cause.lsrk	6	1	kind==2	true	refused	2	if kind==2: return 151
 cause.lsrk	7	1	kind==3	false	refused	2	if kind==3: return 152

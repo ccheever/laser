@@ -1,0 +1,74 @@
+// Monotonic times saturate. A real deadline at MAX is distinct from none.
+@export_abi
+pub fn gm_wall(epoch, now: u64) -> u64:
+	facets no_gc
+	let total=epoch+%now
+	if total<epoch: return 18446744073709551615
+	return total
+
+@export_abi
+pub fn gm_cap(hz: u64) -> u64:
+	facets no_gc
+	return 1+(as_u64(999999999)/hz)
+
+// Result 0 parks indefinitely, 1 parks until target, 2 wakes,
+// 3 is deadline, 4 is update, 5 is rest.
+@export_abi
+pub fn gm_wait(interval, minimum, start, now, bound, deadline: u64, asking, timed, interrupted: bool, edit result_words: Slice[u64]) -> u32:
+	facets no_gc
+	if interrupted: return 2
+	if timed and deadline<=now: return 3
+	if not asking:
+		if not timed: return 0
+		result_words[0]=deadline-now
+		return 1
+	var period=interval
+	if minimum>period: period=minimum
+	var delay=period
+	if bound<delay: delay=bound
+	let target=gm_wall(epoch: start, now: delay)
+	if target<=now:
+		if period>bound: return 5
+		result_words[0]=target
+		result_words[1]=period
+		return 4
+	var due=target
+	if timed and deadline<due: due=deadline
+	result_words[0]=due-now
+	return 1
+
+// Forecast host operations. 0 polling, 1 expiry, 2 output routing,
+// 3 envelope routing, 4 attach, 5 updates, 6 visibility, 7 recover.
+@export_abi
+pub fn gm_forecast(op: u32, value: u64) -> u64:
+	facets no_gc
+	if op==0:
+		if value!=0: return 1
+		return 0
+	if op==2:
+		if value==1 or value==2: return value
+		return 0
+	if op==3: return value+1
+	if op==4: return 1
+	// Recorder cannot register a bundle. There is no retained generation
+	// and no resize or detach work. A forecast always fits its surface.
+	if op==8: return 1
+	if op==9: return 0
+	if op==10: return 1
+	if op==11: return 0
+	if op==12: return 0
+	if op==13: return 1
+	if op==14: return 1
+	return value
+
+// An unusable epoch refuses construction. A monotonic duration beyond
+// the nanosecond domain saturates, as does a bound at the wait interface.
+@export_abi
+pub fn gm_nanos(seconds: u64, fraction: u32, before_epoch, wall: bool, edit value: Slice[u64]) -> bool:
+	facets no_gc
+	if before_epoch or seconds>18446744073 or (seconds==18446744073 and fraction>709551615):
+		if wall: return false
+		value[0]=18446744073709551615
+		return true
+	value[0]=seconds*1000000000+as_u64(fraction)
+	return true

@@ -79,7 +79,9 @@ impl WebOsTextBridge {
             match op {
                 1 => {
                     loan = self.scratch.try_lock().ok();
-                    completion = loan.as_ref().map_or(0, |v| v.len() as u32);
+                    completion = loan
+                        .as_ref()
+                        .map_or(0, |v| u32::try_from(v.len()).expect("scratch capacity"));
                 }
                 2 | 3 | 4 => {
                     let buf = if state[3] == 0 {
@@ -110,19 +112,16 @@ impl WebOsTextBridge {
         size: f32,
         bold: bool,
     ) -> Option<Vec<u8>> {
+        let len = u32::try_from(text.len()).ok()?;
         self.run(raster, text, |op, buf| {
-            let (dst, cap) = (buf.as_mut_ptr(), buf.len() as u32);
+            let (dst, cap) = (
+                buf.as_mut_ptr(),
+                u32::try_from(buf.len()).expect("scratch capacity"),
+            );
             // SAFETY: The import consumes only the synchronous text and scratch loans.
             unsafe {
                 match op {
-                    2 => shape_line(
-                        text.as_ptr(),
-                        text.len() as u32,
-                        size,
-                        u32::from(bold),
-                        dst,
-                        cap,
-                    ),
+                    2 => shape_line(text.as_ptr(), len, size, u32::from(bold), dst, cap),
                     3 => rasterize_glyph(face, gid, size, dst, cap),
                     _ => unreachable!(),
                 }

@@ -2,13 +2,12 @@
 
 ## Other groups
 
-The lead publishes the contract and owns values. At the last merge no
-implementation of geometry, clusters, sky, effects, sun, visibility,
-atlas, models, maps, animation, sockets or producer was in this checkout.
-Those 12 separately assigned groups contain 136 paths and 36,553 lines.
-The coordinator staffs the open rows in GROUPS.tsv. Whole-crate bypass
-and integrated credit require their implementations and adapters. Passing
-through the existing renderer and asset code is only evidence for values.
+The lead owns the contract, values and sun. No implementation of
+geometry, clusters, sky, effects, visibility, atlas, models, maps,
+animation, sockets or producer was present at the last merge. Those
+11 groups have 129 paths and 34,410 Rust lines. Their assignments are
+fixed in GROUPS.tsv. The mixed test workspace still executes their
+original bodies. No whole-crate claim is made.
 
 ## Development suite
 
@@ -37,6 +36,11 @@ test every_test_file_is_registered ... FAILED
 test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 83.05s
 error: test failed, to rerun pass `-p exact-game-3d --test suite`
 ```
+
+The values and sun overlay reproduced the same failure in
+scratch/dev-sun.log. All 39 cases in the five sun files passed. The
+unfiltered run had 354 passes, one failure and 44 ignores. It recorded
+810 camera fits and all matched the independent Rust replay.
 
 ## Friction
 

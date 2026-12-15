@@ -12,6 +12,7 @@ import subprocess
 import sys
 import traceback
 import records
+import base_vendor
 import carrier
 import ce_providers
 
@@ -48,6 +49,13 @@ def assemble(groups, order):
     base = Path.cwd()
 
     def add(path):
+        # Select one provider across the independently versioned manifests.
+        # The root audit checks all original copies before assembly.
+        name = base_vendor.relative(path)
+        if name is not None:
+            current = Path('vendor/base/006') / name
+            if current.is_file():
+                path = current
         path = path.resolve()
         assert path.is_relative_to(base) and path.suffix == '.lsrk', path
         relative = str(path.relative_to(base))
@@ -85,8 +93,8 @@ def assemble(groups, order):
                 symbols[name] = relative
         order.append(relative)
         chunks.append('\n'.join(body) + '\n')
-    for path in ('vendor/kernel/schema/types', 'vendor/base/004/text', 'vendor/kernel/schema/common',
-                 'vendor/base/004/fields', 'vendor/base/004/radix', 'vendor/base/004/number', 'vendor/base/004/pull',
+    for path in ('vendor/kernel/schema/types', 'vendor/base/006/text', 'vendor/kernel/schema/common',
+                 'vendor/base/006/fields', 'vendor/base/006/radix', 'vendor/base/006/number', 'vendor/base/006/pull',
                  'vendor/kernel/schema/numbers', 'vendor/kernel/schema/build/json',
                  'vendor/kernel/schema/node', 'vendor/kernel/schema/paint_order'):
         add(Path(path + '.lsrk'))
@@ -97,9 +105,6 @@ def assemble(groups, order):
             continue
         files = inputs(root)
         for path in files:
-            if path == Path('windows/../vendor/base/002/text.lsrk'):
-                # Use the same version as the group's own standalone check.
-                path = root / 'vendor/base/text.lsrk'
             if path == Path('native/integration/short.lsrk'):
                 assert path.read_text().strip() in Path('vendor/kernel/schema/common.lsrk').read_text().splitlines()
                 continue
@@ -128,6 +133,9 @@ def assemble(groups, order):
     add(Path('types.lsrk'))
     for path in production:
         add(path)
+    if 'engine' in selected:
+        append('vendor/engine/core-route/declarations.lsrk (with location)',
+               ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:
         if name not in symbols:
             raise ValueError(f'{path} imports missing {name}')
