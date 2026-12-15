@@ -158,6 +158,8 @@ bitmap.lsrk	la_tree_no_bits	1
 bitmap.lsrk	la_tree_bitmap	1
 bitmap.lsrk	la_tree_advance_bitmap	1
 order.lsrk	la_tree_child	1
+order.lsrk	la_tree_ordinal	1
+order.lsrk	la_tree_put_ordinal	1
 order.lsrk	la_tree_group	1
 order.lsrk	la_simple_tree_child_index	1
 order.lsrk	la_tree_number	1
@@ -166,8 +168,11 @@ order.lsrk	la_tree_shift_groups	1
 order.lsrk	la_tree_offsets	1
 order.lsrk	la_tree_reserve_child	1
 order.lsrk	la_tree_insert_at	1
+order.lsrk	la_tree_order_insert	1
 order.lsrk	la_tree_detach_at	1
+order.lsrk	la_tree_order_detach	1
 order.lsrk	la_tree_move_at	1
+order.lsrk	la_tree_order_move	1
 order.lsrk	la_tree_project_index	1
 order.lsrk	la_tree_project_anchor	1
 order.lsrk	la_tree_project_append	1
