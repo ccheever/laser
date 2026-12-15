@@ -214,3 +214,41 @@ fn precedence() {
         Err(SourceError::PlanarSection { .. })
     ));
 }
+
+#[test]
+fn short_circuit_corner() {
+    // Remove the least key from a saved 4 by 4 grid. The first north fold
+    // at [1,1] decides whether the second north fold needs [0,0].
+    for peak in [0., 1.] {
+        let h = Heights::read(Vec3::ZERO, 1., [0; 2], [3; 2], |p| {
+            if p == [1; 2] {
+                peak
+            } else {
+                0.
+            }
+        });
+        let mut seen = None;
+        RigidHeights {
+            heights: &h,
+            binding: binding(),
+            motion: SourceMotion::Fixed,
+        }
+        .revise(&mut seen, &mut ample(), &mut |_| unreachable!())
+        .unwrap();
+        let mut bytes = data::encode(&seen.unwrap());
+        assert_eq!(bytes.len(), 68 + 16 * 12);
+        assert_eq!(&bytes[68..76], &[0; 8]);
+        assert_eq!(&bytes[64..68], &16u32.to_le_bytes());
+        bytes[64..68].copy_from_slice(&15u32.to_le_bytes());
+        bytes.drain(68..80);
+        let r: HeightReceipt = data::decode(&bytes).unwrap();
+        let part = || r.part(Part::cell([1; 2]), &mut ample()).unwrap();
+        if peak == 0. {
+            panics("a receipt holds every sample of its grid", || {
+                let _ = part();
+            });
+        } else {
+            assert!(part().is_some());
+        }
+    }
+}

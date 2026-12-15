@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 observe.lsrk	86	1	<	<=	refused	0	for i in 0..<count:
-observe.lsrk	107	1	mode==5	true	refused	3	if mode==5: let _=la_observed_answer_release(q: row, at: 14, edit ops:)
-observe.lsrk	112	1	old==(LA_OBS_SOME|fragment)	false	SURVIVED	2	if old==(LA_OBS_SOME|fragment): return
-observe.lsrk	119	1	or	and	refused	3	if e[18]!=0 or e[13]==as_u64(LA_SOLVER_COLUMNS) or e[19]==as_u64(LA_DISPLAY_CONTENTS): return true
-observe.lsrk	120	1	==	!=	refused	2	return e[19]==as_u64(LA_DISPLAY_INLINE) and e[20]!=as_u64(LA_POSITION_ABSOLUTE) and e[20]!=as_u64(LA_POSITION_FIXED) and e[13]!=as_u64(LA_SOLVER_FLEX) and e[13]!=as_u64(LA_SOLVER_GRID)
-observe.lsrk	120	1	!=	==	refused	3	return e[19]==as_u64(LA_DISPLAY_INLINE) and e[20]!=as_u64(LA_POSITION_ABSOLUTE) and e[20]!=as_u64(LA_POSITION_FIXED) and e[13]!=as_u64(LA_SOLVER_FLEX) and e[13]!=as_u64(LA_SOLVER_GRID)
-observe.lsrk	126	1	row[at+k]!=e[k]	true	refused	2	if row[at+k]!=e[k]: return false
-observe.lsrk	131	1	e[1]==0 and row[13]!=(LA_OBS_SOME|e[9])	true	refused	2	if e[1]==0 and row[13]!=(LA_OBS_SOME|e[9]): return false
-observe.lsrk	138	1	==	!=	refused	2	if e[16]!=0 or e[11]==0 or e[15]==0 or la_obs_ineligible(e): return false
-observe.lsrk	138	1	==	!=	refused	2	if e[16]!=0 or e[11]==0 or e[15]==0 or la_obs_ineligible(e): return false
-observe.lsrk	139	1	==	!=	refused	2	if row[0]==0 or row[1]!=e[12] or row[8]!=0 or row[12]!=0 or row[11]!=0 or row[10]==0: return false
-observe.lsrk	139	1	==	!=	refused	2	if row[0]==0 or row[1]!=e[12] or row[8]!=0 or row[12]!=0 or row[11]!=0 or row[10]==0: return false
-observe.lsrk	140	1	false	true	SURVIVED	3	if (e[1]==2)!=(e[27]==1): return false
-observe.lsrk	140	1	(e[1]==2)!=(e[27]==1)	false	SURVIVED	2	if (e[1]==2)!=(e[27]==1): return false
-observe.lsrk	140	1	==	!=	refused	2	if (e[1]==2)!=(e[27]==1): return false
-observe.lsrk	142	1	e[1]==0 and (e[21]==id or e[23]==id)	false	SURVIVED	2	if e[1]==0 and (e[21]==id or e[23]==id): return false
-observe.lsrk	145	1	row[2]==e[14] and row[3]==e[15]	true	refused	2	if row[2]==e[14] and row[3]==e[15]:
-observe.lsrk	148	1	row[5]==e[14] and row[6]==e[15]	false	refused	2	if row[5]==e[14] and row[6]==e[15]: prefix=as_u32(row[7])
-observe.lsrk	149	1	prefix<n and la_obs_same(row:, e:, i: prefix)	false	refused	2	if prefix<n and la_obs_same(row:, e:, i: prefix):
-observe.lsrk	154	1	e[26]!=0	true	SURVIVED	2	if e[26]!=0: ops[0]=2
-observe.lsrk	161	1	la_obs_same(row:, e:, i: i)	false	refused	2	if la_obs_same(row:, e:, i: i): return true
-observe.lsrk	166	1	e[16]==0	true	refused	2	if e[16]==0:
-observe.lsrk	167	1	!=	==	refused	2	if e[27]!=0: return
-observe.lsrk	181	1	and	or	refused	2	let same=row[0]!=0 and row[1]==e[12]
-observe.lsrk	182	1	==	!=	refused	2	if same and row[7]>0 and row[5]==e[14] and row[6]==e[15]:
-observe.lsrk	185	1	row[11]>as_u64(keep)	true	refused	2	if row[11]>as_u64(keep): row[11]=as_u64(keep)
-observe.lsrk	206	1	la_obs_question(row:, e:, i: i)	false	refused	2	if la_obs_question(row:, e:, i: i):
-observe.lsrk	209	1	and	or	refused	2	if pos==n and n==LA_OBS_LIMIT:
-observe.lsrk	219	1	>=	>	refused	2	if e[15]==0 and pos>=boundary:
-observe.lsrk	235	1	!=	==	refused	2	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
-observe.lsrk	235	1	and	or	refused	2	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
-observe.lsrk	235	1	true	false	refused	3	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
-observe.lsrk	235	1	(e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12])	true	refused	2	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
-observe.lsrk	246	1	e[27]==0	true	refused	2	if e[27]==0:
-observe.lsrk	246	1	e[27]==0	false	refused	2	if e[27]==0:
-observe.lsrk	248	1	true	false	refused	2	return true
-observe.lsrk	256	1	true	false	refused	2	return true
-observe.lsrk	262	1	or	and	SURVIVED	2	if e.len<28 or e[18]!=0: return false
-observe.lsrk	262	1	<	<=	SURVIVED	2	if e.len<28 or e[18]!=0: return false
-observe.lsrk	262	1	false	true	SURVIVED	2	if e.len<28 or e[18]!=0: return false
+observe.lsrk	107	1	mode==5	true	refused	4	if mode==5: let _=la_observed_answer_release(q: row, at: 14, edit ops:)
+observe.lsrk	112	1	old==(LA_OBS_SOME|fragment)	false	refused	3	if old==(LA_OBS_SOME|fragment): return
+observe.lsrk	119	1	or	and	refused	4	if e[18]!=0 or e[13]==as_u64(LA_SOLVER_COLUMNS) or e[19]==as_u64(LA_DISPLAY_CONTENTS): return true
+observe.lsrk	120	1	==	!=	refused	4	return e[19]==as_u64(LA_DISPLAY_INLINE) and e[20]!=as_u64(LA_POSITION_ABSOLUTE) and e[20]!=as_u64(LA_POSITION_FIXED) and e[13]!=as_u64(LA_SOLVER_FLEX) and e[13]!=as_u64(LA_SOLVER_GRID)
+observe.lsrk	120	1	!=	==	refused	4	return e[19]==as_u64(LA_DISPLAY_INLINE) and e[20]!=as_u64(LA_POSITION_ABSOLUTE) and e[20]!=as_u64(LA_POSITION_FIXED) and e[13]!=as_u64(LA_SOLVER_FLEX) and e[13]!=as_u64(LA_SOLVER_GRID)
+observe.lsrk	126	1	row[at+k]!=e[k]	true	refused	4	if row[at+k]!=e[k]: return false
+observe.lsrk	131	1	e[1]==0 and row[13]!=(LA_OBS_SOME|e[9])	true	refused	4	if e[1]==0 and row[13]!=(LA_OBS_SOME|e[9]): return false
+observe.lsrk	138	1	==	!=	refused	4	if e[16]!=0 or e[11]==0 or e[15]==0 or la_obs_ineligible(e): return false
+observe.lsrk	138	1	==	!=	refused	4	if e[16]!=0 or e[11]==0 or e[15]==0 or la_obs_ineligible(e): return false
+observe.lsrk	139	1	==	!=	refused	5	if row[0]==0 or row[1]!=e[12] or row[8]!=0 or row[12]!=0 or row[11]!=0 or row[10]==0: return false
+observe.lsrk	139	1	==	!=	refused	4	if row[0]==0 or row[1]!=e[12] or row[8]!=0 or row[12]!=0 or row[11]!=0 or row[10]==0: return false
+observe.lsrk	140	1	false	true	refused	5	if (e[1]==2)!=(e[27]==1): return false
+observe.lsrk	140	1	(e[1]==2)!=(e[27]==1)	false	refused	4	if (e[1]==2)!=(e[27]==1): return false
+observe.lsrk	140	1	==	!=	refused	4	if (e[1]==2)!=(e[27]==1): return false
+observe.lsrk	142	1	e[1]==0 and (e[21]==id or e[23]==id)	false	refused	4	if e[1]==0 and (e[21]==id or e[23]==id): return false
+observe.lsrk	145	1	row[2]==e[14] and row[3]==e[15]	true	refused	4	if row[2]==e[14] and row[3]==e[15]:
+observe.lsrk	148	1	row[5]==e[14] and row[6]==e[15]	false	refused	3	if row[5]==e[14] and row[6]==e[15]: prefix=as_u32(row[7])
+observe.lsrk	149	1	prefix<n and la_obs_same(row:, e:, i: prefix)	false	refused	3	if prefix<n and la_obs_same(row:, e:, i: prefix):
+observe.lsrk	154	1	e[26]==1	true	refused	4	if e[26]==1: ops[0]=2
+observe.lsrk	161	1	la_obs_same(row:, e:, i: i)	false	refused	5	if la_obs_same(row:, e:, i: i): return true
+observe.lsrk	166	1	e[16]==0	true	refused	4	if e[16]==0:
+observe.lsrk	167	1	!=	==	refused	4	if e[27]!=0: return
+observe.lsrk	181	1	and	or	refused	5	let same=row[0]!=0 and row[1]==e[12]
+observe.lsrk	182	1	==	!=	refused	4	if same and row[7]>0 and row[5]==e[14] and row[6]==e[15]:
+observe.lsrk	185	1	row[11]>as_u64(keep)	true	refused	4	if row[11]>as_u64(keep): row[11]=as_u64(keep)
+observe.lsrk	206	1	la_obs_question(row:, e:, i: i)	false	refused	4	if la_obs_question(row:, e:, i: i):
+observe.lsrk	209	1	and	or	refused	4	if pos==n and n==LA_OBS_LIMIT:
+observe.lsrk	219	1	>=	>	refused	5	if e[15]==0 and pos>=boundary:
+observe.lsrk	235	1	!=	==	refused	4	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
+observe.lsrk	235	1	and	or	refused	4	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
+observe.lsrk	235	1	true	false	refused	4	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
+observe.lsrk	235	1	(e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12])	true	refused	4	if (e[10]>>63)!=0 or (e[11]!=0 and e[10]==e[12]): return true
+observe.lsrk	246	1	e[27]==0	true	refused	4	if e[27]==0:
+observe.lsrk	246	1	e[27]==0	false	refused	3	if e[27]==0:
+observe.lsrk	248	1	true	false	refused	4	return true
+observe.lsrk	256	1	true	false	refused	3	return true
+observe.lsrk	263	1	or	and	refused	4	if e.len<28 or e[18]!=0: return false
+observe.lsrk	263	1	<	<=	refused	4	if e.len<28 or e[18]!=0: return false
+observe.lsrk	263	1	false	true	refused	4	if e.len<28 or e[18]!=0: return false

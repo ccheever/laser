@@ -12,14 +12,14 @@ kernel/schema/src/control.rs,62,src,complete,2,control.lsrk,Rust vectors and mut
 kernel/schema/src/detents.rs,82,src,complete,2,detents.lsrk vendor/base/number.lsrk,Rust vectors and mutation in detents.
 kernel/schema/src/enums.rs,291,src,complete,2,enums.lsrk,Hasher and Overflow integrated. Replay also covers hyphenation and both snap axes.
 kernel/schema/src/font_features.rs,388,src,complete,3,fonts.lsrk,"Embedded tests use K parsing, errors, lookup and serialization. The adapter exposes the returned prefix."
-kernel/schema/src/font_variations.rs,165,src,complete,2,fonts.lsrk vendor/base/number.lsrk,"Parsing and CSS integrated. from_axes, duplicates and the eight-axis boundary replayed."
+kernel/schema/src/font_variations.rs,165,src,complete,2,fonts.lsrk vendor/base/number.lsrk,"Parsing and CSS integrated. Replay covers DEL, from_axes, duplicates and nine-axis CSS refusal."
 kernel/schema/src/gradient.rs,18,src,complete,2,gradient.lsrk,Rust vectors and mutation in gradient.
 kernel/schema/src/lib.rs,49,src,complete,1,modules types.lsrk,Ordered module join and public K surface. No dedicated mutation for the reexports.
-kernel/schema/src/metrics.rs,165,src,complete,2,metrics.lsrk,"Only length_in and text_style_size integrated. Number, role, name and weight vectors. All columns checked natively."
-kernel/schema/src/node.rs,266,src,complete,2,node.lsrk,"Only scrolling integrated here. Vectors cover predicates, invalid ID 38, SVG tags and default sizes."
-kernel/schema/src/paint_order.rs,150,src,complete,2,paint_order.lsrk,Rust vectors and mutation in paint_order.
-kernel/schema/src/rotation.rs,51,src,complete,2,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,Rust vectors and mutation in rotation.
+kernel/schema/src/metrics.rs,165,src,complete,2,metrics.lsrk,"Only length_in and text_style_size integrated. Replay covers all 1440 metric cells, named kind filters, number, role and weight."
+kernel/schema/src/node.rs,266,src,complete,2,node.lsrk,"Only scrolling integrated here. Vectors cover predicates, invalid ID 38, SVG tags, length keywords and default sizes."
+kernel/schema/src/paint_order.rs,150,src,complete,2,paint_order.lsrk,Rust replay plus K mismatched slice rejection and bounds mutant.
+kernel/schema/src/rotation.rs,51,src,complete,2,rotation.lsrk vendor/base/number.lsrk numbers.lsrk,Rust replay includes w below x and the lower-bound overflow mutant.
 kernel/schema/src/safe_area.rs,83,src,complete,2,safe_area.lsrk,Rust vectors and mutation in safe_area.
 kernel/schema/src/scroll_edge.rs,39,src,complete,2,scroll_edge.lsrk,Rust vectors and mutation in scroll_edge.
-kernel/schema/src/symbols.rs,218,src,complete,2,symbols.lsrk,"Paths, lookup and icon parsing integrated. Apple template and asset fields replayed."
+kernel/schema/src/symbols.rs,218,src,complete,2,symbols.lsrk,"Paths, lookup and icon parsing integrated. Template and asset replay includes operation 6 on named roles."
 kernel/schema/src/text.rs,535,src,complete,2,text.lsrk types.lsrk,"Offers, control fonts, styles, inline edges, runs, markup, metrics, ascent and trim including negative zero."

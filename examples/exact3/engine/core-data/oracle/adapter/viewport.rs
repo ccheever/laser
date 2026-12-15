@@ -28,10 +28,10 @@ impl Sample {
             keyboard_height: n[6],
             preferences: v[7],
             fold: ViewportFold {
-                posture: v[8] as u8,
-                cols: v[9] as u8,
-                rows: v[10] as u8,
-                segment_count: v[12] as u8,
+                posture: u8::try_from(v[8]).unwrap(),
+                cols: u8::try_from(v[9]).unwrap(),
+                rows: u8::try_from(v[10]).unwrap(),
+                segment_count: u8::try_from(v[12]).unwrap(),
                 segments: core::array::from_fn(|i| {
                     let p = 13 + 4 * i;
                     SegmentRect::new(n[p], n[p + 1], n[p + 2], n[p + 3])

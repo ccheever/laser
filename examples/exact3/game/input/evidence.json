@@ -1,7 +1,8 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "command": "bash check.sh",
   "rungs": {
     "1": {
@@ -12,9 +13,9 @@
       ],
       "verified_targets": 2,
       "native64": {
-        "approved": 957,
-        "total": 2009,
-        "residual": 1052
+        "approved": 961,
+        "total": 2023,
+        "residual": 1062
       }
     },
     "2": {
@@ -42,23 +43,23 @@
         "round2": 7,
         "travel": 3,
         "extra": 3,
-        "validation": 9
+        "validation": 16
       },
       "vectors": {
-        "calls": 2965,
-        "traces": 324,
-        "distinct": 212,
-        "sha256": "858018f808cd4cfc8177221d1991815b808ea5120e16be03076552602a88fd61"
+        "calls": 3046,
+        "traces": 344,
+        "distinct": 227,
+        "sha256": "b3745bc0b4fe83c0e5d0bc0e97956277858b5a6f2d28414bc26f4982ac526e64"
       },
-      "three_arm_tests": 225,
-      "mutations_refused": 54,
+      "three_arm_tests": 258,
+      "mutations_refused": 63,
       "quantizations": 100012,
       "wasm32_replay": {
-        "approved": 1327,
-        "total": 2500,
-        "residual": 1173
+        "approved": 1604,
+        "total": 2845,
+        "residual": 1241
       },
-      "wasm_tests": 225
+      "wasm_tests": 258
     },
     "3": {
       "commands": [

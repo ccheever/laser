@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/incremental/children.rs,500,src,complete,3,observe/children.lsrk,Bookmarks overlays resume and checkpoint decisions via runtime adapter.
-layout/api/src/incremental/observe.rs,476,src,complete,3,observe/observe.lsrk observe/summary.lsrk,Cache projections and ordered graph effects via adapter.
-layout/api/src/incremental/state.rs,210,src,complete,3,observe/state.lsrk,K orders records renders the dump and reconciles fragment owners.
-layout/api/src/incremental/state/compare.rs,99,src,complete,3,observe/compare.lsrk,Validated serial and isolated comparison requests through generated bindings.
-layout/api/src/incremental/unfinished.rs,51,src,complete,3,observe/unfinished.lsrk,Entry precedence and debug assertions via runtime adapter.
+layout/api/src/incremental/children.rs,500,src,complete,3,observe/children.lsrk,K owns bookmarks and resume with checked host indices and frame refusals.
+layout/api/src/incremental/observe.rs,476,src,complete,3,observe/observe.lsrk observe/summary.lsrk,Runtime record and lifetime calls stage cache changes and ordered graph effects.
+layout/api/src/incremental/state.rs,210,src,complete,3,observe/state.lsrk,K validates spans before rendering and reconciles fragment owners.
+layout/api/src/incremental/state/compare.rs,99,src,complete,3,observe/compare.lsrk,Runtime serial checks and isolated comparison with exact refusal messages.
+layout/api/src/incremental/unfinished.rs,51,src,complete,3,observe/unfinished.lsrk,All 192 valid flag combinations plus debug guards at runtime.

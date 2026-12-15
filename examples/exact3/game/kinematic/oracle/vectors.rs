@@ -140,7 +140,7 @@ fn bench(){
     samples.sort_by(f64::total_cmp);
     for i in [0u32,6,7,252,253,63999] {
         let (x,y,z)=((i%253) as f32-126.5,0.5+(i%7) as f32*0.02,(i/253) as f32-126.5);
-        println!("kin_bench_vector(i: {i}, x: {}, y: {}, z: {}, median_hi: {})",x.to_bits(),y.to_bits(),z.to_bits(),samples[15].to_bits()>>32);
+        println!("kin_bench_vector(i: {i}, x: {}, y: {}, z: {}, median: {})",x.to_bits(),y.to_bits(),z.to_bits(),samples[15].to_bits());
     }
 }
 

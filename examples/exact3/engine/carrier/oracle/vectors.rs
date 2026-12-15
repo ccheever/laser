@@ -15,6 +15,8 @@ impl DataSource for Probe {
     }
 }
 fn main() {
+    let empty = tempfile::tempdir().unwrap();
+    assert!(exact_engine_carrier::built_drawing(empty.path()).is_err());
     wire();
     for (i, (name, result)) in [
         ("echo", 1),
@@ -69,6 +71,17 @@ fn wire() {
         vec![8],
         vec![0, 0, 0, 0, 0, 0, 0, 240, 127],
         vec![5; 66],
+        [vec![5; 64], vec![3]].concat(),
+        [vec![5; 65], vec![3]].concat(),
+        vec![0, 1, 0, 0, 0, 0, 0, 248, 127],
+        vec![0, 1, 0, 0, 0, 0, 0, 240, 255],
+        vec![0, 0, 0, 0, 0, 0, 0, 0, 128],
+        vec![0, 0, 0, 0, 0, 0, 0, 0, 0],
+        vec![6, 1, 0, 0, 4, 255],
+        vec![7, 1, 0, 0, 0, 3],
+        vec![2, 1, 0, 0, 0, 255, 0],
+        vec![2, 0, 0, 0, 0],
+        vec![6, 0, 0, 0, 0, 3],
     ]
     .into_iter()
     .enumerate()

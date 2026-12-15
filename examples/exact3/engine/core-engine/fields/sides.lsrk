@@ -93,3 +93,39 @@ pub fn ce_diff_node_sides(key: u64, by_node: Slice[u32], held, now: Slice[u64], 
 			removals[0]+=1
 			write+=2
 	return compared
+
+// Read one active schema visitor row at a time. The schema binding
+// calls ce_fields_record_equal for R. Text equality and all
+// decisions about tables, writes, removals and charges belong here.
+// Op 0 remove key, 1 remove node, 2 merge, 3 compare. Verdict 0 skip,
+// 1 erase, 2 take map, 3 extend, 4 compared, 5 upsert, 6 remove.
+@export_abi
+pub fn ce_fields_side_visit(op, wanted, table: u32, by_node, held_empty, now_empty, old_entry, new_entry, same_record: bool, before, after: Slice[u8]) -> u32:
+	if op==0:
+		if wanted==table: return 1
+		return 0
+	if op==1:
+		if by_node: return 1
+		return 0
+	if op==2:
+		if now_empty: return 0
+		if held_empty: return 2
+		return 3
+	if op!=3 or not by_node or (held_empty and now_empty): return 0
+	if new_entry:
+		if not old_entry or not same_record: return 5
+		if before.len!=after.len or not before.eq_at(0,after): return 5
+	else if old_entry: return 6
+	return 4
+
+// The binding flattens each record in declaration order, including
+// nested records and array elements. Tag 1 is an f32, tag 0 an integer.
+// Rust PartialEq accepts either sign of zero and rejects every NaN.
+@export_abi
+pub fn ce_fields_record_equal(tags: Slice[u8], a, b: Slice[u64]) -> bool:
+	if a.len!=tags.len or b.len!=tags.len: return false
+	for i in 0..<tags.len:
+		if tags[i]==1:
+			if f32_from_bits(as_u32(a[i]))!=f32_from_bits(as_u32(b[i])): return false
+		else if tags[i]!=0 or a[i]!=b[i]: return false
+	return true

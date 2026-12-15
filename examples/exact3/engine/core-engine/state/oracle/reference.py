@@ -36,4 +36,3 @@ def harvest(rust,tmp):
         subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT,check=True)
     assert "1 passed; 0 failed" in (tmp/"harvest.log").read_text()
     return (tmp/'vectors.tsv').read_text()
-

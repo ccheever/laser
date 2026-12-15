@@ -28,13 +28,13 @@ fn receipt(data:&mut Vec<u8>,fragment:exact_game_core::data::refusal::Fragment){
     }
     let mut encoded=vec![];
     r.write(|b|{encoded.extend_from_slice(b); Ok::<_,()>(())}).unwrap();
-    for v in [r.code[1..].parse().unwrap(),fields.len() as u32,payload.len() as u32,encoded.len() as u32]{
+    for v in [r.code[1..].parse().unwrap(),u32::try_from(fields.len()).expect("length exceeds the target format"),u32::try_from(payload.len()).expect("length exceeds the target format"),u32::try_from(encoded.len()).expect("length exceeds the target format")]{
         data.extend(v.to_le_bytes());
     }
     for v in fields {data.extend(v.to_le_bytes());}
     data.extend(payload);
     data.extend(encoded);
-    data.extend((text.len() as u32).to_le_bytes());
+    data.extend((u32::try_from(text.len()).expect("length exceeds the target format")).to_le_bytes());
     data.extend(text.as_bytes());
 }
 

@@ -1,45 +1,361 @@
 file	line	class	was	became	result	seconds	source
-capsule.lsrk	78	1	ni==0	false	refused	8	if ni==0: return e
-capsule.lsrk	150	1	!=	==	refused	7	if state.anchors!=(end-state.tick)/every: return 921
-capsule.lsrk	161	1	not rewrite and boundary and expected!=value	false	refused	7	else if not rewrite and boundary and expected!=value:
-cause.lsrk	66	1	or	and	refused	3	if kind==2 or kind==3 or kind==5: d.slots=1
-cause.lsrk	75	1	kind==14	true	refused	4	if kind==14: d.child=2
-cause.lsrk	77	1	==	!=	refused	3	if kind==16:
-codec.lsrk	56	1	or	and	refused	27	if p.code!=0 or p.tag==255: return p.code
-codec.lsrk	99	1	and	or	refused	25	if tag==30 and not required: return p
-codec.lsrk	107	1	or	and	refused	27	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
-events.lsrk	63	1	parent==GD_NONE	true	refused	19	if parent==GD_NONE: return GD_NONE
-events.lsrk	123	1	bits[0]>=limit/2 and bits[0]<(0-%(limit/2))	true	refused	21	if bits[0]>=limit/2 and bits[0]<(0-%(limit/2)): return GD_NONE
-events.lsrk	254	1	<	<=	refused	4	for i in 0..<32:
-history.lsrk	27	1	h.code!=0 or h.archive<=GR_SPILL_BYTES	false	refused	9	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
-history.lsrk	112	1	pos!=size	true	refused	14	if pos!=size: return 5
-history.lsrk	151	1	>	>=	refused	8	if tick<start or tick>end: return 979
-keeper.lsrk	12	1	<	<=	refused	6	if tick<state.start or state.spacing==0: return false
-keeper.lsrk	116	1	or	and	refused	9	if not gr_due(state:, tick:) or state.size>store.len/3: return 4294967295
-keeper.lsrk	127	1	size==0 or size>store.len/3	false	refused	10	if size==0 or size>store.len/3: return next
-lib.lsrk	5	1	and	or	refused	6	return testing and selected==requested
-lib.lsrk	5	1	==	!=	refused	5	return testing and selected==requested
-recorder.lsrk	85	1	==	!=	refused	7	if state.count==0 or state.tag!=tag:
-recorder.lsrk	101	1	or	and	refused	9	if every==0 or every>GR_HASH_INTERVAL_CEILING: return false
-recorder.lsrk	119	1	>=	>	refused	10	return tick>=start
-refusal.lsrk	104	1	code==948	true	refused	8	"if code==948: return gr_render(edit dst:, template: b""text frame needs its tick line first"", a:, b:, c:, x:, y:, z:)"
-refusal.lsrk	218	1	"base_compare(a: name, b: b""cursor"")==0"	false	refused	9	"if base_compare(a: name, b: b""cursor"")==0: return GrDeclaration(code: 962, args: 2)"
-refusal.lsrk	228	1	"base_compare(a: name, b: b""checkpoint_identity"")==0"	true	refused	6	"if base_compare(a: name, b: b""checkpoint_identity"")==0: return GrDeclaration(code: 972, args: 0)"
-replay.lsrk	34	1	target>now	false	refused	9	if target>now: return 2
-replay.lsrk	95	1	panicked	true	refused	10	if panicked:
-replay.lsrk	140	1	!=	==	refused	9	if y.code!=0 or y.pos!=b.len: return result
-rollback.lsrk	103	1	refused!=0	true	refused	7	if refused!=0: return gr_attempt_finish(state: a, refused:)
-rollback.lsrk	156	1	!=	==	refused	7	if (q.flags&1)!=0: q.request=3
-rollback.lsrk	165	1	and	or	refused	7	if (q.flags&1)!=0 and (q.flags&4)!=0 and q.tick<=q.through: q.request=2
-rule.lsrk	12	1	policy!=0 and kind==6	false	refused	10	if policy!=0 and kind==6: return 965
-rule.lsrk	54	1	s.started==0 or s.fed!=tick	false	refused	14	else if s.started==0 or s.fed!=tick:
-rule.lsrk	94	1	q.code==0 and kind==4 and note	true	refused	10	if q.code==0 and kind==4 and note:
-search.lsrk	57	1	a==b	false	refused	9	if a==b: return gr_interval(s: q, gap: s.high+1)
-search.lsrk	68	1	and	or	refused	8	if s.request==5 and a!=b:
-search.lsrk	140	1	(q.request&2)!=0	false	refused	11	if (q.request&2)!=0: q.right=s.right+1
-text.lsrk	33	1	and	or	refused	9	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
-text.lsrk	254	1	tag==3	true	refused	7	"if tag==3: return gd_copy(edit dst:, at: pos, src: b""input-shapes "")"
-text.lsrk	269	1	==	!=	refused	7	"if tag==20: return gd_copy(edit dst:, at: pos, src: b""tick"")"
-wasm.lsrk	55	1	op==5	true	refused	8	if op==5: q.request=1
-wasm.lsrk	72	1	"base_compare(a: code, b: b""E0938"")==0"	false	refused	7	"if base_compare(a: code, b: b""E0938"")==0: q.ok=1"
-wasm.lsrk	81	1	state.request==1	false	refused	10	if state.request==1: q.request=2
+cause.lsrk	5	1	kind==1	false	refused	1	if kind==1: return 150
+cause.lsrk	6	1	kind==2	true	refused	1	if kind==2: return 151
+cause.lsrk	7	1	kind==3	false	refused	1	if kind==3: return 152
+cause.lsrk	8	1	kind==4	true	refused	1	if kind==4: return 153
+cause.lsrk	8	1	kind==4	false	refused	1	if kind==4: return 153
+cause.lsrk	11	1	kind==7	true	refused	1	if kind==7: return 168
+cause.lsrk	13	1	kind==9	false	refused	1	if kind==9: return 176
+cause.lsrk	14	1	==	!=	refused	1	if kind==10: return 156
+cause.lsrk	14	1	kind==10	true	refused	1	if kind==10: return 156
+cause.lsrk	15	1	kind==11	false	refused	1	if kind==11:
+cause.lsrk	15	1	==	!=	refused	1	if kind==11:
+cause.lsrk	26	1	kind==5	false	refused	1	if kind==5: return 175
+cause.lsrk	27	1	kind>5	true	refused	1	if kind>5: return 158+kind
+cause.lsrk	27	1	>	>=	SURVIVED	1	if kind>5: return 158+kind
+cause.lsrk	32	1	kind==0	false	refused	1	if kind==0: return 500
+cause.lsrk	33	1	kind==1	false	refused	1	if kind==1: return 953
+cause.lsrk	34	1	==	!=	refused	1	if kind==2: return 501
+cause.lsrk	35	1	==	!=	refused	1	if kind==3: return 502
+cause.lsrk	36	1	kind==4	true	refused	1	if kind==4: return 503
+cause.lsrk	53	1	kind==0 or kind==6	true	refused	1	if kind==0 or kind==6: d.slots=1
+cause.lsrk	57	1	kind==0	false	refused	1	if kind==0: d.slots=0x21
+cause.lsrk	58	1	==	!=	refused	1	if family==1 or family==3 or family==4:
+cause.lsrk	58	1	==	!=	refused	1	if family==1 or family==3 or family==4:
+cause.lsrk	63	1	<=	<	refused	1	if family==1 and kind<=8:
+cause.lsrk	63	1	family==1 and kind<=8	true	refused	1	if family==1 and kind<=8:
+cause.lsrk	66	1	or	and	refused	1	if kind==2 or kind==3 or kind==5: d.slots=1
+cause.lsrk	68	1	family==3 and kind<=16	true	refused	1	if family==3 and kind<=16:
+cause.lsrk	71	1	or	and	refused	1	if kind==3 or kind==10 or kind==11: d.slots=0x21
+cause.lsrk	71	1	kind==3 or kind==10 or kind==11	true	refused	1	if kind==3 or kind==10 or kind==11: d.slots=0x21
+cause.lsrk	72	1	kind>=4 and kind<=9	false	refused	1	if kind>=4 and kind<=9: d.slots=1
+cause.lsrk	73	1	==	!=	refused	1	if kind==12: d.slots=0x321
+cause.lsrk	74	1	==	!=	refused	1	if kind==13: d.slots=0x4321
+cause.lsrk	75	1	kind==14	true	refused	1	if kind==14: d.child=2
+cause.lsrk	76	1	==	!=	refused	1	if kind==15: d.child=3
+cause.lsrk	77	1	==	!=	refused	1	if kind==16:
+cause.lsrk	77	1	kind==16	false	refused	1	if kind==16:
+cause.lsrk	80	1	<=	<	refused	1	if family==4 and kind<=8:
+cause.lsrk	80	1	==	!=	refused	1	if family==4 and kind<=8:
+cause.lsrk	80	1	family==4 and kind<=8	false	refused	1	if family==4 and kind<=8:
+cause.lsrk	82	1	kind<=3 or kind==6	false	refused	1	if kind<=3 or kind==6: d.slots=0x21
+codec.lsrk	18	1	<	<=	refused	1	if at>src.len or src.len-at<3: return p
+codec.lsrk	30	1	p.tag==255	false	refused	1	if p.tag==255:
+codec.lsrk	43	1	and	or	refused	1	if not unchecked and src.read_u64_le(p.body)!=gr_digest(src.take(at)):
+codec.lsrk	54	1	==	!=	refused	1	if p.end==src.len: break
+codec.lsrk	56	1	or	and	refused	1	if p.code!=0 or p.tag==255: return p.code
+codec.lsrk	56	1	p.code!=0 or p.tag==255	true	refused	1	if p.code!=0 or p.tag==255: return p.code
+codec.lsrk	63	1	as_u64(count)>left/least	false	refused	1	if as_u64(count)>left/least: return 929
+codec.lsrk	78	1	!=	==	refused	1	if not required or (s.headers&bit)!=0:
+codec.lsrk	78	1	not	(removed)	refused	1	if not required or (s.headers&bit)!=0:
+codec.lsrk	97	1	tag==25	true	refused	1	if tag==25: p.recording=2
+codec.lsrk	99	1	and	or	refused	1	if tag==30 and not required: return p
+codec.lsrk	107	1	or	and	refused	1	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+codec.lsrk	107	1	or	and	refused	1	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+codec.lsrk	107	1	==	!=	refused	1	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+codec.lsrk	119	1	code!=0	true	refused	1	if code!=0:
+codec.lsrk	134	1	r.pos==src.len	false	refused	1	if r.pos==src.len: frame.code=invalid
+codec.lsrk	144	1	required	false	refused	1	if required: dst[flag]=1
+codec.lsrk	176	1	<	<=	refused	0	for i in 0..<src.len:
+codec.lsrk	177	1	at==src.len	false	SURVIVED	1	if at==src.len: break
+codec.lsrk	184	1	!=	==	refused	1	if p.code!=0: return p.code
+codec.lsrk	188	1	==	!=	refused	1	if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
+codec.lsrk	188	1	or	and	refused	1	if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
+codec.lsrk	188	1	and	or	refused	1	if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
+codec.lsrk	192	1	tag==10	true	refused	1	if tag==10: every=payload.read_u64_le(0)
+codec.lsrk	193	1	tag==20 or tag==255	false	refused	1	if tag==20 or tag==255:
+codec.lsrk	193	1	==	!=	refused	1	if tag==20 or tag==255:
+codec.lsrk	193	1	or	and	refused	1	if tag==20 or tag==255:
+codec.lsrk	197	1	tag==255	false	refused	1	if tag==255: break
+codec.lsrk	201	1	or	and	refused	1	if (t<start or t>=end) and order==0: order=918
+codec.lsrk	207	1	==	!=	refused	1	if tag==40: stamp=end
+codec.lsrk	211	1	==	!=	refused	1	if framed and ordinal>=f.ordinal and order==0: order=918
+codec.lsrk	215	1	tag==30 and not gd_match(src: payload, pat: b"EXACT3GS", at: 0)	false	refused	1	if tag==30 and not gd_match(src: payload, pat: b"EXACT3GS", at: 0): return 909
+codec.lsrk	220	1	order!=0	true	refused	1	if order!=0: return order
+codec.lsrk	221	1	!=	==	refused	1	if anchors!=(end-start)/every: return 921
+codec.lsrk	251	1	s.tag<25 and hashed	true	refused	1	if s.tag<25 and hashed:
+codec.lsrk	256	1	==	!=	refused	1	else if s.tag==30:
+codec.lsrk	284	1	not trust	false	refused	1	if not trust: f.code=gr_count(count: f.events, left: as_u64(src.len-12), least: 17)
+codec.lsrk	307	1	>	>=	refused	1	if n>order.len or n>work.len: return q
+codec.lsrk	312	1	width>=n	false	refused	1	if width>=n: break
+codec.lsrk	341	1	==	!=	refused	1	if ticks[order[i-1]]==ticks[order[i]]: q.code=910
+history.lsrk	16	1	h.over==0 and due	true	refused	0	if h.over==0 and due:
+history.lsrk	18	1	>	>=	SURVIVED	1	if copied>h.copied_at: alone=copied-h.copied_at
+history.lsrk	18	1	copied>h.copied_at	false	refused	1	if copied>h.copied_at: alone=copied-h.copied_at
+history.lsrk	21	1	alone>limit	true	refused	0	if alone>limit: h.over=1
+history.lsrk	27	1	h.code!=0 or h.archive<=GR_SPILL_BYTES	false	refused	1	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
+history.lsrk	27	1	!=	==	refused	1	if h.code!=0 or h.archive<=GR_SPILL_BYTES: return h
+history.lsrk	28	1	not sink	true	refused	1	if not sink:
+history.lsrk	28	1	not sink	false	refused	1	if not sink:
+history.lsrk	39	1	!=	==	refused	1	if read!=as_u64(data.len): return 517
+history.lsrk	40	1	digest!=gr_digest(data)	false	refused	1	if digest!=gr_digest(data): return 517
+history.lsrk	40	1	digest!=gr_digest(data)	true	refused	1	if digest!=gr_digest(data): return 517
+history.lsrk	45	1	>	>=	refused	1	return first<to_tick and end>from_tick
+history.lsrk	61	1	hashed	true	refused	1	if hashed: size+=8
+history.lsrk	61	1	hashed	false	refused	1	if hashed: size+=8
+history.lsrk	86	1	r.code==0 and a.hashed!=0	false	refused	1	if r.code==0 and a.hashed!=0: a.hash=gd_read(edit r:, src:, kind: 4)
+history.lsrk	86	1	and	or	refused	1	if r.code==0 and a.hashed!=0: a.hash=gd_read(edit r:, src:, kind: 4)
+history.lsrk	89	1	r.code==0	true	refused	1	if r.code==0: a.chain=gd_read(edit r:, src:, kind: 4)
+history.lsrk	103	1	request==0	true	refused	1	if request==0:
+history.lsrk	106	1	request==2	false	refused	1	if request==2: r.ty=gd_read(edit r:, src:, kind: 2)
+history.lsrk	107	1	==	!=	refused	1	if r.code==0: r.tag=gd_blob(edit r:, src:, text: false)
+history.lsrk	107	1	r.code==0	true	SURVIVED	1	if r.code==0: r.tag=gd_blob(edit r:, src:, text: false)
+history.lsrk	112	1	pos!=size	true	refused	1	if pos!=size: return 5
+history.lsrk	118	1	==	!=	refused	1	if tag==21: return 1
+history.lsrk	119	1	tag==22	true	refused	1	if tag==22: return 2
+history.lsrk	120	1	tag>=256 and tag<=511	false	refused	1	if tag>=256 and tag<=511: return 3
+history.lsrk	120	1	tag>=256 and tag<=511	true	refused	1	if tag>=256 and tag<=511: return 3
+history.lsrk	120	1	<=	<	refused	1	if tag>=256 and tag<=511: return 3
+history.lsrk	132	1	gr_intersects(first: chunks[at], end:, from_tick:, to_tick:)	true	refused	1	if gr_intersects(first: chunks[at], end:, from_tick:, to_tick:):
+history.lsrk	138	1	chunks.len<4	false	refused	1	if chunks.len<4: return false
+history.lsrk	138	1	chunks.len<4	true	refused	1	if chunks.len<4: return false
+history.lsrk	147	1	and	or	refused	0	return tick<end and tick>=start
+history.lsrk	151	1	>	>=	refused	1	if tick<start or tick>end: return 979
+history.lsrk	164	1	state.request==1	true	refused	1	if state.request==1:
+history.lsrk	166	1	present and value==state.tick	false	refused	1	if present and value==state.tick: q.request=2
+history.lsrk	167	1	state.request==2	true	refused	1	else if state.request==2:
+history.lsrk	177	1	<	<=	refused	1	if value<q.to: q.request=1
+history.lsrk	187	1	>	>=	refused	1	return tick>from_tick
+history.lsrk	201	1	over	false	refused	1	if over: return 1
+history.lsrk	202	1	present	false	refused	1	if present: return 0
+history.lsrk	207	1	crashed	true	refused	1	if crashed: return last
+keeper.lsrk	7	1	or	and	refused	1	if spacing==0 or cap<2: state.need=0
+keeper.lsrk	7	1	spacing==0 or cap<2	false	refused	1	if spacing==0 or cap<2: state.need=0
+keeper.lsrk	12	1	<	<=	refused	1	if tick<state.start or state.spacing==0: return false
+keeper.lsrk	17	1	index>=store.len/3	true	refused	1	if index>=store.len/3: return GrPin(tick: 0, slot: 4294967295)
+keeper.lsrk	24	1	retired	false	refused	1	if retired:
+keeper.lsrk	39	1	==	!=	refused	1	if t<tick or (upper and t==tick):
+keeper.lsrk	39	1	<	<=	refused	1	if t<tick or (upper and t==tick):
+keeper.lsrk	39	1	and	or	refused	1	if t<tick or (upper and t==tick):
+keeper.lsrk	47	1	state.size==0 or state.size>store.len/3	false	refused	1	if state.size==0 or state.size>store.len/3: return 4294967295
+keeper.lsrk	47	1	state.size==0 or state.size>store.len/3	true	refused	1	if state.size==0 or state.size>store.len/3: return 4294967295
+keeper.lsrk	47	1	==	!=	refused	1	if state.size==0 or state.size>store.len/3: return 4294967295
+keeper.lsrk	49	1	==	!=	refused	1	if at==0: return 0
+keeper.lsrk	54	1	>	>=	refused	1	if state.size>store.len/3: return 18446744073709551615
+keeper.lsrk	56	1	at<state.size and store[at*3]==tick	true	refused	1	if at<state.size and store[at*3]==tick: return as_u64(at)
+keeper.lsrk	68	1	<	<=	refused	1	if state.cap<2 or state.spacing==0 or tick<state.start: return state
+keeper.lsrk	69	1	==	!=	refused	1	if size==0 and tick!=state.start: return state
+keeper.lsrk	69	1	and	or	refused	1	if size==0 and tick!=state.start: return state
+keeper.lsrk	69	1	size==0 and tick!=state.start	true	refused	1	if size==0 and tick!=state.start: return state
+keeper.lsrk	70	1	state.allocated>store.len/3 or size>state.allocated	true	refused	1	if state.allocated>store.len/3 or size>state.allocated: return state
+keeper.lsrk	70	1	>	>=	refused	1	if state.allocated>store.len/3 or size>state.allocated: return state
+keeper.lsrk	71	1	false	true	refused	1	let at=gr_locate(store:, size:, tick:, upper: false)
+keeper.lsrk	72	1	==	!=	refused	1	if at<size and store[at*3]==tick: return state
+keeper.lsrk	72	1	at<size and store[at*3]==tick	false	refused	1	if at<size and store[at*3]==tick: return state
+keeper.lsrk	73	1	size==store.len/3	false	refused	1	if size==store.len/3:
+keeper.lsrk	73	1	==	!=	refused	1	if size==store.len/3:
+keeper.lsrk	78	1	size==state.allocated	true	refused	1	if size==state.allocated:
+keeper.lsrk	88	1	false	true	refused	1	let _=gr_set_pin(edit store:, index: at, pin:, retired: false)
+keeper.lsrk	92	1	not	(removed)	refused	1	if not thins: return state
+keeper.lsrk	92	1	not thins	true	refused	1	if not thins: return state
+keeper.lsrk	96	1	<=	<	refused	1	if count<=state.cap: break
+keeper.lsrk	97	1	state.spacing>9223372036854775807	true	refused	1	if state.spacing>9223372036854775807:
+keeper.lsrk	97	1	>	>=	refused	1	if state.spacing>9223372036854775807:
+keeper.lsrk	116	1	or	and	refused	1	if not gr_due(state:, tick:) or state.size>store.len/3: return 4294967295
+keeper.lsrk	118	1	at<state.size	true	refused	1	if at<state.size:
+keeper.lsrk	120	1	old.tick==tick	true	refused	1	if old.tick==tick: return 4294967295
+keeper.lsrk	127	1	size==0 or size>store.len/3	false	refused	1	if size==0 or size>store.len/3: return next
+keeper.lsrk	127	1	==	!=	refused	1	if size==0 or size>store.len/3: return next
+keeper.lsrk	127	1	>	>=	refused	1	if size==0 or size>store.len/3: return next
+keeper.lsrk	127	1	or	and	refused	1	if size==0 or size>store.len/3: return next
+keeper.lsrk	127	1	size==0 or size>store.len/3	true	refused	1	if size==0 or size>store.len/3: return next
+refusal.lsrk	10	1	ch>=10	true	refused	1	if ch>=10:
+refusal.lsrk	11	1	n==dst.len	false	refused	1	if n==dst.len: return GD_NONE
+refusal.lsrk	11	1	n==dst.len	true	refused	1	if n==dst.len: return GD_NONE
+refusal.lsrk	42	1	code==505	false	refused	1	if code==505: return gr_render(edit dst:, template: b"capsule input shape changes input \x04; use the recorded build", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	49	1	==	!=	refused	1	if code==512: return gr_render(edit dst:, template: b"a claim's inputs are a player's alone: the content edit queued at tick \x01 is refused; record the claim with the content its build ships", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	57	1	code==901	true	refused	1	if code==901: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	63	1	code==907	false	refused	1	if code==907: return gr_render(edit dst:, template: b"a frame needs its tick first", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	63	1	code==907	true	refused	1	if code==907: return gr_render(edit dst:, template: b"a frame needs its tick first", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	64	1	==	!=	refused	1	if code==908: return gr_render(edit dst:, template: b"duplicate tick fact", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	80	1	==	!=	refused	1	if code==924: return gr_render(edit dst:, template: b"start with Rollback::recording", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	83	1	code==927	false	refused	1	if code==927: return gr_render(edit dst:, template: b"player \x01", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	86	1	code==930	true	refused	1	if code==930: return gr_render(edit dst:, template: b"input shape needs a record", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	104	1	code==948	true	refused	1	if code==948: return gr_render(edit dst:, template: b"text frame needs its tick line first", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	107	1	==	!=	refused	1	if code==951: return gr_render(edit dst:, template: b"unknown text part", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	114	1	code==958	true	refused	1	if code==958: return gr_render(edit dst:, template: b"a capsule starting from this save is \x01 bytes, over the limit of \x02; start the recording from a smaller world", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	114	1	==	!=	refused	1	if code==958: return gr_render(edit dst:, template: b"a capsule starting from this save is \x01 bytes, over the limit of \x02; start the recording from a smaller world", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	132	1	code==976	true	refused	1	if code==976: return gr_render(edit dst:, template: b"\x07", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	140	1	code==984	true	refused	1	if code==984: return gr_render(edit dst:, template: b"capsule input shapes do not decode (\x07); use the recorded build", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	142	1	code==986	true	refused	1	if code==986: return gr_render(edit dst:, template: b"capsule input shape has variant \x08 (input \x04) this build lacks; use the recorded build", a:, b:, c:, x:, y:, z:)
+refusal.lsrk	179	1	base_compare(a: name, b: b"hash_ceiling")==0	false	refused	1	if base_compare(a: name, b: b"hash_ceiling")==0: return GrDeclaration(code: 916, args: 0)
+refusal.lsrk	189	1	base_compare(a: name, b: b"frame_player")==0	false	refused	1	if base_compare(a: name, b: b"frame_player")==0: return GrDeclaration(code: 927, args: 1)
+refusal.lsrk	199	1	base_compare(a: name, b: b"missing_event_name")==0	true	refused	1	if base_compare(a: name, b: b"missing_event_name")==0: return GrDeclaration(code: 939, args: 0)
+refusal.lsrk	203	1	==	!=	refused	1	if base_compare(a: name, b: b"half_byte")==0: return GrDeclaration(code: 943, args: 0)
+refusal.lsrk	206	1	==	!=	refused	1	if base_compare(a: name, b: b"text_number")==0: return GrDeclaration(code: 946, args: 0)
+refusal.lsrk	213	1	==	!=	refused	1	if base_compare(a: name, b: b"int_digit")==0: return GrDeclaration(code: 953, args: 0)
+refusal.lsrk	214	1	base_compare(a: name, b: b"utf8_invalid")==0	true	refused	1	if base_compare(a: name, b: b"utf8_invalid")==0: return GrDeclaration(code: 954, args: 17)
+refusal.lsrk	215	1	==	!=	refused	1	if base_compare(a: name, b: b"utf8_incomplete")==0: return GrDeclaration(code: 955, args: 1)
+refusal.lsrk	218	1	base_compare(a: name, b: b"cursor")==0	false	refused	1	if base_compare(a: name, b: b"cursor")==0: return GrDeclaration(code: 962, args: 2)
+refusal.lsrk	221	1	base_compare(a: name, b: b"content_edit")==0	false	refused	1	if base_compare(a: name, b: b"content_edit")==0: return GrDeclaration(code: 965, args: 0)
+refusal.lsrk	228	1	base_compare(a: name, b: b"checkpoint_identity")==0	true	refused	1	if base_compare(a: name, b: b"checkpoint_identity")==0: return GrDeclaration(code: 972, args: 0)
+refusal.lsrk	228	1	==	!=	refused	1	if base_compare(a: name, b: b"checkpoint_identity")==0: return GrDeclaration(code: 972, args: 0)
+refusal.lsrk	238	1	base_compare(a: name, b: b"hash_differs")==0	false	refused	1	if base_compare(a: name, b: b"hash_differs")==0: return GrDeclaration(code: 982, args: 1)
+refusal.lsrk	265	1	base_compare(a: name, b: b"int_under")==0	false	refused	1	if base_compare(a: name, b: b"int_under")==0: return GrDeclaration(code: 502, args: 0)
+refusal.lsrk	265	1	base_compare(a: name, b: b"int_under")==0	true	refused	1	if base_compare(a: name, b: b"int_under")==0: return GrDeclaration(code: 502, args: 0)
+refusal.lsrk	267	1	base_compare(a: name, b: b"int_other")==0	false	refused	1	if base_compare(a: name, b: b"int_other")==0: return GrDeclaration(code: 504, args: 0)
+refusal.lsrk	271	1	base_compare(a: name, b: b"input_print")==0	false	refused	1	if base_compare(a: name, b: b"input_print")==0: return GrDeclaration(code: 508, args: 275)
+refusal.lsrk	274	1	base_compare(a: name, b: b"claim_start")==0	true	refused	1	if base_compare(a: name, b: b"claim_start")==0: return GrDeclaration(code: 511, args: 0)
+refusal.lsrk	290	1	kind==4	true	refused	1	if kind==4:
+refusal.lsrk	298	1	==	!=	refused	1	if kind==4:
+refusal.lsrk	298	1	kind==4	false	refused	1	if kind==4:
+rule.lsrk	4	1	or	and	refused	2	if tick!=0 or holding: return 511
+rule.lsrk	4	1	tick!=0 or holding	true	refused	1	if tick!=0 or holding: return 511
+rule.lsrk	11	1	kind==4 and not pause_only	false	refused	1	if kind==4 and not pause_only: return 513
+rule.lsrk	12	1	policy!=0 and kind==6	false	refused	2	if policy!=0 and kind==6: return 965
+rule.lsrk	12	1	!=	==	refused	2	if policy!=0 and kind==6: return 965
+rule.lsrk	12	1	and	or	refused	2	if policy!=0 and kind==6: return 965
+rule.lsrk	22	1	schema.code!=0 or schema.pos!=shape.len or nodes.len<8 or nodes[0]!=15	false	refused	1	if schema.code!=0 or schema.pos!=shape.len or nodes.len<8 or nodes[0]!=15: return false
+rule.lsrk	30	1	not gd_skip(edit r: a, src: was, nodes:, root: pos)	true	refused	1	if not gd_skip(edit r: a, src: was, nodes:, root: pos): return false
+rule.lsrk	31	1	not gd_skip(edit r: b, src: now, nodes:, root: pos)	true	refused	1	if not gd_skip(edit r: b, src: now, nodes:, root: pos): return false
+rule.lsrk	31	1	not gd_skip(edit r: b, src: now, nodes:, root: pos)	false	refused	1	if not gd_skip(edit r: b, src: now, nodes:, root: pos): return false
+rule.lsrk	31	1	not	(removed)	refused	1	if not gd_skip(edit r: b, src: now, nodes:, root: pos): return false
+rule.lsrk	32	1	!=	==	refused	1	if i!=pause:
+rule.lsrk	33	1	base_compare(a: was.tail(x).take(a.pos-x), b: now.tail(y).take(b.pos-y))!=0	false	refused	1	if base_compare(a: was.tail(x).take(a.pos-x), b: now.tail(y).take(b.pos-y))!=0: return false
+rule.lsrk	35	1	==	!=	refused	2	return a.pos==was.len and b.pos==now.len
+rule.lsrk	35	1	==	!=	refused	1	return a.pos==was.len and b.pos==now.len
+rule.lsrk	40	1	!=	==	refused	2	if tick!=start: s.code=979
+rule.lsrk	54	1	s.started==0 or s.fed!=tick	false	refused	1	else if s.started==0 or s.fed!=tick:
+rule.lsrk	54	1	!=	==	refused	1	else if s.started==0 or s.fed!=tick:
+rule.lsrk	65	1	<	<=	refused	0	for i in 0..<fields.len:
+rule.lsrk	66	1	<	<=	refused	1	if fields.len-at<5: return GD_NONE
+rule.lsrk	68	1	n>fields.len-at-5	false	refused	1	if n>fields.len-at-5: return GD_NONE
+rule.lsrk	68	1	n>fields.len-at-5	true	refused	1	if n>fields.len-at-5: return GD_NONE
+rule.lsrk	71	1	base_compare(a: name, b: field)==0	true	refused	1	if base_compare(a: name, b: field)==0:
+rule.lsrk	71	1	base_compare(a: name, b: field)==0	false	refused	1	if base_compare(a: name, b: field)==0:
+rule.lsrk	72	1	fields[at-1]==0	false	refused	1	if fields[at-1]==0: return GD_NONE
+rule.lsrk	72	1	fields[at-1]==0	true	refused	1	if fields[at-1]==0: return GD_NONE
+rule.lsrk	88	1	!=	==	refused	2	if state.policy!=2: return q
+rule.lsrk	88	1	state.policy!=2	false	refused	1	if state.policy!=2: return q
+rule.lsrk	90	1	==	!=	refused	1	if kind==4 and not seed:
+rule.lsrk	90	1	and	or	refused	1	if kind==4 and not seed:
+rule.lsrk	92	1	!=	==	refused	1	if state.pause!=GD_NONE: valid=gr_pause_only(shape:, was:, now:, pause: state.pause, edit nodes:)
+rule.lsrk	94	1	q.code==0 and kind==4 and note	true	refused	2	if q.code==0 and kind==4 and note:
+rule.lsrk	94	1	==	!=	refused	2	if q.code==0 and kind==4 and note:
+rule.lsrk	94	1	and	or	refused	2	if q.code==0 and kind==4 and note:
+rule.lsrk	116	1	not	(removed)	refused	1	else if state.request==1 and not stale_fault:
+rule.lsrk	116	1	state.request==1 and not stale_fault	true	refused	1	else if state.request==1 and not stale_fault:
+rule.lsrk	126	1	now==0	true	refused	1	if now==0: return 18446744073709551615
+rule.lsrk	133	1	==	!=	refused	1	if state.queue!=0 and state.code==0:
+rule.lsrk	137	1	<	<=	refused	1	if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
+rule.lsrk	137	1	index<counts[i]	false	refused	2	if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
+search.lsrk	4	1	or	and	refused	1	if start!=other_start or end!=other_end or start>end:
+search.lsrk	4	1	!=	==	refused	1	if start!=other_start or end!=other_end or start>end:
+search.lsrk	4	1	or	and	refused	1	if start!=other_start or end!=other_end or start>end:
+search.lsrk	6	1	!=	==	refused	1	else if every==0 or every!=other_every:
+search.lsrk	6	1	every==0 or every!=other_every	true	refused	1	else if every==0 or every!=other_every:
+search.lsrk	8	1	!=	==	refused	1	else if version!=other_version:
+search.lsrk	43	1	s.request==1	false	refused	1	if s.request==1:
+search.lsrk	43	1	s.request==1	true	refused	1	if s.request==1:
+search.lsrk	44	1	!=	==	refused	1	if a!=0:
+search.lsrk	49	1	==	!=	refused	1	if count==0: return gr_interval(s: q, gap: 0)
+search.lsrk	49	1	count==0	false	refused	1	if count==0: return gr_interval(s: q, gap: 0)
+search.lsrk	54	1	s.request==2 or s.request==3	true	refused	1	if s.request==2 or s.request==3:
+search.lsrk	54	1	==	!=	refused	1	if s.request==2 or s.request==3:
+search.lsrk	54	1	==	!=	refused	1	if s.request==2 or s.request==3:
+search.lsrk	56	1	s.request==2	false	refused	1	if s.request==2:
+search.lsrk	56	1	==	!=	refused	1	if s.request==2:
+search.lsrk	57	1	a==b	false	refused	1	if a==b: return gr_interval(s: q, gap: s.high+1)
+search.lsrk	60	1	==	!=	refused	1	if a==b:
+search.lsrk	60	1	a==b	false	refused	1	if a==b:
+search.lsrk	60	1	a==b	true	refused	1	if a==b:
+search.lsrk	65	1	==	!=	refused	1	if s.request==4 or s.request==5:
+search.lsrk	68	1	and	or	refused	1	if s.request==5 and a!=b:
+search.lsrk	75	1	s.request==6	true	refused	1	if s.request==6:
+search.lsrk	75	1	==	!=	refused	1	if s.request==6:
+search.lsrk	77	1	a<=1	false	refused	1	if a<=1: q.frames=1
+search.lsrk	84	1	and	or	refused	1	if not has_left and not has_right: return 0
+search.lsrk	85	1	or	and	refused	1	if not has_right or (has_left and left<right): return 5
+search.lsrk	86	1	not has_left or right<left	true	refused	1	if not has_left or right<left: return 10
+search.lsrk	86	1	or	and	refused	1	if not has_left or right<left: return 10
+search.lsrk	86	1	<	<=	refused	1	if not has_left or right<left: return 10
+search.lsrk	95	1	fold	true	refused	1	if fold:
+search.lsrk	103	1	s.request==6	false	refused	1	if s.request==6: return s.tick+1
+search.lsrk	117	1	not gd_sort(edit values: order, edit scratch:, reverse_equal: false)	true	refused	1	if not gd_sort(edit values: order, edit scratch:, reverse_equal: false): return q
+search.lsrk	128	1	<	<=	refused	1	let has_right=s.right<order.len/2
+search.lsrk	135	1	and	or	refused	1	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	and	or	refused	1	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	has_left and has_right and x==y and s.request!=16	true	refused	1	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	==	!=	refused	1	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	139	1	(q.request&1)!=0	true	refused	1	if (q.request&1)!=0: q.left=s.left+1
+search.lsrk	140	1	(q.request&2)!=0	false	refused	1	if (q.request&2)!=0: q.right=s.right+1
+text.lsrk	33	1	and	or	refused	1	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
+text.lsrk	51	1	name and i+2<data.len	true	refused	2	if name and i+2<data.len:
+text.lsrk	53	1	>=	>	refused	1	if next>=128 and next<192: return GrToken(code: 944, written: 0, at: i)
+text.lsrk	81	1	base_compare(a: k, b: b"seed")==0	false	refused	1	if base_compare(a: k, b: b"seed")==0: return 5
+text.lsrk	85	1	base_compare(a: k, b: b"through")==0	false	refused	1	if base_compare(a: k, b: b"through")==0: return 9
+text.lsrk	90	1	base_compare(a: k, b: b"checkpoint")==0	false	refused	1	if base_compare(a: k, b: b"checkpoint")==0: return 30
+text.lsrk	113	1	body.len==0	true	refused	1	if body.len==0:
+text.lsrk	113	1	body.len==0	false	refused	1	if body.len==0:
+text.lsrk	116	1	!=	==	refused	1	else if not started or p.value!=current:
+text.lsrk	133	1	p.code!=0	true	refused	1	if p.code!=0: return p
+text.lsrk	136	1	==	!=	refused	1	if end==0 or body[0]!=35:
+text.lsrk	157	1	tag==65536	true	refused	1	if tag==65536:
+text.lsrk	167	1	tag==0 or (tag==41 and rest.len!=0)	false	refused	1	else if tag==0 or (tag==41 and rest.len!=0):
+text.lsrk	167	1	or	and	refused	1	else if tag==0 or (tag==41 and rest.len!=0):
+text.lsrk	173	1	==	!=	refused	1	else if tag==2 or tag==3 or tag==7 or tag==12 or tag==30:
+text.lsrk	173	1	tag==2 or tag==3 or tag==7 or tag==12 or tag==30	true	refused	2	else if tag==2 or tag==3 or tag==7 or tag==12 or tag==30:
+text.lsrk	200	1	<	<=	refused	1	for i in 0..<end:
+text.lsrk	203	1	at<data.len	true	refused	1	if at<data.len:
+text.lsrk	213	1	false	true	refused	1	if base_integer(s: data.tail(start).take(here-start), is_signed: false, edit dst: value.as_mut_slice())!=0:
+text.lsrk	216	1	count==0	false	refused	1	if count==0:
+text.lsrk	239	1	<	<=	refused	0	for i in 0..<data.len:
+text.lsrk	241	1	==	!=	refused	3	if end==data.len: break
+text.lsrk	241	1	end==data.len	false	refused	2	if end==data.len: break
+text.lsrk	254	1	tag==3	true	refused	1	if tag==3: return gd_copy(edit dst:, at: pos, src: b"input-shapes ")
+text.lsrk	254	1	==	!=	refused	1	if tag==3: return gd_copy(edit dst:, at: pos, src: b"input-shapes ")
+text.lsrk	255	1	==	!=	refused	1	if tag==4: return gd_copy(edit dst:, at: pos, src: b"rate ")
+text.lsrk	260	1	tag==9	true	refused	1	if tag==9: return gd_copy(edit dst:, at: pos, src: b"through ")
+text.lsrk	263	1	tag==12	false	refused	1	if tag==12: return gd_copy(edit dst:, at: pos, src: b"starting-save ")
+text.lsrk	263	1	==	!=	refused	1	if tag==12: return gd_copy(edit dst:, at: pos, src: b"starting-save ")
+text.lsrk	265	1	==	!=	refused	2	if tag==30: return gd_copy(edit dst:, at: pos, src: b"checkpoint ")
+text.lsrk	269	1	==	!=	refused	1	if tag==20: return gd_copy(edit dst:, at: pos, src: b"tick")
+text.lsrk	269	1	tag==20	true	refused	1	if tag==20: return gd_copy(edit dst:, at: pos, src: b"tick")
+text.lsrk	285	1	tag==4 and data.len!=4	false	refused	1	if tag==4 and data.len!=4: q.code=901
+text.lsrk	287	1	>=	>	refused	2	let scalar=tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25) or tag==255
+text.lsrk	290	1	tag==20	true	refused	1	if tag==20: q.tick=data.read_u64_le(0)
+text.lsrk	311	1	rendered.len-at<4	false	refused	1	if rendered.len-at<4:
+text.lsrk	330	1	or	and	refused	1	else if tag!=20 and (tag!=41 or optional_crash):
+text.lsrk	330	1	tag!=20 and (tag!=41 or optional_crash)	true	refused	2	else if tag!=20 and (tag!=41 or optional_crash):
+text.lsrk	364	1	or	and	refused	1	return tag==21 or tag==22 or (tag>=256 and tag<=511)
+text.lsrk	364	1	==	!=	refused	1	return tag==21 or tag==22 or (tag>=256 and tag<=511)
+wasm.lsrk	8	1	n[0]>4294967295	true	refused	1	if n[0]>4294967295: return GD_NONE
+wasm.lsrk	13	1	base_compare(a: code, b: b"E0957")!=0	true	refused	1	if base_compare(a: code, b: b"E0957")!=0: return -1
+wasm.lsrk	19	1	or	and	refused	1	if error!=0 or end!=3: return 0
+wasm.lsrk	20	1	names	false	refused	1	if names:
+wasm.lsrk	21	1	not	(removed)	refused	1	if text_code!=0 or not same: return 0
+wasm.lsrk	21	1	text_code!=0 or not same	false	refused	1	if text_code!=0 or not same: return 0
+wasm.lsrk	21	1	!=	==	refused	1	if text_code!=0 or not same: return 0
+wasm.lsrk	32	1	size>GR_MAX_CAPSULE_TEXT	false	refused	1	if size>GR_MAX_CAPSULE_TEXT: return 959
+wasm.lsrk	32	1	>	>=	refused	1	if size>GR_MAX_CAPSULE_TEXT: return 959
+wasm.lsrk	35	1	!=	==	refused	1	if size!=as_u64(data.len): return GD_NONE
+wasm.lsrk	37	1	code!=0	true	refused	1	if code!=0: return code
+wasm.lsrk	49	1	==	!=	refused	2	if op==2 or op==3 or op==4:
+wasm.lsrk	49	1	op==2 or op==3 or op==4	false	refused	1	if op==2 or op==3 or op==4:
+wasm.lsrk	50	1	index>=count	true	refused	1	if index>=count:
+wasm.lsrk	54	1	op==4	true	refused	1	if op==4: q.request=7
+wasm.lsrk	55	1	op==5	true	refused	1	if op==5: q.request=1
+wasm.lsrk	55	1	==	!=	refused	1	if op==5: q.request=1
+wasm.lsrk	55	1	op==5	false	refused	1	if op==5: q.request=1
+wasm.lsrk	56	1	==	!=	refused	2	if op==6:
+wasm.lsrk	57	1	>=	>	refused	2	if index>=3:
+wasm.lsrk	61	1	==	!=	refused	2	if op==7: q.request=9
+wasm.lsrk	68	1	state.request==8	true	refused	2	if state.request==8:
+wasm.lsrk	72	1	base_compare(a: code, b: b"E0938")==0	false	refused	2	if base_compare(a: code, b: b"E0938")==0: q.ok=1
+wasm.lsrk	75	1	==	!=	refused	1	if state.request==3:
+wasm.lsrk	77	1	base_compare(a: original, b: encoded)==0	true	refused	1	if base_compare(a: original, b: encoded)==0: q.ok=1
+wasm.lsrk	77	1	base_compare(a: original, b: encoded)==0	false	refused	1	if base_compare(a: original, b: encoded)==0: q.ok=1
+wasm.lsrk	78	1	==	!=	refused	1	if state.request==7 or state.request==9 or code.len!=0:
+wasm.lsrk	81	1	state.request==1	false	refused	1	if state.request==1: q.request=2
+wasm.lsrk	81	1	==	!=	refused	1	if state.request==1: q.request=2
+wasm.lsrk	82	1	state.request==2	true	refused	2	if state.request==2: q.request=3
+wasm.lsrk	82	1	==	!=	refused	1	if state.request==2: q.request=3
+wasm.lsrk	83	1	state.request==3	false	refused	1	if state.request==3: q.request=4
+wasm.lsrk	83	1	==	!=	refused	1	if state.request==3: q.request=4
+wasm.lsrk	84	1	==	!=	refused	1	if state.request==4: q.request=5
+wasm.lsrk	85	1	==	!=	refused	1	if state.request==5 and n==3 and state.ok!=0: q.request=6
+wasm.lsrk	85	1	and	or	refused	1	if state.request==5 and n==3 and state.ok!=0: q.request=6
+wasm.lsrk	91	1	state.request==10	false	refused	1	if state.request==10: return gr_wasm_number(code)
+wasm.lsrk	91	1	state.request==10	true	refused	1	if state.request==10: return gr_wasm_number(code)
+wasm.lsrk	92	1	state.request==11	false	refused	1	if state.request==11:
+wasm.lsrk	93	1	text	true	refused	1	if text: return 1

@@ -1,6 +1,6 @@
 # clips experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A mutation counts only when a parity test fails. The build uses the installed 26.5 SDK to avoid an lld parser failure on the 27.2 SDK. The local archive is generated with llvm-ar because Apple ar rejects rcsD.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -76,12 +76,12 @@ snapshots exercises the distance between two separately rounded positions.
 ## Compiler update 2
 
 The joined source and replay pass the unknown-name and duplicate
-checks. The join has no eq_at calls, signed i64 slices, arena exports
+checks. The main production join has no eq_at calls, signed i64 slices, arena exports
 or nonzero arena budgets. I checked f32 arithmetic against workaround
 03. The duration and coefficient calculations that use inline decimal
 literals operate in f64. The Wasm library and replay request a one MiB
-stack and the runtime checks the heap base. The harness reads the
-coordinator's pin files because the exported K_PIN can lag the binary.
+stack and the runtime checks the heap base. The harness queries the compiler checkout with Git and records
+the executable hash and the output of `rustc --version`.
 
 The 216 segment comparisons invoke the original interpolation macro
 with its private arithmetic helpers and an explicit fault bit. They
@@ -101,9 +101,10 @@ The independent indexed join reads a committed 35,955-byte input. The check
 compares that literal with the pinned hex file. It never creates the input
 for the build. The provider at game/clips/indexed uses a u32 key cursor
 and an earlier data text module. Keeping its dependencies unchanged in
-a second join avoids mixing two cursor layouts. Mixing the later UTF-8
+a second join avoids mixing two cursor layouts. The asset library comes
+from the same indexed dependency snapshot. Mixing the later UTF-8
 provider into that join also failed the gc_draw no_trap certificate.
-The exact provider dependencies pass both Lean gates with 757 approved
+The exact provider dependencies pass both Lean gates with 759 approved
 and 511 residual sites on each target. The two eq_at needles here are
 literal EXAR magic bytes.
 
@@ -122,21 +123,23 @@ the natural frequency is 3/16, and beta is 1/4. These binary fractions
 hit the condition exactly. Cancelling a displacement before conversion
 to f32 exposes the difference between the two branches.
 
-## Generated mutation checks
+## Audit replay
 
-Run this from the clips directory for each of curves, interpolation and
-motion. Set SDKROOT as in check.sh on a Mac with the affected linker.
-The runner works solely in the copy and reads oracle/vectors.txt.
+The replay exercises stopped and reflected travel, exact loop arrival,
+high product limbs, a zero denominator, cubic subdivision at adjacent
+binary64 endpoints, short key slices, degenerate spaces and spring
+refusal priority. Two small models pass the asset parser before testing
+the missing clip and short pose range. The indexed CLI replay now checks
+every transition including when the clock result becomes observable.
 
-    kmutate curves.lsrk --root . --jobs 3 --timeout 28 --run 'python3 oracle/mutate.py'
-
-The final sweeps refused 39, 40 and 39 of 40 edits respectively with
-zero timeouts. The results are under oracle/kmutate-*.tsv. See
-mutation-survivors.tsv for the two equivalent edits and an earlier tie
-case. The early sweep also exposed missing checks on the empty value,
-the quaternion fallback, the development switches and the exact series
-boundary. The packed search now has an explicit upper bound so an edit
-that prevents progress cannot hang the test.
+The default kmutate sample across 16 top-level K files produced
+536 edits. The native vector runner exited nonzero for 508 and accepted
+28. No seed timed out. A nonzero run can include a compiler rejection,
+runtime trap or CPU guard. The targeted edits below require an explicit
+failing replay group. Each sweep first checks the unmodified copy.
+The raw results are in `oracle/kmutate-*.tsv`, including header-only
+files where no edit was available. [The survivor table](mutation-survivors.tsv)
+records the reason for each unchanged result.
 
 ## Recorded run
 
@@ -150,8 +153,8 @@ checks run at runtime.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 8,668,666.5 | 1,949,696 |
-| K | 22,900,812.0 | 1,949,696 |
+| Rust | 6,072,750.0 | 1,966,080 |
+| K | 17,141,021.0 | 1,966,080 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

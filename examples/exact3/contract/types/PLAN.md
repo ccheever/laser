@@ -18,7 +18,9 @@ records group (1,238). Records had the most direct consumers among the
 open groups. This keeps the existing lead/ paths and gives the 12 other
 groups a single provider for field lookup, sink and frame operations.
 The completed URL and frame slice needs only shared and base text.
-Each group keeps its own coverage.csv and check.sh. Put requests for
+The full list and counts live in inventory.tsv. The lead records only
+its own ten rows in coverage.csv per WORKAROUNDS R6. Each other group
+keeps its own coverage.csv and check.sh. Put requests for
 shared layout changes in the group's NOTES.md under "For the lead".
 Read [LEAD-NOTES.md](LEAD-NOTES.md) for decisions and integration issues.
 
@@ -53,7 +55,11 @@ call consumes their rows. Do not join whole vendors with duplicate
 dependencies. Stage their one canonical provider per graph. The lead stages
 PlanText and the message scanner with strings.lsrk. With shadows.lsrk
 it includes plan_schema_span and plan_schema_vocabulary from the
-original runtime. Reuse those providers when joining another group.
+original runtime. It now selects the syntax declarations for method
+names and argument messages, plus the two spelling comparisons. The
+join normalizes two-space indentation to tabs in scratch. Keep the
+vendored original files unchanged. Reuse these providers when joining
+another group.
 
 ## Assembly
 

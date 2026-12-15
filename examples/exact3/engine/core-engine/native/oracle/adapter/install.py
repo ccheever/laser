@@ -28,6 +28,7 @@ path="lib.rs"
         text=lock.read_text()
         at=text.index('dependencies = [',text.index('name = "exact-core-engine"'))+len('dependencies = [')
         lock.write_text(text[:at]+'\n "ce-native-abi",'+text[at:]+'\n[[package]]\nname = "ce-native-abi"\nversion = "0.1.0"\n')
+    shutil.copy('oracle/adapter/packet.rs',src/'ce_packet.rs')
     path=src/'native.rs'
     text=path.read_text()
     a=text.index('    /// The dialog, part, context-menu')
@@ -55,11 +56,12 @@ path="lib.rs"
         text=text[:a]+P('oracle/adapter/'+name+'.rs').read_text()+text[b:]
     path.write_text(text)
     text=path.read_text()
-    a=text.index("struct RouteTree")
+    a=text.index("#[derive(Clone, Default)]")
     b=text.index("impl Navigation {",a)
     text=text[:a]+P("oracle/adapter/retained.rs").read_text()+text[b:]
-    text=text.replace("BTreeMap<u32, ","Rows<").replace("    names: BTreeMap<String, BTreeSet<u32>>,","").replace("    targets: BTreeMap<String, BTreeSet<u32>>,","")
-    text=text.replace("for (&node, n) in &self.nodes {","for (&node, n) in self.nodes.iter() {")
+    a=text.rindex("#[derive(Clone)]\npub(super) struct DialogEntry")
+    b=text.index("#[derive(Clone)]\nstruct DialogRoot",a)
+    text=text[:a]+"#[cfg(test)]\n"+text[b:]
     for name,owner in [('nav_apply','Navigation'),('dialog_apply','Dialogs')]:
         a=text.index('    pub fn apply(',text.index('impl '+owner+' {'))
         b=text.index('\n}',a)

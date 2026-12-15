@@ -229,13 +229,23 @@ fn limits_cases() {
             s.min_size[height]=values[lo];
             s.max_size[height]=values[hi];
             let reads=(values[lo].reads_basis(&calc) as u32)<<1;
-            println!("cyclic_bits\t{}\t{flags}\t{pref}\t{lo}\t{hi}\t{reads}\t{}",w.mode as u32,cyclic_baseline(&s,lines,flags&4!=0,&calc) as u8);
+            let mut inputs=[[0usize;4];2];
+            inputs[height]=[pref,lo,hi,reads as usize];
+            let [a,b,c,d]=inputs[0];
+            let [e,f,g,h]=inputs[1];
+            println!("cyclic_bits\t{}\t{flags}\t{a}\t{b}\t{c}\t{d}\t{e}\t{f}\t{g}\t{h}\t{}",w.mode as u32,cyclic_baseline(&s,lines,flags&4!=0,&calc) as u8);
         }
     }
     let basis=Some(u(457));
-    let reply=|v|match resolve_length(v,basis,&calc) { Ok(Some(x))=>x.raw(),Ok(None)=>-1,Err(UnitDiagnostic::NeedsIntrinsicSize)=>-2,Err(e)=>panic!("{e:?}") };
-    for n in 0..90 {
-        let (pref,lo,hi)=(n%9,(n/3)%9,(n/8)%9);
+    let reply=|v|match resolve_length(v,basis,&calc) {
+        Ok(Some(x))=>(1u32,x.raw()), Ok(None)=>(0,0), Err(e)=>(2+e as u32,0)
+    };
+    let values=[Auto,Keyword(MinContent),Keyword(MaxContent),Keyword(FitContent),
+                Keyword(Stretch),Keyword(Content),Px(-0.),Px(10.),Percent(0.5),
+                Px(-1./64.),Px(-2./64.),Px(f32::NAN),Percent(f32::INFINITY)];
+    let extra=[(9,0,10),(10,9,0),(11,5,12),(5,12,11),(12,10,9),(9,10,11)];
+    for n in 0..90+extra.len() {
+        let (pref,lo,hi)=if n<90 {(n%9,(n/3)%9,(n/8)%9)} else {extra[n-90]};
         let sizing=if n%2==0 {BoxSizing::ContentBox} else {BoxSizing::BorderBox};
         let mut s=BoxStyle{box_sizing:sizing,..Default::default()};
         s.size[0]=values[pref];
@@ -248,8 +258,11 @@ fn limits_cases() {
         for clamp in [0,1] {
             let result=if clamp==0 {resolve_fit_inline_width(&s,u(offer),basis,sizes,&calc)}
                 else {clamp_stretch(&s,0,u(offer),basis,basis,&calc)};
-            let bits=match result {Ok(v)=>v.raw() as u32 as u64,Err(UnitDiagnostic::NeedsIntrinsicSize)=>(1u64<<32)|4,Err(e)=>panic!("{e:?}")};
-            println!("fit_bits\t{clamp}\t{pref}\t{lo}\t{hi}\t{}\t31\t5\t{offer}\t61\t741\t{}\t{}\t{}\t{bits}",sizing as u32,reply(values[pref]),reply(values[lo]),reply(values[hi]));
+            let bits=match result {Ok(v)=>v.raw() as u32 as u64,Err(e)=>(1u64<<32)|e as u64};
+            let [(p,x),(l,y),(h,z)]=[pref,lo,hi].map(|i|reply(values[i]));
+            let status=p|(l<<4)|(h<<8);
+            let [pt,lt,ht]=[pref,lo,hi].map(|i|i.min(7));
+            println!("fit_bits\t{clamp}\t{pt}\t{lt}\t{ht}\t{}\t31\t5\t{offer}\t61\t741\t{status}\t{x}\t{y}\t{z}\t{bits}",sizing as u32);
         }
     }
 }

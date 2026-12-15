@@ -13,19 +13,31 @@ fn frames_to_steps(frames: &[Rc<DevFrame>]) -> Vec<SsrInstanceStep> {
     }
     let mut path = vec![0; 3 * frames.len()];
     let count = snapshot_abi::snapshot::ce_dev_style_snapshot_view_site_path(
-        &labels, &keys, frames.len() as u32, &mut path,
-    ).unwrap();
+        &labels,
+        &keys,
+        frames.len() as u32,
+        &mut path,
+    )
+    .unwrap();
     assert!(count >= 0);
-    path[..3 * count as usize].chunks_exact(3).map(|row| {
-        let region = RegionsId(row[1]);
-        if row[0] == 1 {
-            SsrInstanceStep::Arm { region, arm: Some(row[2] as usize) }
-        } else {
-            let DevFrame::Row { key_value, .. } = frames[row[2] as usize].as_ref() else {
-                unreachable!()
-            };
-            SsrInstanceStep::Row { region, key: key_value.clone() }
-        }
-    }).collect()
+    path[..3 * count as usize]
+        .chunks_exact(3)
+        .map(|row| {
+            let region = RegionsId(row[1]);
+            if row[0] == 1 {
+                SsrInstanceStep::Arm {
+                    region,
+                    arm: Some(row[2] as usize),
+                }
+            } else {
+                let DevFrame::Row { key_value, .. } = frames[row[2] as usize].as_ref() else {
+                    unreachable!()
+                };
+                SsrInstanceStep::Row {
+                    region,
+                    key: key_value.clone(),
+                }
+            }
+        })
+        .collect()
 }
-

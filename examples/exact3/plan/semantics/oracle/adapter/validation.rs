@@ -27,7 +27,7 @@ pub(super) fn validate(p: &Plan, mutation: Option<u32>) -> Result<(), PlanError>
     v.extend(p.format.map_or(u32::MAX, |i| i.0).to_le_bytes());
     v.extend(p.snapshot_refresh.map_or(u32::MAX, |i| i.0).to_le_bytes());
     for s in core::iter::once(p.snapshot_entry.as_str()).chain(p.strings.iter()) {
-        v.extend((s.len() as u32).to_le_bytes());
+        v.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
         v.extend(s.as_bytes());
     }
     let derives: Vec<_> = p

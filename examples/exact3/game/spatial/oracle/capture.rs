@@ -19,7 +19,7 @@ pub fn placement(p:Pose,m:Option<[[f32;4];4]>,o:Vec3,h:Vec3,b:Aabb) {
     point(b.min);point(b.max)
 }
 pub fn world(rows:&[(Entity,Aabb,u32)]) {
-    emit(&[u32::MAX,rows.len() as u32]);
+    emit(&[u32::MAX,u32::try_from(rows.len()).unwrap()]);
     for &(e,b,mask) in rows {entity(e);emit(&[mask]);point(b.min);point(b.max);}
 }
 pub trait Answer {fn save(&self);}
@@ -28,9 +28,9 @@ impl Answer for Near {fn save(&self){entity(self.entity);emit(&[self.distance.to
 impl Answer for Hit {fn save(&self){entity(self.entity);emit(&[self.distance.to_bits()]);point(self.point);point(self.normal);}}
 pub fn request<T:Answer>(kind:u32,a:Vec3,b:Vec3,max:Option<f32>,k:usize,f:&Made,answer:&[T]) {
     emit(&[kind]);point(a);point(b);
-    emit(&[max.map_or(u32::MAX,f32::to_bits),k as u32,f.every as u32,f.layers]);
+    emit(&[max.map_or(u32::MAX,f32::to_bits),u32::try_from(k).unwrap(),f.every as u32,f.layers]);
     if let Some(e)=f.except {entity(e)} else {emit(&[u32::MAX;2])}
-    emit(&[answer.len() as u32]);
+    emit(&[u32::try_from(answer.len()).unwrap()]);
     for v in answer {v.save();}
 }
 pub trait Inspect {fn inspect_candidates(self,p:Vec3,k:usize)->Self;}
@@ -98,16 +98,16 @@ fn graph() {
             for id in [e.index,entities[(i+1)%8].0.index] {
                 instructions.extend([10,id,0,0,0,0,0,0,0,0,0,0,0]);
                 let near=grid.neighbors(id);
-                answers.push(near.len() as u32);
+                answers.push(u32::try_from(near.len()).unwrap());
                 answers.extend(near);
             }
             let mut found=Vec::new();
             grid.query(w,b,|e|found.push(e));
             instructions.extend([1,row[4],row[5],row[6],row[7],row[8],row[9],u32::MAX,0,1,u32::MAX,u32::MAX,u32::MAX]);
-            answers.push(found.len() as u32);
+            answers.push(u32::try_from(found.len()).unwrap());
             for id in found {answers.extend([id.index,id.generation]);}
         }
-        emit(&[instructions.len() as u32/13,answers.len() as u32]);
+        emit(&[u32::try_from(instructions.len()).unwrap()/13,u32::try_from(answers.len()).unwrap()]);
         emit(&instructions);emit(&answers);
     })
 }

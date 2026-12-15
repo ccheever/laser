@@ -14,7 +14,7 @@ head = head.replace('fnv1a(name.as_bytes())', 'gc_names::named(name)')
 head += '\nextern crate gc_names;\n'
 for flag in ('false', 'true'):
     head = head.replace('data::decode(&self.payload)', f'materialize(&self.payload, {flag})', 1)
-file.write_text(head + delivery + Path(__file__).with_name('outbox.rs').read_text())
+file.write_text(head + delivery + Path(__file__).with_name('caps.rs').read_text() + Path(__file__).with_name('outbox.rs').read_text())
 for name in ['save.rs', 'save/autosave.rs', 'why.rs', 'sim.rs']:
     path = src / name
     s = path.read_text()

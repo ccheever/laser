@@ -18,6 +18,11 @@ def harvest(src,w):
     def body(text,start):
         return span(text,start,'\n'+' '*(len(start)-len(start.lstrip()))+'}')+'\n}\n'
     level(src,w)
+    live=file('live')
+    frame=span(live[live.index('    pub fn frame('):],'if !(0.0..=1.0)', '            #[cfg(debug_assertions)]')
+    report=span(live[live.index('    fn report_of('):],'if !(0.0..=1.0)', '        let (renderer, sim)')
+    (w/'live.rs').write_text('fn frame(s:&Live,phase:f32)->Result<u32,u32>{'+frame+'Ok(if phase<0.{3}else{1})}\nfn check_report(phase:f32)->Result<u32,u32>{'+report+'Ok(2)}\n')
+    (w/'supplied.rs').write_text(body(file('origin'),'pub(crate) fn supplied('))
     views=file('views')
     code=body(views,'fn validate_safe_area(')
     code+='impl ViewIndex {\n'+body(views,'    fn remove_dirty(')+body(views,'    fn touch_dirty(')+'}\n'
@@ -34,10 +39,16 @@ def harvest(src,w):
     lib=file('lib')
     code+='fn rebuild(s:&mut World,generation:u32)->Result<bool,u32>{'+span(lib,'if generation <= s.generation','            rebuild(s.renderer')+'Ok(s.pending.is_empty())}\n'
     code+='fn reopen(s:&mut World){'+span(lib,'s.arriving |= s.arrive.is_some()', '            Ok(())')+'}\n'
+    # Identical page and transaction bodies. Adapt the fixture's type names
+    # and widen the native refusal into its public String result.
+    driver=body(file('hosted/native'),'    pub fn rebuild_for(').replace('crate::Renderer','Renderer').replace('generation, rebuild)?','generation, rebuild).map_err(|e|e.to_string())?')
+    (w/'rebuild.rs').write_text('impl World {\n'+body(lib,'    pub(crate) fn rebuild_inner(')+body(file('hosted'),'    pub fn rebuild(')+driver+'}\n')
     pubs=file('publications')
+    (w/'publication.rs').write_text('impl Reader {\n'+body(pubs,'    fn accept(')+body(pubs,'    pub fn retained(')+'}\n')
     code+='impl History{\n'+body(pubs,'    fn history(')+'}\n'
     code+='fn changed(reset:bool,held:Value,value:Value)->bool{!('+span(pubs,'!reset && held.born()', ' {')+')}\n'
     tape=file('tape')
+    (w/'attachment.rs').write_text('impl Host {\n'+body(tape,'    pub fn tape(')+body(tape,'    pub fn untape(')+'}\n')
     code+='impl World{fn queue(&self,p:Move,next:bool)->u32{'+span(tape,'let holds = self.taped','            let anchor')+'return 1;} '+span(tape,'if next && self.seeded','            self.commit')+'return 2;} 3}\n'
     code+='fn retry(&self,queued:Result<(),()>)->bool{'+span(tape,'queued.is_err() &&',' {')+'}\n'
     code+='fn commit(&mut self)->bool{!('+span(tape,'self.sim_mut().is_paused() &&',' {')+')}\n}\n'
@@ -63,6 +74,72 @@ def replay(op,args):
 	return dst.as_slice().eq_at(0, b"{encoded}")
 '''
         return op,test
+    if op=='rebuild_trace':
+        n,count,native,fail,early,forget,arriving,shelved,leave,refusal,final,cleared,gate,*trace=args
+        code=f'''	var state=gs_rebuild_start(held: 17, generation: {n}, views: {count}, native: {native}, early: {early}, forget: {forget}, arriving: {arriving}, shelved: {shelved}, leave_open: {leave})
+	var generation: u32=17
+	var pending=true
+	var opened={arriving}
+'''
+        def check(tag):
+            return f'\tif state.effect!={tag}: return false\n'
+        def finish(failed='false'):
+            return f'\tif gs_rebuild_done(edit state:, refused: {failed})!=state.effect: return false\n'
+        def publish(tag):
+            return check(tag)+'\tgeneration=state.generation\n\tpending=false\n'+finish()
+        if not trace:
+            code+=check(0)
+        else:
+            if early=='true':code+=publish(1)
+            driver,g,*trace=trace
+            code+=check(driver)+f'\tif state.generation!={g}: return false\n'+finish(fail)
+            if refusal=='true':
+                code+=check(9)
+                assert not trace
+            else:
+                code+=publish(4)
+                while trace:
+                    tag=trace.pop(0)
+                    code+=check(tag)
+                    if tag=='6':code+=f'\tif state.at!={trace.pop(0)}: return false\n'
+                    code+=finish()
+                code+=check(8)+'\topened=state.gate!=0\n'
+        return op,code+f'\treturn generation=={final} and pending!={cleared} and opened=={gate}\n'
+    if op=='publication':
+        stated,found,changed,at,count,expected,n,size=args
+        double=int(size)-int(n)*2
+        code=f'''	let action=gs_publication_edit(stated: {stated}, found: {found}, changed: {changed}, at: {at}, count: {count})
+	if action!={expected}: return false
+	var sizes: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<{n}: sizes[i]=2
+'''
+        if double:code+=f'\tsizes[{at}]=3\n'
+        return op,code+f'\treturn gs_retained(sizes.as_slice().take({n}))=={size}\n'
+    if op=='content':
+        raw,tag,at,*rows=args
+        def literal(s):return 'b"'+''.join('\\x'+s[i:i+2] for i in range(1,len(s),2))+'"'
+        code=f'\tlet bytes={literal(raw)}\n\tvar r=gs_content_row(bytes:, start: 0, remaining: 0, initial: true)\n'
+        for key,b in zip(rows[::2],rows[1::2]):
+            code+=f'\tif r.tag!=4 or r.key!={key} or r.end-r.first!={len(b)//2} or not bytes.eq_at(r.first, {literal(b)}): return false\n'
+            code+='\tr=gs_content_row(bytes:, start: r.end, remaining: r.left, initial: false)\n'
+        if tag!='0':
+            code+='\tfor i in 0..<2:\n\t\tif r.tag==4: r=gs_content_row(bytes:, start: r.end, remaining: r.left, initial: false)\n'
+            code+=f'\treturn r.tag=={tag} and r.at=={at}\n'
+        else:code+=f'\treturn r.tag==0 and r.end=={at} and r.left==0\n'
+        return op,code
+    if op=='attach':
+        old,early,blind,failed,supplying,keep,attach_failed,status,present,supplied,cleared,*effects=args
+        if cleared=='true':effects.append('6')
+        effects.append(status)
+        code='\tvar action: u32=0\n'
+        prev='0'
+        for action in effects:
+            err=failed if prev=='3' else attach_failed if prev=='4' else 'false'
+            gives=supplying if prev=='3' and failed=='false' else 'false'
+            code+=f'\taction=gs_attach(completed: action, old: {old}, early: {early}, blind: {blind}, failed: {err}, supplying: {gives}, keep: {keep})\n\tif action!={action}: return false\n'
+            prev=action
+        code+=f'\tif ((action==7) or (action==5 and {old}))!={present}: return false\n\treturn (action==7 and {supplying})=={supplied}\n'
+        return op,code
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)

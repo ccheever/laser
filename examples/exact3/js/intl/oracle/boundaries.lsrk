@@ -596,3 +596,40 @@ pub fn test_intl_empty_fields() -> bool:
 	if intl_compact_abs(patterns: b"\x06\x01\x00\x03\x00\x01K", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", value: b"1000", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
 	if intl_compact_abs(patterns: b"\x06\x01\x00\x00\x00\x01Z", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	return intl_compact_abs(patterns: b"\x00", rules: INTL_TEST_EMPTY, symbols: INTL_TEST_SYMBOLS, digits: INTL_LATIN_DIGITS, value: b"0.1", grouping: true, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==3
+
+@export_abi
+pub fn test_intl_plan_multiple() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x15\x02\x78\x79\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]==2571620857
+
+@export_abi
+pub fn test_intl_plan_nu() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x01\x30\x01\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x03\x66\x6f\x6f\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[4]!=0
+
+@export_abi
+pub fn test_intl_large_percent() -> bool:
+	facets no_gc, fuel
+	// 1e60 as percent has 63 digits. Each of 20 separators occupies 251 bytes.
+	var symbols: FixedArray[u8, 269]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if not intl_copy(edit dst: symbols.as_mut_slice(), edit w:, data: b"\x88\x02\x01\x01\x02\x02\x03\xfe-+."): return false
+	for i in 0..<251:
+		if not intl_put(edit dst: symbols.as_mut_slice(), edit w:, byte: 44): return false
+	if not intl_copy(edit dst: symbols.as_mut_slice(), edit w:, data: b"latn\x03\x03\x01"): return false
+	let percent: Slice[u8]=b"\x03\x03\x02%\x02\x01%\x01~\x01-\x01+"
+	var tmp: FixedArray[u8, 5083]=fixed_new()
+	var dst: FixedArray[u8, 5084]=fixed_new()
+	if intl_number(symbols: symbols.as_slice(), digits: INTL_LATIN_DIGITS, percent:, bits: 0x4c63e9e4e4c2f344, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: tmp.as_mut_slice().take_mut(4096), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_number(symbols: symbols.as_slice(), digits: INTL_LATIN_DIGITS, percent:, bits: 0x4c63e9e4e4c2f344, style: 1, grouping: true, minimum: 256, maximum: 256, edit buf: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=5084: return false
+	return dst.as_slice().eq_at(0,b"100,") and dst.as_slice().eq_at(5079,b",000%")

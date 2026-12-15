@@ -4,7 +4,7 @@ import shutil, os
 
 root = Path(os.environ['RUST_TREE'])
 out = Path(os.environ['JV_OUT'])
-dst = out/'integrated'
+dst = out/'adapter-src'
 def ignore(directory, names):
     skipped = set(shutil.ignore_patterns('.git', 'target')(directory, names))
     outputs = {out.resolve(), out.parent.resolve(), Path(os.environ['LASER_CACHE_DIR']).resolve()}

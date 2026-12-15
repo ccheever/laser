@@ -36,11 +36,60 @@ pub(crate) struct TurnOutcome {
     pub writes: Vec<(u16, i64)>,
 }
 
+pub(crate) struct Controls {
+    rows: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Controls {
+    fn new() -> Self {
+        Self {
+            rows: vec![0; 32],
+            bytes: vec![0; 256],
+        }
+    }
+    fn clear(&mut self) {
+        assert_eq!(
+            ee_display(&mut self.rows, &mut self.bytes, &[], 0, true).unwrap(),
+            1
+        )
+    }
+    fn get(&self, name: &str) -> Option<Node> {
+        ee_node(&self.rows, &self.bytes, name.as_bytes())
+            .unwrap()
+            .checked_sub(1)
+            .map(|x| x as Node)
+    }
+    #[cfg(test)]
+    pub(crate) fn contains_key(&self, name: &str) -> bool {
+        self.get(name).is_some()
+    }
+    fn insert(&mut self, name: &str, node: Node) {
+        loop {
+            match ee_display(
+                &mut self.rows,
+                &mut self.bytes,
+                name.as_bytes(),
+                node,
+                false,
+            )
+            .unwrap()
+            {
+                1 => return,
+                0 => {
+                    self.rows.resize(self.rows.len() * 2, 0);
+                    self.bytes.resize(self.bytes.len() * 2, 0);
+                }
+                _ => unreachable!("invalid UTF-8 control name"),
+            }
+        }
+    }
+}
+
 pub(crate) struct Host<E: Boundary> {
     engine: E,
     shown: Snapshot,
     identity: ShownIdentity,
-    pub(super) controls: BTreeMap<String, Node>,
+    pub(super) controls: Controls,
     clock: bool,
     timer: [u64; 4],
     pub content: String,
@@ -56,7 +105,7 @@ impl<E: Boundary> Host<E> {
             engine,
             shown: Snapshot::default(),
             identity,
-            controls: BTreeMap::new(),
+            controls: Controls::new(),
             clock,
             timer: [0; 4],
             content: String::new(),
@@ -68,7 +117,7 @@ impl<E: Boundary> Host<E> {
     }
 
     pub(crate) fn post(&mut self, id: &str, text: Option<String>) -> Option<Verdict> {
-        let &node = self.controls.get(id)?;
+        let node = self.controls.get(id)?;
         let item = self.shown.item(node).expect("displayed control");
         let input = text.map_or(Event::Press { node }, |text| Event::Text { node, text });
         Some(self.engine.post_shown(
@@ -200,39 +249,60 @@ impl<E: Boundary> Host<E> {
             Answer::Value(n) => (n, false),
             Answer::Failed(_) => (0, true),
         };
-        match work {
-            Work::Source(call) => {
-                let mut bytes = vec![0; 27];
-                let n = ee_reply(value, completion.sequence, failed, refuse, &mut bytes).unwrap();
-                bytes.truncate(n as usize);
-                let reply = Reply::Called(Ok(bytes));
-                let verdict = self.engine.deliver(&call.capability, reply);
-                self.present();
-                verdict
-            }
-            Work::Clock { arm, .. } => {
-                let mut captured = *arm;
-
-                if ee_configure(&self.timer, current).unwrap() && self.holds_timer(work) {
+        let mut arm = match work {
+            Work::Clock { arm, .. } => Some(*arm),
+            Work::Source(_) => None,
+        };
+        let mut held = false;
+        let mut verdict = Verdict::Idle;
+        let mut done = 0;
+        loop {
+            done = ee_delivery_request(
+                &self.timer,
+                arm.is_some(),
+                current,
+                held,
+                done,
+                verdict as _,
+            )
+            .unwrap();
+            match done {
+                0 => return verdict,
+                1 => {
+                    let Work::Source(call) = work else {
+                        unreachable!()
+                    };
+                    let mut bytes = vec![0; 27];
+                    let n =
+                        ee_reply(value, completion.sequence, failed, refuse, &mut bytes).unwrap();
+                    bytes.truncate(n as usize);
+                    verdict = self
+                        .engine
+                        .deliver(&call.capability, Reply::Called(Ok(bytes)));
+                }
+                2 => {
+                    self.present();
+                }
+                3 => held = self.holds_timer(work),
+                4 => {
                     let mut id = [0; 32];
                     let len = ee_timer_name(failed, refuse, &mut id).unwrap();
                     let mut buf = [0; 24];
                     let n = base_digits(value as u64, true, &mut buf).unwrap();
-                    let posted = self
+                    verdict = self
                         .post(
                             std::str::from_utf8(&id[..len as usize]).unwrap(),
                             Some(String::from_utf8(buf[..n as usize].to_vec()).unwrap()),
                         )
                         .expect("authored payload control");
-                    let configured = self.run_if_posted(posted);
-                    if configured != Verdict::Accepted {
-                        return configured;
-                    }
-                    // The authored configuration publishes another arm for the same task.
-                    captured = self.current_arm().expect("configuration keeps the timer").0;
                 }
-                let posted = self.engine.post_deadline(captured, captured.time.at_ms);
-                self.run_if_posted(posted)
+                5 | 8 => verdict = self.run(),
+                6 => arm = Some(self.current_arm().expect("configuration keeps the timer").0),
+                7 => {
+                    let captured = arm.unwrap();
+                    verdict = self.engine.post_deadline(captured, captured.time.at_ms);
+                }
+                _ => unreachable!(),
             }
         }
     }
@@ -286,7 +356,7 @@ impl<E: Boundary> Host<E> {
                 if self.shown.takes_input(node)
                     && let Some(name) = self.shown.name(node)
                 {
-                    self.controls.insert(name, node);
+                    self.controls.insert(&name, node);
                 }
                 if let Some((_, text)) = self.shown.row::<Text>(node)
                     && ee_content(text.as_bytes()).unwrap()

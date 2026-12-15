@@ -16,7 +16,7 @@ fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 		if n==SC_SHORT: return n
 	n=sc_copy(edit dst:,pos:n,s:b"\x22\x0aconst SC_DIGEST: u64=")
 	if n==SC_SHORT: return n
-	let size=base_digits(bits:digest,signed:false,edit dst:dst.tail_mut(n))
+	let size=base_digits(bits:digest,is_signed:false,edit dst:dst.tail_mut(n))
 	if size<0 or as_u32(size)>=SC_SHORT-n: return SC_SHORT
 	return sc_byte(edit dst:,pos:n+as_u32(size),c:10)
 

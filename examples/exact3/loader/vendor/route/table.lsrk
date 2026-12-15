@@ -167,8 +167,9 @@ fn rtShadow(t, row: u32, edit h: Slice[u32]) -> bool:
     let ignored142=rtAdd(a: digits, v: 0, edit h: h)
     if rtWild(part: rtAt(a: pat, i: j, h: h), h: h):
       let ignored144=rtSet(a: parts, i: j, v: rtAt(a: domain, i: 0, h: h), edit h: h)
-  while h[5]==0:
+  while true:
     invariant row>=0
+    if h[5]!=0: break
     if not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h): return false
     var carry=true
     let limit149=rtLen(a: pat, h: h)

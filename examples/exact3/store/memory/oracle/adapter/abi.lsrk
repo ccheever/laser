@@ -2,13 +2,13 @@
 fn sm_call(edit state: Slice[u64], edit db: Slice[u8], edit leases: Slice[u64], edit words: Slice[u64], op: u32, x, y: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var reg=SmRegistry(used: as_u32(state[0]), serial: state[1], durable: state[2]!=0)
-	let req=sa_request(op:, words:)
+	let req=sapi_request(op:, words:)
 	let status=sm_request(edit reg:, edit db:, edit leases:, edit words:, req:, x:, y:, edit dst:)
-	if status==SA_FULL and (op==8 or op==9 or op==11) and words[1]>as_u64(dst.len):
+	if status==SAPI_FULL and (op==8 or op==9 or op==11) and words[1]>as_u64(dst.len):
 		state[4]=words[1]
 		return 14
-	if status==SA_RECOVERY:
-		words[1]=as_u64(sa_copy(edit dst:, pos: 0, src: SM_EPOCH_ERROR))
+	if status==SAPI_RECOVERY:
+		words[1]=as_u64(sapi_copy(edit dst:, pos: 0, src: SM_EPOCH_ERROR))
 	// Ask for more backing only after K used the last available slot.
 	state[3]=as_u64(leases.len)
 	if sm_slot(leases:, token: 0)==leases.len: state[3]=state[3]+5

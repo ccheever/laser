@@ -1,6 +1,6 @@
 owner CpSizeIndex:
-	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
-	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, entries: 0, visits: 0)
+	s: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
+	saved: CpIndexState=CpIndexState(start: 0, base: 0, head: 0, length: 0, zeros: 0, front: 0, back: 0, text: 0, text_end: 0, active_bytes: 0, epoch: 1, generation: 0, estimate: 0, leading: 0, trailing: 0, gap: 0, armed: false, journal_work: 0, entries: 0, visits: 0)
 	nodes: Arena[CpIndexNode]=arena_new(0)
 	bytes: Arena[u8]=arena_new(0)
 	undo: Arena[CpIndexUndo]=arena_new(0)

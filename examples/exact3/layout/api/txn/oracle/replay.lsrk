@@ -44,7 +44,6 @@ fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full
 	var log: FixedArray[u64, 1056]=fixed_new()
 	var heap: FixedArray[u64, 132]=fixed_new()
 	var marks: FixedArray[u64, 768]=fixed_new()
-	var held: FixedArray[u64, 6]=fixed_new()
 	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
 	let id=la_tree_share_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), style: la_box_style_default())
 	for i in 0..<n:
@@ -61,12 +60,30 @@ fn la_txn_fixed_roots(n: u32, roots: Slice[u64], edit receipts: Slice[u64], full
 		if action!=1 or v.target>=roots.len/4: return false
 		let key=v.node
 		if roots[v.target*4]!=la_tree_pack(key): return false
-		var q=la_layout_job_txn_revalidate_roots(key:, root: true, questions: 1, inside: false)
-		if not la_budget_charge(edit budget: b, units: 1): return false
-		let _=la_txn_work(edit counts: totals, spent: 1, children: 0, leaves: 0)
-		if not la_txn_answer(edit q:, edit answers: held.as_mut_slice(), edit counts: totals, kind: 0, old: 0, fresh: key.index, hold: key.index, serial: 1, equal: false, has_children: false, refusal: 0): return false
-		if not la_budget_charge(edit budget: b, units: 2): return false
-		if not la_txn_diff_done(edit q:, edit counts: totals, edit receipts:, receipt: key.index, emitted: true, consumed: false, patched: false, measured: false): return false
+		if not la_txn_solve_fixed(m: m.as_slice(), key:, edit totals:, edit b:, edit receipts:): return false
 		if not la_txn_validate_resume(edit t:, edit v:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), escalate: la_tree_none()): return false
 	let _=la_txn_validation_close(edit t:, edit v:)
 	return not t.validating and b.spent==charge and totals.receipts.count==full and totals.full_roots==full and totals.nodes_revalidated==visits and totals.spent==spent and totals.child_questions==children and totals.short_circuits==short
+
+fn la_txn_solve_fixed(m: Slice[u64], key: LaNodeKey, edit totals: LaRevalidationResult, edit b: LaBudget, edit receipts: Slice[u64]) -> bool:
+	facets fuel
+	var held: FixedArray[u64, 6]=fixed_new()
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var q=la_layout_job_txn_revalidate_roots(key:, root: true, questions: 1, inside: false)
+	var w=la_txn_run_isolated(question: key.index, bookmark: false, grid_lanes: false)
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: totals, resuming: false)!=LA_TXN_ASK_FRAME: return false
+	if not la_txn_complete_ask(edit w:, edit counts: totals, pushed: true, value: 0, spent: 0, children: 0, leaves: 0, refusal: 0): return false
+	if la_txn_step_until_answer(edit w:, edit b:, edit counts: totals, resuming: false)!=LA_TXN_STEP_FRAME: return false
+	let before=b.remaining
+	let f=la_txn_fixed(node: key, space: 0, epoch: la_layout_tree_epoch(m:, node: key))
+	let _=la_graph_write(edit rows: rows.as_mut_slice(), at: 0, f:)
+	let _=la_job_frame_charge(edit b:, before:)
+	if not la_txn_complete_frame(edit w:, edit counts: totals, step: 3, value: key.index, spent: before-b.remaining, measured: false, serial: 1, layout: true): return false
+	if w.action!=LA_TXN_TAKE_FRAME: return false
+	if not la_txn_answer(edit q:, edit answers: held.as_mut_slice(), edit counts: totals, kind: 0, old: 0, fresh: w.answer, hold: w.answer, serial: w.serial, equal: false, has_children: false, refusal: 0): return false
+	if not la_txn_first_receipt(rows: rows.as_slice(), root: 0, edit budget: b): return false
+	var slices=la_layout_checkpoints_run_to_completion(b)
+	if not la_layout_checkpoints_charge(edit c: slices): return false
+	b=la_layout_checkpoints_restore(slices)
+	if not la_txn_diff_done(edit q:, edit counts: totals, edit receipts:, receipt: key.index, emitted: true, consumed: false, patched: false, measured: false): return false
+	return true

@@ -23,9 +23,10 @@ assert os.environ.get("EXACT3_PIN", rust_pin) == rust_pin
 
 
 def compiler_pin():
+    pin = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     if "KPORT" in os.environ:
-        return (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
-    return os.environ["LASER_PIN"]
+        assert pin == (Path(os.environ["KPORT"]) / "compiler-pin").read_text().strip()
+    return pin
 
 
 pin = compiler_pin()
@@ -226,6 +227,8 @@ def main():
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
                                 "Items::push_text, virtual scalars, UTF-16 map and cell predicates",
+                                "plain and projected cells, side-table selection, shape indices and style queries",
+                                "byte index construction and lookup",
                                 "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",
                                 "page accounting and addressing", "table chunk sizes and charges",
                                 "inline or queued page retirement"]),

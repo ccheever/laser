@@ -67,3 +67,13 @@ pub fn test_style_ignored_marker() -> bool:
 	var dst: FixedArray[u8, 12]=fixed_new()
 	let n=style_string(s: b"\"\\ud800\"", start: 0, edit dst: dst.as_mut_slice(), at: 0)
 	return as_u32(n)==3 and dst[1]==255
+
+fn style_escape_vector(s: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
+	var next: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=base_unquote(s:, start: 0, edit next: next.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not ok: return n== -2 and not base_accept(s)
+	if n!=as_i64(expected.len) or next[0]!=s.len or not base_accept(s): return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true

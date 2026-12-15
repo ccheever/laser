@@ -2,5 +2,5 @@
 set -euo pipefail
 dir=$(cd "$(dirname "$0")" && pwd)
 X=$(cd "$dir/../.." && pwd)
-id=gd
+id=gdur
 source "$X/store/api/oracle/check.sh" "${1:-check}"

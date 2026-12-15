@@ -162,7 +162,7 @@ fn gr_normalize_host(host: Slice[u8],edit dst: Slice[u8]) -> u32:
 				if not gr_alpha(label[0]): bidi=bidi|2
 				for k in 0..<len:
 					let props=gr_props(as_u32(gr_lower(label[k])))
-					if (props&4194304)==0 or (k+1==len and (props&1048576)==0): bidi=bidi|2
+					if (props&2097152)==0 or (k+1==len and (props&524288)==0): bidi=bidi|2
 				n=gr_put(edit dst:,p: n,s: label)
 				p+=len
 				if p<host.len:

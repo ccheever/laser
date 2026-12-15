@@ -28,7 +28,7 @@ impl Default for Args {
     fn default() -> Self {
         Self {
             paused: k::st_paused().unwrap(),
-            stride: k::st_default().unwrap() as u8,
+            stride: u8::try_from(k::st_default().unwrap()).unwrap(),
         }
     }
 }
@@ -100,6 +100,12 @@ impl Game for TheGame {
             &mut row,
         )
         .unwrap();
+        match writes {
+            16 => panic!("attempt to add with overflow"),
+            32 => panic!("attempt to subtract with overflow"),
+            8 => panic!("short marker output loan"),
+            _ => {}
+        }
         let at = row[0] as i32;
         if writes & 1 != 0 {
             *w.require_mut::<Marker>(e) = Marker {

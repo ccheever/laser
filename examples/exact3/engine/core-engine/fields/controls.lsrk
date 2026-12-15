@@ -69,13 +69,10 @@ pub fn ce_progress_valued_state(present: bool, value, max_text: Slice[u8]) -> i6
 	let scaled: f32=fraction*million
 	return f64_to_i64_sat(f32_to_f64(scaled)+0.5)
 
-// Local core-plan clock_minutes until that module is available.
 fn ce_fields_clock(s: Slice[u8]) -> i64:
-	if s.len!=5 or s[2]!=58: return STDLIB_INVALID
-	if not sc_digit(s[0]) or not sc_digit(s[1]) or not sc_digit(s[3]) or not sc_digit(s[4]): return STDLIB_INVALID
-	let hours=as_i64(s[0]-48)*10+as_i64(s[1]-48)
-	if hours>=24 or s[3]>53: return STDLIB_INVALID
-	return hours*60+as_i64(s[3]-48)*10+as_i64(s[4]-48)
+	let v=cp_clock_minutes(s)
+	if v==CP_SITES_NONE: return STDLIB_INVALID
+	return as_i64(v)
 
 // The form dispatcher receives product Kind IDs in schema order from
 // the plan. Row is flags, value, min, max, step (raw binary32).

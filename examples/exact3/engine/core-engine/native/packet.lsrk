@@ -17,7 +17,11 @@ fn ce_native_full(pool: Slice[u8], h: u32) -> bool:
 	return h>=2 and pool.read_u32_le(h)!=0
 
 fn ce_native_word(pool: Slice[u8], h: u32, s: Slice[u8]) -> bool:
-	return h>=2 and pool.read_u32_le(h)==s.len and pool.eq_at(h+4,s)
+	if h<2 or h>pool.len or pool.len-h<4: return false
+	if pool.read_u32_le(h)!=s.len or s.len>pool.len-h-4: return false
+	for k in 0..<s.len:
+		if pool[h+4+k]!=s[k]: return false
+	return true
 
 fn ce_native_ci(pool: Slice[u8], h: u32, s: Slice[u8]) -> bool:
 	if h<2: return false

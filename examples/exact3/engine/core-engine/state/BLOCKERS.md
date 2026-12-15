@@ -86,3 +86,30 @@ scratch only. The reference and the tests remain unchanged.
   Only the coordinator can change the reference. No test file is assigned
   to state. A passing sample of private cases is insufficient to mark
   the engine's test files replayed.
+
+## Lean reference interpreter unavailable
+
+Four Rust oracle tests invoke Lake from
+`engine/core-difftest/tests/subject.rs:392`. The Exact3 semantics library
+pins `leanprover/lean4:v4.36.0`. The standalone Laser Lean checker
+works. Lake and the Lean reference toolchain are unavailable on the
+lane's paths. The brief forbids installations and network downloads.
+Cargo exits 101. The same four cases fail with the original fixtures
+and in the scratch regeneration run.
+
+```text
+called `Result::unwrap()` on an `Err` value: "lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)"
+```
+
+The affected cases are `a_direct_action_matches_lean_after_commit_and_after_refusal`,
+`programs_match_ledger`, `seeded_observation` and
+`switching_arms_reordering_and_repeating_keys_match_lean_turns`.
+The test driver keeps these failures and runs all other targets.
+
+## Shared build prerequisites
+
+The lead assembly at 95645d51d omits the dependencies listed in NOTES.md.
+The plain combined build reports 14 LSR0102 errors. Adding the reachable
+declarations from windows, fields and native in a diagnostic scratch join
+clears all 14 without changing their sources. The group owning each
+dependency must supply its join list to the lead.

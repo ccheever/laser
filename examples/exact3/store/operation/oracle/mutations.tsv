@@ -59,3 +59,7 @@ diff_request	result[1]=field	result[1]=0
 diff_value	result[5]=ev[proposal+3]	result[5]=0
 checked_copy	owned[i]=data[i]	owned[i]=0
 probe_limit	progress[1]!=0 and progress[0]<progress[2]	progress[0]<progress[2]
+n1_drift	if mode==4 and ev[10]==0:	if mode==4:
+n2_code	if data[pos+5]>=codes: return index|8\n\t\t\ttake=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11	take=as_u32(data[pos+3])\n\t\t\tif take==0: return index|11\n\t\t\tif data[pos+5]>=codes: return index|8
+n3_unique	if fp[base+i]==as_u64(key): return	if false: return
+n4_reply	if old.ty!=0 and not op_valid(data:, v: old):	if false:

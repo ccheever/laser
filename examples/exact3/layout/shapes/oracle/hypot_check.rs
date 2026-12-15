@@ -1,59 +1,109 @@
-include!("hypot_inputs.rs");
-mod k {
-    include!(concat!(env!("SHAPE_ABI"), "/library.rs"));
+// Independent libm expected values. Host comparisons are measurements only.
+use super::{k, POLYGONS};
+use std::hint::black_box;
+
+#[derive(Default)]
+struct Counts {
+    total: usize,
+    different: usize,
+    largest: u64,
 }
-use std::io::Write;
-use std::path::Path;
-fn main() {
-    let root = std::env::temp_dir();
-    let make =
-        |name: &str| std::io::BufWriter::new(std::fs::File::create(root.join(name)).unwrap());
-    let mut mac = make("k-mac.bin");
-    let mut linux = make("k-linux.bin");
-    let codes = std::fs::read(root.join("platforms.raw")).unwrap();
-    assert_eq!(codes.len(), COUNT);
-    let mut agree = 0;
-    for (i, code) in codes.into_iter().enumerate() {
-        let x = slope(i);
-        let correct = k::sh_hypot(x, 1.).unwrap().to_bits();
-        let m = correct + (code / 3) as u64 - 1;
-        let l = correct + (code % 3) as u64 - 1;
-        mac.write_all(&m.to_le_bytes()).unwrap();
-        linux.write_all(&l.to_le_bytes()).unwrap();
-        if m == l {
-            assert_eq!(m, correct);
-            agree += 1;
+fn same_bits(a: f64, b: f64) -> bool {
+    (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits()
+}
+impl Counts {
+    fn check(&mut self, got: u64, expected: f64, host: f64) {
+        let got = f64::from_bits(got);
+        assert!(same_bits(got, expected), "K {got:?}, libm {expected:?}");
+        self.total += 1;
+        if !same_bits(expected, host) {
+            self.different += 1;
+            self.largest = self
+                .largest
+                .max(expected.to_bits().abs_diff(host.to_bits()));
         }
-        assert_eq!(l, correct);
-        let expected = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-            assert_eq!(
-                x.hypot(std::hint::black_box(1.0)).to_bits(),
-                m,
-                "host slope {i}"
-            );
-            m
-        } else {
-            l
-        };
-        assert_eq!(
-            k::sh_norm(x).unwrap().to_bits(),
-            expected,
-            "polygon slope {i} {x}"
+    }
+    fn report(&self, name: &str) {
+        println!(
+            "math {name} {} inputs, {} different, {} max ulp",
+            self.total, self.different, self.largest
         );
     }
-    mac.flush().unwrap();
-    linux.flush().unwrap();
-    let pairs = std::fs::read(Path::new(&root).join("general.bin")).unwrap();
-    for v in pairs.chunks_exact(24) {
-        let word = |i: usize| u64::from_le_bytes(v[i..i + 8].try_into().unwrap());
-        let a = f64::from_bits(word(0));
-        let b = f64::from_bits(word(8));
-        assert_eq!(k::sh_hypot(a, b).unwrap().to_bits(), word(16), "{a} {b}");
+    fn hypot(&mut self, x: f64, y: f64) {
+        self.check(
+            k::base_hypot(x.to_bits(), y.to_bits()).unwrap(),
+            libm::hypot(x, y),
+            black_box(x).hypot(black_box(y)),
+        );
     }
-    println!(
-        "{} agreed, {} disagreed, {} general pairs",
-        agree,
-        COUNT - agree,
-        pairs.len() / 24
-    );
+    fn sqrt(&mut self, x: f64) {
+        self.check(
+            k::base_sqrt(x.to_bits()).unwrap(),
+            libm::sqrt(x),
+            black_box(x).sqrt(),
+        );
+    }
+}
+fn mix(i: u64) -> u64 {
+    let mut z = i.wrapping_mul(0x9e3779b97f4a7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+pub fn run() {
+    let mut audit = Counts::default();
+    for &(_, _, _, _, _, p) in POLYGONS {
+        for i in 0..p.len() {
+            let (x, y) = p[i];
+            let (u, v) = p[(i + 1) % p.len()];
+            if v == y {
+                continue;
+            }
+            let slope = (u - x) as f64 / (v - y) as f64;
+            for s in [slope, -slope] {
+                audit.hypot(s, 1.0);
+            }
+        }
+    }
+    audit.report("hypot_audit");
+    let mut slopes = Counts::default();
+    let mut rational = Counts::default();
+    let mut finite = Counts::default();
+    let mut sqrt = Counts::default();
+    let mut pairs = Counts::default();
+    for i in 1..=3_000_000 {
+        let z = mix(i);
+        slopes.hypot((z as i32) as f64 / ((z >> 32).max(1) as f64), 1.0);
+        rational.hypot(
+            (((z as u32) % 400001) as f64 - 200000.) / (((z >> 32) % 200000 + 1) as f64),
+            1.0,
+        );
+        let x = f64::from_bits(z % 0x7ff0000000000000);
+        finite.hypot(x, 1.);
+        sqrt.sqrt(x);
+        if i <= 100000 {
+            let y = mix(i + 3_000_000);
+            pairs.hypot(f64::from_bits(z), f64::from_bits(y));
+        }
+    }
+    for x in [
+        0.0,
+        -0.0,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::MAX,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+    ] {
+        sqrt.sqrt(x);
+        for y in [1., 0., -0., x, f64::NAN, f64::INFINITY] {
+            pairs.hypot(x, y);
+        }
+    }
+    slopes.report("hypot_seeded");
+    rational.report("hypot_rational");
+    finite.report("hypot_finite");
+    pairs.report("hypot_pairs");
+    sqrt.report("sqrt");
 }

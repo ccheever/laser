@@ -24,6 +24,14 @@ fn main() {
                 }
                 wrong += 1;
             }
+            let len = fh_k::fh_parent_len(&bytes).unwrap();
+            let parent = (len != u32::MAX).then(|| OsStr::from_bytes(&bytes[..len as usize]));
+            if parent != input.parent().map(Path::as_os_str) {
+                if wrong < 20 {
+                    println!("parent {input:?} {parent:?} {:?}", input.parent());
+                }
+                wrong += 1;
+            }
             count += 1;
         }
     }

@@ -1,18 +1,17 @@
 {
   "package": "exact-game-mesh-gen",
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 396,
-        "residual": 96
+        "approved": 403,
+        "residual": 100
       },
       "wasm32": {
-        "approved": 396,
-        "residual": 96
+        "approved": 403,
+        "residual": 100
       }
     },
     "2": {
@@ -25,6 +24,8 @@
         "lobe_limits",
         "finish_contract",
         "zero_dimension",
+        "import_capacity",
+        "budget_order",
         "box",
         "oriented",
         "gable",
@@ -78,8 +79,8 @@
         "position",
         "colour"
       ],
-      "three_arm": 60,
-      "wasm": 60,
+      "three_arm": 62,
+      "wasm": 62,
       "rejected": [
         "quantization",
         "box",
@@ -140,7 +141,7 @@
       "code": 0
     },
     {
-      "command": "llvm-ar rcs libport.a port.o",
+      "command": "ar rcs libport.a port.o",
       "code": 0
     },
     {
@@ -180,7 +181,19 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "code": 0
+    },
+    {
+      "command": "laser build suite.lsrk --release --lean --emit-abi trace",
+      "code": 0
+    },
+    {
+      "command": "clang -O0 -std=c11 -ffp-contract=off trace/count.c -lm -o count",
+      "code": 0
+    },
+    {
+      "command": "./count",
       "code": 0
     },
     {
@@ -188,7 +201,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -196,7 +209,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -204,7 +217,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -212,7 +225,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -220,7 +233,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -228,7 +241,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -236,7 +249,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -244,7 +257,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -252,7 +265,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -260,7 +273,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -268,7 +281,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -276,7 +289,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -284,7 +297,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -292,7 +305,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -300,7 +313,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -308,7 +321,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -316,7 +329,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -324,7 +337,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -332,7 +345,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -340,7 +353,7 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_boundaries laser_test_narrow laser_test_loan_retry laser_test_faces laser_test_frame laser_test_lobe_limits laser_test_finish_contract laser_test_zero_dimension laser_test_import_capacity laser_test_budget_order laser_test_box laser_test_oriented laser_test_gable laser_test_arch laser_test_frustum laser_test_wire laser_test_leaves laser_test_field laser_test_tuft laser_test_bevel laser_test_colours laser_test_angled0 laser_test_angled1 laser_test_angled2 laser_test_angled3 laser_test_empty laser_test_nan laser_test_same laser_test_radius laser_test_sag laser_test_grid laser_test_zeroq laser_test_bad_offset laser_test_oob laser_test_badtri laser_test_wire_max laser_test_segments laser_test_cylinder_max laser_test_arch_max laser_test_foliage_max laser_test_extent laser_test_angle laser_test_small laser_test_gable_point laser_test_gable_nan laser_test_gable_small laser_test_arch_point laser_test_arch_nan laser_test_arch_small laser_test_cyl_p laser_test_cyl_q laser_test_cyl_nan laser_test_wire_p laser_test_wire_q laser_test_wire_same laser_test_wire_huge laser_test_tree_point laser_test_tree_small laser_test_flat laser_test_normal laser_test_position laser_test_colour",
       "code": 1
     },
     {
@@ -356,11 +369,61 @@
       "code": 0
     }
   ],
-  "unique_declarations": 105,
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "unique_declarations": 106,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "a376a55a4e4a8204d666e1d89d56305c446e2be3646c85a7f5a384701e3b723e",
+  "source_sha256": "ef0cf805f1d100d352b68eea47deeafe3acaaafafdbdea7e2bb2ad1bee17d90b",
   "adapter_vectors_equal": true,
-  "unique_suite_declarations": 170,
+  "unique_suite_declarations": 173,
+  "runtime_entries": [
+    "mg_byte",
+    "mg_rgba",
+    "mg_f",
+    "mg_p",
+    "mg_q",
+    "mg_rotation",
+    "mg_finite",
+    "mg_init",
+    "mg_fail",
+    "mg_validate",
+    "mg_denied",
+    "mg_size",
+    "mg_plan",
+    "mg_vertex",
+    "mg_indices",
+    "mg_tri",
+    "mg_quad",
+    "mg_angles",
+    "mg_world",
+    "mg_corner",
+    "mg_box",
+    "mg_import",
+    "mg_gable",
+    "mg_arch_point",
+    "mg_arch",
+    "mg_offset",
+    "mg_perp",
+    "mg_radial",
+    "mg_cap",
+    "mg_cylinder",
+    "mg_sag",
+    "mg_tangent",
+    "mg_transport",
+    "mg_wire",
+    "mg_random",
+    "mg_blend",
+    "mg_lobe",
+    "mg_plane",
+    "mg_gradient",
+    "mg_tuft",
+    "mg_foliage",
+    "mg_load",
+    "mg_tint",
+    "mg_grid",
+    "mg_shape",
+    "mg_emit",
+    "mg_finish"
+  ],
   "software_vulkan": {
     "vk_swiftshader_icd.json": "c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd",
     "libvulkan.so.1": "2e84cc9ef95f58e902649b39c5025a1b3a0e9618437f7414bac482c6e7a2093d",
