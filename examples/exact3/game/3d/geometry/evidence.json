@@ -36,6 +36,14 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib organic.rs -o organic",
+      "exit": 0
+    },
+    {
+      "command": "./organic",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
       "exit": 0
     },
@@ -60,7 +68,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_vertices laser_test_g3_shape_limits laser_test_g3_primitive_0 laser_test_g3_primitive_1 laser_test_g3_primitive_2 laser_test_g3_primitive_3 laser_test_g3_primitive_4 laser_test_g3_primitive_5 laser_test_g3_primitive_6 laser_test_g3_primitive_7 laser_test_g3_heights laser_test_g3_height_limits laser_test_g3_height_protocol_edges laser_test_g3_arch_limits laser_test_g3_arch_0 laser_test_g3_arch_1 laser_test_g3_arch_2 laser_test_g3_arch_3 laser_test_g3_arch_4 laser_test_g3_arch_5",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_vertices laser_test_g3_shape_limits laser_test_g3_primitive_0 laser_test_g3_primitive_1 laser_test_g3_primitive_2 laser_test_g3_primitive_3 laser_test_g3_primitive_4 laser_test_g3_primitive_5 laser_test_g3_primitive_6 laser_test_g3_primitive_7 laser_test_g3_heights laser_test_g3_height_limits laser_test_g3_height_protocol_edges laser_test_g3_arch_limits laser_test_g3_arch_boundaries laser_test_g3_arch_0 laser_test_g3_arch_1 laser_test_g3_arch_2 laser_test_g3_arch_3 laser_test_g3_arch_4 laser_test_g3_arch_5 laser_test_g3_organic_limits laser_test_g3_organic_0 laser_test_g3_organic_1 laser_test_g3_organic_2 laser_test_g3_organic_3 laser_test_g3_organic_4 laser_test_g3_organic_5 laser_test_g3_organic_6 laser_test_g3_organic_7 laser_test_g3_organic_8 laser_test_g3_organic_9 laser_test_g3_organic_10 laser_test_g3_organic_11 laser_test_g3_organic_12 laser_test_g3_organic_13 laser_test_g3_organic_14 laser_test_g3_organic_15 laser_test_g3_organic_16",
       "exit": 0
     },
     {
@@ -114,10 +122,29 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits",
             "test_g3_height_limits",
             "test_g3_height_protocol_edges",
             "test_g3_heights",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
+            "test_g3_organic_limits",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -155,7 +182,25 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_heights",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -180,7 +225,25 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_heights",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -205,6 +268,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -229,6 +293,23 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -254,6 +335,23 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -266,7 +364,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -313,6 +411,24 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -337,6 +453,24 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
             "test_g3_primitive_0",
             "test_g3_primitive_1",
             "test_g3_primitive_2",
@@ -462,7 +596,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -658,7 +792,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -845,7 +979,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -987,7 +1121,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1121,7 +1255,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1167,7 +1301,25 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
           ]
         },
         {
@@ -1199,7 +1351,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1216,6 +1369,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1233,6 +1387,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1250,6 +1405,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1267,6 +1423,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1284,11 +1441,12 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1312,7 +1470,24 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
           ]
         },
         {
@@ -1424,7 +1599,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1440,7 +1616,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1456,11 +1633,12 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1484,7 +1662,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1501,6 +1680,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1518,6 +1698,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1535,6 +1716,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1552,6 +1734,7 @@
             "test_g3_arch_3",
             "test_g3_arch_4",
             "test_g3_arch_5",
+            "test_g3_arch_boundaries",
             "test_g3_arch_limits"
           ]
         },
@@ -1568,7 +1751,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1584,7 +1768,8 @@
             "test_g3_arch_2",
             "test_g3_arch_3",
             "test_g3_arch_4",
-            "test_g3_arch_5"
+            "test_g3_arch_5",
+            "test_g3_arch_boundaries"
           ]
         },
         {
@@ -1636,7 +1821,7 @@
           ]
         }
       ],
-      "passed": 30,
+      "passed": 49,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1774,9 +1959,859 @@
             "test_g3_arch_4",
             "test_g3_arch_5"
           ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_org_hash",
+          "mutation": [
+            "x*%0x27d4eb2d",
+            "x*%0x27d4eb2c"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_org_hash",
+          "mutation": [
+            "(h>>13))*%0xc2b2ae35",
+            "(h>>13))*%0xc2b2ae34"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
         }
       ],
-      "passed": 28,
+      "passed": 49,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_100.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_org_smooth",
+          "mutation": [
+            "return t*t*(3.0-2.0*t)",
+            "return t*t*(2.0-2.0*t)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_101",
+          "target": "g3_org_noise",
+          "mutation": [
+            "ty=g3_org_smooth(p.y-fy)",
+            "ty=g3_org_smooth(p.x-fx)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_102",
+          "target": "g3_org_noise",
+          "mutation": [
+            "let z=as_u32(f64_to_i32_sat(f32_to_f64(fz)))",
+            "let z=as_u32(f64_to_i32_sat(f32_to_f64(fx)))"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_103",
+          "target": "g3_org_base",
+          "mutation": [
+            "let phi=(1.0+gm_sqrt(5.0))*0.5",
+            "let phi=(1.0+gm_sqrt(4.0))*0.5"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_104",
+          "target": "g3_org_base",
+          "mutation": [
+            "if i>=8: p=GMV3(x: b, y: 0.0, z: a)",
+            "if i>=8: p=GMV3(x: a, y: 0.0, z: b)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_105",
+          "target": "g3_org_base",
+          "mutation": [
+            "if g3_arch_flip(a: p, b: q, c: r, n: sum):",
+            "if not g3_arch_flip(a: p, b: q, c: r, n: sum):"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_106",
+          "target": "g3_org_mid",
+          "mutation": [
+            "if (row>>10)==key: return row&1023",
+            "if (row>>10)==key: return row&31"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_107",
+          "target": "g3_org_subdivide",
+          "mutation": [
+            "let j=g3_shape_tri(at: 12*i, a:, b: ab, c: ca",
+            "let j=g3_shape_tri(at: 12*i, a:, b: ca, c: ab"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_108",
+          "target": "g3_org_subdivide",
+          "mutation": [
+            "let end=g3_shape_tri(at: l, a: ab, b: bc, c: ca",
+            "let end=g3_shape_tri(at: l, a: bc, b: ab, c: ca"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_org_size",
+          "mutation": [
+            "x<=f32_to_bits(10000.0)",
+            "x<f32_to_bits(10000.0)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
+            "test_g3_organic_limits"
+          ]
+        }
+      ],
+      "passed": 49,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_110.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_110",
+          "target": "g3_shape_organic_plan",
+          "mutation": [
+            "n<2 or n>32: return g3_shape_fail(1)",
+            "n<=2 or n>32: return g3_shape_fail(1)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
+            "test_g3_organic_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_111",
+          "target": "g3_shape_organic_plan",
+          "mutation": [
+            "if n<1 or n>3: return g3_shape_fail(4)",
+            "if n<1 or n>=3: return g3_shape_fail(4)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
+            "test_g3_organic_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_112",
+          "target": "g3_shape_organic_plan",
+          "mutation": [
+            "if n<3 or n>8: return g3_shape_fail(6)",
+            "if n<=3 or n>8: return g3_shape_fail(6)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9",
+            "test_g3_organic_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_113",
+          "target": "g3_shape_grass_tuft",
+          "mutation": [
+            "let t=gm_sin_cos(g3_shape_float(i)*2.3999631)",
+            "let t=gm_sin_cos(g3_shape_float(i)*2.3)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_114",
+          "target": "g3_shape_grass_tuft",
+          "mutation": [
+            "let width=gm_max(a: r*0.24, b: 0.03)",
+            "let width=gm_max(a: r*0.24, b: 0.02)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_115",
+          "target": "g3_org_blade",
+          "mutation": [
+            "if flip: face=gm_v3_neg(dir)",
+            "if flip: face=dir"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_116",
+          "target": "g3_org_blade",
+          "mutation": [
+            "p: gm_v3_sub(a: root, b: w), n:, colour: 0xff6e8276",
+            "p: gm_v3_sub(a: root, b: w), n:, colour: 0xff6e8277"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_117",
+          "target": "g3_org_accum",
+          "mutation": [
+            "p: gm_v3_add(a: n, b: face)",
+            "p: gm_v3_sub(a: n, b: face)"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_118",
+          "target": "g3_org_normal",
+          "mutation": [
+            "if gm_v3_dot(a: n, b: n)>0.000000000001",
+            "if gm_v3_dot(a: n, b: n)>0.0"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_119",
+          "target": "g3_shape_boulder",
+          "mutation": [
+            "seed: seed+%0x517cc1b7",
+            "seed: seed+%0x517cc1b6"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        }
+      ],
+      "passed": 49,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_120.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_120",
+          "target": "g3_shape_boulder",
+          "mutation": [
+            "0.72*n1+0.28*n2",
+            "0.28*n1+0.72*n2"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_121",
+          "target": "g3_org_crown",
+          "mutation": [
+            "a: 0xff76867a, b: 0xffffffff",
+            "a: 0xff76877a, b: 0xffffffff"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_122",
+          "target": "g3_org_lobe",
+          "mutation": [
+            "let lobe_seed=seed+%(k*%0x9e3779b9)",
+            "let lobe_seed=seed+%k"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_123",
+          "target": "g3_org_lobe",
+          "mutation": [
+            "y: h*0.64",
+            "y: h*0.62"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_124",
+          "target": "g3_org_lobe",
+          "mutation": [
+            "tag: 4, seed:))",
+            "tag: 3, seed:))"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_125",
+          "target": "g3_org_crown",
+          "mutation": [
+            "dy*dy*0.20",
+            "dy*dy*0.15"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_126",
+          "target": "g3_org_lobe",
+          "mutation": [
+            "a: gn, k: 0.65",
+            "a: gn, k: 0.55"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_127",
+          "target": "g3_org_lobe",
+          "mutation": [
+            "ix[k*240+i]=base+tri[i]",
+            "ix[k*240+i]=tri[i]"
+          ],
+          "cases": [
+            "test_g3_organic_0",
+            "test_g3_organic_1",
+            "test_g3_organic_10",
+            "test_g3_organic_11",
+            "test_g3_organic_12",
+            "test_g3_organic_13",
+            "test_g3_organic_14",
+            "test_g3_organic_15",
+            "test_g3_organic_16",
+            "test_g3_organic_2",
+            "test_g3_organic_3",
+            "test_g3_organic_4",
+            "test_g3_organic_5",
+            "test_g3_organic_6",
+            "test_g3_organic_7",
+            "test_g3_organic_8",
+            "test_g3_organic_9"
+          ]
+        }
+      ],
+      "passed": 47,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1787,18 +2822,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 723,
-        "residual": 245
+        "approved": 938,
+        "residual": 339
       },
       "wasm32": {
-        "approved": 723,
-        "residual": 245
+        "approved": 938,
+        "residual": 339
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 20,
+        "passed": 39,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1808,9 +2843,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 20
+        "wasm": 39
       },
-      "mutations_refused": 98
+      "mutations_refused": 128
     }
   },
   "base_snapshots": {
@@ -1839,7 +2874,9 @@
       "geometry/shapes.lsrk",
       "geometry/heightfield.lsrk",
       "geometry/architectural.lsrk",
-      "geometry/profiles.lsrk"
+      "geometry/profiles.lsrk",
+      "geometry/lattice.lsrk",
+      "geometry/organic.lsrk"
     ]
   },
   "vectors": {
@@ -1848,6 +2885,7 @@
     "heightfields": 6,
     "height_samples": 1519,
     "height_errors": 12,
-    "architecture": 18
+    "architecture": 18,
+    "organic": 17
   }
 }

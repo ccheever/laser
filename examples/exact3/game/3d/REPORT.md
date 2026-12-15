@@ -8,9 +8,9 @@ primitives. Architectural and organic geometry remain in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 97 | 26,476 | 26 sources, 64 tests and seven examples |
+| Awaiting evidence | 96 | 26,011 | 25 sources, 64 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 3 | 1,091 | Architectural shapes, the shared arch module and standalone cluster slack calculations |
+| 2 only | 4 | 1,556 | Architectural and organic shapes, the shared arch module and standalone cluster slack calculations |
 | 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -468,3 +468,9 @@ matched on Wasm. In the first independent fault run, truncating a
 midpoint index gave `test_g3_refuse_106 ... slice.set(1134) out of
 bounds (len=1134)`. Each subdivision now checks the welded vertex
 count against the number of triangles before starting another pass.
+
+The rerun passed all 39 batches on the three native arms and Wasm
+with no fuel exhaustion. All 128 mutations were refused. Both targets
+reported 938 Lean approvals and 339 residuals. The 07:45 merge brought
+no additional group directories, requests or provider changes. The
+combined run includes the three new organic entry points.
