@@ -124,7 +124,11 @@ fn pt_same_float(b: Slice[u8], a, z: u64) -> bool:
 	facets no_gc, fuel
 	let left=pt_decimal(b:, a:)
 	let right=pt_decimal(b:, a: z)
-	if left.nan or right.nan or left.negative!=right.negative or left.scale!=right.scale: return false
+	if left.nan or right.nan or left.negative!=right.negative: return false
+	let x=pt_rounded(b:, d: left)
+	let y=pt_rounded(b:, d: right)
+	if x!=~as_u64(0) and y!=~as_u64(0): return x==y
+	if left.scale!=right.scale: return false
 	var i=left.lo
 	var j=right.lo
 	while i<left.hi:
@@ -137,3 +141,56 @@ fn pt_same_float(b: Slice[u8], a, z: u64) -> bool:
 		i+=1
 		j+=1
 	return j==right.hi
+
+// Compare decimal metadata at binary64 precision when the reduced numerator
+// and denominator fit u64. The biased shift and 53-bit significand are a key,
+// never a floating-point bit cast. All quotient steps round once, ties to even.
+fn pt_rounded(b: Slice[u8], d: PtDecimal) -> u64:
+	facets no_gc, fuel
+	if d.lo==d.hi: return 0
+	if d.scale>19 or d.scale< -19: return ~0
+	var num: u64=0
+	var den: u64=1
+	var i=d.lo
+	while i<d.hi:
+		let x=b[i]
+		i+=1
+		if x==46 or x==95: continue
+		let digit=as_u64(pt_digit(x))
+		if digit>9 or num>((~as_u64(0))-digit)/10: return ~0
+		num=num*%10+digit
+	if num==0: return 0
+	var power=d.scale
+	while power>0:
+		if num>(~as_u64(0))/10: return ~0
+		num=num*%10
+		power=power-1
+	while power<0:
+		den=den*%10
+		power+=1
+	var q=num/den
+	var rem=num%den
+	var bias: u64=256
+	while q<4503599627370496:
+		bias=bias-1
+		q=q<<1
+		if rem>=den-rem:
+			rem=rem-(den-rem)
+			q+=1
+		else: rem+=rem
+	var above=rem>den-rem
+	var tie=rem==den-rem
+	while q>=9007199254740992:
+		let bit=(q&1)!=0
+		let sticky=rem!=0
+		above=bit and sticky
+		tie=bit and not sticky
+		if bit: rem=1
+		q=q>>1
+		bias+=1
+	if above or tie and (q&1)!=0:
+		q+=1
+		if q==9007199254740992:
+			q=q>>1
+			bias+=1
+	return (bias<<53)|q

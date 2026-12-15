@@ -13,25 +13,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 464,
-          "total": 1017,
-          "residual": 553
+          "approved": 470,
+          "total": 1044,
+          "residual": 574
         },
         "wasm32": {
-          "approved": 464,
-          "total": 1017,
-          "residual": 553
+          "approved": 470,
+          "total": 1044,
+          "residual": 574
         }
       },
       "native_port": {
-        "approved": 464,
-        "total": 1017,
-        "residual": 553
+        "approved": 470,
+        "total": 1044,
+        "residual": 574
       },
       "wasm_replay": {
-        "approved": 567,
-        "total": 1120,
-        "residual": 553
+        "approved": 578,
+        "total": 1152,
+        "residual": 574
       }
     },
     "2": {
@@ -59,21 +59,21 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 99,
-      "passed": 106,
+      "vectors": 104,
+      "passed": 111,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 106,
+      "wasm_passed": 111,
       "additional_native": [
         "5000 source counts matched",
         "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 17,
+      "refused": 19,
       "mutations": [
         "extension",
         "lexical",
@@ -91,7 +91,9 @@
         "overflow",
         "dotted",
         "framing",
-        "scale"
+        "scale",
+        "rounding",
+        "array"
       ]
     },
     "3": {

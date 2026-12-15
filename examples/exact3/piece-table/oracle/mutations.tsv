@@ -15,3 +15,5 @@ overflow	b"\nu64 value was too large"	b"\nvalue was too large"
 dotted	if t[child+14]!=1: break	if t[child+14]==1: break
 framing	if not w.framed: return pt_write	if w.framed: return pt_write
 scale	scale+=zeros	scale=scale-zeros
+rounding	if above or tie and (q&1)!=0:	if above or tie:
+array	if not obj:	if obj:
