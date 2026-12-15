@@ -189,3 +189,11 @@ EDITS.update({
     "batch_keep": ("msg[1+count+i]=as_u64(kept.at(i))", "msg[1+count+i]=as_u64(i)"),
     "batch_capacity": ("if order and positions.len>=msg.len:", "if order and positions.len>msg.len:"),
 })
+
+EDITS.update({
+    "lines_reserve": ("needed+=1+as_u64(cp_session_words(as_u32(lengths[i])))", "needed+=as_u64(cp_session_words(as_u32(lengths[i])))"),
+    "lines_restore_width": ("while rows.len>mark: rows.pop()", "if rows.len<mark: rows.pop()"),
+    "lines_offset": ("rows.at(s.frame_end+offset+i)", "rows.at(s.frame_end+i)"),
+    "lines_limit": ("if msg[0]>as_u64(total): return 8", "if msg[0]>=as_u64(total): return 8"),
+    "lines_page": ("if n>=msg.len: n=msg.len-1", "if n>=msg.len: n=0"),
+})

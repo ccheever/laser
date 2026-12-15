@@ -475,3 +475,30 @@ Lean approved 972/1,557 sites and the release owner built. The first
 adapter patch looked for the original showModal condition after the
 modal overlay had already replaced it. Matching the install loop
 header alone restored the unique marker.
+
+## Committed journal storage and borrowed views
+
+The earlier adapter moved the K-selected lines into a Rust vector.
+Now the owner keeps the committed bytes. The preparation step lends
+lengths for all surviving lines, reserves the whole batch and drops
+the reservation back to the original length. Reads still see the
+previous journal. Installation sends the lines in order before touching
+the modal and command partitions. An append invalidates the borrowed
+view. The next read copies the K projection once and subsequent borrows
+reuse it. The caller still owns temporary uncommitted strings.
+
+The output loan for the one-word size call has its own fixed array.
+Taking a prefix of a mutable slice returned a shared slice and caused
+LSR0105 and LSR1003. See the lead's friction notes. A four-word arena
+exercises rollback on a partial reservation and the succeeding retry.
+The long, repeated, empty and multibyte log lines also exercise offsets
+that cut through a line. All 53 checks passed over 1,421 operations and
+17 private tests with 1,002/1,598 Lean approvals.
+
+The mounted replay matched all 1,421 stock calls. The binding
+observed 21 journal snapshots at twelve widths from 0 to 38 words.
+The unmodified install_after_commit_allocates_nothing passed 1/1,
+including its allocation detector control. Twelve targeted journal
+mutations were detected. The new reservation restoration seed was
+initially given the existing publication rollback seed's name.
+The table now lists both independently.

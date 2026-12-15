@@ -84,7 +84,9 @@ It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
-cp_session_once. K stores host geometry and answers frame and measure
+cp_session_once. The owner reserves and publishes the selected
+UTF-8 lines and exposes the stored bytes to Rust for borrowed journal
+views. K stores host geometry and answers frame and measure
 during action evaluation. For overload drains it orders the commands
 using the answers from the host callback. Pending direct writes
 use K indices over Rust value loans. Only an accepted publication
@@ -145,9 +147,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,088 lines and the index Rust adapter has 545. The
-session oracle has 2,421 lines and its adapter has 489 lines of Rust
-and 255 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,110 lines and the index Rust adapter has 545. The
+session oracle has 2,470 lines and its adapter has 602 lines of Rust
+and 266 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -860,7 +862,7 @@ earn no source coverage.
 | `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
-| `Session::journal` | `CpSession.send` 10 | session |
+| `Session::journal` | `CpSession.send` 10 or 50 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
 | `Session::commands` | `CpSession.send` 13 | session |
 | `Session::drain_commands` | `CpSession.send` 12 or 48 mode 0, then 14 | session |
@@ -1006,7 +1008,7 @@ earn no source coverage.
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
 | `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
-| `Session::journal_lines` | `CpSession.send` 10 | session |
+| `Session::journal_lines` | `CpSession.send` 10 or 50 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
 | `Session::armed_timers` | `cp_session_armed` | session |
 | `Session::is_live_slot` | `cp_session_is_live_slot` | session |

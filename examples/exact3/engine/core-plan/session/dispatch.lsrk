@@ -1,5 +1,8 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==50:
+		if msg.len==0 or not s.ready: return 8
+		return cp_session_journal_words(s:, rows:, edit msg:)
 	if op==48:
 		if msg.len==0 or not s.ready: return 8
 		let mode=msg[0]
@@ -75,6 +78,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==28:
 		if not s.mounted: return 8
 		return cp_session_geometry(s:, rows:, key:, edit msg:)
+	if op==49: return cp_session_reserve_lines(edit rows:, lengths: args, edit msg:)
 	if op==26:
 		if not s.mounted: return 8
 		return cp_session_commit_lines(edit s:, edit rows:, text: key, ends: args, edit msg:)

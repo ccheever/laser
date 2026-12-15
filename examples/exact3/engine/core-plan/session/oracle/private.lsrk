@@ -487,3 +487,28 @@ pub fn test_cp_batch_refusal() -> bool:
 	if cp_session_ordered_drain(edit rows:, edit drained:, first: 0, query: b"A", mode: 1, answers: batch.as_slice().take(0), order: true, edit msg: msg.as_mut_slice())!=6: return false
 	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"A"): return false
 	return drained.len==2 and cp_session_match(rows: drained, start: 0, key: b"B")
+
+pub fn test_cp_session_journal_capacity() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(32)
+	var args: FixedArray[u64,2]=fixed_new()
+	var msg: FixedArray[u64,2]=fixed_new()
+	if not cp_session_insert(edit rows:, key: b"x", args: args.as_slice().take(0), at: 0): return false
+	s.journal_end=2
+	s.modal_end=2
+	args[0]=1
+	if cp_session_reserve_lines(edit rows:, lengths: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"x"): return false
+	if cp_session_reserve_lines(edit rows:, lengths: args.as_slice().take(1), edit msg: msg.as_mut_slice())!=0: return false
+	if rows.len!=2 or msg[0]!=2: return false
+	args[0]=0x100000000
+	if cp_session_reserve_lines(edit rows:, lengths: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=3
+	if cp_session_journal_words(s:, rows:, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	var size: FixedArray[u64,1]=fixed_new()
+	if cp_session_journal_words(s:, rows:, edit msg: size.as_mut_slice())!=0 or size[0]!=2: return false
+	msg[0]=1
+	if cp_session_journal_words(s:, rows:, edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[1]==120

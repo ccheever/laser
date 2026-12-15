@@ -129,6 +129,24 @@ the output count in the low word. A short loan returns 6 in the
 high word. Rejected calls do not modify the loan. K owns the set
 for one call and drops it before the caller releases the input.
 
+The adapter passes the selected line lengths to op 49 in args. K
+reserves room for the headers and all packed bytes, returns the total
+word count and leaves the published sequence untouched. A capacity
+failure returns 6. Serialize other row changes with the interval from
+reservation through installation. A successful install calls op 9
+for each surviving line. A refused turn never publishes the batch.
+
+Op 50 reads the journal starting at the word offset supplied in word
+0. The output loan must have at least one word. On success word 0
+holds the total number of journal words. The remaining space receives
+as many consecutive words as fit. The offset may equal the total.
+An offset beyond the end returns 8. Each line starts with its UTF-8
+byte length in the high 32 bits of a header and zero in the low bits.
+Data words are little endian with zero padding in the last word.
+For a complete read, use a one-word sizing call, then a loan of the
+reported size plus one, with offset zero. The Rust adapter caches
+the decoded strings for the lifetime of the borrowed slice.
+
 ## Host geometry
 
 Op 27 replaces the complete geometry table. The key slice is the

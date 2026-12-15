@@ -147,6 +147,13 @@ def adapted_session(work, dest, env, records):
     if len(requested) != 98 or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)
+    widths = {int(line.split("\t")[-1]) for line in expected.splitlines()
+              if line.split("\t")[1] == "50" and "," not in line.split("\t")[-1]}
+    observed = {int(size) for _, size in views}
+    item.update(journal_views=len(views), journal_word_counts=sorted(observed))
+    if not widths or observed - {0} != widths - {0}:
+        raise RuntimeError(f"journal views {observed} differ from stock {widths}")
     dialogs = re.findall(r"^K dialog (\w+) (\d+)$", log, re.M)
     resets = re.findall(r"^K reset (\d+) (\d+) (\d+)$", log, re.M)
     want_dialogs, want_resets = [], []

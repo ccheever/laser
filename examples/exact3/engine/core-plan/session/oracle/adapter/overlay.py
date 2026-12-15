@@ -57,10 +57,20 @@ def install(root):
         code => panic!("launch status {code}"),
     }""")
     mount = directory / "mount.rs"
-    replace(mount, "    let mut session = Session {", "\n", """    let mut session = Session {
-        port: port::Port::new(),""")
+    replace(mount, "    let mut session = Session {", "\n", """    let port = port::Port::new();
+    let mut session = Session {
+        port: port.clone(),""")
+    replace(mount, "        journal: Vec::new(),", "\n", "        journal: port::Journal::new(port),")
+    replace(state, "    mounted: Sites,\n    journal: Vec<String>,", "\n    now_ms:",
+            "    mounted: Sites,\n    journal: port::Journal,")
+    replace(state, "    journal: &mut Vec<String>,\n    prepared: Prepared,", "\n",
+            "    journal: &mut port::Journal,")
+    replace(state, "    pub fn journal(&self) -> &[String] {", "\n    }",
+            "    pub fn journal(&self) -> &[String] {\n        self.journal.lines()")
     replace(mount, "    if SELECT & crate::STATEFUL == 0 || !stateful_flag {", "\n", """    if !session.port.launch(now_ms, links.style_column.is_some(), stateful_flag, SELECT) {""")
     hooks = directory / "hooks.rs"
+    replace(hooks, "    pub fn journal_lines(&self) -> &[String] {", "\n    }",
+            "    pub fn journal_lines(&self) -> &[String] {\n        self.journal.lines()")
     replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
         msg[0] = used.contains_key("stdlib.frame") as u64;
         msg[1] = used.contains_key("stdlib.measure") as u64;
@@ -131,9 +141,9 @@ def install(root):
 """)
     replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
     replace(mount, "    session.journal = once(journal);", "\n",
-            '    session.journal = port::journal(journal).map_err(|e| format!("{e:?}"))?;')
-    replace(directory / "settlement.rs", "            let lines = once(journal);", "\n",
-            "            let lines = port::journal(journal)?;")
+            '    let lines = session.journal.prepare(journal).map_err(|e| format!("{e:?}"))?; session.journal.extend(lines);')
+    replace(directory / "settlement.rs", "            let lines = once(journal);",
+            "\n            // The host journal", "            let lines = self.journal.prepare(journal)?;")
     replace(state, "    #[cfg(not(exact_core_no_std))]\n    geometry_frames:", "\n    #[cfg(", "")
     replace(state, "        hooks::eval_geometry(", "\n",
             "        self.state.session_port.as_ref().unwrap().geometry(op, args, pc)")
@@ -145,8 +155,9 @@ def install(root):
             .map(|(name, args)| pred(name, args.len()) as u64)
             .collect::<Vec<_>>();
         self.port.drain(&mut state.commands, 2, "", &answers)""")
-    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
-            "                    let journal = super::super::port::journal(journal)?;")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);",
+            "\n                    Ok((change, feedback, journal))",
+            "                    let journal = self.journal.prepare(journal)?;")
     replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
             let at = self.port.set_direct(*slot);
             let pending = &mut state.pending_direct_slots;
