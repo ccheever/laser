@@ -16,7 +16,7 @@ plan/src/collection/body.rs,338,untouched,,,collection group
 plan/src/collection/paging.rs,178,untouched,,,account group
 plan/src/collection/write_sites.rs,110,untouched,,,collection group
 plan/src/components.rs,245,untouched,,,semantics group
-plan/src/entry.rs,13,untouched,,,lead group
+plan/src/entry.rs,13,complete,entry.lsrk,oracle/entry_test.lsrk + oracle/entry.rs + oracle/wasm.js,ASCII implies valid UTF-8. 10521 matched per target.
 plan/src/i18n.rs,674,untouched,,,texts group
 plan/src/launch_set.rs,735,untouched,,,launch group
 plan/src/lib.rs,1500,untouched,,,semantics group

@@ -739,3 +739,19 @@ cargo test --release --offline --locked -p exact-plan
 
 The brief counts newline-separated fields including a final empty field
 per file. Coverage uses those 19,080 lines across 41 paths.
+
+## Lead checks
+
+From the checkout run the harness below. It creates a unique directory
+under scratch. The Rust drivers in oracle/ are test scaffolding only.
+They link the unmodified release rlib and generated K bindings. The
+Node driver replays Rust expectations in freestanding Wasm. The entry
+predicate has no Rust unit test of its own. Its K test adds boundary
+cases, and the differential covers every byte in both positions plus
+a fixed-seed corpus. Invalid UTF-8 is refused before a Rust str exists.
+
+```bash
+source /home/ccheever/k-port/lanes/plan-lead/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/plan"
+bash oracle/run.sh
+```
