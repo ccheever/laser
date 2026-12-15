@@ -397,3 +397,57 @@ fn pt_check_predicate(v: Slice[u8]) -> bool:
 	let text=s.as_slice()
 	let key=text.tail(as_u32(d[1]))
 	return pt_equal(a: key.take(as_u32(d[1]>>32)-as_u32(d[1])),b: want.tail(40))
+
+fn pt_match_names(s,v: Slice[u8], pos: u32) -> u32:
+	var names: FixedArray[u64,12]=fixed_new()
+	let n=pt_names(s:,edit dst: names.as_mut_slice())
+	if n!=as_u32(v[pos]): return 0
+	var p=pos+1
+	for j in 0..<n:
+		let start=as_u32(names[j])
+		let actual=s.tail(start)
+		let expected=v.tail(p+4)
+		if not pt_equal(a: actual.take(as_u32(names[j]>>32)-start),b: expected.take(v.read_u32_le(p))): return 0
+		p=pt_after(s: v,p:)
+	return p
+
+fn pt_trial_save(src: Slice[u8], used: u32, key,lease: Slice[u8], clock,limit: u64, edit dst: Slice[u8], edit info: Slice[u64]) -> u32:
+	return pt_save(s: src.take(used),name: key,leases: lease,clock:,limit:,edit dst:,edit info:)
+
+fn pt_check_directory(v: Slice[u8]) -> bool:
+	var a: FixedArray[u8,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	var used: u32=0
+	var p: u32=1
+	for i in 0..<9:
+		let data=v.tail(p+4)
+		let key=data.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let id=v.tail(p+4)
+		let lease=id.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let r=pt_trial_save(src: a.as_slice(),used:,key:,lease:,clock: v.read_u64_le(p),limit: as_u64(v[0]),edit dst: b.as_mut_slice(),edit info: info.as_mut_slice())
+		if (r==0)!=(v[p+8]!=0): return false
+		if r==0:
+			used=as_u32(info[2])
+			let _=pt_transfer(edit dst: a.as_mut_slice(),src: b.as_slice(),size: used)
+		let saved=a.as_slice()
+		p=pt_match_names(s: saved.take(used),v:,pos: p+9)
+		if p==0: return false
+	let table=a.as_slice()
+	for j in 0..<6:
+		let data=v.tail(p+4)
+		let key=data.take(v.read_u32_le(p))
+		p=pt_after(s: v,p:)
+		let found=pt_open(s: table.take(used),name: key,edit info: info.as_mut_slice())
+		if found!=(v[p]!=0): return false
+		p+=1
+		if found:
+			if info[1]!=v.read_u64_le(p): return false
+			p+=8
+			let id=v.tail(p+4)
+			let got=table.tail(as_u32(info[2]))
+			if not pt_equal(a: id.take(v.read_u32_le(p)),b: got.take(as_u32(info[3]-info[2]))): return false
+			p=pt_after(s: v,p:)
+	return p==v.len

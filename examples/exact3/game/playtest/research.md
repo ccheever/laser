@@ -138,3 +138,14 @@ halfway point above 2^53. The caller follows child indices to bind the
 public Rust StopOn tree. Some named defaults and error strings remain
 in the host. A scratch local named out failed LSR0002 and was renamed.
 Four focused three-arm tests and both integrated suites passed.
+
+## Named checkpoints
+
+pt_save publishes sorted keys, the clock and a copy of the lease
+table in a replacement byte loan. Storage scales with directory size
+and insertion is linear. Core checkpoint objects stay in an ordinal
+array. pt_open supplies the exact retained subrange. The new comparison
+traces use capacities 1, 2, 4 and 8. They replace entries, restore
+older gestures, compare all names and reject missing keys. Passing a
+view of the old table into pt_save before updating that table failed
+LSR1003. A helper now ends the shared loan at the call boundary.

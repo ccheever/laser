@@ -232,3 +232,31 @@ def overlay(src):
                 snap.seen=indices[..n as usize].iter().map(|&i|snap.seen[i as usize].clone()).collect();''')
     code=code.replace('Game, InputKind, Tick','Game, Tick').replace('shared_sort_by, OrderedMap','OrderedMap')
     f.write_text(code)
+    code=session.read_text()
+    code=splice(code,'    total_ticks_run: u64,','\n}', '')
+    code=code.replace('checkpoints: OrderedMap<String, CheckpointSlot<A>>,','checkpoints: Vec<CheckpointSlot<A>>,\n    directory: Vec<u8>,')
+    code=code.replace('checkpoints: OrderedMap::new(),','checkpoints: Vec::new(),directory:Vec::new(),')
+    code=splice(code,'        if !pt::pt_checkpoint(', '            return Err(PlaytestError::CheckpointLimitReached', '''        let mut directory=vec![0;self.directory.len()+name.len()+self.leases.len()+16];
+        let mut info=[0;4];
+        let status=pt::pt_save(&self.directory,name.as_bytes(),&self.leases,self.clock[0],self.max_checkpoints as u64,&mut directory,&mut info).unwrap();
+        if status==1 {''')
+    code=splice(code,'            total_ticks_run: self.clock[0]', '        Ok(tick)', '''        };
+        assert_eq!(status,0);
+        directory.truncate(info[2] as usize);
+        self.directory=directory;
+        let i=info[0] as usize;
+        if info[1]==1 {self.checkpoints[i]=slot;}else{self.checkpoints.insert(i,slot);}''')
+    code=splice(code,'        let Some(slot) = self.checkpoints.get(', '        self.sim = slot.checkpoint.open();', '''        let mut info=[0;4];
+        if !pt::pt_open(&self.directory,name.as_bytes(),&mut info).unwrap(){
+            return Err(PlaytestError::UnknownCheckpoint(name.into()));
+        }
+        let slot=&self.checkpoints[info[0] as usize];''')
+    code=code.replace('slot.total_ticks_run','info[1]').replace('slot.leases.clone()', 'self.directory[info[2] as usize..info[3] as usize].to_vec()')
+    session.write_text(code)
+    f=src/'session/observe.rs'
+    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let mask=ObserveMask', '''        let mut spans=vec![0;self.checkpoints.len()];
+        let n=pt::pt_names(&self.directory,&mut spans).unwrap();
+        let checkpoints=spans[..n as usize].iter().map(|&x|{
+            String::from_utf8(self.directory[x as u32 as usize..(x>>32) as usize].to_vec()).unwrap()
+        }).collect();''')
+    f.write_text(code)

@@ -36,6 +36,7 @@ fn main() {
     game::gestures();
     game::leases::run();
     game::advance::run();
+    game::advance::directory();
     game::stream::run();
     game::formatted::run();
     let fixture=include_str!(concat!(env!("PLAYTEST"),"/tests/stdio_and_interop.rs"));

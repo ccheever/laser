@@ -71,3 +71,34 @@ pub fn run(){
         crate::emit("ring",&row);
     }
 }
+pub fn directory(){
+    use crate::{emit,clock::field};
+    for limit in [1usize,2,4,8]{
+        let mut s=new_session();
+        s.set_max_checkpoints(limit).unwrap();
+        let mut row=vec![limit as u8];
+        for (i,key) in ["b","β","a","aa","b","","a","x","β"].iter().enumerate(){
+            s.reset_input(Player(0)).unwrap();
+            let id=format!("g{i}");
+            s.press_leased(Player(0),"run",Some(&id)).unwrap();
+            s.step(1).unwrap();
+            field(&mut row,key.as_bytes());
+            field(&mut row,id.as_bytes());
+            row.extend(s.tick().0.to_le_bytes());
+            let saved=s.save_checkpoint(*key);
+            row.push(saved.is_ok() as u8);
+            let obs=s.observe(ObserveMask::STATE,&LookFilter::default(),ViewId(0));
+            row.push(obs.checkpoints.len() as u8);
+            for name in obs.checkpoints{field(&mut row,name.as_bytes());}
+        }
+        for key in ["β","missing","a","","b","aa"]{
+            field(&mut row,key.as_bytes());
+            match s.restore_checkpoint(key){
+                Ok(t)=>{row.push(1);row.extend(t.0.to_le_bytes());field(&mut row,s.active_gesture(Player(0)).unwrap().as_bytes());}
+                Err(PlaytestError::UnknownCheckpoint(_))=>row.push(0),
+                _=>panic!()
+            }
+        }
+        emit("directory",&row);
+    }
+}
