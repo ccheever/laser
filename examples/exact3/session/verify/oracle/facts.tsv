@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 facts.lsrk	11	1	<	<=	refused	4	if job.len<5: return 0
-facts.lsrk	27	1	op==4	false	refused	4	if op==4:
+facts.lsrk	27	1	op==4	false	refused	3	if op==4:
 facts.lsrk	33	1	==	!=	refused	3	if op==5:
-facts.lsrk	34	1	a	false	refused	6	if a:
+facts.lsrk	34	1	a	false	refused	2	if a:
 facts.lsrk	45	1	i>=x.len	false	refused	3	if i>=x.len: break
 facts.lsrk	47	1	as_u32(ch)==0xffffffff	true	refused	4	if as_u32(ch)==0xffffffff: return 0
-facts.lsrk	47	1	==	!=	refused	4	if as_u32(ch)==0xffffffff: return 0
-facts.lsrk	58	1	job[2]!=0	false	refused	4	if job[2]!=0: return 10
-facts.lsrk	58	1	!=	==	refused	3	if job[2]!=0: return 10
-facts.lsrk	62	1	op==8	true	refused	4	if op==8:
-facts.lsrk	63	1	==	!=	refused	4	if a and n==m: return 1
-facts.lsrk	66	1	n==0	false	refused	4	if n==0:
-facts.lsrk	69	1	not	(removed)	refused	4	if not b: return 16
-facts.lsrk	72	1	a	true	refused	7	if a: return 18
-facts.lsrk	75	1	vfy_same(a: x,b: y)	false	refused	5	if vfy_same(a: x,b: y): return 1
-facts.lsrk	84	1	==	!=	refused	4	if op==0:
-facts.lsrk	88	1	<	<=	refused	4	if values.len<6: return 0
-facts.lsrk	99	1	n!=0	true	refused	5	if n!=0: return 6
-facts.lsrk	101	1	op==4	true	refused	5	if op==4:
-facts.lsrk	103	1	totals[5]==0	true	refused	4	if totals[5]==0: return 8
-facts.lsrk	111	1	op==60	false	refused	5	if op==60:
+facts.lsrk	47	1	==	!=	refused	3	if as_u32(ch)==0xffffffff: return 0
+facts.lsrk	58	1	job[2]!=0	false	refused	3	if job[2]!=0: return 10
+facts.lsrk	58	1	!=	==	refused	2	if job[2]!=0: return 10
+facts.lsrk	62	1	op==8	true	refused	3	if op==8:
+facts.lsrk	63	1	==	!=	refused	3	if a and n==m: return 1
+facts.lsrk	66	1	n==0	false	refused	3	if n==0:
+facts.lsrk	69	1	not	(removed)	refused	7	if not b: return 16
+facts.lsrk	72	1	a	true	refused	4	if a: return 18
+facts.lsrk	75	1	vfy_same(a: x,b: y)	false	refused	4	if vfy_same(a: x,b: y): return 1
+facts.lsrk	84	1	==	!=	refused	3	if op==0:
+facts.lsrk	88	1	<	<=	refused	3	if values.len<6: return 0
+facts.lsrk	99	1	n!=0	true	refused	3	if n!=0: return 6
+facts.lsrk	101	1	op==4	true	refused	7	if op==4:
+facts.lsrk	103	1	totals[5]==0	true	refused	2	if totals[5]==0: return 8
+facts.lsrk	111	1	op==60	false	refused	4	if op==60:
 facts.lsrk	111	1	op==60	true	refused	3	if op==60:
-facts.lsrk	115	1	r<100	true	refused	4	if r<100: p=vfy_append(edit dst:,at: p,data: b"0")
-facts.lsrk	129	1	==	!=	refused	3	if op==3:
-facts.lsrk	147	1	op==7	false	refused	4	if op==7:
+facts.lsrk	115	1	r<100	true	refused	3	if r<100: p=vfy_append(edit dst:,at: p,data: b"0")
+facts.lsrk	129	1	==	!=	refused	4	if op==3:
+facts.lsrk	147	1	op==7	false	refused	3	if op==7:
 facts.lsrk	164	1	op==9	true	refused	3	if op==9:
-facts.lsrk	182	1	op==13	true	refused	6	if op==13:
-facts.lsrk	188	1	==	!=	refused	4	if op==14:
-facts.lsrk	199	1	op==15	false	refused	4	if op==15:
+facts.lsrk	182	1	op==13	true	refused	8	if op==13:
+facts.lsrk	188	1	==	!=	refused	3	if op==14:
+facts.lsrk	199	1	op==15	false	refused	8	if op==15:
 facts.lsrk	205	1	==	!=	refused	5	if op==16:
-facts.lsrk	216	1	op==17	false	refused	6	if op==17:
-facts.lsrk	221	1	op==18	false	refused	6	if op==18:
-facts.lsrk	224	1	op==19	true	refused	5	if op==19:
-facts.lsrk	224	1	op==19	false	refused	5	if op==19:
-facts.lsrk	237	1	op==22	true	refused	4	if op==22:
+facts.lsrk	216	1	op==17	false	refused	3	if op==17:
+facts.lsrk	221	1	op==18	false	refused	3	if op==18:
+facts.lsrk	224	1	op==19	true	refused	3	if op==19:
+facts.lsrk	224	1	op==19	false	refused	3	if op==19:
+facts.lsrk	237	1	op==22	true	refused	3	if op==22:
 facts.lsrk	258	1	op==26	true	refused	3	if op==26:
-facts.lsrk	258	1	op==26	false	refused	5	if op==26:
-facts.lsrk	285	1	op==31	false	refused	4	if op==31:
+facts.lsrk	258	1	op==26	false	refused	4	if op==26:
+facts.lsrk	285	1	op==31	false	refused	3	if op==31:
 facts.lsrk	307	1	op==34	true	refused	3	if op==34:
 facts.lsrk	325	1	op==37	false	refused	3	if op==37:

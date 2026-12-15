@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-index.lsrk	6	1	hashes.len>heads.len or hashes.len>links.len	true	refused	1	if hashes.len>heads.len or hashes.len>links.len: return false
-index.lsrk	6	1	or	and	refused	3	if hashes.len>heads.len or hashes.len>links.len: return false
-index.lsrk	6	1	>	>=	refused	1	if hashes.len>heads.len or hashes.len>links.len: return false
-index.lsrk	6	1	false	true	refused	2	if hashes.len>heads.len or hashes.len>links.len: return false
-index.lsrk	6	1	hashes.len>heads.len or hashes.len>links.len	false	refused	2	if hashes.len>heads.len or hashes.len>links.len: return false
-index.lsrk	6	1	>	>=	refused	1	if hashes.len>heads.len or hashes.len>links.len: return false
+index.lsrk	6	1	false	true	refused	3	if hashes.len>heads.len or hashes.len>links.len: return false
+index.lsrk	6	1	>	>=	refused	2	if hashes.len>heads.len or hashes.len>links.len: return false
+index.lsrk	6	1	hashes.len>heads.len or hashes.len>links.len	false	refused	4	if hashes.len>heads.len or hashes.len>links.len: return false
 index.lsrk	7	1	<	<=	refused	0	for i in 0..<heads.len: heads[i]=0
-index.lsrk	9	1	>	>=	refused	2	while n>0:
-index.lsrk	24	1	job.len<6 or digest.len!=32	true	refused	2	if job.len<6 or digest.len!=32: return 0
-index.lsrk	24	1	<	<=	refused	2	if job.len<6 or digest.len!=32: return 0
-index.lsrk	24	1	or	and	refused	1	if job.len<6 or digest.len!=32: return 0
-index.lsrk	25	1	or	and	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
-index.lsrk	25	1	!=	==	refused	2	if heads.len!=links.len or heads.len!=hashes.len: return 0
-index.lsrk	25	1	heads.len!=links.len or heads.len!=hashes.len	false	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
-index.lsrk	25	1	!=	==	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
-index.lsrk	26	1	>	>=	refused	1	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	26	1	job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]	false	refused	2	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	26	1	or	and	refused	1	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	26	1	job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]	true	refused	1	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	26	1	or	and	refused	2	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	26	1	>	>=	refused	2	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
-index.lsrk	27	1	heads.len==0	true	refused	1	if heads.len==0: return 1
-index.lsrk	27	1	==	!=	refused	2	if heads.len==0: return 1
-index.lsrk	31	1	row!=0	false	refused	2	if row!=0:
-index.lsrk	31	1	row!=0	true	refused	1	if row!=0:
-index.lsrk	32	1	saved_digest.len!=32	true	refused	1	if saved_digest.len!=32: return 0
-index.lsrk	32	1	saved_digest.len!=32	false	refused	2	if saved_digest.len!=32: return 0
-index.lsrk	33	1	digest.eq_at(0,saved_digest)	false	refused	1	if digest.eq_at(0,saved_digest):
-index.lsrk	34	1	and	or	refused	1	if bytes.len==saved.len and bytes.eq_at(0,saved):
-index.lsrk	34	1	bytes.len==saved.len and bytes.eq_at(0,saved)	true	refused	2	if bytes.len==saved.len and bytes.eq_at(0,saved):
-index.lsrk	34	1	==	!=	refused	2	if bytes.len==saved.len and bytes.eq_at(0,saved):
-index.lsrk	34	1	bytes.len==saved.len and bytes.eq_at(0,saved)	false	refused	1	if bytes.len==saved.len and bytes.eq_at(0,saved):
-index.lsrk	44	1	==	!=	refused	1	if job[0]==as_u64(heads.len): return 1
-index.lsrk	44	1	job[0]==as_u64(heads.len)	false	refused	1	if job[0]==as_u64(heads.len): return 1
-index.lsrk	44	1	job[0]==as_u64(heads.len)	true	refused	2	if job[0]==as_u64(heads.len): return 1
-index.lsrk	46	1	job[3]!=0	true	refused	2	if job[3]!=0: return 2
-index.lsrk	46	1	!=	==	refused	1	if job[3]!=0: return 2
-index.lsrk	49	1	previous==0	true	refused	2	if previous==0: heads[bucket]=n+1
-index.lsrk	49	1	previous==0	false	refused	2	if previous==0: heads[bucket]=n+1
-index.lsrk	49	1	==	!=	refused	3	if previous==0: heads[bucket]=n+1
+index.lsrk	9	1	>	>=	refused	5	while n>0:
+index.lsrk	9	1	n>0	false	refused	2	while n>0:
+index.lsrk	15	1	true	false	refused	2	return true
+index.lsrk	26	1	!=	==	refused	2	if job.len<6 or digest.len!=32: return 0
+index.lsrk	26	1	or	and	refused	4	if job.len<6 or digest.len!=32: return 0
+index.lsrk	26	1	job.len<6 or digest.len!=32	false	refused	1	if job.len<6 or digest.len!=32: return 0
+index.lsrk	27	1	or	and	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
+index.lsrk	27	1	!=	==	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
+index.lsrk	27	1	heads.len!=links.len or heads.len!=hashes.len	true	refused	1	if heads.len!=links.len or heads.len!=hashes.len: return 0
+index.lsrk	28	1	>	>=	refused	2	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
+index.lsrk	28	1	>	>=	refused	1	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
+index.lsrk	28	1	or	and	refused	1	if job[0]>as_u64(heads.len) or job[3]>job[0] or job[4]>job[0]: return 0
+index.lsrk	29	1	heads.len==0	true	refused	2	if heads.len==0: return 1
+index.lsrk	33	1	row!=0	false	refused	3	if row!=0:
+index.lsrk	34	1	saved_digest.len!=32	true	refused	2	if saved_digest.len!=32: return 0
+index.lsrk	34	1	!=	==	refused	2	if saved_digest.len!=32: return 0
+index.lsrk	34	1	saved_digest.len!=32	false	refused	2	if saved_digest.len!=32: return 0
+index.lsrk	37	1	job.len>=9	false	refused	2	if job.len>=9:
+index.lsrk	37	1	job.len>=9	true	refused	1	if job.len>=9:
+index.lsrk	39	1	>	>=	refused	3	if offset>job[6] or offset>job[7]: return 0
+index.lsrk	39	1	>	>=	refused	2	if offset>job[6] or offset>job[7]: return 0
+index.lsrk	39	1	or	and	refused	1	if offset>job[6] or offset>job[7]: return 0
+index.lsrk	39	1	offset>job[6] or offset>job[7]	false	refused	1	if offset>job[6] or offset>job[7]: return 0
+index.lsrk	41	1	>	>=	refused	2	if n>job[6]-offset or as_u64(saved.len)>job[7]-offset: return 0
+index.lsrk	41	1	n>job[6]-offset or as_u64(saved.len)>job[7]-offset	true	refused	1	if n>job[6]-offset or as_u64(saved.len)>job[7]-offset: return 0
+index.lsrk	42	1	!=	==	refused	2	if job[6]!=job[7]: same=false
+index.lsrk	42	1	job[6]!=job[7]	true	refused	2	if job[6]!=job[7]: same=false
+index.lsrk	43	1	same and n<job[6]-offset	false	refused	2	if same and n<job[6]-offset:
+index.lsrk	44	1	==	!=	refused	3	if n==0: return 0
+index.lsrk	44	1	n==0	true	refused	2	if n==0: return 0
+index.lsrk	58	1	job[0]==as_u64(heads.len)	false	refused	5	if job[0]==as_u64(heads.len): return 1
+index.lsrk	58	1	==	!=	refused	3	if job[0]==as_u64(heads.len): return 1
+index.lsrk	60	1	job[3]!=0	true	refused	2	if job[3]!=0: return 2
+index.lsrk	60	1	!=	==	refused	1	if job[3]!=0: return 2
+index.lsrk	63	1	==	!=	refused	3	if previous==0: heads[bucket]=n+1
+index.lsrk	63	1	previous==0	true	refused	2	if previous==0: heads[bucket]=n+1

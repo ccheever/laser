@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-history.lsrk	8	1	meta.len<4	false	refused	5	if meta.len<4: return 0
-history.lsrk	8	1	<	<=	refused	3	if meta.len<4: return 0
 history.lsrk	8	1	meta.len<4	true	refused	2	if meta.len<4: return 0
-history.lsrk	10	1	>	>=	refused	4	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
-history.lsrk	10	1	count>as_u64(ends.len) or count>as_u64(tickets.len)	false	refused	4	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
-history.lsrk	10	1	or	and	refused	2	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
-history.lsrk	10	1	count>as_u64(ends.len) or count>as_u64(tickets.len)	true	refused	3	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
-history.lsrk	10	1	>	>=	refused	5	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
+history.lsrk	8	1	<	<=	refused	2	if meta.len<4: return 0
+history.lsrk	10	1	>	>=	refused	2	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
+history.lsrk	10	1	count>as_u64(ends.len) or count>as_u64(tickets.len)	false	refused	2	if count>as_u64(ends.len) or count>as_u64(tickets.len): return 0
 history.lsrk	13	1	<	<=	refused	0	for i in 0..<rows:
+history.lsrk	15	1	>	>=	refused	2	if end<start or end>names.len: return 0
 history.lsrk	15	1	<	<=	refused	2	if end<start or end>names.len: return 0
-history.lsrk	15	1	>	>=	refused	3	if end<start or end>names.len: return 0
-history.lsrk	15	1	or	and	refused	4	if end<start or end>names.len: return 0
-history.lsrk	15	1	end<start or end>names.len	true	refused	4	if end<start or end>names.len: return 0
-history.lsrk	15	1	end<start or end>names.len	false	refused	3	if end<start or end>names.len: return 0
+history.lsrk	15	1	end<start or end>names.len	true	refused	2	if end<start or end>names.len: return 0
 history.lsrk	16	1	vfy_same(a: names.take(end).tail(start),b: name)	true	refused	2	if vfy_same(a: names.take(end).tail(start),b: name):
 history.lsrk	16	1	vfy_same(a: names.take(end).tail(start),b: name)	false	refused	2	if vfy_same(a: names.take(end).tail(start),b: name):
-history.lsrk	21	2	+	-	refused	2	let need=as_u64(start)+as_u64(name.len)
-history.lsrk	22	1	need>as_u64(names.len) or rows==ends.len or rows==tickets.len	true	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	>	>=	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	==	!=	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	==	!=	refused	4	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	or	and	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	or	and	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	22	1	need>as_u64(names.len) or rows==ends.len or rows==tickets.len	false	refused	2	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
-history.lsrk	24	2	+	-	refused	2	meta[3]=count+1
-history.lsrk	26	1	<	<=	refused	0	for i in 0..<name.len: names[start+i]=name[i]
-history.lsrk	26	2	+	-	refused	2	for i in 0..<name.len: names[start+i]=name[i]
-history.lsrk	29	2	+	-	refused	2	meta[0]=count+1
-history.lsrk	29	3	0	1	refused	2	meta[0]=count+1
-history.lsrk	38	1	not	(removed)	refused	3	if not live: return 0
-history.lsrk	38	1	not live	true	refused	3	if not live: return 0
-history.lsrk	38	1	not live	false	refused	3	if not live: return 0
-history.lsrk	39	2	+	-	refused	2	let total=as_u64(method.len)+as_u64(url.len)+as_u64(target.len)+as_u64(body.len)
-history.lsrk	39	2	+	-	refused	2	let total=as_u64(method.len)+as_u64(url.len)+as_u64(target.len)+as_u64(body.len)
-history.lsrk	39	2	+	-	refused	2	let total=as_u64(method.len)+as_u64(url.len)+as_u64(target.len)+as_u64(body.len)
-history.lsrk	40	1	>	>=	refused	3	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
-history.lsrk	40	1	or	and	refused	6	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
-history.lsrk	40	1	cuts.len<4 or total>as_u64(bytes.len)	true	refused	3	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
-history.lsrk	40	1	<	<=	refused	3	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
-history.lsrk	40	1	cuts.len<4 or total>as_u64(bytes.len)	false	refused	3	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
+history.lsrk	24	1	and	or	refused	2	if meta.len>=5 and (need>meta[4] or count>=meta[4]): return 4
+history.lsrk	24	1	or	and	refused	2	if meta.len>=5 and (need>meta[4] or count>=meta[4]): return 4
+history.lsrk	24	1	>=	>	refused	1	if meta.len>=5 and (need>meta[4] or count>=meta[4]): return 4
+history.lsrk	24	1	meta.len>=5 and (need>meta[4] or count>=meta[4])	false	refused	2	if meta.len>=5 and (need>meta[4] or count>=meta[4]): return 4
+history.lsrk	25	1	need>as_u64(names.len) or rows==ends.len or rows==tickets.len	true	refused	2	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
+history.lsrk	25	1	>	>=	refused	2	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
+history.lsrk	25	1	need>as_u64(names.len) or rows==ends.len or rows==tickets.len	false	refused	3	if need>as_u64(names.len) or rows==ends.len or rows==tickets.len:
+history.lsrk	29	1	<	<=	refused	0	for i in 0..<name.len: names[start+i]=name[i]
+history.lsrk	41	1	not	(removed)	refused	3	if not live: return 0
+history.lsrk	41	1	not live	false	refused	3	if not live: return 0
+history.lsrk	43	1	>	>=	refused	4	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
+history.lsrk	43	1	cuts.len<4 or total>as_u64(bytes.len)	false	refused	1	if cuts.len<4 or total>as_u64(bytes.len): return 0xffffffffffffffff
+history.lsrk	59	1	j.len<3	true	refused	2	if j.len<3: return 0
+history.lsrk	60	1	==	!=	refused	2	if j[0]==count: return 1
+history.lsrk	60	1	j[0]==count	true	refused	3	if j[0]==count: return 1
+history.lsrk	61	1	==	!=	refused	3	if old.len==0: return 0
+history.lsrk	61	1	old.len==0	false	refused	1	if old.len==0: return 0
+history.lsrk	61	1	old.len==0	true	refused	2	if old.len==0: return 0
+history.lsrk	62	1	size==saved_size	false	refused	2	if size==saved_size:
+history.lsrk	62	1	==	!=	refused	2	if size==saved_size:
+history.lsrk	64	1	>	>=	refused	5	if at>size or a.len!=b.len: return 0
+history.lsrk	64	1	or	and	refused	2	if at>size or a.len!=b.len: return 0
+history.lsrk	64	1	at>size or a.len!=b.len	true	refused	2	if at>size or a.len!=b.len: return 0
+history.lsrk	66	1	==	!=	refused	2	if n>size-at or (n==0 and at<size): return 0
+history.lsrk	66	1	and	or	refused	2	if n>size-at or (n==0 and at<size): return 0
+history.lsrk	66	1	or	and	refused	3	if n>size-at or (n==0 and at<size): return 0
+history.lsrk	67	1	a.eq_at(0,b)	false	refused	2	if a.eq_at(0,b):
+history.lsrk	67	1	a.eq_at(0,b)	true	refused	4	if a.eq_at(0,b):
+history.lsrk	69	1	<	<=	refused	2	if j[1]<size: return 3
+history.lsrk	69	1	j[1]<size	true	refused	2	if j[1]<size: return 3

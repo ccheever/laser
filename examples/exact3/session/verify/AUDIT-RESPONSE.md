@@ -23,7 +23,7 @@ matching Rust and K duplicate-root panics, including budget zero.
 
 ## F2. Discarding a successful K result
 
-The original per-entry bypass tests still run. Extra test bindings
+All 115 per-entry bypass tests detected the missing K operation. Extra test bindings
 flip one bit of the returned projection or digest after a successful
 native call. The honest adapter must forward the exact changed pair
 and fail the ordinary comparison in each case. A separate binary
@@ -56,7 +56,10 @@ inside an excluded test module. The last vector also runs in the
 one-shot scanner. The audit's equivalent visibility-prefix edit m4 is
 in mutation-survivors.tsv. A direct signed-limit test now distinguishes
 the checked brace increment in m8 from the release wrapping increment.
-The survey is a sample, with no claim to exhaustive mutation coverage.
+All 29 unchanged groups ran. Of 1,164 mutations, replay refused
+1,143 and the compiler refused 21. No mutation survived or timed
+out. The TSVs in oracle record this run. They are outputs only. The
+survey is a sample, with no claim to exhaustive mutation coverage.
 
 ## F5. Host comparison
 
