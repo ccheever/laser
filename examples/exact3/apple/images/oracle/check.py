@@ -114,11 +114,25 @@ if mode=='k':
 tree=Path(env['RUST_TREE']).resolve()
 env['RUST_TREE']=str(tree)
 def integrate():
+    import call_trace
+    call_trace.instrument(work)
     site=integration.stage(tree,work)
     install(site)
     counts={'coverage':audit.inventory(tree,site)}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
+    trace={key:counts[key].pop('calls') for key in ('default','native_reports')}
+    lines=['configuration\tsuite\ttest\tcompleted_calls']
+    for cfg,suites in trace.items():
+        for suite,tests in suites.items():
+            for test,calls in tests.items():
+                lines.append('\t'.join((cfg,suite,test,' '.join(calls) or '-')))
+    table='\n'.join(lines)+'\n'
+    (output/'calls.tsv').write_text(table)
+    call_trace.verify(table)
+    counts['runtime_calls']={config:{suite:sum(bool(calls) for calls in tests.values())
+        for suite,tests in suites.items()} for config,suites in trace.items()}
+    counts['entry_probe']=integration.entry_probe(run,tree,work,site,output)
     counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
@@ -131,6 +145,14 @@ def integrate():
         counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
     env.pop('RUSTFLAGS',None)
     return counts
+if mode=='entry':
+    import call_trace
+    build.compare(run,work,tree)
+    call_trace.instrument(work)
+    site=integration.stage(tree,work)
+    install(site)
+    print(integration.entry_probe(run,tree,work,site,output))
+    sys.exit()
 if mode=='probe':
     import native_probe
     build.compare(run,work,tree)

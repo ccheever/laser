@@ -1,6 +1,7 @@
 """Cargo resolves the unmodified graph. Re-link only this crate and its caller."""
 from pathlib import Path
 import json, os, re, shutil, subprocess
+from call_trace import observe
 
 images='exact-apple-images'
 dependent='exact-apple-development'
@@ -59,8 +60,8 @@ def integrated(run,work,tree,site,native):
           *extern(libs,deps),site/'src/lib.rs']
     if native: args+=['--cfg','feature="reports"']
     run(*args,'--test',*extern(libs,devdeps),'-o',folder/'suite')
-    actual=results(run(folder/'suite','--test-threads=1',cwd=tree/'apple/images'))
-    counts={'images':sum(t=='ok' for _,t in actual),'ignored':sum(t=='ignored' for _,t in actual)}
+    actual,trace=observe(run,folder,folder/'suite',tree/'apple/images',results)
+    counts={'calls':{'images':trace},'images':sum(t=='ok' for _,t in actual),'ignored':sum(t=='ignored' for _,t in actual)}
     if native:
         lib=folder/'libexact_apple_images.rlib'
         run(*args,'--crate-type=rlib','-o',lib)
@@ -70,7 +71,7 @@ def integrated(run,work,tree,site,native):
             ('development',tree/'apple/development/src/lib.rs',development,tree/'apple/development')]:
             os.environ['CARGO_MANIFEST_DIR']=str(manifest)
             run(*flags,'--test',source,*extern(libs,uses),'-L',work,'-o',folder/name)
-            other=results(run(folder/name,'--test-threads=1',cwd=manifest))
+            other,counts['calls'][name]=observe(run,folder,folder/name,manifest,results)
             counts[name]=sum(t=='ok' for _,t in other)
             assert counts[name]>0
             actual.extend(other)
@@ -155,3 +156,40 @@ def ignored(tree,work,commands):
         failures[arm]=len(re.findall(r'^test .* \.\.\. FAILED$',report,re.M))
         assert failures[arm]>0
     return dict(status='failed',**failures,output='oracle/ignored-errors.txt')
+
+def entry_probe(run,tree,work,site,output):
+    """Differential extension alongside the stock suite, on fresh copies."""
+    _,flags,libs=artifacts(run,tree,True)
+    manifest=tree/'apple/images'
+    os.environ['CARGO_MANIFEST_DIR']=str(manifest)
+    answers=[]
+    for name,out in [('reference','stock_out'),('mixed','adapter_out')]:
+        folder=work/('entry_'+name)
+        root=stage(tree,folder)
+        if name=='mixed':
+            shutil.copytree(site,root,dirs_exist_ok=True)
+        entry=root/'src/entries.rs'
+        text=entry.read_text().rstrip()
+        assert text.endswith('}')
+        entry.write_text(text[:-1]+Path('oracle/entry_probe.rs').read_text()+'}\n')
+        os.environ['OUT_DIR']=str(work/out)
+        link=['-L',work,'-lstatic=images','-lstatic=store'] if name=='mixed' else []
+        exe=folder/'entries'
+        run(*flags,'--test','--cfg','feature="reports"','--crate-name','exact_apple_images',*link,
+            *extern(libs,deps+' '+devdeps),root/'src/lib.rs','-o',exe)
+        log=folder/'entry.calls'
+        if name=='mixed': os.environ['AIM_OBSERVED']=str(log)
+        try:
+            data=run(exe,'audit_image_entries','--nocapture','--test-threads=1',cwd=manifest)
+        finally:
+            os.environ.pop('AIM_OBSERVED',None)
+        rows=[line.split('OBS ',1)[1] for line in data.splitlines() if 'OBS ' in line]
+        assert rows,data
+        answers.append(rows)
+        (output/(name+'-entries.txt')).write_text('\n'.join(rows)+'\n')
+    assert answers[0]==answers[1],(answers[0],answers[1])
+    assert answers[0]==Path('oracle/entries.txt').read_text().splitlines()
+    calls=sorted({line.split('\t')[1] for line in log.read_text().splitlines()})
+    required={'aim_field_step','aim_presented','aim_field_search','aim_dialog_list','aim_native_step','aim_source_slot'}
+    assert required.issubset(calls),required-set(calls)
+    return dict(records=len(answers[0]),calls=calls)
