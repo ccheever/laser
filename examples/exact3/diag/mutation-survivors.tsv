@@ -13,3 +13,4 @@ build.lsrk	39	<	<=	When dot equals size the last conjunct requires size minus it
 build.lsrk	99	true	false	The title check asks only whether trimmed length is zero. Left trim cannot remove a nonspace and both modes return zero on all-space input.
 bridge.lsrk	45	fixes==0	false	A failed dg_append sets p.err. The immediately following append has an empty key, checks that error and returns zero without allocating. Its caller returns the same failure.
 ingest.lsrk	12	<	<=	base_toml returns a negative error or a word count including the 13-word root even on empty input. Zero is unreachable.
+build.lsrk	105	list==0	false	On shape failure the list index is zero. The initialized sentinel has no first child, so the loop is skipped and the function still returns zero.
