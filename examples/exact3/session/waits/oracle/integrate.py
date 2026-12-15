@@ -42,4 +42,17 @@ def isolate(w):
     manifest=w/'session/Cargo.toml'
     manifest.write_text((Path(env['RUST_TREE'])/'session/Cargo.toml').read_text()+'\n[[test]]\nname="leases"\npath="leases_tmp.rs"\n')
 
-if __name__=='__main__': install()
+
+def browser(w):
+    # Reuse an existing checkout dependency or Bun's read-only package
+    # cache. No install or download. Missing browser tests still run.
+    import json
+    version=json.loads((w/'package.json').read_text())['devDependencies']['playwright-core']
+    local=w/'node_modules/playwright-core'
+    if local.is_dir():return 'workspace'
+    cached=Path.home()/'.bun/install/cache'/('playwright-core@'+version+'@@@1')
+    if (cached/'package.json').is_file() and json.loads((cached/'package.json').read_text())['version']==version:
+        local.parent.mkdir(exist_ok=True)
+        local.symlink_to(cached,target_is_directory=True)
+        return 'existing bun cache '+version
+    return 'unavailable'

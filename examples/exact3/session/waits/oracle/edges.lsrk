@@ -1,0 +1,143 @@
+pub fn test_ses_scope() -> bool:
+	if ses_wait_scope(index: 1, count: 2, cut: false, region: false)!=1: return false
+	if ses_wait_scope(index: 2, count: 2, cut: false, region: false)!=4294967295: return false
+	if ses_wait_scope(index: 3, count: 2, cut: false, region: false)!=4294967295: return false
+	if ses_wait_scope(index: 1, count: 0, cut: true, region: false)!=0: return false
+	return ses_wait_scope(index: 0, count: 1, cut: true, region: true)==4294967295
+
+pub fn test_ses_short() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	let short=ses_observation(expression: b"x", count: 1, value: b"true", left: b"", right: b"", edit dst: dst.as_mut_slice().take_mut(9))
+	if short!=0x10000000a: return false
+	if ses_wait_finish(cap: 4294967295, n: 4294967295, met: true)!=4294967295: return false
+	if ses_wait_finish(cap: 4294967295, n: 4294967296, met: true)!=SES_WAIT_BAD: return false
+	if ses_wait_finish(cap: 0, n: 1, met: true)!=0x100000001: return false
+	return ses_wait_finish(cap: 0, n: 0, met: false)==0x500000000
+
+pub fn test_ses_ingress() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_wait_probe(expression: b"\xff", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_table(b"\x00\x00\x00")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x00\x00\x00\x00")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x04\x00\x00\x00")!=0: return false
+	if ses_wait_table(b"\x04\x00\x00\x00a")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x05\x00\x00\x00a")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x08\x00\x00\x00")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x08\x00\x00\x00\x07\x00\x00\x00")!=SES_WAIT_MISSING: return false
+	if ses_wait_table(b"\x08\x00\x00\x00\x08\x00\x00\x00")!=1: return false
+	if ses_wait_table(b"\x08\x00\x00\x00\x09\x00\x00\x00\xff")!=SES_WAIT_MISSING: return false
+	if ses_wait_derive(derives: b"", name: b"")!=PLAN_CODE_BAD_ROW: return false
+	return ses_wait_admit(expression: b"true", kind: 7, boolean: false, edit dst: dst.as_mut_slice())==SES_WAIT_BAD
+
+pub fn test_ses_invalid_utf8() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_wait_finish(cap: 4294967295, n: 4294967297, met: true)!=SES_WAIT_BAD: return false
+	if ses_observation(expression: b"\xff", count: 1, value: b"true", left: b"", right: b"", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_observation(expression: b"x", count: 1, value: b"\xff", left: b"", right: b"", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_observation(expression: b"x", count: 3, value: b"true", left: b"\x80", right: b"r", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_observation(expression: b"x", count: 3, value: b"true", left: b"l", right: b"\xc0", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_values(state: true, failed: false, expression: b"\xfe", answer: b"", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	return ses_values(state: true, failed: true, expression: b"", answer: b"\x80", edit dst: dst.as_mut_slice())==SES_WAIT_BAD
+
+pub fn test_ses_refusals() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,8]=fixed_new()
+	if ses_wait_shape(expression: b"a == b", derives: 1, states: 0, views: 1, binary: 5, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=SES_WAIT_SPACE: return false
+	if ses_wait_shape(expression: b"a == b", derives: 1, states: 0, views: 1, binary: 13, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if (ses_wait_shape(expression: b"x\n== b", derives: 1, states: 0, views: 1, binary: 5, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if not dst.as_slice().eq_at(0,b"give a single-line state expression"): return false
+	if (ses_wait_shape(expression: b"foo", derives: 1, states: 0, views: 1, binary: 5, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if not dst.as_slice().eq_at(0,b"compiler comparison has no operator range"): return false
+	if ses_wait_shape(expression: b")", derives: 1, states: 0, views: 1, binary: 5, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if (ses_compile_wait(app: b"sessionWaitObservation0", expression: b"a", line: 0, count: 1, spans: spans.as_slice(), edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if not dst.as_slice().eq_at(0,b"reserved observation name `sessionWaitObservation0`; rename it"): return false
+	if (ses_wait_admit(expression: b"1", kind: SES_WAIT_MISSING, boolean: false, edit dst: dst.as_mut_slice())>>32)!=5: return false
+	if not dst.as_slice().eq_at(0,b"compiler omitted the state expression"): return false
+	if (ses_wait_execute(derives: b"\x08\x00\x00\x00\x09\x00\x00\x00a", name: b"a", lowered: b"\x00", edit dst: dst.as_mut_slice())>>32)!=5: return false
+	return dst.as_slice().eq_at(0,b"cannot lower observation `a`")
+
+pub fn test_ses_compiler_edges() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,4]=fixed_new()
+	if ses_wait_shape(expression: b"a || b", derives: 1, states: 0, views: 1, binary: 12, edit stack: stack.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if ses_compile_wait(app: b"\xff", expression: b"x", line: 0, count: 1, spans: spans.as_slice(), edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_compile_wait(app: b"", expression: b"aa", line: 0, count: 3, spans: spans.as_slice().take(3), edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	spans[0]=1
+	spans[1]=1
+	if ses_compile_wait(app: b"", expression: b"\xc3\xa9", line: 0, count: 3, spans: spans.as_slice(), edit names: names.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	let a=ses_wait_admit(expression: b"x", kind: 4, boolean: true, edit dst: dst.as_mut_slice())
+	if (a>>32)!=5 or not dst.as_slice().eq_at(0,b"state expression `x` must be boolean; has option"): return false
+	let b=ses_wait_result(index: 0, kind: 3, is_bool: false, edit dst: dst.as_mut_slice())
+	if (b>>32)!=5 or not dst.as_slice().eq_at(0,b"state expression must be boolean; has Unit"): return false
+	let c=ses_wait_result(index: 0, kind: 5, is_bool: false, edit dst: dst.as_mut_slice())
+	return (c>>32)==5 and dst.as_slice().eq_at(0,b"state expression must be boolean; has List")
+
+const SES_EDGE_EMPTY: Slice[u8]=b"\x04\x00\x00\x00"
+const SES_EDGE_A: Slice[u8]=b"\x08\x00\x00\x00\x09\x00\x00\x00a"
+
+pub fn test_ses_bindings() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var bindings: FixedArray[u32,1]=fixed_new()
+	var fresh: FixedArray[u8,1]=fixed_new()
+	if ses_observed(paths: SES_EDGE_A, slots: SES_EDGE_A, owned: b"\x01", values: 1, edit bindings: bindings.as_mut_slice(), edit unsettled: fresh.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if bindings[0]!=SES_WAIT_MISSING or fresh[0]!=1: return false
+	if ses_observed(paths: SES_EDGE_A, slots: SES_EDGE_A, owned: b"\x02", values: 1, edit bindings: bindings.as_mut_slice(), edit unsettled: fresh.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_execute(derives: SES_EDGE_A, name: b"a", lowered: b"", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_execute(derives: SES_EDGE_A, name: b"a", lowered: b"\x02", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_result(index: 1, kind: 6, is_bool: false, edit dst: dst.as_mut_slice())!=0: return false
+	return ses_wait_result(index: 0, kind: 7, is_bool: false, edit dst: dst.as_mut_slice())==SES_WAIT_BAD
+
+pub fn test_ses_invalid_tables() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,5]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if ses_wait_paths(names: SES_EDGE_EMPTY, derives: SES_EDGE_EMPTY, slots: SES_EDGE_EMPTY, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: b"", edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_paths(names: SES_EDGE_EMPTY, derives: SES_EDGE_A, slots: b"", resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: b"", edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	rows[1]=6
+	if ses_wait_paths(names: SES_EDGE_A, derives: SES_EDGE_A, slots: SES_EDGE_EMPTY, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: b"\x06\x00\x00\x00\x00\x28", edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	if ses_wait_paths(names: SES_EDGE_A, derives: SES_EDGE_A, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: b"\x06", edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+	rows[1]=1
+	return ses_wait_paths(names: SES_EDGE_A, derives: SES_EDGE_A, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, rows: rows.as_slice(), pool: b"\xff", edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())==SES_WAIT_BAD
+
+// Directly observe the private queue. Resolving a one-load alias should
+// read its target inline. An ordinary repeated edge must enqueue once.
+pub fn test_ses_alias_and_seen() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var todo: Arena[u32]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	var seen: Arena[u8]=arena_new(0)
+	if not seen.push(0) or not seen.push(0): return false
+	var rows: FixedArray[u32,10]=fixed_new()
+	rows[1]=6
+	rows[5]=6
+	rows[6]=6
+	rows[8]=1
+	let code=b"\x07\x01\x00\x00\x00\x28\x06\x00\x00\x00\x00\x28"
+	if ses_wait_walk(id: 0, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, ns: 1, nr: 0, nm: 0, rows: rows.as_slice(), pool: code, edit todo:, edit seen:, edit paths:, edit dst: dst.as_mut_slice())!=0: return false
+	if todo.len!=0 or paths.len!=1: return false
+	rows[8]=0
+	for i in 0..<2:
+		if ses_wait_walk(id: 0, slots: SES_EDGE_A, resources: SES_EDGE_EMPTY, mutations: SES_EDGE_EMPTY, ns: 1, nr: 0, nm: 0, rows: rows.as_slice(), pool: code, edit todo:, edit seen:, edit paths:, edit dst: dst.as_mut_slice())!=0: return false
+	return todo.len==1 and todo[0]==1 and seen[1]==1
+
+pub fn test_ses_forbidden_loads() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,5]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var body: FixedArray[u8,6]=fixed_new()
+	rows[1]=6
+	body[5]=40
+	let opcodes=b"\x08\x2b\x2d\x32\x35\x38\x39\x3a\x3b\x3c\x2c\x33\x34"
+	for i in 0..<13:
+		body[0]=opcodes[i]
+		let r=ses_wait_paths(names: SES_EDGE_A, derives: SES_EDGE_A, slots: SES_EDGE_EMPTY, resources: SES_EDGE_A, mutations: SES_EDGE_A, rows: rows.as_slice(), pool: body.as_slice(), edit indices: ids.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if (r>>32)!=5: return false
+		if i<10:
+			if not dst.as_slice().eq_at(0,b"a state wait reads state and derives of state; `a` is a resource: wait on the text it shows"): return false
+		else:
+			if not dst.as_slice().eq_at(0,b"a state wait reads state and derives of state; `a` is a mutation: wait on the text it shows"): return false
+	return true

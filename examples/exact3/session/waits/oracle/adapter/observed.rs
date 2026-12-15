@@ -1,6 +1,6 @@
 use crate::wait_eval as exact_core_eval;
-use crate::wait_wire::*;
 use crate::wait_eval::{Scope, Step, Trap};
+use crate::wait_wire::*;
 use exact_core_route::Routes;
 use exact_plan::{Plan, SlotsId, Value};
 use exact_plan_observe as persist;
@@ -128,7 +128,7 @@ pub fn observed(
             )
         })?;
         let mut json = String::new();
-        exact_plan::value::untyped_json(&value, &mut json);
+        exact_core_eval::untyped(&value, &mut json);
         results.push(json);
     }
     Ok(results)

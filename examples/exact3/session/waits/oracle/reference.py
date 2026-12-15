@@ -46,3 +46,17 @@ def harvest(rust,adapted=False):
 if __name__=='__main__':
     rust=Path(env['RUST_TREE'])
     print(len(harvest(rust)))
+
+def generated(rust):
+    text=(rust/'session/src/condition.rs').read_text()
+    (d/'operands.rs').write_text(text[text.index('fn operands('):text.index('/// Whether')])
+    fields=(d/'original.flags').read_text().splitlines()
+    args=[s for s in fields if s.startswith('-Ldependency=')]
+    args+=['--extern',next(s for s in fields if s.startswith('contract_syntax='))]
+    args+=['-O','--edition=2021','-Lnative='+str(d),'-lstatic=waits',str(Path('oracle/generated.rs').resolve()),'-o',str(d/'generated')]
+    flags=d/'generated.flags'
+    flags.write_text('\n'.join(args)+'\n')
+    run('rustc','@'+str(flags))
+    n=int(run(d/'generated'))
+    assert n==1000000
+    return n
