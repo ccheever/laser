@@ -260,6 +260,11 @@ for(const bits of [0x7f7fffff,0x7f800000,0x7f800001,0x7fc00000,0xff800000]){
 }
 const loanFrames=words(2,0,1,5,32,1)
 const loanScope=words(6,1,1,3,0,0,1,1,0,1)
+// A slot and a component argument need not have the same ID.
+resultCode("bake_scope",loanScope,4)
+resultCode("bake_scope",words(6,0,1,3,0,0,1,1,0,1),0)
+resultCode("bake_scope",words(5,1,1,3,0,0,1,1,0,1),0)
+resultCode("bake_scope",words(6,1,1,3,0,0,0,1,1),4)
 const loanRead=Buffer.from([9,1,1,1,1,1,0,0,0,65,0,0,0,0,1,0,0,0,66])
 for(const [fn,loan,fields] of [
   ["tree_frames",loanFrames,[[0,3],[12,6],[20,2]]],
