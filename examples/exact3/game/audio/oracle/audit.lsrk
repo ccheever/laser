@@ -370,3 +370,136 @@ pub fn test_ga_envelope_read_order() -> bool:
 	let seg=GaSegment(first: 0, tick: 0, start: 0, length: 1, n: 1, rate: 8000, seed: 0)
 	if ga_frames_into(edit m: m.as_mut_slice(), bank: b.as_slice(), s: 64, data: b"\x00\x40", edit bus: bus.as_mut_slice(), seg:)!=1: return false
 	return m[18]==1 and m[103]==ga_bits(1.0) and bus[0]==0.0
+
+@export_abi
+pub fn test_ga_wide_ring() -> bool:
+	var short: FixedArray[u64,2]=fixed_new()
+	var small: FixedArray[f32,3]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var span: FixedArray[u64,2]=fixed_new()
+	var pcm: FixedArray[f32,4]=fixed_new()
+	var src: FixedArray[f32,4]=fixed_new()
+	var dst: FixedArray[f32,4]=fixed_new()
+	let limit: u64=1152921504606846975
+	if ga_ring_request(limit)!=2305843009213693950 or ga_ring_request(limit+1)!=0: return false
+	if ga_ring_request(GA_MAX/2)!=0: return false
+	if ga_ring_request(GA_MAX/2+1)!=GA_MAX or ga_ring_request(GA_MAX)!=GA_MAX: return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), available: GA_MAX, frames: GA_MAX): return false
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: GA_MAX)!=0: return false
+	if ga_ring_bind(edit ring: m.as_mut_slice(), available: GA_MAX, frames: limit+1): return false
+	if ga_ring_new(edit ring: short.as_mut_slice(), frames: 2)!=0: return false
+	for i in 0..<4:
+		src[i]=ga_real(i+1)
+	for j in 0..<4:
+		let cap: u64=2147483648+as_u64(j)*2147483647
+		if ga_ring_request(cap)!=cap*2: return false
+		if ga_ring_bind(edit ring: m.as_mut_slice(), available: cap*2-1, frames: cap): return false
+		if not ga_ring_bind(edit ring: m.as_mut_slice(), available: cap*2, frames: cap): return false
+		if ga_ring_capacity(m.as_slice())!=cap or m[1]!=0 or m[2]!=0: return false
+		if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: GA_MAX, edit span: span.as_mut_slice())!=4294967294: return false
+		if span[0]!=0 or span[1]!=4294967294: return false
+		if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 5, edit span: span.as_mut_slice())!=4 or span[1]!=4: return false
+		if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: small.as_mut_slice(), src: src.as_slice())!=1: return false
+		if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: pcm.as_mut_slice(), src: src.as_slice())!=0: return false
+		if ga_ring_len(m.as_slice())!=2 or m[1]!=2: return false
+		if ga_ring_output(ring: m.as_slice(), back: 0, count: 3, edit request: span.as_mut_slice())!=4 or span[1]!=2: return false
+		if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: 0, count: 3, edit dst: dst.as_mut_slice())!=2: return false
+		if dst[0]!=3.0 or dst[1]!=4.0 or dst[2]!=1.0 or dst[3]!=2.0: return false
+		m[1]=cap-1
+		m[2]=cap-1
+		if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())!=2: return false
+		if span[0]!=cap*2-2 or span[1]!=cap*2: return false
+		if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: pcm.as_mut_slice(), src: src.as_slice())!=1: return false
+		if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: pcm.as_mut_slice(), src: src.as_slice().take(2))!=0: return false
+		if m[1]!=0 or m[2]!=cap: return false
+		if ga_ring_loan(ring: m.as_slice(), writing: false, back: 0, remaining: 2, edit span: span.as_mut_slice())!=2: return false
+		if span[0]!=cap*2-2 or span[1]!=cap*2: return false
+		if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: 0, count: 1, edit dst: dst.as_mut_slice())!=1 or dst[0]!=1.0 or dst[1]!=2.0: return false
+		if ga_ring_output(ring: m.as_slice(), back: 0, count: GA_MAX, edit request: span.as_mut_slice())!=cap*2: return false
+		if ga_ring_output(ring: m.as_slice(), back: cap-1, count: GA_MAX, edit request: span.as_mut_slice())!=2 or span[0]!=cap-1: return false
+		if ga_ring_loan(ring: m.as_slice(), writing: false, back: cap-1, remaining: 4, edit span: span.as_mut_slice())!=2: return false
+		if span[0]!=0 or span[1]!=2: return false
+		if ga_ring_loan(ring: m.as_slice(), writing: false, back: cap, remaining: 2, edit span: span.as_mut_slice())!=0: return false
+		if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: GA_MAX, count: 2, edit dst: dst.as_mut_slice())!=0: return false
+		m[1]=1
+		if ga_ring_loan(ring: m.as_slice(), writing: false, back: 0, remaining: 4, edit span: span.as_mut_slice())!=2 or span[1]!=2: return false
+		if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: 0, count: 2, edit dst: dst.as_mut_slice())!=GD_NONE: return false
+		if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice().take(1), back: 0, count: 1, edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	return true
+
+@export_abi
+pub fn test_ga_ring_loans() -> bool:
+	var single: FixedArray[u64,1]=fixed_new()
+	var pcm: FixedArray[f32,2]=fixed_new()
+	var src: FixedArray[f32,2]=fixed_new()
+	var m: FixedArray[u64,3]=fixed_new()
+	var span: FixedArray[u64,2]=fixed_new()
+	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())!=GD_NONE: return false
+	if ga_ring_new(edit ring: m.as_mut_slice(), frames: 2147483647)!=17179869176: return false
+	if ga_ring_push(edit ring: m.as_mut_slice(), edit pcm: pcm.as_mut_slice(), src: src.as_slice())!=1: return false
+	if ga_ring_read(ring: m.as_slice(), pcm: pcm.as_slice(), back: 0, count: 0, edit dst: src.as_mut_slice())!=GD_NONE: return false
+	m[1]=2147483646
+	m[2]=2147483647
+	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())!=4: return false
+	if span[0]!=0 or span[1]!=4294967294: return false
+	if ga_ring_loan(ring: m.as_slice(), writing: false, back: 1, remaining: 5, edit span: span.as_mut_slice())!=4: return false
+	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 1, edit span: span.as_mut_slice())!=0: return false
+	if ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: single.as_mut_slice())!=GD_NONE: return false
+	m[2]+=1
+	return ga_ring_loan(ring: m.as_slice(), writing: true, back: 0, remaining: 4, edit span: span.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_ga_decimal_ties() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let expected=b"0.0312-0.03120.0938-0.0938"
+	var n=ga_places(edit dst: buf.as_mut_slice(), at: 0, bits: ga_bits(0.03125), places: 4)
+	n=ga_places(edit dst: buf.as_mut_slice(), at: n, bits: ga_bits(-0.03125), places: 4)
+	n=ga_places(edit dst: buf.as_mut_slice(), at: n, bits: ga_bits(0.09375), places: 4)
+	n=ga_places(edit dst: buf.as_mut_slice(), at: n, bits: ga_bits(-0.09375), places: 4)
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if buf[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_ga_filter_ceiling() -> bool:
+	for i in 0..<3:
+		let hz=f32_from_bits(0x497423ff+i)
+		let lo=ga_filter_refusal(low: hz, high: 0.0)
+		let hi=ga_filter_refusal(low: 0.0, high: hz)
+		if lo!=hi or (lo==8)!=(i==2): return false
+	if ga_filter_refusal(low: 1000000.5, high: 0.0)!=8: return false
+	return ga_filter_refusal(low: f32_from_bits(0x80000001), high: 0.0)==8
+
+@export_abi
+pub fn test_ga_ledger_clear_overflow() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[u64,20480]=fixed_new()
+	let size=ga_ledger_init(edit state: state.as_mut_slice(), seed: 39)
+	state[0]=4096
+	state[1]=903
+	state[3]=20480
+	let last=ga_ledger_push(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), tick: 1, kind: 2, present: 0, source: 0, ordinal: 4999)
+	if last!=4096 or ga_ledger_beyond(state.as_slice())!=904: return false
+	let clear=ga_ledger_clear(edit state: state.as_mut_slice())
+	return state[0]==0 and ga_ledger_beyond(state.as_slice())==0 and state[2]==39 and state[3]==20480
+
+@export_abi
+pub fn test_ga_receipt_boundary() -> bool:
+	var args: FixedArray[u64,6]=fixed_new()
+	var w: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,237]=fixed_new()
+	var dst: FixedArray[u8,257]=fixed_new()
+	for i in 0..<237:
+		data[i]=97
+	// Code E0475, one unsigned id and a length-prefixed text use 20 bytes.
+	for i in 0..<3:
+		let n=ga_receipt(code: 475, args: args.as_slice(), why: 0, nested: args.as_slice(), text: data.as_slice().take(235+i), edit dst: dst.as_mut_slice())
+		if i<2 and (n!=255+i or dst[254+i]!=97): return false
+		if i==2 and (n!=6 or dst[5]!=50): return false
+	args[3]=457
+	if ga_refused(code: 457, args: args.as_slice(), edit dst: w.as_mut_slice())!=GD_NONE: return false
+	if ga_refused_same(a: w.as_slice(), b: w.as_slice(), x: b"a", y: b"b"): return false
+	if ga_refused_same(a: w.as_slice(), b: w.as_slice(), x: b"a", y: b"ab"): return false
+	if ga_refused_same(a: w.as_slice().take(9), b: w.as_slice(), x: b"", y: b""): return false
+	return not ga_refused_same(a: w.as_slice(), b: w.as_slice().take(9), x: b"", y: b"")

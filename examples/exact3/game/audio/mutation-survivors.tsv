@@ -18,5 +18,6 @@ oracle/replay.lsrk	16	5760	5761	Reports use whole 20-word rows. Both sizes admit
 oracle/replay.lsrk	28	buf[i]!=batch[i]	false	After successful decode and equal encoded length, all fields are canonical. Invalid booleans, nonfinite floats, invalid curves, extended zero phases and trailing bytes have already failed. Re-encoding preserves each accepted bit.	kmutate
 oracle/replay.lsrk	29	5	4	Mixer creation cannot fail here. Decode enforces at most three whole buses and eight whole sounds, the header validates positive rate, plain is false and the mixer has room for all three buses.	kmutate
 oracle/replay.lsrk	29	0	1	Seed one affects world-change collection only. This replay consumes already encoded commands and never runs a world query.	kmutate
-reverse.lsrk	49	<	<=	At equality both returns are count, which equals n minus back.	kmutate
+reverse.lsrk	45	>=	>	Only back == retained reaches a new path, which takes min(count, 0) and returns zero.	kmutate
+refusal.lsrk	82	code==459	false	The remaining arms test other distinct codes. The fallback returns the same zero arguments for E0459.	kmutate
 facts.lsrk	3	<=	<	Only the exact f32 floor 0x358637bd switches paths. Both the fixed branch and the log formula return -120.0 there. See test_ga_rms_tie.	audit L

@@ -80,7 +80,14 @@ for line in log('generated.log').splitlines():
     generated[name]=dict(inputs=int(n),ok=int(ok),refused=int(failed))
 assert set(generated)=={'decode','decode_into','decode_seeded','Audio::decode','Audio::decode_plain','Audio::decode_seeded','Commands::from_delivery'}
 bypasses=log('bypass/rejected').splitlines()
-assert set(bypasses)=={'all','ga_facts','ga_count','ga_crossings'}
+entries = [line.split()[0] for line in bypasses]
+required = log('bypass/required').splitlines()
+assert sorted(entries) == sorted(required) and required
+assert {'ga_wire','ga_ledger_apply','ga_ring_push','ga_facts','ga_count','ga_crossings','ga_debug'} <= set(entries)
+round3 = log('stock.round3')
+assert round3 == log('overlay.round3')
+extra = Counter(line.split()[0] for line in round3.splitlines() if line.startswith(('ring ', 'debug ', 'filter ', 'full ', 'clear ', 'tie ', 'overflow ')))
+assert all(extra[k] for k in ('ring','debug','filter','full','clear','tie','overflow'))
 
 killed = run()
 rows = list(csv.DictReader(Path('coverage.csv').open()))
@@ -112,7 +119,7 @@ reference=revision(os.environ['RUST_TREE']) or os.environ['EXACT3_PIN']
 report = dict(
     compiler=compiler,compiler_sha256=digest(binary),
     rustc=log('rustc.version').strip(),rust=reference,host=platform.platform(),
-    command='./check.sh',source_sha256=digest(s/'audio.lsrk'),
+    command='./check.sh',base_files=log('base.log').splitlines(),source_sha256=digest(s/'audio.lsrk'),
     coverage=dict(lines=lines, total_lines=sum(lines.values()), rung=Counter(r['rung'] for r in rows),status=Counter(r['status'] for r in rows)),
     rungs={
         '1':dict(
@@ -137,13 +144,14 @@ report = dict(
                 probes=sum(probes.values()),probe_status=probes,probe_sha256=digest(s/'stock.probes'),
                 pcm_f32_words=words,pcm_sha256=digest(s/'stock.pcm'))),
         '3':dict(
-            commands=['bash oracle/adapter/run.sh','bash oracle/profile.sh','bash oracle/bypass.sh',
+            commands=['bash oracle/adapter/run.sh','bash oracle/round3.sh','bash oracle/profile.sh','bash oracle/bypass.sh',
                       'cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music',
                       'cargo run --offline --locked -p exact-game-audio --example audio_digest','example'],
             stock_passed=sum(expected),overlay_passed=sum(expected),
             audio=dict(unit=audio_unit,integration=summary['case'],doc=audio_doc,passed=sum(expected)-music),dependent='exact-game-music',
             dependent_passed=music,profiles=profiles,dispatch_checked=True,
-            skipped_abi_entries=int(log('bypass/count')),rejected_bypasses=bypasses,example=log('example.log').strip(),
+            instrumented_abi_entries=int(log('bypass/count')),adapter_entries=len(required),
+            rejected_bypasses=entries,round3=extra,example=log('example.log').strip(),
             limitations=['Rust backs borrowed buffers and world views. The facade retains Rust const declarations.',
                          'The full Cargo cases and probes run natively. The three-arm differential uses bounded fixtures.'])})
 (s/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

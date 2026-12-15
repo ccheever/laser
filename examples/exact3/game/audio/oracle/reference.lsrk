@@ -652,7 +652,7 @@ pub fn test_ga_heard() -> bool:
 @export_abi
 pub fn test_ga_ring_0() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()
@@ -745,7 +745,7 @@ pub fn test_ga_ring_0() -> bool:
 @export_abi
 pub fn test_ga_ring_1() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()
@@ -795,7 +795,7 @@ pub fn test_ga_ring_1() -> bool:
 @export_abi
 pub fn test_ga_ring_2() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()
@@ -855,7 +855,7 @@ pub fn test_ga_ring_2() -> bool:
 @export_abi
 pub fn test_ga_ring_3() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()
@@ -949,7 +949,7 @@ pub fn test_ga_ring_3() -> bool:
 @export_abi
 pub fn test_ga_ring_4() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()
@@ -1081,7 +1081,7 @@ pub fn test_ga_ring_4() -> bool:
 @export_abi
 pub fn test_ga_ring_5() -> bool:
 	facets no_gc
-	var m: FixedArray[u32, 3]=fixed_new()
+	var m: FixedArray[u64, 3]=fixed_new()
 	var p: FixedArray[f32, 64]=fixed_new()
 	var d: FixedArray[f32, 64]=fixed_new()
 	var s: FixedArray[f32, 64]=fixed_new()

@@ -372,12 +372,12 @@ pub fn test_ga_refusal_edges() -> bool:
 
 @export_abi
 pub fn test_ga_ring_edges() -> bool:
-	var r: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
 	var pcm: FixedArray[f32,2]=fixed_new()
 	var dst: FixedArray[f32,2]=fixed_new()
-	var one: FixedArray[u32,1]=fixed_new()
-	if ga_ring_new(edit ring: r.as_mut_slice(), frames: 2147483648)!=0: return false
-	if ga_ring_output(ring: r.as_slice(), back: 0, count: 1, edit request: one.as_mut_slice())!=GD_NONE: return false
+	var one: FixedArray[u64,1]=fixed_new()
+	if ga_ring_new(edit ring: r.as_mut_slice(), frames: 2147483648)!=17179869184: return false
+	if ga_ring_output(ring: r.as_slice(), back: 0, count: 1, edit request: one.as_mut_slice())!=GA_MAX: return false
 	for i in 0..<4:
 		r[0]=1
 		r[1]=0
