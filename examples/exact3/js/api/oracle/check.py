@@ -181,8 +181,13 @@ required={"ja":{"global_access","decode_arg_list"},"jp":{"locale","pack_base","p
           "jc":{"from_postcard","compare"}}
 assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
-reference_trace=example("entry")
-assert reference_trace.strip()
+os.environ["ENTRY_CASE"]="0"
+reference_traces=[example('entry')]
+for variant in ["1","2"]:
+    reference_traces.append(run(work/"cargo-ref/release/examples"/(short+"_entry"),cwd=ref,
+                                env=dict(os.environ,ENTRY_CASE=variant)))
+assert all(t.strip() for t in reference_traces)
+assert len(set(reference_traces))==len(reference_traces)
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)

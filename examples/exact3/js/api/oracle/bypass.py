@@ -70,7 +70,7 @@ changes = {
     "jc": {
         "jc_default_options": [("default","true","value=0")],
         "jc_open": [("from_postcard","true","value=1")],
-        "jc_attempt": [("compare","true","value=3")],
+        "jc_attempt": [("compare","true","value=if value==3 {1} else {3}")],
         "jc_length": [("cache_len","true","value=0")],
         "jc_builds": [("formatter_builds","true","value=0")],
     },
@@ -104,26 +104,35 @@ try:
         return re.sub(marker,"",out),Counter(re.findall(marker,out))
     out = run("cargo","run","--offline","--locked","--release","--config","profile.release.lto=false",
               "-p",pkg,"--example","audit_entry",cwd=dest,env=env)
-    trace, hits = split_trace(out)
-    assert trace==reference_trace,(trace,reference_trace)
-    e["entry_trace_sha256"]=sha(trace.encode())
-    e["binding_calls"]=dict(hits)
-    e["bypasses"]={}
-    for method,(symbol,_) in cases.items():
-        env["SKIP_ENTRY"]=method
-        skipped, fewer = split_trace(run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env))
-        assert skipped!=reference_trace and fewer[symbol]<hits[symbol],(method,skipped,hits,fewer)
-        e["bypasses"][method]=dict(symbol=symbol,remaining=fewer[symbol],sha256=sha(skipped.encode()))
-    print(name,len(cases),"adapter bypasses rejected",flush=True)
-    env["SKIP_ENTRY"]=""
-    e["changed_results"]={}
-    for symbol,options in changes.items():
-        for method,_,_ in options:
-            env["ALTER_RESULT"]=method
-            changed,observed=split_trace(run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env))
-            assert observed[symbol] and changed!=reference_trace,("ignored K result",method,symbol,changed)
-            e["changed_results"][method]=dict(symbol=symbol,sha256=sha(changed.encode()))
-    print(name,len(e["changed_results"]),"K result changes observed",flush=True)
+    e["entry_cases"]=[]
+    for variant,reference_trace in enumerate(reference_traces):
+        result={}
+        env.update(ENTRY_CASE=str(variant),SKIP_ENTRY="",ALTER_RESULT="")
+        if variant:
+            out=run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env)
+        trace, hits = split_trace(out)
+        assert trace==reference_trace,(trace,reference_trace)
+        result["entry_trace_sha256"]=sha(trace.encode())
+        result["binding_calls"]=dict(hits)
+        result["bypasses"]={}
+        for method,(symbol,_) in cases.items():
+            env["SKIP_ENTRY"]=method
+            skipped, fewer = split_trace(run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env))
+            assert skipped!=reference_trace and fewer[symbol]<hits[symbol],(method,skipped,hits,fewer)
+            result["bypasses"][method]=dict(symbol=symbol,remaining=fewer[symbol],sha256=sha(skipped.encode()))
+        env["SKIP_ENTRY"]=""
+        result["changed_results"]={}
+        for symbol,options in changes.items():
+            for method,_,_ in options:
+                env["ALTER_RESULT"]=method
+                changed,observed=split_trace(run(work/"cargo-integration/release/examples/audit_entry",cwd=dest,env=env))
+                assert observed[symbol] and changed!=reference_trace,("ignored K result",method,symbol,changed)
+                result["changed_results"][method]=dict(symbol=symbol,sha256=sha(changed.encode()))
+        e["entry_cases"].append(result)
+    # Keep the original trace fields for consumers comparing previous checks.
+    e.update(e["entry_cases"][0])
+    print(name,sum(len(r["bypasses"]) for r in e["entry_cases"]),"adapter bypasses rejected",flush=True)
+    print(name,sum(len(r["changed_results"]) for r in e["entry_cases"]),"K result changes observed",flush=True)
 finally:
     for path,source in original.items():
         path.write_text(source)
