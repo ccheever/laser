@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 11 | 9,182 |
+| 0 | 10 | 8,896 |
 | 1 | 0 | 0 |
-| 2 | 1 | 630 |
+| 2 | 2 | 916 |
 | 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -1008,3 +1008,16 @@ The closed-selection checkpoint passed 3,188 vectors across 532 tests per
 arm including Wasm. All 53 directed edits failed on differing observations.
 This is a differential checkpoint. The group check still needs the other
 three modules and the generated comparison.
+
+## Derive dependency checkpoint
+
+The combined selection and derive replay passed 4,692 observations,
+785 tests on each of optimized native, ASan/UBSan, Pilot and Wasm, and
+rejected all 80 directed mutations. The scratch subset command failed
+with `sed: bad flag in substitute command`, so it ran all edits instead.
+The earlier 4,608-vector build with these same K bodies passed 78 type
+tests and two analyzer tests with 229 approved and 629 residual sites.
+All observable selection survivors now fail on the added cases. Removing
+the early exit in an unchanged depth round adds only empty rounds.
+The first dependency sample had two workspace boundary survivors and
+one timeout. Added private scratch and result shortage checks.

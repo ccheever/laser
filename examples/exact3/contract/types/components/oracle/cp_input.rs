@@ -123,3 +123,91 @@ pub fn graph(f:&File,t:&Types)->Tape{
  }
  x
 }
+
+use crate::{Scope, Ref, Shapes, TypeError, infer};
+use contract_syntax::Span;
+pub type Finder=fn(&Expr,&dyn Fn(&str)->bool,&mut dyn FnMut(&str)->bool)->Option<(String,Span)>;
+pub fn dependencies(c:&Component,find:Finder)->Tape{
+ let mut x=Tape::default();
+ x.p.resize(2+c.derives.len()*4,0);
+ x.p[0]=c.derives.len()as u32;
+ for (i,d)in c.derives.iter().enumerate(){
+  let [a,b]=x.word(&d.name);
+  let start=x.p[1];
+  find(&d.expr,&|_|false,&mut|key|{x.name(key);x.p[1]+=1;false});
+  let end=x.p[1];
+  x.p[2+4*i..6+4*i].copy_from_slice(&[a,b,start,end]);
+ }
+ x
+}
+pub fn strict(c:&Component,scope:&Scope,find:Finder,order:&[usize],reads:&[Vec<usize>],cycles:&[bool],results:&[Result<Ty,TypeError>])->Vec<u32>{
+ let n=order.len();
+ let mut p=vec![0;1+6*n];p[0]=n as u32;
+ for (i,d)in c.derives.iter().enumerate(){
+  let tag=results[i].as_ref().map_or(0,|t|1+u32::from(t.is_complete()));
+  let start=p.len()as u32;
+  find(&d.expr,&|_|false,&mut|key|{
+    if let Some((r,t))=scope.lookup(key){p.extend([matches!(r,Ref::Slot(_))as u32,t.is_complete()as u32]);}
+    false
+  });
+  let edges=p.len()as u32;
+  p.extend(reads[i].iter().map(|&j|j as u32));
+  let end=p.len()as u32;
+  p[1+6*i..7+6*i].copy_from_slice(&[order[i]as u32,tag,cycles[i]as u32,start,edges,end]);
+ }
+ p
+}
+#[derive(Default)]
+pub struct Literals{pub p:Vec<u32>,pub spans:Vec<Span>}
+impl Literals{
+ pub fn new(e:&Expr,scope:&Scope,sh:&Shapes)->Self{
+  let mut x=Self::default();x.project(e,scope,sh);x
+ }
+ fn project(&mut self,e:&Expr,scope:&Scope,sh:&Shapes){
+  let row=self.p.len();
+  let typ=infer(e,scope,sh);
+  let complete=typ.as_ref().is_ok_and(|t|t.is_complete());
+  let form=match e{
+   Expr::None(_)=>1,Expr::List(v,_)if v.is_empty()=>2,Expr::Ternary(..)=>3,Expr::Match{..}=>4,Expr::Let{..}=>5,Expr::Arrow{..}=>8,_=>0
+  };
+  self.p.extend([form,complete as u32,0,1]);self.spans.push(e.span());
+  if !complete{
+   match e{
+    Expr::Match{subject,var,some,none,..}=>{
+     if let Ok(Ty::Option(t))=infer(subject,scope,sh){
+      let mut inner=scope.clone();inner.push(vec![(var.clone(),Ref::Local(0),*t)]);
+      self.project(subject,scope,sh);self.project(some,&inner,sh);self.project(none,scope,sh)
+     }else{self.p[row+3]=0}
+    }
+    Expr::Let{value,body,name,..}=>{
+     if let Ok(t)=infer(value,scope,sh){
+      let mut inner=scope.clone();inner.push(vec![(name.clone(),Ref::Local(0),t)]);
+      self.project(value,scope,sh);self.project(body,&inner,sh)
+     }else{self.p[row+3]=0}
+    }
+    Expr::EnumMatch{subject,outcome,arms,..}=>{
+     self.project(subject,scope,sh);
+     if let Ok(kind)=crate::match_arms::classify(subject,outcome.as_deref(),scope,sh){
+      for arm in arms{
+       let mut inner=scope.clone();
+       let locals=crate::match_arms::arm_bindings_lenient(&kind,&arm.pattern,sh).into_iter().map(|(b,t)|(b,Ref::Local(0),t)).collect::<Vec<_>>();
+       if !locals.is_empty(){inner.push(locals)}
+       self.project(&arm.body,&inner,sh)
+      }
+     }
+    }
+    Expr::Call(name,args,_)=>{
+     for arg in args{
+      if matches!(arg,Expr::Arrow{..}){
+       let Some(Ok(Ty::List(t)|Ty::BoundedList(t,_)))=args.first().map(|a|infer(a,scope,sh))else{break};
+       let Ok((body,inner))=crate::lists::callback(name,arg,*t,scope)else{break};
+       self.project(body,&inner,sh)
+      }else{self.project(arg,scope,sh)}
+     }
+    }
+    _=>for child in e.operands(){self.project(child,scope,sh)}
+   }
+  }
+  self.p[row+2]=self.p.len()as u32
+ }
+}

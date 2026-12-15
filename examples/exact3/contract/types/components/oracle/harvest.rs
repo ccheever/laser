@@ -35,8 +35,9 @@ pub(crate) fn record(
 
 
 pub(crate) fn site(i:u32)->Span{Span::at(i,1,i+1,i%3)}
-pub fn run(){eligibility::run();
+pub fn run(){eligibility::run();derivation::run();
 }
 
 #[path="cp_input.rs"] pub(crate) mod input;
 #[path="closed_cases.rs"] pub(crate) mod eligibility;
+#[path="derive_cases.rs"] pub(crate) mod derivation;

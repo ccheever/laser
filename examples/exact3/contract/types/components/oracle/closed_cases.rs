@@ -107,7 +107,7 @@ fn local(){
 fn yields()->Node{Node::Children{span:site(3)}}
 fn dag(){
  for depth in [1,2,4,15,16,17,18]{
-  for mode in 0..5{
+  for mode in 0..6{
    let(mut f,mut t)=example(1);
    let mut last="Child".to_string();
    for i in 0..depth{
@@ -120,6 +120,7 @@ fn dag(){
     if i==0{f.components[1]=c}else{f.components.push(c);t.components.push(ComponentTypes::default())}
     last=next
    }
+   if mode==5{f.components[1..].reverse()}
    test(&f,&t)
   }
  }
@@ -139,7 +140,7 @@ fn sites(){
    f.components[0].view=vec![element(tag,if nested{vec![element("column",children)]}else{children})];test(&f,&t)
   }
  }
- for mode in 0..20{
+ for mode in 0..21{
   let(mut f,mut t)=example(8);
   let mut other=f.components[1].clone();other.name="Other".into();
   let mut root=f.components[0].view.remove(0);
@@ -162,7 +163,10 @@ fn sites(){
     f.components[1].slot=mode!=16;
     if mode>=18{f.components[1].view=vec![element("row",vec![yields(),yields()])]}
     if mode==19{other.states.push(decl("v"));other.provides.push(decl("outside"))}
-    let Node::Use{children:fill,..}=&mut children[0]else{unreachable!()};fill.push(call("Other"));
+    let Node::Use{children:fill,..}=&mut children[0]else{unreachable!()};if mode==20{
+      fill.push(call("App"));
+      f.components[0].states.push(decl("state"));
+    }else{fill.push(call("Other"));}
    }
   }
   f.components[0].view=vec![root];
@@ -181,7 +185,7 @@ fn boundaries(){
    1=>{children.extend(vec![call("Ghost");7]);children.push(element("Ghost",vec![]))}
    2=>children.push(call("Ghost")),
    3=>{children.extend(vec![element("text",vec![]);8]);}
-   4=>{children.push(call("Extra"));extra.view=vec![call("App")];}
+   4=>{children.push(call("Child"));children.push(call("Extra"));extra.view=vec![call("App")];}
    _=>{
     children.push(call("Extra"));
     let mut mid=extra.clone();mid.name="Middle".into();

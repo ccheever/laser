@@ -8,3 +8,46 @@ fn ct_components_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
 fn ct_components_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
 	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
 	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+// Singletons and files with an ambient input do not borrow scratch.
+// A two-component graph needs exactly sixteen words before any edges.
+pub fn test_ct_components_scratch() -> bool:
+	var p: FixedArray[u32,32]=fixed_new()
+	var h: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	p[0]=1
+	if ct_components_closed(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(16),edit dst: dst.as_mut_slice())!=0: return false
+	p[0]=2
+	for i in 1..<8:
+		p[i]=1
+		if ct_components_closed(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0: return false
+		p[i]=0
+	if ct_components_closed(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_components_closed(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+// Readiness rejects an edge to the root even with stale root depth.
+// Pruning must leave its taint slot untouched.
+pub fn test_ct_components_root() -> bool:
+	var p: FixedArray[u32,40]=fixed_new()
+	var h: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	p[0]=2
+	p[30]=1
+	p[31]=32
+	p[32]=1
+	h[3]=1
+	h[5]=1
+	h[15]=16
+	h[16]=1
+	if ct_cp_ready(p: p.as_slice(),h: h.as_slice(),i: 1,level: 2): return false
+	if ct_cp_prune(p: p.as_slice(),a: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return h[4]==0
+
+pub fn test_ct_components_dependency_scratch() -> bool:
+	var p: FixedArray[u32,6]=fixed_new()
+	var h: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[0]=1
+	if ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffffffffffff: return false
+	return ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==8
