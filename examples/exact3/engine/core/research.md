@@ -590,3 +590,37 @@ probe now distinguishes the u32 maximum cell count, which exceeds the
 staging budget, from an unrepresentable cell count. The strict bound
 mutation failed the new probe. A binary-search comparison survived
 because the preceding equality branch has already returned the ID.
+
+## Completed mutation survey at 25a55b165
+
+The last sample for each of 15 implementation files contains 581
+edits. K rejected 572 and the remaining nine are equivalent. No final
+sample timed out. I checked the source lines of every sampled edit
+against this checkout. The survey took up to 40 edits per file under
+378c10b8. Each implementation rerun used `kmutate` with one job and
+a 120-second deadline. The earlier table counter run used the default
+deadline and tried all 21 edits. See [the survivor log](mutation-survivors.tsv)
+for the reasons, including three axis equalities from older samples.
+
+| K implementation | Tried | Rejected | Equivalent |
+|---|---:|---:|---:|
+| types | 40 | 40 | 0 |
+| lead/action | 40 | 40 | 0 |
+| lead/action_bits | 40 | 40 | 0 |
+| lead/column | 40 | 38 | 2 |
+| lead/slot | 40 | 40 | 0 |
+| lead/table_work | 21 | 21 | 0 |
+| lead/window2d | 40 | 38 | 2 |
+| lead/window_storage | 40 | 40 | 0 |
+| storage/directory | 40 | 40 | 0 |
+| storage/index | 40 | 38 | 2 |
+| storage/ordered | 40 | 39 | 1 |
+| storage/shared | 40 | 39 | 1 |
+| storage/table | 40 | 39 | 1 |
+| storage/wire | 40 | 40 | 0 |
+| storage/word_pool | 40 | 40 | 0 |
+
+The survey reports accepted edits as survivors even when the two
+programs agree on all possible inputs. The standard gate separately
+requires every named mutation to fail a specific test and rejects
+fuel exhaustion as evidence.
