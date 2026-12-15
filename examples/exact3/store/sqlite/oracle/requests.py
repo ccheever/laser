@@ -84,3 +84,6 @@ check('unbounded',['sq_bounds(tag: 0, upper: false)!=0','sq_bounds(tag: 0, upper
 check('serial_edges', [f'sq_serial({n})!={size}' for width in range(1,5)
     for n,size in [((1<<(7*width-1))-7,width),((1<<(7*width-1))-6,width+1)]]
     + ['sq_serial(0)!=1','sq_serial(4294967295)!=5'])
+check('delete_steps',[f'sq_delete(op: {op}, failed: {failed})!={next_op}' for op in range(3)
+    for failed,next_op in [('false',(op+1)%3),('true',3)]])
+check('scan_sql',['sq_scan_sql(false)!=16','sq_scan_sql(true)!=17'])

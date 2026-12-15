@@ -78,3 +78,4 @@ empty WAL boundary	if wal<=32: return 0	if wal<32: return 0
 short identity	b.len>=72	b.len>72
 staged identity	b.len==0 or sq_identified(b)	false
 hex upper bound	c<=102	c<=103
+reverse SQL	if reverse: return 17	if reverse: return 16

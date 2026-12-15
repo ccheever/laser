@@ -9,8 +9,8 @@ use exact_store_api::{
 use rusqlite::types::ValueRef;
 use rusqlite::TransactionBehavior::Immediate;
 use rusqlite::{
-    params, Connection, FileControl, OpenFlags, OptionalExtension, Params, Row, Statement,
-    Transaction, TransactionState,
+    params, Connection, FileControl, OpenFlags, OptionalExtension, Params, Statement, Transaction,
+    TransactionState,
 };
 
 mod kind;
@@ -515,7 +515,7 @@ impl StoreRead for SqliteRead<'_> {
         if !range_entries(range)? {
             return Ok(());
         }
-        let sql = query_text(16 + usize::from(range.reverse));
+        let sql = query_text(sq_k::sq_scan_sql(range.reverse).unwrap() as usize);
         visit_rows(self.0, sql, range, visit)
     }
 }
@@ -619,16 +619,23 @@ fn write_entries(tx: &Transaction<'_>, batch: &Batch, local_payload: usize) -> R
 
 fn delete_key(delete: &mut Statement<'_>, key: &[u8]) -> Result<Option<i64>, Refusal> {
     let mut rows = delete.query([key]).refusal()?;
-    let id = rows
-        .next()
-        .refusal()?
-        .map(|row| row.get(0))
-        .transpose()
-        .refusal()?
-        .flatten();
-    // Finish the statement so a failure after RETURNING also refuses the batch.
-    rows.next().refusal()?;
-    Ok(id)
+    let mut op = sq_k::sq_delete(0, false).unwrap();
+    let mut id = Ok(None);
+    loop {
+        id = match op {
+            0 | 3 => return id,
+            1 => rows
+                .next()
+                .and_then(|row| match row {
+                    Some(row) => row.get(0),
+                    None => Ok(None),
+                })
+                .refusal(),
+            2 => rows.next().refusal().and(id),
+            _ => unreachable!(),
+        };
+        op = sq_k::sq_delete(op, id.is_err()).unwrap();
+    }
 }
 
 fn execute(db: &Connection, sql: &str, bindings: impl Params) -> Result<usize, Refusal> {
@@ -689,7 +696,7 @@ fn checkpoint(db: &Connection, pragma: &str) -> Result<bool, Refusal> {
         .query_row([], |row| {
             let busy: bool = row.get(0)?;
             if busy {
-                return Ok(true);
+                return Ok(sq_k::sq_owed(busy, 0, 0).unwrap());
             }
             Ok(sq_k::sq_owed(busy, row.get(1)?, row.get(2)?).unwrap())
         })
@@ -761,7 +768,11 @@ fn visit_rows(
             op = sq_k::sq_visit(1, 0).unwrap();
             break;
         };
-        let key = blob(row, 0)?;
+        let key = row.get_ref(0).refusal()?.as_blob();
+        if key.is_err() && sq_k::sq_visit(1, 4).unwrap() == 7 {
+            return Err(damaged("store row is not a blob"));
+        }
+        let key = key.unwrap();
         let cell = row.get_ref(1).refusal()?;
         let tag = match cell {
             ValueRef::Blob(_) => 1,
@@ -778,11 +789,19 @@ fn visit_rows(
                 };
                 let mut values = stmt.query([cell.as_i64().unwrap()]).refusal()?;
                 let row = values.next().refusal()?;
-                op = sq_k::sq_visit(3, row.is_some() as u32).unwrap();
-                if op == 5 {
-                    return Err(damaged("referenced body is missing"));
+                let cell = row.map(|r| r.get_ref(0)).transpose().refusal()?;
+                let tag = match cell {
+                    None => 0,
+                    Some(ValueRef::Blob(_)) => 1,
+                    Some(_) => 2,
+                };
+                op = sq_k::sq_visit(3, tag).unwrap();
+                match op {
+                    4 => visit(key, cell.unwrap().as_blob().unwrap()),
+                    5 => return Err(damaged("referenced body is missing")),
+                    7 => return Err(damaged("store row is not a blob")),
+                    _ => unreachable!(),
                 }
-                visit(key, blob(row.unwrap(), 0)?)
             }
             _ => return Err(damaged("store value has an invalid cell type")),
         };
@@ -790,13 +809,6 @@ fn visit_rows(
     }
     debug_assert_eq!(op, 0);
     Ok(())
-}
-
-fn blob<'a>(row: &'a Row<'_>, column: usize) -> Result<&'a [u8], Refusal> {
-    let value = row.get_ref(column).refusal()?;
-    value
-        .as_blob()
-        .map_err(|_| damaged("store row is not a blob"))
 }
 
 fn read(db: &Connection, key: &[u8]) -> Result<Option<Value>, Refusal> {
