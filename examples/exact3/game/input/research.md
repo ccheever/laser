@@ -63,3 +63,66 @@ value mismatch in every arm. The full check reruns them independently.
 The dependent exact-game-arena-shooter passed 46 tests, with its
 opt-in tick timing ignored by Cargo. The unmodified conditional
 delivery test passed separately in both stock and adapter builds.
+
+## Final comparison
+
+[observed] [The gate](evidence.json) at dc92ac9b recorded 2,828 calls,
+278 histories and 173 distinct traces, including eight deterministic
+random runs from seed 0xa5d934b1. All 182 tests passed under native
+optimization, forced checks with ASan/UBSan and Pilot. Node passed the
+same 182 tests on wasm32 with a 4 MiB stack. All 33 independent edits
+failed on their designated traces in all three arms. The extra native
+scalar comparison matched 100,012 binary32 results. The integrated
+adapter passed the same 88 debug, 43 release and one conditional test
+as stock. The 46 dependent tests exercised the native adapter only.
+
+[observed] Lean verified portable claims for both targets. The native
+library had 955 approved sites and 1,015 residuals. The Wasm replay,
+which also includes the tests, had 1,219 approved sites and 1,127
+residuals. Residual checks remain live. These counts give no guarantee
+of termination, host loan validity or equivalence for unseen traces.
+
+[observed] The local subset of game-core uses player and tick values,
+pointer and ray words, and input kinds in devices.lsrk, hub.lsrk and
+events.lsrk. quantize.lsrk rounds and axis.lsrk uses K f32_sqrt. For
+game-data shared_sort_by, bindings.lsrk and index.lsrk order rows and
+channels locally and maintain target heaps. errors.lsrk and refusal.lsrk
+encode the needed Argument and Fragment cases. Other local replacements
+for Rust library operations include buffer growth within a loan, section
+compaction, indexed search, lexical ordering and one-row edit distance.
+The common base snapshot supplies UTF-8 and decimal operations.
+
+[observed] A caller must protect live owner words, lend disjoint storage
+and keep within u32 indexing. K returns capacity failure for a short
+loan. Growing a section can move the full suffix. Trap recovery requires
+discarding unpublished work with unknown charge. The private tests check
+retry and append, malformed UTF-8, short text output and refusal lifetime.
+The compressed million-byte probe checks the length branch and sentence.
+The unmodified native test sends all the bytes. Seeded private helpers are
+exercised by the original Rust module via ABI probes. The recorder shares
+identical histories, so 173 is a trace count, not a Rust test count.
+
+[observed] Joining sources delayed detection of helper naming collisions.
+K also requires explicit argument labels for multi-argument calls and an
+explicit discard such as `let _=gi_reset(edit h:)` for unit results.
+The isolated dynamic equality failure reproduced on dc92ac9b too. The
+byte loop in the checks and base_compare in the implementation avoid it.
+
+## Joined pad baseline
+
+[observed] Ran `bash check.sh bench` once. [Five pairs](oracle/baseline.csv)
+alternate order on the same host. Each loop processed 250,000 LeftX
+samples, with a 0.2 dead zone and scale 2. Both returned 230,011 events
+with digest 6fccce2f04473e6e in every pair. Median elapsed time was
+16.647 ms for optimized Rust and 22.249 ms for optimized native K.
+K took 34.4% longer at the median of the paired changes, with individual
+changes from +25.8% to +46.5%. Median process peak RSS was 2,508 KiB
+for Rust and 2,364 KiB for K. The ranges were 2,460–2,596 KiB and
+2,312–2,532 KiB respectively.
+
+[inferred] This is a slowdown on one shared-machine workload. The timed
+loops include output checks and K's generated call boundary. Setup and
+join precede timing. K reuses a 512-word loan and Rust reuses a one-event
+vector. RSS includes the full process and cannot establish an allocation
+win. No separate noise control, attribution or integrated timing campaign
+was run. Keep shipping Rust in place. Profile the integrated path separately.
