@@ -262,13 +262,21 @@ pub fn test_gc_views_overlay_runs() -> bool:
 	var log: FixedArray[u64, 232]=fixed_new()
 	var retired: FixedArray[u64, 16]=fixed_new()
 	var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
-	for phase in 0..<4:
+	var next_phase: u32=0
+	while true:
+		if next_phase>=4: break
+		let phase=next_phase
+		next_phase+=1
 		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
 		var offset: u32=0
 		if phase==1: offset=6
 		var n: u32=13
 		if phase==2: n=0
-		for i in 0..<n:
+		var next_i: u32=0
+		while true:
+			if next_i>=n: break
+			let i=next_i
+			next_i+=1
 			let id=offset+(5*i)%13
 			let key=gc_view_tick_look(entity: GcEntity(index: id, generation: 1), look: 1)
 			var value=as_u64(id)+1
@@ -283,14 +291,22 @@ pub fn test_gc_views_overlay_runs() -> bool:
 		if phase==1:
 			if report.added!=6 or report.removed!=6 or report.kept!=4 or report.changed!=3: return false
 			if state.releases!=10 or state.logged!=28: return false
-			for r in 0..<6:
+			var next_r: u32=0
+			while true:
+				if next_r>=6: break
+				let r=next_r
+				next_r+=1
 				if retired[4+r]!=as_u64(r)+1 or log[(22+r)*GC_LOOKS_EVENT+5]!=3: return false
 		else if phase==2:
 			if report.removed!=13 or state.releases!=16 or state.logged!=28: return false
 			if retired[0]!=7 or retired[1]!=108 or retired[2]!=8: return false
 		else:
 			if report.added!=13 or state.releases!=0: return false
-		for j in 0..<n:
+		var next_j: u32=0
+		while true:
+			if next_j>=n: break
+			let j=next_j
+			next_j+=1
 			let row=order[j]*GC_LOOKS_ROW
 			let id=offset+j
 			if rows[row+1]!=gc_looks_pair(a: id, b: 1) or rows[row+4]==0: return false
@@ -299,6 +315,10 @@ pub fn test_gc_views_overlay_runs() -> bool:
 			if rows[row+7]!=expected: return false
 		var claim=GcLooksClaim(token: 0)
 		let releases=state.releases
-		for k in 0..<releases:
+		var next_k: u32=0
+		while true:
+			if next_k>=releases: break
+			let k=next_k
+			next_k+=1
 			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:) or claim.token!=retired[k]: return false
 	return view.looks.slots==19
