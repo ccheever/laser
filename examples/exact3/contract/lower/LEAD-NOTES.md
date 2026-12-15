@@ -183,3 +183,36 @@ projection, including computed and absent arms. See
 [trim policy](styles/README.md#trim-policy). The 411 combined style tests
 passed across the three engines and Wasm on 6,219 Rust vectors. The
 joined columns pass is still pending.
+
+## Merge 9a723f226 on 2f0700f0
+
+### collections and sources
+
+The aggregate takes the six production files in each sources.txt
+after foundation and the shared vendor dependencies. No changes to
+ClDiagnostic, ClFetch or ClSurfaceType. The original interface for
+the ordered port rows remains in force. Full traversal and the
+origin codec are open. The 149-file library built and verified
+7,706 of 13,357 sites.
+
+### assets and term
+
+The dependency duplication fixes still work with the latest files.
+The published ledgers and integration evidence cover all 18 assigned
+files including three test files. The manifest now marks both groups
+done. Their passing runs used 378c10b8. The aggregate rerun is in
+progress on 2f0700f0. Keep the existing request and frame protocols.
+
+### params and sites
+
+Accepted the evaluator-backed identity, token and fallback_warning
+projections. Keep AST traversal, package and kernel calls open. The
+broader CLI failure remains separate. No changes to the node, range
+or resolver layouts. Keep parent, region and extent IDs as specified.
+
+### transforms
+
+The release library builds. Lean reported
+`[LEAN_CUTPOINT_FAIL] cl_native_typed_prop_schema (line 19645:3 (1868353..1868364)) [loop_cutpoint]: `while` loop invariant `top <= 16` not inductive across back-edge/continue`.
+This leaves runtime checks in place. Please check the stack growth
+guard and invariant in native_typed.lsrk when rerunning on 2f0700f0.
