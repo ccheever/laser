@@ -1,4 +1,4 @@
-use crate::{kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES, PACKAGE_ID};
+use crate::{kernel::*, sanitize, ClipboardTempTracker, MAX_CLIPBOARD_BYTES};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
 use serde_json::{json, Value as Json};
@@ -363,9 +363,11 @@ impl<E: ClipboardEdge> ClipboardNativeHost<E> {
             _ => None,
         };
         let name = message(tag, 0, "");
+        let mut package = [0; 64];
+        let n = clip_identity(false, &mut package).unwrap() as usize;
         let (ctx, admission) = d.admit_call_with_bytes(
             c,
-            PACKAGE_ID,
+            std::str::from_utf8(&package[..n]).unwrap(),
             &name,
             &op.args(),
             bytes.as_ref().map_or(&[], |b| b),
