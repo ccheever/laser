@@ -24,3 +24,5 @@ index: d.view, generation:	index: d.mask, generation:
 index: c.base+%10, generation:	index: c.base+%9, generation:
 if not a.valid or not b.valid or not c.valid:	if not a.valid or not b.valid or not c.valid or a.inv==v_idp_zero:
 actual<r.expected or (not padded and actual!=r.expected)	actual<r.expected
+if row>limit: return r	if row>=limit: return r
+if bytes!=expected: return 9	if bytes<expected: return 9

@@ -58,6 +58,8 @@ fn scaling(n:u32,owners:u32) {
 fn main(){
     let mut s=0x8cf9233du32;
     let mut total=0;
+    let mut scene=IdScene{width:1,height:1,items:vec![IdDrawItem{
+        id:1,mvp:[[0.;4];4],vertices:vec![],indices:vec![],alpha_mask:None}]};
     for i in 0..1_000_000u32 {
         s=s.wrapping_mul(1664525).wrapping_add(1013904223);
         let id=match i%8 {0=>0,1=>MAX_OBJECT_ID,2=>MAX_OBJECT_ID+1,3=>s,_=>s&0xffffff};
@@ -73,6 +75,19 @@ fn main(){
         let used=k::idp_build_id_readback_frame(&target,&src,bytes.len() as u32,&mut dst).unwrap() as usize;
         let expected=build_id_readback_frame(spec,commands,bytes);
         assert_eq!(&dst[..used],exact_gpu_device::encode(&expected),"frame {i} {s} {src:?}");
+        let (w,h)=(s%7,(s>>8)%7);
+        let n=match i%4 {0=>0,1=>w*h,2=>(w*h).saturating_sub(1),_=>w*h+1};
+        let mask=k::IdpMask{w,h,cutoff:s&255};
+        scene.items[0].alpha_mask=Some(IdAlphaMask{width:w,height:h,alpha:vec![0;n as usize],cutoff:s as u8});
+        let code=k::idp_validate(1,&[],&[0.;16],&[],mask,n as u64,usize::MAX as u64,true).unwrap();
+        let answer=if code==0 {Ok(())} else {
+            let mut text=[0;64];
+            let length=k::idp_geometry_message(code,&mut text).unwrap() as usize;
+            Err(String::from_utf8(text[..length].to_vec()).unwrap())
+        };
+        assert_eq!(answer,scene.validate().map_err(|err|match err {
+            IdError::InvalidGeometry(msg)=>msg.to_string(), _=>panic!("{err:?}")}),
+            "mask {i} {w}x{h} bytes={n}");
         total+=1;
     }
     println!("generated {total}");

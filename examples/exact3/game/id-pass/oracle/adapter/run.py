@@ -38,7 +38,7 @@ pub use port::*;
     }
 }
 """
-faults={'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
+faults={'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -77,6 +77,8 @@ def patch(file,changes):
     (target/'src'/file).write_text(text)
 # Never inherit an earlier run's patched body when a patch is omitted.
 shutil.copytree(base/'src',target/'src',dirs_exist_ok=True)
+from portable import portable
+oracle=portable(game,base,target,run)
 exec(Path('oracle/adapter/patch.py').read_text())
 (target/'tests/audit_controls.rs').unlink(missing_ok=True)
 results={}
@@ -154,14 +156,32 @@ code+='const EXPECTED_FRAME:&[u8]='+frame+';'
 challenge('idp_encode_id','id_pass','id_encoding_picking_and_coverage')
 control.write_text(code)
 try:
+    cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
+    if pkg=='audio-player': cmd+=['--features','music']
+    cmd+=['--test','audit_controls','--','--test-threads=1','--nocapture']
+    extra=run(*cmd,cwd=game)
+    assert 'test abi_helpers ... ok' in extra
+    supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
+    results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
+        passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
     challenge('idp_build_id_readback_frame','audit_controls','cpu_frame')
 finally:
     control.unlink()
+challenge('idp_decode_id','id_pass','id_encoding_picking_and_coverage')
 # The committed contract is per test, not a union across the suite.
 observed={t:sorted(primary[t]) for t in sorted(completed.intersection(primary))}
 (s/'calls.json').write_text(json.dumps(observed,indent=2)+'\n')
 needed=json.loads(Path('oracle/adapter/calls.json').read_text())
 skips={r['test'] for r in results.get('not_run',[])}
+import hashlib
+results['cpu_replays']={}
+for case,(wire,calls,command) in portable(game,base,target,run).items():
+    reference,stock_calls,_=oracle[case]
+    assert not stock_calls and wire==reference,(case,'CPU frame or pixel difference')
+    missing=set(needed[case])-calls
+    assert not missing,(case,'missing CPU replay entries',sorted(missing))
+    results['cpu_replays'][case]=dict(command=command,k_bodies=sorted(calls),
+        wire_and_readback_sha256=hashlib.sha256(wire.encode()).hexdigest())
 if results['not_run_sections']:
     tail={'idp_index','idp_index_credit','idp_pick','idp_readback','idp_reply_error',
           'idp_result','idp_size','idp_size_error','idp_table_add','idp_table_credit',
@@ -175,4 +195,14 @@ for case,entries in needed.items():
     assert not missing,(case,'missing K entries',sorted(missing))
 assert set(observed)==set(needed)-skips, set(observed)^set(needed)
 results['required_calls']=sum(len(v) for t,v in needed.items() if t not in skips)
+# Keep public ABI tests separate from the claims for the original crate.
+exports=set()
+for f in here.glob('*.lsrk'):
+    exports.update(re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M))
+example_calls=set()
+covered=set(results[pkg]['k_bodies']) | supplemental | example_calls
+assert exports and not exports-covered, ('unobserved exports',sorted(exports-covered))
+results['exports']={'total':len(exports),'original':len(exports.intersection(results[pkg]['k_bodies'])),
+                    'supplemental_only':sorted(exports-set(results[pkg]['k_bodies'])-example_calls),
+                    'examples':sorted(exports & example_calls)}
 print(json.dumps(results))
