@@ -67,7 +67,9 @@ calls, 589 name lookups including 273 resource, page and mutation queries,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
 
-The full run from 5f310b60b on 9d7587d8 reproduced the census
+The index stage of the full run from 5f310b60b on 9d7587d8
+caught 146/146 mutations and matched all 2,117 mounted operations
+in that snapshot. Its evidence.json records the census
 failure with the same candidate hash in both configurations. Each
 passed 457 plan tests and 25 cost tests, with six cost tests ignored.
 The newer focused checks use the updated canonical encoder. The
