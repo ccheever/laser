@@ -82,3 +82,37 @@ ranges, clipped endpoints, empty input and short loans. Rust retains CF
 handles and session storage. The [source ledger](coverage.csv) and
 [remaining boundaries](research.md#partial-file-boundaries) name the
 other ownership gaps. The vendored base text module matches snapshot 006.
+
+## Verification on compiler update 4
+
+The portable path ran on macOS arm64. This lane did not run Linux.
+From a fresh git archive I ran the portable comparison with a Rust tree,
+then unset `RUST_TREE` and ran the default check in the same scratch
+directory. Both wrote incomplete evidence and exited 2. The second run
+did not inherit the first run's table counts. Explicit K-only replay
+exited 0. Recursive diffs against the untouched export were empty.
+The full Apple run used an immutable archive of fc787af1d. It also
+left the source export unchanged and returned 1 for the failures below.
+
+* Native O3, ASan/UBSan, Pilot and Node wasm each passed 85 ordinary
+  tests and 21 compiled negative controls. Pilot exhausted no fuel.
+* The live portable comparison matched the fixed layout and cmap
+  records and one million generated inputs each for kern, GPOS, GSUB
+  and cmap. Apple checks additionally compared 14 installed tables,
+  11 faces, 3,604,480 proofs and 110 bounds operations.
+* The sampler refused 312 of 320 changes. Both certify and fonts
+  refused all 40, cmap refused 37, and each remaining file refused 39.
+  All eight survivors have an equivalence explanation.
+* For Q1, 95 separate adapter subprocesses each bypassed one K entry.
+  All failed with the expected marker and no completed call to that
+  entry. Every required entry was observed in an unmodified run.
+* The Apple check stays red. Stock and mixed ran the same 57 passing
+  Core Text cases and 73 passing Apple cases. Both failed the unsafe
+  block count, Swift line ceiling and static state checks. The six
+  normally ignored tests passed separately. Both plan-specific window
+  tests passed on each backend. Both dynamic window tests failed on
+  each backend and both boot builds lack `on_interim`.
+
+The [machine-readable results](evidence.json) preserve failures,
+diagnostics, coverage and completed call names. The [study](research.md)
+describes the comparison limits and the ownership gaps that remain.
