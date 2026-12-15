@@ -38,4 +38,17 @@ replace('        let serve = if drawing', '        for kept in', '''        let 
 replace('        if !output.status.success()', 'fn manifest_part(', (here/'cargo.inc').read_text())
 s=s.replace('let mut seen = BTreeSet::new();','let mut seen = Paths::new();').replace('if seen.insert(dir.clone())','if seen.add(dir.clone())')
 s=s.replace('use std::collections::{BTreeMap, BTreeSet, VecDeque};','use std::collections::BTreeMap;')
+replace('pub fn drawing_module(', 'fn source(lib:', (here/'module.inc').read_text())
+replace('        let mut cargo = Command::new', '        if !output.status.success()', '        let output=cargo_build(drawing,dir,target)?;')
+s=s.replace('for kept in ["Cargo.lock", "rust-toolchain.toml"] {','for name in (1..3).map(input_name) { let kept=name.as_str();')
+s=s.replace('for kept in ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"] {','for name in (0..3).map(input_name) { let kept=name.as_str();')
+s=s.replace('for file in ["config", "config.toml"] {','for file in (3..5).map(input_name) {')
+replace('                Err(error)\n                    if matches!', '            }\n        }\n    }\n    Ok(())', '''                Err(error)=>{
+                    let errno=match error.kind(){
+                        std::io::ErrorKind::NotFound=>1,
+                        std::io::ErrorKind::NotADirectory=>2,
+                        _=>3
+                    };
+                    if ffi::ec_config(errno).unwrap()==2{return Err(format!("{}: {error}",path.display()))}
+                }''')
 p.write_text(s)

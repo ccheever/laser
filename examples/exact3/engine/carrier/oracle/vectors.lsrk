@@ -1,3 +1,19 @@
+pub fn test_ec_decode_error_0() -> bool:
+	return ec_render(s: b"", expected: b"(not a value: Truncated { needed: 1, available: 0 })")
+pub fn test_ec_decode_error_1() -> bool:
+	return ec_render(s: b"\x00\x01", expected: b"(not a value: Truncated { needed: 8, available: 1 })")
+pub fn test_ec_decode_error_2() -> bool:
+	return ec_render(s: b"\x06\x01\x00\x00\x00", expected: b"(not a value: BadCount(1))")
+pub fn test_ec_decode_error_3() -> bool:
+	return ec_render(s: b"\x02\x01\x00\x00\x00\xff", expected: b"(not a value: BadUtf8)")
+pub fn test_ec_decode_error_4() -> bool:
+	return ec_render(s: b"\x03\x00", expected: b"(not a value: TrailingBytes(1))")
+pub fn test_ec_decode_error_5() -> bool:
+	return ec_render(s: b"\x08", expected: b"(not a value: UnknownValueTag(8))")
+pub fn test_ec_decode_error_6() -> bool:
+	return ec_render(s: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f", expected: b"(not a value: NonFiniteValue)")
+pub fn test_ec_decode_error_7() -> bool:
+	return ec_render(s: b"\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05", expected: b"(not a value: ValueTooDeep)")
 pub fn test_ec_args_0() -> bool:
 	return ec_render(s: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08@", expected: b"[3]")
 pub fn test_ec_args_1() -> bool:

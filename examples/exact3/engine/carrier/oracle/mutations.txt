@@ -26,3 +26,8 @@ if section!=1: continue => if section==1: continue
 if mode==2 and section!=6 => if mode==2 and section==6
 ids[i+1]=ids[n] => ids[i+1]=key
 b: surface)==0: hit=i => b: surface)==0: return i
+if stage<=2 and not success => if stage<2 and not success
+if not drawing: n+=2 => if not drawing: n+=1
+if error==1 or error==2 => if error==1 and error==2
+BadCount( => BadLength(
+i: width)!=0 => i: width)==0
