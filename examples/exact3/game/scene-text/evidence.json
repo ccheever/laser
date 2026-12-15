@@ -3,7 +3,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "e363b13aa8b8fedc385ce33dfd8131b8153bffab38014d2737dbe55fda166b43",
+  "source_sha256": "9c3425b4424728a42e4cd67b03a5246bc0a797bd989fe8c0bf450a806e9272c2",
   "commands": [
     {
       "command": "python3 $HERE/../../base/refresh.py $HERE/vendor/base",
@@ -34,6 +34,30 @@
       "exit": 0
     },
     {
+      "command": "./probe gencolors",
+      "exit": 0
+    },
+    {
+      "command": "./probe genbounds",
+      "exit": 0
+    },
+    {
+      "command": "./probe gencontrols",
+      "exit": 0
+    },
+    {
+      "command": "./probe genprojection",
+      "exit": 0
+    },
+    {
+      "command": "./probe genpanel",
+      "exit": 0
+    },
+    {
+      "command": "./probe gennear",
+      "exit": 0
+    },
+    {
       "command": "./probe genexact",
       "exit": 0
     },
@@ -47,6 +71,38 @@
     },
     {
       "command": "./probe genlex",
+      "exit": 0
+    },
+    {
+      "command": "./probe colors",
+      "exit": 0
+    },
+    {
+      "command": "./probe bounds",
+      "exit": 0
+    },
+    {
+      "command": "./probe reports",
+      "exit": 0
+    },
+    {
+      "command": "./probe controls",
+      "exit": 0
+    },
+    {
+      "command": "./probe types",
+      "exit": 0
+    },
+    {
+      "command": "./probe projection",
+      "exit": 0
+    },
+    {
+      "command": "./probe panel",
+      "exit": 0
+    },
+    {
+      "command": "./probe reasons",
       "exit": 0
     },
     {
@@ -102,147 +158,227 @@
       "exit": 0
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-0/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-1/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-2/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-3/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-5/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-4/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-6/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-7/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-8/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-9/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-10/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-11/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-12/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-13/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-14/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-15/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-16/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-17/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-18/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-19/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-20/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-21/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-22/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-23/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-24/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-25/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-26/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-27/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-28/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-29/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-32/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-31/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-30/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-33/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-34/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
-      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "command": "laser test $OUT/mutant-35/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-37/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-36/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-38/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-39/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-40/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-41/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-42/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-44/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-43/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-46/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-45/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-47/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-49/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-48/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-50/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-51/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-52/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-53/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-54/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/mutant-55/replay.lsrk --pilot-fuel 100000000 --json",
       "exit": 1
     },
     {
@@ -258,115 +394,79 @@
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/bd6fc270f61fe9a6/out/fuzz-bd6fc270f61fe9a6 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-a_nul_byte_is_refused_plain $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact a_nul_byte_is_refused_plain",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-a_nul_byte_is_refused_plain $OUT/integrated/debug/build/exact-game-scene-text/bd6fc270f61fe9a6/out/fuzz-bd6fc270f61fe9a6 --exact a_nul_byte_is_refused_plain",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-mutations_end_in_a_verdict $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact mutations_end_in_a_verdict",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-mutations_end_in_a_verdict $OUT/integrated/debug/build/exact-game-scene-text/bd6fc270f61fe9a6/out/fuzz-bd6fc270f61fe9a6 --exact mutations_end_in_a_verdict",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-fuzz-seeded_8_nul_ignored_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact seeded_8_nul_ignored_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-fuzz-seeded_8_nul_ignored_is_refused $OUT/integrated/debug/build/exact-game-scene-text/bd6fc270f61fe9a6/out/fuzz-bd6fc270f61fe9a6 --exact seeded_8_nul_ignored_is_refused",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --list",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/dcabde0d154b36b3/out/limits-dcabde0d154b36b3 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-a_part_expands_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_part_expands_within_its_ceiling_plain",
+      "command": "env ST_TRACE=$OUT/worker-limits-a_value_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/dcabde0d154b36b3/out/limits-dcabde0d154b36b3 --exact a_value_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-a_value_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_value_far_past_its_ceiling_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/dcabde0d154b36b3/out/limits-dcabde0d154b36b3 --exact an_entity_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-a_value_nests_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_value_nests_within_its_ceiling_plain",
+      "command": "env ST_TRACE=$OUT/worker-limits-includes_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/dcabde0d154b36b3/out/limits-dcabde0d154b36b3 --exact includes_far_past_their_ceiling_are_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact an_entity_far_past_its_ceiling_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-limits-sixty_doublings_are_refused_in_time $OUT/integrated/debug/build/exact-game-scene-text/dcabde0d154b36b3/out/limits-dcabde0d154b36b3 --exact sixty_doublings_are_refused_in_time",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_nests_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact an_entity_nests_within_its_ceiling_plain",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/839818b2b98bcfb5/out/linear-839818b2b98bcfb5 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-includes_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact includes_far_past_their_ceiling_are_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-a_chain_of_cycles_far_is_refused $OUT/integrated/debug/build/exact-game-scene-text/839818b2b98bcfb5/out/linear-839818b2b98bcfb5 --exact a_chain_of_cycles_far_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-includes_nest_within_their_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact includes_nest_within_their_ceiling_plain",
+      "command": "env ST_TRACE=$OUT/worker-linear-a_word_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/839818b2b98bcfb5/out/linear-839818b2b98bcfb5 --exact a_word_far_past_its_ceiling_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_1_entity_nesting_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_1_entity_nesting_unchecked_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-paths_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/839818b2b98bcfb5/out/linear-839818b2b98bcfb5 --exact paths_far_past_their_ceiling_are_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_1_include_depth_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_1_include_depth_unchecked_is_refused",
+      "command": "env ST_TRACE=$OUT/worker-linear-the_widest_chain_far_is_named $OUT/integrated/debug/build/exact-game-scene-text/839818b2b98bcfb5/out/linear-839818b2b98bcfb5 --exact the_widest_chain_far_is_named",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_2_expansion_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_2_expansion_unchecked_is_refused",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/5af66741545aba6a/out/publication-5af66741545aba6a --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-limits-sixty_doublings_are_refused_in_time $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact sixty_doublings_are_refused_in_time",
+      "command": "env ST_TRACE=$OUT/worker-publication-a_bare_output_name_uses_the_current_directory $OUT/integrated/debug/build/exact-game-scene-text/5af66741545aba6a/out/publication-5af66741545aba6a --exact a_bare_output_name_uses_the_current_directory",
       "exit": 0
     },
     {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --list",
+      "command": "env ST_TRACE=$OUT/worker-publication-seeded_empty_parent_read_as_it_is_is_refused $OUT/integrated/debug/build/exact-game-scene-text/5af66741545aba6a/out/publication-5af66741545aba6a --exact seeded_empty_parent_read_as_it_is_is_refused",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-a_chain_of_cycles_far_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact a_chain_of_cycles_far_is_refused",
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/cc4b74ab0278b8b3/out/resident-cc4b74ab0278b8b3 --list",
       "exit": 0
     },
     {
-      "command": "env ST_TRACE=$OUT/worker-linear-a_word_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact a_word_far_past_its_ceiling_is_refused",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-linear-paths_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact paths_far_past_their_ceiling_are_refused",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-linear-rows_are_held_within_their_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact rows_are_held_within_their_ceiling_plain",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-linear-seeded_r4_1_rows_unbounded_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact seeded_r4_1_rows_unbounded_is_refused",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-linear-the_widest_chain_far_is_named $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact the_widest_chain_far_is_named",
-      "exit": 0
-    },
-    {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --list",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-publication-a_bare_output_name_uses_the_current_directory $OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --exact a_bare_output_name_uses_the_current_directory",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-publication-seeded_empty_parent_read_as_it_is_is_refused $OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --exact seeded_empty_parent_read_as_it_is_is_refused",
-      "exit": 0
-    },
-    {
-      "command": "$OUT/integrated/debug/build/exact-game-scene-text/4f69753892dabe64/out/resident-4f69753892dabe64 --list",
-      "exit": 0
-    },
-    {
-      "command": "env ST_TRACE=$OUT/worker-resident-the_binary_answers_on_its_standard_input_until_it_ends $OUT/integrated/debug/build/exact-game-scene-text/4f69753892dabe64/out/resident-4f69753892dabe64 --exact the_binary_answers_on_its_standard_input_until_it_ends",
+      "command": "env ST_TRACE=$OUT/worker-resident-the_binary_answers_on_its_standard_input_until_it_ends $OUT/integrated/debug/build/exact-game-scene-text/cc4b74ab0278b8b3/out/resident-cc4b74ab0278b8b3 --exact the_binary_answers_on_its_standard_input_until_it_ends",
       "exit": 0
     },
     {
@@ -384,49 +484,78 @@
           "gc_authoring_description_check_command_extents",
           "gc_authoring_description_check_command_value",
           "gc_content_command_text",
+          "gc_content_command_tool",
+          "gc_content_extent_text",
           "st_account",
+          "st_admit",
           "st_alone",
+          "st_ambiguity",
           "st_args",
-          "st_candidate",
+          "st_bake_charge",
           "st_canonical",
           "st_canonical_path",
+          "st_catalog",
           "st_chain",
+          "st_color",
           "st_command_reply",
           "st_command_split",
+          "st_control",
           "st_cycles",
           "st_decimal",
+          "st_dev_select",
           "st_diagnostic",
           "st_digest",
           "st_digits",
+          "st_edit_next",
           "st_emitting",
           "st_end_mark",
           "st_envelope",
-          "st_field_start",
+          "st_expand",
+          "st_fault_text",
+          "st_files",
+          "st_fit",
           "st_float",
           "st_grammar_fault",
+          "st_has_seed",
           "st_header",
           "st_inline",
           "st_is_key",
           "st_key_fix",
+          "st_lease",
           "st_lex",
           "st_listed_path",
           "st_locate",
+          "st_member",
           "st_names",
           "st_near_init",
           "st_offer_limit",
           "st_parse",
+          "st_path_charge",
           "st_payload",
+          "st_projection",
           "st_publish",
           "st_quote",
           "st_refresh",
+          "st_refusal",
+          "st_report",
+          "st_response",
+          "st_same",
+          "st_search",
           "st_session",
           "st_shape_size",
           "st_some_of",
           "st_span",
           "st_splice",
           "st_structure",
+          "st_subpath",
           "st_ticks",
-          "st_trim"
+          "st_topic",
+          "st_transparent",
+          "st_trim",
+          "st_tuning",
+          "st_type",
+          "st_verb",
+          "st_visit"
         ]
       },
       "exact-game-lantern-isle": {
@@ -434,18 +563,22 @@
         "failed": 0,
         "ignored": 0,
         "runtime_entries": [
+          "gc_content_command_tool",
           "st_account",
+          "st_bake_charge",
           "st_cycles",
           "st_digits",
           "st_emitting",
           "st_envelope",
           "st_float",
+          "st_has_seed",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_report",
           "st_shape_size",
           "st_span",
           "st_structure"
@@ -543,9 +676,16 @@
         "limits": [
           "",
           "a_description_deeper_than_a_value_is_refused",
+          "a_part_expands_within_its_ceiling_plain",
+          "a_value_nests_within_its_ceiling_plain",
+          "an_entity_nests_within_its_ceiling_plain",
           "cycles_are_found_visiting_each_part_once_plain",
+          "includes_nest_within_their_ceiling_plain",
+          "seeded_r2_1_entity_nesting_unchecked_is_refused",
+          "seeded_r2_1_include_depth_unchecked_is_refused",
           "seeded_r2_1_value_nesting_unchecked_is_refused",
           "seeded_r2_2_cycles_by_path_is_refused",
+          "seeded_r2_2_expansion_unchecked_is_refused",
           "ten_doublings_are_every_path",
           "two_files_that_include_each_other_are_a_cycle"
         ],
@@ -563,6 +703,7 @@
           "a_reference_far_past_its_ceiling_is_refused",
           "a_type_path_far_past_its_ceiling_is_refused",
           "paths_are_held_within_their_ceiling_plain",
+          "rows_are_held_within_their_ceiling_plain",
           "rows_at_their_ceiling_check",
           "seeded_r3_1_key_segments_unbounded_is_refused",
           "seeded_r3_1_segments_unbounded_is_refused",
@@ -572,6 +713,7 @@
           "seeded_r3_4_paths_unbounded_is_refused",
           "seeded_r3_4_widest_scanned_is_refused",
           "seeded_r3_4_words_unbounded_is_refused",
+          "seeded_r4_1_rows_unbounded_is_refused",
           "the_widest_chain_costs_in_proportion"
         ],
         "look_build": [
@@ -688,11 +830,27 @@
           "development",
           "a_numeric_wrapper_keeps_its_command_extent"
         ],
+        "gc_content_command_tool": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "gc_content_extent_text": [
+          "exact_game_scene_text",
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import"
+        ],
         "st_account": [
           "acceptance",
           "case_6_durations"
         ],
+        "st_admit": [
+          "development",
+          "a_numeric_wrapper_keeps_its_command_extent"
+        ],
         "st_alone": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_ambiguity": [
           "resident",
           "each_answer_is_the_one_shot_answer"
         ],
@@ -700,9 +858,9 @@
           "assets",
           "a_combined_bake_keeps_its_own_staged_scene"
         ],
-        "st_candidate": [
-          "acceptance",
-          "case_5_keys_and_references"
+        "st_bake_charge": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
         ],
         "st_canonical": [
           "resident",
@@ -712,9 +870,17 @@
           "resident",
           "each_answer_is_the_one_shot_answer"
         ],
+        "st_catalog": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_chain": [
           "refusals",
           "reviewed_inputs_have_their_records"
+        ],
+        "st_color": [
+          "acceptance",
+          "case_6_durations"
         ],
         "st_command_reply": [
           "development",
@@ -724,6 +890,10 @@
           "development",
           "a_numeric_wrapper_keeps_its_command_extent"
         ],
+        "st_control": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_cycles": [
           "acceptance",
           "case_6_durations"
@@ -731,6 +901,10 @@
         "st_decimal": [
           "acceptance",
           "case_6_durations"
+        ],
+        "st_dev_select": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
         ],
         "st_diagnostic": [
           "refusals",
@@ -744,6 +918,10 @@
           "acceptance",
           "case_1_lantern_field_passes"
         ],
+        "st_edit_next": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_emitting": [
           "resident",
           "each_answer_is_the_one_shot_answer"
@@ -756,9 +934,21 @@
           "acceptance",
           "case_6_durations"
         ],
-        "st_field_start": [
-          "resident",
-          "each_answer_is_the_one_shot_answer"
+        "st_expand": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_fault_text": [
+          "acceptance",
+          "case_5_keys_and_references"
+        ],
+        "st_files": [
+          "assets",
+          "a_combined_bake_keeps_its_own_staged_scene"
+        ],
+        "st_fit": [
+          "acceptance",
+          "case_1_lantern_field_passes"
         ],
         "st_float": [
           "acceptance",
@@ -767,6 +957,10 @@
         "st_grammar_fault": [
           "refusals",
           "every_refusal_id_has_its_record"
+        ],
+        "st_has_seed": [
+          "acceptance",
+          "case_6_durations"
         ],
         "st_header": [
           "resident",
@@ -784,6 +978,10 @@
           "linear",
           "a_key_past_its_segments_is_refused"
         ],
+        "st_lease": [
+          "assets",
+          "a_combined_bake_keeps_its_own_staged_scene"
+        ],
         "st_lex": [
           "acceptance",
           "case_6_durations"
@@ -793,6 +991,10 @@
           "case_6_durations"
         ],
         "st_locate": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_member": [
           "resident",
           "each_answer_is_the_one_shot_answer"
         ],
@@ -812,7 +1014,15 @@
           "acceptance",
           "case_6_durations"
         ],
+        "st_path_charge": [
+          "acceptance",
+          "case_6_durations"
+        ],
         "st_payload": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_projection": [
           "resident",
           "each_answer_is_the_one_shot_answer"
         ],
@@ -827,6 +1037,26 @@
         "st_refresh": [
           "resident",
           "each_answer_is_the_one_shot_answer"
+        ],
+        "st_refusal": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_report": [
+          "acceptance",
+          "case_3_nested_options"
+        ],
+        "st_response": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_same": [
+          "exact_game_scene_text",
+          "shape_tests::empty_defaults_round_trip"
+        ],
+        "st_search": [
+          "acceptance",
+          "case_5_keys_and_references"
         ],
         "st_session": [
           "resident",
@@ -852,20 +1082,50 @@
           "acceptance",
           "case_6_durations"
         ],
+        "st_subpath": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_ticks": [
           "acceptance",
           "case_6_durations"
         ],
+        "st_topic": [
+          "development",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields"
+        ],
+        "st_transparent": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
         "st_trim": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_tuning": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_type": [
+          "acceptance",
+          "case_4_capacity_at_every_depth"
+        ],
+        "st_verb": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_visit": [
           "resident",
           "each_answer_is_the_one_shot_answer"
         ]
       },
       "isolated": {
         "fuzz/a_nul_byte_is_refused_plain": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_grammar_fault",
           "st_is_key",
           "st_lex",
@@ -873,19 +1133,25 @@
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_span",
           "st_structure"
         ],
         "fuzz/mutations_end_in_a_verdict": [
+          "gc_content_command_tool",
           "st_account",
-          "st_candidate",
           "st_chain",
+          "st_color",
           "st_cycles",
           "st_decimal",
           "st_digits",
           "st_envelope",
+          "st_expand",
+          "st_fault_text",
+          "st_fit",
           "st_float",
           "st_grammar_fault",
+          "st_has_seed",
           "st_is_key",
           "st_key_fix",
           "st_lex",
@@ -894,15 +1160,20 @@
           "st_near_init",
           "st_offer_limit",
           "st_parse",
+          "st_path_charge",
+          "st_search",
           "st_some_of",
           "st_span",
           "st_structure",
-          "st_ticks"
+          "st_ticks",
+          "st_type"
         ],
         "fuzz/seeded_8_nul_ignored_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_grammar_fault",
           "st_is_key",
           "st_lex",
@@ -910,26 +1181,16 @@
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_span",
-          "st_structure"
-        ],
-        "limits/a_part_expands_within_its_ceiling_plain": [
-          "st_account",
-          "st_chain",
-          "st_cycles",
-          "st_envelope",
-          "st_is_key",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
           "st_structure"
         ],
         "limits/a_value_far_past_its_ceiling_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_grammar_fault",
           "st_is_key",
           "st_lex",
@@ -937,135 +1198,73 @@
           "st_names",
           "st_near_init",
           "st_parse",
-          "st_structure"
-        ],
-        "limits/a_value_nests_within_its_ceiling_plain": [
-          "st_account",
-          "st_cycles",
-          "st_digits",
-          "st_envelope",
-          "st_grammar_fault",
-          "st_is_key",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
-          "st_span",
+          "st_path_charge",
           "st_structure"
         ],
         "limits/an_entity_far_past_its_ceiling_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_grammar_fault",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
-          "st_structure"
-        ],
-        "limits/an_entity_nests_within_its_ceiling_plain": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_grammar_fault",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "limits/includes_far_past_their_ceiling_are_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
-          "st_structure"
-        ],
-        "limits/includes_nest_within_their_ceiling_plain": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_is_key",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
-          "st_structure"
-        ],
-        "limits/seeded_r2_1_entity_nesting_unchecked_is_refused": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_grammar_fault",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
-          "st_structure"
-        ],
-        "limits/seeded_r2_1_include_depth_unchecked_is_refused": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_is_key",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
-          "st_structure"
-        ],
-        "limits/seeded_r2_2_expansion_unchecked_is_refused": [
-          "st_account",
-          "st_chain",
-          "st_cycles",
-          "st_envelope",
-          "st_is_key",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "limits/sixty_doublings_are_refused_in_time": [
+          "gc_content_command_tool",
           "st_account",
           "st_chain",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "linear/a_chain_of_cycles_far_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_chain",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "linear/a_word_far_past_its_ceiling_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
@@ -1078,85 +1277,81 @@
           "st_structure"
         ],
         "linear/paths_far_past_their_ceiling_are_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
-          "st_structure"
-        ],
-        "linear/rows_are_held_within_their_ceiling_plain": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
-          "st_structure"
-        ],
-        "linear/seeded_r4_1_rows_unbounded_is_refused": [
-          "st_account",
-          "st_cycles",
-          "st_envelope",
-          "st_lex",
-          "st_listed_path",
-          "st_names",
-          "st_near_init",
-          "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "linear/the_widest_chain_far_is_named": [
+          "gc_content_command_tool",
           "st_account",
           "st_chain",
           "st_cycles",
           "st_envelope",
+          "st_expand",
           "st_is_key",
           "st_lex",
           "st_listed_path",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_structure"
         ],
         "publication/a_bare_output_name_uses_the_current_directory": [
+          "gc_content_command_tool",
           "st_account",
           "st_args",
+          "st_bake_charge",
           "st_cycles",
           "st_emitting",
           "st_envelope",
+          "st_expand",
+          "st_files",
           "st_is_key",
+          "st_lease",
           "st_lex",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_publish",
           "st_shape_size",
           "st_span",
           "st_structure"
         ],
         "publication/seeded_empty_parent_read_as_it_is_is_refused": [
+          "gc_content_command_tool",
           "st_account",
           "st_args",
+          "st_bake_charge",
           "st_cycles",
           "st_emitting",
           "st_envelope",
+          "st_expand",
           "st_is_key",
+          "st_lease",
           "st_lex",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_publish",
           "st_shape_size",
           "st_span",
           "st_structure"
         ],
         "resident/the_binary_answers_on_its_standard_input_until_it_ends": [
+          "gc_content_command_tool",
           "st_account",
           "st_args",
           "st_cycles",
@@ -1164,7 +1359,10 @@
           "st_digits",
           "st_end_mark",
           "st_envelope",
+          "st_expand",
+          "st_fit",
           "st_float",
+          "st_has_seed",
           "st_header",
           "st_inline",
           "st_is_key",
@@ -1173,31 +1371,37 @@
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_payload",
           "st_refresh",
+          "st_response",
           "st_session",
           "st_span",
           "st_structure",
-          "st_ticks"
+          "st_ticks",
+          "st_verb"
         ]
       },
       "separate_release_measurements": {
-        "source_sha256": "e363b13aa8b8fedc385ce33dfd8131b8153bffab38014d2737dbe55fda166b43",
+        "source_sha256": "9c3425b4424728a42e4cd67b03a5246bc0a797bd989fe8c0bf450a806e9272c2",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
         "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "passed": 2,
         "output": [
-          "test checker_bars ... description: 7351 bytes, exported in 153.5\u00b5s, read in 30.709\u00b5s",
-          "Lantern Field's file: 55.417\u00b5s (bar 50 ms)",
-          "10,000 entities (527616 bytes): 18.647834ms (bar 150 ms); 1,250: 2.233875ms",
-          "test resident_times ... check of 5290 bytes, 40 rows: cold 227.913208ms, warm median 200.708\u00b5s, warm 95th 396.833\u00b5s",
-          "bake of 5290 bytes, 40 rows: cold 57.166542ms, warm median 851.625\u00b5s, warm 95th 1.454ms"
+          "test checker_bars ... description: 7351 bytes, exported in 58.875\u00b5s, read in 42.625\u00b5s",
+          "Lantern Field's file: 77.959\u00b5s (bar 50 ms)",
+          "10,000 entities (527616 bytes): 21.231458ms (bar 150 ms); 1,250: 2.154042ms",
+          "test resident_times ... check of 5290 bytes, 40 rows: cold 137.134667ms, warm median 383.458\u00b5s, warm 95th 2.187625ms",
+          "bake of 5290 bytes, 40 rows: cold 11.163167ms, warm median 1.917084ms, warm 95th 10.048625ms"
         ],
         "runtime_entries": [
+          "gc_content_command_tool",
           "st_account",
           "st_alone",
+          "st_ambiguity",
           "st_args",
+          "st_bake_charge",
           "st_canonical",
           "st_cycles",
           "st_decimal",
@@ -1205,55 +1409,99 @@
           "st_emitting",
           "st_end_mark",
           "st_envelope",
-          "st_field_start",
+          "st_expand",
+          "st_fit",
           "st_float",
+          "st_has_seed",
           "st_header",
           "st_inline",
           "st_is_key",
           "st_lex",
           "st_listed_path",
+          "st_member",
           "st_names",
           "st_near_init",
           "st_parse",
+          "st_path_charge",
           "st_payload",
-          "st_quote",
+          "st_projection",
           "st_refresh",
+          "st_response",
           "st_session",
           "st_shape_size",
           "st_span",
           "st_structure",
-          "st_ticks"
+          "st_subpath",
+          "st_ticks",
+          "st_transparent",
+          "st_tuning",
+          "st_verb",
+          "st_visit"
         ]
       }
     },
     "1": {
       "wasm_paths": 903,
-      "approved": 1205,
-      "residual": 920,
-      "wasm_bytes": 239779
+      "approved": 1617,
+      "residual": 1056,
+      "wasm_bytes": 267684
     },
     "2": {
+      "colors": 1000000,
+      "expansions": 1000000,
+      "controls": 1000000,
+      "projections": 1000000,
+      "panels": 1000000,
+      "near_queries": 1000000,
       "durations_and_floats": 1000000,
       "generated_structures": 1000000,
       "generated_grammar": 1000000,
       "header_and_args": 1000000,
       "generated_numbers": 1000000,
       "additional": {
+        "colors": 192,
+        "bounds": 180,
+        "reports": 28,
+        "controls": 144,
+        "types": 51,
+        "projection": 192,
+        "panel": 384,
+        "reasons": 24,
         "exact": 1200,
         "cycles": 105,
         "shapes": 259,
-        "edits": 256,
+        "edits": 320,
         "grammar": 3150,
         "transport": 730,
         "near": 90,
         "numbers": 1400
       },
-      "lex_vectors": 593,
+      "lex_vectors": 594,
       "generated_lex": 1000000,
       "path_vectors": 903,
       "random_paths": 1000000,
-      "three_arm_tests": 22,
+      "three_arm_tests": 44,
       "rejected": {
+        "s: b\"exact.dev/\"": {
+          "family": "panel",
+          "change": "s: b\"exact.dec/\"",
+          "failures": 1
+        },
+        "op.len==5 and op.eq_at": {
+          "family": "transport",
+          "change": "op.len>=5 and op.eq_at",
+          "failures": 1
+        },
+        "dst[3]=255": {
+          "family": "colors",
+          "change": "dst[3]=254",
+          "failures": 1
+        },
+        "proposed>ceiling and not unchecked": {
+          "family": "transport",
+          "change": "proposed>=ceiling and not unchecked",
+          "failures": 1
+        },
         "not faults and start==0": {
           "family": "grammar",
           "change": "faults and start==0",
@@ -1287,7 +1535,7 @@
         "if ok: return base_hex": {
           "family": "shapes",
           "change": "if not ok: return base_hex",
-          "failures": 1
+          "failures": 2
         },
         "if key==path.len: return key": {
           "family": "shapes",
@@ -1307,6 +1555,71 @@
         "v: tag)\n\tif base_hex": {
           "family": "shapes",
           "change": "v: 0)\n\tif base_hex",
+          "failures": 2
+        },
+        "size>=max_made": {
+          "family": "bounds",
+          "change": "size>max_made",
+          "failures": 1
+        },
+        "proposed>ST_PATHS_HELD": {
+          "family": "bounds",
+          "change": "proposed>=ST_PATHS_HELD",
+          "failures": 1
+        },
+        "if i>0 and not st_emit(edit dst:, edit n:, s: b\"\\x0a\")": {
+          "family": "reports",
+          "change": "if i>1 and not st_emit(edit dst:, edit n:, s: b\"\\x0a\")",
+          "failures": 1
+        },
+        "shape==16 and index<count": {
+          "family": "controls",
+          "change": "shape==16 and index<=count",
+          "failures": 1
+        },
+        "not source or not written": {
+          "family": "controls",
+          "change": "not source and not written",
+          "failures": 1
+        },
+        "a==0 or a>b": {
+          "family": "types",
+          "change": "a==0 or a>=b",
+          "failures": 1
+        },
+        "if k==1: return st_emit": {
+          "family": "types",
+          "change": "if k==9: return st_emit",
+          "failures": 1
+        },
+        "if role==3:": {
+          "family": "projection",
+          "change": "if role==4:",
+          "failures": 1
+        },
+        "a.len==b.len and a.eq_at(0,b)": {
+          "family": "projection",
+          "change": "a.len==b.len",
+          "failures": 1
+        },
+        "tool and tags[i]!=6": {
+          "family": "panel",
+          "change": "tool and tags[i]==6",
+          "failures": 1
+        },
+        "if success: return -1-as_i64(stage)": {
+          "family": "panel",
+          "change": "if success: return -1",
+          "failures": 1
+        },
+        "if why==5: return st_emit(edit dst:, edit n:, s: b\"variant\")": {
+          "family": "reasons",
+          "change": "if why==9: return st_emit(edit dst:, edit n:, s: b\"variant\")",
+          "failures": 1
+        },
+        "next==3 and job[1]>=files": {
+          "family": "edits",
+          "change": "next==3 and job[1]>files",
           "failures": 1
         },
         "if not bare: sep=2": {
@@ -1379,6 +1692,16 @@
           "change": "flag==0 and flag==7",
           "failures": 1
         },
+        "job[2]<1023": {
+          "family": "transport",
+          "change": "job[2]<1022",
+          "failures": 1
+        },
+        "last==2 and status==2": {
+          "family": "transport",
+          "change": "last==2 and status==1",
+          "failures": 1
+        },
         "if job[1]==3": {
           "family": "transport",
           "change": "if job[1]==0",
@@ -1393,6 +1716,11 @@
           "family": "transport",
           "change": "if failed and last>6",
           "failures": 1
+        },
+        "winner[i]=candidate[i]": {
+          "family": "near",
+          "change": "winner[i]=0",
+          "failures": 2
         },
         "state[2]<cost": {
           "family": "near",
