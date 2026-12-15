@@ -98,9 +98,31 @@ accepts 1 through 3. Each change has a separate directory, command
 and log. The scratch differential.json saves these results before Cargo
 integration. Only the complete run produces a new evidence.json.
 
-The 3,662 lines of differential and build scaffolding include check.sh,
+To sample a module with kmutate, start in this directory and run
+`kmutate value.lsrk --root . --run 'python3 -B oracle/mutate.py value'`.
+Replace value in both places with the stem of another local module.
+The driver joins the changed file with the declarations needed by its
+callers, runs boundary probes and replays their committed answers through
+a native ABI harness. A compiler rejection, runtime error or mismatch
+all produce a nonzero exit. A runner exceeding twelve seconds is
+inconclusive. See [mutation-survivors.tsv](mutation-survivors.tsv) for
+equivalent changes across samples.
+
+The numeric grammar rejects named NaNs and infinities by class before
+conversion. Decimal conversion cannot produce a NaN. Compare accepted
+values bit for bit, including signed zeros. Conversion overflow has its
+own refusal. The quaternion computation in Rust is outside this claim.
+
+The full check validates the inventory against the source bytes and
+requires runtime traces for the replay counts. It also blocks each
+observed binding in turn and requires a test failure. The checked-in
+required.txt prevents silent loss of entries. st_is_ident, st_candidate
+and st_field_start run inside other K calls in the integrated suite.
+st_default has standalone replay coverage only.
+
+The 4,080 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,028 lines in oracle/adapter and 157 lines of vendored core adapter
+adds 2,129 lines in oracle/adapter including the required binding list and 157 lines of vendored core adapter
 source. These counts exclude generated bindings, vectors, logs, provider
 implementations and documents. None is credited as ported Rust.
 
