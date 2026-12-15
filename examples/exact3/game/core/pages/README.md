@@ -123,7 +123,7 @@ tests use the [store overlay](oracle/adapter/store.py) for comparisons
 and supported text. The open typed field loan still needs handwritten
 Rust, so the map remains partial. See [the probe](repro/entry.lsrk).
 
-The oracle has 2,435 source lines, including K tests and measurement
+The oracle has 2,448 source lines, including K tests and measurement
 code. The adapter has 1,580 lines including scripts. These counts
 exclude vectors and generated ABI files. Production K has 1,791 lines
 before the lead's prelude. Only the Rust paths in the ledger count

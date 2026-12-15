@@ -367,3 +367,46 @@ to isolate key storage. Compare the median of three runs per size,
 including raw runs. Growth in allocated bytes per edit, independent of
 clock noise, is the regression check. The index-only timing in bench.csv
 measures a different workload.
+
+### Retained edits and runtime participation
+
+The old scratch overlay allocated 1,552,192 bytes per retained map
+edit at 64,000 keys and 41,648 at 1,000. These are requested bytes,
+including Vec growth, measured by the client allocator. The old
+release artifact predates Update 3. The result diagnoses growth within
+a build. It cannot isolate the compiler's contribution to elapsed time.
+
+The first repair trial used eight chunks of sixteen addresses per
+ticket or block number. A ticket is issued by gc_pages_ticket and
+returned on removal through gc_pages_bind. Rust looks up the opaque
+cell at that address. When a path is shared, Rc::make_mut can now
+copy only a 16-cell array at each of eight levels. The separate
+row payload still copies under action 3 of gc_pages_block_write.
+The trial allocated 15,394 bytes per map edit at 64,000 keys and
+17,845 at 1,000. The isolated block replay now checks that older
+bindings retain their values at every nibble boundary and at u32::MAX.
+
+A first trial of the release clients treated Cargo warning messages
+as artifacts. It stopped with a missing filenames key. The clients
+now resolve dependencies only from reported files. For the runtime
+test, trace.py inserts an observation after the successful status
+check in scratch bindings. The stock and linked clients agreed on the
+answers. Removing K execution for any one of the 28 operations by
+substituting the matching stock trace failed the corresponding check.
+
+I then copied the three original Rust modules back into the trial
+overlay, left the Store projection installed and rebuilt with the
+same generated bindings. The two internal and 55 suite tests selected
+by the paged filter all passed. probe.py refused the run. Only
+gc_pages_changed, gc_pages_control, gc_pages_display, gc_pages_first
+and gc_pages_vector_diff were still observed. The positive run had
+54 distinct functions. The filter also finds one unassigned test
+whose name contains paged. The ledger counts 56 assigned cases.
+
+The first clean archive stopped at the static audit on eq_at in two
+new tests. I replaced it with byte loops. The second archive reached
+61/61 three-arm tests before the independent block client failed with
+E0433 on page_loans. I added the missing module to that client and
+started a fresh check from the committed game/core archive, with
+LANE and LANE_ROOT unset. The K-only build had already run with
+RUST_TREE unset.
