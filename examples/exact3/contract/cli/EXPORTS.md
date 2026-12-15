@@ -295,3 +295,17 @@ value IDs.
 | `cli_pure_cached` | Read a cached lease by scope and derive index. |
 | `cli_pure_probe` | Return the hit or the code request from the pure scope. |
 | `cli_pure_complete` | Publish only a successful run. Never admit an absent value. |
+
+## Publication declarations
+
+[declarations.lsrk](shared/declarations.lsrk) uses the frozen
+`CliSourceMap` and `CliPublicationDeclarations`. `CliDeclarationTurn`
+holds u32 stage, plan, snapshot, exports, bool secondary, local and
+u32 widget, result. An empty export list still counts as present.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_declarations_begin` | Select omission (0), widget plan admission (1) or TypeScript generation (2). |
+| `cli_declarations_admit` | Select the admitted widget plan when present. Reject an unsuccessful admission at stage 3. |
+| `cli_declarations_publish` | Set the replay flag for design exports or a widget plan. A short store leaves the turn retryable. |
+| `cli_declarations_get` | Read a committed declaration's text ID at stage 4, otherwise return the absent ID. |

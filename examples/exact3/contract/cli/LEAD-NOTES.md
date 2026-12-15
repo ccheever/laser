@@ -79,6 +79,12 @@ and query data are still required.
 
 ## publish
 
+For src/surface.rs import `shared/declarations.lsrk` and replace the
+declaration conversion with `cli_declarations_get` on a completed
+turn. Read replay and widget_sources from the committed
+CliPublicationDeclarations at turn.result. A stage 0 omission needs
+no serialization. Stage 3 propagates the producer error.
+
 In src/surface.rs use `cli_map_find` from `shared/source_map.lsrk`
 to obtain the immutable sites, graph and snapshot for declarations.
 Hold that map until both the declarations and Plan shape are converted.
@@ -357,6 +363,14 @@ remain necessary.
 
 ## locations
 
+For src/map.rs replace publication_declarations with
+`cli_declarations_begin` in `shared/declarations.lsrk`. Pass the
+design export list ID, including an empty present list. For stage 1
+call admitted_source_plan with the supplied secondary flag and send
+the result to `cli_declarations_admit`. At stage 2 call
+typescript_exporting on turn.plan, then `cli_declarations_publish`.
+Only stage 4 has text accessible through `cli_declarations_get`.
+
 For src/map.rs replace SourceMap::new's command rewrites and snapshot
 selection with `cli_map_commands` and `cli_map_create` in
 `shared/source_map.lsrk`. Use `cli_map_find` with the sites and graph
@@ -515,3 +529,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `pure_cache.lsrk` join on 335a4d45 passed 45 cases on each target.
 The audit rejected 27 of 27 changes with no timeouts.
+
+The `declarations.lsrk` join on 335a4d45 passed 47 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
