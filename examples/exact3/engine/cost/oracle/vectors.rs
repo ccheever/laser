@@ -292,12 +292,16 @@ impl Engine for Watch {
     }
 }
 fn drive() {
+    let plan = rows_plan();
+    println!("{}", json!(["plan", [], plan]));
+    if !cfg!(target_os = "macos") {
+        eprintln!("NOT RUN: live measured drives require macOS process counters");
+        return;
+    }
     let notes = contract::compile_path(
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/notes/app.contract"),
     )
     .unwrap();
-    let plan = rows_plan();
-    println!("{}", json!(["plan", [], plan]));
     let rows = exact_plan::Plan::decode(&plan).unwrap();
     for (is_rows, blocked) in [(false, false), (false, true), (true, false)] {
         for turn in 1..=if is_rows { 4 } else { 7 } {

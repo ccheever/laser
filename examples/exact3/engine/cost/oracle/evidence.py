@@ -1,5 +1,6 @@
 """Assemble evidence only after running both bindings and the dependent."""
 from collections import Counter
+from compare import compare
 from hashlib import sha256
 from pathlib import Path
 import json, os, platform, re, subprocess
@@ -43,11 +44,14 @@ for f in ['vectors','host']:
     entries = Path('oracle',f+'.jsonl').read_text().splitlines()
     vectors.update(json.loads(line)[0] for line in entries)
     for name in (['reference','adapter'] if f=='vectors' else ['host']):
-        assert entries==read(name+'.jsonl').splitlines()
+        if f=='vectors':
+            compare(s/(name+'.jsonl'))
+        else:
+            assert entries==read(name+'.jsonl').splitlines()
 runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-ignored','dependent']}
 sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
 evidence = dict(
-    rust_pin=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+    rust_pin=os.environ['EXACT3_PIN'],
     compiler_pin=os.environ['EC_COMPILER_PIN'],
     compiler_binary_sha256=digest(Path(os.environ['LASER'])),
     source_audit=read('audit.log').strip(), host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
@@ -63,9 +67,11 @@ evidence = dict(
                          'python3 oracle/mutate.py', './oracle/km.sh *.lsrk', 'python3 oracle/workspace.py',
                          runs['reference']['command'], 'python3 oracle/observe.py reference',
                          'source oracle/adapter/stage.sh',runs['adapter']['command'],
-                         'python3 oracle/observe.py adapter','cmp oracle/vectors.jsonl reference.jsonl',
-                         'cmp oracle/vectors.jsonl adapter.jsonl','cmp oracle/host.jsonl host.jsonl'],
-               vectors=vectors, native_adapter_records=len(read('adapter.jsonl').splitlines()),
+                         'python3 oracle/observe.py adapter','python3 oracle/compare.py reference',
+                         'python3 oracle/compare.py adapter','cmp oracle/host.jsonl host.jsonl'],
+               vectors=vectors,
+               not_run=[] if platform.system()=='Darwin' else ['native measured drives require macOS process counters'],
+               native_adapter_records=len(read('adapter.jsonl').splitlines()),
                deterministic_host_records=len(read('host.jsonl').splitlines()),
                replay_scope='K request and result fields, private state and refusals. Full engine traces compared via native ABI only.',
                native_O3=tests,ASan_UBSan=tests,Pilot=tests,wasm=tests,
