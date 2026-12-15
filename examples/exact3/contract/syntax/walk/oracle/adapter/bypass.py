@@ -55,9 +55,23 @@ def compare():
             outcomes.append(message.group())
         assert outcomes[0] == outcomes[1], outcomes
         print("matched panic", direction)
+    # Whole parsed files from the harvested suite, visited through the
+    # adapter (K order, K rekeying) and through stock Rust.
+    env = {**os.environ, "CS_WALK_INPUTS": "capture/inputs.bin"}
+    stock = subprocess.run(["./driver", "probe"], capture_output=True, timeout=600, env=env)
+    ported = subprocess.run([exe], capture_output=True, timeout=600, env=env)
+    assert stock.returncode == 0 and ported.returncode == 0, (stock.stderr[-2000:], ported.stderr[-2000:])
+    assert stock.stdout == ported.stdout, "harvested visit differs"
+    line = stock.stdout.decode().splitlines()[-1]
+    assert line.startswith("harvested files ") and " files 0 " not in line, line
+    print(line)
     for name in fallbacks:
-        p = subprocess.run([exe], capture_output=True, timeout=10,
-                           env={**os.environ, "CS_WALK_SKIP": name})
+        try:
+            p = subprocess.run([exe], capture_output=True, timeout=60,
+                               env={**os.environ, "CS_WALK_SKIP": name})
+        except subprocess.TimeoutExpired:
+            print("rejected", name, "timeout")
+            continue
         assert p.returncode != 0 or p.stdout != expected, name
         print("rejected", name, "exit" if p.returncode else "different output")
 

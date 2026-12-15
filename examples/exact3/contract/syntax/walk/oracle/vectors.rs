@@ -46,11 +46,8 @@ fn id<T>(refs: &std::collections::BTreeMap<u32, &T>, needle: &T) -> u32 {
         .0
 }
 fn view(ns: &[Node]) {
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.nodes(ns);
+    let mut p = Shared::default();
+    let root = p.deep_nodes(ns);
     head(&p);
     query(
         5,
@@ -87,11 +84,8 @@ fn view(ns: &[Node]) {
     println!();
 }
 fn expr(e: &Expr) {
-    let mut p = Shared {
-        deep: true,
-        ..Default::default()
-    };
-    let root = p.rootexpr(e);
+    let mut p = Shared::default();
+    let root = p.deep_expr(e);
     head(&p);
     query(6, root, false, e.walk().map(|v| id(&p.exprs, v)).collect());
     for (&i, &child) in &p.exprs {

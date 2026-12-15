@@ -39,6 +39,15 @@ def numbers(file):
     return {k: int(v) for k, v in re.findall(r"(\w+) (\d+)", Path(file).read_text())}
 
 
+def numbers_line(file, prefix):
+    line, = [l for l in Path(file).read_text().splitlines() if l.startswith(prefix)]
+    words = line.split()
+    out = {"digest": words[-1]}
+    out.update((k, int(v)) for k, v in zip(["files", "map_entries", "margin_values", "files_with_writes"],
+                                            [words[2], words[5], words[8], words[12]]))
+    return out
+
+
 def tests(file):
     log = Path(file).read_text()
     passed = sum(map(int, re.findall(r"test result: ok\. (\d+) passed", log)))
@@ -56,7 +65,10 @@ def refused(file):
 harvest = tests("capture/harvest.log")
 integrated = tests("integrated.log")
 assert not (harvest - integrated)
-dependent = integrated - harvest
+audit = Counter({k: v for k, v in integrated.items() if k.startswith("spans::walk_audit::")})
+stock_audit = tests("stock-audit.log")
+assert audit and stock_audit == audit, (audit, stock_audit)
+dependent = integrated - harvest - audit
 assert dependent and "allowlist_regressions.rs" in Path("integrated.log").read_text()
 root = Path(os.environ["RUST_TREE"])
 walk = Path("contract/syntax/src/walk.rs")
@@ -111,8 +123,10 @@ report = dict(
         ],
         replaced=["contract/syntax/src/spans.rs", str(walk)],
         syntax=sum(harvest.values()), validate=sum(dependent.values()),
+        adapter_in_crate_tests=dict(stock=sum(stock_audit.values()), ported=sum(audit.values())),
         dependent_tests=sorted(dependent), skipped_calls_refused=refused("bypass.log"),
-        matched_panics=re.findall(r"^matched panic (\w+)", Path("bypass.log").read_text(), re.M)))
+        matched_panics=re.findall(r"^matched panic (\w+)", Path("bypass.log").read_text(), re.M),
+        harvested_visit=numbers_line("bypass.log", "harvested files ")))
 assert set(report["rung3"]["matched_panics"]) == {"front", "back"}
 report["rungs"] = {str(i): report.pop("rung" + str(i)) for i in range(1, 4)}
 report["reference_lines"] = {name: len((root/name).read_bytes().splitlines())

@@ -1,6 +1,14 @@
 unset CS_WALK_SKIP CS_WALK_FIXED
 ./driver probe >reference.txt 2>spellings.log || { cat spellings.log; exit 1; }
 cat spellings.log
+# The adapter's in-crate tests must hold for stock Rust first.
+python3 -B "$group/oracle/adapter/install.py" stock
+# Flags naming this run force a fresh build: otherwise cargo may reuse a
+# binary built from another scratch copy (dep-info keeps absolute paths).
+(cd work && CARGO_ENCODED_RUSTFLAGS=$'-L\x1f'"dependency=$here" RUST_TEST_THREADS=2 \
+  cargo test --offline --locked -p contract-syntax --lib walk_audit) >stock-audit.log 2>&1 || { tail -40 stock-audit.log; exit 1; }
+grep -q 'Compiling contract-syntax' stock-audit.log
+grep -E 'test result:' stock-audit.log
 python3 -B "$group/oracle/adapter/install.py"
 python3 -B "$group/oracle/adapter/bypass.py" inject
 # The reference executable has already linked its unmodified bindings.
