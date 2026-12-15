@@ -44,17 +44,20 @@ fn gc_archives_repack(src: Slice[u8], edit raw: Slice[u8], edit dst: Slice[u8], 
 @export_abi
 pub fn gc_compact_save(src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GDReader:
 	var r=gd_reader()
-	if src.len<8 or not src.eq_at(0, b"EXACT3GS"):
+	let head=gc_saves_head(src)
+	if head.code==1:
 		r.code=20
 		return r
-	r.pos=8
-	let version=gd_read(edit r:, src:, kind: 3)
-	if r.code!=0: return r
-	if version<3 or version>5:
+	if head.code==2:
 		r.code=21
-		r.ty=version
+		r.ty=as_u64(head.version)
 		return r
-	if not gd_take(edit r:, limit: src.len, size: 20): return r
+	if head.code==3:
+		r.code=1
+		r.at=head.at
+		return r
+	r.pos=28
+	if not gd_take(edit r:, limit: src.len, size: 4): return r
 	let chance=gd_read(edit r:, src:, kind: 4)
 	if r.code!=0: return r
 	if chance!=GC_CHANCE_ID:
@@ -122,7 +125,8 @@ record GcFrozenSnapshot:
 
 @export_abi
 pub fn gc_sim_freeze_with_content(bytes: Slice[u8], tick: u64, bundles: u32) -> GcFrozenSnapshot:
-	return GcFrozenSnapshot(logic: bytes.read_u64_le(12), content: bytes.read_u64_le(20), tick:, size: bytes.len, bundles:)
+	let head=gc_saves_head(bytes)
+	return GcFrozenSnapshot(logic: head.logic, content: head.content, tick:, size: bytes.len, bundles:)
 
 @export_abi
 pub fn gc_sim_freeze(bytes: Slice[u8], tick: u64, bundles: u32) -> GcFrozenSnapshot:

@@ -5,7 +5,11 @@ from pathlib import Path
 src=Path('replay.lsrk').read_text()
 faults=[('prefix.len>32','prefix.len>=32','prefixes'),('valid==0: return GC_AR_NO_ROOT','valid==0: return 0','prefixes')]
 faults += [("!=gc_archives_hash(src.tail(16))","==gc_archives_hash(src.tail(16))","assembly"),("if len>4294967295-start","if len>=4294967295-start","runs")]
-faults += [("version<3 or version>5","version<=3 or version>5","compact"),("if q[11]==0:","if q[11]!=0:","worker")]
+faults += [("if head.code==2:","if head.code==0:","compact"),("if q[11]==0:","if q[11]!=0:","worker")]
+faults += [('if d.history!=t.history:', 'if d.history==t.history:', 'tracker'),
+           ('let cols=as_u32(meta[8])','let cols=as_u32(meta[8])-1','writer'),
+           ('if count<16: return GD_NONE','if count<=16: return GD_NONE','sparse'),
+           ('let key=root.read_u64_le(at)','let key=root.read_u64_le(at)+1','rewrite')]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')

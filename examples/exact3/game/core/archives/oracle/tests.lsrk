@@ -74,3 +74,208 @@ pub fn test_gc_archives_worker() -> bool:
 	let done=gc_background_saver_poll_status(q)
 	let exit_job=gc_archives_next(edit q:)
 	return first.error==4 and second.error==0 and done.error==3 and done.detail==92 and done.tick==7 and done.has_tick==1 and exit_job.request==5
+
+pub fn test_gc_archives_names() -> bool:
+	var buf: FixedArray[u8, 51]=fixed_new()
+	let n=gc_archives_name(prefix: b"ovf", slot: 1, attempt: 0, edit dst: buf.as_mut_slice())
+	if n!=7 or buf[6]!=98: return false
+	let a=gc_archives_name(prefix: b"ovf", slot: 0, attempt: 0, edit dst: buf.as_mut_slice())
+	if a!=7 or buf[6]!=97: return false
+	let b=gc_archives_name(prefix: b"ovf", slot: 2, attempt: 0xabcdef0123456789, edit dst: buf.as_mut_slice())
+	if b!=22: return false
+	let got=buf.as_slice()
+	if not got.eq_at(0, b"ovf-d-abcdef0123456789"): return false
+	let key=gc_archives_attempt(prefix: b"ovf", name: got.take(b))
+	if key.found!=1 or key.value!=0xabcdef0123456789: return false
+	let suffix=gc_archives_attempt(prefix: b"ovf", name: b"ovf-d-abcdef01234567890")
+	let upper=gc_archives_attempt(prefix: b"ovf", name: b"ovf-d-Abcdef0123456789")
+	let tiny=gc_archives_attempt(prefix: b"ovf", name: b"ov")
+	let foreign=gc_archives_attempt(prefix: b"ovf", name: b"old-d-abcdef0123456789")
+	return suffix.found==0 and upper.found==0 and tiny.found==0 and foreign.found==0
+
+pub fn test_gc_archives_tracker() -> bool:
+	let t=gc_autosave_tracker_new()
+	if t.history!=1 or t.next!=1 or t.active!=1 or t.valid!=0: return false
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 3, page_rows: 64)
+	if d.full!=1 or gc_autosave_tracker_commit(t:, d:)!=0: return false
+	let stats=gc_archives_begin(t:, d:)
+	let reserved=gc_archives_observe(t:, key: stats.attempt)
+	let ack=gc_archives_ack(t: reserved, d:, stats:, success: true)
+	if ack.active!=0 or ack.baseline!=3 or ack.generation!=1 or ack.next!=2: return false
+	let inc=gc_autosave_tracker_capture_delta(t: ack, revision: 4, page_rows: 64)
+	let other=gc_autosave_tracker_capture_delta(t: ack, revision: 4, page_rows: 512)
+	if inc.full!=0 or other.full!=1: return false
+	let next=gc_archives_begin(t: ack, d: inc)
+	let failed=gc_archives_ack(t: ack, d: inc, stats: next, success: false)
+	if failed.baseline!=3 or not gc_autosave_tracker_is_uncertain(failed): return false
+	if gc_autosave_tracker_commit(t: failed, d: inc)!=1: return false
+	let stale=gc_autosave_tracker_invalidate_history(failed)
+	if gc_autosave_tracker_commit(t: stale, d: inc)!=6: return false
+	let recovered=gc_archives_ack(t: ack, d: inc, stats: next, success: true)
+	if gc_autosave_tracker_commit(t: recovered, d: inc)!=6: return false
+	let reset=gc_archives_recovered(t: recovered, d: inc)
+	if reset.adopted!=0: return false
+	if gc_archives_select(valid: 1, a: 1, b: 2)!=0 or gc_archives_select(valid: 2, a: 2, b: 1)!=1: return false
+	if gc_archives_select(valid: 3, a: 2, b: 2)!=1 or gc_archives_select(valid: 3, a: 2, b: 1)!=0: return false
+	return gc_archives_resource(content: true, bytes: false, full: true, marked: true, present: true)==0 and gc_archives_resource(content: false, bytes: false, full: false, marked: false, present: true)==3
+
+pub fn test_gc_archives_sparse() -> bool:
+	if gc_archives_sparse(live: 1, size: 20) or not gc_archives_sparse(live: 1, size: 21): return false
+	if not gc_archives_sparse(live: 0, size: 16) or gc_archives_sparse(live: 1, size: 17): return false
+	var live: FixedArray[u64, 34]=fixed_new()
+	var chosen: FixedArray[u32, 17]=fixed_new()
+	for i in 0..<17:
+		live[i*2]=as_u64(i)
+		live[i*2+1]=12
+	live[1]=0
+	live[5]=1
+	live[7]=1
+	let j=gc_archives_extra(live: live.as_slice(), chosen: chosen.as_slice(), current: 0)
+	if j!=2: return false
+	chosen[j]=1
+	return gc_archives_extra(live: live.as_slice(), chosen: chosen.as_slice(), current: 0)==GD_NONE
+
+pub fn test_gc_archives_spans() -> bool:
+	var raw: FixedArray[u8, 24]=fixed_new()
+	let outside=gc_archives_read_span(blob: b"", offset: 1, size: 0, hash: 0, edit raw: raw.as_mut_slice())
+	let missing=gc_archives_read_span(blob: b"", offset: 0, size: 1, hash: 0, edit raw: raw.as_mut_slice())
+	let short_record=gc_archives_read_span(blob: b"abcd", offset: 0, size: 4, hash: 0, edit raw: raw.as_mut_slice())
+	let size=gc_archives_read_span(blob: b"abcde", offset: 0, size: 5, hash: 0, edit raw: raw.as_mut_slice())
+	let bad=gc_archives_read_span(blob: b"x\x00\x00\x00\x00", offset: 0, size: 5, hash: 0, edit raw: raw.as_mut_slice())
+	let hash=gc_archives_read_span(blob: b"\x00\x00\x00\x00\x00", offset: 0, size: 5, hash: 0, edit raw: raw.as_mut_slice())
+	let lz=gc_archives_read_span(blob: b"\x01\x00\x00\x00\x00", offset: 0, size: 5, hash: 0, edit raw: raw.as_mut_slice())
+	if outside.at!=1 or missing.at!=1 or short_record.at!=2 or size.at!=3 or bad.at!=4 or hash.at!=5 or lz.status!=4: return false
+	if gc_archives_header(blob: GC_AR_TEST_DELTA, attempt: 2): return false
+	var live: FixedArray[u64, 4]=fixed_new()
+	let a=gc_archives_tally(edit live: live.as_mut_slice(), count: 0, key: 5, size: 9)
+	let b=gc_archives_tally(edit live: live.as_mut_slice(), count: a, key: 3, size: 8)
+	let c=gc_archives_tally(edit live: live.as_mut_slice(), count: b, key: 3, size: 10)
+	let d=gc_archives_tally(edit live: live.as_mut_slice(), count: c, key: 7, size: 0)
+	return a==2 and b==4 and c==4 and d==GD_NONE and live[0]==3 and live[1]==18 and live[2]==5 and live[3]==9
+
+// Rebuild the first committed "ovf" store from its captured page payloads.
+// Both output blobs must match, including reference order and LZ choices.
+pub fn test_gc_archives_writer() -> bool:
+	var index: FixedArray[u32, 96]=fixed_new()
+	var refs: FixedArray[u32, 16]=fixed_new()
+	var live: FixedArray[u64, 16]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	let root=GC_AR_TEST_ROOT
+	let ok=gc_archives_decode(src: root, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if ok!=0: return false
+	var meta: FixedArray[u64, 10]=fixed_new()
+	let tick=index[0]
+	meta[0]=root.read_u64_le(32)
+	meta[1]=root.read_u64_le(40)
+	meta[2]=as_u64(root.read_u32_le(48))
+	meta[3]=root.read_u64_le(tick)
+	meta[4]=root.read_u64_le(tick+8)
+	meta[5]=as_u64(root.read_u32_le(tick+20))
+	meta[6]=root.read_u64_le(tick+24)
+	meta[7]=as_u64(tick-60)
+	meta[8]=as_u64(index[1])
+	var entries: FixedArray[u64, 64]=fixed_new()
+	var pages: FixedArray[u32, 24]=fixed_new()
+	var data: FixedArray[u8, 2048]=fixed_new()
+	var raw: FixedArray[u8, 1024]=fixed_new()
+	var end=gc_archives_slice(src: root, lo: 60, hi: tick, edit dst: data.as_mut_slice(), at: 0)
+	var first: u32=0
+	for i in 0..<8:
+		let p=8+i*4
+		let q=i*8
+		let start=index[p]
+		if i>=2:
+			entries[q]=root.read_u64_le(start)
+			var lo=start+8
+			if i>=6:
+				entries[q+5]=as_u64(root[lo])
+				lo+=1
+			entries[q+1]=as_u64(end)
+			entries[q+2]=as_u64(index[p+1]-lo)
+			end=gc_archives_slice(src: root, lo:, hi: index[p+1], edit dst: data.as_mut_slice(), at: end)
+		if index[p+3]!=0:
+			let at=refs[index[p+2]]
+			let span=gc_archives_read_span(blob: GC_AR_TEST_DELTA, offset: root.read_u32_le(at+8), size: root.read_u32_le(at+12), hash: root.read_u64_le(at+16), edit raw: raw.as_mut_slice())
+			if span.status!=0: return false
+			if i<6:
+				entries[q+3]=as_u64(first)
+				entries[q+4]=1
+				pages[first+1]=end
+				pages[first+2]=span.length
+				pages[first+3]=1
+				first+=4
+			else:
+				entries[q+6]=as_u64(end)
+				entries[q+7]=as_u64(span.length)
+			end=gc_archives_slice(src: raw.as_slice(), lo: 0, hi: span.length, edit dst: data.as_mut_slice(), at: end)
+	meta[9]=as_u64(end)
+	end=gd_copy(edit dst: data.as_mut_slice(), at: end, src: root.tail(index[3]))
+	let t=gc_autosave_tracker_new()
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let stats=gc_archives_begin(t:, d:)
+	var result: FixedArray[u8, 1024]=fixed_new()
+	var blob: FixedArray[u8, 1024]=fixed_new()
+	var cols: FixedArray[u8, 1024]=fixed_new()
+	let buffer=data.as_slice()
+	let got=gc_archives_write(d:, stats:, meta: meta.as_slice(), entries: entries.as_slice(), pages: pages.as_slice(), data: buffer.take(end), prior: b"", index: index.as_slice(), edit columns: cols.as_mut_slice(), edit dst: result.as_mut_slice(), edit delta: blob.as_mut_slice())
+	if got.root!=root.len or got.blob!=GC_AR_TEST_DELTA.len: return false
+	let a=result.as_slice()
+	let b=blob.as_slice()
+	return a.eq_at(0, root) and b.eq_at(0, GC_AR_TEST_DELTA)
+
+pub fn test_gc_archives_rewrite() -> bool:
+	var root: FixedArray[u8, 771]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT)
+	var refs: FixedArray[u32, 1]=fixed_new()
+	refs[0]=127
+	var live: FixedArray[u64, 2]=fixed_new()
+	live[0]=1
+	var chosen: FixedArray[u32, 1]=fixed_new()
+	chosen[0]=1
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=GC_AR_TEST_DELTA.len
+	var raw: FixedArray[u8, 300]=fixed_new()
+	var dst: FixedArray[u8, 300]=fixed_new()
+	let start=gc_archives_delta(edit dst: dst.as_mut_slice(), attempt: 2)
+	let r=gc_archives_compact(edit root: root.as_mut_slice(), refs: refs.as_slice(), live: live.as_slice(), chosen: chosen.as_slice(), ends: ends.as_slice(), blobs: GC_AR_TEST_DELTA, edit raw: raw.as_mut_slice(), edit delta: dst.as_mut_slice(), start:, attempt: 2)
+	if r.status!=0 or r.count!=1 or r.end!=289: return false
+	let got=dst.as_slice()
+	let old=GC_AR_TEST_DELTA.tail(612)
+	return root[127]==2 and root[135]==16 and got.eq_at(16, old.take(273))
+
+pub fn test_gc_archives_content() -> bool:
+	var index: FixedArray[u32, 96]=fixed_new()
+	var refs: FixedArray[u32, 32]=fixed_new()
+	var live: FixedArray[u64, 16]=fixed_new()
+	var nodes: FixedArray[u64, 1024]=fixed_new()
+	return gc_archives_decode(src: GC_AR_TEST_CONTENT, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())==0
+
+pub fn test_gc_archives_adopt() -> bool:
+	let root=GC_AR_TEST_ROOT
+	let t=gc_autosave_tracker_new()
+	let s=gc_autosave_tracker_open(t:, slot: 0, root:, tick_at: 83)
+	var index: FixedArray[u32, 8]=fixed_new()
+	index[0]=83
+	let hash=root.read_u64_le(107)
+	if not gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 1, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: b""): return false
+	if gc_autosave_tracker_adopt_loaded_sim(t: s, root:, index: index.as_slice(), logic: 415, content: 2, hz: 60, rows: 64, tick: 0, seed: 73, hash:, columns: b""): return false
+	let d=gc_autosave_tracker_capture_delta(t: s, revision: 1, page_rows: 64)
+	let a=gc_archives_count_span(d:, raw: b"\x08\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00", column: true)
+	let b=gc_archives_count_span(d:, raw: b"\x09\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00", column: true)
+	return a.rows==7 and a.spans==1 and b.rows==0
+
+pub fn test_gc_archives_small() -> bool:
+	var parts: FixedArray[u32, 10]=fixed_new()
+	parts[2]=1
+	parts[3]=1
+	parts[4]=1
+	parts[5]=1
+	parts[6]=2
+	parts[7]=2
+	parts[8]=3
+	parts[9]=4
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=gc_archives_small(data: b"abcd", parts: parts.as_slice(), content: true, digest: 42, edit dst: dst.as_mut_slice())
+	if n!=44 or dst[4]!=1 or dst[9]!=97 or dst[22]!=42 or dst[30]!=1 or dst[38]!=99 or dst[43]!=100: return false
+	let m=gc_archives_small(data: b"abcd", parts: parts.as_slice(), content: false, digest: 42, edit dst: dst.as_mut_slice())
+	return m==39 and dst[4]==0 and dst[17]==42 and dst[25]==1

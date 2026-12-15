@@ -11,6 +11,7 @@ echo "$out"
     cd ..
     while read -r part; do cat "$part"; done < base/join
     while read -r part; do cat "$part"; done < base/data.join
+    cat saves/head.lsrk
 ) > "$out/base"
 { cat "$out/base"; while read -r part; do cat "$part"; done < join; } > "$out/archive.lsrk"
 cd "$out"
@@ -47,4 +48,5 @@ cmp small.lsrk "$AR_DIR/oracle/small.lsrk"
 cat archive.lsrk prefix.lsrk small.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
+bash "$AR_DIR/oracle/adapter/test.sh"
 python3 "$AR_DIR/oracle/evidence.py"

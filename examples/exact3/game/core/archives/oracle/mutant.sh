@@ -10,7 +10,10 @@ from oracle.focus import focus
 src=Path(sys.argv[1]).read_text() + ''.join(Path(f).read_text() for f in Path("join").read_text().splitlines())
 src+=''.join(Path('oracle/'+f+'.lsrk').read_text() for f in ['prefix','small','tests'])
 import re
-tests=re.findall(r'^pub fn (test_gc_\w+)',src,re.M)
+import os
+key=os.environ["FILE"].split(".")[0]
+cases={"names":["prefixes","names","tracker"],"format":["assembly","spans","compact","content"],"assemble":["runs","assembly"],"frozen":["compact"],"saver":["worker"],"tracker":["tracker","adopt"],"writer":["writer","small"],"compaction":["sparse","rewrite"]}
+tests=["test_gc_archives_"+c for c in cases[key]]
 Path(sys.argv[2]).write_text(focus(src,tests))
 PY
 "$LASER" test "$d/focus.lsrk"

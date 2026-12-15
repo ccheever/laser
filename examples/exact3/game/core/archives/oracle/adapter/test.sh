@@ -1,6 +1,6 @@
 set -eu
 python3 "$AR_DIR/oracle/adapter/overlay.py"
-export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_OPT_LEVEL=0
+export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="-Lnative=$out"
 cd integrated/game
 for package in exact-game-core exact-game-foresight; do
@@ -10,3 +10,16 @@ for package in exact-game-core exact-game-foresight; do
     }
     grep '^test result:' "$out/$package.log"
 done
+cd "$out"
+mkdir comparison
+cd comparison
+(cd "$out/integrated/game"; cargo build --locked --offline --message-format=json -p exact-game-core -p exact-game-durable -p exact-game-drift) > cargo.jsonl
+python3 "$AR_DIR/oracle/libs.py" > libs
+deps=()
+while read -r flag; do deps+=("$flag"); done < libs
+libs="$CARGO_TARGET_DIR/debug"
+flags=(--edition 2021 "${deps[@]}" --extern "exact_game_core=$libs/libexact_game_core.rlib" --extern "exact_game_durable=$libs/libexact_game_durable.rlib" --extern "exact_game_drift=$libs/libexact_game_drift.rlib")
+source "$AR_DIR/oracle/record.sh"
+python3 "$AR_DIR/oracle/vectors.py"
+cmp vectors.tsv "$AR_DIR/oracle/vectors.tsv"
+diff -rq "$out/trace" trace

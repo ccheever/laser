@@ -23,3 +23,12 @@ shutil.copyfile(here/'frozen.rs',save/'frozen.rs')
 for test in (tree/'game').rglob('*.rs'):
     if 'tests' in test.parts:
         assert test.read_bytes()==(src/test.relative_to(tree)).read_bytes()
+original=(src/'game/core/src/save/autosave.rs').read_text()
+error=original[original.index('/// Why an incremental'):original.index('fn validate_prefix')]
+stats=original[original.index('/// Measured counters'):original.index('/// Hostless')]
+(save/'autosave.rs').write_text((here/'tracker.rs').read_text()+'\n'+error+stats)
+for f in ['reader','capture','format']:
+    shutil.copyfile(here/(f+'.rs'),save/'autosave'/(f+'.rs'))
+path='game/core/src/save/autosave/assemble.rs'
+test=(src/path).read_text().split('#[cfg(test)]',1)[1]
+(tree/path).write_text((here/'assemble.rs').read_text()+'\n#[cfg(test)]'+test)

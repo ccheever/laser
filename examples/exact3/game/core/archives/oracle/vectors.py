@@ -36,3 +36,9 @@ assert v.read(1)==b'\1'
 with open('small.lsrk','a') as w:
     print('const GC_AR_TEST_SAVE: Slice[u8]='+k(src),file=w)
     print('const GC_AR_TEST_COMPACT: Slice[u8]='+k(blob(v)),file=w)
+v=next(records(next(Path('trace').glob('assembly-frozen_cases::frozen_snapshot_send*'))))
+assert blob(v)==b'content'
+assert word(v)==3
+assert blob(v)==b'content-r-a' and v.read(1)==b'\1'
+with open('small.lsrk','a') as w:
+    print('const GC_AR_TEST_CONTENT: Slice[u8]='+k(blob(v)),file=w)

@@ -127,6 +127,18 @@ fn compact_case(b: &[u8]) {
 }
 fn capture(sim: &Sim) -> FrozenSnapshot {
     let snap = sim.freeze();
+    if !snap.supplied_content().is_empty() {
+        let mut store = exact_game_durable::FaultStore::default();
+        let mut t = AutosaveTracker::new("content").unwrap();
+        let base = t.capture_delta(sim);
+        t.logged(&mut store, base).unwrap();
+        assert_eq!(assemble_autosave(&store, "content").unwrap(), sim.save());
+        let next = t.capture_delta(sim);
+        assert_eq!(t.logged(&mut store, next).unwrap().puts, 1);
+        let old = t.capture_delta(sim);
+        t.invalidate_history();
+        assert_eq!(t.logged(&mut store, old), Err(AutosaveError::StaleHistory));
+    }
     let b = snap.uncompressed_bytes();
     let desc = gc::gc_sim_freeze(b, sim.tick().0, snap.supplied_content().len() as u32).unwrap();
     let id = gc::gc_frozen_snapshot_identity(&desc).unwrap();
@@ -184,7 +196,9 @@ fn tiny() {
         w.bytes(bytes);
     }
     w.u64(91);
-    w.len(1);
+    w.len(2);
+    w.str("B");
+    w.bytes(b"v");
     w.str("A");
     w.bytes(b"cap");
     let b = w.into_bytes();
@@ -197,5 +211,82 @@ fn tiny() {
         let mut bad = b.clone();
         bad[i] ^= 255;
         compact_case(&bad);
+    }
+}
+
+// A forwarding Store preserves the exact result of every request, including
+// failures that consumed their one-shot fault. Record bytes before returning.
+struct CommitStore<'a, S>(&'a mut S, RefCell<exact_game_core::data::Writer>);
+impl<S: Store> Store for CommitStore<'_, S> {
+    fn put(&mut self, key: &str, b: &[u8]) -> Result<(), Refusal> {
+        let result = self.0.put(key, b);
+        let mut w = self.1.borrow_mut();
+        w.u8(1);
+        w.str(key);
+        w.bytes(b);
+        w.str(&format!("{result:?}"));
+        result
+    }
+    fn drop(&mut self, key: &str) -> Result<(), Refusal> {
+        let result = self.0.drop(key);
+        let mut w = self.1.borrow_mut();
+        w.u8(2);
+        w.str(key);
+        w.str(&format!("{result:?}"));
+        result
+    }
+    fn names(&self) -> Result<Vec<String>, Refusal> {
+        let result = self.0.names();
+        let mut w = self.1.borrow_mut();
+        w.u8(3);
+        w.str(&format!("{result:?}"));
+        result
+    }
+    fn get(&self, key: &str) -> Result<Option<Vec<u8>>, Refusal> {
+        let result = self.0.get(key);
+        let mut w = self.1.borrow_mut();
+        w.u8(4);
+        w.str(key);
+        match &result {
+            Ok(Some(b)) => {
+                w.u8(1);
+                w.bytes(b)
+            }
+            Ok(None) => w.u8(0),
+            Err(e) => {
+                w.u8(2);
+                w.str(&format!("{e:?}"))
+            }
+        }
+        result
+    }
+}
+use exact_game_core::{AutosaveDelta, AutosaveStats, AutosaveTracker};
+trait Logged {
+    fn logged<S: Store>(
+        &mut self,
+        s: &mut S,
+        d: AutosaveDelta,
+    ) -> Result<AutosaveStats, AutosaveError>;
+}
+impl Logged for AutosaveTracker {
+    fn logged<S: Store>(
+        &mut self,
+        s: &mut S,
+        d: AutosaveDelta,
+    ) -> Result<AutosaveStats, AutosaveError> {
+        let mut w = exact_game_core::data::Writer::new();
+        w.u64(d.captured_revision().0);
+        w.u64(d.spans_encoded());
+        w.u64(d.rows_encoded());
+        let mut probe = CommitStore(s, RefCell::new(w));
+        let r = self.commit(&mut probe, d);
+        let mut w = probe.1.into_inner();
+        w.u8(0);
+        w.str(&format!("{r:?}"));
+        w.bool(self.is_uncertain());
+        w.bool(self.reclaim_owed());
+        record("commit", w.as_bytes());
+        r
     }
 }
