@@ -171,3 +171,54 @@ pub fn test_oa_error_unknown() -> bool:
   if oa_error(e: 0,help: b"unused",display: false,edit dst: dst.as_mut_slice())!=0: return false
   if oa_error(e: 27,help: b"unused",display: true,edit dst: dst.as_mut_slice())!=0: return false
   return oa_error(e: 2,help: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",display: false,edit dst: dst.as_mut_slice())!=0 and dst[110]==0
+
+pub fn test_oa_record_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  if oa_digits(v: 1,p: 3,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+  if oa_digits(v: 10,p: 1,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+  return oa_digits(v: 10,p: 0,edit dst: dst.as_mut_slice())==2 and dst.as_slice().eq_at(0,b"10")
+
+pub fn test_oa_receipt_boundary() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u64,10]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,1]=fixed_new()
+  let _=oa_stamp(present: true,seconds: 18446744073,nanos: 709551615,edit t: t.as_mut_slice().tail_mut(7))
+  if not oa_receive(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),slot: OA_REPLY,body: b"x",t: t.as_slice()): return false
+  if m[32]!=1 or m[33]!=OA_MAX or m[34]!=0 or d[0]!=120: return false
+  let _=oa_stamp(present: true,seconds: 18446744073,nanos: 709551616,edit t: t.as_mut_slice())
+  if t[0]!=1 or t[1]!=0 or t[2]!=1: return false
+  let _=oa_stamp(present: false,seconds: 0,nanos: 0,edit t: t.as_mut_slice())
+  return t[0]==0 and t[1]==0 and t[2]==1
+
+pub fn test_oa_transport_completion() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,12]=fixed_new()
+  var d: FixedArray[u8,160]=fixed_new()
+  if oa_post_plan(s: b"https://example.org/",local: true,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()) or p[9]!=8: return false
+  if oa_post_plan(s: b"http://localhost/",local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()) or p[9]!=9: return false
+  if not oa_post_plan(s: b"https://example.org/",local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  if p[9]!=0 or p[10]!=0 or p[11]!=0 or p[4]!=0 or p[5]!=20 or p[6]!=20: return false
+  if oa_http_result(sent: false,status: 0,read_ok: false,s: b"")!=OA_TokenTransport: return false
+  if oa_http_result(sent: true,status: 200,read_ok: false,s: b"")!=OA_InvalidTokenResponse: return false
+  if oa_http_result(sent: true,status: 299,read_ok: true,s: b"")!=0: return false
+  if oa_http_result(sent: true,status: 300,read_ok: false,s: b"")!=65836: return false
+  return oa_http_result(sent: true,status: 199,read_ok: true,s: b"")==65735
+
+pub fn test_oa_body_limit() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,32769]=fixed_new()
+  var buf: FixedArray[u8,32769]=fixed_new()
+  var t: FixedArray[u64,7]=fixed_new()
+  let token=b"[\"TOK\",null,\"u\",\"i\",0,\"Bearer\"]"
+  let grant=b"{\"error\":\"invalid_grant\"}"
+  for i in 0..<32769:
+    d[i]=32
+  let _=gr_put(edit dst: d.as_mut_slice(),p: 0,s: token)
+  if not oa_token(s: d.as_slice().take(32768),edit t: t.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+  if oa_token(s: d.as_slice(),edit t: t.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+  for i in 0..<token.len:
+    d[i]=32
+  let _=gr_put(edit dst: d.as_mut_slice(),p: 0,s: grant)
+  return oa_refusal(status: 400,s: d.as_slice().take(32768))==OA_InvalidGrant and oa_refusal(status: 400,s: d.as_slice())==65936

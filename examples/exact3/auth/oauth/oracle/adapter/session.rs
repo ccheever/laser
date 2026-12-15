@@ -45,10 +45,16 @@ struct Frame {
 type Clock<'a> = Option<&'a (dyn Fn() -> Duration + Sync)>;
 type Hook<'a> = Option<Box<dyn FnOnce(&mut Frame) + 'a>>;
 fn nanos(value: Option<Duration>) -> (u64, u64) {
-    match value.and_then(|v| u64::try_from(v.as_nanos()).ok()) {
-        Some(n) => (n, 0),
-        None => (0, 1),
-    }
+    let mut t = [0; 3];
+    let v = value.unwrap_or_default();
+    ffi::oa_stamp(
+        value.is_some(),
+        v.as_secs(),
+        v.subsec_nanos().into(),
+        &mut t,
+    )
+    .unwrap();
+    (t[1], t[2])
 }
 fn clock(now: Clock<'_>) -> (u64, u64) {
     nanos(match now {
@@ -115,9 +121,8 @@ impl Frame {
         }
     }
     fn receive(&mut self, k: u32, answer: TokenResponse) {
-        self.put(k, &answer.raw);
-        self.m[32] = answer.receipt.is_some() as u64;
-        (self.m[33], self.m[34]) = nanos(answer.receipt);
+        self.d.resize(self.m[0] as usize + answer.raw.len(), 0);
+        assert!(ffi::oa_receive(&mut self.m, &mut self.d, k, &answer.raw, &answer.words).unwrap());
     }
     fn exchange(&self, transport: &dyn TokenTransport) -> Result<TokenResponse, AuthError> {
         let url = Url::parse(self.text(110)).map_err(|_| AuthError::TokenTransport)?;

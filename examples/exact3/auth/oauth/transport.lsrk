@@ -200,3 +200,43 @@ pub fn oa_http_request(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst
   p=gr_put(edit dst:,p:,s: b"application/json")
   policy[8]=as_u64(p)
   return p!=gr_NONE
+
+// A token's optional receipt is independent of its lifetime. Preserve the
+// distinction between no timestamp and one outside the nanosecond range.
+@export_abi
+pub fn oa_stamp(present: bool,seconds,nanos: u64,edit t: Slice[u64]) -> unit:
+  t[0]=0
+  t[1]=0
+  t[2]=1
+  if present:
+    t[0]=1
+    if seconds<=(OA_MAX-nanos)/1000000000:
+      t[1]=seconds*1000000000+nanos
+      t[2]=0
+
+@export_abi
+pub fn oa_receive(edit m: Slice[u64],edit d: Slice[u8],slot: u32,body: Slice[u8],t: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if not oa_save(edit m:,edit d:,k: slot,s: body): return false
+  for i in 0..<3:
+    m[32+i]=t[7+i]
+  return true
+
+// Issue a direct POST using platform trust. Word 9 holds the rejection tag.
+// Flags 10 and 11 control redirect and HTTP error conversion by the driver.
+@export_abi
+pub fn oa_post_plan(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  policy[9]=0
+  policy[10]=0
+  policy[11]=0
+  if oa_http_request(s:,local:,edit policy:,edit dst:): return true
+  policy[9]=9
+  if local: policy[9]=8
+  return false
+
+@export_abi
+pub fn oa_http_result(sent: bool,status: u32,read_ok: bool,s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not sent: return OA_TokenTransport
+  return oa_response(status:,read_ok:,s:)

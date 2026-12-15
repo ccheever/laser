@@ -7,7 +7,7 @@ auth/oauth/src/session.rs,1124,src,partial,3,session.lsrk frame.lsrk flow.lsrk b
 auth/oauth/src/tests.rs,56,test,replayed,3,flow.lsrk browser.lsrk,1 of 1 including private comparator hook
 auth/oauth/src/tests/expiry.rs,753,test,partial,3,install.lsrk record.lsrk frame.lsrk,6 of 13. Seven Unix file-store cases disabled on Apple
 auth/oauth/src/tests/refresh.rs,201,test,replayed,3,refresh.lsrk,3 of 3 with private standing hook
-auth/oauth/src/transport.rs,197,src,partial,3,transport.lsrk config.lsrk,K JSON and refusal and HTTP target and headers and limits. Host Url and ureq and TLS and receipt DTO
+auth/oauth/src/transport.rs,197,src,complete,3,transport.lsrk config.lsrk,K parses and owns receipt words and direct POST plan and completions. Rust executes ureq sockets and platform TLS
 auth/oauth/tests/refresh.rs,846,test,replayed,3,refresh.lsrk transport.lsrk,12 of 12
 auth/oauth/tests/session.rs,1456,test,partial,3,lib.lsrk config.lsrk flow.lsrk session.lsrk,25 of 26. Unix file-store case disabled on Apple
 auth/oauth/tests/session/cost.rs,383,test,replayed,3,session.lsrk install.lsrk,1 of 1 with all six store workloads and exact call counts

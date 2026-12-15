@@ -4,27 +4,32 @@ use ureq::tls::{RootCerts, TlsConfig};
 use url::Url;
 pub struct TokenResponse {
     pub(crate) raw: Vec<u8>,
-    lifetime: Option<u64>,
-    pub(crate) receipt: Option<Duration>,
+    pub(crate) words: [u64; 10],
 }
 impl TokenResponse {
     pub fn from_json(body: &[u8]) -> Result<Self, AuthError> {
-        let mut words = [0; 7];
+        let mut words = [0; 10];
         let mut buf = vec![0; body.len().min(32768)];
         if !ffi::oa_token(body, &mut words, &mut buf).unwrap() {
             return Err(AuthError::InvalidTokenResponse);
         }
         Ok(Self {
             raw: body.to_owned(),
-            lifetime: (words[5] != 0).then_some(words[4]),
-            receipt: None,
+            words,
         })
     }
     pub fn expires_in(&self) -> Option<u64> {
-        self.lifetime
+        (self.words[5] != 0).then_some(self.words[4])
     }
     pub fn received_at(mut self, at: Option<Duration>) -> Self {
-        self.receipt = at;
+        let v = at.unwrap_or_default();
+        ffi::oa_stamp(
+            at.is_some(),
+            v.as_secs(),
+            v.subsec_nanos().into(),
+            &mut self.words[7..],
+        )
+        .unwrap();
         self
     }
     pub fn refusal(status: u16, body: &[u8]) -> AuthError {
@@ -49,14 +54,10 @@ impl TokenTransport for HttpsTokenTransport {
     }
 }
 fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> {
-    let mut p = [0; 9];
+    let mut p = [0; 12];
     let mut bytes = vec![0; url.as_str().len() + 96];
-    if !ffi::oa_http_request(url.as_str().as_bytes(), local, &mut p, &mut bytes).unwrap() {
-        return Err(AuthError::InvalidConfig(if local {
-            "Use a loopback HTTP token URL for the fixture."
-        } else {
-            "Use an HTTPS token URL."
-        }));
+    if !ffi::oa_post_plan(url.as_str().as_bytes(), local, &mut p, &mut bytes).unwrap() {
+        return Err(crate::config::invalid(p[9] as u32));
     }
     let fields = std::str::from_utf8(&bytes[..p[8] as usize]).unwrap();
     let (endpoint, headers) = fields.split_at(p[5] as usize);
@@ -68,8 +69,8 @@ fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> 
     let agent = ureq::Agent::config_builder()
         .proxy(None)
         .max_redirects(p[3] as _)
-        .max_redirects_will_error(false)
-        .http_status_as_error(false)
+        .max_redirects_will_error(p[10] != 0)
+        .http_status_as_error(p[11] != 0)
         .timeout_global(Some(Duration::from_secs(p[0])))
         .max_response_header_size(p[1] as _)
         .tls_config(tls)
@@ -82,13 +83,26 @@ fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> 
     if p[4] != 0 {
         req = req.header("Host", host)
     }
-    let mut reply = req
-        .send(form.as_bytes())
-        .map_err(|_| AuthError::TokenTransport)?;
-    let status = reply.status().as_u16();
-    let body = reply.body_mut().with_config().limit(p[2]).read_to_vec();
-    let tag =
-        ffi::oa_response(status.into(), body.is_ok(), body.as_deref().unwrap_or(&[])).unwrap();
+    let (sent, status, body) = match req.send(form.as_bytes()) {
+        Err(_) => (false, 0, None),
+        Ok(mut reply) => (
+            true,
+            reply.status().as_u16(),
+            reply
+                .body_mut()
+                .with_config()
+                .limit(p[2])
+                .read_to_vec()
+                .ok(),
+        ),
+    };
+    let tag = ffi::oa_http_result(
+        sent,
+        status.into(),
+        body.is_some(),
+        body.as_deref().unwrap_or(&[]),
+    )
+    .unwrap();
     if tag != 0 {
         return Err(AuthError::from_tag(tag));
     }
