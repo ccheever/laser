@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOptions
-from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set
+from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set, DtIdentity, dt_receipt_identity_add, dt_receipt_identity_find, dt_receipt_identity_set
 
 pub fn test_dt_verify_options_rows() -> u32:
 	facets no_gc, fuel
@@ -52,5 +52,25 @@ pub fn test_dt_receipt_delivery_rows() -> u32:
 	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 1)!=1: return 9
 	if dt_receipt_delivery_find(rows:, whole: item.whole, start: 0)!=0: return 10
 	if rows.at(1).stores!=item.stores: return 11
+
+	return 0
+
+pub fn test_dt_receipt_identity_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtIdentity]=arena_new(0)
+	let item=DtIdentity(app: 5, tests: 6, embedding: 7, commit: 8)
+	if dt_receipt_identity_find(rows:, app: item.app, start: 0)!=0xffffffff: return 1
+	if dt_receipt_identity_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_receipt_identity_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.app=103
+	if dt_receipt_identity_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_receipt_identity_find(rows:, app: item.app, start: 1)!=0xffffffff: return 5
+	if dt_receipt_identity_find(rows:, app: other.app, start: 0)!=1: return 6
+	if dt_receipt_identity_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_receipt_identity_set(edit rows:, id: 1, value: item): return 8
+	if dt_receipt_identity_find(rows:, app: item.app, start: 1)!=1: return 9
+	if dt_receipt_identity_find(rows:, app: item.app, start: 0)!=0: return 10
+	if rows.at(1).commit!=item.commit: return 11
 
 	return 0

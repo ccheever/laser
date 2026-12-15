@@ -55,3 +55,30 @@ pub fn dt_receipt_delivery_set(edit rows: Arena[DtReceiptDelivery], id: u32, val
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// receipt::Identity. Retain the app, tests, embedding and commit digests independently.
+pub record DtIdentity:
+	app: u32
+	tests: u32
+	embedding: u32
+	commit: u32
+
+pub fn dt_receipt_identity_find(rows: Arena[DtIdentity], app: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.app==app: return i
+	return 0xffffffff
+
+pub fn dt_receipt_identity_add(edit rows: Arena[DtIdentity], value: DtIdentity, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_identity_set(edit rows: Arena[DtIdentity], id: u32, value: DtIdentity) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true

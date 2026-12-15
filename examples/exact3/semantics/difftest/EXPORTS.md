@@ -84,3 +84,4 @@ beside each source shows exact call labels and imports.
 | `observe::ObserveError` | [runner](shared/runner.lsrk) | `DtObserveError` | `dt_observe_error_` | add, find, set | Keep the 16 observation error variants and their original payload order. |
 | `observe::Stepped` | [runner](shared/runner.lsrk) | `DtStepped` | `dt_stepped_row_` | add, find, set | Retain receipt count, optional error and pending-apply flag. |
 | `receipt::Delivery` | [receipts](shared/receipts.lsrk) | `DtReceiptDelivery` | `dt_receipt_delivery_` | add, find, set | Keep delivery counts and ordered partial and skipped details. |
+| `receipt::Identity` | [receipts](shared/receipts.lsrk) | `DtIdentity` | `dt_receipt_identity_` | add, find, set | Retain the app, tests, embedding and commit digests independently. |
