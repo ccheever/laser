@@ -14,7 +14,7 @@ contract/syntax/src/cst_build.rs,193,untouched,,,cst
 contract/syntax/src/fmt.rs,1221,untouched,,,format
 contract/syntax/src/fmt_slate.rs,1272,untouched,,,format
 contract/syntax/src/fmt_slate/origin.rs,97,untouched,,,format
-contract/syntax/src/grammar_table.rs,177,untouched,,,lex
+contract/syntax/src/grammar_table.rs,177,partial,lex/grammar_table.lsrk,oracle/compare.rs,Only canonical units. Other tables and predicates pending.
 contract/syntax/src/idioms.rs,200,untouched,,,members
 contract/syntax/src/inline.rs,1467,untouched,,,inline
 contract/syntax/src/inline/calls.rs,788,untouched,,,substitute

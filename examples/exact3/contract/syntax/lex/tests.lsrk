@@ -1,0 +1,4 @@
+// Unit component of llp1223_single_lexer_brace_newlines in tests/it/fmt.rs.
+// The 14px attribute fuses. Percent, 1200x800 and MIDI 3c stay separate.
+pub fn test_cs_unit_suffixes() -> bool:
+  return cs_known_unit_static(b"px")==0 and cs_known_unit_static(b"%")==CS_NONE and cs_known_unit_static(b"x")==CS_NONE and cs_known_unit_static(b"c")==CS_NONE

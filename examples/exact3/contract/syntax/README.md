@@ -681,3 +681,19 @@ and alternatives. Associated methods are qualified by receiver.
 | `Expr::operands_mut(self)` | `cs_expr_operands_mut` | cursor |
 | `Expr::scoped_operands_mut(self)` | `cs_expr_scoped_operands_mut` | cursor |
 | `Expr::walk(self)` | `cs_expr_walk` | cursor |
+
+## Reproduction
+
+From a clean lane with its pinned compiler and reference, in Bash run
+
+```bash
+source "$LANE_ROOT/lane-env.sh"
+export TMPDIR="$LANE_ROOT/scratch"
+cd "$LANE_ROOT/rust"
+cargo test --locked --offline -p contract-syntax
+cd "$LANE_ROOT/laser/examples/exact3/contract/syntax"
+bash oracle/check.sh
+```
+
+The check prints its scratch directory first. The seeded negative test
+must fail. Generated ABI files and all build outputs stay in scratch.

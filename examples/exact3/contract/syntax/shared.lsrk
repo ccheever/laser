@@ -1,0 +1,14 @@
+// Row handles are local to one publication. No reference survives reset.
+const CS_NONE: u32=4294967295
+const CS_MAX_REFUSALS: u32=20
+
+record CsRange:
+  start: u32
+  end: u32
+
+record CsSpan:
+  line: u32
+  col: u32
+  end_col: u32
+  source_id: u32
+  expression: u32
