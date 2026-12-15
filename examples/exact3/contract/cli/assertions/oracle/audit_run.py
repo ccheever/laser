@@ -17,6 +17,8 @@ elif module=='vnext.lsrk':
     parts+=numbers+core+['vnext.lsrk']
 elif module=='snapshots.lsrk':
     parts+=numbers+core+['vnext.lsrk','snapshots.lsrk']
+elif module=='page_pass.lsrk':
+    parts=pages+numbers+core+['page_errors.lsrk','page_pass.lsrk']
 elif module=='page_errors.lsrk':
     parts+=numbers+core+['page_errors.lsrk']
 elif module=='why.lsrk':

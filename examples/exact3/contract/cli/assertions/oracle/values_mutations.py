@@ -25,3 +25,8 @@ mutations += [
     ('message','b" -> "','b" <- "'),
 ]
 mutations.append(('pageerror','a page of route','a Page of route'))
+mutations += [
+    ('page_transition','s[16+s[5]]=s[4]+1','s[16+s[5]]=s[4]'),
+    ('page_refusal','s[10]=1','s[10]=0'),
+    ('page_diagnostic','route-pages-eval','route-pages-evAl'),
+]

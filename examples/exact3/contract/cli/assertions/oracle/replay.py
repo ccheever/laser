@@ -5,10 +5,13 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'page_pass.lsrk'):
+        from pass_cases import tests
+        lines.extend([Path('pass_test.lsrk').read_text(),tests()])
     if subject in (None,'page_errors.lsrk'): lines.append(Path('errors_test.lsrk').read_text())
     if subject in (None,'snapshots.lsrk'): lines.append(Path('messages_test.lsrk').read_text())
     if subject in (None,'why.lsrk'): lines.append(Path('why_test.lsrk').read_text())
@@ -27,6 +30,13 @@ def generate(subject=None):
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
+        if kind=='pagepass' or (kind=='pageerr' and subject=='page_pass.lsrk'):
+            if kind=='pageerr':
+                code=int(args[0])
+                ident= ('route-pages-invalid-segment' if code<=5 or code==19 else 'route-pages-param-type' if code<=13 else 'route-pages-duplicate' if code==16 else 'route-pages-collision')
+                want=('routes\0'+ident+'\0').encode().hex()+want
+            lines.append(f'\treturn cli_test_page_message(code: {args[0]},index: {args[1]},name: {lit(args[2])},raw: {lit(args[3])},url: {lit(args[4])},owner: {lit(args[5])},expected: {lit(want)})')
+            continue
         if kind=='pageerr':
             lines.append(f'\treturn cli_check_page_error(code: {args[0]},index: {args[1]},name: {lit(args[2])},raw: {lit(args[3])},url: {lit(args[4])},owner: {lit(args[5])},expected: {lit(want)})')
             continue

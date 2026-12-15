@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/assert_scenarios.rs,1420,src,partial,2,assert_scenarios.lsrk snapshots.lsrk,Action transaction and step budget plus effects and value checks and snapshot text. Rust wrapper and orchestration
-contract/cli/src/route_pages.rs,354,src,partial,2,segment.lsrk route_pages.lsrk page_errors.lsrk vendor/location,Segment and typed validation plus caps and canonical ownership. Rust retains plan dispatch and output
+contract/cli/src/route_pages.rs,354,src,partial,2,segment.lsrk route_pages.lsrk page_errors.lsrk page_pass.lsrk vendor/location,K controls lowering requests and evaluation order plus diagnostics and map leases. Rust still supplies Checked and VM and table interfaces
 contract/cli/src/vnext.rs,1254,src,partial,2,vnext.lsrk previews.lsrk why.lsrk vendor/core_eval vendor/num,Constant gates plus assertion comparison and formatting and preview JSON and reader closure. Rust keeps VM and query assembly
 contract/cli/tests/it/static_data_pages.rs,991,test,untouched,0,,Ten cases passed in scratch suites. CST and other driver tests never enter group bodies

@@ -22,7 +22,7 @@ def audit(root,work,run,report,modules,selected=None):
             shutil.copyfile(p,stage/p.name)
         for p in (root/'oracle').glob('*_test.lsrk'):
             shutil.copyfile(p,stage/p.name)
-        for f in ('audit_run.py','replay.py','join.py','vectors.tsv'):
+        for f in ('pass_cases.py','audit_run.py','replay.py','join.py','vectors.tsv'):
             shutil.copyfile(root/'oracle'/f,stage/f)
         for m in modules:
             (stage/m).parent.mkdir(exist_ok=True,parents=True)

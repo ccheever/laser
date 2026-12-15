@@ -219,3 +219,22 @@ The initial million iterations matched, including 32,259 short writer
 checks. Each of 23 early-return changes to the generated ABI bindings
 caused the comparison to fail. The instrumentation is confined to the
 oracle. Negative controls never edit production bindings or the tests.
+
+## Whole route declaration protocol
+
+The scratch copy now replaces route_pages.rs in its entirety. K
+requests lowering, reserves literals and redirects, consumes evaluator
+results once in declaration order, selects the matching row and enum,
+charges lists, checks elements, and controls the single final table
+check. A per-row slot stores an item lease plus one, including empty
+lists. Zero means no closed domain. Only the successful publication
+path exposes these slots for the table and BTreeMap representation.
+Failed passes accumulate ordered errors with the original spans.
+Growth retries a completion without calling the evaluator again.
+
+The adapter executes the external lowerer, evaluator and table calls
+and lends their payloads. It converts the returned handles into the
+public Rust object shapes. That interface is still Rust. The first
+smoke run with the complete file replaced passed all ten assigned
+tests. The protocol tests compare the public messages and IDs,
+capacity, missing declarations, rejections and the final row mapping.

@@ -1,47 +1,154 @@
-struct PageStore {
-    words: Vec<u32>,
-    path: Vec<u8>,
+use crate::vnext::PureAssertScope;
+use crate::CompileError;
+use contract_syntax::RouteParamKindAst;
+use contract_types::Checked;
+use exact_plan::Value;
+use std::collections::BTreeMap;
+
+struct PageLoans {
+    control: Vec<u32>,
+    paths: Vec<u32>,
+    url: Vec<u8>,
 }
 
-impl PageStore {
-    fn new() -> Self {
-        let mut words = vec![0; 512];
-        assert!(cli_k::cli_page_begin(&mut words).unwrap());
-        Self { words, path: vec![0; 64] }
-    }
-
-    fn submit(&mut self, mode: u32, owner: usize, pattern: &str, kind: u32, raw: &str, variants: &[u8]) -> u32 {
+impl PageLoans {
+    fn send(&mut self, op:u32, tag:u32, sizes:[usize;3], inputs:[&str;4], variants:&[u8]) -> u32 {
+        let [a,b,c]=sizes.map(|x|u32::try_from(x).unwrap());
+        let [name,candidate,pattern,raw]=inputs.map(str::as_bytes);
         loop {
-            let code = cli_k::cli_eval_route_pages(mode, owner.try_into().unwrap(), kind,
-                pattern.as_bytes(), raw.as_bytes(), variants, &mut self.words, &mut self.path).unwrap();
-            if code != 18 { return code; }
-            self.words.resize(self.words.len().checked_mul(2).unwrap(), 0);
-            self.path.resize(self.path.len().checked_mul(2).unwrap(), 0);
+            let code=cli_k::cli_pages_step(op,tag,a,b,c,name,candidate,pattern,raw,variants,
+                &mut self.control,&mut self.paths,&mut self.url).unwrap();
+            if code!=250 {return code}
+            if op==1 {self.control.resize(sizes[0]+16,0);}
+            else {
+                self.paths.resize(self.paths.len().checked_mul(2).unwrap(),0);
+                self.url.resize(self.url.len().checked_mul(2).unwrap(),0);
+            }
         }
     }
-
-    fn url(&self) -> &str {
-        std::str::from_utf8(&self.path[..self.words[4] as usize]).unwrap()
-    }
 }
 
-fn param(ty: Option<&RouteParamKindAst>, file: &File) -> (u32, Vec<u8>) {
-    use RouteParamKindAst::*;
-    let mut variants = Vec::new();
-    let tag = match ty {
-        None | Some(Text) => 0,
-        Some(SafeUint) => 1,
-        Some(SafeInt) => 2,
-        Some(Bool) => 3,
-        Some(Enum(name)) => {
-            if let Some(decl) = file.enums.iter().find(|e| e.name == *name) {
-                for v in &decl.variants {
-                    variants.extend_from_slice(v.name.as_bytes());
-                    variants.push(0);
-                }
-            }
-            4
+pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<String,Vec<String>>>,Vec<CompileError>> {
+    let mut mem=PageLoans{control:vec![0;16],paths:vec![0;512],url:vec![0;128]};
+    let mut errors=Vec::new();
+    let mut result=BTreeMap::new();
+    let mut op=mem.send(0,0,[0;3],["";4],&[]);
+    assert_eq!(op,1);
+    let lowered=match contract_lower::compile_route_pages_plan(checked) {
+        Ok(plan)=>plan,
+        Err(es)=>{
+            errors.extend(es.into_iter().map(CompileError::from));
+            assert_eq!(mem.send(op,2,[0;3],["";4],&[]),101);
+            return Err(errors);
         }
     };
-    (tag, variants)
+    let file=checked.file;
+    let (Some((plan,items)),Some(routes))=(lowered,&file.routes) else {
+        assert_eq!(mem.send(op,0,[0;3],["";4],&[]),102);
+        return Ok(None);
+    };
+    op=mem.send(op,1,[routes.rows.len(),routes.redirects.len(),items.len()],["";4],&[]);
+    let mut table=None;
+    let mut leases=vec![Value::Unit;items.len()];
+    let mut detail=String::new();
+    let mut enum_name="";
+    let mut variants=Vec::new();
+    let mut msg=vec![0;256];
+    loop {
+        let item=mem.control[4] as usize;
+        let row=mem.control[5] as usize;
+        let index=mem.control[7] as usize;
+        let mut args=["";4];
+        let mut sizes=[0;3];
+        let mut tag=0;
+        match op {
+            2=>{
+                let r=&routes.rows[row];
+                tag=u32::from(r.notfound);
+                args[2]=&r.pattern;
+            }
+            3=>args[2]=&routes.redirects[mem.control[15] as usize].from_pattern,
+            4=>{
+                variants.clear();
+                detail.clear();
+                enum_name="";
+                match exact_core_eval::lower(plan.code(items[item].code)) {
+                    Err(e)=>{tag=1;detail=e.to_string();}
+                    Ok(steps)=>match exact_core_eval::run(&steps,&plan,&mut PureAssertScope::new(&plan)) {
+                        Err(e)=>{tag=2;detail=format!("{e:?}");}
+                        Ok(v)=>{
+                            if let Value::List(xs)=&v {sizes[0]=xs.len();} else {tag=3;}
+                            leases[item]=v;
+                        }
+                    }
+                }
+            }
+            5=>{
+                let r=&routes.rows[row];
+                args[0]=&items[item].route_name;
+                args[1]=&r.name;
+                sizes[0]=file.enums.len();
+                use RouteParamKindAst::*;
+                tag=match r.path_params.first().map(|p|&p.kind) {
+                    None|Some(Text)=>0,Some(SafeUint)=>1,Some(SafeInt)=>2,Some(Bool)=>3,
+                    Some(Enum(name))=>{enum_name=name;4}
+                };
+            }
+            6=>{
+                let decl=&file.enums[mem.control[11] as usize];
+                args[0]=enum_name;
+                args[1]=&decl.name;
+            }
+            7=>{
+                let Value::List(xs)=&leases[item] else {unreachable!()};
+                if index==0 && mem.control[13]==4 && mem.control[11]<mem.control[12] {
+                    for v in &file.enums[mem.control[11] as usize].variants {
+                        variants.extend_from_slice(v.name.as_bytes());
+                        variants.push(0);
+                    }
+                }
+                args[2]=&items[item].pattern;
+                if let Some(raw)=xs[index].as_str() {args[3]=raw;} else {tag=1;}
+            }
+            8=>{
+                let key=mem.control[14] as usize;
+                let id=mem.control[16+key] as usize-1;
+                let Value::List(xs)=&leases[id] else {unreachable!()};
+                let values=xs.iter().map(|v|v.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+                let table=table.get_or_insert_with(||contract_types::routes::table(routes));
+                table.routes[key].allowed_values=Some(values.clone());
+                result.insert(routes.rows[key].name.clone(),values);
+            }
+            9=>{
+                let table=table.get_or_insert_with(||contract_types::routes::table(routes));
+                if let Err(e)=contract_types::routes::check_table(routes,&table) {
+                    errors.push(CompileError::from(e));
+                    tag=1;
+                }
+            }
+            10=>{
+                let raw=match &leases[item] {
+                    Value::List(xs)=>xs.get(index).and_then(|v|v.as_str()).unwrap_or(""),
+                    _=>""
+                };
+                let other=routes.rows.get(mem.paths[3] as usize).map_or("",|r|r.name.as_str());
+                let url=&mem.url[..mem.paths[4] as usize];
+                let len=loop {
+                    let n=cli_k::cli_pages_diagnostic(mem.control[9],mem.control[7],mem.control[6],
+                        items[item].route_name.as_bytes(),raw.as_bytes(),url,other.as_bytes(),
+                        enum_name.as_bytes(),&variants,detail.as_bytes(),&mut msg).unwrap();
+                    if n!=-1 {break usize::try_from(n).unwrap()}
+                    msg.resize(msg.len().checked_mul(2).unwrap(),0);
+                };
+                let mut fields=std::str::from_utf8(&msg[..len]).unwrap().splitn(3,'\0');
+                let pass=match fields.next().unwrap() {"routes"=>"routes",_=>unreachable!()};
+                errors.push(CompileError{pass,id:fields.next().unwrap().into(),message:fields.next().unwrap().into(),
+                    span:items[item].span,file:None,related:Box::new([])});
+            }
+            100=>return Ok(Some(result)),
+            101=>return Err(errors),
+            _=>panic!("page request {op}"),
+        }
+        op=mem.send(op,tag,sizes,args,&variants);
+    }
 }

@@ -128,3 +128,22 @@ fn page_error_vectors() {
     let raw="invalid";
     emit(19,idx,name,raw,"","",&format!(include_str!("encode.fmt"),name,idx=idx,raw=raw));
 }
+
+fn pass_vectors() {
+    let name="story";
+    let idx=17usize;
+    let err="BadOpcode";
+    let trap=format_args!("BadOpcode");
+    let msgs=[
+        ("route-pages-eval",format!(include_str!("page20.fmt"),name,err=err)),
+        ("route-pages-eval",format!(include_str!("page21.fmt"),name,trap=trap)),
+        ("type-route-pages",format!(include_str!("page22.fmt"),name)),
+        ("route-pages-limit",format!(include_str!("page23.fmt"),name,4097,MAX_STATIC_PAGES_PER_ROUTE=MAX_STATIC_PAGES_PER_ROUTE)),
+        ("route-pages-limit",format!(include_str!("page24.fmt"),name,MAX_STATIC_PAGES_TOTAL=MAX_STATIC_PAGES_TOTAL)),
+        ("type-route-pages",format!(include_str!("page25.fmt"),name,idx=idx))
+    ];
+    for (i,(id,msg)) in msgs.into_iter().enumerate() {
+        let expected=format!("routes\0{id}\0{msg}");
+        println!("pagepass\t{}\t{idx}\t{}\t\t\t\t{}",20+i,hex(name.as_bytes()),hex(expected.as_bytes()));
+    }
+}

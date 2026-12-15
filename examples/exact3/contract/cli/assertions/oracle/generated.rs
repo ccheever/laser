@@ -179,6 +179,28 @@ fn generated(count:usize) {
         };
         let n=k::cli_page_error(msg.0,idx as u32,b"x",slug.as_bytes(),msg.1.as_bytes(),b"",b"",b"",&mut dst).unwrap();
         check_text(n,&dst,&msg.2,"page error",i,&bytes);
+        let mut ctl=[0;17];
+        let mut send=|op,tag,n,txt:&[u8]|k::cli_pages_step(op,tag,n,0,1,b"x",b"x",pattern.as_bytes(),txt,b"",&mut ctl,&mut words,&mut dst).unwrap();
+        assert_eq!(send(0,0,0,b""),1);
+        assert_eq!(send(1,1,1,b""),2);
+        assert_eq!(send(2,0,0,b""),4);
+        assert_eq!(send(4,0,1,b""),5);
+        assert_eq!(send(5,0,0,b""),7);
+        let outcome=send(7,0,0,slug.as_bytes());
+        if result==0 {
+            assert_eq!(outcome,8,"publish {i} {slug:?}");
+            assert_eq!(send(8,0,0,b""),9);
+            assert_eq!(send(9,0,0,b""),100);
+            assert_eq!(ctl[16],1);
+        } else {
+            assert_eq!(outcome,10,"reject {i} {slug:?}");
+            assert_eq!(send(10,0,0,b""),101);
+            assert_eq!(ctl[9],0);
+        }
+        let id=if result==0 {"route-pages-duplicate"} else {"route-pages-invalid-segment"};
+        let expected=format!("routes\0{id}\0{}",msg.2);
+        let n=k::cli_pages_diagnostic(msg.0,idx as u32,1,b"x",slug.as_bytes(),msg.1.as_bytes(),b"",b"",b"",b"",&mut dst).unwrap();
+        check_text(n,&dst,&expected,"page diagnostic",i,&bytes);
         let total=(r%16386) as u32;
         let count=(g.next()%4099) as u32;
         let expected=if count>MAX_STATIC_PAGES_PER_ROUTE as u32 {(1u64<<32)+total as u64}

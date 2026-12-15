@@ -61,7 +61,7 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
-    for p in ('generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -116,6 +116,9 @@ use contract::CompileError;
     for name,marker in [('duplicate','// 4. Case-folded'),('literal','// 5. Collision with literal'),
                         ('badtype','// 6. Typed param'),('crossing','let crossing =')]:
         (work/(name+'.contract')).write_text(cases.split(marker,1)[1].split('r#"',1)[1].split('"#',1)[0])
+    for n,marker in enumerate(('failed to decode `pages=`','trapped during compile-time','must evaluate to a list','exceeding the per-route','static `pages=` routes exceed','non-string value at index'),20):
+        line=next(x.strip().rstrip(',') for x in page.splitlines() if marker in x)
+        (work/f'page{n}.fmt').write_text(json.loads(line))
     bad,fmt=re.search(r'for bad in (\[.*\]) \{\s+let src = format!\(\s+(".*")',cases).groups()
     (work/'original.rs').write_text(original+'\nconst BAD: &[&str] = &'+bad+';\n')
     (work/'route.txt').write_text(json.loads(fmt))

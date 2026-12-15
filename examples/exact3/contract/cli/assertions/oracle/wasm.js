@@ -51,6 +51,7 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
             case "credit":
                 call("page_credit",+a,+b);
                 return data.getBigUint64(out,true);
+            case "pagepass": return write("pages_diagnostic",+a,+b,4097,hex(c),hex(d),hex(e),hex(f),hex("43686f696365"),hex("52656400626c756500"),hex("4261644f70636f6465"));
             case "pageerr": return write("page_error",+a,+b,hex(c),hex(d),hex(e),hex(f),hex("43686f696365"),hex("52656400626c756500"));
             case "path": {
                 const h=table.copy, old=h[5];
