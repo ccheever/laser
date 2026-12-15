@@ -1,0 +1,112 @@
+from pathlib import Path
+import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+oracle=Path(__file__).resolve().parent
+src=oracle.parent
+env=os.environ
+tree=Path(env["RUST_TREE"]).resolve()
+lower=tree/"contract/lower/src"
+target=Path(env["CARGO_TARGET_DIR"]).resolve()
+work=target/"lower-assets"
+work.mkdir(parents=True,exist_ok=True)
+env["TMPDIR"]=str(work)
+laser=env["LASER"]
+mode=sys.argv[1:]
+def run(*args,log="check",cwd=work,fail=False):
+    p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/(log+".log")).write_text(p.stdout)
+    if bool(p.returncode)!=fail:
+        print(p.stdout[-3000:])
+        sys.exit(f"{log} exit {p.returncode}")
+    return p.stdout
+
+def inputs():
+    s=(lower/"font_axes.rs").read_text()
+    shutil.copy(lower/"font_axes.rs",work)
+    cases=s[s.index("    fn font("):s.index("    #[test]")]
+    tests=s[s.index("    #[test]"):]
+    cases+='fn original() {\n'+tests[tests.index("let bytes"):tests.index("assert_eq!")]+ 'probe(&bytes);\n'
+    for b in re.findall(r'assert_eq!\(read\((.+?)\), Axes::default',tests)[:2]:
+        cases+=f'probe({b});\n'
+    cases+=tests[tests.index("let mut truncated"):tests.index("assert_eq!(read(&truncated")]+ 'probe(&truncated);\n}\n'
+    (work/"inputs.rs").write_text(cases)
+    shutil.copy(oracle/"axes.rs",work)
+
+def lit(x):
+    return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(x))+'"'
+
+def replay(raw):
+    cases=collections.defaultdict(list)
+    for line in raw.splitlines():
+        tag,*a=line.split('\t')
+        if tag=="axes":
+            args=[lit(a[0]),*a[1:]]
+            labels="s m a b c d"
+        else:
+            raise ValueError(line)
+        call=', '.join(f'{k}: {v}' for k,v in zip(labels.split(),args,strict=True))
+        cases[tag].append('  if not cl_assets_'+tag+'('+call+'): return false\n')
+    body=(oracle/"replay.lsrk").read_text()
+    for tag,group in cases.items():
+        for i in range(0,len(group),8):
+            body+=f'\n@export_abi\npub fn test_cl_assets_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
+            body+=''.join(group[i:i+8])+'  return true\n'
+    return body,{k:len(v) for k,v in cases.items()}
+
+def join():
+    return '\n'.join((src/(p+'.lsrk')).read_text() for p in ['font_axes'])
+
+def main():
+    source=join()
+    (work/"assets.lsrk").write_text(source)
+    rawfile=oracle/"vectors.tsv"
+    if mode==["replay"]:
+        (work/"suite.lsrk").write_text(source+replay(rawfile.read_text())[0])
+        run(laser,'test','suite.lsrk',log='replay')
+        return
+    inputs()
+    if mode!=['bench']:
+        run('rustc','--edition=2024','-O','axes.rs',log='compile')
+        raw=run('./axes',log='vectors')
+        if mode==['harvest']:
+            rawfile.write_text(raw)
+            return
+        assert rawfile.read_text()==raw, "oracle drift"
+    verify=run(laser,'verify','assets.lsrk','--lean',log='verify')
+    n,m=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+    print(n,'Lean approved,',m-n,'residual',flush=True)
+    build=['build','assets.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libassets.a']
+    run(laser,*build,log='native')
+    if mode==['bench']:
+        shutil.copy(work/'abi/assets.rs',work/'ffi.rs')
+        run('rustc','--edition=2024','-O','axes.rs','--cfg','bench','-L.','-lstatic=assets',log='bench_compile')
+        print(run('/usr/bin/time','-f','max_rss_kib=%M','./axes',log='bench'))
+        return
+    tests,cases=replay(raw)
+    (work/'suite.lsrk').write_text(source+tests)
+    out=run(laser,'test','suite.lsrk',log='test')
+    print(out,flush=True)
+    count,total=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
+    assert count==total and total>0 and '3-arm parity' in out
+    names=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
+    assert len(names)==count
+    run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+        *[a for x in names for a in ('--wasm-export','laser_'+x)],log='wasm')
+    print(run('node',oracle/'wasm.js',str(count),log='node'),flush=True)
+    mutations=[('low>high','low>=high'),('if pairs.len<4','if pairs.len<3'),
+               ('size<=s.len-start','size<s.len-start')]
+    for i,(before,after) in enumerate(mutations):
+        assert source.count(before)==1,before
+        (work/'mut.lsrk').write_text(source.replace(before,after)+tests)
+        failure=run(laser,'test','mut.lsrk',log='mutation'+str(i),fail=True)
+        assert 'FAIL test_cl_' in failure,failure[:500]
+    pins={k:(Path(env['KPORT'])/v).read_text().strip() for k,v in [('exact3','exact3-pin'),('laser','compiler-pin')]}
+    ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version').strip(),
+        k_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+        rung1=dict(commands=['laser verify assets.lsrk --lean','laser '+' '.join(build)],approved=n,residual=m-n),
+        rung2=dict(commands=['rustc -O --edition=2024 axes.rs && ./axes','laser test suite.lsrk',
+        'laser build suite.lsrk --target=wasm32 --release --lean with each test exported','node wasm.js '+str(count),
+        'laser test mut.lsrk for each edit'],vectors=cases,three_arm=count,wasm=count,refused=mutations))
+    (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+
+if __name__=='__main__': main()

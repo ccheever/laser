@@ -21,35 +21,18 @@ impl Description {
         if r.code == 0 {
             return Ok(());
         }
-        let mut path = "value".to_owned();
-        for f in stack.chunks_exact(6).take(r.depth as usize) {
-            match f[4] {
-                1 => self.path_member(&mut path, f[0], f[5]),
-                2 => path.push_str(&format!("[{}]", f[5])),
-                _ => {}
+        let p = Packed::from_description(self);
+        let mut text = vec![0; 2048];
+        loop {
+            let n = k::gc_content_command_text(&r, &p.nodes, &p.spans, &p.names, stack, &mut text)
+                .unwrap();
+            if n != u32::MAX {
+                text.truncate(n as usize);
+                return Err(String::from_utf8(text).unwrap());
             }
+            assert!(r.code < 8 && text.len() < (1 << 31));
+            text.resize(text.len() * 2, 0);
         }
-        let at = r.at;
-        Err(match r.code {
-            1=>format!("{path}: invalid command shape; fix: export the description again"),
-            2=>format!("{path}: the bytes end at offset {at}, inside a value; fix: encode the declared value"),
-            3..=5=>{
-                let what=["a bool","a length within the bytes","UTF-8"][(r.code-3) as usize];
-                format!("{path}: offset {at} does not hold {what}; fix: encode the declared value")
-            }
-            6=>{
-                let Node::Hint{extent:Some([lo,hi]),..}=self.nodes[r.node as usize] else {unreachable!()};
-                let value=match r.kind {
-                    1..=4=>r.raw.to_string(),
-                    5..=8=>(r.raw as i64).to_string(),
-                    9=>(f32::from_bits(r.raw as u32) as f64).to_string(),
-                    _=>f64::from_bits(r.raw).to_string(),
-                };
-                format!("{path}: {value} is outside extent {lo}..={hi}; fix: write a value from {lo} through {hi}")
-            }
-            7=>format!("offset {at} does not hold the end of the value; fix: encode one complete command value"),
-            _=>panic!("insufficient command scratch"),
-        })
     }
     pub fn check_command_value(&self, node: u32, bytes: &[u8]) -> Result<(), String> {
         let p = Packed::from_description(self);

@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/bundled.rs,290,src,untouched,0,,pending
+contract/lower/src/color_profile.rs,54,src,untouched,0,,pending
+contract/lower/src/font_axes.rs,119,src,complete,2,font_axes.lsrk,60 Rust vectors
+contract/lower/src/fonts.rs,526,src,untouched,0,,pending
+contract/lower/src/icon_svg.rs,838,src,untouched,0,,pending
+contract/lower/src/icons.rs,513,src,untouched,0,,pending
+contract/lower/src/icons/confined.rs,111,src,untouched,0,,pending
+contract/lower/src/images.rs,206,src,untouched,0,,pending
+contract/lower/src/sounds.rs,228,src,untouched,0,,pending

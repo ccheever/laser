@@ -37,3 +37,14 @@ pub fn test_space_readings() -> u32:
 		at+=41
 	return data.len-at
 ''')
+import struct
+data=Path('lines.bin').read_bytes()
+p=0
+for i in range(9):
+    start=p
+    for j in range(8):
+        p+=4+struct.unpack_from('<I',data,p)[0]
+        p+=16+struct.unpack_from('<I',data,p+12)[0]
+    content='b"'+''.join('\\x%02x'%b for b in data[start:p])+'"'
+    print(f'pub fn test_space_terminal_{i}() -> u32:\n\tfacets no_gc\n\treturn game_space_line_checks(data: {content})')
+assert p==len(data)

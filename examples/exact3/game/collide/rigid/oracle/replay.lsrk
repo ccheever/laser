@@ -1,4 +1,13 @@
-fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
+fn rg_test_error(a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	var text: FixedArray[u8,256]=fixed_new()
+	let size=rg_error(code: as_u32(a[0]),owner: a[1],detail: a[2],limit: a[3],needed: a[4],available: a[5],edit dst: text.as_mut_slice())
+	b[0]=as_u64(size)
+	let count=(size+7)/8
+	for i in 0..<count: b[1+i]=text.as_slice().read_u64_le(i*8)
+	return as_u64(count+1)
+
+fn rg_test_math(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 	facets fuel
 	if op==0:
 		let has=rg_cells(a: a[0],b: a[1],flags: 0,edit dst: b)
@@ -17,6 +26,101 @@ fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 	if op==5:
 		let _=rg_patch(p: a[0],piece: as_u32(a[1]),a: a.tail(2),edit dst: b)
 		return 2
+	if op==6: b[0]=rg_digest()
+	if op==7: b[0]=rg_bit(rg_meets(a: as_u32(a[0]),b: as_u32(a[1]),c: as_u32(a[2]),d: as_u32(a[3])))
+	return 1
+
+fn rg_test_grid(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	if op==8:
+		var header: FixedArray[u64,17]=fixed_new()
+		var trial: FixedArray[u64,14]=fixed_new()
+		header[9]=a[2]
+		header[10]=a[0]
+		header[12]=a[1]
+		header[14]=1
+		var off: u32=3
+		if a.len==4:
+			off=4
+			header[2]=a[3]
+		let code=rg_revise(a: header.as_slice(),grid: a.tail(off),prior: a.tail(off),edit b: trial.as_mut_slice())
+		let _=rg_finish(a: header.as_slice(),status: code,edit b: trial.as_mut_slice())
+		b[0]=trial[0]
+		b[1]=trial[1]
+		b[2]=as_u64(code)
+		if code==0:
+			b[3]=trial[5]
+			return 4
+		if code==3:
+			b[3]=trial[2]
+			b[4]=trial[3]
+			b[5]=trial[4]
+			return 6
+		if code==4:
+			b[3]=trial[10]
+			return 4
+		return 3
+	if op==9:
+		let code=rg_window(grid: a.tail(6),w: a,flags: 0,edit dst: b.tail_mut(1))
+		b[0]=code
+		if code!=0: return 1
+		return 3
+	if op==10:
+		var tmp: FixedArray[u64,3]=fixed_new()
+		let r=a.tail(1)
+		let code=rg_list(flags: 0,chunks: 1,r:,limit: a[0],used: 0,edit dst: tmp.as_mut_slice())
+		b[0]=tmp[0]
+		b[1]=0
+		if code!=0:
+			b[1]=3
+			b[2]=tmp[1]
+			b[3]=tmp[2]
+			b[4]=0
+			return 5
+		var cursor: FixedArray[u64,16]=fixed_new()
+		var keys: FixedArray[u64,96]=fixed_new()
+		let n=r.len/2
+		for i in 0..<n: cursor[2*i]=r[2*i]
+		let count=rg_merged(r:,flags: 0,edit cursor: cursor.as_mut_slice(),edit dst: keys.as_mut_slice())
+		for i in 0..<count:
+			if keys[i]==rg_pair(x: 0,y: 0):
+				b[2]=keys[i]
+				return 3
+		return 2
+	return 1
+
+fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
+	facets fuel
+	if op<8: return rg_test_math(op:,a:,edit b:)
+	if op<11: return rg_test_grid(op:,a:,edit b:)
+	if op==11:
+		let code=rg_motion(op: as_u32(a[0]),flags: a[1],a: a.tail(2),edit dst: b.tail_mut(1))
+		b[0]=code
+		if code>=100: return 1
+		if code==7: return 7
+		return code+1
+	if op==12:
+		var obs: FixedArray[u64,10]=fixed_new()
+		obs[4]=a[1]
+		obs[6]=a[2]
+		var dst: FixedArray[u64,3]=fixed_new()
+		b[0]=as_u64(rg_observe(op: 3,flags: a[0],a: obs.as_slice(),edit dst: dst.as_mut_slice()))
+	if op==13: return rg_test_error(a:,edit b:)
+	if op==14: return rg_test_height(a:,edit b:)
+	if op==15: return rg_test_tile(a:,edit b:)
+	if op==19: return rg_test_order(a:,edit b:)
+	if op==20: return rg_test_cold(a:,edit b:)
+	if op==17: return rg_test_wide(a:,edit b:)
+	if op==18:
+		if not rg_patch_tile(face: as_u32(a[0]),line: as_i64(a[1]),edit dst: b): return 0
+		return 2
+	if op==16:
+		var trial: FixedArray[u64,14]=fixed_new()
+		let result=rg_represent(p: a[0],flags: 0,edit b: trial.as_mut_slice())
+		b[0]=as_u64(result)
+		if result!=0:
+			b[1]=trial[10]
+			return 2
 	return 1
 
 fn rg_replay(data: Slice[u8]) -> bool:

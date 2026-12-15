@@ -331,7 +331,9 @@ fn model_instance(edit m: Slice[u64]) -> u32:
 fn model_serde(edit m: Slice[u64], mode: u32) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
-	if mode==16: p=model_instance(edit m:)
+	if mode==16:
+		p=model_instance(edit m:)
+		m[44]=as_u64(p)
 	if mode==17: p=model_object(edit m:, schema: 17, fields: MODEL_INFO, n: 5)
 	if mode==18: p=model_object(edit m:, schema: 18, fields: MODEL_SOURCE, n: 3)
 	if mode==19: p=model_kind(edit m:)

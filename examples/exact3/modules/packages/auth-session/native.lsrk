@@ -1,0 +1,42 @@
+@export_abi
+pub fn au_edge(dead: bool, op: u32) -> u32:
+	if op==1: return 1
+	if op==2 and not dead: return 9
+	if dead: return 1
+	return 0
+
+// Native state holds a presentation while the host is inside launch.
+// Keep the last published result on all errors and on destroy.
+@export_abi
+pub fn au_native(edit s: Slice[u64], phase: u32, id: u64, queued: bool, error: u32) -> u32:
+	if phase==0:
+		if queued: return 40
+		return 41
+	if phase==1:
+		if error!=0: return error
+		s[0]=1
+		s[1]=id
+		return 42
+	if phase==2:
+		s[0]=0
+		if error!=0: return error
+		return 43
+	if phase==3:
+		if error!=0: return error
+		s[2]=1
+		return 44
+	if s[0]!=0:
+		s[0]=0
+		return 45
+	return 46
+
+@export_abi
+pub fn au_error(status: u32) -> u32:
+	if status==16: return 3
+	if status>=11: return 4
+	return status
+
+@export_abi
+pub fn au_scenario(step: u32) -> u32:
+	if step==0: return 42
+	return 46

@@ -44,15 +44,17 @@ fn bounds() {
     println!("Rust bounds {}", cases.len());
 }
 
+include!(env!("PRIVATE_WINDOW"));
 mod window;
 fn main() {
     values::table();
+    slots::session();
     if cfg!(debug_assertions) {
         return;
     }
     values::actions();
     slots::columns();
-    slots::session();
     bounds();
     window::check();
+    private_window::exhaustion();
 }

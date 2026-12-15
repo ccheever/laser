@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-set -eo pipefail
-if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then
-    source "$LANE_ROOT/lane-env.sh"
+set -euo pipefail
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:?}"
+if [[ ${1:-} != build ]]; then
+    : "${RUST_TREE:?set RUST_TREE to the pinned Rust workspace}"
 fi
-set -u
 cd "$(dirname "$0")"
 export TMPDIR="$CARGO_TARGET_DIR/leaf" CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR"

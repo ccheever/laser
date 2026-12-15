@@ -1,4 +1,4 @@
-use super::{frames, k::*};
+use super::{add_name, frames, k::*, strings};
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -130,6 +130,7 @@ fn status(code: u32, arg: &str) -> Jail {
                 "@JavascriptInterface",
             ][(code - 20) as usize],
         ),
+        254 => panic!("invalid resize clamp interval"),
         _ => panic!("invalid jail ABI code {code}"),
     })
 }
@@ -296,8 +297,12 @@ impl ArtifactSessionController {
     pub fn new(height: f32, allowed: impl IntoIterator<Item = String>) -> Self {
         let mut s = [0; 6];
         status(wv_sheet(0, 0, height, &mut s).unwrap(), "").unwrap();
+        let mut actions = vec![];
+        for name in allowed {
+            add_name(&mut actions, &name, true, false)
+        }
         Self {
-            allowed_actions: allowed.into_iter().collect(),
+            allowed_actions: strings(&actions).into_iter().collect(),
             active_sheet_artifact_id: None,
             active_detent: None,
             viewport_height_px: f32::from_bits(s[0] as u32),
@@ -317,7 +322,10 @@ impl ArtifactSessionController {
     fn sheet(&mut self, op: u32, id: Option<String>, detent: u32) {
         let mut s = self.state();
         status(wv_sheet(op, detent, 0.0, &mut s).unwrap(), "").unwrap();
-        self.active_sheet_artifact_id = id;
+        let id = id.as_deref().unwrap_or_default();
+        let mut dst = vec![0; id.len() + 4];
+        let n = wv_sheet_id(s[2] as u32, id.as_bytes(), &mut dst).unwrap();
+        self.active_sheet_artifact_id = strings(&dst[..usize::try_from(n).unwrap()]).pop();
         self.active_detent = match s[2] {
             0 => None,
             1 => Some(SheetDetent::Medium),
@@ -334,11 +342,18 @@ impl ArtifactSessionController {
         self.sheet(2, None, 0)
     }
     pub fn inject_forma_css_var(&mut self, name: &str, value: &str) -> Jail {
-        let code = wv_css(name.as_bytes(), value.as_bytes()).unwrap();
-        if code != 0 {
-            return status(code, &format!("{name}: {value}"));
+        let rows = frames(self.forma_vars.iter().flat_map(|(k, v)| [k, v]));
+        let mut dst = vec![0; rows.len() + name.len() + value.len() + 8];
+        let n = wv_style(&rows, name.as_bytes(), value.as_bytes(), &mut dst).unwrap();
+        assert_ne!(n, -1);
+        if n < 0 {
+            dst.truncate((-1 - n) as usize);
+            return Err(UnsafeFormaCssVar(String::from_utf8(dst).unwrap()));
         }
-        self.forma_vars.insert(name.into(), value.into());
+        self.forma_vars = strings(&dst[..n as usize])
+            .chunks_exact(2)
+            .map(|r| (r[0].clone(), r[1].clone()))
+            .collect();
         Ok(())
     }
     pub fn handle_resize_request(&mut self, height: f32, now: u64) -> Jail<f32> {

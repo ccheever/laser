@@ -26,6 +26,8 @@ p=src/"motion.rs"
 s=p.read_text()
 s=s[:s.index("/// The series")]+(here/"oracle/adapter/spring.rs").read_text()
 p.write_text(s)
+# Both readers below call K. Remove the unused arithmetic macro entirely.
+(src/"interpolation.rs").write_text("")
 p=src/"curves.rs"
 s=p.read_text()
 p.write_text((here/"oracle/adapter/curves.rs").read_text()+s[s.index("#[cfg(test)]"):])

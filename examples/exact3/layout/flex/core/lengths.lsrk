@@ -1,0 +1,35 @@
+// Repack the ABI's four words into an API length. Authored percentages
+// use the payload slot for their low coefficient word.
+fn fx_side_array(s: LaLayoutSides, edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	dst[0]=as_u32(s.top)
+	dst[1]=as_u32(s.right)
+	dst[2]=as_u32(s.bottom)
+	dst[3]=as_u32(s.left)
+	return true
+
+fn fx_outer(src: Slice[u32]) -> LaLayoutSides:
+	requires src.len>=4
+	return LaLayoutSides(top: as_i32(src[0]), right: as_i32(src[1]), bottom: as_i32(src[2]), left: as_i32(src[3]))
+
+fn fx_length_value(d: Slice[u32], at: u32) -> LaLengthValue:
+	let decimal=LaAuthoredPercentage(coeff_lo: d[at+1], coeff_hi: d[at+2], exponent: as_i32(d[at+3]))
+	return LaLengthValue(tag: d[at], word: d[at+1], percent: decimal)
+
+fn fx_length_sides(d: Slice[u32], at: u32) -> LaLengthSides:
+	return LaLengthSides(top: fx_length_value(d:, at:), right: fx_length_value(d:, at: at+4), bottom: fx_length_value(d:, at: at+8), left: fx_length_value(d:, at: at+12))
+
+fn fx_table(d, calc: Slice[u32]) -> LaCalcTable:
+	return LaCalcTable(count: calc.len/7, compare: d[15]!=0)
+
+fn fx_length(d: Slice[u32], at: u32, has: bool, basis: i32, calc: Slice[u32]) -> LaResolvedLength:
+	facets fuel
+	let offer=LaOptionalUnit(present: has, raw: basis)
+	return la_resolve_length(value: fx_length_value(d:, at:), basis: offer, table: fx_table(d:, calc:), rows: calc)
+
+fn fx_inline_basis(d: Slice[u32]) -> LaOptionalUnit:
+	return LaOptionalUnit(present: (d[90]&4)!=0, raw: as_i32(d[91]))
+
+fn fx_scroll_style(d: Slice[u32]) -> LaScrollStyle:
+	let pair=LaIndexPair(first: d[10], second: d[11])
+	return LaScrollStyle(overflow: pair, mode: d[0], sizing: d[2], content_ratio: d[9]!=0, border: fx_outer(d.tail(16)), gutter: fx_outer(d.tail(20)))

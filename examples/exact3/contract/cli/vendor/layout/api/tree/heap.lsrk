@@ -1,0 +1,40 @@
+// Block header is capacity and live reference count. A free block
+// stores the next link in the first payload word. Index zero is null.
+fn la_tree_alloc(edit h: Slice[u64], words: u32) -> u32:
+	facets fuel
+	if words==0: return 0
+	var link: u32=1
+	var id=as_u32(h[1])
+	while id!=0:
+		if h[id-2]>=as_u64(words):
+			h[link]=h[id]
+			h[id-1]=1
+			return id
+		link=id
+		id=as_u32(h[id])
+	let start=as_u32(h[0])
+	if start>h.len or h.len-start<2 or words>h.len-start-2: return 0
+	h[start]=as_u64(words)
+	h[start+1]=1
+	h[0]=as_u64(start+2+words)
+	return start+2
+
+fn la_tree_hold(edit h: Slice[u64], id: u32) -> void:
+	if id!=0: h[id-1]=h[id-1]+1
+
+fn la_tree_drop(edit h: Slice[u64], id: u32) -> void:
+	if id==0: return
+	h[id-1]=h[id-1]-1
+	if h[id-1]==0:
+		h[id]=h[1]
+		h[1]=as_u64(id)
+
+fn la_tree_resize(edit h: Slice[u64], id, count, need: u32) -> u32:
+	facets fuel
+	if id!=0 and h[id-2]>=as_u64(need): return id
+	let fresh=la_tree_alloc(edit h:, words: need)
+	if fresh==0: return 0
+	for j in 0..<count:
+		h[fresh+j]=h[id+j]
+	let _=la_tree_drop(edit h:, id:)
+	return fresh

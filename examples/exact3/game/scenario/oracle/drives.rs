@@ -36,6 +36,7 @@ fn case(pins:&[(u64,u64)], inputs:&[u64], h:History) {
     vector("drive",&data);
 }
 pub fn vectors() {
+    decode_refusals();
     failures();
     for h in History::ALL {
         for (pins,inputs) in [
@@ -87,5 +88,27 @@ fn failures(){
         row.extend(mode.as_bytes()); row.extend(name.as_bytes()); row.extend(host.as_bytes());
         row.extend(reason.as_bytes());
         vector("cli",&row);
+    }
+}
+
+fn decode_refusals() {
+    let d=Drive{arguments:vec![97,98],seed:9,identity:Identity::default(),inputs:vec![],
+                pins:vec![DrivePin{tick:Tick(1),input_cursor:0}]};
+    let raw=d.encode();
+    let mut cases=(0..raw.len()).map(|i|raw[..i].to_vec()).collect::<Vec<_>>();
+    for off in [0,30,34] {
+        let mut v=raw.clone();
+        v[off..off+4].copy_from_slice(&u32::MAX.to_le_bytes());
+        cases.push(v);
+    }
+    let mut extra=raw.clone();
+    extra.push(1);
+    cases.push(extra);
+    for input in cases{
+        let err=exact_game_core::data::decode::<Drive>(&input).unwrap_err().to_string();
+        let mut data=vec![input.len() as u8];
+        data.extend(input);
+        data.extend(err.as_bytes());
+        vector("decode",&data);
     }
 }

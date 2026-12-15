@@ -18,3 +18,21 @@ pub fn test_ca_retry() -> bool:
 	var more: FixedArray[u8, 128]=fixed_new()
 	let result=ca_run(op: 7, x:, edit w: w.as_mut_slice(), edit d: more.as_mut_slice())
 	return result>0 and result<128
+
+pub fn test_ca_width_limits() -> bool:
+	facets no_gc, fuel
+	if not ca_sizes(input: 0x7fffffff, workspace: 0xffffffff, output: 0xfffffffc): return false
+	if ca_sizes(input: 0x80000000, workspace: 0, output: 0): return false
+	if ca_sizes(input: 0, workspace: 0x100000000, output: 0): return false
+	if ca_sizes(input: 0, workspace: 0, output: 0xfffffffd): return false
+	return not ca_sizes(input: 0x100000000, workspace: 0x100000000, output: 0x100000000)
+
+pub fn test_ca_precedence() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 1]=fixed_new()
+	var d: FixedArray[u8, 1]=fixed_new()
+	let x=b"\x00\xff\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ca_run(op: 24, x: b"bad", edit w: w.as_mut_slice(), edit d: d.as_mut_slice())!=CA_FULL-1: return false
+	if ca_run(op: 24, x:, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())!=CA_FULL: return false
+	var enough: FixedArray[u32, 26]=fixed_new()
+	return ca_run(op: 24, x:, edit w: enough.as_mut_slice(), edit d: d.as_mut_slice())==CA_FULL-1

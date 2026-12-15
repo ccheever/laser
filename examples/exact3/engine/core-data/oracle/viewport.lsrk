@@ -1,0 +1,71 @@
+pub fn test_cd_viewport_storage() -> bool:
+	var v: FixedArray[u32, 34]=fixed_new()
+	var env: FixedArray[u32, 34]=fixed_new()
+	var old: FixedArray[u32, 34]=fixed_new()
+	var short: FixedArray[u32, 33]=fixed_new()
+	var bytes: FixedArray[u8, 5]=fixed_new()
+	if cd_viewport_from_points(width: 1, height: 2, edit dst: short.as_mut_slice()): return false
+	for i in 0..<34: v[i]=77
+	if not cd_viewport_from_points(width: 5, height: 6, edit dst: v.as_mut_slice()): return false
+	for i in 0..<34:
+		if i==0 or i==1:
+			if v[i]!=i+5: return false
+		else if i==9 or i==10:
+			if v[i]!=1: return false
+		else:
+			if v[i]!=0: return false
+		env[i]=i+1
+	if cd_viewport_from_env(env: short.as_slice(), edit dst: v.as_mut_slice()): return false
+	if cd_viewport_from_env(env: env.as_slice(), edit dst: short.as_mut_slice()): return false
+	if not cd_viewport_from_env(env: env.as_slice(), edit dst: v.as_mut_slice()): return false
+	for i in 0..<34:
+		if i==7 or i==11:
+			if v[i]!=0: return false
+		else:
+			if v[i]!=i+1: return false
+	if cd_viewport_resize(edit current: v.as_mut_slice(), next: short.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	v[11]=1
+	if not cd_viewport_resize(edit current: v.as_mut_slice(), next: env.as_slice(), host: 1105199104, edit old: old.as_mut_slice()): return false
+	if v[11]!=2 or old[11]!=1 or old[7]!=0 or v[7]!=8: return false
+	if cd_viewport_resize(edit current: v.as_mut_slice(), next: env.as_slice(), host: 1105199104, edit old: old.as_mut_slice()): return false
+	if not cd_viewport_resize(edit current: v.as_mut_slice(), next: env.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	env[29]=1
+	if not cd_viewport_resize(edit current: v.as_mut_slice(), next: env.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	if v[29]!=1 or old[29]!=30: return false
+	let zero=b"\x00\x00\x00\x00"
+	if cd_viewport_dispatch(projector: 1, v: v.as_slice(), meta: old.as_slice(), schema: zero, shape: b"", ios: false, edit dst: bytes.as_mut_slice())!=0: return false
+	return cd_viewport_dispatch(projector: 2, v: v.as_slice(), meta: old.as_slice(), schema: zero, shape: b"", ios: false, edit dst: bytes.as_mut_slice())==5
+
+pub fn test_cd_viewport_segments_errors() -> bool:
+	var v: FixedArray[u32, 34]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var bad: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let shape=b"\x00\x00\x00\x00"
+	var w=ce_writer(0)
+	if cd_segments(v: v.as_slice(), meta: meta.as_slice(), shape: shape, edit dst: dst.as_mut_slice(), edit w:): return false
+	w=ce_writer(4)
+	if cd_segments(v: v.as_slice(), meta: meta.as_slice(), shape: shape, edit dst: dst.as_mut_slice(), edit w:): return false
+	w=ce_writer(32)
+	if cd_segments(v: v.as_slice(), meta: bad.as_slice(), shape: shape, edit dst: dst.as_mut_slice(), edit w:): return false
+	v[12]=1
+	meta[1]=6
+	if cd_segments(v: v.as_slice(), meta: meta.as_slice(), shape: b"\x00\x00\x00\x00x", edit dst: dst.as_mut_slice(), edit w:): return false
+	let list=b"\x01\x00\x00\x00\x05\x08\x00\x00\x00segments\x00\x00\x00\x00"
+	bad[1]=6
+	bad[3]=5
+	if cd_viewport_project(v: v.as_slice(), meta: bad.as_slice(), schema: list, shape: shape, ios: false, edit dst: dst.as_mut_slice())!=0: return false
+	bad[2]=6
+	return cd_viewport_project(v: v.as_slice(), meta: bad.as_slice(), schema: list, shape: shape, ios: false, edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_viewport_signed_zero() -> bool:
+	var current: FixedArray[u32, 34]=fixed_new()
+	var next: FixedArray[u32, 34]=fixed_new()
+	var old: FixedArray[u32, 34]=fixed_new()
+	next[13]=2147483648
+	next[30]=2147483648
+	if cd_viewport_resize(edit current: current.as_mut_slice(), next: next.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let schema=b"\x03\x00\x00\x00\x04\x10\x00\x00\x00devicePixelRatio\x00\x00\x00\x00\x02\x0a\x00\x00\x00colorGamut\x00\x00\x00\x00\x02\x06\x00\x00\x00update\x00\x00\x00\x00"
+	let n=cd_viewport_project(v: current.as_slice(), meta: old.as_slice(), schema:, shape: b"", ios: false, edit dst: dst.as_mut_slice())
+	return n==24 and dst.as_slice().eq_at(5, b"\x04\x02\x04\x00\x00\x00srgb\x02\x04\x00\x00\x00fast")

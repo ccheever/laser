@@ -1,0 +1,18 @@
+pub fn test_dg_truncated_reads() -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	r.bad=true
+	let part=dg_part(s: b"\x00\x00\x00\x00", edit r:)
+	if r.i!=0 or part!=0: return false
+	r=dg_reader()
+	r.i=1
+	let short_=dg_part(s: b"", edit r:)
+	if not r.bad or short_!=0: return false
+	var t: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=dg_writer()
+	if not dg_group(edit t: t.as_mut_slice(), b: b"", head: 16, files: 16): return false
+	if not dg_insert(edit t: t.as_mut_slice(), b: b"", group: 16, n: 32): return false
+	if dg_plan_edits(edit t: t.as_mut_slice(), b: b"", head: 16, reads: b"x", requests: false, edit w:, edit dst: dst.as_mut_slice()): return false
+	t[24]=32
+	return not dg_plan_edits(edit t: t.as_mut_slice(), b: b"", head: 16, reads: b"\x00\x00\x00\x00", requests: false, edit w:, edit dst: dst.as_mut_slice())

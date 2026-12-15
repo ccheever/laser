@@ -17,12 +17,24 @@ import looks
 helper+=(group/"oracle/rows.lsrk").read_text()
 tests+=looks.replay(vectors.splitlines(),literal)
 import lifecycle
-library, private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_gc_content_private_retry")
+library, *private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_gc_content_private_")
 helper+=library
 tests+=lifecycle.replay(vectors.splitlines())
-tests.append("pub fn test_gc_content_private_retry"+private)
+tests.append("pub fn test_gc_content_private_"+private[0])
 import descriptions
 tests+=descriptions.replay(vectors.splitlines(),literal)
+tests.append(descriptions.eligible(vectors.splitlines()))
+tests.extend("pub fn test_gc_content_private_"+case for case in private[1:])
+for line in vectors.splitlines():
+    if line.startswith("decimal "):
+        _,bits,raw=line.split()
+        tests.append(f'''pub fn test_gc_content_decimal_{len(tests)}() -> bool:
+	var dst: FixedArray[u8, 384]=fixed_new()
+	let n=gc_content_decimal(edit dst: dst.as_mut_slice(), pos: 0, bits: {bits})
+	return n=={len(raw)//2} and dst.as_slice().eq_at(0, {literal(raw)})
+''')
+tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/limits.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
+if os.environ.get("CONTENT_VECTOR_TEST")=="1": tests.append((group/"oracle/guards.lsrk").read_text())
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)
@@ -33,6 +45,7 @@ def run(name, code):
     return p.returncode, log
 rc,log = run('cases',code)
 assert not rc and f'{len(tests)}/{len(tests)} passed' in log
+if os.environ.get("CONTENT_VECTOR_TEST")=="1": raise SystemExit(0)
 import mutations
 rc,log=run('mutant',mutations.mutants(src+helper,tests))
 failed=set(map(int,re.findall(r'FAIL test_gc_content_seed_(\d+)',log)))
@@ -42,8 +55,8 @@ def lean(target):
     assert x['ok'] and x['lean_certify_ok'] and x['verification_mode']=='lean4'
     n=x['lean_approved_sites']
     return dict(approved=n,residual=x['lean_total_sites']-n)
-receipt=dict(host=platform.platform(),exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler=Path(os.environ['KPORT'],'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['COMPILER_PIN'],
+receipt=dict(host=platform.platform(),exact3=Path("exact3-pin").read_text().strip(),rustc=Path("rustc-version").read_text().strip(),
+    compiler=Path("compiler-pin").read_text().strip(),
     rung1=dict(command='laser verify --lean and laser build --lean --release',native64=lean('native64'),wasm32=lean('wasm32')),
     rung2=dict(command='cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk',passed=len(tests),wasm_calls=int(Path("wasm.count").read_text()),mutations=len(mutations.faults)))
-(group/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+Path("differential.json").write_text(json.dumps(receipt,indent=2)+'\n')

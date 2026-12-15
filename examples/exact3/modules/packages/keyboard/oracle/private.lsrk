@@ -1,0 +1,144 @@
+fn kb_wire(height, duration: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=kb_metrics(visible: height!=0,height:,duration:,edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if expected[i]!=dst[i]: return false
+	return true
+
+fn kb_op(edit s: Slice[u64], op: u32, now: u64, h: u32) -> bool:
+	facets no_gc, fuel
+	return kb_session(edit s:,op:,now:,visible: h!=0,height: h,duration: 250,curve: 2,focus: 1)
+
+fn kb_real(mode: u64, items, first, last, dismissals: u64, accepted: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	let init=kb_op(edit s: s.as_mut_slice(),op: 0,now: mode,h: 0)
+	if not kb_op(edit s: s.as_mut_slice(),op: 3,now: 0,h: 2) or s[9]!=items: return false
+	let x=kb_op(edit s: s.as_mut_slice(),op: 1,now: 10,h: 120)
+	let y=kb_op(edit s: s.as_mut_slice(),op: 1,now: 12,h: 312)
+	if s[3]!=mode*26 or s[7]!=2 or s[8]!=1 or s[6]!=250: return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) or s[5]!=first: return false
+	let dismiss=kb_op(edit s: s.as_mut_slice(),op: 6,now: 15,h: 0)
+	if not kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) or s[5]!=last or s[4]!=0: return false
+	let close=kb_op(edit s: s.as_mut_slice(),op: 4,now: 0,h: 0)
+	if s[9]!=0 or s[10]!=dismissals or kb_op(edit s: s.as_mut_slice(),op: 3,now: 0,h: 1): return false
+	return kb_op(edit s: s.as_mut_slice(),op: 1,now: 1,h: 300)==accepted
+
+fn kb_law(pushes, frames, emitted: u32) -> u64:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	var n: u32=0
+	var total: u64=0
+	for f in 0..<frames:
+		for p in 0..<pushes:
+			let ok=kb_op(edit s: s.as_mut_slice(),op: 1,now: as_u64(f*16+p),h: 100+((f+p)%200))
+		if kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0):
+			total+=s[5]
+			n+=1
+	for f in 0..<frames:
+		if kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0): return 888888
+	if n!=emitted: return 999999
+	return total
+
+pub fn test_kb_wake() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: true)!=1: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: true)!=1 or q[0]!=1: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 9,insert: true)!=2: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 1,insert: true)!=0: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: false)!=1: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 8,insert: false)!=0: return false
+	if kb_queue(edit ids: q.as_mut_slice(),id: 9,insert: false)!=1: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 1,now: 40,flag: true)!=40: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 1,now: 10,flag: false)!=40: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 3,now: 0,flag: true)!=2: return false
+	if kb_native(edit host: q.as_mut_slice(),event: 4,now: 1,flag: false)!=4: return false
+	return kb_native(edit host: q.as_mut_slice(),event: 4,now: 1,flag: true)==3
+
+pub fn test_kb_limits() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	if not kb_op(edit s: s.as_mut_slice(),op: 0,now: 1,h: 0): return false
+	if kb_op(edit s: s.as_mut_slice(),op: 5,now: 0,h: 0): return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 1,now: 18446744073709551615,h: 0): return false
+	if s[3]!=18446744073709551615 or s[4]!=0: return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 1,now: 5,h: 1): return false
+	if s[3]!=18446744073709551615 or s[4]!=1: return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 4,now: 0,h: 0): return false
+	return kb_op(edit s: s.as_mut_slice(),op: 5,now: 0,h: 0)
+
+pub fn test_kb_events() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,2]=fixed_new()
+	h[0]=2
+	if kb_queue(edit ids: h.as_mut_slice(),id: 0,insert: false)!=0: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 0,now: 0,flag: false)!=0: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 2,now: 0,flag: true)!=1: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 2,now: 0,flag: false)!=0: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 2,now: 0,flag: true)!=2: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 3,now: 0,flag: false)!=1: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 4,now: 0,flag: false)!=5: return false
+	if kb_native(edit host: h.as_mut_slice(),event: 5,now: 0,flag: false)!=6: return false
+	if kb_scenario(0)!=1 or kb_scenario(1)!=2 or kb_scenario(2)!=3: return false
+	return kb_scenario(3)==4 and kb_scenario(4)==3 and kb_scenario(5)==5
+
+// Check the private tag-to-host vocabulary, including the exact capacity
+// boundary and the size probe used by the generated Rust binding.
+pub fn test_kb_tags() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	var wire: FixedArray[u8,4096]=fixed_new()
+	if kb_schema(edit dst: small.as_mut_slice())!=kb_descriptor.len: return false
+	if small[0]!=0: return false
+	if kb_schema(edit dst: wire.as_mut_slice().take_mut(kb_descriptor.len))!=kb_descriptor.len: return false
+	let len=kb_descriptor.len
+	for j in 0..<len:
+		if wire[j]!=kb_descriptor[j]: return false
+	return true
+
+pub fn test_kb_tags1() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	if kb_text(tag: 1,edit dst: small.as_mut_slice())!=17: return false
+	if not small.as_slice().eq_at(0,b"SESSION_DESTROYED"): return false
+	if kb_text(tag: 2,edit dst: small.as_mut_slice())!=7: return false
+	if not small.as_slice().eq_at(0,b"dismiss"): return false
+	if kb_text(tag: 3,edit dst: small.as_mut_slice())!=23: return false
+	if not small.as_slice().eq_at(0,b"keyboard dismiss failed"): return false
+	if kb_text(tag: 4,edit dst: small.as_mut_slice())!=7: return false
+	if not small.as_slice().eq_at(0,b"metrics"): return false
+	if kb_text(tag: 5,edit dst: small.as_mut_slice())!=30: return false
+	if not small.as_slice().eq_at(0,b"{\"visible\":false,\"heightPx\":0}"): return false
+	if kb_text(tag: 6,edit dst: small.as_mut_slice())!=4: return false
+	if not small.as_slice().eq_at(0,b"bold"): return false
+	if kb_text(tag: 7,edit dst: small.as_mut_slice())!=4: return false
+	if not small.as_slice().eq_at(0,b"done"): return false
+	if kb_text(tag: 8,edit dst: small.as_mut_slice())!=8: return false
+	if not small.as_slice().eq_at(0,b"composer"): return false
+	if kb_text(tag: 9,edit dst: small.as_mut_slice())!=4: return false
+	if not small.as_slice().eq_at(0,b"null"): return false
+	return true
+
+pub fn test_kb_tags10() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,128]=fixed_new()
+	if kb_text(tag: 10,edit dst: small.as_mut_slice())!=2: return false
+	if not small.as_slice().eq_at(0,b"{}"): return false
+	return kb_text(tag: 999,edit dst: small.as_mut_slice())==0
+
+pub fn test_kb_cascade() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	var ready: FixedArray[u64,4]=fixed_new()
+	var cursor: FixedArray[u32,1]=fixed_new()
+	let first=kb_queue(edit ids: q.as_mut_slice(),id: 0,insert: true)
+	let second=kb_queue(edit ids: q.as_mut_slice(),id: 10,insert: true)
+	ready[0]=7
+	ready[1]=10
+	ready[2]=10
+	if kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice().take(3),edit cursor: cursor.as_mut_slice())!=2: return false
+	if kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice(),edit cursor: cursor.as_mut_slice())!=4: return false
+	return kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice(),edit cursor: cursor.as_mut_slice())==0 and q[0]==0

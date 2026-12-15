@@ -16,3 +16,13 @@ character.lsrk
 refusal.lsrk
 walk.lsrk
 vendor/base/order.lsrk
+digest.lsrk
+digest_wasm.lsrk
+example.lsrk
+vendor/num/records.lsrk
+vendor/num/decimal.lsrk
+vendor/num/digits.lsrk
+vendor/num/writer.lsrk
+vendor/num/text.lsrk
+mover.lsrk
+contact.lsrk

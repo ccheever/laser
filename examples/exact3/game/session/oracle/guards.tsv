@@ -1,0 +1,18 @@
+sparse	rows.len%4!=0: return 188	rows.len%4!=0: return 0
+missing-move	if at>=n: return 0	if at>=n: return 1
+missing-reader	index>=readers.len: return false	index>=readers.len: return true
+bad-op	else: return false\n\treturn true	else: return true\n\treturn true
+short-work	dst.len<7: return false	dst.len<7: return true
+lost-window	lost>0 and lost_only	lost>0 and not lost_only
+add-width	n>=terms.len: return 0	n>=terms.len: return 1
+product-width	terms.len-n<2: return 0	terms.len-n<2: return 1
+step-width	terms.len>rest.len-3: return 4294967296	terms.len>rest.len-3: return 0
+plane-width	height>plane.len/width: return false	height>plane.len/width: return true
+text-width	as_u64(sentence.len)>as_u64(dst.len): return 0	as_u64(sentence.len)>as_u64(dst.len): return 1
+split-width	n>splits.len: return 4294967295	n>splits.len: return 0
+disabled	return debug and requested	return requested
+unknown-seed	requested<=GS_SEED_REBUILD_COMMITS_FIRST	requested<=82
+unknown-request	request!=GS_SETTLE: return GS_REFUSED	request!=GS_SETTLE: return GS_DONE
+dormant	if not gs_clock_can_live(hz:, cap:):	if gs_clock_can_live(hz:, cap:):
+refusal-code	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(sentence)
+refusal-sentence	 not gd_utf8(code) or not gd_utf8(sentence)	 not gd_utf8(code)
