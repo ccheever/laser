@@ -75,3 +75,30 @@ roots.lsrk	52	x>0x80000000	false	0
 roots.lsrk	65	<	<=	0
 roots.lsrk	69	or	and	0
 roots.lsrk	69	or	and	1
+single.lsrk	57	i==7	false	0
+single.lsrk	68	extra>=2	true	0
+single.lsrk	203	>=	>	0
+single.lsrk	376	m<=0x39000000	false	0
+single.lsrk	411	ix>=0x7f800000	false	0
+single.lsrk	412	x==one	false	0
+single.lsrk	466	ix<0x800000	true	0
+single.lsrk	528	>	>=	0
+single.lsrk	528	>	>=	1
+single.lsrk	529	<	<=	0
+single.lsrk	553	or	and	0
+single.lsrk	556	iy==0x7f800000	false	0
+single.lsrk	560	y==one	false	0
+single.lsrk	575	>	>=	0
+single.lsrk	620	>	>=	0
+trig.lsrk	27	<	<=	0
+trig.lsrk	27	ix<0x3e400000	false	0
+trig.lsrk	31	>=	>	0
+trig.lsrk	43	>=	>	0
+trig.lsrk	57	x!=x or y!=y	false	0
+trig.lsrk	186	>=	>	0
+trig.lsrk	202	>=	>	0
+trig.lsrk	210	false	true	0
+trig.lsrk	217	medium and ex>16+(as_u32(f64_to_bits(base_m_abs(hi))>>52))	true	0
+trig.lsrk	223	ex>49+(as_u32(f64_to_bits(base_m_abs(hi))>>52))	false	0
+trig.lsrk	251	ix<0x3e46a09e	false	0
+trig.lsrk	310	>=	>	0

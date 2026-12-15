@@ -34,6 +34,9 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
         }
         ("sin" | "cos" | "sincos" | "tan", false) => {
             for x in [
+                0x413a5d8427e413c8,
+                0x413a5d8427e41396,
+                0x4012d97d00000000,
                 0x42f938db8e9b7fcf,
                 0x40f8ac3800000000,
                 0xc0feca06315c6c15,
@@ -45,6 +48,7 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             }
         }
         ("pow", false) => {
+            visit([0x7ff8000000001234, inf + 1, 0]);
             // y*log2(1.5) rounds to 1024 with a negative low term.
             for y in 0x409b5a288307f4a2..=0x409b5a288307f4a4 {
                 visit([0x3ff8000000000000, y, 0]);
@@ -52,6 +56,12 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
         }
         ("log1p", false) => visit([0x4343109520000005, 0, 0]),
         ("pow", true) => {
+            for y in [128.0, -150.0] {
+                let exponent = bits(y / 1.5_f64.log2());
+                for b in exponent - 1..=exponent + 1 {
+                    visit([0x3fc00000, b, 0]);
+                }
+            }
             visit([0x3f7ffff7, 0xcd0c9090, 0]);
             visit([0x3f7ffff5, 0x4d0fed32, 0]);
         }
@@ -60,7 +70,7 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
             visit([0, inf, 0x7ff8000000001234]);
             visit([0x40f86a0000000000, inf + 1, inf + 2]);
         }
-        ("fmod" | "pow", false) => visit([0x7ff8000000001234, inf + 1, 0]),
+        ("fmod", false) => visit([0x7ff8000000001234, inf + 1, 0]),
         ("hypot", true) => visit([inf + 1, inf + 2, 0]),
         _ => {}
     }

@@ -24,8 +24,14 @@ def tests():
         name = f'probe_{module}_{line}'
         signature = re.sub(r'^fn \w+', 'fn '+name, signature)
         ty = signature.split(' -> ')[1].strip(':')
-        tags = {'i32': ('314','271'), 'BaseMathSplit': ('314.0','271.0'), 'u32':('0x12345678','0x65432109'), 'u64':('0x12345678','0x65432109'),
-                'f32':('314.0','271.0'), 'f64':('314.0','271.0')}[ty]
+        record = {
+            'BaseMathSplit': ('hi', 'hi: {},lo: 0.0'),
+            'BaseMathFSplit': ('hi', 'hi: {},lo: 0.0'),
+            'BaseMathReduced': ('r', 'r: {},tail: 0.0,quadrant: 0'),
+            'BaseMathTriple': ('x', 'x: {},y: 0.0,z: 0.0'),
+        }.get(ty)
+        tags = ('314.0','271.0') if record or ty in ('f32','f64') else (
+            ('314','271') if ty=='i32' else ('0x12345678','0x65432109'))
         line_text = code[i].lstrip('\t')
         indent = code[i][:len(code[i])-len(line_text)]
         chained = line_text.startswith('else if ')
@@ -53,8 +59,8 @@ pub fn test_probe_overflow() -> bool:
         # Keep code after the probe so enclosing loops and conditionals
         # still have their original scope and return paths.
         result = tags
-        if ty == 'BaseMathSplit':
-            result = [f'BaseMathSplit(hi: {v},lo: 0.0)' for v in tags]
+        if record:
+            result = [f'{ty}({record[1].format(v)})' for v in tags]
         body = [signature, *code[j+1:i], f'{indent}if {expr}: return {result[0]}',
                 f'{indent}if not ({expr}): return {result[1]}', *code[i:end]]
         if chained:
@@ -68,9 +74,9 @@ pub fn test_probe_overflow() -> bool:
         for cases, tag in zip((yes, no),tags):
             for args in cases.split(';'):
                 value = f'{name}({args})'
-                if ty == 'BaseMathSplit':
+                if record:
                     out.append(f'\tlet result_{len(out)}={value}')
-                    value = f'result_{len(out)-1}.hi'
+                    value = f'result_{len(out)-1}.{record[0]}'
                 out.append(f'\tif {value}!={tag}: return false')
         out.append('\treturn true')
     out.append(Path('oracle/private.lsrk').read_text())

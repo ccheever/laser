@@ -67,3 +67,27 @@ roots	51	0x7f800001	0x7f800000
 roots	52	0x80000001	0x80000000
 roots	65	x: 0x7fc00001,y: 0x7fbfffff	x: 0x7fc00001,y: 0x7fc00000
 roots	69	x: 0x7f800000,y: 0x7f7fffff;x: 1,y: 0;x: 0x3f800000,y: 0x33000000	x: 0x3f800000,y: 0x33000001
+# Binary32 exp, log, pow and expm1 short paths and compensated limits.
+single	376	f32_from_bits(0x39000000)	f32_from_bits(0x39000001)
+single	411	x: f32_from_bits(0x7f800000),binary: false	x: f32_from_bits(0x7f7fffff),binary: false
+single	412	x: 1.0,binary: true	x: f32_from_bits(0x3f800001),binary: true
+single	466	m: 0x7fffff,huge: false	m: 0x800000,huge: false
+single	528	logarithm: BaseMathFSplit(hi: 128.0,lo: 0.0),y: 1.0	logarithm: BaseMathFSplit(hi: 128.0,lo: f32_from_bits(0xb338aa3c)),y: 1.0;logarithm: BaseMathFSplit(hi: 128.0,lo: f32_from_bits(0xb58637bd)),y: 1.0
+single	529	logarithm: BaseMathFSplit(hi: -150.0,lo: 0.0),y: 1.0	logarithm: BaseMathFSplit(hi: -150.0,lo: f32_from_bits(0x358637bd)),y: 1.0
+single	553	x: 2.0,y: 0.0;x: 1.0,y: 2.0	x: 2.0,y: 2.0
+single	556	x: 2.0,y: f32_from_bits(0x7f800000)	x: 2.0,y: f32_from_bits(0x7f7fffff)
+single	560	x: 2.0,y: 1.0	x: 2.0,y: f32_from_bits(0x3f800001)
+single	575	x: f32_from_bits(0x3f800008),y: f32_from_bits(0x4d000001)	x: f32_from_bits(0x3f800007),y: f32_from_bits(0x4d000001)
+single	620	39.509389	38.81624
+# atan and atan2 special cases, argument reduction, tiny cosine and tan kernel.
+trig	27	f64_from_bits(0x3e3fffffffffffff)	f64_from_bits(0x3e40000000000000)
+trig	31	f64_from_bits(0x4003800000000000)	f64_from_bits(0x40037fffffffffff)
+trig	43	f64_from_bits(0x3fdc000000000000)	f64_from_bits(0x3fdbffffffffffff)
+trig	57	y: f64_from_bits(0x7ff8000000000000),x: 1.0;y: 1.0,x: f64_from_bits(0x7ff8000000000000)	y: f64_from_bits(0x7ff0000000000000),x: 1.0
+# On either side of (1100000 + 1/8) * pi/2 the top digit crosses 2^24.
+trig	186	f64_from_bits(0x413a5d8427e413c8)	f64_from_bits(0x413a5d8427e41396)
+trig	202	a: f64_from_bits(0x413921fb00000000),ix: 0x413921fb	a: f64_from_bits(0x413921faffffffff),ix: 0x413921fa
+trig	217	a: f64_from_bits(0x40f8ac3800000000),ix: 0x40f8ac38	a: f64_from_bits(0x4012d97d00000000),ix: 0x4012d97d;a: 8.0,ix: 0x40200000
+trig	223	a: f64_from_bits(0x3ff921fb54442d18),ix: 0x3ff921fb	a: f64_from_bits(0x40f8ac3800000000),ix: 0x40f8ac38
+trig	251	f64_from_bits(0x3e46a09dffffffff)	f64_from_bits(0x3e46a09e00000000)
+trig	310	BaseMathReduced(r: f64_from_bits(0x3fe5942800000000),tail: 0.0,quadrant: 0)	BaseMathReduced(r: f64_from_bits(0x3fe59427ffffffff),tail: 0.0,quadrant: 0)

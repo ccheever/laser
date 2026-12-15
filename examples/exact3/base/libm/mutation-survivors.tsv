@@ -15,3 +15,8 @@ remainder.lsrk	44	<	<=	The extra case is negative infinity. fmod has finite magn
 roots.lsrk	13	<	<=	Only a=b changes paths and swapping two identical magnitudes preserves both words.
 roots.lsrk	59	<	<=	Only a=b changes paths and swapping two identical magnitudes preserves both words.
 roots.lsrk	65	>	>=	The extra b=infinity argument has already returned at line 63.
+selection.lsrk	57	>=	>	Only negative zero changes the comparison. Line 56 has already returned the negative minimum subnormal for either zero.
+single.lsrk	219	<	<=	For either signed zero the magnitude test at line 203 returns x before the up flag is used.
+single.lsrk	590	<	<=	The enclosing test requires magnitude at least 0x4195b844. Neither signed zero reaches the comparison.
+trig.lsrk	88	false	true	The unconditional assignment at line 111 overwrites neg before any read.
+trig.lsrk	173	>	>=	At e0=3 the new branch assigns (3-3)/24 to base, already zero.

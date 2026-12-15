@@ -36,3 +36,19 @@ pub fn test_probe_nan_class() -> bool:
 	if replay_equal_64(actual: 0x7ff8000000000001,expected: 0xfff0000000000000): return false
 	if replay_equal_32(actual: 0,expected: 0x80000000): return false
 	return not replay_equal_64(actual: 0x8000000000000000,expected: 0)
+
+// An extra 24-bit digit contributes to the retained fraction only when
+// requested. For m=2^23+1 and limb 7 the low digit is 0xc39041.
+@export_abi
+pub fn test_probe_fraction() -> bool:
+	if base_m_f_limb(i: 7)!=0x439041: return false
+	let one=base_m_f_fraction(m: 0x800001,start: 2,shift: 0,extra: 1)
+	let two=base_m_f_fraction(m: 0x800001,start: 2,shift: 0,extra: 2)
+	if one.f!=0: return false
+	if two.negative: return two.f==0x3c6fbf
+	return two.f==0xc39041
+
+@export_abi
+pub fn test_probe_integral_boundary() -> bool:
+	if f32_to_bits(base_m_f_round(f32_from_bits(0x4affffff)))!=0x4b000000: return false
+	return f32_to_bits(base_m_f_round(f32_from_bits(0x4b000000)))==0x4b000000
