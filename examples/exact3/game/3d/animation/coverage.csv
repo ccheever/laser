@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/animated_wasm.rs,27,example,untouched,0,,Interface published
-game/3d/src/animate.rs,736,src,untouched,0,,Interface published
+game/3d/src/animate.rs,736,src,partial,1,upload.lsrk,"K reserves matrix and weight capacity and maintains the sorted dirty set. Owner lookup, playback, evaluation and callback integration in progress."
 game/3d/src/animate_clock.rs,180,src,complete,2,clock.lsrk,"All seven operations and state endpoints. 434 real clock pairs, same-tick replacement, backward ticks, restart and phase boundaries."
 game/3d/src/animate_draw.rs,151,src,untouched,0,,Interface published
-game/3d/src/animate_upload.rs,115,src,untouched,0,,Interface published
+game/3d/src/animate_upload.rs,115,src,partial,2,upload.lsrk palette.lsrk,"K owns stage selection, packing, coalescing, refresh and marked slot decisions. View lookup and evaluator callbacks still use the Rust host."
 game/3d/src/model_animated.rs,182,src,untouched,0,,Interface published
 game/3d/src/palette_bytes.rs,10,src,complete,2,palette.lsrk,13 destination lengths compared with Rust and a 49-row extra-capacity case. Partial rows and untouched bytes checked.
 game/3d/tests/animated.rs,274,test,untouched,0,,Interface published

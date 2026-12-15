@@ -93,3 +93,83 @@ pub fn test_g3_palette_extra_capacity() -> bool:
 	bytes[2352]=0xa5
 	let n=g3_palette_encode(words: words.as_slice(), edit dst: bytes.as_mut_slice())
 	return n==2352 and bytes[2351]==0x12 and bytes[2352]==0xa5
+
+@export_abi
+pub fn test_g3_palette_stage() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1152]=fixed_new()
+	for i in 0..<1152: dst[i]=0xa5
+	var which: FixedArray[u32,2]=fixed_new()
+	which[0]=3
+	which[1]=1
+	var words: FixedArray[u32,84]=fixed_new()
+	var have=false
+	var start: u64=0
+	var end: u64=0
+	var run: u32=0
+	for slot in 0..<6:
+		if slot==2 or slot==4: continue
+		var base: u32=0x3f000000
+		if slot>=3: base=0xc1000000
+		for i in 0..<84: words[i]=base+i
+		let q=g3_palette_stage(slot:, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())
+		if q.status!=0 or q.detail!=4: return false
+		let r=g3_palette_run(has_last: have, last_start: start, last_end: end, start: q.completed, end: q.remaining)
+		if r.status!=0 or r.detail==0: return false
+		if r.detail==1 and have:
+			if start!=G3_ANIM_STAGE.read_u64_le(1152+run*16) or end!=G3_ANIM_STAGE.read_u64_le(1160+run*16): return false
+			run+=1
+		start=r.completed
+		end=r.remaining
+		have=true
+	if run!=2 or start!=G3_ANIM_STAGE.read_u64_le(1184) or end!=G3_ANIM_STAGE.read_u64_le(1192): return false
+	for i in 0..<1152:
+		if dst[i]!=G3_ANIM_STAGE[i]: return false
+	let exact=g3_palette_stage(slot: 0, stride: 4, nodes: 7, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())
+	if exact.status!=0 or exact.detail!=2: return false
+	which[1]=5
+	if g3_palette_stage(slot: 0, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	if g3_palette_stage(slot: 0, stride: 3, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=2: return false
+	if g3_palette_stage(slot: 6, stride: 4, nodes: 5, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=2: return false
+	if g3_palette_stage(slot: 0, stride: 4, nodes: 8, selected: which.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
+	return g3_palette_run(has_last: true, last_start: 0, last_end: 4, start: 4, end: 4).detail==0 and dst.as_slice().read_u32_le(0)==0xc1000024
+
+@export_abi
+pub fn test_g3_palette_mark() -> bool:
+	facets fuel
+	var dirty: FixedArray[u32,3]=fixed_new()
+	if g3_animation_mark(i: 7, n: 0, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=1: return false
+	if g3_animation_mark(i: 4, n: 1, marked: false, visible: false, edit dirty: dirty.as_mut_slice()).detail!=1: return false
+	if g3_animation_mark(i: 3, n: 1, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).detail!=2: return false
+	if g3_animation_mark(i: 3, n: 2, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).status!=1: return false
+	let q=g3_animation_mark(i: 4, n: 2, marked: false, visible: true, edit dirty: dirty.as_mut_slice())
+	if q.status!=0 or q.detail!=3 or q.completed!=1 or q.remaining!=1: return false
+	if dirty[0]!=3 or dirty[1]!=4 or dirty[2]!=7: return false
+	if g3_animation_mark(i: 9, n: 3, marked: false, visible: true, edit dirty: dirty.as_mut_slice()).status!=2: return false
+	return g3_animation_mark(i: 7, n: 3, marked: true, visible: true, edit dirty: dirty.as_mut_slice()).detail==3
+
+@export_abi
+pub fn test_g3_animation_view() -> bool:
+	facets fuel
+	if g3_animation_build(instances: 1, models: 0, vertices: 0, rows: 1, registered: true).status!=1: return false
+	if g3_animation_build(instances: 0, models: 1, vertices: 0, rows: 1, registered: false).status!=2: return false
+	if g3_animation_build(instances: 1, models: 1, vertices: 0, rows: 0, registered: false).status!=2: return false
+	if g3_animation_build(instances: 0xffffffff, models: 1, vertices: 0, rows: 0xffffffff, registered: false).status!=2: return false
+	let q=g3_animation_build(instances: 2796201, models: 1, vertices: 6710886, rows: 1, registered: false)
+	if q.status!=0 or q.detail!=2796202 or q.completed!=134217696 or q.remaining!=134217724: return false
+	if g3_animation_build(instances: 2796202, models: 1, vertices: 0, rows: 1, registered: false).status!=2: return false
+	if g3_animation_build(instances: 1, models: 0, vertices: 6710887, rows: 1, registered: false).status!=2: return false
+	if g3_animation_frame(fresh: false, weights: 7, revision: 7).detail!=0: return false
+	if g3_animation_frame(fresh: true, weights: 7, revision: 7).detail!=3: return false
+	if g3_animation_frame(fresh: false, weights: 7, revision: 8).detail!=3: return false
+	if g3_animation_frame(fresh: true, weights: 0, revision: 0).detail!=1: return false
+	if g3_animation_visible(live: false, scoped: false, scope: 8, view: 8): return false
+	if g3_animation_visible(live: true, scoped: true, scope: 7, view: 8): return false
+	if not g3_animation_visible(live: true, scoped: false, scope: 7, view: 8): return false
+	if not g3_animation_visible(live: true, scoped: true, scope: 8, view: 8): return false
+	for i in 0..<5:
+		if g3_animation_write(fresh: i==1, known: i!=2, old_revision: 0, revision: as_u64(i/3), old_phase: 0, phase: i/4)!=(i!=0): return false
+	if not g3_animation_write(fresh: false, known: true, old_revision: 5, revision: 5, old_phase: 1, phase: 2): return false
+	let w=g3_palette_write(weights: true, start: 9, end: 52)
+	let m=g3_palette_write(weights: false, start: 48, end: 144)
+	return w.offset==0 and w.bytes==52 and m.offset==48 and m.bytes==96

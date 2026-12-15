@@ -8,9 +8,9 @@ joined evidence through arrival and development evidence for rigid sync.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 75 | 21,634 | 17 sources, 53 tests and five examples |
-| 1 only | 0 | 0 | No rows |
-| 2 only | 5 | 431 | Two animation sources, cluster slack and two model examples |
+| Awaiting evidence | 73 | 20,783 | 15 sources, 53 tests and five examples |
+| 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
+| 2 only | 6 | 546 | Three animation sources, cluster slack and two model examples |
 | 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -758,3 +758,16 @@ one bad channel at a time, truncated and exact catalogue rows, u32
 vertex totals, slot capacity, an exact device arena and exact frame
 output lengths. Wasm passed these additions. The sole equivalent bundle
 edit is recorded in models/mutation-survivors.tsv.
+
+## Palette staging and repository check
+
+The upload gate passed seven batches on all three native arms and
+Wasm, with 184 approvals and 84 residual checks per target. All 50
+directed edits and 272 native early-return probes were refused. The
+observer captured 1,152 bytes, including gaps, and all three ranges.
+Integrated evidence is pending for this slice.
+
+At 09:15 the repository check passed in 19.89 seconds. The budget
+checks and 22 cap tests passed, issue format passed, and reference
+validation checked 1,978 references in 43,482 files and 299 documents
+with no errors or unchecked references.

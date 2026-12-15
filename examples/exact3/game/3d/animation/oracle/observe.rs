@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 mod bytes;
 mod clocks;
+mod stage;
 use exact_game_asset::skeleton::Matrix;
 use exact_game_clips::FrameClips;
 use exact_game_core::Tick;
@@ -42,6 +43,7 @@ fn observe(pair: &clocks::ClockPair, previous: FrameClips, current: FrameClips) 
     }
 }
 fn main() {
+    stage::harvest();
     clocks::tests::every_mode_fade_and_blend_has_the_current_ticks_exact_endpoint();
     clocks::tests::a_replaced_clip_and_a_started_fade_keep_the_previous_interval();
     EXPECTED.with(|dst| std::fs::write("clock.bin", &*dst.borrow()).unwrap());
