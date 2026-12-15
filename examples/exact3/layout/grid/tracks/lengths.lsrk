@@ -54,6 +54,7 @@ fn gd_track_calculation(calc: Slice[u32], id: u32, basis: i32) -> f64:
 		if id+j>=calc.len/7: return invalid
 		let e=gd_track_expr(calc:, id: id+j)
 		if (f64_to_bits(e.fraction)&0x7fffffffffffffff)==0x7ff0000000000000 and e.px>=1.0:
+			if depth>=63: return invalid
 			let code=as_u32(f64_to_i32_sat(e.px))
 			codes[depth]=code
 			seen[depth]=0
@@ -115,6 +116,9 @@ fn gd_track_length(v: LaLengthValue, basis: LaOptionalUnit, calc: Slice[u32], co
 		r.raw=la_authored_percentage_against(p: v.percent, basis: basis.raw)
 		return r
 	if v.tag==LA_LENGTH_VALUE_CALC:
+		if v.word>=calc.len/7:
+			r.diagnostic=LU_INVALID_BUFFER
+			return r
 		let e=gd_track_expr(calc:, id: v.word)
 		r.reads=gd_track_relative(e)
 		if e.px!=e.px or (f64_to_bits(e.fraction)&0x7fffffffffffffff)>=0x7ff0000000000000:
