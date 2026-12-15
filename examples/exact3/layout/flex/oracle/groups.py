@@ -21,6 +21,19 @@ def source(name):
 
 
 def test_source(name):
+    # The frame drives the other groups through requests. Its only
+    # direct simple helper is the pure axis conversion. Keep the
+    # entire frame implementation in the probe. The production link
+    # and integrated tests build the full solver and all dependencies.
+    if name=="frame":
+        paths=["shared.lsrk","vendor/layout/api/shared.lsrk","vendor/base/006/text.lsrk"]
+        code="".join(Path(p).read_text()+"\n" for p in paths)
+        api=Path("vendor/layout/api/core/types.lsrk").read_text()
+        code+=api[api.index("fn la_writing_mode_is_unsupported("):].split("\n\n",1)[0]+"\n"
+        simple=Path("simple/lines.lsrk").read_text()
+        code+=simple[simple.index("fn fx_i_before("):].split("\n\n",1)[0]+"\n"
+        code+="".join(Path(name,p).read_text()+"\n" for p in Path(name,"SOURCES").read_text().splitlines())
+        return code+Path(name,"oracle/replay.lsrk").read_text()
     code=source(name)
     if name in ("layout","support","patch","simple"):
         code+=Path("core/alignment.lsrk").read_text()+"\n"
@@ -164,10 +177,8 @@ def gate(name,library,observe,supplemental,integrate,seeds):
         evidence["rung2"]=e
         e["refused"]=negative_controls(name,buf,seeds)
         evidence["rung3"]=dict(adapter="oracle/adapter/integrate.py with clang -O3 -ffp-contract=off and llvm-ar",suites=integrate())
-        release,debug,dependent=evidence["rung3"]["suites"]
-        assert release["passed"]==evidence["stock"]["passed"]==67 and debug["passed"]==68
-        assert not release["ignored"] and not debug["ignored"]
-        assert dependent["passed"]>=155 and dependent["ignored"]<=20
+        from workspace import compare_suites
+        compare_suites(evidence)
         evidence["ok"]=True
     finally:
         report.write_text(json.dumps(evidence,indent=2)+"\n")

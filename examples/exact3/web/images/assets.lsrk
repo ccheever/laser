@@ -14,16 +14,12 @@ fn web_images_bad_segment(name: Slice[u8]) -> bool:
 	let n=name.len-start
 	return n==0 or (n==1 and name[start]==46) or (n==2 and name.eq_at(start,b".."))
 
-fn web_images_seen(text: Slice[u8], names: Slice[u32], count: u32, name: Slice[u8]) -> bool:
-	for j in 0..<count:
-		if names[j*2+1]==name.len and text.eq_at(names[j*2],name): return true
-	return false
-
 @export_abi
 pub fn web_assets_collect(text: Slice[u8], ends: Slice[u32], edit names: Slice[u32]) -> i64:
 	if base_validate(text)!=as_u64(text.len): return -2
 	var start: u32=0
-	var count: u32=0
+	var entries: Arena[WebImagesEntry]=arena_new(0)
+	var sorted: Arena[WebImagesEntry]=arena_new(0)
 	for i in 0..<ends.len:
 		let end=ends[i]
 		if end<start or end>text.len: return -3
@@ -35,16 +31,27 @@ pub fn web_assets_collect(text: Slice[u8], ends: Slice[u32], edit names: Slice[u
 		start=end
 		let name=text.tail(pos).take(size)
 		if not web_images_local(name): continue
-		if web_images_seen(text:, names:, count:, name:): continue
-		if count>=names.len/2: return -1
-		names[count*2]=pos
-		names[count*2+1]=size
-		count+=1
+		let key=WebImagesEntry(start: pos, len: size, slot: entries.len)
+		if not entries.push(key) or not sorted.push(key): return -1
 	if start!=text.len: return -3
+	let ordered=web_images_sort_entries(text:, edit keys: sorted)
+	for i in 1..<sorted.len:
+		var key=sorted.at(i)
+		if web_images_compare_name(text:, x: sorted.at(i-1), y: key)==0:
+			key.len=0
+			entries[key.slot]=key
+	var count: u32=0
+	for i in 0..<entries.len:
+		let key=entries.at(i)
+		if key.len==0: continue
+		if count>=names.len/2: return -1
+		names[count*2]=key.start
+		names[count*2+1]=key.len
+		count+=1
 	return as_i64(count)
 
 fn web_images_inside(app, path: Slice[u8]) -> bool:
-	if app.len==0 or path.len<app.len or not path.eq_at(0,app): return false
+	if app.len==0 or path.len<app.len or base_compare(a: path.take(app.len), b: app)!=0: return false
 	return path.len==app.len or app[app.len-1]==47 or path[app.len]==47
 
 // Six words retain the complete host identity, including signed time bits.
@@ -148,7 +155,7 @@ pub fn web_assets_reuse(present: bool, old, current: Slice[u64]) -> u32:
 
 @export_abi
 pub fn web_assets_installed(digest, before: Slice[u8]) -> bool:
-	return digest.len==64 and before.len==64 and digest.eq_at(0,before)
+	return digest.len==64 and before.len==64 and base_compare(a: digest, b: before)==0
 
 @export_abi
 pub fn web_assets_commit(emit: bool, edit totals: Slice[u64], job: Slice[u64]) -> u32:

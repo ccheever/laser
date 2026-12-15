@@ -1,0 +1,5 @@
+// Build with --emit-abi. The generated Rust wrapper converts s.len()
+// with u32::try_from and returns OverflowTrap for 4294967296 bytes.
+@export_abi
+pub fn slice_capacity(s: Slice[u8]) -> u32:
+  return s.len

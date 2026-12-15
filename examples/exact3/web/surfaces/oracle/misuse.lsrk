@@ -1,0 +1,12 @@
+pub fn test_web_surfaces_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,42]=fixed_new()
+	for n in 0..<42:
+		if web_emit_deferred_slot_template(slot: b"a", html: b"b", edit dst: buf.as_mut_slice().take_mut(n))!=-1: return false
+	if web_emit_deferred_slot_template(slot: b"a", html: b"b", edit dst: buf.as_mut_slice())!=42: return false
+	if web_emit_deferred_slot_template(slot: b"\xff", html: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_emit_deferred_slot_template(slot: b"a", html: b"\x80", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_surfaces_error(code: 0, edit dst: buf.as_mut_slice())!=-3: return false
+	for i in 6..<9:
+		if web_surfaces_error(code: 0-as_i64(i), edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	return true

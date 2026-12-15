@@ -10,7 +10,7 @@ work = Path(os.environ['TMPDIR']).resolve()
 
 def closure(src):
     dependencies = {
-        'vendor/base/text': 'base_find base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace base_control',
+        'vendor/base/text': 'base_compare base_find base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace base_control',
         'vendor/base/ascii': 'base_ascii_byte base_ascii_eq',
         'vendor/base/number': 'base_digits',
         'vendor/contract/shared': 'CtUrlSink CtUrlRefusal',

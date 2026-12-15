@@ -16,6 +16,8 @@ tree = work / "exact3"
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
 native = os.environ.copy()
+if os.environ.get("AT_SDKROOT"):
+    native["SDKROOT"] = os.environ["AT_SDKROOT"]
 def run(args, cwd=work, env=None):
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if result.returncode:
@@ -36,7 +38,7 @@ def workspace():
         run(["git", "init", "-q"], tree)
     src = tree / "apple/tool/src"
     (src.parent/"build.rs").unlink(missing_ok=True)
-    for name in ("failure.rs", "main.rs", "lib.rs"):
+    for name in ("failure.rs", "main.rs", "lib.rs", "selection.rs"):
         shutil.copyfile(root / "apple/tool/src" / name, src/name)
     examples = src.parent / "examples"
     examples.mkdir(exist_ok=True)
@@ -153,7 +155,7 @@ def main():
     assert passed == count == tests.count("pub fn test_") and "3-arm parity" in result
     if mode == ["replay"]:
         return
-    from adapter import overlay, bypass, commands
+    from adapter import overlay, bypass, commands, labels
     shutil.copyfile("oracle/qualification_control.rs",tree/"apple/tool/examples/qualification_control.rs")
     control_cmd=command[:-1]+["qualification_control"]
     decoder=json.loads(run(control_cmd,tree,ref_env))
@@ -175,6 +177,7 @@ def main():
         refusal=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+; reduce its source",output)
         if refusal:
             result["refusal"]=refusal[0]
+    labels_result=labels.check()
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
     seeds = verify.negative(source,tests,native)
@@ -192,7 +195,7 @@ def main():
                                wasm=portable,mutations=seeds,
                                kmutate=dict(command="python3 -B oracle/mutate.py",seed=1,refused=survey)),
                     decoder_control=dict(command=" ".join(control_cmd),observations=decoder),
-                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,probe=probe,
+                    rung3=dict(claimed=False,reference_control=control,streams=streams,tests=integration,labels=labels_result,probe=probe,
                                signal="Checked TERM arguments then used signal zero for refusal tests"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if any(t["status"] or not t.get("suites") for t in [control,*integration]):

@@ -21,11 +21,11 @@ fn encode(s: &str, seed: Seeds) -> Vec<u8> {
             Tok::End => 6,
             Tok::Punct(c) => c as u8,
         });
-        for x in [t.at.line, t.at.col, t.span.0 as u32, t.span.1 as u32] {
+        for x in [t.at.line, t.at.col, u32::try_from(t.span.0).unwrap(), u32::try_from(t.span.1).unwrap()] {
             b.extend(x.to_le_bytes());
         }
         if let Tok::Str(text) = t.tok {
-            b.extend((text.len() as u32).to_le_bytes());
+            b.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
             b.extend(text.as_bytes());
         }
     }
@@ -61,8 +61,8 @@ fn compare(s: &str, mode: u8, record: bool) {
     }
     if record {
         let mut data = vec![mode];
-        data.extend((s.len() as u32).to_le_bytes());
-        data.extend((rust.len() as u32).to_le_bytes());
+        data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        data.extend(u32::try_from(rust.len()).unwrap().to_le_bytes());
         data.extend(s.as_bytes());
         data.extend(rust);
         for b in data {

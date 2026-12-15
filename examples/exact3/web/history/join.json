@@ -9,6 +9,7 @@
     "history/route_kept.lsrk",
     "history/route_moves.lsrk",
     "history/route_scroll.lsrk",
+    "history/route_scroll_facts.lsrk",
     "history/route_split.lsrk",
     "history/route_window.lsrk",
     "history/tab_keys.lsrk",
@@ -28,18 +29,18 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
     "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
-    "webjoined.lsrk": "1bab53fd459f89f3d0f023c053725a794bae3eee37e0880f6cabd31e4f8db4b6"
+    "webjoined.lsrk": "d099838e0aa23a6636448381f0dc2f869a68d0062a1a439285816aeaa940639e"
   },
   "native64": {
-    "approved": 2294,
-    "residual": 1064
+    "approved": 2409,
+    "residual": 1203
   },
   "wasm32": {
-    "approved": 2294,
-    "residual": 1064
+    "approved": 2409,
+    "residual": 1203
   },
   "embed": {
     "calls": 189,
-    "bytes": 343595
+    "bytes": 349755
   }
 }

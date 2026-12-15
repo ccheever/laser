@@ -13,9 +13,9 @@ The release harness uses the unmodified crate. Its inputs include the
 doubles, non-BMP text, CRLF, both signed limits, extreme ray directions
 and deterministic random edits and sweeps. The debug oracle measures work.
 The 98 generated tests include 52 contact cases that compare the hit cell,
-exactness and every published float bit. Another 36 K tests exercise
+exactness and every published float bit. Another 40 K tests exercise
 private states, invalid inputs, callbacks, retry, capacity and identity.
-All 134 pass on optimized native, forced checks with ASan and UBSan, Pilot
+All 138 pass on optimized native, forced checks with ASan and UBSan, Pilot
 and wasm32 under Node. The wasm32 replay covers K with recorded host data.
 The full engine tests run natively.
 
@@ -28,8 +28,13 @@ loads the stopping save and checks position.
 ## Data ownership and dependencies
 
 The [manifest](modules) lists the joined sources and selected declarations.
-All 64 vendored files match the merged tree byte for byte, including the
-license, base snapshot 006 text helper and base libm integral routines.
+At integration revision 49a000de2 all 61 vendored game files match
+their sources byte for byte. The other 14 files match base snapshot 006
+including the text helper, full libm group and license. The check uses
+base/refresh.py to enforce the newest snapshot on every invocation.
+Only the integral routines enter the join from libm. The refreshed
+collision module retains its published default mixed-zero mask of 12.
+The check compares the actual query outputs to stock Rust.
 Unused 2D, render-core and core files document the available dependency
 surface and stay outside the verified join. No shared types were forked.
 
@@ -138,13 +143,14 @@ The refreshed collision dependencies needed gd_copy and GD_NONE. The
 first join raised LSR0102. Selecting the real data declarations fixed
 it. The join now checks for duplicate names. A typed local supplies
 the half-cell offset and a half-ULP cancellation test guards rounding.
-The largest arrays are in the tests. The wasm link explicitly reserves
-a 1 MiB stack.
+The last listed-hit test passes all 720,896 words to gt_append.
+That test alone needs 2,883,584 bytes. The wasm test link now reserves
+a 4 MiB stack. This storage is exclusive to the replay.
 
-Plain integer record imports cannot carry the nested collision records
-or a borrowed directory, so the build joins declarations in manifest
-order. A nested two-pass planner failed Lean. A separate iteration
-function let the checker prove the cutpoints. See [repro](repro/) for
+Update 4 accepts the flat floating-point hit import in repro/hit.lsrk.
+The shared collision records are nested and the directory uses borrowed
+slices, so the build still joins declarations in manifest order.
+A nested two-pass planner failed Lean. A separate iteration function let the checker prove the cutpoints. See [repro](repro/) for
 the reduced storage, callback and import examples. The registration
 example separately isolates the host version floor.
 
@@ -160,12 +166,27 @@ A new wire test initially passed the three arms but failed the wasm
 Lean cutpoint check. Listing adjacent lengths explicitly kept the same
 boundary cases and allowed the proof to pass.
 
-Lean verified 196 functions. It approved 1,126 sites and retained 578
-checks. The build with both Rust tree variables unset produced identical
-joined K and ABI bindings.
+Lean verified 197 functions. It approved 1,130 sites and retained 577
+checks. There are 277 bounds checks, 266 arithmetic checks, 27 call
+preconditions, four divisor checks and three slice checks. The new
+co_tie site checks an integer conversion of the sign bit. The gt_rect
+subtraction uses a strictly positive width after empty and inverted
+rectangles return. Tests exercise right edges at 8, 0 and -8. The build
+with both Rust tree variables unset produced identical joined K and ABI
+bindings.
 
-All 91 deliberate substitutions failed a test, including the ten
-audit substitutions. The automatic survey refused 371 of 375 edits with
+The second audit found missing tests at the last listed hit, an
+exclusive chunk seam, a sprite's order key and an exact-fit text
+separator. I reproduced each surviving edit before adding a regression.
+All four then failed tests. The refreshed collision dependency also
+contained the words `down and`. The old direction edit hit a numeric
+comparison there, producing LSR0105. The runner correctly declined to
+count that build failure. It now requires one unambiguous location
+in a local tile declaration. The two identical flag guards in gt_set
+and gt_prepare have separate edits and both fail tests.
+
+All 111 deliberate faults failed a test, including all 18 from
+the second audit. The automatic survey rejected 371 of 375 edits with
 no timeout. Two edits compare already unequal words, one takes an earlier
 return of the same value and one copies a slot word that is overwritten
 before use. The raw survey exit includes all four survivors. The ledger
@@ -183,8 +204,8 @@ for the per-file results and separate command statuses.
 
 The [paired samples](oracle/baseline.txt) alternate which implementation
 runs first across eleven repetitions. Both process 930,000 calls and
-report 310,000 crossings each time. Median elapsed time was 10,470,122 ns
-in Rust and 23,195,823 ns through the native K ABI. The shared input
+report 310,000 crossings each time. Median elapsed time was 4,188,349 ns
+in Rust and 7,032,544 ns through the native K ABI. The shared input
 takes 2,232 bytes. Neither side allocates per crossing. These shared-host
 measurements include scalar ABI overhead. They give no evidence of
 integrated speed or memory savings. The allocation tests cover particular
@@ -198,6 +219,14 @@ pass. Rigid-source passes 116 of 116 and physics-sources passes both.
 The native formatted digest is `0x6db0ca6627821aa9`. Both builds of
 picture_wait_wasm returned one visible record in both trees. The K
 request driver also passed both waiting modes.
+
+The reviewer's offline registry lacked allocator-api2 0.2.22, which
+Cargo needed to build the fixture as an example. The additional replay
+and skip paths build libraries and link the fixture directly with rustc.
+The fixture uses the package name in a component macro. The first direct
+build failed until I supplied the same CARGO_PKG_NAME as Cargo. Replay
+then matched the stock vectors and all three bypass drivers passed the
+unmodified transcript before detecting all 52 faults.
 
 The initial overlay refresh encountered a stale symlink. Each run now
 creates a fresh game tree, checks four replacements and the unchanged

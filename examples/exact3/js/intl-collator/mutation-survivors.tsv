@@ -1,10 +1,10 @@
 file	line	was	became	reason
-blob.lsrk	48	<	<=	intl_decode returns a negative status or a capacity of at least two words. It cannot return zero.
-blob.lsrk	66	start==INTL_NONE	false	The absent marker offset is u32::MAX. intl_byte sets a sticky end error without advancing, so every lookup reads zero entries, including fallback and und. The last id guard returns zero.
-blob.lsrk	121	r.error!=0	false	jc_payload for marker 7 already required this same varint from this immutable reader to decode with zero error. Other markers do not reach this branch.
-cache.lsrk	36	true	false	The only caller of jc_evict binds its return to an unused local. All copies, offsets, counts and key bytes remain identical.
-context.lsrk	157	<	<=	With at equal to a.len the first base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
-context.lsrk	157	<	<=	With at equal to other.len the second base_scalar returns 0xffffffff. The next guard returns zero, the same as falling out of this loop.
+blob.lsrk	82	<=	<	The only extra match would end the canonical key in -u-. No canonical key ends in a hyphen.
+blob.lsrk	83	<=	<	The only extra match would end the canonical key in -co-. No canonical key ends in a hyphen.
+blob.lsrk	109	k==0 or k==4	true	The extra branch reads a field into a fresh bounded cursor. Both tests that can return from it still require k equal to 0 or 4. No field or cursor escapes.
+context.lsrk	24	at>=limit	false	Outside the branch span jc_u16 reads zero. Each iteration advances at least two words and reduces the branch count. The following small-node guard or final bounds test returns the same no-match sentinel.
+context.lsrk	30	>	>=	When the jump equals the whole span length the positive position plus the jump is already beyond the span. Both routes exit with no match.
+context.lsrk	125	false	true	When no candidate matches every rotation is absent and all inputs to the next pass are unchanged. Extra scans end at the count bound with identical best and chars.
 elements.lsrk	65	n>dst.len	false	The only oversize result from jc_numbers is 0xffffffff. The immediate continue reaches the same failure on the next capacity check or returns that sentinel directly if done.
 elements.lsrk	168	<	<=	Once x equals na there are no remaining elements on that side. The next empty segment returns na and no read occurs. Advancing x one past na cannot change the comparison.
 elements.lsrk	168	x<na	true	An exhausted left side always yields an empty segment ending at na. Its index is reassigned that end on every pass while the right side still has data.

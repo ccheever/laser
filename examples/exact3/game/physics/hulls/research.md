@@ -17,9 +17,9 @@ retains evaluation order. The original ignored test passes with K counters for
 one and two calls at both sizes. All four obstacle tests run in the overlay,
 but none import the hull library. Cairn supplies real dependent coverage.
 Serialized vertices and face ordinals are compared directly using the Data
-reader. Large 64-point and 65th-face cases run through the native ABI in
-addition to the small three-arm vectors. Pilot's single-test fuel limits large
-exhaustive searches. The samples do not establish near-coplanar robustness
+reader. The 64-point cloud and 50-point sphere run through the native ABI.
+A separate pair of 34- and 35-point sphere prefixes now checks both
+sides of the face limit in the three arms and on Wasm. The samples do not establish near-coplanar robustness
 beyond the Rust comparison or integrated performance parity.
 
 See oracle/bench.csv for alternating optimized cube recipes including sealing
@@ -49,8 +49,8 @@ base/libm sources. The original Rust crate still produces the stock
 transcript. A second scratch build of its module calls the libm 0.2.16
 crate for plane lengths and magnitudes. The observer compares every call
 to the generated K ABI by bits, records the platform ULP distribution
-and checks the complete hull transcript. In this Linux run, all 60,331
-square roots and 236,265 absolute values matched K and the platform at
+and checks the complete hull transcript. In this Linux run, all 72,859
+square roots and 345,439 absolute values matched K and the platform at
 zero ULP. These totals count repeated arguments. The first attempt to
 include generated bindings in the observer violated forbid(unsafe_code).
 A separate binding crate keeps the Rust restriction in place.
@@ -58,14 +58,13 @@ A separate binding crate keeps the Rust restriction in place.
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-45.143 ms and K time was 39.566 ms. Median process peak RSS was
+37.046 ms and K time was 51.096 ms. Median process peak RSS was
 2048 KiB for Rust and 2112 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 118 approved and 169 residual sites each.
-All 26 groups passed the release, forced-check sanitizer and Pilot
-comparison and ran again on Wasm. All 15 targeted mutations were
+All 29 groups passed the release, forced-check sanitizer and Pilot
+comparison and ran again on Wasm. All 17 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
-for this run. Record arguments and floating fields still require joining
-sources across both targets.
+for this run. The source join is identical on both targets.

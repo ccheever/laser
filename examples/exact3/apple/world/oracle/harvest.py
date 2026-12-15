@@ -46,4 +46,4 @@ def generated(dst,work,run):
     scalars=int(re.search(r'SCALARS (\d+)',log)[1])
     assert scalars==1112064
     return dict(iterations=int(m[1]),unicode_scalars=scalars,
-        entries="write read valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])
+        entries="write read head tail metadata valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])

@@ -1,0 +1,36 @@
+"""Exercise the landed sibling ratchet with factory declarations in one K unit."""
+import os,shutil,json
+from pathlib import Path
+from join import assemble
+
+def combined(work,run):
+    dest=work/'together'
+    if dest.exists(): shutil.rmtree(dest)
+    dest.mkdir()
+    here=Path.cwd()
+    try:
+        os.chdir('..')
+        src=assemble(['chunks','bindings','shapes'],dest,{})
+    finally:
+        os.chdir(here)
+    run(os.environ['LASER'],'build',src,'--release','--lean','--static-lib',dest/'libtogether.a','--emit-abi',dest)
+    run(os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',dest/'together.wasm')
+    wasm=int(run('node','oracle/wasm.mjs',dest/'together.wasm'))
+    rust=(Path(os.environ['RUST_TREE'])/'web/src/chunk_api.rs').read_text()
+    i=rust.index('pub const CONTEXT')
+    j=rust.index('pub fn check_chunk_ratchets(')
+    adapter=rust[j:rust.index('{',j)+1].replace('fn check_chunk_ratchets','fn linked')
+    (dest/'ratchets.rs').write_text(rust[i:]+'\n'+adapter+'\n'+Path('../chunks/oracle/adapter/ratchets.rs').read_text())
+    for p in ['adapter/bridge.rs','adapter/decode.rs','combined.rs','vectors.tsv']:
+        shutil.copy(Path('oracle')/p,dest)
+    run('rustc','--edition=2021','-O',dest/'combined.rs','-L',dest,'-lstatic=together','-o',dest/'combined',
+        env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    rows=json.loads(Path('../bindings/oracle/queries.json').read_text())
+    styles=sorted({(row[1],(row[4]>>1)&1) for row in rows if row[0]==0})
+    (dest/'style.tsv').write_text(''.join(f'{id}\t{flag}\n' for id,flag in styles))
+    shutil.copy('oracle/styles.rs',dest)
+    shutil.copy('oracle/adapter/style.rs',dest)
+    run('rustc','--edition=2021','-O',dest/'styles.rs','-L',dest,'-lstatic=together','-o',dest/'styles',
+        env=dict(os.environ,BINDINGS=str(dest/'webjoined.rs')))
+    return dict(wasm=wasm,ratchets=int(run(dest/'combined')),style_ids=len(styles),
+                style_printers=int(run(dest/'styles')))

@@ -678,3 +678,134 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 809986 8755075 3072
 727271 8870717 3072
 ```
+
+## Second independent audit and compiler update 4
+
+[observed] The second reviewer confirmed the delivered rows and
+reported four gaps. The input, expected answers, new checks and
+remaining interface limits are in AUDIT-RESPONSE.md. The integrated
+branch was at 49a000de2. I used the compiler from the environment,
+9d7587d8, with Rust 1.100.1 and Exact3 fa6a2bcc. The existing base
+files both matched the newest published snapshot, 006.
+
+[observed] Running the new large input against the old bridge first
+gave the following result at oracle/adapter/lib.rs line 184.
+
+```
+called `Result::unwrap()` on an `Err` value: OverflowTrap
+```
+
+The reference returned / for all three sizes. Supplying the whole
+input as a single native slice had failed the binding's length check
+before it could execute K. I tested the new K loop against the real
+reference with contiguous inputs containing 4,294,967,295,
+4,294,967,296 and 4,294,967,297 slash bytes. A repeated mapping of
+one read-only block kept physical memory bounded. Each result had
+one byte. A second comparison at seed 2786918821 exercised one
+million short paths with tiny windows and compared both the raw
+result spelling and the complete error variant and message.
+
+[inferred] Right-to-left scanning counts the number of unpaired
+parent components to the right of each name. A pending parent consumes
+the next ordinary name. Otherwise K emits the slash and name into the
+next available suffix of the destination. The input cursor decreases
+across each request. Component length and whether a non-dot byte
+occurred survive a loan boundary. Output ranges are disjoint and no
+longer than their input. This costs linear byte work and constant
+parser state plus a caller output loan. The adapter reserves output
+space up to the input length. This experiment does not show that an
+arbitrary allocation succeeds or that every other filesystem interface
+can accept a single slice beyond the ABI length limit.
+
+[observed] The first 40 wide.lsrk mutations had six survivors. Three
+changed disjunctions in the state validation. One skipped window
+length validation, one skipped the parent-count check and one
+refused an exact-fit copy. Adding invalid loans and checking the
+exact-fit output caught all six. I also checked the previously
+surviving AVL threshold against the actual root after a third
+ascending insertion. The path anchor, timeout and chmod mutants now
+fail in the fixed replay independently of the generated stage.
+
+[observed] The new alias tests exposed an additional diagnostic mismatch.
+
+```
+Rust   Err(Io("filesystem: copy requires distinct regular files"))
+bridge Err(Io("copy requires distinct regular files"))
+```
+
+Both the same name and a second hard link reproduced it. K now
+writes this diagnostic through efs_from_io. The real adapter preserved
+the original bytes on both refusals, then copied to a distinct file.
+The wrong-value probes exercise normal successful FFI returns, a
+separate test from the binding reachability controls.
+
+[observed] The grants refresh initially reported unresolved calls
+`gr_after_separator` and `gr_normalize_host`. I added the unmodified
+process.lsrk file for the separator helper and limited the origin
+join to the single scheme predicate used for typed origins. The
+newer path file also spells the Windows component prefix. The
+preflight mutation selector reported `AssertionError('grant spelling')`.
+Scoping the edit to efs_grant_components held the mutation fixed.
+The eleven grants files match the source port byte for byte.
+Typed grant admission matched for 1,000,000 operations at seed
+2058743489, including 462,529 admissions. The comparison covers
+denied capabilities too.
+
+[observed] The scratch Pilot build first failed with
+`couldn't read .../std/fmt_bytes.lsr: No such file or directory`.
+Compiler update 4 needs that file to compile laser-ir. The scratch
+archive now includes std from the same commit. A separate Wasm link
+using the Rust host toolchain's bundled wasm-ld (LLD 23.1.5) passed
+all 659 replay cases under Node. This covers the missing system linker
+reported by the reviewer.
+
+[observed] I reran native Lean verification on the previous join
+with the new compiler. The previous source hash d1e01121 matched
+the prior evidence. Update 4 approved 1,607 of its 2,398 sites
+compared with 1,608 on update 3. The new source has 2,225 sites.
+The ten new local residual checks in efs_normalize_window guard
+indexing, offset arithmetic and parent counts. I compared residuals
+by function, kind and source span text. All other additions were
+in the refreshed grants files. Dropping unused URL parsing from
+the join accounts for much of the decrease in sites. Runtime checks
+remain enabled. No change was required in the compiler.
+
+[observed] The clean export passed 614 vectors and 45 hand-written
+checks on all three laser test arms. The separate Node Wasm run
+also passed 659. Both Lean targets approved 1,504 of 2,225 sites
+and retained 721 runtime checks. All 111 focused changes failed
+tests. The 440 kmutate changes over eleven implementation files
+produced 433 test failures, three invalid range tokens and four
+equivalent programs. Each equivalent change has its own row in
+mutation-survivors.tsv. The K-only build also passed with an absent
+Rust tree, 283 joined symbols, no duplicates or unresolved calls,
+and at most 704 bytes of local fixed arrays per function.
+
+[observed] Stock Rust and the adapter each passed 7 unchanged tests.
+The adapter matched 560 public vectors, 79 extra host
+observations and 9 private create cases. The three portable
+Windows tests passed. The source contract matched ten reads of
+seven fixtures. All 133 individual K default returns and
+110 individual failed FFI completions were detected.
+The four wrong-value substitutions were detected separately.
+The original native grammar, the windowed normalization generator
+and the typed grant comparison each completed 1,000,000 iterations.
+
+The median times for 950,000 operation masks over nine alternating
+pairs were 678,278 ns for Rust and 18,171,592 ns for K (26.79 times
+as long). The combined process peaked at 3,072 KiB. Each K call
+includes one ABI crossing. The mask benchmark measures neither
+file throughput nor peak memory of the path-size experiment.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+692169 18669689 3072
+678278 19662669 3072
+703075 17497670 3072
+691007 18171592 3072
+676405 19313575 3072
+628914 17501185 3072
+682515 26132132 3072
+642845 14764065 3072
+638278 17543618 3072
+```

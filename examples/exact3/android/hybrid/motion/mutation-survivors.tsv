@@ -1,0 +1,5 @@
+file	line	was	became	reason
+motion/reorder.lsrk	22	>=	>	At equality the right run is empty. The merge copies the left run in place through scratch, preserving every index.
+motion/reorder.lsrk	22	mid>=n	false	When mid is at or beyond n, hi is clamped to n. For every remaining i below n, a is i and b is at least n. The merge copies the run unchanged and exits with lo equal to n.
+motion/reorder.lsrk	24	>	>=	At equality the assignment sets hi to its existing value n.
+motion/reorder.lsrk	73	<	<=	A remaining twenty bytes can hold only an empty-key slot. The mandatory four-byte handle count after the lists still fails, so both versions refuse the frame.

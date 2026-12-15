@@ -63,6 +63,11 @@ pub fn test_web_images_failure() -> u32:
 	var job: FixedArray[u64,12]=fixed_new()
 	var raw: FixedArray[u64,6]=fixed_new()
 	let stamp=raw.as_slice()
+	if web_assets_begin(epoch: 0, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=2: return 17
+	if web_assets_begin(epoch: 7, handle: 0, name: b"assets/a", edit job: job.as_mut_slice())!=2: return 18
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice().take_mut(11))!=2: return 19
+	if web_assets_begin(epoch: 7, handle: 2, name: b"other/a", edit job: job.as_mut_slice())!=2: return 20
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/\xff", edit job: job.as_mut_slice())!=2: return 21
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/../a", edit job: job.as_mut_slice())!=5 or job[4]!=1: return 1
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 2
 	if web_assets_advance(serial: 8589934593, epoch: 6, handle: 2, status: 0, bytes: 0, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 3
@@ -84,6 +89,9 @@ pub fn test_web_images_failure() -> u32:
 	var changed: FixedArray[u64,6]=fixed_new()
 	changed[0]=1
 	if web_images_trial(edit job: job.as_mut_slice(), stamp: changed.as_slice(), prior: stamp, flags: 0, status: 0)!=5 or job[4]!=5: return 16
+	if web_assets_begin(epoch: 11, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 22
+	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967296, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 23
+	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967295, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=3: return 24
 	return 0
 
 fn web_images_hits(now, prior: Slice[u64], edit totals: Slice[u64]) -> u32:
@@ -147,7 +155,7 @@ pub fn test_web_images_accounting() -> u32:
 fn web_images_message(reason: u32, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
 	let n=web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len))
-	if n!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+	if n!=as_i64(expected.len) or base_compare(a: buf.as_slice().take(expected.len), b: expected)!=0: return false
 	return web_assets_error(reason:, name: b"assets/a", detail: b"err", edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
 
 pub fn test_web_images_errors() -> u32:
@@ -484,4 +492,116 @@ pub fn test_web_images_resource_tail() -> u32:
 	let task=web_images_task(kind: 4, id: 2, arm: 0, scope: 0, index: 0, path: 0, transform: 0)
 	let n=web_images_follow(rows: rows.as_slice(), text: b"assets/a", edit atoms:, edit queue:, edit seen:, edit writers:, task:, pos: 0, edit dst: dst.as_mut_slice())
 	if n!=24: return 4
+	return 0
+
+pub fn test_web_images_distinct_windows() -> u32:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=8
+	ends[1]=16
+	ends[2]=24
+	var names: FixedArray[u32,4]=fixed_new()
+	if web_assets_collect(text: b"assets/aassets/bassets/a", ends: ends.as_slice(), edit names: names.as_mut_slice())!=2: return 1
+	if names[0]!=0 or names[2]!=8: return 2
+	if web_images_inside(app: b"/app", path: b"/apt/a"): return 3
+	if not web_images_inside(app: b"/app", path: b"/app/a"): return 4
+	if web_images_inside(app: b"/app", path: b"/apple"): return 5
+	let a=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	let b=b"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if web_assets_installed(digest: a, before: b): return 6
+	if not web_assets_installed(digest: a, before: a): return 7
+	return 0
+
+pub fn test_web_images_index() -> u32:
+	var spans: FixedArray[u32,10]=fixed_new()
+	var table: FixedArray[u32,15]=fixed_new()
+	let s=b"zaab\xc3\xa9a"
+	spans[1]=1
+	spans[2]=1
+	spans[3]=2
+	spans[4]=3
+	spans[5]=1
+	spans[6]=4
+	spans[7]=2
+	spans[8]=6
+	spans[9]=1
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=5: return 1
+	if table[2]!=5 or table[5]!=2 or table[8]!=3 or table[11]!=1 or table[14]!=4: return 2
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"a")!=1: return 3
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"aa")!=2: return 4
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=3: return 5
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"z")!=4: return 6
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"\xc3\xa9")!=5: return 7
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"ab")!=0: return 8
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"")!=0: return 9
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"\xff")!=-2: return 10
+	if web_assets_lookup(text: s, table: table.as_slice().take(14), name: b"aa")!=-3: return 11
+	if web_assets_lookup(text: s, table: table.as_slice().take(0), name: b"aa")!=0: return 12
+	table[6]=s.len
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=-3: return 13
+	table[6]=s.len+1
+	if web_assets_lookup(text: s, table: table.as_slice(), name: b"b")!=-3: return 14
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice().take_mut(14))!=-1: return 15
+	if web_assets_index(text: s, names: spans.as_slice().take(9), edit table: table.as_mut_slice())!=-3: return 16
+	spans[9]=0
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 17
+	spans[9]=1
+	spans[8]=4
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-2: return 18
+	spans[8]=0
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 19
+	spans[8]=7
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 20
+	spans[8]=8
+	if web_assets_index(text: s, names: spans.as_slice(), edit table: table.as_mut_slice())!=-3: return 21
+	if web_assets_index(text: b"", names: spans.as_slice().take(0), edit table: table.as_mut_slice().take_mut(0))!=0: return 22
+	return 0
+
+pub fn test_web_images_lookup_end() -> u32:
+	var table: FixedArray[u32,3]=fixed_new()
+	table[0]=1
+	table[1]=0
+	table[2]=1
+	// A borrowed zero-length slice fits at the exact end of a pool.
+	if web_assets_lookup(text: b"x", table: table.as_slice(), name: b"")!=1: return 1
+	table[1]=1
+	if web_assets_lookup(text: b"x", table: table.as_slice(), name: b"")!=-3: return 2
+	return 0
+
+fn web_images_link_reply(edit job: Slice[u64], serial, epoch: u64, handle, status: u32, current: Slice[u64], edit msg: Slice[u8]) -> u32:
+	var raw: FixedArray[u64,6]=fixed_new()
+	raw[4]=31
+	return web_assets_link(serial:, epoch:, handle:, status:, old: raw.as_slice(), current:, edit job:, edit message: msg)
+
+pub fn test_web_images_link() -> u32:
+	var state: FixedArray[u64,6]=fixed_new()
+	var raw: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,48]=fixed_new()
+	let serial: u64=4294967297
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 0, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice().take_mut(34))!=1: return 1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 0, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice().take_mut(35))!=5: return 2
+	if state[4]!=1 or state[5]!=35 or not bytes.as_slice().eq_at(0,b"the asset has no installed artifact"): return 3
+	state[2]=0
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 0, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 4
+	if web_images_link_reply(edit job: state.as_mut_slice().take_mut(5), serial: 0, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 5
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 1, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 6
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 1, status: 1, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 7
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 8
+	if state[0]!=serial or state[1]!=1 or state[2]!=1 or state[3]!=1 or state[4]!=0 or state[5]!=0: return 9
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=5: return 10
+	if state[4]!=2 or state[5]!=27 or not bytes.as_slice().eq_at(0,b"the installed asset changed"): return 11
+	state[2]=1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 2, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 12
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 13
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 0, current: raw.as_slice().take(5), edit msg: bytes.as_mut_slice())!=2: return 14
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 1, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=5 or state[4]!=3: return 15
+	state[2]=1
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 1, handle: 1, status: 4, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=4 or state[1]!=0 or state[2]!=5: return 16
+	state[2]=0
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: 0, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 17
+	raw[4]=31
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=3: return 18
+	if state[0]!=serial+1 or state[2]!=2 or state[5]!=31: return 19
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 20
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=0: return 21
+	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 22
 	return 0

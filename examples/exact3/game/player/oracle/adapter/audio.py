@@ -4,9 +4,10 @@ v=Path('vendor/audio')
 
 def audio_source(port):
     text=(v/'vendor/data/text.lsrk').read_text()
-    text=text[:text.index('@export_abi\npub fn gd_utf8')]+text[text.index('fn gd_digits'):]
+    text=text[:text.index('const GD_NONE')]+text[text.index('@export_abi\npub fn gd_text'):]
     prefix=Path('vendor/base/text.lsrk').read_text().split('@export_abi\npub fn base_scalar')[0]
     number=(v/'vendor/base/003/number.lsrk').read_text().split('\n',1)[1]
+    number=number[:number.index('@export_abi\npub fn base_digits')]+number[number.index('// Compare numerator plus upper margin'):]
     files=['vendor/data/codec.lsrk','vendor/math/types.lsrk','vendor/math/shader_fns.lsrk',
            'vendor/math/shaders/expand.lsrk','vendor/base/003/fields.lsrk']
     # Core's float sampler is used by Audio. Exclude the separate colour and WGSL APIs.
