@@ -1,0 +1,99 @@
+mod k {
+    include!(concat!(env!("TMPDIR"), "/abi/wire.rs"));
+    #[link(name="wire", kind="static")]
+    unsafe extern "C" {}
+}
+use exact_sdui_wire::*;
+fn random(x: &mut u64) -> u64 {
+    *x ^= *x << 13;
+    *x ^= *x >> 7;
+    *x ^= *x << 17;
+    *x
+}
+fn main() {
+    formats();
+    styles();
+    events();
+    let mut x = 0x1210;
+    let mut buf = vec![];
+    for _ in 0..=1024 {
+        assert_eq!(compute_skeleton_id(&buf), k::sw_skeleton_id(&buf).unwrap());
+        buf.push(random(&mut x) as u8);
+    }
+    println!("1025 skeleton ids");
+}
+
+fn formats() {
+    let mut x=0x5d01;
+    let mut b=[0;64];
+    for v in [0.,-0.,f64::NAN,f64::INFINITY,1e30,1e-6,1e21,0.065,2528.272,400000.,f64::MAX,f64::from_bits(1)].into_iter().chain((0..1024).map(|_| f64::from_bits(random(&mut x)))) {
+        let n=k::sw_json(v.to_bits(),&mut b).unwrap();
+        assert_eq!(format_canonical_json_number(v).as_bytes(),&b[..n as usize],"{v} json");
+        for t in 0..10 {
+            let expected=format_number(v,NumFmt::from_tag(t).unwrap());
+            let n=k::sw_print(v.to_bits(),t.into(),&mut b).unwrap();
+            assert_eq!(expected.as_bytes(),&b[..n as usize],"{v} fmt {t}");
+        }
+    }
+    println!("10360 numeric formats");
+}
+
+fn styles() {
+    let mut x=0x5d01;
+    for i in 0..8192 {
+        let w=random(&mut x) as u32 & [0xffffffff,0xffffff,0x337777,0x111111][i%4];
+        let mut b=b"SPT1\x01".to_vec();
+        b.extend(w.to_le_bytes());
+        if i%7==0 { b.truncate(i%9); }
+        let mut entries=[0;65];
+        let status=k::sw_style_decode(&b,(b.len() as u64)<<32,&mut entries).unwrap();
+        match StylePresetTable::decode(&b) {
+            Ok(t)=>{assert_eq!(status,0); assert_eq!(t.entries(),&entries[1..1+entries[0] as usize]);}
+            Err(e)=>assert_eq!(status,e as u32+1),
+        }
+        let v=k::sw_unpack(w).unwrap();
+        match StylePreset::unpack(w) {
+            Ok(p)=>assert_eq!(&v.to_le_bytes()[..6],&[p.surface,p.tone,p.emphasis,p.padding,p.gap,p.align]),
+            Err(_)=>assert_eq!(v,u64::MAX),
+        }
+    }
+    println!("8192 styles and tables");
+}
+
+fn span(p:usize,n:usize)->u64 { (n as u64)<<32|p as u64 }
+fn events() {
+    let mut x=0x5d01;
+    let mut b=vec![0;70000];
+    for i in 0..512 {
+        let v=f64::from_bits(random(&mut x));
+        let text:String=(0..i%48).map(|_| char::from((random(&mut x)%128) as u8)).collect();
+        let data=format!("vstr{text}");
+        let mut f=[span(0,1),0,v.to_bits(),span(1,3),2,span(4,text.len())];
+        let json=encode_widget_event_json(&[("v",&ScalarValue::Number(v)),("str",&ScalarValue::Str(text.clone()))]).unwrap();
+        let c=k::sw_event_json(data.as_bytes(),&f,&mut b).unwrap();
+        assert_eq!(c.err,0);
+        assert_eq!(json.as_bytes(),&b[..c.p as usize]);
+        f[3]=f[0];
+        assert_eq!(k::sw_event_json(data.as_bytes(),&f,&mut b).unwrap().err,4);
+        let mut frame=encode_length_prefixed_event(&text,&json).unwrap();
+        let c=k::sw_event_encode(text.as_bytes(),json.as_bytes(),&mut b).unwrap();
+        assert_eq!(c.err,0);
+        assert_eq!(frame,&b[..c.p as usize]);
+        if i%2==0 {
+            let at=random(&mut x) as usize%frame.len();
+            frame[at]^=255;
+        }
+        let mut pair=[0;2];
+        let e=k::sw_event_decode(&frame,&mut pair).unwrap();
+        match decode_length_prefixed_event(&frame){
+            Ok((a,p))=>{assert_eq!(e,0); assert_eq!(pair,[span(2,a.len()),span(6+a.len(),p.len())]);}
+            Err(err)=>assert_eq!(e,err as u32+1),
+        }
+    }
+    for n in [4095,4096,4097,65536] {
+        let s="x".repeat(n);
+        let c=k::sw_event_encode(b"a",s.as_bytes(),&mut b).unwrap();
+        assert_eq!(c.err,encode_length_prefixed_event("a",&s).err().map_or(0,|e|e as u32+1));
+    }
+    println!("512 JSON and event traces + 4 sizes");
+}
