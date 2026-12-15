@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 2754 Rust lines and 649 Python and JavaScript lines. The
-adapter contains 3590 Rust lines before generated bindings and constants.
+oracle contains 2905 Rust lines and 663 Python and JavaScript lines. The
+adapter contains 4047 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -243,3 +243,16 @@ five injected failures from the verifier's shared-view fixture. The
 private oracle exposes the reference's candidate slice for comparison.
 The nine-module integration record is in oracle/replay-integration.json.
 Use VFY_BENCH=1 with the full check to collect timings from the same build.
+
+## Authored schedules
+
+K selects the sidecar cases, checks that the author placed the assertion
+after the final tap, checks depth and budget and chooses the replay and
+verdict. The session host receives named events and supplies the recorded
+turns and the released work. K compares the turn tags and renders the
+observed requests with lossy UTF-8 and Unicode trailing whitespace rules.
+The session checks dependency supplies the JSON packet reader and matcher.
+Its body and wire implementations and Contract syntax dependencies are
+unchanged under vendor/session-checks. The join selects just the syntax
+and debug declarations the matcher calls. The authored group exercises
+short buffers, schedule order, refusal text and malformed bodies.

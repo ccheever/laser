@@ -1,0 +1,256 @@
+// Step tags: 1 location, 2 before data, 3 press, 4 replace text,
+// 5 expect none, 6 expect one, 7 performance block, 8 unsupported.
+// Job fields retain the location, before-data phase, number of inputs,
+// last kind and assertion. The host lends a step at the selected index.
+@export_abi
+pub fn vfy_schedule(edit job: Slice[u64],phase,tag: u32,plain: bool) -> u32:
+  if job.len<5: return 0
+  if phase==0:
+    if tag==5 or tag==6: return 1
+    if tag==7: return 2
+    return 3
+  if phase==1:
+    for i in 0..<5: job[i]=0
+    if tag==0: return 4
+    if tag!=5 and tag!=6: return 5
+    job[4]=as_u64(tag)
+    return tag+1
+  if phase==2:
+    if tag==1 and job[2]==0 and job[0]==0:
+      job[0]=1
+      return 8
+    if tag==2 and job[2]==0 and job[1]==0:
+      job[1]=1
+      return 9
+    if (tag==3 or tag==4) and plain:
+      job[2]+=1
+      job[3]=as_u64(tag)
+      return tag+7
+    return 12
+  if phase==3:
+    if job[1]==0 or job[3]!=3: return 13
+    if job[0]==0: return 14
+    return 15
+  return 0
+
+// Operations cover the sidecar, hostless check, engine construction,
+// accepted session record, request evaluation and replay. One result
+// per completion. A zero return rejects an unknown operation.
+@export_abi
+pub fn vfy_authored(op: u32,a,b: bool,n,m: u64) -> u32:
+  if op==0:
+    if a: return 1
+    if b: return 2
+    return 3
+  if op==1:
+    if a or b: return 4
+    return 1
+  if op==2:
+    if a or n>=m: return 5
+    return 1
+  if op==3:
+    if a: return 6
+    return 7
+  if op==4:
+    if a: return 1
+    return 8
+  if op==5:
+    if a: return 1
+    return 9
+  if op==6:
+    if a: return 1
+    return 10
+  if op==7:
+    if a: return 1
+    return 11
+  if op==8:
+    if a: return 1
+    return 12
+  if op==9:
+    if a: return 13
+    if b: return 14
+    return 15
+  if op==10:
+    if a: return 1
+    return 16
+  if op==11:
+    if not a: return 17
+    if n==0: return 18
+    if n!=m+1: return 19
+    return 1
+  if op==12:
+    if not a or not b: return 19
+    return 1
+  if op==13:
+    if a: return 20
+    if n==0: return 21
+    return 22
+  if op==14:
+    if a: return 21
+    return 22
+  if op==15:
+    if a: return 23
+    return 24
+  if op==16:
+    if a: return 25
+    return 26
+  if op==18:
+    if a: return 30
+    if b: return 31
+    return 32
+  return 0
+
+// String::from_utf8_lossy followed by Unicode trim_end. On invalid
+// input base_scalar gives the ill-formed length or zero for a short tail.
+@export_abi
+pub fn vfy_issued(method,url,body: Slice[u8],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  var p=vfy_append(edit dst:,at: 0,data: method)
+  p=vfy_append(edit dst:,at: p,data: b" ")
+  p=vfy_append(edit dst:,at: p,data: url)
+  p=vfy_append(edit dst:,at: p,data: b" ")
+  var i: u32=0
+  for remaining in 0..<body.len:
+    if i>=body.len: break
+    let next=base_scalar(s: body,at: i)
+    let end=as_u32(next>>32)
+    if as_u32(next)==0xffffffff:
+      p=vfy_append(edit dst:,at: p,data: b"\xef\xbf\xbd")
+      if end==0: break
+      i+=end
+    else:
+      p=vfy_append(edit dst:,at: p,data: body.tail(i).take(end-i))
+      i=end
+  if p>as_u64(dst.len): return p
+  var last: u64=0
+  i=0
+  for remaining in 0..<as_u32(p):
+    if i>=as_u32(p): break
+    let s=base_scalar(s: dst.take(as_u32(p)),at: i)
+    if as_u32(s)==0xffffffff: return 0
+    i=as_u32(s>>32)
+    if not base_whitespace(x: as_u32(s)): last=as_u64(i)
+  return last
+
+@export_abi
+pub fn vfy_author_text(op: u32,x,y,z: Slice[u8],n: u64,edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if op==1:
+    p=vfy_append(edit dst:,at: p,data: b"app.test.contract")
+    return p
+  if op==2:
+    p=vfy_append(edit dst:,at: p,data: b"app.contract")
+    return p
+  if op==3:
+    p=vfy_append(edit dst:,at: p,data: b"app.test.contract: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b"the test has no request assertion")
+    return p
+  if op==5:
+    p=vfy_append(edit dst:,at: p,data: b"place the request assertion immediately after the last tap")
+    return p
+  if op==6:
+    p=vfy_append(edit dst:,at: p,data: b"this check needs a hostless test without external app calls")
+    return p
+  if op==7:
+    p=vfy_append(edit dst:,at: p,data: b"the authored schedule needs depth ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    p=vfy_append(edit dst:,at: p,data: b" and ")
+    p=vfy_decimal(edit dst:,at: p,value: n+1)
+    p=vfy_append(edit dst:,at: p,data: b" states")
+    return p
+  if op==8:
+    p=vfy_append(edit dst:,at: p,data: b"the app changed during verification")
+    return p
+  if op==9:
+    p=vfy_append(edit dst:,at: p,data: b"the replay directory already has a session")
+    return p
+  if op==10:
+    p=vfy_append(edit dst:,at: p,data: b"open ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==11:
+    p=vfy_append(edit dst:,at: p,data: b"the session did not return its released work")
+    return p
+  if op==12:
+    p=vfy_append(edit dst:,at: p,data: b"no control with test ID ")
+    p=ks_debug_str(edit dst:,pos: p,value: x)
+    p=vfy_append(edit dst:,at: p,data: b" at this step")
+    return p
+  if op==13:
+    p=vfy_append(edit dst:,at: p,data: b"the request check needs `before data` and a tap immediately before its assertion")
+    return p
+  if op==14:
+    p=vfy_append(edit dst:,at: p,data: b"/")
+    return p
+  if op==15:
+    p=vfy_append(edit dst:,at: p,data: b"unsupported request check input: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==16:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==17:
+    p=vfy_append(edit dst:,at: p,data: b"the session did not return the inputs it recorded")
+    return p
+  if op==18:
+    p=vfy_append(edit dst:,at: p,data: b"the session recorded no inputs")
+    return p
+  if op==19:
+    p=vfy_append(edit dst:,at: p,data: b"the recorded turns did not run each named control's input handler")
+    return p
+  if op==20:
+    p=vfy_append(edit dst:,at: p,data: b"the hostless request check cannot execute ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" in this schedule")
+    return p
+  if op==21:
+    p=vfy_append(edit dst:,at: p,data: b"the final tap released ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==22:
+    p=vfy_append(edit dst:,at: p,data: b"expected ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", the final tap released ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==23:
+    p=vfy_append(edit dst:,at: p,data: b"the session ended while checking this test: ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    return p
+  if op==24:
+    p=vfy_append(edit dst:,at: p,data: b"app.test.contract line ")
+    p=vfy_decimal(edit dst:,at: p,value: n)
+    return p
+  if op==25:
+    p=vfy_append(edit dst:,at: p,data: b"request assertion unconfirmed")
+    return p
+  if op==26:
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==27:
+    p=vfy_append(edit dst:,at: p,data: b"no HTTP requests")
+    return p
+  if op==28:
+    p=vfy_append(edit dst:,at: p,data: b"exactly one ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    return p
+  if op==29:
+    p=vfy_append(edit dst:,at: p,data: b"exactly one ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: y)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: z)
+    return p
+  return 0

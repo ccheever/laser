@@ -1,0 +1,149 @@
+@export_abi
+pub fn test_vfy_author_messages() -> bool:
+  var buf: FixedArray[u8,256]=fixed_new()
+  if vfy_author_text(op: 1,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"app.test.contract"): return false
+  if vfy_author_text(op: 2,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=12 or not buf.as_slice().eq_at(0,b"app.contract"): return false
+  if vfy_author_text(op: 3,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=20 or not buf.as_slice().eq_at(0,b"app.test.contract: x"): return false
+  if vfy_author_text(op: 4,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=33 or not buf.as_slice().eq_at(0,b"the test has no request assertion"): return false
+  if vfy_author_text(op: 5,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=58 or not buf.as_slice().eq_at(0,b"place the request assertion immediately after the last tap"): return false
+  if vfy_author_text(op: 6,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=59 or not buf.as_slice().eq_at(0,b"this check needs a hostless test without external app calls"): return false
+  if vfy_author_text(op: 7,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=51 or not buf.as_slice().eq_at(0,b"the authored schedule needs depth 99 and 100 states"): return false
+  if vfy_author_text(op: 8,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=35 or not buf.as_slice().eq_at(0,b"the app changed during verification"): return false
+  if vfy_author_text(op: 9,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=42 or not buf.as_slice().eq_at(0,b"the replay directory already has a session"): return false
+  if vfy_author_text(op: 10,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"open x: y"): return false
+  if vfy_author_text(op: 11,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=44 or not buf.as_slice().eq_at(0,b"the session did not return its released work"): return false
+  if vfy_author_text(op: 12,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=40 or not buf.as_slice().eq_at(0,b"no control with test ID \"x\" at this step"): return false
+  if vfy_author_text(op: 13,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=80 or not buf.as_slice().eq_at(0,b"the request check needs `before data` and a tap immediately before its assertion"): return false
+  if vfy_author_text(op: 14,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=1 or not buf.as_slice().eq_at(0,b"/"): return false
+  if vfy_author_text(op: 15,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=34 or not buf.as_slice().eq_at(0,b"unsupported request check input: x"): return false
+  if vfy_author_text(op: 16,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x: y"): return false
+  if vfy_author_text(op: 17,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=49 or not buf.as_slice().eq_at(0,b"the session did not return the inputs it recorded"): return false
+  if vfy_author_text(op: 18,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=30 or not buf.as_slice().eq_at(0,b"the session recorded no inputs"): return false
+  if vfy_author_text(op: 19,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=65 or not buf.as_slice().eq_at(0,b"the recorded turns did not run each named control's input handler"): return false
+  if vfy_author_text(op: 20,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=60 or not buf.as_slice().eq_at(0,b"the hostless request check cannot execute x in this schedule"): return false
+  if vfy_author_text(op: 21,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=24 or not buf.as_slice().eq_at(0,b"the final tap released x"): return false
+  if vfy_author_text(op: 22,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=36 or not buf.as_slice().eq_at(0,b"expected x, the final tap released y"): return false
+  if vfy_author_text(op: 23,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=45 or not buf.as_slice().eq_at(0,b"the session ended while checking this test: x"): return false
+  if vfy_author_text(op: 24,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=25 or not buf.as_slice().eq_at(0,b"app.test.contract line 99"): return false
+  if vfy_author_text(op: 25,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=29 or not buf.as_slice().eq_at(0,b"request assertion unconfirmed"): return false
+  if vfy_author_text(op: 26,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=4 or not buf.as_slice().eq_at(0,b"x, y"): return false
+  if vfy_author_text(op: 27,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=16 or not buf.as_slice().eq_at(0,b"no HTTP requests"): return false
+  if vfy_author_text(op: 28,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=15 or not buf.as_slice().eq_at(0,b"exactly one x y"): return false
+  if vfy_author_text(op: 29,x: b"x",y: b"y",z: b"z",n: 99,edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"exactly one x y z"): return false
+  return vfy_author_text(op: 0,x: b"",y: b"",z: b"",n: 0,edit dst: buf.as_mut_slice())==0
+
+fn vfy_issued_case(method,url,body,expected: Slice[u8]) -> bool:
+  var buf: FixedArray[u8,256]=fixed_new()
+  let n=vfy_issued(method:,url:,body:,edit dst: buf.as_mut_slice())
+  return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_vfy_issued_short() -> bool:
+  var buf: FixedArray[u8,5]=fixed_new()
+  if vfy_issued(method: b"A",url: b"B",body: b"xy",edit dst: buf.as_mut_slice())!=6: return false
+  if vfy_issued(method: b"A",url: b"B",body: b"x",edit dst: buf.as_mut_slice())!=5: return false
+  if not buf.as_slice().eq_at(0,b"A B x"): return false
+  return vfy_issued(method: b"\xff",url: b"",body: b"",edit dst: buf.as_mut_slice())==0
+
+@export_abi
+pub fn test_vfy_author_schedule() -> bool:
+  var state: FixedArray[u64,5]=fixed_new()
+  if vfy_schedule(edit job: state.as_mut_slice().take_mut(4),phase: 0,tag: 5,plain: true)!=0: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 0,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 1,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 2,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 3,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 4,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 5,plain: true)!=1: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 6,plain: true)!=1: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 7,plain: true)!=2: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 0,tag: 8,plain: true)!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 0,plain: true)!=4: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 1,plain: true)!=5: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 2,plain: true)!=5: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 3,plain: true)!=5: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 4,plain: true)!=5: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 5,plain: true)!=6: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 6,plain: true)!=7: return false
+  if state[4]!=6: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 0,plain: true)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 3,plain: false)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 4,plain: false)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 1,plain: true)!=8: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 1,plain: true)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 2,plain: true)!=9: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 2,plain: true)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 4,plain: true)!=11: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 3,tag: 0,plain: false)!=13: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 3,plain: true)!=10: return false
+  if state[2]!=2 or state[3]!=3: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 3,tag: 0,plain: false)!=15: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 5,plain: false)!=6: return false
+  if state[0]!=0 or state[1]!=0 or state[2]!=0 or state[3]!=0 or state[4]!=5: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 3,plain: true)!=10: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 1,plain: true)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 2,plain: true)!=12: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 3,tag: 0,plain: false)!=13: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 1,tag: 5,plain: false)!=6: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 2,plain: true)!=9: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 2,tag: 3,plain: true)!=10: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 3,tag: 0,plain: false)!=14: return false
+  if vfy_schedule(edit job: state.as_mut_slice(),phase: 4,tag: 1,plain: true)!=0: return false
+  return true
+
+@export_abi
+pub fn test_vfy_author_actions() -> bool:
+  if vfy_authored(op: 0,a: false,b: false,n: 0,m: 1)!=3: return false
+  if vfy_authored(op: 0,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 0,a: false,b: true,n: 0,m: 1)!=2: return false
+  if vfy_authored(op: 0,a: true,b: true,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 1,a: false,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 1,a: true,b: false,n: 0,m: 1)!=4: return false
+  if vfy_authored(op: 1,a: false,b: true,n: 0,m: 1)!=4: return false
+  if vfy_authored(op: 1,a: true,b: true,n: 0,m: 1)!=4: return false
+  if vfy_authored(op: 2,a: false,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 2,a: true,b: false,n: 0,m: 1)!=5: return false
+  if vfy_authored(op: 3,a: false,b: false,n: 0,m: 1)!=7: return false
+  if vfy_authored(op: 3,a: true,b: false,n: 0,m: 1)!=6: return false
+  if vfy_authored(op: 4,a: false,b: false,n: 0,m: 1)!=8: return false
+  if vfy_authored(op: 4,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 5,a: false,b: false,n: 0,m: 1)!=9: return false
+  if vfy_authored(op: 5,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 6,a: false,b: false,n: 0,m: 1)!=10: return false
+  if vfy_authored(op: 6,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 7,a: false,b: false,n: 0,m: 1)!=11: return false
+  if vfy_authored(op: 7,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 8,a: false,b: false,n: 0,m: 1)!=12: return false
+  if vfy_authored(op: 8,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 9,a: false,b: false,n: 0,m: 1)!=15: return false
+  if vfy_authored(op: 9,a: true,b: false,n: 0,m: 1)!=13: return false
+  if vfy_authored(op: 9,a: false,b: true,n: 0,m: 1)!=14: return false
+  if vfy_authored(op: 9,a: true,b: true,n: 0,m: 1)!=13: return false
+  if vfy_authored(op: 10,a: false,b: false,n: 0,m: 1)!=16: return false
+  if vfy_authored(op: 10,a: true,b: false,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 11,a: false,b: false,n: 0,m: 1)!=17: return false
+  if vfy_authored(op: 11,a: true,b: false,n: 0,m: 1)!=18: return false
+  if vfy_authored(op: 12,a: false,b: false,n: 0,m: 1)!=19: return false
+  if vfy_authored(op: 12,a: true,b: false,n: 0,m: 1)!=19: return false
+  if vfy_authored(op: 12,a: false,b: true,n: 0,m: 1)!=19: return false
+  if vfy_authored(op: 12,a: true,b: true,n: 0,m: 1)!=1: return false
+  if vfy_authored(op: 13,a: false,b: false,n: 0,m: 1)!=21: return false
+  if vfy_authored(op: 13,a: true,b: false,n: 0,m: 1)!=20: return false
+  if vfy_authored(op: 14,a: false,b: false,n: 0,m: 1)!=22: return false
+  if vfy_authored(op: 14,a: true,b: false,n: 0,m: 1)!=21: return false
+  if vfy_authored(op: 15,a: false,b: false,n: 0,m: 1)!=24: return false
+  if vfy_authored(op: 15,a: true,b: false,n: 0,m: 1)!=23: return false
+  if vfy_authored(op: 16,a: false,b: false,n: 0,m: 1)!=26: return false
+  if vfy_authored(op: 16,a: true,b: false,n: 0,m: 1)!=25: return false
+  if vfy_authored(op: 17,a: false,b: false,n: 0,m: 1)!=0: return false
+  if vfy_authored(op: 18,a: false,b: false,n: 0,m: 1)!=32: return false
+  if vfy_authored(op: 18,a: true,b: false,n: 0,m: 1)!=30: return false
+  if vfy_authored(op: 18,a: false,b: true,n: 0,m: 1)!=31: return false
+  if vfy_authored(op: 18,a: true,b: true,n: 0,m: 1)!=30: return false
+  if vfy_authored(op: 2,a: false,b: false,n: 1,m: 1)!=5: return false
+  if vfy_authored(op: 2,a: false,b: false,n: 2,m: 1)!=5: return false
+  if vfy_authored(op: 11,a: true,b: false,n: 1,m: 1)!=19: return false
+  if vfy_authored(op: 11,a: true,b: false,n: 2,m: 1)!=1: return false
+  if vfy_authored(op: 11,a: true,b: false,n: 3,m: 1)!=19: return false
+  if vfy_authored(op: 13,a: false,b: false,n: 1,m: 1)!=22: return false
+  return true

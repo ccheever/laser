@@ -28,7 +28,10 @@ groups['history']=groups['scene']+['history.lsrk']
 groups['orbit']=groups['scene']+['vendor/base/digest.lsrk','orbit.lsrk']
 groups['symmetry']=groups['scene']+['symmetry.lsrk']
 
-groups['replay']=groups['scene']+['statics.lsrk','vendor/base/json.lsrk','replay.lsrk']
+groups['replay']=groups['scene']+['statics.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','vendor/base/json.lsrk','replay.lsrk']
+groups['authored']=groups['child']+groups['replay']+['vendor/session-checks/'+s+'.lsrk' for s in [
+    'syntax/shared','syntax/lex/lib','syntax/lex/text','syntax/lex/debug_ranges','syntax/lex/type_display',
+    'debug','failure','faults','body','wire']]+['authored.lsrk']
 
 groups['call_failures']=groups['scene']+['call_failures.lsrk']
 
@@ -80,6 +83,9 @@ def cases(group):
         for row in records(group):
             args=','.join(name+': '+literal(value) for name,value in zip(('method','url','target','kind','detail','trigger','failure','quoted','source'),row))
             yield f'vfy_admit_case({args})'
+    elif group=='authored':
+        for method,url,body,want in records(group):
+            yield f'vfy_issued_case(method: {literal(method)},url: {literal(url)},body: {literal(body)},expected: {literal(want)})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'
@@ -128,8 +134,14 @@ def k_source(path):
     body=Path(path).read_text()
     deps={'vendor/num/writer.lsrk':['num_byte','num_char'],
           'vendor/kernel-style/position_try.lsrk':['ks_append']}
-    if path=='vendor/base/json.lsrk':
-        body='\n'.join(re.search(r'^'+pattern+r'.*(?:\n\t.*)*',body,re.M)[0] for pattern in ['const BASE_JSON_HEX:',r'fn base_escape\(',r'pub fn base_quote\('])
+    selected={'syntax/shared':['CS_NONE'],'syntax/lex/lib':['cs_bytes'],
+              'syntax/lex/text':['CsScalar','cs_decode','cs_invalid_utf8'],
+              'syntax/lex/type_display':['cs_debug_unicode','cs_debug_char','cs_type_word'],
+              'failure':['ses_append'],'faults':['SES_NONE']}
+    if path.startswith('vendor/session-checks/'):
+        name=path.split('session-checks/')[1][:-5]
+        if name in selected:
+            body='\n'.join(re.search(r'^(?:fn|const|record) '+item+r'\b.*(?:\n[ \t].*)*',body,re.M)[0] for item in selected[name])
     if path in deps:
         body='\n'.join(re.search(r'^fn '+name+r'\(.*(?:\n\t.*)*',body,re.M)[0] for name in deps[path])
     return body.splitlines()

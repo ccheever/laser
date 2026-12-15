@@ -284,3 +284,16 @@ A microbenchmark of 32768 detail strings per pair gave a median −24.1%
 and 68 for Rust. Both candidate values used 232 inline bytes. The
 measurement excludes parsing, sessions and witness admission. Keep the
 Rust path and measure those costs before drawing conclusions.
+
+## Authored requests
+
+[observed] The CLI option-like text fixture returned the same false claim.
+Host restrictions and insufficient depth or budget gave the same unknown
+claims. The private oracle compares the serialized evidence after removing
+the elapsed clock reading, which differs between consecutive sessions.
+The issued-request comparison includes one million deterministic byte
+strings. The JSON matcher is the session checks port, including its
+32-bit tape limits. The verifier retains the canonical body packet and
+does not reconstitute a Rust JSON tree. The first mutation sweep found
+that corrupting the invalid-byte branch could leave the cursor unchanged.
+Bound both loops by the number of input or output bytes.

@@ -42,10 +42,10 @@ def test():
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
 def compare():
-    groups={'failure_replay':'failure_replay','requests':'requests','call_failures':'call_failures','replay':'replay','orbit':'orbit','symmetry':'symmetry','world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
+    groups={'authored':'authored','failure_replay':'failure_replay','requests':'requests','call_failures':'call_failures','replay':'replay','orbit':'orbit','symmetry':'symmetry','world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
-        args = [work/'reference'] if mode is None else [work/('private' if key in ('replay','call_failures','requests','failure_replay') else 'extended'),mode]
+        args = [work/'reference'] if mode is None else [work/('private' if key in ('replay','call_failures','requests','failure_replay','authored') else 'extended'),mode]
         run=subprocess.run(args,check=True,capture_output=True)
         file=vector_file if mode is None else Path(f'oracle/{mode}.jsonl')
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
@@ -54,12 +54,12 @@ def compare():
             observed[key]=observed[key].splitlines()[-1]
             assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'failure_replay':['admit','witness_text','contract'],'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'authored':['schedule','authored','issued','author_text'],'failure_replay':['admit','witness_text','contract'],'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]
     for key,names in entries.items():
-        args=[work/'reference_skip'] if key=='reference' else [work/('private_skip' if key in ('replay','call_failures','requests','failure_replay') else 'extended_skip'),key]
+        args=[work/'reference_skip'] if key=='reference' else [work/('private_skip' if key in ('replay','call_failures','requests','failure_replay','authored') else 'extended_skip'),key]
         for name in names:
             entry='vfy_'+name
             r=subprocess.run(args,env=dict(env,VFY_SKIP=entry),capture_output=True,timeout=60)

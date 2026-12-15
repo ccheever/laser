@@ -1,4 +1,5 @@
 mod admit;
+mod author;
 mod calls;
 mod http;
 use crate::{child::Journal, replay as original, walk::Input};
@@ -119,6 +120,7 @@ fn replay() {
 pub fn run() {
     match std::env::args().nth(1).unwrap().as_str() {
         "replay" => replay(),
+        "authored" => author::run(),
         "failure_replay" => admit::run(),
         "requests" => http::run(),
         "call_failures" => calls::run(),
@@ -129,6 +131,7 @@ pub fn run() {
 
 fn bench() {
     calls::bench();
+    author::bench();
     admit::bench();
     http::bench();
     use std::{hint::black_box, time::Instant};
