@@ -248,3 +248,20 @@ The overlay initially stopped at "ValueError: substring not found" while
 searching for a type annotation absent from read_inputs. Repaired the
 anchor and reran integration after checking both evidence hashes. All
 34 schema and 6 receipts tests passed.
+
+## Filesystem requests and declarations
+
+K requests existence, metadata, listing, readlink and nested alias checks.
+Discovery replays the ordered replies with a 65-slot stack, records selected
+sources separately from consulted inputs, and returns the latter even for a
+failed scan. This avoids reading through untrusted links. Replay plus stable
+selection is expensive on large directory trees. The host still unions
+published path batches to hand back the requested Rust BTreeSet order.
+The initial web-directory fix checks a selected directory after its children.
+Local declarations now include full published values, defaults and origins.
+The first full run stopped at "AssertionError: newline: true, edit dst:"
+after splitting the declaration writer. Retargeted that seed at the new
+newline condition. 581 vectors and 120 seeds passed with both test suites.
+The machine changed compiler pins during this check, so use the subsequent
+rerun for final evidence. The schema generator's eq_at entry is classified
+as a false alarm in SILENT-FINDINGS.md. It always emits literal bytes.

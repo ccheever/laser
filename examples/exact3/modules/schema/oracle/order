@@ -42,3 +42,6 @@ parse_type.lsrk
 parse.lsrk
 interface.lsrk
 imports.lsrk
+filesystem.lsrk
+discovery.lsrk
+sources.lsrk

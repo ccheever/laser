@@ -381,3 +381,72 @@ pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
         };
 ''' +body[b:]
     local.write_text(body.replace('ws.app.join','app.join').replace('ws.consulted','consulted'))
+    shutil.copyfile(adapter/'fs.rs',src/'local/host.rs')
+    body=local.read_text()
+    body=body[:body.index('fn child(')]+'''mod host;
+fn child(base:&Path,name:&str)->Result<PathBuf,String>{
+    let next=base.join(name);
+    let path=next.to_str().ok_or("non-UTF-8 provider file")?;
+    k::call(k::ms_child,&host::perform("stat",path,mac_framework_alias).ms_bytes())?;
+    Ok(next)
+}
+fn io_loop(mut next:impl FnMut(&[host::Completion])->Result<String,String>)->Result<String,String> {
+    let mut log=vec![];
+    loop {
+        match next(&log) {
+            Err(r) if matches!(r.split_once(':').map(|v|v.0),Some("test"|"have"|"stat"|"link"|"list"|"alia"))=>{
+                let (op,path)=r.split_once(':').unwrap();
+                log.push(host::perform(op,path,mac_framework_alias));
+            }
+            result=>return result
+        }
+    }
+}
+pub fn mac_framework_alias(path:&Path)->Result<PathBuf,String> {
+    let path=path.to_str().ok_or_else(||format!("{}: invalid versioned framework alias",path.display()))?;
+    io_loop(|log|manifest_call(k::ms_mac_framework_alias,&(path,log).ms_bytes())).map(PathBuf::from)
+}
+fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&mut BTreeSet<PathBuf>)->Result<(),String>{
+    let root=root.to_str().ok_or("non-UTF-8 provider file")?;
+    let mut scans:Vec<(Target,Option<String>,Vec<String>)>=vec![];
+    loop {
+        match manifest_call(k::ms_add_sources,&(&*schema,targets,&scans).ms_bytes()) {
+            Err(request) if request.starts_with("scan:")=>{
+                let target=Target::ALL[request[5..].parse::<usize>().unwrap()];
+                let result=io_loop(|log|manifest_call(k::ms_source_files,&(root,target,log).ms_bytes()))?;
+                let mut fields=k::fields(&result).into_iter();
+                let error=fields.next().unwrap();
+                let mut files=vec![];
+                for field in fields {
+                    match field.split_at(1) {
+                        ("p",file)=>files.push(file.to_string()),
+                        ("c",file)=>{consulted.insert(PathBuf::from(file));}
+                        _=>panic!("invalid K scan")
+                    }
+                }
+                scans.push((target,(!error.is_empty()).then_some(error),files));
+            }
+            Ok(value)=>{*schema=serde_json::from_str(&value).unwrap();return Ok(())}
+            Err(e)=>return Err(e)
+        }
+    }
+}
+''' +body[body.index('struct Workspace;'):]
+    a=body.index('        if !targets.is_empty()')
+    b=body.index('        unit.schema.validate()',a)
+    body=body[:a]+'''        add_sources(&root,targets,&mut unit.schema,&mut consulted)?;
+''' +body[b:]
+    body=replace(body,'load','''pub fn load(app:&Path,id:&str,target:Target)->Result<ModuleSchema,String>{
+    let (unit,_)=Workspace::read_inputs(app,id,&[target])?;
+    k::call(k::ms_load,&(&unit.schema,target).ms_bytes())?;
+    Ok(unit.schema)
+}''')
+    body=replace(body,'declaration','''pub fn declaration(app:&Path,id:&str)->Result<String,String>{
+    let (unit,_)=Workspace::read(app,id)?;
+    k::call(|s,dst|{
+        let mut work=vec![0;dst.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_declaration(s,&mut work,&mut tape,dst)
+    },&(unit.schema,unit.origins,unit.defaults).ms_bytes())
+}''')
+    local.write_text(body)

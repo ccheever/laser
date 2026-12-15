@@ -90,11 +90,11 @@ def replay(i,v):
         size=max(size+1024,len(src)*3,1024)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
-    if name=='parse_read':
+    if name in ('parse_read','source_files','mac_framework_alias','add_sources'):
         size=max(size+512,len(src)*6)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
-    if name=='export_declaration_json':
+    if name in ('export_declaration_json','declaration'):
         size=max(size,len(src)*2,256)
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
@@ -136,6 +136,11 @@ if not bench:
     local=(orig/'local.rs').read_text()
     libsrc=(orig/'lib.rs').read_text()
     (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
+    fs=local[local.index("fn child("):local.index("struct Workspace {")]
+    for fn in ["child","source_files","add_sources"]:
+        fs=fs.replace("fn "+fn+"(","pub(super) fn "+fn+"(")
+    (examples/'filesystem.inc').write_text(fs)
+    shutil.copyfile("oracle/adapter/fs.rs",examples/"host.inc")
     shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
@@ -217,3 +222,4 @@ if not bench:
         (src/'k.rs').unlink(missing_ok=True)
         (src/'k/wire.rs').unlink(missing_ok=True)
         (src/'k/rows.rs').unlink(missing_ok=True)
+        (src/'local/host.rs').unlink(missing_ok=True)
