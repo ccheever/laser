@@ -7,6 +7,7 @@ wg_arm
 wg_array
 wg_backend
 wg_belt
+wg_bias
 wg_binding
 wg_buffer_usage
 wg_cancel
@@ -18,6 +19,7 @@ wg_compact
 wg_compare
 wg_copy
 wg_create
+wg_depth_copy
 wg_diagnostic
 wg_dimensions
 wg_drive
@@ -41,6 +43,7 @@ wg_layers
 wg_limit
 wg_loss
 wg_meter
+wg_mip
 wg_mipmap
 wg_mode
 wg_next
@@ -79,3 +82,4 @@ wg_unpad
 wg_vertex
 wg_window_image
 wg_workers
+wg_write_layer

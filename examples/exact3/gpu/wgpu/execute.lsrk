@@ -108,3 +108,28 @@ pub fn wg_query_layout(passes, limit: u32) -> u64:
 	var n=passes
 	if n>limit: n=limit
 	return (as_u64(n*2)<<32)|as_u64(n*16)
+
+// Texture writes and attachment creation share optional mip metadata.
+// Non-mip writes address level zero. A plain texture owns one level.
+@export_abi
+pub fn wg_mip(explicit, create: bool, level: u32) -> u32:
+	if explicit: return level
+	if create: return 1
+	return 0
+
+@export_abi
+pub fn wg_write_layer(layer: u32, seed: u8) -> u32:
+	if seed==1: return 0
+	return layer
+
+// Depth32Float is wire format 4. Other readbacks copy every aspect.
+@export_abi
+pub fn wg_depth_copy(fmt: u32) -> bool:
+	return fmt==4
+
+// Preserve the signed constant and slope bits across the ABI. The
+// seeded mutation must zero both components, including negative zero.
+@export_abi
+pub fn wg_bias(constant, slope: u32, zero: bool) -> u64:
+	if zero: return 0
+	return (as_u64(constant)<<32)|as_u64(slope)

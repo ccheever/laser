@@ -462,3 +462,11 @@ pub fn test_wg_reverse_tail() -> bool:
 	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: true)!=2 or s[3]!=9 or s[8]!=1: return false
 	if wg_next(edit session: s.as_mut_slice(), ids: ids.as_slice(), reverse: false)!=1 or s[3]!=8: return false
 	return s[7]==0 and s[8]==0
+
+pub fn test_wg_texture_state() -> bool:
+	if wg_mip(explicit: true, create: true, level: 5)!=5 or wg_mip(explicit: true, create: false, level: 3)!=3: return false
+	if wg_mip(explicit: false, create: true, level: 5)!=1 or wg_mip(explicit: false, create: false, level: 5)!=0: return false
+	if wg_write_layer(layer: 7, seed: 0)!=7 or wg_write_layer(layer: 7, seed: 1)!=0 or wg_write_layer(layer: 7, seed: 2)!=7: return false
+	if wg_depth_copy(fmt: 3) or not wg_depth_copy(fmt: 4) or wg_depth_copy(fmt: 5): return false
+	if wg_bias(constant: 4294967295, slope: 2147483648, zero: true)!=0: return false
+	return wg_bias(constant: 4294967295, slope: 2147483648, zero: false)==18446744071562067968

@@ -170,6 +170,32 @@ def install(src):
         let mut dst=vec![0;write(&mut [])];
         assert_eq!(write(&mut dst),dst.len());
         Some(String::from_utf8(dst).unwrap())''')
+    s=replace(s,'''mip_level_count: match &frame.commands[index] {
+                        CreateMipTexture(_, _, levels) => *levels,
+                        _ => 1,
+                    },''','''mip_level_count: {
+                        let levels=match &frame.commands[index]{CreateMipTexture(_,_,n)=>Some(*n),_=>None};
+                        crate::k::wg_mip(levels.is_some(),true,levels.unwrap_or_default()).unwrap()
+                    },''')
+    s=replace(s,'''mip_level: match &frame.commands[index] {
+                            WriteTextureMip(_, _, _, _, _, mip) => *mip,
+                            _ => 0,
+                        },''','''mip_level: {
+                            let mip=match &frame.commands[index]{WriteTextureMip(_,_,_,_,_,n)=>Some(*n),_=>None};
+                            crate::k::wg_mip(mip.is_some(),false,mip.unwrap_or_default()).unwrap()
+                        },''')
+    s=replace(s,'let layer = if self.seed_layers == 1 { &0 } else { layer };','''let seed=self.seed_layers;
+                #[cfg(not(debug_assertions))] let seed=0;
+                let layer=&crate::k::wg_write_layer(*layer,seed).unwrap();''')
+    s=replace(s,'if d.format == Format::Depth32Float {','if crate::k::wg_depth_copy(d.format as u32).unwrap(){')
+    s=replace(s,'''bias: wgpu::DepthBiasState {
+                constant: if zero_bias { 0 } else { s.bias_constant },
+                slope_scale: if zero_bias { 0.0 } else { s.bias_slope.value() },
+                clamp: 0.0,
+            },''','''bias: {
+                let pair=crate::k::wg_bias(s.bias_constant as u32,s.bias_slope.value().to_bits(),zero_bias).unwrap();
+                wgpu::DepthBiasState{constant:(pair>>32) as i32,slope_scale:f32::from_bits(pair as u32),clamp:0.0}
+            },''')
     s=replace(s,'d.layers.max(1)','crate::k::wg_layers(d.layers).unwrap()')
     s=replace(s,'''let dimension = (d.layers > 0).then_some(wgpu::TextureViewDimension::D2Array);
                 #[cfg(debug_assertions)]
