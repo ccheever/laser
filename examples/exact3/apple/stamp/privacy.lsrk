@@ -1,24 +1,66 @@
 const AST_FILE_API: Slice[u8]=b"\x02\x29\x00\x00\x00NSPrivacyAccessedAPICategoryFileTimestamp\x03\x06\x00\x00\x00C617.1"
 const AST_USER_API: Slice[u8]=b"\x02\x28\x00\x00\x00NSPrivacyAccessedAPICategoryUserDefaults\x03\x06\x00\x00\x00CA92.1"
 
-// Walk an ordered set without storing an additional index. The sentinel
-// is data.len so empty and duplicate strings remain distinct cases.
+// Each index entry holds a category offset and a reason offset. A category
+// with no reasons still has its own entry (low word = data.len). For grants,
+// tag 2 precedes tag 1. Byte ordering is the order of Rust str.
 fn ast_compare_field(data: Slice[u8], i, j: u32) -> i32:
 	facets fuel
 	return base_compare(a: data.tail(i+5).take(data.read_u32_le(i+1)),b: data.tail(j+5).take(data.read_u32_le(j+1)))
 
-fn ast_next(data: Slice[u8], tag, category, previous: u32) -> u32:
+fn ast_before(data: Slice[u8], a, b: u64) -> bool:
 	facets fuel
-	var best=data.len
+	let i=as_u32(a>>32)
+	let j=as_u32(b>>32)
+	if data[i]!=data[j]: return data[i]>data[j]
+	let cmp=ast_compare_field(data:,i:,j:)
+	if cmp!=0: return cmp<0
+	let r=as_u32(a)
+	let t=as_u32(b)
+	if r==data.len or t==data.len: return r>t
+	return ast_compare_field(data:,i: r,j: t)<0
+
+fn ast_sift(data: Slice[u8], edit rows: Arena[u64], start, n: u32) -> unit:
+	facets fuel
+	var i=start
+	let v=rows.at(i)
+	while i<n/2:
+		var child=i*2+1
+		if child+1<n and ast_before(data:,a: rows.at(child),b: rows.at(child+1)): child+=1
+		let u=rows.at(child)
+		if not ast_before(data:,a: v,b: u): break
+		rows[i]=u
+		i=child
+	rows[i]=v
+	return
+
+// Sort one index in place. No category or reason bytes are copied per comparison.
+// Each wire field uses at least five bytes. Enforce the index budget
+// explicitly because arena byte budgets differ between targets.
+fn ast_order_fields(data: Slice[u8], privacy: bool, limit: u32, edit rows: Arena[u64]) -> bool:
+	facets fuel
 	var i: u32=0
-	var match_cat=true
+	var cat: u32=0
 	while i<data.len:
-		if category<data.len and data[i]==2: match_cat=ast_compare_field(data:,i:,j: category)==0
-		if match_cat and as_u32(data[i])==tag:
-			if previous==data.len or ast_compare_field(data:,i:,j: previous)>0:
-				if best==data.len or ast_compare_field(data:,i:,j: best)<0: best=i
+		let tag=data[i]
+		if tag==2 or (not privacy and tag==1):
+			cat=i
+			if rows.len>=limit or not rows.push((as_u64(i)<<32)|as_u64(data.len)): return false
+		if privacy and tag==3:
+			if rows.len>=limit or not rows.push((as_u64(cat)<<32)|as_u64(i)): return false
 		i=ast_after(data:,i:)
-	return best
+	var n=rows.len
+	var k=n/2
+	while k>0:
+		k-=1
+		ast_sift(data:,edit rows:,start: k,n:)
+	while n>1:
+		n-=1
+		let top=rows.at(0)
+		rows[0]=rows.at(n)
+		rows[n]=top
+		ast_sift(data:,edit rows:,start: 0,n:)
+	return true
 
 // Grants are packet tag 1, API categories tag 2 with consecutive tag 3 reasons.
 // Reserve input length plus 128 bytes for both implied categories.
@@ -57,31 +99,42 @@ pub fn ast_privacy(data: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]
 	var w=AstWriter(n: 0)
 	let _=ast_put(edit w:,edit dst:,s: AST_PLIST)
 	let _=ast_put(edit w:,edit dst:,s: b"\n<dict>\n  <key>NSPrivacyTracking</key>\n  <false/>\n  <key>NSPrivacyTrackingDomains</key>\n  <array/>\n  <key>NSPrivacyCollectedDataTypes</key>\n  <array/>\n  <key>NSPrivacyAccessedAPITypes</key>\n  <array>\n")
+	var rows: Arena[u64]=arena_new(0)
+	if not ast_order_fields(data: all,privacy: true,limit: all.len/5,edit rows:): return -2
 	var cat=all.len
-	while true:
-		cat=ast_next(data: all,tag: 2,category: all.len,previous: cat)
-		if cat==all.len: break
-		let _=ast_put(edit w:,edit dst:,s: b"    <dict>\n      <key>NSPrivacyAccessedAPIType</key>\n      ")
-		let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(cat+5).take(all.read_u32_le(cat+1)))
-		let _=ast_put(edit w:,edit dst:,s: b"\n      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n")
-		var reason=all.len
-		while true:
-			reason=ast_next(data: all,tag: 3,category: cat,previous: reason)
-			if reason==all.len: break
-			let _=ast_put(edit w:,edit dst:,s: b"        ")
-			let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(reason+5).take(all.read_u32_le(reason+1)))
-			let _=ast_put(edit w:,edit dst:,s: b"\n")
-		let _=ast_put(edit w:,edit dst:,s: b"      </array>\n    </dict>\n")
+	var reason=all.len
+	for pos in 0..<rows.len:
+		let row=rows.at(pos)
+		let c=as_u32(row>>32)
+		let r=as_u32(row)
+		if cat==all.len or ast_compare_field(data: all,i: cat,j: c)!=0:
+			if cat!=all.len: let _=ast_put(edit w:,edit dst:,s: b"      </array>\n    </dict>\n")
+			cat=c
+			reason=all.len
+			let _=ast_put(edit w:,edit dst:,s: b"    <dict>\n      <key>NSPrivacyAccessedAPIType</key>\n      ")
+			let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(cat+5).take(all.read_u32_le(cat+1)))
+			let _=ast_put(edit w:,edit dst:,s: b"\n      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n")
+		if r==all.len: continue
+		if reason!=all.len and ast_compare_field(data: all,i: reason,j: r)==0: continue
+		reason=r
+		let _=ast_put(edit w:,edit dst:,s: b"        ")
+		let _=ast_str(edit w:,edit dst:,key: b"",value: all.tail(reason+5).take(all.read_u32_le(reason+1)))
+		let _=ast_put(edit w:,edit dst:,s: b"\n")
+	let _=ast_put(edit w:,edit dst:,s: b"      </array>\n    </dict>\n")
 	let _=ast_put(edit w:,edit dst:,s: b"  </array>\n</dict>\n</plist>\n")
 	return as_i64(w.n)
 
 // Tag 1 origins and 2 packages. Return NUL-independent length-prefixed grants.
-fn ast_grant(edit w: AstWriter,edit dst: Slice[u8],prefix, value: Slice[u8]) -> bool:
+fn ast_grant_header(edit w: AstWriter,edit dst: Slice[u8],n: u64) -> bool:
 	facets fuel
-	let n=as_u64(prefix.len)+as_u64(value.len)
-	if n>4294967295: return false
+	if n>4294967295 or w.n>18446744073709551611-n: return false
 	if w.n+4<=as_u64(dst.len): let _=vector_store32(edit dst:,p: as_u32(w.n),v: as_u32(n))
 	w.n+=4
+	return true
+
+fn ast_grant(edit w: AstWriter,edit dst: Slice[u8],prefix, value: Slice[u8]) -> bool:
+	facets fuel
+	if not ast_grant_header(edit w:,edit dst:,n: as_u64(prefix.len)+as_u64(value.len)): return false
 	let _=ast_put(edit w:,edit dst:,s: prefix)
 	let _=ast_put(edit w:,edit dst:,s: value)
 	return true
@@ -92,17 +145,19 @@ pub fn ast_grants(data, slots: Slice[u8], clipboard: bool,edit dst: Slice[u8]) -
 	if not ast_fields(data): return -1
 	var w=AstWriter(n: 0)
 	if clipboard: let _=ast_grant(edit w:,edit dst:,prefix: b"clipboard.write",value: b"")
-	for pass in 0..<2:
-		var prev=data.len
-		while true:
-			prev=ast_next(data:,tag: 2-pass,category: data.len,previous: prev)
-			if prev==data.len: break
-			let value=data.tail(prev+5).take(data.read_u32_le(prev+1))
-			if value.len==0: continue
-			if pass==0:
-				if not ast_grant(edit w:,edit dst:,prefix: b"module.",value:): return -1
-			else:
-				if not ast_grant(edit w:,edit dst:,prefix: b"net.fetch ",value:): return -1
+	var rows: Arena[u64]=arena_new(0)
+	if not ast_order_fields(data:,privacy: false,limit: data.len/5,edit rows:): return -1
+	var prev=data.len
+	for pos in 0..<rows.len:
+		let at=as_u32(rows.at(pos)>>32)
+		if prev!=data.len and data[prev]==data[at] and ast_compare_field(data:,i: prev,j: at)==0: continue
+		prev=at
+		let value=data.tail(at+5).take(data.read_u32_le(at+1))
+		if value.len==0: continue
+		if data[at]==2:
+			if not ast_grant(edit w:,edit dst:,prefix: b"module.",value:): return -1
+		else:
+			if not ast_grant(edit w:,edit dst:,prefix: b"net.fetch ",value:): return -1
 	for i in 0..<slots.len:
 		if slots[i]!=0:
 			let _=ast_grant(edit w:,edit dst:,prefix: b"storage.persist",value: b"")
