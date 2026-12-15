@@ -16,10 +16,12 @@ def overlay(src):
     code=p.read_text()
     code=body(code,'pub fn capture(', """
         let start=sim.tick().0;
-        let samples=(1..=ticks).map(|step|{
+        let mut next=[0];
+        let mut samples=Vec::new();
+        while scenario_k::sc_sample(start,samples.len() as u64,ticks,&mut next).unwrap(){
             sim.step(1);
-            (Tick(start+step),probe(&sim.world()))
-        }).collect::<Vec<_>>();
+            samples.push((Tick(next[0]),probe(&sim.world())));
+        }
         let bits=samples.iter().map(|x|x.1.to_bits()).collect::<Vec<_>>();
         let mut summary=[0;3];
         assert!(scenario_k::sc_trace(&bits,&mut summary).unwrap());
@@ -27,12 +29,20 @@ def overlay(src):
     fields='trace.apex_value.to_bits(),self.apex_value.to_bits(),trace.ticks_to_apex,self.ticks_to_apex'
     code=body(code,'pub fn error(',f'        f32::from_bits(scenario_k::sc_error({fields}).unwrap())')
     code=body(code,'pub fn satisfied(',f'        scenario_k::sc_satisfied({fields},self.apex_tolerance.to_bits(),self.ticks_tolerance).unwrap()')
-    code=code.replace('threads.max(1).min(candidates.len())','scenario_k::sc_workers(candidates.len() as u32,threads.min(u32::MAX as usize) as u32).unwrap() as usize')
-    code=code[:code.index('    results.sort_by')]+"""    Ok(ranked(results.into_iter().enumerate().collect()))
-""" +code[code.index('\n}',code.index('    results.sort_by')):]
-    code=code[:code.index('    indexed.sort_by')]+"""    Ok(ranked(indexed))
-}
-""" +(here/'sweep.rs').read_text()+code[code.index('#[cfg(test)]'):]
+    code=body(code,'pub fn sweep_forks<P:',"""
+    Ok(ranked(worker(||Ok(base.open()),candidates,0,1,horizon_ticks,budget,target,apply_edit,probe)?))""")
+    code=body(code,'pub fn sweep_forks_parallel<G:',"""
+    let count=scenario_k::sc_workers(candidates.len().try_into().unwrap(),threads.min(u32::MAX as usize) as u32).unwrap() as usize;
+    let workers=std::thread::scope(|s|{
+        let handles=(0..count).map(|first|s.spawn(move ||worker(
+            ||snapshot.open::<G>().map_err(|e|e.to_string()),candidates,first,count,horizon_ticks,
+            budget,target,apply_edit,probe))).collect::<Vec<_>>();
+        handles.into_iter().map(|h|h.join().unwrap()).collect::<Vec<_>>()
+    });
+    let mut indexed=Vec::new();
+    for result in workers {indexed.extend(result?);}
+    Ok(ranked(indexed))""")
+    code=code.replace('#[cfg(test)]',(here/'sweep.rs').read_text()+(here/'sweep_message.rs').read_text()+'#[cfg(test)]',1)
     p.write_text(code)
     p=src/'shrink.rs'
     code=p.read_text()

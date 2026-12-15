@@ -103,3 +103,8 @@ protocol	code==18: return sc_expand(pattern: b"rollback diverged at tick \x01: f
 protocol	if equal[i]==1: return i	if equal[i]==1: return n
 protocol	not exact and base_compare	exact and base_compare
 protocol	mask: mask^15	mask: mask^14
+protocol	code==8: return sc_expand(pattern: b"sweep snapshot open refused: \x03"	code==8: return sc_expand(pattern: b"bad"
+protocol	code==9: return sc_expand(pattern: b"fork refused: \x03"	code==9: return sc_expand(pattern: b"bad"
+protocol	st[1]+as_u64(stride)	st[1]+1
+protocol	pages-st[2]	pages+st[2]
+protocol	start+done+1	start+done
