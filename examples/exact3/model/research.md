@@ -47,3 +47,29 @@ use the K observation envelope instead of Rust Debug formatting. The
 explorer checks deduplication counts on the actual workload. A count match
 does not establish all possible equivalence classes. The test-only explorer
 is Exact3 explore/src/search.rs, compiled unmodified into the harness.
+
+After the coordinator's rule change, a test-only copy logs input histories
+without supplying any answers. The separate vectors binary runs them
+through the unmodified crate. It collected 1,950 prefixes including the
+test fault witnesses. The model tests and exact-explore tests passed
+58 and 2 respectively after replacing the engine. All 48 test faults
+were detected in the generated test-only K variant. At this stage the
+Rust protocol and codecs still participated in the integration.
+
+A further 308 vectors from serde_json and the original InstanceKey methods
+passed all three arms with 64 codec vectors. The local schema reader
+supports the named record and enum shapes used here. Generic Rust
+Serializer implementations and arbitrary unknown extension fields are
+outside this concrete interface. The 0042 merge brought no numbered
+base snapshot for the word-region representation. The local integer,
+UTF-8, path, string and hex helpers operate on regions in that store.
+
+The integrated workspace now replaces the original engine, fixtures,
+InstanceKey algorithms and both Rust codec implementations. An ABI
+marshaller only packs typed fields into rows or unpacks K output.
+The 58 tests passed again with all 48 mutant witnesses. Both tests in
+the unchanged dependent exact-explore passed against the clean build.
+The test-only K build exposes a mutation selector. The regular build
+has no selector. The first attempt to add the JSON transport dependency
+failed with "cannot update the lock file ... because --locked was passed".
+The adapter now carries its own offline lock with the pinned versions.
