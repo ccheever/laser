@@ -14,6 +14,7 @@ fn lo_units_member_path(member, path: Slice[u8]) -> bool:
 				if used!=0:
 					if used==path.len or path[used]!=47: return false
 					used+=1
+				if n>path.len-used: return false
 				if not path.eq_at(used,member.tail(start).take(n)): return false
 				used+=n
 			start=i+1

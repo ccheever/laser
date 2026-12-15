@@ -929,3 +929,18 @@ of 28 tests. Sharing the table literal through a helper instead puts
 the original bound of 16 paths on each test. The Pilot fuel limit
 remains 5,000,000. Each path still builds the short and full indexes.
 The compact lookup replay passed all 967 tests in all three modes.
+
+## A longer workspace member trapped the path comparison
+
+A member component longer than the rest of the manifest path made
+`path.eq_at` in lo_units_member_path read past the path and trap.
+Rust's Path equality returns false there and goes on to the next
+member. The Wasm replay of a 23-byte member reported `1 !== 0` from
+membership.js. lo_units_member_path now refuses a component longer
+than the remaining path before comparing. The Rust sampler gained two
+layouts, a 13-byte member followed by the matching one and a lone
+21-byte member, for both packages. The targeted Rust harvest added
+four rows to oracle/membership.jsonl (429 lines, 398 distinct). The
+committed K before the fix fails that file. The fixed K passes all
+429 calls, and the named sweep refuses all 11 changes, including
+`too_long` and `suffix`, which only the new rows distinguish.
