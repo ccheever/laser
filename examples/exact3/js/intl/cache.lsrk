@@ -76,6 +76,13 @@ fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit 
 	if digits==0:
 		digits=intl_range(src:, index:, hash: 2571620857, locale: b"und", attr: symbols.tail(begin).take(c.at-begin))
 	if digits==0: return false
+	let data=src.tail(as_u32(digits)).take(as_u32(digits>>32))
+	c.at=0
+	for j in 0..<10:
+		let first=intl_span(src: data, edit c:, text: true)
+		if c.err!=0 or first>=c.at or as_u32(base_scalar(s: data, at: first)>>32)!=c.at:
+			plan[0]=as_u64(2571620857)
+			return false
 	plan[3]=sym
 	plan[4]=digits
 	return true
@@ -177,15 +184,15 @@ fn intl_publish(edit state: Slice[u64], edit keys: Slice[u8], key: Slice[u8], ca
 	return as_i64(row)
 
 @export_abi
-pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8]) -> i64:
+pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if state.len<INTL_WORDS or category>4: return -4
-	var text: FixedArray[u8, 512]=fixed_new()
-	let limits=intl_locale(tag:, all_unicode: category==1, edit key: text.as_mut_slice())
+	if tag.len>scratch.len: return -4
+	let limits=intl_locale(tag:, all_unicode: category==1, edit key: scratch)
 	if limits==0: return -2
 	let base=as_u32(limits)
 	let n=as_u32(limits>>32)
-	let key=text.as_slice().take(n)
+	let key=scratch.take(n)
 	let attr=intl_keyword(key:, base:, name: b"nu")
 	let numbers=key.tail(as_u32(attr)).take(as_u32(attr>>32))
 	var flags=as_u64(options)
@@ -216,5 +223,7 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 		plan[1]=flags
 	let hit=intl_hit(state:, keys:, key:, category:, flags:)
 	if hit!=0: return as_i64(hit)
-	if not intl_build(src:, index:, locale: key.take(base), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()): return -3
+	if not intl_build(src:, index:, locale: key.take(base), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
+		if plan[0]!=0: return -4294967296-as_i64(plan[0])
+		return -3
 	return intl_publish(edit state:, edit keys:, key:, category:, plan: plan.as_slice())

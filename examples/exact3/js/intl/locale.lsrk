@@ -38,13 +38,20 @@ fn intl_pos(buf, key: Slice[u8], used, start, sub: u32, unicode, keywords: bool)
 	if duplicate: return INTL_NONE
 	return cursor
 
+fn intl_reverse(edit data: Slice[u8], first, last: u32) -> bool:
+	facets no_gc, fuel
+	let n=(last-first)/2
+	for i in 0..<n:
+		let b=data[first+i]
+		data[first+i]=data[last-1-i]
+		data[last-1-i]=b
+	return true
+
 // Variants and Unicode attributes are ordered sets. A keyword and all
 // its values move together. Repeated Unicode keys keep the first value.
 fn intl_order(edit key: Slice[u8], first, stop: u32, unicode: bool) -> u32:
 	facets no_gc, fuel
-	if stop>512: return 0
 	if stop<=first: return first
-	var buf: FixedArray[u8, 512]=fixed_new()
 	var used: u32=0
 	var start=first
 	var keywords=false
@@ -64,23 +71,20 @@ fn intl_order(edit key: Slice[u8], first, stop: u32, unicode: bool) -> u32:
 				end=next
 		var size=end-start
 		if keywords and size==8 and key[start+4]==116 and key[start+5]==114 and key[start+6]==117 and key[start+7]==101: size=3
-		let cursor=intl_pos(buf: buf.as_slice(), key:, used:, start:, sub:, unicode:, keywords:)
+		let cursor=intl_pos(buf: key.tail(first), key:, used:, start:, sub:, unicode:, keywords:)
 		let duplicate=cursor==INTL_NONE
 		if duplicate and not unicode: return 0
 		if not duplicate:
-			var i=used
-			while i>cursor:
-				i-=1
-				buf[i+size]=buf[i]
-			let width_copy=size
-			for j in 0..<width_copy:
-				buf[cursor+j]=key[start+j]
+			let count=size
+			for j in 0..<count:
+				key[first+used+j]=key[start+j]
+			if cursor!=used:
+				let a=intl_reverse(edit data: key, first: first+cursor, last: first+used)
+				let b=intl_reverse(edit data: key, first: first+used, last: first+used+size)
+				let c=intl_reverse(edit data: key, first: first+cursor, last: first+used+size)
 			used+=size
 		start=end
-	let count=used
-	for i in 0..<count:
-		key[first+i]=buf[i]
-	return first+count
+	return first+used
 
 @export_abi
 pub fn intl_parse(tag: Slice[u8], all_unicode: bool, edit key: Slice[u8]) -> u64:

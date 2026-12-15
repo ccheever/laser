@@ -44,8 +44,13 @@ fn answer(call: String, expected: &str) {
 fn locales() {
     use icu_locale_core::Locale;
     start("locales");
-    println!("\tvar key: FixedArray[u8, 512]=fixed_new()");
+    println!("\tvar key: FixedArray[u8, 1024]=fixed_new()");
+    let mut long = String::from("en");
+    for n in (0..70).rev() {
+        long.push_str(&format!("-aaaa{n:03}"));
+    }
     for tag in [
+        long.as_str(),
         "en-US",
         "en-abcde-abcde",
         "en-u",
@@ -236,7 +241,7 @@ fn calendars() {
         start(&format!("calendar_{i}"));
         println!("\tlet wire: Slice[u8]={}", lit(&input));
         println!("\tlet db: Slice[u8]={}", lit(&utc));
-        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
         println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
         let opts = DateTimeOptions {
             date_style: Some(StyleLength::Long),
@@ -249,9 +254,10 @@ fn calendars() {
             7258118400000,
             -1751760000000,
             -2524521600000,
+            -62167219200000,
         ] {
             let want = cat.format_datetime(tag, &opts, epoch).unwrap();
-            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
+            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
             println!(
                 "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
                 lit(want.as_bytes())
@@ -548,7 +554,7 @@ fn main() {
     let mapped = IntlCatalogue::from_postcard(&raw_case).unwrap();
     start("case");
     println!("\tlet wire: Slice[u8]={}", lit(&raw_case));
-    println!("\tvar index: FixedArray[u32, 8]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()");
+    println!("\tvar index: FixedArray[u32, 8]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()");
     println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
     println!("\tif intl_open(src: wire, index: index.as_slice(), edit state: state.as_mut_slice())!=0: return false");
     println!("\tlet data=wire.tail(as_u32(state[5127])).take(as_u32(state[5127]>>32))");
@@ -573,7 +579,7 @@ fn main() {
             mapped.to_locale_lower_case(l, t)
         }
         .unwrap();
-        println!("\tif intl_case(data:, locale: {}, text: {}, upper: {upper}, edit dst: dst.as_mut_slice())!={}: return false",lit(l.as_bytes()),lit(t.as_bytes()),want.len());
+        println!("\tif intl_case(data:, locale: {}, text: {}, upper: {upper}, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(l.as_bytes()),lit(t.as_bytes()),want.len());
         println!(
             "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
             lit(want.as_bytes())
@@ -629,7 +635,7 @@ fn main() {
         "\tlet db: Slice[u8]={}",
         lit(&std::fs::read("tiny.bin").unwrap())
     );
-    println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+    println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
     println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
     use StyleLength::*;
     let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
@@ -675,7 +681,7 @@ fn main() {
             Err(s) if s.starts_with("timestamp out of range") => -7,
             Err(s) => panic!("{s}"),
         };
-        println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"en\", date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={status}: return false",d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()));
+        println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"en\", date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={status}: return false",d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()));
         if let Ok(want) = expected {
             println!(
                 "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
@@ -719,7 +725,7 @@ fn main() {
     let wire = small.finish().unwrap();
     start("cache");
     println!("\tlet wire: Slice[u8]={}", lit(&wire));
-    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 50]=fixed_new()\n\tvar ends: FixedArray[u32, 2]=fixed_new()\n\tends[0]=1\n\tends[1]=2");
+    println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 50]=fixed_new()\n\tvar ends: FixedArray[u32, 2]=fixed_new()\n\tends[0]=1\n\tends[1]=2");
     println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
     let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
     for (kind, opt) in [(0, 64), (2, 0), (3, 0), (4, 9)] {
@@ -753,7 +759,7 @@ fn main() {
         } else {
             want.len()
         };
-        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: b\"und\", category: {kind}, options: {opt}, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"ab\", ends: ends.as_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={result}: return false",v.to_bits());
+        println!("\tif intl_call(src: wire, index: index.as_slice(), tag: b\"und\", category: {kind}, options: {opt}, code: b\"\", bits: {}, minimum: 256, maximum: 256, text: b\"ab\", ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice())!={result}: return false",v.to_bits());
         if kind != 2 {
             println!(
                 "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
@@ -786,7 +792,7 @@ fn main() {
         let ok = fresh
             .validate_number_options(&tag, &NumberOptions::default())
             .is_ok();
-        println!("\tif (intl_ensure(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())>0)!={ok}: return false",lit(tag.as_bytes()));
+        println!("\tif (intl_ensure(src: wire, index: index.as_slice(), tag: {}, category: 0, options: 64, code: b\"\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())>0)!={ok}: return false",lit(tag.as_bytes()));
         println!(
             "\tif state[0]!={} or state[1]!={}: return false",
             fresh.formatter_builds(),

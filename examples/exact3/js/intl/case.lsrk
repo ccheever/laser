@@ -232,12 +232,12 @@ fn intl_special(data: Slice[u8], table: IntlCase, rest: Slice[u8], lang: u64, cp
 	return intl_map(data:, table:, cp:, prop:, upper:, edit dst:, edit w:)
 
 @export_abi
-pub fn intl_case(data, locale, text: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
+pub fn intl_case(data, locale, text: Slice[u8], upper: bool, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	var key: FixedArray[u8, 512]=fixed_new()
-	let n=intl_locale(tag: locale, all_unicode: false, edit key: key.as_mut_slice())
+	if locale.len>scratch.len: return -4
+	let n=intl_locale(tag: locale, all_unicode: false, edit key: scratch)
 	if n==0 or base_validate(text)!=as_u64(text.len): return -2
-	let language=intl_tag(key.as_slice().take(as_u32(n)))
+	let language=intl_tag(scratch.take(as_u32(n)))
 	let lang=language.lang
 	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
 	if not intl_case_table(data:, validate: false, edit table:): return -3

@@ -19,7 +19,9 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 		var size: u32=4
 		if d==1 and t==0: size=5
 		plan[2]=intl_range(src:, index:, hash: date_hash, locale:, attr: attr.take(size))
-		if plan[2]==0: return false
+		if plan[2]==0:
+			plan[0]=as_u64(date_hash)
+			return false
 		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
 		plan[8]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"3")
 		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
@@ -194,6 +196,14 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 		let k=kind>>4
 		if k>=10: return -3
 		var value=fields[k]
+		if k==1 and kind!=17 and fields[10]==1:
+			if kind==18:
+				if not intl_put(edit dst:, edit w:, byte: 45): return -1
+			else:
+				let sym=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
+				let signed=intl_sign(symbols: sym, value: b"", negative: true, edit dst: dst.tail_mut(w.at))
+				if signed<0: return signed
+				w.at=w.at+as_u32(signed)
 		if kind==18 or width>=16:
 			var code=width
 			if kind==18: code=0
@@ -202,7 +212,9 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 		if width>6: return -3
 		if kind==17 or k==0 or k==5 or k==6 or (k==2 and width>=3):
 			var slot: u32=11
-			if kind==17: value=(fields[1]+56)%60
+			if kind==17:
+				value=(fields[1]+56)%60
+				if fields[10]==1: value=(116-fields[1]%60)%60
 			if k==2:
 				slot=7
 				if width==3: slot=8
@@ -281,7 +293,7 @@ fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64
 
 fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	var fields: FixedArray[u32, 10]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
 	let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
 	let cal=as_u32(plan[1]>>40)&255
 	if plan[2]!=0 and cal!=0:
@@ -314,7 +326,7 @@ fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slic
 	return intl_join_date(glue:, date: date.as_slice().take(as_u32(d)), time: time.as_slice().take(as_u32(t)), zone: label.as_slice().take(as_u32(z)), edit dst:)
 
 @export_abi
-pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, time: u32, zoned: bool, zone, db: Slice[u8], epoch: i64, validate: bool, edit state: Slice[u64], edit keys: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, time: u32, zoned: bool, zone, db: Slice[u8], epoch: i64, validate: bool, edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var seconds=epoch/1000
 	if epoch%1000<0: seconds-=1
@@ -328,7 +340,7 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	if date>4 or time>4: return -3
 	var options=date|(time<<3)
 	if zoned and time!=0: options=options|64
-	let row=intl_ensure(src:, index:, tag:, category: 1, options:, code: b"", edit state:, edit keys:)
+	let row=intl_ensure(src:, index:, tag:, category: 1, options:, code: b"", edit scratch:, edit state:, edit keys:)
 	if row<0: return row
 	if validate: return 0
 	let standard=as_i64(as_i32(db.read_u32_le(at+8)))

@@ -224,7 +224,7 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     (work/(label+'_dates.txt')).write_text(dates)
     evidence[label]['calendar_lines']=len(dates.splitlines())
     evidence[label]['calendar_sha256']=digest(dates)
-    assert len(dates.splitlines())==6600 and 'Err(' not in dates
+    assert len(dates.splitlines())==8400 and 'Err(' not in dates
     if label=='reference': reference_dates=dates
     else: assert dates==reference_dates
     print(label,len(dates.splitlines()),'calendar results')
