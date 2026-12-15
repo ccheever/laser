@@ -8,7 +8,7 @@ def edits(extended=False):
         if extended: out.write(assembly())
         # The broad driver uses exactly the first five design modules.
         # Projection and the streaming table are exercised on the extended link.
-        exclude=() if extended else ('sources.lsrk','verdict.lsrk')
+        exclude=() if extended else ('sources.lsrk','verdict.lsrk','lookup.lsrk')
         for line in stage(exclude).splitlines():
             if not line.startswith('from '):
                 out.write(line.expandtabs(2)+'\n')

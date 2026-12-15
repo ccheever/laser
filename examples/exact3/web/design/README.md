@@ -59,12 +59,13 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 | ./check.sh build | Standalone release with frozen sibling types and unchanged base 006. No Rust source needed. |
 | ./check.sh replay | Committed answers and private boundary checks on native O3, sanitizers and Pilot. |
 | ./check.sh local | Regenerate Rust answers, compare vectors, run the seeded native sweep, replay and run the same tests as wasm32 exports in Node. |
+| ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS runs, in routes.json. |
 | ./check.sh audit | Sample ten faults per implementation file with kmutate and replay the committed vectors for each. |
 | ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
 
 The broad link replaces the design decisions and uses the edits group's
-K range writer. The supplemental link adds K source projection and verdict storage, the full
+K range writer. The supplemental link adds K source projection, direct script lookup and verdict storage, the full
 paint adapter and the Forma edit job. The production code and the test
 fixtures stay separate. Both configurations use scratch copies of web.
 The supplemental run also stages a private copy of forma. The reference

@@ -125,3 +125,37 @@ The baseline log also gets copied and decoded on each comparison in the
 adapter. A persistent K owner should index the accepted bytes once before
 timing large route sets. A borrowed pointer into a growing store would
 become invalid on a resize. Rows keep offsets and lengths instead.
+
+## Route comparison
+
+[observed] The [initial sample](oracle/first-routes.json) includes 13
+alternating pairs of 200 installations and comparisons of 16 files.
+Each has five 72-byte script parts and a viewport policy. Both sides
+measure work and agreement before dropping the generation. The packed
+Rust arm reads lengths, checks UTF-8 and invokes the private shipping
+methods. K reads the same packed loan. This compares whole calls and
+does not isolate the algorithm from allocation. The streaming comparison
+uses separate strings and includes the real adapter's conversion cost.
+It is a private section measurement, not page-build throughput.
+
+[observed] Initially each streaming call reconstructed all installed
+rows. For 16 routes that is 16 full baseline replays before the two
+work queries. K took 9.55 times the packed Rust time and 143.88 times the
+shipping stream time at paired medians. The latter's bootstrap 95%
+interval was 105.86 to 220.84 times. The [repeat](routes.json) uses
+lookup.lsrk on the pinned log. It checks the candidate, all extents and
+policy tags, and compares only rows with the requested key. It retains
+the last matching row. A loan of the installed log must come from the
+UTF-8 store. A malformed candidate fails before the verdict changes.
+
+[observed] The new stream median across samples was 13.39 ms per 200
+installations compared with 125.12 ms before the change. These two runs
+were separate. In the repeat the paired stream ratio against shipping
+Rust was 23.04 (21.04 to 25.81) and packed K against the Rust packed
+driver was 10.71 (10.03 to 17.13). The repeat shipping control moved
+−1.05% (−3.72% to +20.05%). Process high water marks in bytes, from
+separate invocations of the same executable, were 2,850,816 and
+2,637,824 packed, 2,867,200 and 3,014,656 streaming, in Rust then K
+order. These include startup and inputs. Rebuilding the table for work
+queries and scanning every filename still cost time. There is no
+performance case for replacing shipping Rust.

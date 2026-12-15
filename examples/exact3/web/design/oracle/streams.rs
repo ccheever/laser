@@ -76,6 +76,22 @@ fn stream_sweep() {
             }
             sizes.push(keys.map_or(0, |v| 1 + v as u32));
         }
+        let split = sizes[..count * 7].chunks_exact(7)
+            .flat_map(|r| r[..6].iter()).sum::<u32>() as usize;
+        let mut pos = split;
+        let mut reference = installed.against();
+        for (fields, &(name, parts, policy)) in sizes[count*7..].chunks_exact(7).zip(&rows[count..]) {
+            let end = pos + fields[..6].iter().sum::<u32>() as usize;
+            let mut result = [0u64; 2];
+            let status = design::web_design_lookup(&text[..split], &sizes[..count*7],
+                &text[pos..end], fields, &mut result).unwrap();
+            assert_eq!(status, 0);
+            reference.route(name, parts, policy);
+            let EditScripts::Compare { seen, .. } = &reference else { unreachable!() };
+            assert_eq!(result[0], seen[name] as u64);
+            assert_eq!(result[1], parts.iter().map(|s| s.len() as u64).sum::<u64>());
+            pos = end;
+        }
         let mut w = [0; 7];
         let status = design::web_design_scripts(
             &text,

@@ -155,10 +155,14 @@ def add_verdicts(dest):
     bridge=folder/'bridge.rs'
     s=bridge.read_text()
     for old,new in [
+        ('let w = installed.replay(&row, true);',
+         '''let mut w = [0; 2];
+                assert_eq!(k::web_design_lookup(&installed.text, &installed.spans,
+                    &row.text, &row.spans, &mut w).unwrap(), 0);'''),
         ('seen: BTreeMap<String, bool>,\n        bytes: u64,','seen: Verdicts,'),
         ('                bytes,\n',''),
         ('seen.insert(file.into(), w[7] != 0);\n                *bytes += w[4];',
-         'seen.push(file, w[7] as u8, w[4]);'),
+         'seen.push(file, w[0] as u8, w[1]);'),
         ('seen: BTreeMap::new(),\n            bytes: 0,','seen: Verdicts::default(),'),
         ('let v: Vec<_> = seen.values().map(|b| *b as u8).collect();','let v = &seen.seen;'),
         ('Self::Compare { seen, bytes, .. } => (seen.len(), *bytes as usize, 0),',
