@@ -29,6 +29,9 @@ def replay(vectors):
             name,a,b,c=v
             s=lit(name)
             expr=f'term_surface_pixel_format_parse({s})=={a} and term_surface_raster_mode_parse({s})=={b} and term_surface_scale_fit_parse({s})=={c}'
+        elif op=="half":
+            w,h,cols,rows,data=v
+            expr=f'term_check_half(w: {w},h: {h},cols: {cols},rows: {rows},expected: {lit(data)})'
         elif op=="frame":
             w,h,d,n,status,need,error=v
             expr=f'term_check_frame_message(w: {w},h: {h},d: {d},n: {n},status: {status},need: {need},error: {lit(error)})'

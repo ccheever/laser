@@ -4,7 +4,7 @@ import re
 def subset(code,tests,name):
     entry = dict(
         raster="sextant fit",color="color digit env",grid="axis url pointer sgr screen",paint="snap field",
-        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header emit protocol",
+        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel half header emit protocol",
         keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
         inline="view",vt="queries",host="scroll")
     focused=dict(

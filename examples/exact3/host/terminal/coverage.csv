@@ -5,7 +5,7 @@ host/terminal/src/grid.rs,839,src,partial,3,grid.lsrk,K rectangles and link admi
 host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture lookup and normalization and default refusals. Rust owns route and request storage and external callbacks
 host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K first-show publication and scroll planning. Rust engine lifecycle and retained session
 host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K fault accounting and replacement decision. Rust VM and value decode
-host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and eviction and protocol. Rust PNG decode and storage and half blocks
+host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and half blocks and eviction and protocol. Rust PNG codec and storage
 host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
 host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K settlement and visible slice. Rust transcript and ANSI emission
 host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K traversal and paste filtering. Rust routes fields and events

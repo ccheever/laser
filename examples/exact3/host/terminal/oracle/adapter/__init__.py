@@ -148,6 +148,12 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("image","pub fn at(", """
         let [_,r,g,b]=crate::k::term_image_decoded_at(&self.rgba,self.width,self.height,x,y).unwrap().to_be_bytes();
         Rgb(r,g,b)""")
+    body("image","pub fn half_blocks(", """
+        let mut buf=vec![0;2*cols*rows];
+        assert!(crate::k::term_image_half_blocks(&self.rgba,self.width,self.height,cols.try_into().unwrap(),rows.try_into().unwrap(),&mut buf).unwrap());
+        let unpack=|p:u32| {let [_,r,g,b]=p.to_be_bytes(); Rgb(r,g,b)};
+        let mut pixels=buf.chunks_exact(2);
+        (0..rows).map(|_|pixels.by_ref().take(cols).map(|p|(unpack(p[0]),unpack(p[1]))).collect()).collect()""")
     body("image","fn admitted_header(", """
         let value=crate::k::term_image_header(png).unwrap();
         (value!=0).then_some(((value>>32) as u32,value as u32))""",0)

@@ -34,3 +34,14 @@ pub fn test_term_protocol_capacity() -> bool:
 	facets fuel
 	var bytes: FixedArray[u8,1]=fixed_new()
 	return term_image_write(protocol: 1,png: b"abc",cols: 1,rows: 1,edit dst: bytes.as_mut_slice())==0xffffffff
+
+fn term_check_half(w,h,cols,rows: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,1024]=fixed_new()
+	var packed: FixedArray[u32,128]=fixed_new()
+	for i in 0..<w*h*4: bytes[i]=as_u8(i*37+13)
+	if not term_image_half_blocks(rgba: bytes.as_slice(),w:,h:,cols:,rows:,edit dst: packed.as_mut_slice()): return false
+	if expected.len!=cols*rows*8: return false
+	for j in 0..<cols*rows*2:
+		if packed[j]!=expected.read_u32_le(j*4): return false
+	return true

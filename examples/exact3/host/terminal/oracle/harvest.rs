@@ -427,6 +427,14 @@ mod image_reference {
                 writeln!(f, "emit {} {n} _{}", p as u32 + 1, hex(buf.as_bytes())).unwrap();
             }
         }
+        for (w,h,cols,rows) in [(1,1,0,0),(1,1,4,5),(3,5,2,2),(16,15,1,1),(7,11,4,3),(1,31,2,1)] {
+            let img=Decoded{width:w,height:h,rgba:(0..w*h*4).map(|i|(i*37+13) as u8).collect(),png:vec![]};
+            let mut pixels=vec![];
+            for (t,b) in img.half_blocks(cols,rows).into_iter().flatten(){
+                for Rgb(r,g,b) in [t,b]{pixels.extend_from_slice(&[b,g,r,0]);}
+            }
+            writeln!(f,"half {w} {h} {cols} {rows} _{}",hex(&pixels)).unwrap();
+        }
         for (_, mut bytes, _) in header_cases() {
             header(f, &bytes);
             if bytes.len() >= 33 {
