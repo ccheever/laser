@@ -19,9 +19,9 @@ fn cc_action(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit 
 		i+=1
 	return 1
 
-fn cc_always(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],comp,inv,name: u32) -> u32:
+fn cc_always(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],x: Slice[u8],root,comp,inv,name: u32) -> u32:
 	facets no_gc, fuel
-	let reads=cc_reads(edit h:, comp:, expr: inv)
+	let reads=cc_reads(edit h:, x:, root:, edit w: check)
 	let persist=h[comp+3]
 	let limit21=h[persist]
 	for i in 0..<limit21:
@@ -53,7 +53,7 @@ fn cc_always(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit 
 		if cc_action(edit h:, edit check:, edit tmp:, edit errors:, comp:, action: a, inv:, goal: inv, prefix:)==0: return 0
 	return 1
 
-fn cc_lines(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8]) -> u32:
+fn cc_lines(x: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let comp=h[65]
 	let name=h[67]
@@ -66,11 +66,11 @@ fn cc_lines(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit e
 		let line=cc_item(h:, a: lines, i:)
 		let expr=h[line+1]
 		if h[line]==1:
-			if cc_only(edit h:, edit check:, edit tmp:, edit errors:, comp: h[66], kind:, action: act, allowed: expr, name:)==0: return 0
+			if cc_only(edit h:, edit check:, edit tmp:, edit errors:, x:, kind:, allowed: expr, name:)==0: return 0
 		else if h[line]==2:
 			if cc_supported(edit h:, expr:)==0: return 0
 			if kind==0:
-				if cc_always(edit h:, edit check:, edit tmp:, edit errors:, comp:, inv: expr, name:)==0: return 0
+				if cc_always(edit h:, edit check:, edit tmp:, edit errors:, x:, root: h[line+2], comp:, inv: expr, name:)==0: return 0
 			else if kind==1:
 				let action=cc_lookup(h:, rows: h[comp+1], name: act)
 				if action==0: return cc_named(edit h:, left: b"unknown action `", a: act, right: b"`")
@@ -125,12 +125,12 @@ fn cc_publish(h: Slice[u32],edit cache: Slice[u8],d: Slice[u8],n: u32) -> u32:
 	let done110=cc_word(edit d: cache, pos: 0, x: i+144+n)
 	return n
 
-fn cc_verdict(edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit d: Slice[u8]) -> u32:
+fn cc_verdict(x: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: Slice[u8],edit errors: Slice[u8],edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	h[5]=h[10]
 	h[6]=h[11]
 	h[14]=h[71]
-	let ok=cc_lines(edit h:, edit check:, edit tmp:, edit errors:)
+	let ok=cc_lines(x:, edit h:, edit check:, edit tmp:, edit errors:)
 	if h[2]!=0: return 4294967295
 	var n=cc_word(edit d:, pos: 0, x: 1-ok)
 	n=cc_word(edit d:, pos: n, x: h[4])
@@ -158,14 +158,16 @@ pub fn cc_run(t: Slice[u8],edit h: Slice[u32],edit check: Slice[u32],edit tmp: S
 		let size=cv_run(t: raw, edit s: check, edit tmp:, edit d:)
 		if size==0 or size>as_u64(d.len)+1: return 4294967295
 		return as_u32(size-1)
+	let x=raw.tail(h[75])
+	if x.len>check.len or not ca_valid(x): return 4294967295
 	h[8]=cc_digest(edit h:, t: raw.take(h[72]))
-	h[9]=cc_digest(edit h:, t: raw.tail(h[72]))
+	h[9]=cc_digest(edit h:, t: raw.take(h[75]).tail(h[72]))
 	if h[8]==0 or h[9]==0: return 4294967295
 	h[10]=h[73]
 	h[11]=h[74]
 	let hit=cc_session(h:, cache:, edit d:)
 	if hit!=0: return hit
-	let n=cc_verdict(edit h:, edit check:, edit tmp:, edit errors:, edit d:)
+	let n=cc_verdict(x:, edit h:, edit check:, edit tmp:, edit errors:, edit d:)
 	if n==4294967295: return n
 	let saved=cc_publish(h:, edit cache:, d:, n:)
 	if saved!=n: return 4294967295
