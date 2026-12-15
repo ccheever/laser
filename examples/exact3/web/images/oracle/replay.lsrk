@@ -65,6 +65,7 @@ fn web_images_fixture(op, flags: u32, s, t: Slice[u8], rows: Slice[u32], edit ds
 	if op==9: return web_assets_digest(data: s, edit dst:)
 	if op==10: return web_images_number(edit dst:, pos: 0, x: web_media_read(s))
 	if op==11: return web_images_replay_row(tag: flags, rows:, text: s, edit dst:)
+	if op==13: return web_img_dims_write(mode: flags, dims: (as_u64(12)<<32)|34, bindings: rows, edit dst:)
 	if op==12:
 		var scratch: FixedArray[u8,256]=fixed_new()
 		return web_media_quote(s:, edit scratch: scratch.as_mut_slice(), edit dst:)

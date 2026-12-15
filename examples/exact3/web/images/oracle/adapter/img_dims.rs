@@ -3,7 +3,7 @@ use exact_plan::NodesId;
 
 pub(crate) fn decode(bytes: &[u8]) -> Option<(u32, u32)> {
     crate::image_call("decode");
-    let pair = k::web_img_dims_decode(bytes).unwrap();
+    let pair = decode_pair(bytes);
     assert_ne!(pair, u64::MAX, "invalid character boundary in SVG");
     (pair != 0).then_some(((pair >> 32) as u32, pair as u32))
 }

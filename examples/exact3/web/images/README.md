@@ -101,3 +101,14 @@ lines, including 182 of plan transport. The Rust oracle and probes have
 815 lines. K test helpers have 825 lines. Shell, Python and JS harnesses
 including check.sh have 976 lines. Counts exclude vectors, logs,
 generated files in scratch and vendored sources.
+
+## Malformed SVG progress
+
+K returns where Rust does not terminate on an SVG header with `>` at
+an attribute-name position. A malformed quote can admit this byte into
+the opening tag body. The Rust scanner then repeatedly reads the same
+byte. K advances and returns 2 by 3 for `<svg x="1" a">" width="2" height="3">`
+and no dimensions for `<svg b'c width=5>' height=3>`. The two
+[progress vectors](oracle/svg-progress.tsv) run in all three K arms.
+Each Rust input runs in its own process with a two-second timeout after
+startup. These two cases are excluded from equality counts.

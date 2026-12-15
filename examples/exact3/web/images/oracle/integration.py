@@ -25,7 +25,7 @@ def prepare(work,run):
         path=src/(name+'.rs')
         original=path.read_text()
         tests=original[original.index('#[cfg(test)]'):]
-        path.write_text(read(name)+'\n'+tests)
+        path.write_text(read(name)+(read('decode') if name=='img_dims' else '')+'\n'+tests)
     asset=src/'assets.rs'
     original=asset.read_text()
     def part(a,b): return original[original.index(a):original.index(b)]

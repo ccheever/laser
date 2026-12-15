@@ -7,7 +7,19 @@ fn emit(data: &[u8]) {
 }
 
 fn main() {
+    if let Some(header) = std::env::args().nth(1) {
+        println!("ready");
+        use std::io::Write;
+        std::io::stdout().flush().unwrap();
+        emit(header.as_bytes());
+        return;
+    }
     seeded_tx_img_dims_decoders();
+    for size in [6, 7] {
+        let data = [255, 216, 255, 192, 0, size, 8, 0, 2, 0, 3];
+        emit(&data[..4 + size as usize]);
+        emit(&data);
+    }
     for s in [
         "<SVG /height=' 2 PX ' width=1>",
         "  <svg width=1 height=2>",

@@ -3,6 +3,9 @@ from pathlib import Path
 import tempfile,subprocess,sys,shutil
 
 faults=[
+    ('aspect ratio M7','id>5 and id!=30','id>5 and id!=31'),
+    ('field depth M9','prev.size>=64','prev.size>=63'),
+    ('jpeg SOF M1','if n<7: return 0','if n<6: return 0'),
     ('installed refusal','b"the installed asset changed"','b"the installed asset changed!"'),
     ('link length','job[5]=old[4]','job[5]=old[3]'),
     ('key order','return x.slot<y.slot','return x.slot>y.slot'),

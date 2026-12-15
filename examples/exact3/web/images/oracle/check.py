@@ -40,6 +40,21 @@ def headers():
     run('rustc','--edition=2021','-O',rust,'-o',work/'headers')
     vectors=run(work/'headers')
     save('headers',vectors)
+    # Rust's attribute scanner never advances on either malformed header.
+    # An unexpected return, panic or failure to start must fail this check.
+    stalls=[]
+    for row in Path('oracle/svg-progress.tsv').read_text().splitlines():
+        header,w,h=row.split(chr(9))
+        cmd=[work/'headers',header]
+        stage['commands'].append(clean(shlex.join(list(map(str,cmd)))))
+        try:
+            subprocess.run(cmd,check=True,timeout=2,capture_output=True)
+        except subprocess.TimeoutExpired as e:
+            assert e.stdout==b"ready\n",e.stdout
+            stalls.append(dict(input=header,rust_timeout_seconds=2,k=[int(w),int(h)]))
+        else:
+            raise AssertionError('Rust SVG returned, recheck divergence: '+header)
+    stage['svg_progress']=stalls
     return funcs+cases.split('fn seeded_tx_img_dims_decoders')[0]
 
 def save(name,vectors):
@@ -57,6 +72,10 @@ def tests():
     for line in Path('oracle/headers.tsv').read_text().splitlines():
         s,w,h=line.split(chr(9))
         b=bytes.fromhex(s)
+        data+=pack('<III',len(b),int(w),int(h))+b
+    for line in Path('oracle/svg-progress.tsv').read_text().splitlines():
+        s,w,h=line.split(chr(9))
+        b=s.encode()
         data+=pack('<III',len(b),int(w),int(h))+b
     return """
 pub fn test_web_images_decode() -> u32:
@@ -119,12 +138,33 @@ def stage_k():
     stage['plan_wasm']=dict(approved=a,residual=t-a)
     return src.read_text()
 
+def replay_env():
+    # laser test adds -fuse-ld=lld to both native arms. Select the SDK
+    # compiler and its default linker on Darwin. Keep all sanitizer flags.
+    if sys.platform!='darwin' and not env.get('WEB_IMAGE_SYSTEM_LINKER'):
+        return dict(env)
+    driver=work/'native-driver'
+    driver.mkdir(exist_ok=True)
+    shim=driver/'clang'
+    shim.write_text(Path('oracle/clang.py').read_text())
+    shim.chmod(0o755)
+    cc=shutil.which('clang')
+    cfg=dict(env)
+    if sys.platform=='darwin':
+        cfg['SDKROOT']=run('xcrun','--sdk','macosx','--show-sdk-path').strip()
+        cc=run('xcrun','--sdk','macosx','--find','clang').strip()
+    assert cc
+    cfg.update(IMAGE_CLANG=cc,PATH=str(driver)+os.pathsep+env['PATH'])
+    stage['native_linker']='system'
+    return cfg
+
 def replay(src):
     from fixtures import fixtures, flows, cache
     cases=tests()+fixtures(literal)+flows(literal)+cache(literal)+Path('oracle/state.lsrk').read_text()
     p=work/'replay.lsrk'
     p.write_text(src+cases)
-    result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
+    cfg=replay_env()
+    result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json',env=cfg))
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
     stage['replay']=result
@@ -133,7 +173,7 @@ def replay(src):
     cases=resources(literal)
     p=work/'resource_tests.lsrk'
     p.write_text((work/'imageplan.lsrk').read_text()+'\n'+cases)
-    test=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
+    test=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json',env=cfg))
     assert test['arms']==result['arms'] and test['ok'] and test['passed']==cases.count('pub fn test_')>0
     stage['resource_replay']=test
     print(test,flush=True)
@@ -176,6 +216,7 @@ def main():
         from generated import generate
         generate(work,run,stage,save)
         save('flow',(work/'flow.tsv').read_text())
+        save('depths',(work/'depths.tsv').read_text())
         save('cache',(work/'cache.tsv').read_text())
     from native import compare
     compare(mode,run,work,stage,headers())

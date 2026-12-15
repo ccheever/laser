@@ -611,3 +611,23 @@ pub fn test_web_images_link() -> u32:
 	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=0: return 21
 	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 22
 	return 0
+
+pub fn test_web_images_window() -> u32:
+	let frame=b"\xff\xc0\x00\x07\x08\x00\x22\x00\x0c"
+	let dims=(as_u64(12)<<32)|34
+	if web_img_dims_window(s: frame, first: false, more: false)!=dims: return 1
+	if web_img_dims_window(s: frame, first: true, more: false)!=0: return 2
+	if web_img_dims_window(s: frame, first: false, more: true)!=0: return 3
+	if web_img_dims_window(s: b"\xff\xd8\xff\xc0\x00\x07\x08\x00\x22\x00\x0c", first: true, more: false)!=dims: return 4
+	if web_img_dims_window(s: b"GIF89a\x0c\x00\x22\x00", first: true, more: false)!=dims: return 5
+	let split=b"\xff\xd8\xff\xff\xe1\x00\x03\x00"
+	for i in 3..<8:
+		if web_images_jpeg(s: split.take(i), start: 2, more: false)!=0: return 6
+		var carry: u64=3
+		if i==3: carry=2
+		if web_images_jpeg(s: split.take(i), start: 2, more: true)!=carry: return 7
+	if web_images_jpeg(s: split, start: 2, more: true)!=8: return 8
+	if web_images_jpeg(s: split, start: 2, more: false)!=0: return 9
+	if web_images_literal(b"assets/") or not web_images_literal(b"assets/x"): return 10
+	if web_images_literal(b"assets/#x") or web_images_literal(b"assets/x/"): return 11
+	return 0

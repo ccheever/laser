@@ -3,8 +3,23 @@ fn web_images_flow_vectors() {
     use std::io::Write;
     let mut dst = std::fs::File::create(std::env::var("FLOW_VECTORS").unwrap()).unwrap();
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    let mut depths = fs::File::create(
+        PathBuf::from(std::env::var("FLOW_VECTORS").unwrap()).with_file_name("depths.tsv"),
+    )
+    .unwrap();
+    let mut fields = vec![];
+    for idx in 0..=65 {
+        fields = push_field_path(fields, idx);
+        writeln!(
+            depths,
+            "{idx}\t{}\t{}",
+            fields.len(),
+            fields.last().unwrap()
+        )
+        .unwrap();
+    }
     for src in INPUTS {
-        let p = contract::compile(src).unwrap();
+        let p = contract::compile(src).unwrap_or_else(|e| panic!("{src} {e:?}"));
         let plan = Plan::new(&p);
         let mut seeds = vec![];
         for (site, node) in plan.view_nodes() {
@@ -24,7 +39,15 @@ fn web_images_flow_vectors() {
             answer.extend((s.len() as u32).to_le_bytes());
             answer.extend(s.as_bytes());
         }
-        writeln!(dst, "{}\t{}\t{}\t{}", hex(&rows), hex(&text), hex(&answer), answer.len()).unwrap();
+        writeln!(
+            dst,
+            "{}\t{}\t{}\t{}",
+            hex(&rows),
+            hex(&text),
+            hex(&answer),
+            answer.len()
+        )
+        .unwrap();
     }
 }
 
