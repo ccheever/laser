@@ -1,0 +1,224 @@
+// The site list is built in visit order, including handlers before nodes.
+fn cl_term_site(edit m: Slice[u64], tag: u32, id: u32, handler: u32, steps: u32, instances: u32) -> bool:
+  let row=cl_term_alloc(edit m:, n: 6)
+  if m[21]!=0: return false
+  if m[31]==0: m[31]=as_u64(row)
+  else: m[as_u32(m[32])]=as_u64(row)
+  m[32]=as_u64(row)
+  m[33]+=1
+  m[row+1]=as_u64(tag)
+  m[row+2]=as_u64(id)
+  m[row+3]=as_u64(handler)
+  m[row+4]=as_u64(steps)
+  m[row+5]=as_u64(instances)
+  return true
+
+fn cl_term_scope_row(m: Slice[u64], id: u32) -> u32:
+  if id==CL_TERM_NONE: return 46
+  return as_u32(m[30])+6*id
+
+fn cl_term_owner(edit m: Slice[u64], p: Slice[u32], arm: u32) -> u32:
+  let id=cl_term_parent(p:, parent: CL_TERM_NONE, arm:)
+  let row=cl_term_scope_row(m:, id:)
+  let frame=as_u32(m[row])
+  if frame!=0: m[22]+=m[frame+5]
+  return row
+
+fn cl_term_guard(p: Slice[u32], code: Slice[u8], r: u32) -> u64:
+  let arm=p[r+1]
+  if arm==CL_TERM_NONE or p[r+4]!=6: return CL_TERM_MAX
+  let guard=cl_term_row(p:, table: 3, i: cl_term_region(p:, arm:))
+  if p[guard+2]!=0 or p[guard+8]==0 or p[guard+7]!=arm or p[guard+4]!=18: return CL_TERM_MAX
+  let list=p[r+3]
+  let at=p[guard+3]
+  if code[list]!=6 or code[list+5]!=40 or code[at]!=6 or code[at+17]!=40: return CL_TERM_MAX
+  if code.read_u32_le(list+1)!=code.read_u32_le(at+1) or code[at+5]!=33 or code[at+6]!=2 or code[at+7]!=0: return CL_TERM_MAX
+  let x=f64_from_bits(code.read_u64_le(at+8))
+  if not (x>=0.0 and x<=4294967295.0): return CL_TERM_MAX
+  if code[at+16]==24: return cl_term_unsigned(x)
+  if code[at+16]==23:
+    let n=cl_term_unsigned(cl_term_round(x:, op: 46))
+    if n==0: return 0
+    return n-1
+  return CL_TERM_MAX
+
+fn cl_term_expressions(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8], range: u32, kind: u32, scope: ClScope, initial: u32) -> u32:
+  facets fuel
+  if kind==2 and m[35]==0: return initial
+  var steps=initial
+  let n=p[range+1]
+  var table=kind
+  if kind!=2: table=kind-1
+  for i in 0..<n:
+    if m[21]!=0: break
+    let id=p[range]+i
+    let _=cl_term_visit(edit m:, kind:, id: as_u64(id))
+    if kind!=9: m[22]+=1
+    let at=cl_term_row(p:, table:, i: id)
+    let r=cl_term_evaluate(edit m:, p:, text:, code:, at:, scope:)
+    steps=cl_term_pair(edit m:, op: 4, a: steps, b: r.steps)
+  return steps
+
+fn cl_term_node(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8], id: u32, row: u32, scope: ClScope, instances: u32) -> bool:
+  facets fuel
+  var steps=cl_term_expressions(edit m:, p:, text:, code:, range: row+2, kind: 2, scope:, initial: 0)
+  var look=as_u32(m[cl_term_scope_row(m:, id:)+4])
+  while look!=0:
+    if m[21]!=0: return false
+    let q=cl_term_expressions(edit m:, p:, text:, code:, range: as_u32(m[look+1]), kind: 2, scope:, initial: 0)
+    steps=cl_term_pair(edit m:, op: 4, a: steps, b: q)
+    look=as_u32(m[look])
+  if p[row+6]!=CL_TERM_NONE:
+    let at=cl_term_row(p:, table: 16, i: p[row+6])
+    steps=cl_term_expressions(edit m:, p:, text:, code:, range: at, kind: 9, scope:, initial: steps)
+  let n=p[row+5]
+  for j in 0..<n:
+    let handler=p[row+4]+j
+    let _=cl_term_visit(edit m:, kind: 5, id: as_u64(handler))
+    let at=cl_term_row(p:, table: 4, i: handler)
+    let q=cl_term_expressions(edit m:, p:, text:, code:, range: at, kind: 6, scope:, initial: 0)
+    if not cl_term_site(edit m:, tag: 3, id:, handler:, steps: q, instances:): return false
+  return cl_term_site(edit m:, tag: 8, id:, handler: 0, steps:, instances:)
+
+fn cl_term_loop(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8], id: u32, row: u32, dst: u32) -> bool:
+  facets fuel
+  let _=cl_term_visit(edit m:, kind: 3, id: as_u64(id))
+  let outer=as_u32(m[dst])
+  let r=cl_term_evaluate(edit m:, p:, text:, code:, at: row+3, scope: cl_term_scope(outer))
+  if m[21]!=0: return false
+  let source=cl_term_prefer(a: m[r.value+4], b: cl_term_input(tag: 16, id: id))
+  let fallback=cl_term_opaque(edit m:, input: source)
+  var steps=r.steps
+  let frame=cl_term_alloc(edit m:, n: 6)
+  if m[21]!=0: return false
+  m[frame]=as_u64(outer)
+  m[frame+1]=as_u64(id)
+  m[frame+2]=as_u64(fallback)
+  m[frame+3]=as_u64(fallback)
+  m[frame+4]=as_u64(fallback)
+  m[frame+5]=1
+  if outer!=0: m[frame+5]+=m[outer+5]
+  if p[row+2]==2:
+    m[22]+=7
+    var len=as_u32(m[r.value])
+    let limit=cl_term_guard(p:, code:, r: row)
+    if limit!=CL_TERM_MAX:
+      let cap=cl_term_num(edit m:, n: limit)
+      len=cl_term_pair(edit m:, op: 5, a: len, b: cap)
+    let item=cl_term_project(edit m:, p:, v: r.value, index: CL_TERM_NONE)
+    let index=cl_term_val(edit m:, size: len, form: 7, x: 0, input: source)
+    m[frame+2]=as_u64(item)
+    m[frame+3]=as_u64(index)
+    let rows=cl_term_rows(edit m:, q: len)
+    let q=cl_term_pair(edit m:, op: 1, a: as_u32(m[dst+1]), b: rows)
+    m[dst+1]=as_u64(q)
+  else if p[row+2]==1:
+    let bound=cl_term_project(edit m:, p:, v: r.value, index: CL_TERM_NONE)
+    m[frame+4]=as_u64(bound)
+  m[dst]=as_u64(frame)
+  let scope=cl_term_scope(frame)
+  var cursor=as_u32(m[dst+3])
+  while cursor!=0:
+    m[22]+=1
+    let slot=cursor-1
+    let s=cl_term_slot(m:, id: slot)
+    let at=cl_term_row(p:, table: 10, i: slot)+2
+    let init=cl_term_evaluate(edit m:, p:, text:, code:, at:, scope:)
+    if m[21]!=0: return false
+    var shape=init.value
+    if m[s+2]!=0: shape=cl_term_join(edit m:, p:, lhs: shape, rhs: as_u32(m[s+2]))
+    let old=as_u32(m[s])
+    let v=cl_term_copy(edit m:, v: shape, size: as_u32(m[old]))
+    m[v+4]=cl_term_prefer(a: m[shape+4], b: m[old+4])
+    m[s]=as_u64(v)
+    cursor=as_u32(m[s+4])
+  if p[row+2]==2:
+    let _=cl_term_visit(edit m:, kind: 4, id: as_u64(id))
+    let key=cl_term_evaluate(edit m:, p:, text:, code:, at: row+5, scope:)
+    steps=cl_term_pair(edit m:, op: 4, a: steps, b: key.steps)
+  return cl_term_site(edit m:, tag: 7, id:, handler: 0, steps:, instances: as_u32(m[dst+1]))
+
+fn cl_term_uses(edit m: Slice[u64], p: Slice[u32], def_id: u32) -> u32:
+  facets fuel
+  var total: u32=0
+  let count=cl_term_count(p:, table: 23)
+  for i in 0..<count:
+    let u=cl_term_row(p:, table: 23, i:)
+    if p[u]!=def_id: continue
+    m[22]+=1
+    let parent=cl_term_parent(p:, parent: p[u+1], arm: p[u+2])
+    let row=cl_term_scope_row(m:, id: parent)
+    var q=CL_TERM_ONE
+    if m[row+2]!=0: q=as_u32(m[row+1])
+    total=cl_term_pair(edit m:, op: 0, a: total, b: q)
+  return total
+
+fn cl_term_render(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slice[u8]) -> bool:
+  facets fuel
+  let first=cl_term_count(p:, table: 13)
+  let total=first+cl_term_count(p:, table: 3)
+  let pending=cl_term_alloc(edit m:, n: total)
+  if m[21]!=0: return false
+  let looks=cl_term_count(p:, table: 15)
+  for j in 0..<looks:
+    m[22]+=1
+    let at=cl_term_row(p:, table: 15, i: looks-j-1)
+    let s=cl_term_scope_row(m:, id: p[at])
+    let link=cl_term_alloc(edit m:, n: 2)
+    m[link]=m[s+4]
+    m[link+1]=as_u64(at+1)
+    m[s+4]=as_u64(link)
+  for k in 0..<2:
+    let n=cl_term_count(p:, table: 24-k*2)
+    for i in 0..<n:
+      let arm=p[cl_term_row(p:, table: 24-k*2, i:)]
+      if arm==CL_TERM_NONE: continue
+      let s=cl_term_scope_row(m:, id: first+cl_term_region(p:, arm:))
+      if k==0: m[s+5]=4294967296
+      else: m[s+5]=as_u64(i)+1
+  for deferred in 0..<2:
+    for start in 0..<total:
+      m[22]+=1
+      var at=start
+      var top: u32=0
+      var parent: u32=46
+      var body=false
+      while at!=CL_TERM_NONE:
+        let s=cl_term_scope_row(m:, id: at)
+        if m[s+2]!=0:
+          parent=s
+          break
+        if top>=total:
+          m[21]=5
+          return false
+        m[22]+=1
+        m[pending+top]=as_u64(at)
+        top+=1
+        body=m[s+5]!=0
+        var row: u32=0
+        if at<first: row=cl_term_row(p:, table: 13, i: at)
+        else: row=cl_term_row(p:, table: 3, i: at-first)
+        at=cl_term_parent(p:, parent: p[row], arm: p[row+1])
+      if deferred==0 and at==CL_TERM_NONE and body: continue
+      while top>0:
+        if m[21]!=0: return false
+        m[22]+=1
+        top-=1
+        let id=as_u32(m[pending+top])
+        let dst=cl_term_scope_row(m:, id:)
+        m[dst]=m[parent]
+        m[dst+1]=m[parent+1]
+        if parent==46 and m[dst+5]!=0:
+          let q=cl_term_uses(edit m:, p:, def_id: as_u32(m[dst+5]-1))
+          m[dst+1]=as_u64(q)
+        let frame=as_u32(m[dst])
+        if frame!=0: m[22]+=m[frame+5]
+        if id<first:
+          let row=cl_term_row(p:, table: 13, i: id)
+          if not cl_term_node(edit m:, p:, text:, code:, id:, row:, scope: cl_term_scope(frame), instances: as_u32(m[dst+1])): return false
+        else:
+          let row=cl_term_row(p:, table: 3, i: id-first)
+          if not cl_term_loop(edit m:, p:, text:, code:, id: id-first, row:, dst:): return false
+        m[dst+2]=1
+        parent=dst
+  return true

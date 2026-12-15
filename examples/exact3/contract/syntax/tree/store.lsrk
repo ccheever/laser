@@ -57,7 +57,9 @@ fn cs_tree_cell(id, field: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
   let r=cs_tree_read(id:, rows:)
   let p=r.cells
   if p.end>cells.len or p.start>=p.end or field>=p.end-p.start: return CS_NONE
-  return as_u32(cells[p.start+field])
+  let value=cells[p.start+field]
+  if value>4294967295: return CS_NONE
+  return as_u32(value)
 
 fn cs_tree_tag(id: u32, rows: Slice[u32]) -> u32:
   if id>=rows.len/4: return CS_NONE

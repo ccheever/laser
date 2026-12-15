@@ -24,7 +24,7 @@ fn state_calls(cases: &mut BTreeSet<String>) {
             "state_of" => {
                 let split = state::state_of(a).map_or(u32::MAX, |(s, p)| {
                     assert_eq!(a, format!(":{s} {p}"));
-                    (s.len() + 1) as u32
+                    u32::try_from(s.len() + 1).unwrap()
                 });
                 format!("cs_state_of({})=={split}", lit(a))
             }
@@ -254,9 +254,17 @@ fn spelling(cases: &mut BTreeSet<String>) {
         ("az", vec!["AZ", "az"]),
     ] {
         let expected = cs::suggestion(name, items.iter().copied()).map_or(u32::MAX, |word| {
-            items.iter().rposition(|&s| s == word).unwrap() as u32
+            items
+                .iter()
+                .rposition(|&s| s == word)
+                .unwrap()
+                .try_into()
+                .unwrap()
         });
-        let sizes = items.iter().map(|s| s.len() as u8).collect::<Vec<_>>();
+        let sizes = items
+            .iter()
+            .map(|s| u8::try_from(s.len()).unwrap())
+            .collect::<Vec<_>>();
         cases.insert(format!(
             "cs_tree_test_suggestion(name: {}, text: {}, lengths: {}, expected: {expected})",
             lit(name),

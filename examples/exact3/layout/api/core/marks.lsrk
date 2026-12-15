@@ -17,7 +17,10 @@ fn la_mark_child(nodes: Slice[u64], at: u32, word: u64) -> u32:
 fn la_mark_descend(nodes: Slice[u64], word, stop: u64) -> u32:
 	facets no_gc, fuel
 	var at: u32=0
-	while nodes[at]>stop:
+	// Six low slot bits select a bit within a leaf. The remaining
+	// 58 bits each split at most once on any descending path.
+	for i in 0..<58:
+		if nodes[at]<=stop: break
 		at=la_mark_child(nodes:, at:, word:)
 	return at
 
@@ -60,7 +63,9 @@ fn la_node_marks_insert(edit marks: LaNodeMarks, edit nodes: Slice[u64], key: La
 		let fresh=old+3
 		var split=one<<57
 		let diff=found^word
-		while (diff&split)==0:
+		// Different words must disagree by the final bit.
+		for i in 0..<57:
+			if (diff&split)!=0: break
 			split=split>>1
 		let at=la_mark_descend(nodes:, word:, stop: split)
 		nodes[old]=nodes[at]

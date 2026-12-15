@@ -359,3 +359,89 @@ reopen, power loss and retention are also checked by unchanged
 integration tests. The protocol cursor has a separate private K test.
 The replay first used a zero-length FixedArray, then take(0), which
 failed with LSR0102 and LSR0105. take_mut(0) supplies an empty loan.
+
+### Points and replacement batches
+
+The first point projection copied all components before checking lengths.
+The memory test road_port_bounds_oversize_put_prefix_allocations reported
+`allocated bytes [local, sourced], short [15321, 15605], long [527075, 529343]`
+and `oversize prefix added at least 4096 bytes`. K now checks the tag and
+length before asking for bytes. Adding a heap loan for the local schema
+still broke compound_remove_refuses_before_allocating_key_components
+with `left [(6, 2192), (4, 2268)] right [(0, 0), (4, 2268)]`. The
+oversize remove test also reported a largest allocation of 1632 instead
+of 0 for a 1048576-byte component. Using 256 stack words for the schema
+and 1088 for scratch restored allocation parity on those tests. Larger
+descriptors use a spill buffer.
+
+The gather table uses open addressing. K returns stable slots for the
+borrowed API rows and requests a read only on a miss. The 40 traces
+from point.rs compare key and value bytes, counts and ordered effects
+including inline and apart moves, hidden rows, repeats and replacements.
+The isolated coverage callback supplies scripted generations. Other
+cases exercise descriptor binding, payload charges, local and source
+edits. The pages oracle includes 32 protection traces, 192 binding
+cases and 72 offers. It records the order of coverage and history
+lookups. The isolated calls do not exercise a physical store failure.
+Integration runs the original tests with the new point and page bodies.
+An additional automated audit of point, point_apply, pages and
+served_page refused all eight sampled faults.
+
+The refreshed store-api combines five files in store.lsrk. The build
+uses that source and retains the native backing and batch tests in
+vendor. The collection-api refresh supplies the apart and equality
+operations used in the write plan. Base snapshot 004 supplies the
+digest, radix and text modules. No libm or TOML code is required.
+
+### Coverage, reclamation and change notices
+
+Coverage uses one ordered slot table for staged points and separate
+tables for the stored scan and effective edits. A retired key can be
+live again. A staged point wins equality with a corrupt stored point.
+The first predecessor tests let a change from inclusive to exclusive
+at the upper limit survive. Adding 64 cases at u64::MAX killed it.
+The initial Wasm check reported `shapes.function 543 failed Lean
+cutpoint check` in col_case_loaded. Separating construction of the
+stored and staged test tables from iteration fixed the gate.
+The oracle compiles the original query, staging and load bodies and
+uses a memory store. Its isolated stage traces project the resulting
+versions, points, runs and hidden ranges. The real tests exercise the
+write charge and the error paths across whole batches.
+
+The slice planner stores a primary cursor, an overflow snapshot and a
+packed delete log. K derives each scan and limit. It regroups an order
+entry, record and field before advancing the position. The adapter
+lends the buffers, projects returned cursors and turns log entries into
+batch operations. The 28 traces compare every range bound, direction,
+limit, callback continuation, visited count, cursor encoding, overflow
+count and deletion with the original planner. Inputs include a malformed
+cut, future cover, occupied order value, bad locator, right-boundary
+retirement, empty segment and partial progress under pressure.
+The first build reported LSR1003 for the family loan. Separate short
+borrows permit the same temporary buffer to serve two range families.
+
+The view key index shares the binary search in coverage.lsrk. K assigns
+stable handles for typed host slots and controls range bounds, duplicate
+keys, erasure, and clear. The notice adapter lends the committed batch
+and materializes selected point projections. K binds the source,
+chooses the overlap action and tracks cached body charge. One field may
+be apart. The body oracle uses the original Lease::record with a real
+primary and prior field, at and adjacent to the 4 MiB limit. The index
+trace compares 160 operations and all intervening sorted traversals
+with the API ordered map. Inputs for the overlap and ticket transitions
+are private K boundary checks plus the unmodified integration tests.
+
+The portable mutant runner now compiles each independent fault with
+the transitive definitions used by its chosen test, including records.
+Every fault must still fail its own test and the complete unmutated
+program still runs first. The initial selectors `if c==0: return 8`
+and `if h[4]!=0:` failed uniqueness or indentation checks. The former
+now includes the binding call, the latter its nested blocked assignment.
+
+Two sampled view faults survived initially. One changed the header
+minimum from two to three words, equivalent for a valid nonempty
+table. The guard now checks for a full first slot of ten words.
+The other accepted malformed order keys. An exact single-slot loan
+and byte-by-byte corruption of the order header now reject both.
+The two sampled mutations in each of coverage, reclaim and window_change
+were all refused on the last runs.

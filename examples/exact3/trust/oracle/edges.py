@@ -31,6 +31,8 @@ def mul(n, p=B):
         n >>= 1
     return q
 
+# A name that begins `k:` is also replayed in K; every vector is compared
+# with ring by the native check.
 def vector(name, key, sig, msg=b''):
     print(name, key.hex(), sig.hex(), msg.hex())
 
@@ -104,3 +106,56 @@ for t in points:
     for r in sorted(encodings):
         h = int.from_bytes(sha512(r+a).digest(), 'little') % L
         vector('mixed_a', a, r+le(h))
+
+# A signer with a known scalar. `fitted` gives the S for which the verifier
+# recomputes exactly R0, whatever bytes the signature carries as R.
+def digest(*parts):
+    return int.from_bytes(sha512(b''.join(parts)).digest(), 'little')
+
+a = digest(b'exact3 k port key') % L
+A = encode(mul(a))
+r0 = digest(b'exact3 k port nonce') % L
+R0 = encode(mul(r0))
+
+def fitted(r_bytes, message):
+    return (r0 + digest(r_bytes, A, message) % L * a) % L
+
+message = b'fitted'
+s0 = fitted(R0, message)
+vector('k:fit_valid', A, R0+le(s0), message)
+# Each bit of R alone: the recomputed point differs from the bytes in that bit.
+for bit in range(256):
+    r = bytearray(R0)
+    r[bit >> 3] ^= 1 << (bit & 7)
+    r = bytes(r)
+    replay = bit in (0, 1, 16, 17, 127, 253, 254, 255)
+    vector('k:fit_r_bit' if replay else 'fit_r_bit', A, r+le(fitted(r, message)), message)
+# A valid S with one of its three high bits set is S plus a multiple of 2^253.
+for bit in (253, 254, 255):
+    vector('k:s_high_bit', A, R0+le(s0+2**bit), message)
+# Each bit of the scalar: S = 2^k under the identity key, and all of bits
+# 0 to 251 together.
+point = B
+for bit in range(253):
+    replay = bit in (0, 1, 7, 8, 127, 128, 251, 252)
+    vector('k:s_bit' if replay else 's_bit', I, encode(point)+le(2**bit))
+    point = add(point, point)
+vector('k:s_low_bits', I, encode(mul(2**252-1))+le(2**252-1))
+# One of each class above for the K replay: every encoding of a small-order
+# point as the key and as R, the all-zero key, keys with y at and past p, and
+# mixed-order keys and R.
+for e in sorted(encodings):
+    vector('k:torsion_key', e, I+le(0), b'\0')
+    vector('k:torsion_r', I, e+le(0), b'\0')
+for i in range(4):
+    for r in (le(0), I):
+        vector('k:zero_key', le(0), r+le(0), bytes([i]))
+for y in (P-1, P, P+1, 2**255-1):
+    for sign in (0, 1):
+        vector('k:field_key', le(y % 2**255+sign*2**255), I+le(0))
+t = points[1]
+vector('k:mixed_r', I, encode(add(mul(5), t))+le(5))
+vector('k:mixed_r', encode(t), encode(add(mul(5), t))+le(5))
+mixed = encode(add(B, t))
+for r in sorted(encodings)[:4]:
+    vector('k:mixed_a', mixed, r+le(digest(r, mixed) % L))
