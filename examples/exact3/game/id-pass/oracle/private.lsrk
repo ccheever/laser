@@ -248,3 +248,25 @@ fn audit_wire_limits() -> bool:
 	if idp_prepare(state: s, d: small, mask_bytes: 0, edit ops: ops.as_mut_slice()).status!=2: return false
 	s.commands=4294967295
 	return idp_finish(state: s, edit ops: ops.as_mut_slice()).status==2
+
+fn audit_pick_bounds() -> bool:
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var bins: FixedArray[u64, 7]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	rows[3]=9
+	let keys=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01"
+	let rgba=b"\x01\x00\x00\xff\x01\x00\x00\xff\x01\x00\x00\xff"
+	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 2, y: 0)!=0: return false
+	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 0, y: 1)!=0: return false
+	let right=IdpRegion(x: 1, y: 0, w: 1, h: 1)
+	let left=IdpRegion(x: 0, y: 0, w: 1, h: 1)
+	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: right)!=0: return false
+	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: left)!=0: return false
+	if bins.at(3)!=0 or bins.at(5)!=2: return false
+	rows[1]=0
+	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 1, y: 0)!=0x800000001: return false
+	let hit=idp_resolve(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), kind: 0, a: 0, b: 1, key: b"", geometry: false, extent: 2, width: 2, height: 1)
+	if hit.translucent!=1: return false
+	if idp_visibility(extent: 1, visible: true, translucent: false, blocked: false)!=1: return false
+	return idp_viewport(w: 1, h: 2, rw: 1, rh: 2) and not idp_viewport(w: 1, h: 2, rw: 1, rh: 3)
