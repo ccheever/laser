@@ -45,6 +45,7 @@ fn outcome(w: &mut Writer, err: Option<DecodeError>, pos: usize) {
                 "a byte read at most a thousand times" => 9,
                 "a count the bytes that remain can hold" => 10,
                 "a hole at a place the value has" => 11,
+                "a growing list whose items encode to at least one byte" => 12,
                 other => panic!("{other}"),
             },
             0,
@@ -227,6 +228,7 @@ fn main() {
     }
 
     extras::cases();
+    extras::lists();
     extras::boundaries();
     extras::plans();
     extras::migrations();

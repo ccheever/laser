@@ -13,13 +13,15 @@ edits = [
     ("end-marker-4","end-marker-3"),("return 0x7fc00000","return 0x7fc00001"),("return 0x7ff8000000000000","return 0x7ff8000000000001"),
     ("left-=1","left=0"), ("and (src[i]&192)!=128",""),
     ("base_validate(src)==as_u64(src.len)","base_validate(src)>=0"),
-    ("digit+%48","digit+%49"), ("tmp[i]=as_u8(x%10)","tmp[i]=as_u8(x%9)"),
+    ("digit+%48","digit+%49"), ("dst[size-1-j]=as_u8(48+n%10)","dst[size-1-j]=as_u8(48+n%9)"),
     ("dst[0]=45","dst[0]=43"), ("at:, src: part","at: 0, src: part"),
     ("v.b<<13","v.b<<12"), ("s.c=s.c^255","s.c=s.c^254"),
     ("s.tail=word>>","s.tail=word<<"), ("0x100000001b3","0x100000001b5"),
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ('if check and pos==prior:', 'if check and pos<prior:'),
+
     ('if op==6:\n\t\tlet ok=gd_end','if op==7:\n\t\tlet ok=gd_end'),
     ('count: op==2','count: op==1'),
     ('text: op==4','text: op==3'),

@@ -113,3 +113,15 @@ fn gd_replay_stream(v: Slice[u8]) -> bool:
 	let c=gd_hash_bytes(v: b, data: data.tail(n), rounds: 1)
 	let h=gd_hash_str(v: c, data: b"a name", rounds: 1)
 	return gd_finish(v: h, rounds: 1, final_rounds: 3)==x.read_u64_le(len)
+
+fn gd_replay_grown(v: Slice[u8]) -> bool:
+	let len=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(len)
+	var r=gd_reader()
+	let n=gd_length(edit r:, src:, count: true)
+	if r.code==0:
+		r=gd_grown(n:, index: 0, prior: 0, pos: r.pos, check: false)
+		if r.written!=0:
+			r=gd_grown(n:, index: 1, prior: r.pos, pos: r.pos, check: true)
+	return gd_outcome(r:, v: data, p: len)

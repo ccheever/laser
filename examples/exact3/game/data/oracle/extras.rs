@@ -522,3 +522,13 @@ pub fn boundaries(){
         }
     }
 }
+
+pub fn lists() {
+    for data in [&[][..],&[0,0,0,0], &[1,0,0,0,0], &[2,0,0,0,1], &[3,0,0,0,0,0,1]]{
+        let mut r=Reader::new(data);
+        let value=Vec::<()>::decode(&mut r);
+        let mut w=Writer::new();w.bytes(data);
+        outcome(&mut w,value.err(),r.position());
+        emit("grown",w);
+    }
+}

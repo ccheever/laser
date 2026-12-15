@@ -242,3 +242,10 @@ three-arm and Wasm pages. The Rust adapter still needs const FNV and
 static schema hashing for downstream generated const definitions.
 Runtime K uses the same fixed-width algorithms. The adapter interns
 typed skip-shape handles before submitting wire plans.
+
+[observed] Snapshot 002 provides integer digits. The build now selects
+the unchanged formatter and its prerequisites from the vendored
+number file. The 4,225 number vectors and five growing-list boundary
+records passed all three arms and Wasm. Growth requests include the
+post-item progress check even for the last item. The byte list prefix
+can consume part of an enclosing input without requiring end of file.

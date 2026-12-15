@@ -17,6 +17,7 @@ else
 fi
 # Only selected definitions of the unmodified snapshots enter the join.
 sed '/^\/\/ Case data/,$d' vendor/base/001/text.lsrk > "$S/gd.lsrk"
+python3 oracle/base.py >> "$S/gd.lsrk"
 cat $(cat modules) >> "$S/gd.lsrk"
 python3 oracle/audit.py "$S/gd.lsrk"
 if [[ ${1:-} == build ]]; then
