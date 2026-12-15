@@ -84,6 +84,8 @@ pub fn test_gd_preflight() -> bool:
 			if not gd_cancel(edit w: w.as_mut_slice()): return false
 		else if i==1:
 			if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+			// The message exactly fills the free words.
+			w[0]=640-5
 			if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: dst.as_mut_slice())!=5: return false
 		else if i==2:
 			let msg=b"unknown Buffer handle 42; x"

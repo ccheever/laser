@@ -49,7 +49,7 @@ result=dict(compiler=read('run-pin').strip(),compiler_sha256=read('tools.sha256'
         approved=a,residual=r,sites=n,source_sha256=sha('device.lsrk')),
     rung2=dict(commands=['cargo test --locked --offline --manifest-path $R/Cargo.toml',
         'python3 oracle/harvest.py','vectors-bin','metrics; life; codec; frames; play; compact; record; stress; size; file_failures',
-        'bash oracle/forced.sh','laser test {device,browser,session}.lsrk --target=native64',
+        'bash oracle/forced.sh','laser test {device,browser,session}.lsrk --target=native64 --pilot-fuel 60000000',
         'python3 oracle/arms.py {wire,validation,large}','PARTS=2 PART={0,1} python3 oracle/scenes.py',
         'python3 oracle/mutate.py','laser build device.lsrk --target=wasm32 --release --lean -o device.wasm','node oracle/wasm.js'],
         reference_tests=tests(read('stock.log')),capture_tests=tests(read('harvest.log')),

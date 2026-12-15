@@ -44,3 +44,25 @@ pub fn test_gd_decode_floor() -> bool:
 	if gd_encode(edit w: w.as_mut_slice(), edit dst: replies.as_mut_slice(), mode: 2, web: true)!=0 or w[2]!=40: return false
 	if gd_decode(edit w: floor.as_mut_slice(), src: replies.as_slice(), mode: 2, web: true)!=10: return false
 	return gd_decode(edit w: w.as_mut_slice(), src: replies.as_slice(), mode: 2, web: true)==0
+
+// Encoding needs a tree above gd_start and room for the smallest message
+// (24 bytes); example ordinals stop at the example count.
+pub fn test_gd_encode_floor() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 512]=fixed_new()
+	var floor: FixedArray[u32, 128]=fixed_new()
+	var sixteen: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if gd_encode(edit w: floor.as_mut_slice(), edit dst: dst.as_mut_slice(), mode: 0, web: false)!=10: return false
+	for mode in 0..<3:
+		var t=gd_Command
+		var m=mode
+		if mode==2: t=gd_Reply
+		if mode==1: m=0
+		for web in 0..<2:
+			let n=gd_examples(t: t, web: web==1)
+			if gd_example(edit w: w.as_mut_slice(), ordinal: n, mode: m, web: web==1)!=12: return false
+			if gd_example(edit w: w.as_mut_slice(), ordinal: n-1, mode: m, web: web==1)!=0: return false
+		if gd_example(edit w: w.as_mut_slice(), ordinal: 0, mode: m, web: false)!=0: return false
+		if gd_encode(edit w: w.as_mut_slice(), edit dst: sixteen.as_mut_slice(), mode: mode, web: false)!=10: return false
+	return true

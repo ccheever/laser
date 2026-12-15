@@ -19,9 +19,16 @@ while i < len(data):
     i += 12 + a + b
     n += 1
 lines = [Path('oracle/squeeze.head.lsrk').read_text()]
-lines.append('pub fn test_gd_squeeze() -> bool:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32, 4096]=fixed_new()\n\tvar copy: FixedArray[u32, 4096]=fixed_new()\n')
+# One test per packet and arm: Pilot gives each test entry its own fuel.
 for v in picks:
     lit = ''.join(f'\\x{c:02x}' for c in found[v])
-    lines.append(f'\tif not gd_squeeze(edit w: w.as_mut_slice(), edit copy: copy.as_mut_slice(), src: b"{lit}"): return false\n')
-lines.append('\treturn true\n')
-Path('tests/squeeze.lsrk').write_text(''.join(lines))
+    for arm in range(2):
+        lines.append(f'pub fn test_gd_squeeze_{v}_{arm}() -> bool:\n\tfacets no_gc, fuel\n'
+                     '\tvar w: FixedArray[u32, 4096]=fixed_new()\n\tvar copy: FixedArray[u32, 4096]=fixed_new()\n'
+                     f'\treturn gd_squeeze(edit w: w.as_mut_slice(), edit copy: copy.as_mut_slice(), src: b"{lit}", arm: {arm})\n\n')
+v = 63850
+lit = ''.join(f'\\x{c:02x}' for c in found[v])
+lines.append(f'pub fn test_gd_submit_squeeze_{v}() -> bool:\n\tfacets no_gc, fuel\n'
+             '\tvar w: FixedArray[u32, 4096]=fixed_new()\n'
+             f'\treturn gd_submit_squeeze(edit w: w.as_mut_slice(), src: b"{lit}")\n\n')
+Path('tests/squeeze.lsrk').write_text(''.join(lines).rstrip('\n')+'\n')
