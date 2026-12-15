@@ -262,3 +262,16 @@ runs the requested conversion and transports external Display text. 48 new
 stock probes distinguish field position, passthrough and nested causes across
 codec, registration, link, load and refused variants, including both resource
 classes. The non-exhaustive link fallback is unreachable at the pin.
+
+### Probe and divergence
+
+The search requests carry both chain accumulators and all bisection bounds.
+Local Probe boundary failures and fold counts go through gr_probe. K indexes
+the external right-hand table with game/data gd_sort, requests a comparison
+only at shared ordinals and advances both cursors. The host supplies Probe
+calls, opens Replay and supplies core first_difference. The caller owns frame
+objects and the callback used by the seeded comparison-count test. Five new
+ordered and unsorted walks use the original private changed_frames function.
+Six boundary probes and eleven search traces supplement the integrated tests.
+An initial Rust metadata check reported E0308 for &GrFrames. The generated
+binding takes this small record by value. The corrected build passed.
