@@ -5,3 +5,7 @@ text	x+32	x+31
 text	lead==237	lead==236
 text	(b&63)	(b&62)
 text	if upper: row+=9	if upper: row+=0
+number	if neg: n=0-%n	if neg: n=1-%n
+number	if neg: dst[0]=45	if neg: dst[0]=43
+number	dst[0]=parsed.bits	dst[0]=parsed.bits^1
+number	as_u8(d+48)	as_u8(d+47)

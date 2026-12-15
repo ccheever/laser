@@ -45,3 +45,7 @@ Increasing the length guard to >= discharged both disputed access checks.
 Rust slice comparison is much faster. The scalar iterator encodes progress
 in the high word so imports need no record layout. Every scalar went through
 both case maps. This does not exhaust contextual sequences. No syntax change.
+
+### number
+
+[observed] The float64 workload parses 1.2345678901234567e-10. Rust and K use no heap. The K fallback has two 480-byte limb arrays. Display uses four such arrays to check both rounding margins and differentiates Rust Display ties from JSON ties. Explicit edit arguments made scratch ownership visible. No language change.
