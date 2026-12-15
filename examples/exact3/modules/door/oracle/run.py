@@ -37,7 +37,7 @@ if not bench:
 stage = report['rung1'] = dict(commands=[])
 
 def run(*args, cwd=work, mutation=False):
-    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR')
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR').replace(str(target),'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
@@ -117,6 +117,16 @@ shutil.copytree(examples,work/'inputs',dirs_exist_ok=True)
 baseline=cargo('test','-p','exact-module-doubles','--lib')
 assert re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',baseline)==[('15','0'),('4','0')],baseline
 stage.update(reference_door=15,reference_doubles=4)
+generated=examples/'generated.rs'
+generated.write_text(''.join(f'#[allow(dead_code)] #[path="{work}/{file}.rs"] mod {module};\n'
+                            for file,module in [('store','native'),('dependency','dependency')])
+                     +Path('oracle/generated.rs').read_text())
+cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=store','-lstatic=dependency')
+counts=list(map(int,run(target/'release/examples/generated').split()))
+assert len(counts)==4 and min(counts)>=1_000_000 and counts[3]==0x110000-0x800,counts
+stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars'),counts))
+print('generated',stage['generated'],flush=True)
+generated.unlink()
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
 from testdata import vectors

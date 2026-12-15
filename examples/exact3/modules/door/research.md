@@ -140,8 +140,8 @@ sites.
 
 [Seven pairs](oracle/baseline.json) use a release executable, one warmup
 per arm and alternating order. Each arm asks all five origins one million
-times and checks two million positive results. The medians were 7.350 ms
-Rust and 16.600 ms K. Ranges were 6.827 to 12.709 ms and 10.041 to 21.138 ms.
+times and checks two million positive results. The medians were 20.124 ms
+Rust and 32.770 ms K. Ranges were 6.670 to 28.698 ms and 16.137 to 53.744 ms.
 Median process peak RSS was 1,536 KiB in both arms. The K arm pays for a
 generated ABI call per query. Shared-machine noise and process-wide RSS
 limit precision. This is a scalar baseline. Integrated throughput and
@@ -295,3 +295,46 @@ a trapped or nonadvancing program. Only the separate 37 directed tests
 require a compiled test failure for each edit. The message-size survivor
 was checked separately by testing that as_u32(-1) equals 4294967295
 under the Pilot, optimized native build and sanitizer build.
+
+## Compiler update 3 and expanded audit
+
+The compiler moved to 2f0700f0 during the audit. The final native,
+Wasm and Rust differential and the benchmark use that pin. The
+session and schema joins still need private arenas and records shared
+by a large set of internal helpers. The new record imports do not
+make an arena a transferable owner argument. The compiler rejected
+the const and generic serde probes again. The Wasm arena probe still
+reported `<stdin>:1325:24: error: unknown type 'LaserArena'`.
+The diagnostics and source line shares are in [BLOCKERS.md](BLOCKERS.md).
+
+Under the serialization rule the five rows that expose Rust serde
+derives are partial. Earlier checkpoints counted runtime implementations
+alone. The door itself consumes typed buffers and JSON values. It has no
+document-format input for the adapter to parse. The original serde
+traits on public types are still Rust work available to callers. The
+two remaining source rows have no such derives. The negative control
+in [integrate.py](oracle/integrate.py) returns zero in place of the
+shared command dispatch. It must cause test failures in both packages.
+
+[Generated inputs](oracle/generated.rs) use xorshift with seed
+0x5eedcafe and the unmodified Rust SessionGrants API. The release
+example tests one million paths and one million URLs, each against
+the corresponding K decision. It combines schemes, authority delimiters,
+hosts, numeric port edges, controls, roots, Windows drive letters,
+components around the 255 UTF-16 unit limit and traversal segments.
+The comparison covers an empty authority and exact tuple equality
+after direct mutation of an Origin. This matters because the Rust
+constructor folds ASCII case on the parsed URL only. K previously
+folded both operands. Windows grants also use win:C internally
+where gr_path emits C:/. The K path check now compares drive and
+components separately. A million invalid UTF-8 byte sequences exercise
+the three text boundaries. The diagnostic writer agrees byte for byte
+with Rust Debug for every valid Unicode scalar. The generated inputs
+check scope decisions. Fixed observations also check public errors.
+
+The [mutation report](oracle/mutations-report.tsv) covers all 16 local
+implementation files. These samples span the compiler rollout. Each
+line includes the tested implementation digest. There were 595 edits,
+592 refusals, no timeouts in the final samples and three equivalent
+edits documented in [the survivor table](mutation-survivors.tsv).
+The sample does not establish exhaustive mutation or branch coverage.

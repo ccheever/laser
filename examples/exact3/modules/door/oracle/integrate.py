@@ -37,3 +37,27 @@ def install(work, rust, crate, root):
     (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");println!("cargo:rustc-link-lib=static=store");println!("cargo:rustc-link-lib=static=dependency");}\n')
     for test in ('tests.rs','bytes_tests.rs'):
         assert (src/test).read_bytes()==(orig/test).read_bytes()
+    skipped_dispatch(work, crate, root)
+
+
+def skipped_dispatch(work, crate, root):
+    """A second control bypasses the common K command channel in the binding."""
+    import json
+    import subprocess
+    adapter=crate/'src/store.rs'
+    original=adapter.read_text()
+    step='self.session.borrow_mut().step(0, op, &msg).unwrap()'
+    assert original.count(step)==1
+    args=['cargo','test','--offline','--locked','--lib','--no-fail-fast',
+          '-p','exact-module-door','-p','exact-module-doubles']
+    try:
+        adapter.write_text(original.replace(step, '0'))
+        control=subprocess.run(args,cwd=work/'exact',capture_output=True,text=True)
+    finally:
+        adapter.write_text(original)
+    failed=sorted(re.findall(r'^test (.+?) \.\.\. FAILED$',control.stdout,re.M))
+    assert control.returncode and any('typed_buffer' in n for n in failed) and any(
+        'l1_durable' in n for n in failed),control.stdout+control.stderr
+    result=dict(command=' '.join(args),edit=step+' -> 0',failed=failed)
+    (root/'oracle/skip.json').write_text(json.dumps(result,indent=2)+'\n')
+    print('skipped K dispatch rejected by',len(failed),'tests',flush=True)

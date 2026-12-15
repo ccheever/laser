@@ -1,21 +1,53 @@
 # Door compatibility
 
-## Remaining file blocker
+## Remaining file blockers
 
 **lib.rs, lines 62–64 of 1,376 (3 lines, 0.22%).** The generated native
 binding cannot run in Rust constant evaluation. The predicate is K at
 runtime. A const caller needs a const-capable binding for this pure K
 function. Checking [the minimal file](repro/const.lsrk) from repro with
-`$LASER check const.lsrk` on 378c10b8 gives
+`$LASER check const.lsrk` on 2f0700f0 gives
 
 ```
 const.lsrk: K line 2: expected fn or pub fn
 ```
 
 An answer table generated at build time would bypass the required runtime
-call. The row stays partial. There are no other unported handwritten
-runtime bodies in this accounting. Rust continues to supply DTO layout,
-generic derives and foreign payload operations.
+call. This accounts for three lines in addition to the generic
+serialization attributes below.
+
+**Caller-selected Rust serializers and deserializers.** The five rows
+below retain public Serialize and Deserialize derives. The door itself
+does not take a serialized document as input. The adapter sends typed
+values, including JSON trees, through indexed K rows. A dependent can
+still serialize the Rust types, for example Binding in DoorSnapshot.
+K supports neither a generic Serializer parameter nor the associated
+visitor and output types of arbitrary Rust implementations. A JSON
+writer alone would change this API. A K request table can describe
+a closed set of operations but cannot implement the caller's open trait
+and its associated types. I want a generated trait binding for these
+public data declarations. The concrete blocker is shown in
+[serde.lsrk](repro/serde.lsrk). On 2f0700f0, `$LASER check serde.lsrk` gave
+
+```
+check serde.lsrk: FAILED (0.53 ms, 3 diags, 0/0 checks deleted)
+  [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
+  [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
+  [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
+```
+
+| File | Rust attribute lines | Share of source lines | Public types |
+|---|---|---|---|
+| handles.rs | 8, 11 | 2/162 (1.23%) | HandleId, SharedHandleRecord |
+| lease.rs | 10, 13 | 2/450 (0.44%) | LeaseId, WaiterId |
+| lib.rs | 40–41, 48–49, 68–69, 78, 101, 115, 128, 213 | 11/1,376 (0.80%) | Binding, CallOrigin, PermissionState, AvailabilityState, CallContext, CallbackAuthority, DoorError, DoorTraceEvent |
+| streams.rs | 13, 19, 185 | 3/310 (0.97%) | HostClockMode, StreamRefusal, LossTolerantRecord |
+| views.rs | 10, 19, 29 | 3/228 (1.32%) | ViewIncarnation, ViewCommandIntent, DiscardedViewCommand |
+
+These counts locate source attributes, including serde rename rules.
+They measure neither generated code size nor completion percentages.
+The lib.rs total with the const limitation is 14/1,376 (1.02%).
+No other handwritten runtime bodies are held back by these two limits.
 
 The remaining probes document host and target boundaries. The native
 runtime uses indexed loans for references and request/completion calls

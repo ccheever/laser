@@ -84,15 +84,17 @@ references. It retains reference targets for pending calls, bindings,
 durable completions, handle records, snapshot maps, discarded commands,
 release order and traces. K retains the underlying typed values and makes
 the state decisions. Stream payloads use tokens. Rust keeps arbitrary T,
-calls Clone and Drop and invokes the supplied closure. The public grant builder sends indexed buckets to door_allow and
+calls Clone and Drop and invokes the supplied closure.
+The public grant builder sends indexed buckets to door_allow and
 materializes the resulting Rust collections. The schema library validates
 schemas and generates ordered support rows, including digests. The K
 trace writer handles admission errors. Public session ID, generation,
 target and prewarm fields are read back on calls that consume them.
 
-The only partial source row is lib.rs. Its runtime auth check calls K.
-Rust constant evaluation cannot call this binding. The adapter retains
-derived serde traits for public DTOs. Rust also provides user-defined
+Five source rows retain generic serde derives and are partial under the
+serialization audit. See [the type inventory](BLOCKERS.md). The runtime
+auth check in lib.rs calls K. Rust constant evaluation cannot call this
+binding. Rust also provides user-defined
 payload operations, Rust object layouts and borrow lifetimes. There is
 no claim for private Debug output, thread traits or running an Arena
 owner in Wasm. See [the study](research.md) and [probes](BLOCKERS.md).
@@ -115,17 +117,21 @@ assemble the owner alone, concatenate the .lsrk files in [order](order)
 with a newline between files, then use the owner build command in
 [evidence.json](evidence.json). The schema dependency has its own manifest.
 The integration script extracts declarations only and byte-compares both
-test files. The negative control inverts the K live-session gate and
-requires failures in both packages before rerunning with the good library.
+test files. Two negative controls bypass the common K command channel and
+invert the live-session gate. Both must fail tests in both packages before
+the positive integration can pass. The generated differential compares
+one million paths, one million URLs and every Unicode scalar. A further
+million invalid UTF-8 loans must be refused by all three text entry points.
 
 Run `./mutate.sh` for the default sample on every local implementation
 file, or `./mutate.sh views.lsrk` for one file. It replays the committed
 vectors and private boundary cases in each copy. Raw results go under
-door-mutations beside CARGO_TARGET_DIR. See [survivors](mutation-survivors.tsv).
+door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations-report.tsv)
+and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
 The committed adapter has 2,474 Rust lines, including 165 unchanged schema
-loan lines. The harness has 1,662 Rust lines and 989 lines of Python, K
+loan lines. The harness has 1,835 Rust lines and 1,053 lines of Python, K
 replay and JavaScript. The two shell launchers, 37 mutation entries,
 generated ABI files, extracted declarations, vector data and vendored K are
 separate. No scaffolding counts toward port coverage.

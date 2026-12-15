@@ -5,6 +5,18 @@ pub fn test_scope_limits() -> bool:
 	if door_path(prefix: b"\xff",raw: b"app:/allowed",edit dst: dst.as_mut_slice()): return false
 	if dst[0]!=0: return false
 	if door_origin(raw: b"https://",scheme: b"https",host: b"",port: 443): return false
+	if not door_path(prefix: b"win:C/",raw: b"c:/safe",edit dst: dst.as_mut_slice()): return false
+	if not door_path(prefix: b"win:C/safe",raw: b"C:\\safe\\file",edit dst: dst.as_mut_slice()): return false
+	if door_path(prefix: b"win:C/safe",raw: b"C:/safex",edit dst: dst.as_mut_slice()): return false
+	if door_path(prefix: b"win:C/",raw: b"D:/safe",edit dst: dst.as_mut_slice()): return false
+	if door_path(prefix: b"win:C",raw: b"C:/safe",edit dst: dst.as_mut_slice()): return false
+	if door_path(prefix: b"win:C/",raw: b"/",edit dst: dst.as_mut_slice()): return false
+	if door_origin(raw: b"https://a",scheme: b"HTTPS",host: b"a",port: 443): return false
+	if door_origin(raw: b"https://a",scheme: b"https",host: b"A",port: 443): return false
+	if not door_path(prefix: b"win:C/",raw: b"C:/",edit dst: dst.as_mut_slice()): return false
+	if door_origin(raw: b"ftp://x",scheme: b"ftp",host: b"x",port: 443): return false
+	if door_origin(raw: b"https://x/\xff",scheme: b"https",host: b"x",port: 443): return false
+	if door_origin(raw: b"\xff://x:1",scheme: b"\xff",host: b"x",port: 1): return false
 	if not door_callable(supported: true,linked: true,granted: true,ready: true,permission: 1): return false
 	if door_callable(supported: true,linked: true,granted: true,ready: true,permission: 2): return false
 	if door_callable(supported: false,linked: true,granted: true,ready: true,permission: 0): return false
