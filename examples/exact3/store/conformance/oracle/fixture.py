@@ -1,3 +1,4 @@
+exec((here/'oracle/invalid.py').read_text())
 def fixture(pkg):
     dest=pkg/'examples'/'defects'
     dest.mkdir(parents=True,exist_ok=True)
@@ -14,4 +15,4 @@ def fixture(pkg):
     probe=(here/'oracle/defects.rs').read_text()
     (module/'mod.rs').write_text(source+'\npub mod harvest {\n'+tests+'\n'+probe+'\n}\n')
     output=run('cargo','run','--offline','--locked','--release','-p','exact-store-conformance','--example','defects',cwd=pkg)
-    return [line for line in output.splitlines() if line.startswith(('defect ','model '))]
+    return [line for line in output.splitlines() if line.startswith(('defect ','model '))]+invalid_batches(pkg)

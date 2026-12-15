@@ -280,3 +280,23 @@ fn sc_visitor_refusals() -> bool:
 	if sc_collect(edit state: state.as_mut_slice(), edit dst: data.as_mut_slice(), count: 1, key: b"", value: b"", nested: b"", success: false)!=2: return false
 	if sc_collect(edit state: state.as_mut_slice(), edit dst: data.as_mut_slice(), count: 2, key: b"", value: b"", nested: b"", success: true)!=3: return false
 	return state.at(0)==0 and state.at(1)==1
+
+fn sc_credit_edges() -> bool:
+	facets no_gc, fuel
+	var credit: FixedArray[u64, 1]=fixed_new()
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: true, key: b"k", bytes: 4194297)!=0: return false
+	if credit.at(0)!=0: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"k", bytes: 0)!=3: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"", bytes: 0)!=1: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: true, key: b"k", bytes: 4194298)!=3: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: true, key: SA_RESERVED_PREFIX, bytes: 4294967296)!=2: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: true, key: b"k", bytes: 4194290)!=0: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"k", bytes: 0)!=0: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"k", bytes: 0)!=3: return false
+	var bad: FixedArray[u64, 2]=fixed_new()
+	if sc_batch_entry(edit credit: bad.as_mut_slice(), first: true, key: b"k", bytes: 0)!=3: return false
+	var small: FixedArray[u8, 1]=fixed_new()
+	var near: FixedArray[u8, 3]=fixed_new()
+	let a=sm_read_rows(rows: b"", keys: b"k", single: true, edit dst: small.as_mut_slice())
+	let b=sm_read_rows(rows: b"", keys: b"k", single: true, edit dst: near.as_mut_slice())
+	return a.status==6 and a.detail==4 and b.status==6 and b.detail==6

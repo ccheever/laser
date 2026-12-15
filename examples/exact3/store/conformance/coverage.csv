@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/conformance/src/generate.rs,164,src,complete,3,generate.lsrk,All steps and the full key and value stream
-store/conformance/src/lib.rs,448,src,complete,3,drive.lsrk requests.lsrk reference.lsrk generate.lsrk,Driver requests / script and visitor state / reference / typed comparison / failures in K. Host dispatches external calls and marshals typed values.
+store/conformance/src/lib.rs,448,src,complete,3,drive.lsrk requests.lsrk reference.lsrk generate.lsrk,Driver requests / script and visitor state / reference / typed comparison / failures in K. Rust dispatches external calls and supplies typed Wire bytes / std and store-api Debug text / static operation names. K selects the UTF-8 preview cut and formats differences.
 store/conformance/src/tests.rs,401,test,replayed,3,drive.lsrk requests.lsrk reference.lsrk generate.lsrk,Own suite plus memory_fixture and defect traces
 store/conformance/tests/answers.rs,62,test,replayed,3,reference.lsrk oracle/memory.lsrk ../sqlite/native.lsrk ../sqlite/open.lsrk ../sqlite/transactions.lsrk ../sqlite/queries.lsrk,Memory fixture and SQLite driver / driver_hourly
 store/conformance/tests/file_host/mod.rs,187,test,replayed,3,drive.lsrk requests.lsrk reference.lsrk generate.lsrk ../sqlite/native.lsrk ../sqlite/open.lsrk ../sqlite/transactions.lsrk ../sqlite/queries.lsrk,Full file-host suite plus SQLite schedules / dependent / race

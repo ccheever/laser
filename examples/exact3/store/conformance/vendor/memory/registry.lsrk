@@ -1,18 +1,8 @@
+const SM_EPOCH_ERROR: Slice[u8]=b"the epoch cannot advance"
+
 // Registry directory header: identity, epoch, path length, table length.
 // A directory may move during nested calls. Only its identity survives.
 // Each five-word lease holds token, identity, epoch, mode and pin count.
-record SmRegistry:
-	used: u32
-	serial: u64
-	durable: bool
-
-record SmHandle:
-	status: u32
-	token: u64
-	epoch: u64
-	recorded: u64
-	phase: u32
-
 fn sm_registry(edit leases: Slice[u64]) -> SmRegistry:
 	facets no_gc, fuel
 	for i in 0..<leases.len:
@@ -35,10 +25,6 @@ fn sm_write64(edit db: Slice[u8], offset: u32, value: u64) -> u32:
 
 // Unix Path compares components. Preserve root, leading CurDir and
 // ParentDir. Ignore repeated separators and non-leading CurDir components.
-record SmPart:
-	start: u32
-	end: u32
-
 fn sm_part(path: Slice[u8], pos: u32) -> SmPart:
 	facets no_gc, fuel
 	var p=pos

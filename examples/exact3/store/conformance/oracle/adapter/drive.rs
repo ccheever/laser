@@ -27,11 +27,16 @@ fn drive_with_batch(
         let mut visited = 0;
         let tag = match generator.next(check.step) {
             Step::Commit(ops, durability) => {
+                let mut packet = None;
                 let mut batch = None;
                 for op in Requests::new(1) {
                     match op {
+                        32 => {
+                            packet = Some(check.accept("reference batch", expected.prepare(&ops))?)
+                        }
                         3 => batch = Some(check.accept("batch", build(ops.clone()))?),
-                        4 => check.accept("reference commit", expected.submit(&ops))?,
+                        4 => check
+                            .accept("reference commit", expected.send(packet.as_ref().unwrap()))?,
                         5 => check
                             .accept("commit", found.commit(batch.as_ref().unwrap(), durability))?,
                         _ => unreachable!(),

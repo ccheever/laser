@@ -17,6 +17,11 @@ mod bridge {
     impl Directories {
         fn acquire(&self, dir: &Path, epoch: u64, next: bool) -> Result<(Memory, u64), Refusal> {
             let r = &self.0;
+            let need = r.reg.borrow()[0] + 24 + dir.as_os_str().len() as u64;
+            let need = u32::try_from(need).map_err(|_| Refusal::Full)? as usize;
+            if r.db.borrow().len() < need {
+                r.db.borrow_mut().resize(need, 0);
+            }
             let mut answer = [0; 3];
             match k::sc_fixture_open(
                 &mut *r.reg.borrow_mut(),

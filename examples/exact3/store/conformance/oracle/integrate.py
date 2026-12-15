@@ -64,4 +64,5 @@ evidence['rung3']={
 }
 exec((here/'oracle/memory.py').read_text())
 exec((here/'oracle/generated.py').read_text())
+exec((here/'oracle/linked.py').read_text())
 exec((here/'oracle/skip.py').read_text())
