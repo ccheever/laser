@@ -532,3 +532,7 @@ and both powers give −149. Extending the loop through power zero adds
 an exact doubling followed by a right shift after division. That cannot
 affect truncation because the numerator is nonnegative and the doubling
 fits in 56 bits. The remaining cases are detailed in the survivor ledger.
+
+Types rejected 37 of 40 seeds. All three surviving changes differ only
+at zero, where the operation on the alternate branch is an identity.
+No timeouts. The survivor ledger gives each comparison and its effect.
