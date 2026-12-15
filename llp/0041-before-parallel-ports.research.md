@@ -673,3 +673,26 @@ test names and all three answers, including process success, in
 a failures list alongside the existing counts. Keep the human
 diagnostic. A passing result still requires a true bool or zero
 integer and agreement of the three arms.
+
+## Missing fields and literal lengths
+
+[observed] During the local array negative controls I found that
+on 2cd94a8 a function returning n.missing with n of type u32
+passes check and build --release --lean. Both native test arms
+compare the result equal to zero. Pilot reports an unsupported
+operand. In a second case the generated C compares zero with
+three for b"abc".len == 3. The [field branch](../crates/laser-ir/src/elaborate_expr.rs)
+could return a recovery hole with the expected type, with no
+diagnostic. A length from a byte literal lacked a lowering case.
+Integer casts from a slice also passed the front end.
+
+[inferred] Reject unknown fields in K even in unobserved bindings,
+entry guards and postconditions. Require any K expression recovered
+as a hole to be accompanied by a compilation error. Compute byte
+literal length from decoded bytes, including interior zeros. Permit
+the integer inputs and ordinary boolean conversions that both
+execution paths implement. Reject aggregate, floating and boolean
+sign-extension operands to these integer operations. Leave dedicated
+float conversions unchanged. The [regression](../crates/laser-cli/tests/outcomes/operators.rs)
+exercises all test arms, native and Wasm builds, warm invalidation
+and re-entry after a failed build.

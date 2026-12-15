@@ -328,6 +328,11 @@ impl<'a, 'b> FnElab<'a, 'b> {
         out: &mut Vec<IrStmt>,
     ) -> PureExpr {
         let value = self.lower_value(expr, expected, out);
+        // @ref LLP 0041#missing-fields-and-literal-lengths — recovery holes
+        // may carry the requested type but cannot be executable K values.
+        if self.elab.k_imports && matches!(value, PureExpr::Hole { .. }) {
+            self.elab.reject_unresolved(expr.span());
+        }
         if self.elab.k_imports && value.ty() == Ty::Scalar(ScalarTy::Unit) {
             self.elab.err(
                 "LSR0105",
@@ -562,6 +567,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             }
                         } else if let PureExpr::RomRef { len, .. } = b {
                             PureExpr::Int(len as i128, Ty::Scalar(ScalarTy::U32), *span)
+                        } else if let PureExpr::ByteStr(bytes, _) = b {
+                            PureExpr::Int(bytes.len() as i128, Ty::Scalar(ScalarTy::U32), *span)
                         } else {
                             PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span: *span }
                         }
@@ -626,10 +633,21 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             PureExpr::Hole { expected: expected.unwrap_or(Ty::Hole), span: *span }
                         }
                     }
-                    _ => PureExpr::Hole {
-                        expected: expected.unwrap_or(Ty::Hole),
-                        span: *span,
-                    },
+                    ty => {
+                        if self.elab.k_imports && ty != Ty::Hole {
+                            let name = self.elab.type_defs().spelling(ty);
+                            self.elab.err(
+                                "LSR0106",
+                                *span,
+                                format!("no field `{field}` on `{name}`"),
+                                None,
+                            );
+                        }
+                        PureExpr::Hole {
+                            expected: expected.unwrap_or(Ty::Hole),
+                            span: *span,
+                        }
+                    }
                 }
             }
             Expr::Try { expr: inner, span } => {

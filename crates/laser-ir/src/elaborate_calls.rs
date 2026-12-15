@@ -969,6 +969,22 @@ impl<'a, 'b> FnElab<'a, 'b> {
             {
                 let inner = self.lower_expr_to_pure(&args[0].value, None, out);
                 self.check_scalar_operands(span, &[inner.ty()]);
+                // @ref LLP 0041#missing-fields-and-literal-lengths — both
+                // execution paths must have an integer conversion to perform.
+                if self.elab.k_imports
+                    && !inner.ty().is_int()
+                    && !matches!(inner.ty(), Ty::Hole | Ty::Sum(_))
+                    && !(inner.ty() == Ty::Scalar(ScalarTy::Bool) && name.starts_with("as_"))
+                {
+                    self.elab.err(
+                        "LSR0105",
+                        span,
+                        format!(
+                            "`{name}` needs an integer operand or a boolean for an as_ conversion"
+                        ),
+                        None,
+                    );
+                }
                 if inner.ty().is_size() && name != "as_u64" {
                     self.elab.err("LSR0105", span, "use as_u64 or u32_from_usize to convert a size", None);
                 }

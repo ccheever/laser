@@ -217,3 +217,82 @@ assert.equal(u[0],17n);
         t.run(LASER, &["check", "bad.lsrk"], false);
     }
 }
+
+// @ref LLP 0041#missing-fields-and-literal-lengths — a missing field
+// cannot be emitted as a plausible constant. Count decoded bytes.
+#[test]
+fn k_field_access_never_turns_recovery_into_zero() {
+    let t = Trial::new("missing-field");
+    let ok = r#"const WORD:Slice[u8]=b"a\0c"
+@export_abi
+pub fn count() -> u32:
+  return b"a\0c".len
+pub fn test_literal() -> bool:
+  return count()==3 and WORD.len==3 and b"".len==0 and b"abc".len==3
+"#;
+    t.build(ok, true);
+    t.run(LASER, &["test", "decision.lsrk", "--json"], true);
+    t.run(
+        LASER,
+        &[
+            "build",
+            "decision.lsrk",
+            "--release",
+            "--lean",
+            "--target=wasm32",
+            "-o",
+            "c.wasm",
+        ],
+        true,
+    );
+    t.write("verify.cjs",r#"
+const assert=require("node:assert/strict")
+const e=new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync("c.wasm"))).exports
+const p=e.memory.grow(1)*65536
+assert.equal(e.laser_count(p),0)
+assert.equal(new Uint32Array(e.memory.buffer,p,1)[0],3)
+"#);
+    t.run("node", &["verify.cjs"], true);
+    for expr in [
+        "n.missing",
+        "n.len",
+        "xs.count",
+        "xs[0].missing",
+        "b\"abc\".cap",
+        "as_u32(xs)",
+        "as_i32(1.0)",
+        "sext_i8_i32(true)",
+    ] {
+        t.write(
+            "bad.lsrk",
+            &format!("pub fn bad(n:u32,xs:Slice[u8])->bool:\n  let unused={expr}\n  return true\n"),
+        );
+        let log = t.run(LASER, &["check", "bad.lsrk", "--json"], false);
+        assert!(
+            log.contains("LSR0106") || log.contains("LSR0105"),
+            "{expr} {log}"
+        );
+    }
+    for bad in [
+        "pub fn wrong(n:u32) -> u32:\n  return n.missing\n",
+        "pub fn wrong(n:u32) -> u32:\n  requires n.missing==0\n  return n\n",
+        "pub fn wrong(n:u32) -> u32:\n  ensures result.missing==0\n  return n\n",
+    ] {
+        let log = t.build(bad, false);
+        assert!(log.contains("missing") || log.contains("LSR0102"), "{log}");
+        t.run(
+            LASER,
+            &[
+                "build",
+                "decision.lsrk",
+                "--target=wasm32",
+                "--tier1-only",
+                "-o",
+                "bad.wasm",
+            ],
+            false,
+        );
+        assert!(!t.0.join("bad.wasm").exists());
+    }
+    t.build(ok, true);
+}

@@ -346,6 +346,17 @@ impl<'a> Elaborator<'a> {
         });
     }
 
+    pub(crate) fn reject_unresolved(&mut self, span: Span) {
+        if !self.diags.iter().any(|d| d.severity == Severity::Error) {
+            self.err(
+                "LSR0105",
+                span,
+                "unsupported K expression has no executable value",
+                None,
+            );
+        }
+    }
+
     fn elaborate_file(&mut self, file: &FileAst) -> IrModule {
         // @ref LLP 0041#exact3-correctness-reports — all passes must see the
         // same first declaration. Replacing only the name lookup can pair
