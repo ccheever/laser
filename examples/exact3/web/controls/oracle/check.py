@@ -1,5 +1,5 @@
 import os, sys, shutil, json, subprocess, statistics, platform, random, shlex, hashlib
-import results
+import results, audit
 from pathlib import Path
 
 env = os.environ
@@ -61,7 +61,7 @@ def reader():
 
 def build():
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    version = sorted(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())[-1]
+    version,stage['base_files']=audit.vendor(Path('vendor/base'))
     assert (Path('vendor/base')/version/'json.lsrk').is_file()
     for vendor in sorted((Path('vendor/base')/version).glob('*.lsrk')):
         assert vendor.read_bytes()==(Path('../../base/snapshot')/version/vendor.name).read_bytes()
@@ -70,6 +70,7 @@ def build():
     stage['base']=version
     src = work/'controls.lsrk'
     src.write_text('\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk'))))
+    stage['source_audit']=audit.audit(src.read_text())
     for target in ['native64','wasm32']:
         v=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
         assert v['ok'] and v['lean_certify_ok'] and v['verification_mode']=='lean4'

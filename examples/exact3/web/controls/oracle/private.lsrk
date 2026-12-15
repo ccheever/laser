@@ -196,3 +196,12 @@ pub fn test_web_controls_three_names() -> bool:
 		rows[i*8+2]=1
 	let n=web_control_notes(rows: rows.as_slice(), text: b"abcd", edit d: d.as_mut_slice())
 	return n>0 and d.as_slice().eq_at(0,b"\nnote: early-control-interference in a, b, c and 1 more (")
+
+pub fn test_web_controls_dynamic_needle() -> bool:
+	if web_controls_property(s: b"vblxe", name: b"value"): return false
+	if web_controls_property(s: b"valu", name: b"value"): return false
+	if web_controls_property(s: b"values", name: b"value"): return false
+	if not web_controls_property(s: b"value", name: b"value"): return false
+	if not web_controls_property(s: b"value!", name: b"value"): return false
+	if web_controls_marked(d: b"n.selectedOther;", at: 2, end: 16): return false
+	return web_controls_marked(d: b"n.selectedIndex;", at: 2, end: 16)
