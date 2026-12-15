@@ -938,3 +938,13 @@ decisions. Rust retains the process availability callback,
 declaration guards and public snapshots. The color visitor can
 classify all row codecs before the remaining row types have K
 owners. Traversing and settling those Rust types stays partial.
+
+[observed] The root run after 235f6b8b9 compared 13,904 fixed
+vectors and 34 million generated cases. Each native arm and Node
+Wasm passed 547 tests including the empty-name color probe. All
+331 seeded changes across storage and four group runs were
+refused. All 101 skipped calls failed or changed output. Both
+trees passed 153 style tests and 30 SVG tests. The two library
+targets each reported 3,261 approved and 1,295 residual sites.
+The pending roles directory had only its initial ledger during
+this run. Its sources enter the next check.
