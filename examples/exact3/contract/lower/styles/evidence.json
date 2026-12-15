@@ -7668,6 +7668,129 @@
     "indices_seed": "0x11212026",
     "wasm_tests": 197,
     "portable_approved": 7465,
-    "portable_residual": 3838
+    "portable_residual": 3838,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 23,
+      "seed_indices": [
+        530,
+        531,
+        532,
+        533,
+        534,
+        535,
+        536,
+        537,
+        538,
+        539,
+        540,
+        541,
+        542,
+        543,
+        544,
+        889,
+        890,
+        891,
+        892,
+        893,
+        894,
+        895,
+        896
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_registry_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed17_atom_registry_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed18_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed19_atom_registry_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed20_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed21_atom_registry_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed22_atom_registry_0",
+          "first_input": 0
+        }
+      ]
+    }
   }
 }

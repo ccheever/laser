@@ -1234,3 +1234,20 @@ private tests included, 233 native and 233 Wasm tests passed. A separate
 seeded comparison against serde_json matched a million inputs per entry
 and caught all 21 skipped bindings. See styles/evidence.json under
 direct. The runtime adapter and the stock suites still need a new run.
+
+### Packing atom declarations
+
+K counts each text reference in the packed record. This matters when
+one color serves four IDs. The three counted pieces consume 13, 26
+and 12 fixed bytes. Each paint state adds a five-byte header. The
+packer writes the rows into the remaining output, then closes the
+header with the tag and count. The adapter no longer supplies a
+second copy of the largest row stream or calculates the size.
+
+At 798adc6ec1 the 197 native and 197 Wasm tests passed, including
+the registry checks for exact fit and a single missing byte. With
+seed 0x11212032, the independent Rust encoder and K agreed on one
+million declaration sizes and byte streams. All 23 binding bypasses
+and 23 registry mutations were detected. The previous direct JSON
+writer also caught all 25 selected mutations. The adapter checks now
+require calls to both sizing and packing in the two atom probes.
