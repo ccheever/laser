@@ -180,3 +180,16 @@ versus 1,784 inline bytes for Rust Motion. These figures exclude code,
 temporary stack space, heap overhead, additional node rows and browser
 memory growth. Each web node currently reserves 2,016 words for all
 five property slots even when only one is used.
+
+## Final run
+
+On compiler 2f0700f0 the complete gate passed. Both targets verified
+425 functions with 2,987 approved and 2,906 residual sites each. All
+nine replay and private tests passed on optimized native, sanitizer
+and Pilot builds. The 1,465 vectors include 142 node, 92 codec, 411
+session and 820 browser calls. The gate refused all 54 semantic edits.
+The separate 142-site kmutate audit had 139 refusals and three equivalent
+survivors. The original 13 tests and the five supplementary tests passed
+through the K adapter. The unchanged web consumer passed 22 assertions.
+The repository gate and the local diff check against the merged base
+also passed. See evidence.json for commands and observed versions.
