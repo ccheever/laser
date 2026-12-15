@@ -7,6 +7,7 @@ import subprocess
 
 # Each run keeps the private tests and one indicated full recorder batch.
 edits = {
+    'subtree_end': ('if step==3: return gc_read_len()', 'if true: return gc_read_len()'),
     'before_tuple': ('if tag==GC_READ_BEFORE: return 3', 'if tag==GC_READ_BEFORE: return 2'),
     'missing_text': ('name: b"has no"', 'name: b"has NO"'),
     'wide_row': ('GC_READ_ROW, a: x, b: y','GC_READ_ROW, a: as_u64(as_u32(x)), b: y'),

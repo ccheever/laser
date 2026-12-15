@@ -106,8 +106,8 @@ Rust integration runs on the native host. The two ignored measurements
 run separately. Their times are observations,
 and the unmodified tests report any missed performance bars.
 
-Production K totals 512 lines. The 265 private test lines and scaffolding
-are excluded from port counts. The oracle has 1,131 lines including the K
+Production K totals 512 lines. The 270 private test lines and scaffolding
+are excluded from port counts. The oracle has 1,132 lines including the K
 replay and check driver. The adapter has 623 lines including 493 of Rust.
 Generated bindings and retained vector data are excluded from those totals.
 
