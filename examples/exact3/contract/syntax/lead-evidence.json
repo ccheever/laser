@@ -1,6 +1,6 @@
 {
-  "scope": "Fourteenth merge aggregate builds, native and Wasm replay and joint tests. Independent group results identify their own snapshots. Full combined run pending.",
-  "upstream": "aa1a78cb3",
+  "scope": "Fourteenth aggregate builds, native and Wasm replay and joint tests. Independent group results identify their snapshots. The fourteenth tree CLI check failed. No full combined pass.",
+  "upstream": "f871cbfb9",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -180,7 +180,16 @@
       "115 native statement traces matched"
     ],
     "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
-    "collector_revision": "042cc9b33"
+    "collector_revision": "042cc9b33",
+    "tree_cli_failure": {
+      "syntax_and_validate": 168,
+      "analyze_types_lower": 285,
+      "command": "cargo test --offline --locked -p contract --no-default-features --test pages",
+      "test": "plain_plans_keep_their_wire_image",
+      "actual": "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a",
+      "expected": "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b",
+      "status": 1
+    }
   },
   "groups": {
     "tree": {
@@ -939,5 +948,176 @@
     "syntax_sha256": "f7ab69c592b3d1087892d7e781938191b1e3f615984464d2aa3e7f20e4b72cd2",
     "blocks_sha256": "5608c3ef412375a8853ecfcdfea822165685a306cf65013b8d170bfec1603651",
     "ffi_sha256": "64f86c8aa250e998985a0f32025f7b5a4ca2c4e5447c751c73911e76c4b03394"
+  },
+  "fifteenth_build": {
+    "revision": "9eba69022",
+    "scope": "Builds, actions, ledger and joint parity only. Resumed from ledger after 5602a327c.",
+    "graph": {
+      "approved": 6646,
+      "sites": 10537,
+      "residual": 3891,
+      "imports": [
+        "CsRange",
+        "CsSpan",
+        "CsDocument",
+        "CsResult",
+        "CsRawToken",
+        "CsRawResult",
+        "CsLexResult",
+        "CsEscape",
+        "CsCstToken",
+        "CsBinds",
+        "CsWalk"
+      ],
+      "sha256": {
+        "graph.lsrk": "5486b0941677ac858710473f4d3d33a7a9c0af9008764fd2e11a8af53f64d068",
+        "syntax_fields.lsrk": "1009cdb5d614e93102463f5bcdb3674e614e6e76df9ed8858924b1ede32a36e9"
+      },
+      "commands": [
+        "laser verify graph.lsrk --lean --target=native64",
+        "laser build graph.lsrk --release --lean --target=native64 --emit-abi graph_abi --static-lib libgraph.a",
+        "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line"
+      ]
+    },
+    "syntax_sha256": "b6bcf2aaf0457b14c53064ed7b0a5837ceabc2d778a01516dd0be169de01bca7",
+    "assembled_sha256": "b7dd90d2ecf9f07a4f54df1d45f2343a73034c147867c43ab584e9fb5dd475e6",
+    "joint_tests": 11,
+    "actions": [
+      "44 Wasm statement rows, 69 refusals, 2 control requests",
+      "115 native statement traces matched"
+    ],
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920"
+  },
+  "match-abi": {
+    "revision": "4dece5143",
+    "scope": "Focused lex and cursor replay, installed parser and public operation comparisons. Only the listed mutations were rerun.",
+    "tests": 71,
+    "approved": 1648,
+    "sites": 2746,
+    "mutations": [
+      "match_abi_retry rejected",
+      "match_abi_log rejected",
+      "match_abi_empty rejected",
+      "match_abi_pos rejected",
+      "match_abi_value rejected",
+      "match_abi_size rejected",
+      "match_abi_store rejected"
+    ],
+    "integrations": 168,
+    "projections": "64 coordinate pairs, 48 event selections, 110 type displays matched",
+    "syntax_sha256": "16fe99162aef54af0a6e099987ca82b54b7b9c6bff3c2ad8a2fa35e68793d820",
+    "ffi_sha256": "417fdfdacb0fca88d42eda4beaf4679eb86ef95b10bad0f9f6a0dc5fea2637e5",
+    "installed": [
+      "91 match vectors"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
+      "266 Wasm public CST queries matched",
+      "78 Wasm block requests, 11 short loans, 56 discarded items matched"
+    ]
+  },
+  "fold": {
+    "revision": "2df396cd3",
+    "scope": "Focused lex and cursor replay, installed parser and public operation comparisons. Only the listed mutations were rerun.",
+    "tests": 72,
+    "approved": 1655,
+    "sites": 2761,
+    "mutations": [
+      "chain_capacity rejected",
+      "chain_empty rejected",
+      "chain_triple rejected",
+      "chain_limit rejected",
+      "chain_tail rejected",
+      "chain_order rejected",
+      "chain_fields rejected",
+      "chain_tag rejected"
+    ],
+    "integrations": 168,
+    "projections": "64 coordinate pairs, 48 event selections, 110 type displays matched",
+    "syntax_sha256": "3d607e6945e1cef7b7cd573598d9e1d63ae30633a8ad60267d58735c6b489a49",
+    "ffi_sha256": "eec525ab95319a8543d0a8f0ca298c26ceb5ba1f30d85b748eba76f2a144b3ca",
+    "installed": [
+      "91 match vectors",
+      "87 branch vectors"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
+      "266 Wasm public CST queries matched",
+      "78 Wasm block requests, 11 short loans, 56 discarded items matched",
+      "87 Wasm branch vectors, 40 completed chains matched"
+    ]
+  },
+  "isolated": {
+    "revision": "da94128b0",
+    "scope": "Focused lex and cursor replay, installed parser and public operation comparisons. Only the listed mutations were rerun.",
+    "tests": 73,
+    "approved": 1672,
+    "sites": 2788,
+    "mutations": [
+      "isolated_names_child rejected",
+      "isolated_names_restore rejected",
+      "isolated_expression_ranges_child rejected",
+      "isolated_expression_ranges_restore rejected",
+      "isolated_free_child rejected",
+      "isolated_free_restore rejected",
+      "isolated_retired_child rejected",
+      "isolated_retired_restore rejected",
+      "isolated_edits_child rejected",
+      "isolated_edits_restore rejected",
+      "isolated_canonical_option_edits_child rejected",
+      "isolated_canonical_option_edits_restore rejected",
+      "isolated_methods_child rejected",
+      "isolated_methods_restore rejected",
+      "isolated_recovered_child rejected",
+      "isolated_recovered_restore rejected",
+      "isolated_hidden_child rejected",
+      "isolated_hidden_restore rejected",
+      "isolated_depth rejected",
+      "isolated_size rejected",
+      "isolated_saved rejected",
+      "isolated_seq rejected"
+    ],
+    "integrations": 168,
+    "projections": "64 coordinate pairs, 48 event selections, 110 type displays matched",
+    "syntax_sha256": "5b8dd32a8b145a36b0233923c909584d57f36784fe4d84891ea36f552d56005f",
+    "ffi_sha256": "75f924842e4ac5d9924b432f996859bbbfbdf5ea765d136b2f2aa12068b754e6",
+    "installed": [
+      "91 match vectors",
+      "87 branch vectors"
+    ],
+    "wasm": [
+      "117 Wasm trees, 378 nodes matched",
+      "117 Wasm geometry reports matched",
+      "65 Wasm diagnostic streams matched",
+      "66 Wasm file close streams matched",
+      "88 Wasm node requests matched",
+      "12 Wasm conditional suffixes matched",
+      "14 Wasm line operations, 9 binder sequences matched",
+      "100 Wasm token expectations, 93 short loans matched",
+      "120 Wasm name cases, 65 short loans matched",
+      "38 Wasm spelling cases, 74 numbers, 60 margins, 6 retired views, 36 method edits matched",
+      "266 Wasm public CST queries matched",
+      "78 Wasm block requests, 11 short loans, 56 discarded items matched",
+      "87 Wasm branch vectors, 40 completed chains matched",
+      "64 Wasm discard frames and depth restorations matched"
+    ]
   }
 }
