@@ -53,3 +53,11 @@ fn win_start_case(windows: bool,argc,failure: u32,path,detail,want: Slice[u8]) -
 	for i in 0..<n:
 		if dst[i]!=want[i]: return false
 	return true
+
+@export_abi
+pub fn test_win_short_copy() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	dst[0]=42
+	if win_copy(text: b"abcd",edit dst: dst.as_mut_slice())!=0 or dst[0]!=42: return false
+	if win_copy(text: b"abc",edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==97 and dst[1]==98 and dst[2]==99
