@@ -10,7 +10,11 @@ def check(game):
     assert frozen in Path("PLAN.md").read_text()
     assigned = set()
     groups = {}
-    for row in csv.DictReader(Path("GROUPS.tsv").open(), delimiter="\t"):
+    table=csv.DictReader(Path("GROUPS.tsv").open(), delimiter="\t")
+    assert table.fieldnames==["group","paths","needs","ready","state"]
+    for row in table:
+        assert row["ready"] in ("yes","no") and row["state"] in ("lead","open","done")
+        assert None not in row and " " not in row["paths"]
         group = row["group"]
         assert group not in groups and re.fullmatch("[a-z0-9_]+",group)
         if row["needs"] != "-":

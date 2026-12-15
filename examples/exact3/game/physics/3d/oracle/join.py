@@ -7,8 +7,24 @@ core = Path("vendor/game/physics/core")
 def schema():
     return "\n".join((p / "types.lsrk").read_text() for p in (math, core, Path(".")))
 
-def library(extra=""):
-    parts = [Path("rotation") / item for item in Path("rotation/join").read_text().split()]
+def headers():
+    return "\n".join(re.findall(r"(?m)^pub record P3\w+:\n(?:\t[^\n]+\n)+",
+                                Path("types.lsrk").read_text()))
+
+def paths(group):
+    root=Path(group)
+    entries=[line.strip() for line in (root/"join").read_text().splitlines()
+             if line.strip() and not line.lstrip().startswith("#")]
+    assert entries and len(entries)==len(set(entries)),group
+    result=[]
+    for item in entries:
+        p=root/item
+        assert p.resolve().is_relative_to(root.resolve()) and p.suffix==".lsrk",p
+        result.append(p)
+    return result
+
+def library(extra="",groups=("rotation",)):
+    parts = [item for group in groups for item in paths(group)]
     body = "\n".join(p.read_text() for p in parts)
     deps = {}
     for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector"]), (core, ["math", "wide"])]:

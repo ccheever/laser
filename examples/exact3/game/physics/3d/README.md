@@ -57,7 +57,7 @@ on a shared host. No production performance decision follows.
 The Rust oracle has 506 lines. This includes 325 in vectors.rs and
 turn.rs, 28 in capture.rs, 111 in forward.rs, 7 for the save diagnostic
 and 35 for timing. The two forwarding adapters contain 160 more lines.
-The harness also uses 115 lines of K, 26 of JavaScript and 538 of Python.
+The harness also uses 115 lines of K, 26 of JavaScript and 756 of Python.
 Generated bindings, copied tests and all scaffolding are excluded from
 the port count.
 
@@ -93,3 +93,19 @@ turn a failed byte assertion into a pass. See [research](research.md).
 
 The runtime production join is independent of Rust. To print it, run
 `python3 -B oracle/join.py` from this directory.
+
+## Whole-crate integration
+
+Run `./check.sh` at the crate root. It discovers groups in GROUPS.tsv
+order, builds one release module for native and Wasm, tests every
+importable declaration across module boundaries, then runs the rotation
+suite and each landed group's check.sh. A failed group keeps its exit
+status and diagnostic tail in combined.json. Other groups still run.
+A directory missing its production join or check is reported.
+
+`./check.sh joined` runs the same build and group checks with just the
+differential stage for rotation. The independent build and interface
+experiments are available as `./check.sh build-joined` and
+`./check.sh imports`. See [PLAN](PLAN.md) for the integer-only recipe
+and [LEAD-NOTES](LEAD-NOTES.md) for group decisions. These scripts
+do not alter assignments or substitute implementations for absent groups.

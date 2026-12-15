@@ -4,7 +4,7 @@
 groups cover the 111 files and 35,486 lines at the pin. Each group owns
 only its directory, including its oracle, production source list `join`
 (paths relative to the group, one per line), local check, coverage,
-research and evidence. The lead owns rotation and the root files. The
+research and evidence. The lead owns rotation, mesh and the root files. The
 root coverage table covers rotation only. Until a group's table lands,
 all its assigned files have no evidence. Use [PORTING](../../../PORTING.md).
 The [public interface](README.md) gives names independent of file order.
@@ -18,19 +18,33 @@ No group may fork or shadow it. Send requests for additions through the
 group's NOTES.md. Private scratch rows used by only one writer stay local.
 Use `P3`, `p3_`, `P3_` and `test_p3_` with group-qualified private names.
 Reuse GMV3, GMQuat, GMPose, PcPoint, PcKey, PcStepError and PcWork
-unchanged. For a schema-only sibling concatenate vendor/game/math/types.lsrk,
-vendor/game/physics/core/types.lsrk and types.lsrk once into fields.lsrk.
-Use e.g. `from "fields.lsrk" import P3Span` in a native consumer.
-P3Span, P3Result, P3Pair, P3PartPair and P3StepReport have only public
-fixed-width integers. Compiler update 3 permits calls over these integer headers between native
-siblings as well as scalar and slice calls. The float, nested and private
-records used in rotation still require a single module.
-For that build join the vendor declarations once before the 3D declarations,
-then the needed vendor functions and group joins in TSV order. Keep tests
-and stand-ins outside production joins. List exact vendor dependencies
-in each group's README. Never copy a different version of a provider
-into a join. Independent native builds can use an integer schema where
-they do not share calls over typed records.
+unchanged. For a group using only the five public integer records, run
+`./check.sh fields > "$work/fields.lsrk"` from this crate. In each
+consumer use `from "fields.lsrk" import P3Span` and the other names
+needed. Calls can take and return P3Span, P3Result, P3Pair, P3PartPair
+and P3StepReport directly across modules. The five relay tests build this
+way without including math, physics-core or the private 3D declarations.
+The [probe](imports.json) checks all 40 records and five sums. No other
+declaration qualifies, even if exposed in a disposable copy.
+
+Calls using nested records, floats, bools or sums require the joined
+module. For that module keep group production source files free of
+imports from fields.lsrk. Include each shared record exactly once from
+the frozen types file. The root builder prepends vendor/game/math/types.lsrk,
+vendor/game/physics/core/types.lsrk and types.lsrk, followed by reached
+math and physics-core functions and each landed group's join in TSV order.
+Keep tests, local stand-ins and generated files out of join. List any
+other vendor dependencies in the group's README and notify the lead.
+A group can use imports in a separate module or check without changing
+the exchange layout.
+
+`./check.sh` builds the combined module for native and Wasm, checks the
+shared interfaces and runs each landed group's check, including the
+full rotation check and Cargo suites. `./check.sh joined` uses the rotation
+differential stage during development. `./check.sh build-joined` isolates
+the build and import probes. The result is in combined.json. The root
+coverage.csv is rotation's table. Mesh and all subsequent groups use
+their own coverage.csv. See LEAD-NOTES.md for decisions on shared types.
 
 All positions are u32, and 0xffffffff is absent for optional row indices.
 A span counts rows starting at a zero-based index in its owner's table.

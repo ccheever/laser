@@ -117,3 +117,18 @@ for Rust and 8.78 ms for K. Median process peak memory was 20,979,712
 bytes each, including startup. Rust samples ranged from 4.94 to 24.47 ms
 and K samples from 4.90 to 19.53 ms. The spread on the shared host is
 much larger than the median difference. This is a local baseline only.
+
+## Cross-file experiment
+
+The frozen file has 40 records and five sums. Probing each declaration
+by name in a second module makes five records available. A second probe
+changes visibility in scratch one type at a time. All 35 remaining records
+still fail the fixed-width integer rule and none of the sums import.
+The [raw diagnostics](imports.json) distinguish the two cases.
+
+The successful build extracts the five public declarations directly
+from the frozen file. A separate relay module accepts and returns each
+record. A third module checks every field. All five calls passed native
+optimized, forced sanitizer, Pilot and Wasm. The two target verifications
+approved all five sites. The release join is still needed for nested
+bodies, geometry, solver tables, flags and noninteger arithmetic.

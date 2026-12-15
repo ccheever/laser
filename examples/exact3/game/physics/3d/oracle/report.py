@@ -1,4 +1,5 @@
 """Retain raw failed assertions and distinguish a matched failure from a pass."""
+import os
 import csv
 import hashlib
 import json
@@ -6,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 def write(evidence):
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    Path(os.getenv("P3_EVIDENCE","evidence.json")).write_text(json.dumps(evidence,indent=2)+"\n")
 
 def compare(evidence,stock,adapted):
     all_pass = True
