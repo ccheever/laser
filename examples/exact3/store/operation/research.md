@@ -40,3 +40,10 @@ and output loops and failed Lean cutpoint 56. Splitting the loops into
 op_matches kept all assertions. A first oracle edit inverted the nonce and
 evaluation parameters on probe (E0308, expected Option<u64>). Correcting the
 argument order passed the Rust tests.
+
+[observed] The callback ABI issues explicit requests and consumes completed
+answers. Each new call recomputes a prefix using the saved answers, including
+receipt hashing. Each snapshot operation is issued once. Rust retains its
+public value types and loans. The initial overlay compile reported
+`error[E0432]: unresolved import Instruction` from work.rs. Restoring the
+type import under cfg(test) was enough. No changes to the tests.

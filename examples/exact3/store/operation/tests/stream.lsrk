@@ -1,0 +1,86 @@
+fn op_expect_value(data, want: Slice[u8], at: u32, ev: Slice[u64], pos: u32) -> bool:
+	facets no_gc, fuel
+	let expected=OpValue(ty: want.read_u64_le(at), bits: want.read_u64_le(at+8))
+	return op_equal(data:, a: expected, b: op_value(words: ev, p: pos))
+
+fn op_expect_row(data, want: Slice[u8], edit at: u32, ev: Slice[u64], pos: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if want.read_u64_le(at)!=ev[pos+i]: return false
+		at+=8
+	let n=as_u32(ev[pos+1])
+	for i in 0..<n:
+		if not op_expect_value(data:, want:, at:, ev:, pos: pos+4+2*i): return false
+		at+=16
+	return true
+
+fn op_outcome(data, want: Slice[u8], ev: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<15:
+		// Step counts are private to the work test. Each budget denial
+		// reports just the exceeded count, drift reports both.
+		if i==6: continue
+		if i==14 and ev[10]!=0: continue
+		if (i==12 and ev[10]==6) or (i==13 and ev[10]==5): continue
+		if ev[i]!=want.read_u64_le(8*i): return false
+	var at: u32=120
+	let reads=as_u32(ev[3])
+	for i in 0..<reads:
+		if not op_expect_row(data:, want:, edit at:, ev:, pos: 32+12*i): return false
+	let groups=as_u32(ev[4])
+	let fields=as_u32(ev[5])
+	for g in 0..<groups:
+		let row=32+12*as_u32(ev[128+g])
+		if not op_expect_row(data:, want:, edit at:, ev:, pos: row): return false
+		let count=want.read_u64_le(at)
+		at+=8
+		var n: u64=0
+		for i in 0..<fields:
+			let pos=136+4*i
+			if ev[pos]==as_u64(g):
+				if want.read_u64_le(at)!=ev[pos+1]: return false
+				if not op_expect_value(data:, want:, at: at+8, ev:, pos: pos+2): return false
+				at+=24
+				n+=1
+		if n!=count: return false
+	return at==want.len
+
+fn op_frames(src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var p: u32=0
+	while p<src.len:
+		let kind=src[p]
+		p+=1
+		let length=op_u16(data: src, p:)
+		p+=2
+		let tail=src.tail(p)
+		let data=tail.take(length)
+		p+=length
+		if kind==0:
+			if op_finish(data:)!=src.read_u64_le(p+2): return false
+			p+=10
+			continue
+		let size=src.read_u32_le(p+2)
+		p+=6
+		let na=op_u16(data: src, p:)
+		let a=src.tail(p+2)
+		p+=2+na
+		let nr=op_u16(data: src, p:)
+		let r=src.tail(p+2)
+		p+=2+nr
+		let np=op_u16(data: src, p:)
+		let rules=src.tail(p+2)
+		p+=2+np
+		let nx=op_u16(data: src, p:)
+		let x=src.tail(p+2)
+		p+=2+nx
+		let nw=op_u16(data: src, p:)
+		let w=src.tail(p+2)
+		p+=2+nw
+		let h=src.tail(p+2)
+		p+=34
+		var status: u64=0
+		if w.read_u64_le(72)!=0: status=21
+		if not op_fixture(data:, size:, arguments: a.take(na), snapshot: r.take(nr), rules: rules.take(np), approval: x.take(nx), want: w.take(nw), digest: h.take(32), status:): return false
+	return p==src.len

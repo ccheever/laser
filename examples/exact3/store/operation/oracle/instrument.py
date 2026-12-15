@@ -45,3 +45,27 @@ for path in (r / "tests/checks").glob("*.rs"):
         text = text.replace('crate::compare::decode(&alt_bytes).unwrap().footprint()',
                             'crate::compare::footprint(&crate::compare::decode(&alt_bytes).unwrap())')
     (dst / path.name).write_text(text)
+
+# Additional seeded byte and UTF-8 boundaries beyond the original generator.
+with (dst / "main.rs").open("a") as out:
+    out.write("""
+#[test]
+fn extra_boundaries() {
+    let mut rng=Number(0x451302);
+    for length in [0,1,55,56,63,64,65,255,256] {
+        let text="z".repeat(length);
+        let data=build(&[],1,&[Instruction::Text(&text),key(65535,1,0,0)]);
+        for i in 0..=data.len(){let _=compare::decode(&data[..i]);}
+        for _ in 0..33{
+            let mut d=data.clone();
+            d[rng.pick(data.len())]=rng.next() as u8;
+            let _=compare::decode(&d);
+        }
+    }
+    for bad in [vec![0xc0,0x80],vec![0xed,0xa0,0x80],vec![0xf4,0x90,0x80,0x80],vec![0xe0,0x80,0x80],vec![0xf0,0x8f,0xbf,0xbf]] {
+        let mut d=build(&[],1,&[Instruction::Text(&"a".repeat(bad.len())),key(0,1,0,0)]);
+        d[19..19+bad.len()].copy_from_slice(&bad);
+        assert!(compare::decode(&d).is_err());
+    }
+}
+""")
