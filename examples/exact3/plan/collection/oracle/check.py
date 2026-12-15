@@ -92,8 +92,19 @@ test('sites',body,[
     ('_access','+%as_u64(sites.rows.len)','+%1'),
     ('_encode','let at=sites.work+1','let at=sites.work'),
     ('_clone','len: part.len), work: sites.work','len: part.len), work: PLAN_NONE'),
-    ('_compare','l.result!=r.result','l.result!=l.result')])
+    ('_compare','l.result!=r.result','l.result!=l.result'),
+    ('_publish','sites.rows=PlanRange(start: mark, len: candidate.len)','sites.rows=PlanRange(start: mark, len: 0)'),
+    ('_iter','return plan_range_iter(span:, limit: rows.len)','return plan_range_iter(span:, limit: 0)')])
 evidence['files']['plan/src/collection/write_sites.rs']=2
+shutil.copyfile(oracle/'messages.rs',work/'messages.rs')
+trace=probe('messages')
+body=source('const PLAN_MESSAGES_TRACE: Slice[u8]='+trace+'\n'+(oracle/'messages.lsrk').read_text())
+verify('messages',body)
+test('messages',body,[
+    ('_quote','b"collection "','b"Collection "'),
+    ('_fetch','return dst.push(96)','return dst.push(97)'),
+    ('_operation','a: b"collection_sites"','a: b"collection_site"'),
+    ('_reason','declare exactly one collection','declare one collection')])
 shutil.copyfile(oracle/'pointers.rs',work/'pointers.rs')
 trace=probe('pointers')
 body=source('const PLAN_POINTER_TRACE: Slice[u8]='+trace+'\n'+(oracle/'pointers.lsrk').read_text())
