@@ -89,6 +89,10 @@
     "transient_image": {
       "source": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
       "test": "bf3eb6f8a8757b5f7f55e8820996df0b2b6400d4d2e9fca8df04dddc4d5b3727"
+    },
+    "generation": {
+      "source": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
+      "test": "6d2e9fc7644db2a106b6103648208469dab62b3a8bc4524e279743821c798d57"
     }
   },
   "commands": [
@@ -105,17 +109,17 @@
       "exit": 0
     }
   ],
-  "tests": 23,
+  "tests": 24,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 23,
-  "contracts": 26,
+  "wasm": 24,
+  "contracts": 27,
   "wasm_lean": [
-    109,
-    139
+    113,
+    145
   ],
-  "sweeps_sha256": "368b604a85bd380cd5731d452356f1c7423ab98a089385feba5435094ca41800"
+  "sweeps_sha256": "dbdc8f5952f681caaf538978443b722a537f4495060d447e1ea430338dbf8448"
 }

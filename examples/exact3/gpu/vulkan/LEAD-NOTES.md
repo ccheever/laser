@@ -242,6 +242,8 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/lib.rs`. Re
 
 Import [shared/hazards.lsrk](shared/hazards.lsrk) for `src/lib.rs`. Replace Accesses state lookup. A changed subresource shadows only its own prior layout and visibility spans. Use `GvHazardEntry`, `gv_hazards_find`, `gv_hazards_store`, `gv_hazards_changed`.
 
+Import [shared/generation.lsrk](shared/generation.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities. Use `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -269,3 +271,5 @@ Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`,
 Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
 
 Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
+
+Import [shared/generation.lsrk](shared/generation.lsrk) for `src/pacing.rs`. Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities. Use `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`.

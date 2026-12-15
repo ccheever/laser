@@ -144,3 +144,9 @@ Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets
 Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice.
 
 `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`
+
+## [generation](shared/generation.lsrk)
+
+Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities.
+
+`GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`
