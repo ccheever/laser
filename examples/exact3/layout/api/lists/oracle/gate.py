@@ -178,6 +178,11 @@ def main(e):
         args=['--emit-abi',OUT,'--static-lib',OUT/'liblists.a'] if target=='native64' else ['-o',OUT/'lists.wasm']
         core.build(path,target,args)
     if mode=='build': return
+    if mode=='matrix':
+        from adapter.integrate import prepare
+        from adapter.matrix import compare
+        work,env,_=prepare(ws,command,core)
+        return compare(ws,command,core,work,env)
     if mode=='adapter':
         harvest()
         generate()
@@ -270,7 +275,7 @@ def rust_environment(e):
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-    assert mode in ('check','source','build','adapter','bench','quick','vectors')
+    assert mode in ('check','source','build','adapter','matrix','bench','quick','vectors')
     e=dict(host={'platform':platform.platform(),'jobs':int(os.environ.get('CARGO_BUILD_JOBS',1))},passed=False)
     try:
         if mode not in ('source','build','vectors'):

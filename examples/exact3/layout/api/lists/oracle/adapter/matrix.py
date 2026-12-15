@@ -19,7 +19,7 @@ def debug_args(command, src, env):
             '--extern',f"exact_layout={libs['exact_layout']}",
             *sorted({f'-Ldependency={p.parent}' for p in libs.values()})]
 
-SINGLE = set("""default len is_empty iter clone eq hash debug from_vec collect extend
+SINGLE = set("""default len is_empty iter clone eq hash debug pretty from_vec collect extend
                 push push_retained push_shared push_borrowed source_after_edits drain""".split())
 SWEEP = set("""index get chunk_ptr_eq with_hint index_mut index_mut_shared replace replace_unique
                replace_equal shift_y_from shift_negative shift_zero clone_prefix""".split())
@@ -63,27 +63,37 @@ def compare(ws,command,core,work,adapted_env):
         panics = 0
         points = []
         grid = [(n,i) for n in range(131) for i in (*range(n+35),200,2**64-1)]
-        with paths[0].open('rb') as left, paths[1].open('rb') as right:
+        diff = (ws.OUT/f'matrix-{profile}-diff.txt').open('wb')
+        with diff, paths[0].open('rb') as left, paths[1].open('rb') as right:
             for a,b in itertools.zip_longest(left,right):
                 assert a and b, 'truncated matrix'
                 method,n,i,status,_ = a.split(b' ',4)
                 key = method.decode()
                 pos = counts[key]
-                expected = grid[pos] if key in SWEEP else (pos,0)
-                assert (int(n),int(i))==expected and status in (b'ok',b'panic'),a[:120]
+                assert status in (b'ok',b'panic') and b' | ' in a, a[:120]
+                if key.startswith('gap_'):
+                    # Lists whose length exceeds their stored children,
+                    # selected by each arm from its own clone_prefix result.
+                    assert int(n)==grid[counts['clone_prefix']-1][0], a[:120]
+                else:
+                    expected = grid[pos] if key in SWEEP else (pos,0)
+                    assert (int(n),int(i))==expected, a[:120]
                 if key=='index':
                     points.append(a.rstrip(b'\n'))
                 counts[key]+=1
                 digest.update(a)
                 panics += status==b'panic'
                 if a != b:
+                    diff.write(b'R '+a+b'K '+b)
                     if not mismatches[key]:
                         print(profile,'first difference',a[:150],b[:150])
                     mismatches[key]+=1
         print(profile,counts,panics,'panics',mismatches)
-        assert not mismatches, mismatches
-        assert counts=={**dict.fromkeys(SINGLE,131),**dict.fromkeys(SWEEP,len(grid))}
-        faults = check_point(ws,command,binary,points)
+        assert {k:v for k,v in counts.items() if not k.startswith('gap_')}=={**dict.fromkeys(SINGLE,131),**dict.fromkeys(SWEEP,len(grid))}
+        assert counts['gap_state'], 'no list past the end was examined'
         results[profile] = dict(counts=counts,panics=panics,sha256=digest.hexdigest(),
-                                total=sum(counts.values()),point_faults=faults)
+                                total=sum(counts.values()),mismatches=sum(mismatches.values()))
+        if not mismatches:
+            results[profile]['point_faults'] = check_point(ws,command,binary,points)
+    assert not any(r['mismatches'] for r in results.values()), results
     return results

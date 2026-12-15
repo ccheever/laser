@@ -5,7 +5,7 @@ from adapter.matrix import compare
 
 HERE=Path(__file__).parent
 
-def adapt(ws,command,core):
+def prepare(ws,command,core):
     old={}
     for name in ['lib.rs','space.rs','child_list.rs','lanes.rs','list_wire.rs']:
         path=ws.OUT/'adapted/layout/api/src'/name
@@ -43,6 +43,10 @@ def adapt(ws,command,core):
     target = host.upper().replace('-', '_')
     env={f'CARGO_TARGET_{target}_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
     env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')}
+    return work,env,entries
+
+def adapt(ws,command,core):
+    work,env,entries=prepare(ws,command,core)
     tree=command('cargo','tree','--offline','--locked','-p','exact-layout-grid',cwd=work,env=env)
     assert str(work/'layout/api') in tree,tree
     args=core.rust(work,env=env)

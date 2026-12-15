@@ -1,5 +1,7 @@
 // Compile this same client against both crates, with unwind enabled.
-// Every line has a stable key and either the full result or the panic payload.
+// Every line has a stable key, the full result or the panic payload, and
+// the outcome and step count of draining the arena's release queue after
+// the case. Each length ends with the exact reference count of each child.
 use exact_layout::*;
 use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -18,6 +20,19 @@ fn outcome(f: impl FnOnce() -> String) -> String {
             format!("panic {msg:?}")
         }
     }
+}
+
+fn drain(a: &FragmentArena) -> String {
+    outcome(|| {
+        let mut steps = 0;
+        loop {
+            let n = a.release_queue().drain(4096);
+            if n == 0 {
+                return steps.to_string();
+            }
+            steps += n;
+        }
+    })
 }
 
 fn hash(list: &ChildList) -> u64 {
@@ -96,7 +111,10 @@ fn main() {
         let show = |v: &ChildList| snapshot(v, &list);
         let extra = child(n + 1);
         macro_rules! case {
-            ($method:expr,$arg:expr,$body:expr) => {{ writeln!(output, "{} {n} {} {}", $method, $arg, outcome(|| $body)).unwrap() }};
+            ($method:expr,$arg:expr,$body:expr) => {{
+                let result = outcome(|| $body).replace('\\', "\\\\").replace('\n', "\\n");
+                writeln!(output, "{} {n} {} {} | {}", $method, $arg, result, drain(&a)).unwrap()
+            }};
         }
         if !point {
             case!("default", 0, show(&ChildList::default()));
@@ -111,6 +129,7 @@ fn main() {
             );
             case!("hash", 0, hash(&list).to_string());
             case!("debug", 0, format!("{list:?}"));
+            case!("pretty", 0, format!("{list:#?}"));
             case!("from_vec", 0, show(&fresh()));
             case!("collect", 0, show(&items.iter().copied().collect()));
             case!("extend", 0, show(&held()));
@@ -194,6 +213,65 @@ fn main() {
                 });
             }
             case!("clone_prefix", i, show(&list.clone_prefix(&a, i)));
+            // A prefix past the end can report more children than it
+            // stores. Every method then runs on that list too.
+            let Ok(p) = catch_unwind(AssertUnwindSafe(|| list.clone_prefix(&a, i))) else {
+                drain(&a);
+                continue;
+            };
+            let stored = p.iter().count();
+            if stored == p.len() {
+                drop(p);
+                drain(&a);
+                continue;
+            }
+            let pshow = |v: &ChildList| snapshot(v, &p);
+            let m = p.len();
+            case!("gap_state", i, format!("{} {stored} {:?} {:#?} {}", pshow(&p), p, p.clone(), p == p.clone()));
+            case!("gap_eq", i, format!("{} {} {}", p == list, list == p, p == p.clone_prefix(&a, m)));
+            for (name, count) in [("gap_push", 1), ("gap_push_chunk", 33), ("gap_push_two", 70)] {
+                case!(name, i, {
+                    let mut v = p.clone_prefix(&a, m);
+                    for k in 0..count {
+                        v.push(&a, child(k));
+                    }
+                    format!("{} {}", pshow(&v), hash(&v))
+                });
+            }
+            case!("gap_clone_push", i, {
+                let mut v = p.clone();
+                v.push(&a, extra);
+                pshow(&v)
+            });
+            for j in (0..=m + 34).chain([200, usize::MAX]) {
+                let key = format!("{i}:{j}");
+                case!("gap_get", key, format!("{:?}", p.get(j)));
+                case!("gap_index", key, format!("{:?}", p[j]));
+                case!("gap_chunk_ptr_eq", key, p.chunk_ptr_eq(&list, j).to_string());
+                case!("gap_index_mut", key, {
+                    let mut v = p.clone_prefix(&a, m);
+                    v[j] = extra.offset;
+                    pshow(&v)
+                });
+                case!("gap_replace", key, {
+                    let mut v = p.clone_prefix(&a, m);
+                    v.replace(&a, j, extra);
+                    pshow(&v)
+                });
+                case!("gap_replace_shared", key, {
+                    let mut v = p.clone();
+                    v.replace(&a, j, extra);
+                    pshow(&v)
+                });
+                case!("gap_shift", key, {
+                    let mut v = p.clone_prefix(&a, m);
+                    v.shift_y_from(&a, j, LayoutUnit::from_raw(41));
+                    pshow(&v)
+                });
+                case!("gap_prefix", key, pshow(&p.clone_prefix(&a, j)));
+            }
+            drop(p);
+            case!("gap_drop", i, String::new());
         }
         if !point {
             case!("source_after_edits", 0, show(&list));
@@ -201,8 +279,19 @@ fn main() {
         drop((clone, list));
         if !point {
             case!("drain", 0, {
-                while a.release_queue().drain(4096) != 0 {}
-                "drained".into()
+                // Exact references: release each child until its arena
+                // removes it.
+                let mut counts = Vec::new();
+                for id in ids {
+                    let mut refs = 0;
+                    while a.contains(id) && refs < 100_000 {
+                        a.release(id);
+                        while a.release_queue().drain(4096) != 0 {}
+                        refs += 1;
+                    }
+                    counts.push(refs);
+                }
+                format!("{counts:?} {}", a.fragment_count())
             });
         }
     }

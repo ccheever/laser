@@ -46,7 +46,7 @@ def binding(command,folder,rust,entries=None):
         static FAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         match FAULT.get_or_init(|| std::env::var("LISTS_POINT_FAULT").unwrap_or_default()).as_str() {
             "status" => out_ret ^= 1,
-            "offset" if out_ret == 1 => dst[0] ^= 1,
+            "offset" if out_ret != 0 => dst[0] ^= 1,
             _ => {}
         }
     }
