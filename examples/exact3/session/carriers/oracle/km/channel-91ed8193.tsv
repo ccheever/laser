@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+channel.lsrk	22	1	<	<=	refused	19	if h.len<SES_C_HEADER: return false
+channel.lsrk	41	1	true	false	SURVIVED	21	return true
+channel.lsrk	51	1	bit==64 or bit<stop	false	refused	21	if bit==64 or bit<stop: break
+channel.lsrk	58	1	p!=0 and h[p+2]==key	true	refused	20	if p!=0 and h[p+2]==key: return p
+channel.lsrk	58	1	p!=0 and h[p+2]==key	false	refused	19	if p!=0 and h[p+2]==key: return p
+channel.lsrk	63	1	parent==0	true	refused	17	if parent==0:
+channel.lsrk	70	1	true	false	SURVIVED	19	return true
+channel.lsrk	74	1	leaf==0	false	refused	17	if leaf==0: return 3
+channel.lsrk	80	1	branch==0	false	refused	19	if branch==0:
+channel.lsrk	104	1	==	!=	refused	21	if prev!=0 and h[prev+2]==key: return 0
+channel.lsrk	105	1	==	!=	refused	20	if h[SES_C_MODE]==3: return 4
+channel.lsrk	107	1	not available	false	refused	20	if not available: return 2
+channel.lsrk	107	1	not	(removed)	refused	17	if not available: return 2
+channel.lsrk	118	1	ok	false	refused	19	if ok:
+channel.lsrk	130	1	p==0	true	refused	18	if p==0: return 3
+channel.lsrk	136	1	last==0	false	refused	20	if last==0:
+channel.lsrk	141	1	!=	==	refused	19	if leaf!=0: h[leaf+3]=as_u64(p)
+channel.lsrk	142	1	tag==2	false	refused	21	if tag==2: h[SES_C_ENDED]=1
+channel.lsrk	149	1	h[SES_C_EPOCH]!=epoch or h[SES_C_ENDED]!=0	true	refused	19	if h[SES_C_EPOCH]!=epoch or h[SES_C_ENDED]!=0: return 0
+channel.lsrk	149	1	or	and	refused	15	if h[SES_C_EPOCH]!=epoch or h[SES_C_ENDED]!=0: return 0
+channel.lsrk	150	1	tag>2	false	refused	20	if tag>2: return 0
+channel.lsrk	150	1	tag>2	true	refused	19	if tag>2: return 0
+channel.lsrk	152	1	tag==0	true	refused	20	if tag==0:
+channel.lsrk	166	1	after==0	true	refused	21	if after==0:
+channel.lsrk	166	1	==	!=	refused	19	if after==0:
+channel.lsrk	180	1	within	true	refused	21	if within: return 1
+channel.lsrk	185	1	==	!=	refused	20	if parent==0:
+channel.lsrk	190	1	sibling==leaf	false	refused	18	if sibling==leaf: sibling=as_u32(h[parent+3])
+channel.lsrk	190	1	sibling==leaf	true	refused	18	if sibling==leaf: sibling=as_u32(h[parent+3])
+channel.lsrk	201	1	leaf==0	true	refused	22	if leaf==0: return 0
+channel.lsrk	201	1	leaf==0	false	refused	20	if leaf==0: return 0
+channel.lsrk	204	1	>	>=	refused	18	if queued>1:
+channel.lsrk	204	1	queued>1	true	refused	20	if queued>1:
+channel.lsrk	214	1	mode!=1 and mode!=2	true	refused	19	if mode!=1 and mode!=2: return 0
+channel.lsrk	214	1	!=	==	refused	20	if mode!=1 and mode!=2: return 0
+channel.lsrk	215	1	==	!=	refused	18	if tag==0:
+channel.lsrk	215	1	tag==0	false	refused	18	if tag==0:
+channel.lsrk	225	1	mode==1	true	refused	23	if mode==1: action+=1
+channel.lsrk	226	1	h[SES_C_WRITE]!=0	false	refused	23	if h[SES_C_WRITE]!=0: action+=2
+channel.lsrk	239	1	leaf==0	true	refused	18	if leaf==0: return 0

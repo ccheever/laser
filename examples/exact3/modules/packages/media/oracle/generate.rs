@@ -35,6 +35,15 @@ fn generate<'a>(
             _ => json!({}),
         }
     }
+    let saved = state.session.clone();
+    if i % 1024 == 0 {
+        state.session["nextDeliverySeq"] = json!(u64::MAX);
+        state.session["pendingGap"] = match (i / 1024) % 3 {
+            0 => json!({"first":2,"last":1}),
+            1 => json!({"first":0,"last":u64::MAX}),
+            _ => json!({}),
+        };
+    }
     // Every generated chunk reaches the decoder, including cases whose
     // main operation below only appends a chunk or touches recording state.
     let env = StepEnv {
@@ -51,7 +60,7 @@ fn generate<'a>(
     let expected = serde_json::to_vec(&(&next.session, &effects)).unwrap();
     let session = state.session.to_string();
     let mut dst = vec![0; expected.len() + 32];
-    let n = k::med_step(
+    let n = k::med_profile_step(
         3,
         b"pcmTap",
         0,
@@ -60,6 +69,7 @@ fn generate<'a>(
         session.as_bytes(),
         state.durable.to_string().as_bytes(),
         b"null",
+        false,
         &mut dst,
     )
     .unwrap_or_else(|e| panic!("PCM case {i} {session}: {e:?}")) as usize;
@@ -68,6 +78,7 @@ fn generate<'a>(
         Some(expected.as_slice()),
         "PCM case {i} {session}"
     );
+    state.session = saved;
     match i % 9 {
         0 => (1, "startAudioRecording", v),
         1 => (1, "stopAudioRecording", v),

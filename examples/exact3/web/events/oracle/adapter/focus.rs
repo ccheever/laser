@@ -66,9 +66,10 @@ pub(crate) fn validate(
     }
     let origin = from.map_or_else(Vec::new, |i| arms(p, i));
     let aliases = p.facts.dialog_row_ids.borrow();
-    let mut targets = vec![];
-    let named = |s: Option<&str>| {
-        k::web_focus_named(
+    let mut state = 0;
+    let query = |phase, s: Option<&str>| {
+        k::web_focus_query(
+            phase,
             s.is_some() as u32,
             s.unwrap_or("").as_bytes(),
             id.as_bytes(),
@@ -76,16 +77,15 @@ pub(crate) fn validate(
         .unwrap()
     };
     for i in 0..p.nodes.len() {
-        if (named(aliases.get(&i).map(String::as_str))
-            || named(props::literal(p, i, PropId::Id).as_deref()))
-            && included(p, i)
-        {
-            let path = arms(p, i);
-            targets.push(path.len() as u32);
-            targets.extend(path);
+        let mut request = query(0, aliases.get(&i).map(String::as_str));
+        if request == 1 {
+            request = query(1, props::literal(p, i, PropId::Id).as_deref());
+        }
+        if request == 2 && included(p, i) {
+            state = k::web_focus_step(&origin, &arms(p, i), state).unwrap();
         }
     }
-    match k::web_focus_validate(&origin, &targets).unwrap() {
+    match k::web_focus_result(state).unwrap() {
         0 => Ok(()),
         1 => Err(k::text(|dst| {
             k::web_focus_error(command.as_bytes(), id.as_bytes(), dst)

@@ -1,0 +1,27 @@
+
+pub fn test_ps_prepare_entity_limits() -> bool:
+	var state: FixedArray[u64, 3]=fixed_new()
+	if ps_prepare_one(owner: 3, root: 6, limit: 6, collider: false, body: false, edit state: state.as_mut_slice())!=1: return false
+	if state[0]!=0 or state[1]!=7 or state[2]!=6: return false
+	if ps_prepare_one(owner: 0xffffffff, root: 0, limit: 0xffffffff, collider: true, body: true, edit state: state.as_mut_slice())!=1: return false
+	if state[1]!=4294967296: return false
+	if ps_prepare_one(owner: 6, root: 3, limit: 7, collider: true, body: false, edit state: state.as_mut_slice())!=2 or state[0]!=0: return false
+	if ps_prepare_one(owner: 3, root: 3, limit: 7, collider: false, body: true, edit state: state.as_mut_slice())!=0: return false
+	return state[0]==1
+
+pub fn test_ps_prepare_capacity_order() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 3]=fixed_new()
+	state[0]=2
+	var roots: FixedArray[u64, 4]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
+	roots[0]=4294967297
+	roots[1]=1
+	roots[2]=4294967296
+	roots[3]=1
+	if ps_prepared(roots: roots.as_slice(), bodies: 4, colliders: 8, body_limit: 6, collider_limit: 9, edit order: order.as_mut_slice(), edit state: state.as_mut_slice())!=1: return false
+	if state[1]!=7 or state[2]!=6: return false
+	if ps_prepared(roots: roots.as_slice(), bodies: 4, colliders: 8, body_limit: 7, collider_limit: 9, edit order: order.as_mut_slice(), edit state: state.as_mut_slice())!=2: return false
+	if state[1]!=10 or state[2]!=9: return false
+	if ps_prepared(roots: roots.as_slice(), bodies: 4, colliders: 8, body_limit: 7, collider_limit: 10, edit order: order.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	return ps_prepared(roots: roots.as_slice().take(0), bodies: 4, colliders: 8, body_limit: 4, collider_limit: 10, edit order: order.as_mut_slice(), edit state: state.as_mut_slice())==0

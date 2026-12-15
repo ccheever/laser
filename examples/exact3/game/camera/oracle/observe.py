@@ -83,6 +83,12 @@ for name in ['rect','rigs']:
 assert typed_refusals>0
 (w/'typed-refusals.log').write_text(str(typed_refusals)+'\n')
 print('typed refusals',typed_refusals,flush=True)
+# The crate's own unit tests against K, linked dynamically so that the
+# mutation check can run them on each candidate library.
+unit=w/'unit'
+rustc(w/'overlay/game/camera/src/lib.rs','--test',*common,'-o',unit,'-Lnative='+str(w),'-ldylib=camera')
+with (w/'unit.log').open('w') as log:
+    run(unit,'--test-threads=1',stdout=log)
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')

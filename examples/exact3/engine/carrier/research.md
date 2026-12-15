@@ -1,6 +1,38 @@
 # Carrier findings
 
-## What ran
+## Current audit
+
+See the [response](AUDIT-RESPONSE.md) for the regression cases, the
+[ledger](coverage.csv) for ownership and [evidence](evidence.json) for
+the current results. The full check tests each directed fault with
+the native suite and development Wasm. It records a binding only after
+a successful native return and reruns the relevant executable with that
+binding disabled. No integration claim extends to unobserved paths.
+
+The two joins use base snapshot 006. They preserve the vendored bytes
+and convert two-space levels to tabs while joining. Native record imports
+alone cannot replace these joins because the code uses private helpers
+and records whose fields are views or nested records.
+
+The style API parser follows the input tape for ignored containers.
+The TOML reader supplies sorted sibling links. The host retries only
+after a private short-output result and preserves the workspace root.
+The patch writer handles the tested scalars and sections. Arbitrary
+nested tables, complete TOML error text and non-UTF-8 paths remain
+outside this comparison. Rust executes the CAS loop, channel, spawning,
+unwinding, callbacks and app session. The drawing indexes use a dense
+reverse mapping for swap removal and a separately built name table.
+The local value reader keeps bad inputs distinct from short loans.
+The data seam entry seam_lib_untyped maps both to SEAM_NONE. Internal
+arenas now work in Wasm, so that previous limitation has been removed.
+
+## Earlier experiments
+
+The remaining sections are the historical measurements and failures
+through compiler 2f0700f0. Their pins, pass counts, dependency choices,
+coverage and compiler limitations describe those runs only.
+
+### What ran
 
 The [replay](evidence.json) uses 56 Rust-generated cases and 45 K tests.
 It compares ask and answer bytes, failure categories, plan listings,
@@ -24,7 +56,7 @@ The static vectors cover a subset of the live cases. They cannot
 establish timing equivalence, arbitrary thread interleavings or cleanup
 under every OS fault. No Windows host was exercised.
 
-## Ownership and dependencies
+### Ownership and dependencies
 
 K validates the value tape before requesting a data call and formats
 listings including decode failures. It owns call wire encoding, parsing
@@ -77,7 +109,7 @@ base/toml. cargo.lsrk consumes events and manifest.lsrk writes patches. Native
 integer record imports cannot move callback payloads or borrowed views
 and do not remove the joined build for both targets.
 
-## Compiler and mutation audit
+### Compiler and mutation audit
 
 The initial 378c10b8 join had 529 unique declarations and eight literal
 eq_at needles. There are no Slice[i64] or arena_new calls. f32
@@ -98,7 +130,7 @@ numbers may precede edits. These counts describe the discovery runs.
 All 115 directed mutations of the final join failed at least one of the
 101 tests. The full runner rejects compiler failures as evidence of a kill.
 
-## Failures and baseline
+### Failures and baseline
 
 The first link failed with "ld64.lld: error: undefined symbol: printf".
 The driver removes the forced linker only for Laser commands. A graph
@@ -116,7 +148,7 @@ was 2,211,840 bytes in macOS time -l. Both implementations ran
 in one process, so the measurement cannot separate per-arm memory.
 
 
-## Independent rerun preparation
+### Independent rerun preparation
 
 The audited checkout uses the unchanged base/narrow.lsrk from the
 merge at 0aeed45e1. base_extent checks the wide count and the capacity
@@ -153,7 +185,7 @@ regression compares the entire listing with Rust. The positive and
 negative integer thresholds also have short-buffer probes because
 the two formatting paths produce the same complete decimal string.
 
-## Compiler refresh
+### Compiler refresh
 
 The compiler moved from 378c10b8 to 2f0700f0 while the final directed
 checks were running. The driver rejected the changed checkout before

@@ -12,7 +12,7 @@
       "006"
     ]
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -186,6 +186,58 @@
       "exit": 1
     },
     {
+      "command": "$LASER test fault_39.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_40.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_41.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_42.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_43.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_44.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_45.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_46.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_47.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_48.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_49.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_50.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_51.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
@@ -234,6 +286,14 @@
       "exit": 0
     },
     {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate handle-expansion 2147483648",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/door_generate handle-expansion 4294967296",
+      "exit": 0
+    },
+    {
       "command": "$CARGO_TARGET_DIR/debug/examples/door_generate wide-packets",
       "exit": 0
     },
@@ -271,7 +331,7 @@
     },
     {
       "command": "kmutate headers.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/headers.tsv",
-      "exit": 0
+      "exit": 1
     },
     {
       "command": "kmutate kept.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/kept.tsv",
@@ -279,7 +339,7 @@
     },
     {
       "command": "kmutate product.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/product.tsv",
-      "exit": 1
+      "exit": 0
     },
     {
       "command": "kmutate refresh.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/refresh.tsv",
@@ -298,29 +358,32 @@
       "exit": 1
     }
   ],
-  "source_sha256": "d0143cf6afd6b8f4eae697613eaaf623799f98e93967a333fdb13e6fd90b28d3",
+  "source_sha256": "499874a66ab103a71f0ff9cf670801a67681030643c7be929dbc0539a2e68e10",
   "rung1": {
-    "approved": 530,
+    "approved": 558,
     "residual": 169
   },
   "rung2": {
-    "tests": 301,
+    "tests": 312,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 255,
-    "refused": 39
+    "vectors": 257,
+    "refused": 52
   },
-  "wasm": 301,
+  "wasm": 312,
   "counter_comparisons": {
     "debug=yes,overflow=yes": 9,
     "debug=no,overflow=no": 9,
     "debug=no,overflow=yes": 9,
     "debug=yes,overflow=no": 9
   },
+  "wide_account_bytes": 4294967296,
   "wide_header_bytes": 4294967296,
+  "expanded_header_bytes": 2147483649,
+  "expanded_wide_header_bytes": 4294967297,
   "packet_and_window_cases": 9,
   "generated": {
     "fill": 1000000,
@@ -354,7 +417,6 @@
         "ad_can_park",
         "ad_cancel",
         "ad_cancelled",
-        "ad_capacity",
         "ad_capture",
         "ad_claim",
         "ad_collection",
@@ -367,9 +429,9 @@
         "ad_end_login",
         "ad_enter",
         "ad_exchange",
+        "ad_expand",
         "ad_fail_parked",
         "ad_fence",
-        "ad_fill",
         "ad_filled",
         "ad_finish",
         "ad_follow",
@@ -384,6 +446,7 @@
         "ad_kept_path",
         "ad_land",
         "ad_landing",
+        "ad_launch",
         "ad_lease",
         "ad_leave",
         "ad_literal",
@@ -397,12 +460,12 @@
         "ad_partition",
         "ad_partition_start",
         "ad_phase",
+        "ad_project",
         "ad_publish",
         "ad_pump",
         "ad_queue",
         "ad_read_error",
         "ad_reader",
-        "ad_record",
         "ad_refused",
         "ad_release",
         "ad_reply",
@@ -448,7 +511,6 @@
         "ad_calls",
         "ad_can_park",
         "ad_cancelled",
-        "ad_capacity",
         "ad_capture",
         "ad_claim",
         "ad_collection",
@@ -461,8 +523,8 @@
         "ad_end_login",
         "ad_enter",
         "ad_exchange",
+        "ad_expand",
         "ad_fence",
-        "ad_fill",
         "ad_filled",
         "ad_finish",
         "ad_follow",
@@ -478,6 +540,7 @@
         "ad_land",
         "ad_landed",
         "ad_landing",
+        "ad_launch",
         "ad_lease",
         "ad_leave",
         "ad_literal",
@@ -491,12 +554,12 @@
         "ad_partition",
         "ad_partition_start",
         "ad_phase",
+        "ad_project",
         "ad_publish",
         "ad_pump",
         "ad_queue",
         "ad_read_error",
         "ad_reader",
-        "ad_record",
         "ad_refused",
         "ad_release",
         "ad_reply",
@@ -537,7 +600,6 @@
     "ad_can_park",
     "ad_cancel",
     "ad_cancelled",
-    "ad_capacity",
     "ad_capture",
     "ad_collection",
     "ad_deadline",
@@ -547,8 +609,8 @@
     "ad_end_login",
     "ad_enter",
     "ad_exchange",
+    "ad_expand",
     "ad_fence",
-    "ad_fill",
     "ad_filled",
     "ad_follow",
     "ad_guard",
@@ -561,6 +623,7 @@
     "ad_kept_path",
     "ad_landed",
     "ad_landing",
+    "ad_launch",
     "ad_lease",
     "ad_leave",
     "ad_literal",
@@ -575,15 +638,16 @@
     "ad_partition_start",
     "ad_passed",
     "ad_phase",
+    "ad_project",
     "ad_publish",
     "ad_pump",
     "ad_queue",
     "ad_reader",
-    "ad_record",
     "ad_release",
     "ad_reply",
     "ad_reserve",
     "ad_retirement",
+    "ad_retry_ms",
     "ad_retry_step",
     "ad_revision",
     "ad_same_ticket",
@@ -601,7 +665,7 @@
     "ad_unpark",
     "ad_waiting"
   ],
-  "linked_vectors": 255,
+  "linked_vectors": 257,
   "skips_refused": {
     "ad_admits": "door_vectors",
     "ad_advance": "door_vectors",
@@ -616,7 +680,6 @@
     "ad_can_park": "door_vectors",
     "ad_cancel": "door_vectors",
     "ad_cancelled": "door_vectors",
-    "ad_capacity": "door_vectors",
     "ad_capture": "door_vectors",
     "ad_claim": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_collection": "door_vectors",
@@ -629,9 +692,9 @@
     "ad_end_login": "door_vectors",
     "ad_enter": "door_vectors",
     "ad_exchange": "door_vectors",
+    "ad_expand": "door_vectors",
     "ad_fail_parked": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_fence": "door_vectors",
-    "ad_fill": "door_vectors",
     "ad_filled": "door_vectors",
     "ad_finish": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
     "ad_follow": "door_vectors",
@@ -647,6 +710,7 @@
     "ad_land": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
     "ad_landed": "door_vectors",
     "ad_landing": "door_vectors",
+    "ad_launch": "door_vectors",
     "ad_lease": "door_vectors",
     "ad_leave": "door_vectors",
     "ad_literal": "door_vectors",
@@ -661,18 +725,18 @@
     "ad_partition_start": "door_vectors",
     "ad_passed": "door_vectors",
     "ad_phase": "door_vectors",
+    "ad_project": "door_vectors",
     "ad_publish": "door_vectors",
     "ad_pump": "door_vectors",
     "ad_queue": "door_vectors",
     "ad_read_error": "refresh --exact a_credential_expired_before_it_leaves_waits_on_a_refresh",
     "ad_reader": "door_vectors",
-    "ad_record": "door_vectors",
     "ad_refused": "seeds --exact a_reply_past_the_login_generation_is_refused",
     "ad_release": "door_vectors",
     "ad_reply": "door_vectors",
     "ad_reserve": "door_vectors",
     "ad_retirement": "door_vectors",
-    "ad_retry_ms": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_retry_ms": "door_vectors",
     "ad_retry_step": "door_vectors",
     "ad_retryable": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_revision": "door_vectors",
@@ -712,8 +776,8 @@
     },
     "headers.lsrk": {
       "seeded": 40,
-      "refused": 40,
-      "equivalent": 0
+      "refused": 38,
+      "equivalent": 2
     },
     "kept.lsrk": {
       "seeded": 40,
@@ -722,8 +786,8 @@
     },
     "product.lsrk": {
       "seeded": 40,
-      "refused": 39,
-      "equivalent": 1
+      "refused": 40,
+      "equivalent": 0
     },
     "refresh.lsrk": {
       "seeded": 40,

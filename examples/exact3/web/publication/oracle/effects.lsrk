@@ -1,0 +1,95 @@
+
+pub fn test_web_publication_clock() -> bool:
+	var s=web_publication_effects(28)
+	if web_publication_request(edit state: s, operation: 2, handle: 1).serial!=0: return false
+	let r=web_publication_request(edit state: s, operation: 1, handle: 0)
+	if r.serial!=1 or r.epoch!=28 or r.operation!=1 or r.capacity!=1: return false
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=0: return false
+	var c=WebCompletion(serial: 1, epoch: 28, status: 0, handle: 0, count: 1, bytes: 0, payload: 9)
+	if not web_publication_accept(edit state: s, reply: c): return false
+	if web_publication_accept(edit state: s, reply: c) or s.clock!=9: return false
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=0: return false
+	if web_publication_request(edit state: s, operation: 2, handle: 8).serial!=0: return false
+	let end=web_publication_request(edit state: s, operation: 2, handle: 9)
+	if end.operation!=2 or end.serial!=2 or end.capacity!=999999999: return false
+	c.serial=2
+	c.handle=9
+	c.count=1000000000
+	c.payload=0
+	c.bytes=22
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.count=999999999
+	if not web_publication_accept(edit state: s, reply: c): return false
+	if s.millis!=22999 or not s.closed or s.clock!=0: return false
+	return web_publication_request(edit state: s, operation: 3, handle: 2).serial==0
+
+pub fn test_web_publication_resolve() -> bool:
+	var s=web_publication_effects(3)
+	if web_publication_request(edit state: s, operation: 3, handle: 0).serial!=0: return false
+	if web_publication_request(edit state: s, operation: 4, handle: 1).serial!=0: return false
+	let q=web_publication_request(edit state: s, operation: 3, handle: 8)
+	if q.operation!=3 or q.handle!=8 or q.payload!=0 or q.capacity!=1: return false
+	var c=WebCompletion(serial: 0, epoch: 3, status: 0, handle: 8, count: 1, bytes: 0, payload: 7)
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.serial=1
+	c.epoch=2
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.epoch=3
+	c.handle=7
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.handle=8
+	c.payload=0
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.payload=7
+	c.bytes=1
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.bytes=0
+	c.count=2
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.count=1
+	if not web_publication_accept(edit state: s, reply: c) or s.resolved!=7: return false
+	if web_publication_request(edit state: s, operation: 3, handle: 8).serial!=2: return false
+	c.serial=2
+	c.status=7
+	c.count=0
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.count=1
+	c.status=5
+	c.payload=10
+	if web_publication_accept(edit state: s, reply: c): return false
+	c.count=0
+	if not web_publication_accept(edit state: s, reply: c): return false
+	if s.problem!=10 or s.resolved!=0: return false
+	if web_publication_request(edit state: s, operation: 3, handle: 8).serial!=3: return false
+	if web_publication_abandon(edit state: s)!=0: return false
+	c.serial=3
+	return not web_publication_accept(edit state: s, reply: c) and s.closed
+
+pub fn test_web_publication_clock_drop() -> bool:
+	var s=web_publication_effects(1)
+	if web_publication_request(edit state: s, operation: 1, handle: 1).serial!=0: return false
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=1: return false
+	var r=WebCompletion(serial: 1, epoch: 1, status: 5, handle: 0, count: 0, bytes: 0, payload: 40)
+	if web_publication_accept(edit state: s, reply: r): return false
+	r.status=0
+	r.count=1
+	if not web_publication_accept(edit state: s, reply: r): return false
+	if web_publication_abandon(edit state: s)!=40 or web_publication_abandon(edit state: s)!=0: return false
+	s=web_publication_effects(4)
+	s.serial=18446744073709551614
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=18446744073709551615: return false
+	s.operation=0
+	return web_publication_request(edit state: s, operation: 1, handle: 0).serial==0
+
+pub fn test_web_publication_no_generation() -> bool:
+	var s=web_publication_effects(0)
+	if not s.closed: return false
+	s.closed=false
+	if web_publication_request(edit state: s, operation: 1, handle: 0).serial!=0: return false
+	s.operation=1
+	var r=WebCompletion(serial: 0, epoch: 0, status: 0, handle: 0, count: 1, bytes: 0, payload: 1)
+	if web_publication_accept(edit state: s, reply: r): return false
+	s.epoch=1
+	r.epoch=1
+	s.operation=4
+	return not web_publication_accept(edit state: s, reply: r)

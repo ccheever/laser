@@ -1,0 +1,10 @@
+fn cl_anatomy_test_provider(packages, uses, provisions: Slice[u8], want: u32) -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u32,3]=fixed_new()
+  var u: FixedArray[u32,8]=fixed_new()
+  var d: FixedArray[u32,6]=fixed_new()
+  var seen: FixedArray[u8,3]=fixed_new()
+  let np=cl_anatomy_unpack(src: packages,edit dst: p.as_mut_slice())
+  let nu=cl_anatomy_unpack(src: uses,edit dst: u.as_mut_slice())
+  let nd=cl_anatomy_unpack(src: provisions,edit dst: d.as_mut_slice())
+  return cl_anatomy_provided(packages: p.as_slice().take(np),uses: u.as_slice().take(nu),provisions: d.as_slice().take(nd),component: 2,name: 0,held: b"\x01\x00",edit seen: seen.as_mut_slice())==want

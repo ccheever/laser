@@ -1,0 +1,3 @@
+file	line	was	became	reason
+window/naming.lsrk	34	src.len-i>=4 and src.read_u32_le(i)==run	false	A complete group of identical validated bytes can also run through four scalar iterations. Each leaves the count saturated at 65.
+window/naming.lsrk	34	>=	>	With exactly four remaining bytes the scalar loop handles the last word. It still sees every differing byte.

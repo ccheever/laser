@@ -63,6 +63,16 @@ pub fn probe() {
             println!("style {i} {} {ok}",x.to_bits());
         }
     }
+    for (z,w,lab) in [(0.,0.,false),(-0.,0.,false),(1.,0.,false),(0.,1.,false),(0.,0.,true)]{
+        let mut s=AppleGestureSession::new();
+        let base=Value::new(10.,12.);
+        assert!(s.observe(3,Property::Translate,base,0.));
+        let target=s.engine.target(3,Property::Translate).unwrap();
+        assert_eq!(target,base);
+        let value=Value{z,w,oklab:lab,..base};
+        let ok=s.observe_when_idle(3,Property::Translate,value,1.);
+        println!("idle {} {} {lab} {ok}",z.to_bits(),w.to_bits());
+    }
     for dsl in ["detents(translate, 0, 300, 600, resistance=0.2, scroll=yield)","swipe(right, knee=64, scroll=block)","height-drag(min=0, max=160, detents=0 64 160)","photo-transform(min-scale=0.6, max-scale=3.0)","detents(translate, -240, -120, 0, resistance=0.2, scroll=handoff)"]{
         let mut s=AppleGestureSession::new();
         let p=s.register_dsl(10,dsl).unwrap()[0];

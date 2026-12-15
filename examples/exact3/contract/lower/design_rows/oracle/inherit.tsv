@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+inherit.lsrk	16	1	or	and	refused	9	if rows.len==0 or kind==5 or kind==6 or kind>8: return false
+inherit.lsrk	20	1	not ks_len_admits(kind: k,id: as_u32(rows[i]))	false	refused	9	if not ks_len_admits(kind: k,id: as_u32(rows[i])): return false
+inherit.lsrk	27	1	or	and	refused	11	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
+inherit.lsrk	53	1	and	or	refused	9	if dials.len==0 and mode==0: return 3
+inherit.lsrk	53	1	==	!=	refused	10	if dials.len==0 and mode==0: return 3
+inherit.lsrk	60	1	false	true	refused	10	var drop=false
+inherit.lsrk	67	1	or	and	refused	11	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+inherit.lsrk	72	1	drop	false	refused	10	if drop:

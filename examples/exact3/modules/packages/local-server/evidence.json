@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -23,9 +23,44 @@
     "$CARGO_TARGET_DIR/debug/examples/limits",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact ffi_tests::the_jni_entry_points_take_and_return_only_primitives --show-output",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
+    "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
+    "$CONTROL_BINARY ffi::recovers_poisoned_session --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::tests::a_pending_wake_wins_over_a_ready_listener --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::unix_pair_sets_nonblocking --exact --show-output --test-threads=1",
+    "$CONTROL_BINARY wake::unsupported_pair_reports_reason --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.port $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_id_ok.port $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_status.port $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_jni.port $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_lookup.port $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_id_ok.close $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_status.close $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_jni.bind $CONTROL_BINARY ffi_tests::the_jni_entry_points_take_and_return_only_primitives --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.bind $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.close $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_ffi.destroy $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_guard.poison $CONTROL_BINARY ffi::recovers_poisoned_session --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_publish.status $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_publish.id $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_publish.port $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_publish.family $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_family.record $CONTROL_BINARY ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_backend.unix $CONTROL_BINARY wake::unix_pair_sets_nonblocking --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_pair.unix $CONTROL_BINARY wake::unix_pair_sets_nonblocking --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_peer.connected $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_signal.byte $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_poll.tie $CONTROL_BINARY wake::tests::a_pending_wake_wins_over_a_ready_listener --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_wake_arg.timeout $CONTROL_BINARY wake::tests::a_pending_wake_wins_over_a_ready_listener --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_wake_arg.byte $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_wake_arg.port $CONTROL_BINARY wake::tcp_pair_delivers_wake_byte --exact --show-output --test-threads=1",
+    "LS_FAULT=ls_unavailable.reason $CONTROL_BINARY wake::unsupported_pair_reports_reason --exact --show-output --test-threads=1",
     "xcrun --find swiftc",
     "$CARGO_TARGET_DIR/debug/build/exact-pkg-auth-session/8678086f3e6f8105/out/exact_pkg_auth_session-8678086f3e6f8105 --ignored --exact tests::swift_adapter_refuses_userinfo_auth_urls",
     "laser test mutant.lsrk",
+    "laser test digit.lsrk",
     "kmutate address.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe address.lsrk --out $WORK/address.lsrk.tsv",
     "kmutate authority.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe authority.lsrk --out $WORK/authority.lsrk.tsv",
     "kmutate effects.lsrk --root . --seed 1 --max 5 --timeout 300 --run ./check.sh probe effects.lsrk --out $WORK/effects.lsrk.tsv",
@@ -51,28 +86,29 @@
     "residual": 390,
     "sha256": "0a76ab974376545fbaba92fe948acd3eee0501f3c9992da405f6bdc704f9578e"
   },
-  "binary_sha256": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
+  "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706",
   "rung2": {
-    "vectors": 285,
+    "vectors": 291,
     "private": 23,
     "arms": [
       "O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 308,
+    "wasm": 314,
     "generated_iterations": 1000000,
     "reverse_query_pairs": 20000,
-    "mutated_port_failures": 48,
+    "mutated_port_failures": 51,
+    "mutated_digit_failures": 3,
     "mutations": {
       "address.lsrk": {
-        "program_sha256": "5ed124874e4e2021d53d26eade3cb142eac710f95def36f7c22d428fcdb1fccb",
+        "program_sha256": "1d0a34f89e6a927695cffb0d6a37c0cfa33cdfaab89624e269a93e14f5bea4b3",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "authority.lsrk": {
-        "program_sha256": "6fe34e7ccdadb24d42b5a155b471930c515210556492265fec24c5b1a30357e5",
+        "program_sha256": "5bff47113a94cdfeed2e6007c389fef81769b9531e9293ac7309753cf1500f93",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -90,13 +126,13 @@
         "refused": 40
       },
       "http.lsrk": {
-        "program_sha256": "d4a00e4ef88362c9bc140ca1232632bd3eecc95226bed1d9815ee33a9d1f00e4",
+        "program_sha256": "260c54170dcd0e17a49707f821b3c5329c83b9be8b4ac2ec3ead81970330c6f2",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
       },
       "query.lsrk": {
-        "program_sha256": "be18fe9a338b3d25266940cde444d3a9799c420e3f8c7782a66ebe03040f2ee0",
+        "program_sha256": "f30e2ab181c38618f6cddf2b41552fa69f4276f4d0ef0d1e00a6aa28aa13f147",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -120,7 +156,7 @@
         "refused": 5
       },
       "session.lsrk": {
-        "program_sha256": "2bc79c6e40787c21564f1c06097bebfc815705f9c0e9ec2b5a3efd6dab7c3d15",
+        "program_sha256": "eacd1d84cb0fd39efaf05488bfbf3dceb6cdf46419768d783d8fbec3f043f8cf",
         "seeded": 5,
         "equivalent": 0,
         "refused": 5
@@ -144,7 +180,7 @@
         "refused": 5
       }
     },
-    "scan_mode": "check.sh scan"
+    "scan_mode": "separate scan commands"
   },
   "rung3": {
     "exact-pkg-local-server": {
@@ -189,7 +225,7 @@
         }
       },
       "wake_arguments": {
-        "0": 54,
+        "0": 56,
         "1": 16,
         "2": 4
       }
@@ -278,6 +314,34 @@
       "ls_jni": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
       "ls_poll": "wake::tests::a_pending_wake_wins_over_a_ready_listener",
       "ls_admit": "host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease"
+    },
+    "wrong_answers_refused": {
+      "ls_ffi.port": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_id_ok.port": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_status.port": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_jni.port": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_lookup.port": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_id_ok.close": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_status.close": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_jni.bind": "ffi_tests::the_jni_entry_points_take_and_return_only_primitives",
+      "ls_ffi.bind": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_ffi.close": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_ffi.destroy": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_guard.poison": "ffi::recovers_poisoned_session",
+      "ls_publish.status": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_publish.id": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_publish.port": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_publish.family": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_family.record": "ffi_tests::the_c_abi_binds_closes_and_frees_one_session_through_its_slot",
+      "ls_backend.unix": "wake::unix_pair_sets_nonblocking",
+      "ls_pair.unix": "wake::unix_pair_sets_nonblocking",
+      "ls_peer.connected": "wake::tcp_pair_delivers_wake_byte",
+      "ls_signal.byte": "wake::tcp_pair_delivers_wake_byte",
+      "ls_poll.tie": "wake::tests::a_pending_wake_wins_over_a_ready_listener",
+      "ls_wake_arg.timeout": "wake::tests::a_pending_wake_wins_over_a_ready_listener",
+      "ls_wake_arg.byte": "wake::tcp_pair_delivers_wake_byte",
+      "ls_wake_arg.port": "wake::tcp_pair_delivers_wake_byte",
+      "ls_unavailable.reason": "wake::unsupported_pair_reports_reason"
     }
   },
   "dependent_hourly": {

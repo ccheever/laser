@@ -5,6 +5,11 @@ mod trust_publish_origin {
 }
 use trust_publish_origin::OriginFloorState;
 mod driver;
+mod guard_driver;
+mod guards;
+mod finish;
+use exact_toolchain::trust_publish;
+use trust_publish::OriginCheckpoint;
 mod generated;
 mod scan;
 mod stage;
@@ -96,6 +101,8 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
+    guards::fixed();
+    finish::fixed();
     scan::fixed();
     for version in [
         0,

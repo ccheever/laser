@@ -20,6 +20,14 @@ The paired API owns the layout of the opaque 64-byte key loan. The Rust wrapper 
 
 The full check compares all tag bytes and lengths 0 through 67 against the Rust SEC1 transcript in oracle/sec1.txt. For longer GCM messages, start sc_gcm_part with three zero words, repeat the key, IV and AAD, and pass nonempty block-aligned chunks followed by one final call. The last input for opening includes the tag. Keep all resulting bytes private until final success. On any error discard the state and all chunks. For PBKDF2 use sc_derive_at with digest-aligned byte offsets up to sc_pb_limit. The adapter uses 786432-byte windows and allocates the result once. Other individual inputs must fit one u32-length slice.
 
+## Audit checks
+
+Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 006.
+
+The full run compares AES-GCM in both directions, HMAC signing and verification, HKDF, PBKDF2, Ed25519 verification, P-256 signing and verification, and RSA DER verification against the original Rust crate. The generator in oracle/differential.rs takes seed 7315309 and runs one million cases per listed operation. On a mismatch the assertion reports the case and input. Public-key cases mix malformed lengths and tags with sparse valid inputs. The counts include refusals. They do not represent a million successful signature operations. Fixed-size seed construction and Ed25519 signing use the separate vectors.
+
+The unmodified crate tests and registry tests run with the K adapter. A separate test build records successful calls in the generated bindings. Each test in oracle/adapter/calls.rs has to fail for a missing call on the original Rust implementation and pass with K. The evidence records both lists.
+
 ## Reproduction
 
 Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
@@ -51,4 +59,4 @@ The crypto mutation driver splits the joined declarations by algorithm, compiles
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 659 lines, the benchmark 14, the adapter 325 and its supplemental tests 88. The three Python drivers use 350 lines, the Node runner 15 and the supplemental K tests 422. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 790 lines, the benchmark 14, the adapter 325 and its supplemental tests 170. The three Python drivers use 416 lines, the Node runner 15 and the supplemental K tests 437. Generated ABI bindings stay in the build directory.

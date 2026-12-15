@@ -128,6 +128,11 @@ fn main(){
         });
         let got=k::gc_events_pending(&saved,version,true,false,&mut dst).unwrap();
         counts[2]+=usize::from(compare("pending",i,&saved,want,got,&dst));
+        let want=Pending::read(&saved,version).map(|(pending,_,_)|{
+            let mut out=Writer::new();pending.hash_encode(&mut out);out.into_bytes()
+        });
+        let got=k::gc_events_pending(&saved,version,true,true,&mut dst).unwrap();
+        compare("hash",i,&saved,want,got,&dst);
         let mut vw=Writer::new();
         if x&512!=0 {a.primary.push(ContactAnchor(pl,p.view,p.position));}
         state.write(&moves,&a,&mut vw);
@@ -167,5 +172,5 @@ fn main(){
         assert!(ok>0 && ok<n);
         println!("generated {name} {n} accepted {ok} refused {}",n-ok);
     }
-    for name in ["contact_admit","topic","select"] {println!("generated {name} {n}");}
+    for name in ["contact_admit","hash","topic","select"] {println!("generated {name} {n}");}
 }

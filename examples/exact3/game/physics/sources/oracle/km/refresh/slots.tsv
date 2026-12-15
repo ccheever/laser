@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+slots.lsrk	22	1	true	false	refused	5	return true
+slots.lsrk	54	1	rows[i]>=n	false	refused	6	if rows[i]>=n: n=rows[i]+1
+slots.lsrk	77	1	true	false	refused	4	if words[i*2]==words[old] and words[i*2+1]==words[old+1]: seen=true
+slots.lsrk	95	1	<	<=	refused	0	for j in 0..<used:
+slots.lsrk	99	1	==	!=	refused	5	if at==named.len or n==4: return 5
+slots.lsrk	118	1	rows[i+2]==parts[pos+2]	false	refused	5	if rows[i+2]==parts[pos+2]: return mid
+slots.lsrk	121	1	rows[i+1]<parts[pos+1]	true	SURVIVED	7	else if rows[i+1]<parts[pos+1]: lo=mid+1
+slots.lsrk	130	1	>	>=	SURVIVED	4	if n>tmp.len/2: return false
+slots.lsrk	132	1	<	<=	refused	0	for r in 0..<n:
+slots.lsrk	135	1	far	true	refused	5	if far:
+slots.lsrk	137	1	==	!=	refused	5	if rows[i]==0 and rows[i+1]==0: return false
+slots.lsrk	137	1	==	!=	refused	5	if rows[i]==0 and rows[i+1]==0: return false
+slots.lsrk	151	1	==	!=	refused	4	if parts[k+2]==PS_NONE:
+slots.lsrk	155	1	gap or hit==n	false	refused	5	if gap or hit==n: return false
+slots.lsrk	157	1	ps_same(a: parts, i: k, b: parts, j: pos+7+j*3)	false	refused	8	if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3): return false
+slots.lsrk	162	1	>=	>	refused	5	if a>=b or (owner!=a and owner!=b): return false
+slots.lsrk	162	1	a>=b or (owner!=a and owner!=b)	true	refused	4	if a>=b or (owner!=a and owner!=b): return false
+slots.lsrk	162	1	a>=b or (owner!=a and owner!=b)	false	refused	5	if a>=b or (owner!=a and owner!=b): return false
+slots.lsrk	172	1	count==0 or count!=rows[i+4]	false	refused	6	if count==0 or count!=rows[i+4]: return false
+slots.lsrk	178	1	false	true	SURVIVED	7	if patches.len%5!=0 or far.len%5!=0 or parts.len%19!=0: return false
+slots.lsrk	178	1	patches.len%5!=0 or far.len%5!=0 or parts.len%19!=0	true	refused	5	if patches.len%5!=0 or far.len%5!=0 or parts.len%19!=0: return false
+slots.lsrk	179	1	not ps_counts(owner:, rows: patches, parts:, far: false, edit tmp:)	true	refused	10	if not ps_counts(owner:, rows: patches, parts:, far: false, edit tmp:): return false
+slots.lsrk	179	1	not ps_counts(owner:, rows: patches, parts:, far: false, edit tmp:)	false	refused	4	if not ps_counts(owner:, rows: patches, parts:, far: false, edit tmp:): return false
+slots.lsrk	191	1	old[i]!=fresh[i]	true	refused	5	if old[i]!=fresh[i]: same=false
+slots.lsrk	191	1	!=	==	refused	4	if old[i]!=fresh[i]: same=false
+slots.lsrk	205	1	<	<=	refused	0	for k in 0..<4:
+slots.lsrk	224	1	lo<ids.len and ids[lo]==id	true	refused	5	if lo<ids.len and ids[lo]==id: return PS_NONE
+slots.lsrk	243	1	ps_same(a: rows, i: row*5, b: key, j: pos)	true	refused	5	if ps_same(a: rows, i: row*5, b: key, j: pos): return bucket
+slots.lsrk	259	1	table.len<=n+n+size	true	refused	4	if table.len<=n+n+size: return PS_NONE
+slots.lsrk	261	1	state[5]!=cap	true	SURVIVED	4	if state[5]!=cap:
+slots.lsrk	268	1	<	<=	refused	0	for i in 0..<size:
+slots.lsrk	273	1	table[k]!=0	true	refused	4	if table[k]!=0:
+slots.lsrk	275	1	row<n	true	refused	5	if row<n: return rows[row*5+3]
+slots.lsrk	275	1	row<n	false	refused	4	if row<n: return rows[row*5+3]
+slots.lsrk	275	1	<	<=	refused	4	if row<n: return rows[row*5+3]
+slots.lsrk	281	1	>	>=	refused	4	if busy>next: break
+slots.lsrk	282	1	busy==next	true	refused	4	if busy==next: next=next+1
+slots.lsrk	287	1	next>last	false	refused	5	if next>last: return PS_NONE
+slots.lsrk	293	1	>	>=	SURVIVED	6	if high>next: state[1]=high
+slots.lsrk	314	1	==	!=	refused	4	if refs==0: return 0

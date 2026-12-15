@@ -48,13 +48,25 @@ below at the phase chosen by gc_read_access. Supply zero for unused words.
 | 11, 12, 13, 14 | changed, marked, changed_pages, pages | column slot | | |
 | 15 | changed_subtrees | WorldPose slot | InHierarchy slot | Links slot |
 | 16 | record raw dependency | tag | first payload | second payload |
-| 17 | recorder row | column slot | entity index | generation |
+| 17 | recorder row | full u64 slot | entity index | generation |
 
 Frames supplies schema-checked slots and owner-relative u32 indices.
 A raw dependency uses the declaration order in recorder.lsrk. Unused
 payload words are zero. Use op 6 for coalescing. A raw Before inserted
 through op 16 uses ordinary duplicate elimination. gc_read_has_slot reads
 the current logical mask, even after clearing and reusing a larger loan.
+
+## Native slots and bounds
+
+Op 17 accepts a full native slot, like the Row payload of op 16. The
+entity index and generation remain u32. Only a matching active owner
+needs mask storage. gc_read_mark checks the full word index before
+converting to a slice index. A native backing vector can use
+gc_read_words for its total length and gc_read_window for a loan of
+just the selected spill word. Offset counts words from the start of
+the spill, local addresses the inline word or the loan. An absent
+word is an empty loan. gc_read_contract takes the target usize
+maximum as last and returns u64 maximum for checked overflow.
 
 ## Tree provider
 
@@ -70,7 +82,6 @@ On Full retry the same bit. Tree supplies the mask and owns traversal.
 ## For the lead
 
 The authoritative group ledger uses wc -l, totaling 1,563 lines.
-The parent aggregate at aa1a78cb3 still shows the previous partial
-read.rs entry. Please regenerate the derived table with oracle/ledger.py
-after merging. The parent inventory uses PLAN.md and preserves its
-assignment counts. No change to the shared K types is needed.
+The lead can regenerate the aggregate using oracle/ledger.py --groups.
+Recorders should pass u64 native slots to gc_read_has_slot. The group
+requires no change to the shared K types.

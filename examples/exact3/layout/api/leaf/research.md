@@ -85,7 +85,7 @@ The updated compiler diagnosed an unresolved graph dependency as
 `LSR0102 unknown K function la_constraint_space_normalize_for`. Joining
 lists in the shared order resolved it. A later tree manifest removed
 the base text validator. The lead reported `unknown K function base_validate`.
-The group join now takes that provider from tree's vendor directory
+The group join then took that provider from tree's vendor directory
 before tree. The full crate takes the same provider from text. The
 group's approval totals include this larger dependency set.
 
@@ -103,8 +103,8 @@ It translates the missing-node, missing-key and empty-restore refusals
 back to panics. The same private Rust tests run against the original
 module and the adapter. The ordinary suites run first without these
 tests. Enabling debug assertions in the separate boundary run also
-exercises the identity query on an empty tree. The retention count
-arrives as u64 and is checked against the u32 loan limit. The frame
+exercises the identity query on an empty tree. That version incorrectly
+limited a u64 retention threshold to the u32 loan range. The frame
 decoder rejects any prefix beyond its three available replies.
 
 The private checks hold multiple bad service answers at once, remove
@@ -144,20 +144,42 @@ final baseline. Private check 95 distinguishes the extra host read
 under a min-content offer with fixed height. All 40 frame changes
 were then rejected on a clean repeat. The focused replays use the
 same seeded edits with the extended tests.
-[The two equivalent changes](mutation-survivors.tsv) affect a guard
+Two [equivalent changes](mutation-survivors.tsv) in that run affected a guard
 with no reachable failure and a field overwritten before use. The
 automatic campaign treats unsuccessful compilation or execution as
 a refusal. The separate 71 selected changes must compile and yield a
 specific mismatch from the Wasm harness.
 
+## Independent audits
+
+The two reviews of 3308f8cb6 found a difference in the two-axis default
+minimum rule and a refusal of large retention thresholds. The original
+K had lost the difference between a literal zero and a rounded value.
+The transport now supplies the original pixel bits. The paired test
+precedes edge deduction, and the zero-basis override for a cycle stays
+separate. Saved callback slots are lent at their true capacity. A u64
+threshold changes whether K requests release, never the length of the
+loan. [The response](AUDIT-RESPONSE.md) lists the inputs, the before
+results and the checks for both reports.
+
+The full join now reads the validator from the newest published base
+snapshot. The other six base providers matched snapshot 006. The
+group owns no vendored copy of these dependencies. On compiler Update
+5 the benchmark first stopped with `failed to get bitcode from object
+file for LTO (Can't find section .llvmbc)`. The shared Rust library
+builder disables LTO by default for ordinary bare rustc links. The
+benchmark explicitly requests Cargo ThinLTO for the Rust dependencies
+of its ThinLTO link. This leaves Cargo's integration profiles untouched.
+
 ## Timing and memory
 
-[The final pairs](bench.json) use a single native release binary. The
-first pair warms the code. Across the next nine alternating pairs, 100,000
-calls took median 15.377 ms for Rust and 37.770 ms through K, about 2.46
-times as long. All return-word checksums matched. The preceding run on
-378c10b8 took 6.468 and 15.214 ms respectively. The host is shared and the
-absolute timings varied. There is no evidence of shipping parity.
+[The pairs](bench.json) use a single native release binary. The first
+pair warms the code. Across the next nine alternating pairs, 100,000
+calls took median 6.864 ms for Rust and 14.020 ms through K, about
+2.04 times as long. All return-word checksums matched. The preceding
+run on Update 3 took 15.377 and 37.770 ms respectively. The host is
+shared and the absolute timings varied. There is no evidence of shipping
+parity.
 
 The fixed-source path uses stack values. The K ABI uses 14 input and 11
 output u64 words, 200 bytes in total, before compiler temporaries.

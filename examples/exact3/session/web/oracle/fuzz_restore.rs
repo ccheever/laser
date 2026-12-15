@@ -5,7 +5,6 @@ mod restoration {
 
 fn restore_cases(count: u32) -> u32 {
     let mut seed = 0x910e_d819_32a5_f69bu64;
-    let roles = restoration::role_bytes();
     let mut completed = 0;
     for i in 0..count {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -48,7 +47,7 @@ fn restore_cases(count: u32) -> u32 {
             _ => key,
         };
         let expected = exact_session::edit::restored_token_value(&design, &name);
-        let actual = restoration::restore(&design, &name, &roles);
+        let actual = restoration::restore(&design, &name);
         assert_eq!(actual, expected, "restore {i} {name:?} {design:?}");
         completed += 1;
     }

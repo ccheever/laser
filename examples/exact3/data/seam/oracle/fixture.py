@@ -7,6 +7,12 @@ def prepare(d):
     args=source[source.index('    let desc_arg ='):source.index('    let desc_req =')]
     (d/'dag.rs').write_text('pub fn dag(){\n'+start+args+'''
     match std::env::args().nth(1).as_deref() {
+        Some("entries")=>{
+            let declared=grants::declared(&plan);
+            println!("declared {:?}",declared);
+            println!("combined {:?}",grants::with_declared("secret.keep key",&plan));
+            return
+        },
         Some("absent-request") => {let _=declared_request(&plan,"missing",&[],|_|None);panic!("missing request accepted")},
         Some("absent-reply") => {let _=fetches::decode_source_reply(&plan,exact_plan::TypesId(0),"missing",Outcome::Response(Response{status:500,body:vec![],headers:vec![]}));panic!("missing reply accepted")},
         _ => {}

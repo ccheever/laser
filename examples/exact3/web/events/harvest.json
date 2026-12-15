@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {},
   "rung2": {
     "rust_reproduced": true
@@ -11,6 +11,6 @@
     "rustc --version",
     "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
   ],
-  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

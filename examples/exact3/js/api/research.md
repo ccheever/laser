@@ -16,23 +16,23 @@ Both decoders consumed the same million generated lists and damaged byte streams
 
 The live trace must change when any of 13 adapter entries is bypassed or when any of 15 K answers is altered after the call. The latter caught the audit's ignored-result pattern. See AUDIT-RESPONSE.md for the changed ownership and checks. Across seven implementation files kmutate sampled 240 changes. Tests refused 238. The two equivalent changes are listed separately in mutation-survivors.tsv.
 
-## Update 4 results
+## Update 6 results
 
-Compiler 9d7587d8 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 88 main tests and 1 additional ABI cases passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 303 approved sites and 213 residual checks. The native residuals include 138 arithmetic overflow checks, 57 index checks and 18 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+Compiler 335a4d45 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 88 main tests and 1 additional ABI case passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 303 approved sites and 213 residual checks. The native residuals include 138 arithmetic overflow checks, 57 index checks and 18 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
 
 ## Measurements
 
-Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 1,308,274 ns in Rust and 8,459,140 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 1,536 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 1,355,035 ns in Rust and 13,100,719 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 1,536 KiB for the combined binary. There is no per-language memory attribution.
 
 ```text
 global_access 50000, Rust ns, K ns
-1348164,8459140
-983166,6802492
-1308274,8910717
-916496,9285850
-1346211,10159532
-993011,6746558
-1340833,6711946
+1326151,12408220
+2149847,14102813
+1439662,13105777
+4073015,9721455
+1347654,16197669
+1039812,13100719
+1355035,12871615
 
-peak RSS KiB 22272
+peak RSS KiB 21504
 ```

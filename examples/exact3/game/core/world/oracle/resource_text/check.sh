@@ -13,7 +13,11 @@ EOF
 mapfile -t libs < <(python3 - "$out/order/libs.jsonl" <<'PY'
 import json, sys
 from pathlib import Path
-dirs = {Path(f).parent for line in open(sys.argv[1]) for f in json.loads(line).get('filenames', [])}
+items = [json.loads(line) for line in open(sys.argv[1])]
+dirs = {Path(f).parent for item in items for f in item.get('filenames', [])}
+store, = {f for item in items if item.get('target',{}).get('name') == 'exact_game_store'
+          for f in item.get('filenames', []) if f.endswith('.rlib')}
+print('--extern=exact_game_store='+store)
 for path in sorted(dirs):
     print('-Ldependency=' + str(path))
 PY

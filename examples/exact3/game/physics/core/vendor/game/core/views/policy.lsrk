@@ -46,7 +46,7 @@ pub fn gc_views_display(hand, shot, installed: bool) -> u32:
 pub fn gc_views_extent(size, first, last: f32) -> f32:
 	let result=size-first-last
 	let zero: f32=0.0
-	if result>=zero: return result
+	if result>zero: return result
 	return zero
 
 @export_abi

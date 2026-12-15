@@ -182,6 +182,10 @@ def sweep_summary():
 def integrated():
     result=integration(rust,work,scratch)
     Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+    missing=result['exact-macos']['bypass']['missing']
+    if missing:
+        print('Missing K returns or bypass assertions:',missing,flush=True)
+        raise SystemExit(2)
     return result
 
 
@@ -246,7 +250,12 @@ def main():
     boundary='pub fn test_mac_documents_leaf_boundary()'+boundary.split('\npub fn ',1)[0]
     plan=[test for test in link_cases() if test.startswith(('fn mac_check_link(', 'pub fn test_mac_links_plan_21_false('))]
     assert len(plan)==2
+    heap=['pub fn '+case for case in Path('oracle/protocol.lsrk').read_text().split('pub fn ')
+          if case.startswith('test_mac_launch_heap_')]
+    assert len(heap)==2
     for file,original,change,cases in [
+        ('launch','while i<end/2:', 'while i<(end-1)/2:',heap),
+        ('launch','var root=end/2','var root=end/2-end/4',heap),
         ('documents','leaf.len>4','leaf.len>=4',[boundary]),
         ('links_optional','(status_items and dialogs)','(status_items)',plan),
     ]:

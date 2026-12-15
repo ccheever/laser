@@ -6,7 +6,18 @@ def vectors(literal):
     def raw(s): return literal(bytes.fromhex(s))
     for i,row in enumerate(lines):
         op,*a,want=row.split(' ')
+        if want=='-': want=''
         tests.append(f'pub fn test_web_pages_observed_{i}() -> bool:')
+        if op=='proof':
+            for name,col in zip(('headers','reads','slots'),a):
+                words=col.split(',') if col else []
+                tests.append(f'\tvar {name}: FixedArray[u32,{max(1,len(words))}]=fixed_new()')
+                for j,v in enumerate(words):
+                    if v!='0': tests.append(f'\t{name}[{j}]={v}')
+            args=', '.join(f'{name}: {name}.as_slice()'+('' if v else '.take(0)') for name,v in zip(('headers','reads','slots'),a))
+            tests.append(f'\tlet r=web_native_route_prove({args}, location: {a[3]})')
+            tests.append('\treturn '+' or '.join('r=='+x for x in want.split(',')))
+            continue
         if op in ['helper','file','redirect']:
             count=len(want)//2
             tests.append(f'\tvar buf: FixedArray[u8,{max(1,count)}]=fixed_new()')

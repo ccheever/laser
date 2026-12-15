@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+diagnostic.lsrk	8	1	a.len>dst.len-n	true	refused	20	if a.len>dst.len-n: return -1
+diagnostic.lsrk	27	1	!=	==	refused	30	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+diagnostic.lsrk	53	1	false	true	SURVIVED	13	if not host_revision(design: b"", source:, edit dst: held): return false

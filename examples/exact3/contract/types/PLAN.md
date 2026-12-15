@@ -64,7 +64,9 @@ another group.
 
 ## Assembly
 
-The root check runs the landed group checks in GROUPS.tsv order.
+The root check builds the joined library and runs the lead and
+combined suites, then rebuilds each landed group in GROUPS.tsv
+order before publishing evidence.
 Each group can list its production inputs in sources.txt in compiler
 order, one relative .lsrk path per line. Otherwise use the group's
 production .lsrk files in dependency order. Keep fixtures in oracle/.

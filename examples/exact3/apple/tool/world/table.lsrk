@@ -1,0 +1,175 @@
+const AT_WORLD_PACKAGE: Slice[u8]=b"exact-apple-world-table"
+const AT_WORLD_LIB: Slice[u8]=b"exact-apple-world"
+
+fn at_world_path(base, path: Slice[u8], edit d: Slice[u8], edit n: u32) -> unit:
+	facets fuel
+	if path.len==0 or path[0]!=47:
+		at_world_put(edit d:,edit n:,s: base)
+		if base.len!=0 and base[base.len-1]!=47: at_world_byte(edit d:,edit n:,v: 47)
+	at_world_put(edit d:,edit n:,s: path)
+
+fn at_world_unlisted(app, surface, package: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_named(edit d:,edit n:,surface:,package:)
+	at_world_put(edit d:,edit n:,s: b", which neither ")
+	at_world_path(base: app,path: b"Cargo.toml",edit d:,edit n:)
+	at_world_put(edit d:,edit n:,s: b" nor game/Cargo.toml lists as a path dependency; fix: add ")
+	at_world_put(edit d:,edit n:,s: package)
+	at_world_put(edit d:,edit n:,s: b" with its path to the app's [dependencies] or game/Cargo.toml")
+	return at_world_done(n:,limit: d.len,bad: true)
+
+fn at_world_parse_error(s, app: Slice[u8], e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_put(edit d:,edit n:,s: b"cannot parse ")
+	at_world_path(base: app,path: b"Cargo.toml",edit d:,edit n:)
+	at_world_put(edit d:,edit n:,s: b": ")
+	if n>d.len: return -as_i64(n)
+	n+=base_toml_diagnostic(s:,events: e,full: true,edit dst: d.tail_mut(n))
+	return at_world_done(n:,limit: d.len,bad: true)
+
+// 0 app, 1 game workspace, 2 member, 3 unreadable member or exhausted.
+// Outputs: 0 resolved path, 1 request workspace, 2 ordered member paths,
+// 3 advance to next member. A broken member ends the original search.
+@export_abi
+pub fn at_world_resolve(s, app, base, surface, package: Slice[u8], stage: u32, edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if stage==3: return at_world_unlisted(app:,surface:,package:,edit d:)
+	let size=base_toml_sorted(s:,edit events: e,edit text: t)
+	if size== -4294967297: return -4294967296
+	if size<0:
+		if stage==0: return at_world_parse_error(s:,app:,e:,edit d:)
+		return at_world_unlisted(app:,surface:,package:,edit d:)
+	var n: u32=0
+	if stage==0 and (at_world_eq(a: package,b: AT_WORLD_LIB) or at_world_eq(a: package,b: AT_WORLD_PACKAGE)):
+		at_world_named(edit d:,edit n:,surface:,package:)
+		at_world_put(edit d:,edit n:,s: b", which is reserved for the generated world table; fix: name the world's own Cargo package")
+		return at_world_done(n:,limit: d.len,bad: true)
+	var deps: u32=0
+	let ws=at_world_get(e:,t:,parent: 0,key: b"workspace")
+	if stage==1:
+		deps=at_world_child(e:,t:,parent: ws,key: b"dependencies")
+	else:
+		let pkg=at_world_get(e:,t:,parent: 0,key: b"package")
+		let name=at_world_child(e:,t:,parent: pkg,key: b"name")
+		if at_world_is(e:,t:,row: name,s: package):
+			at_world_byte(edit d:,edit n:,v: 0)
+			at_world_put(edit d:,edit n:,s: base)
+			return at_world_done(n:,limit: d.len,bad: false)
+		if stage==2:
+			at_world_byte(edit d:,edit n:,v: 3)
+			return at_world_done(n:,limit: d.len,bad: false)
+		deps=at_world_get(e:,t:,parent: 0,key: b"dependencies")
+	let dep=at_world_child(e:,t:,parent: deps,key: package)
+	let path=at_world_child(e:,t:,parent: dep,key: b"path")
+	if e[path]==14:
+		at_world_byte(edit d:,edit n:,v: 0)
+		at_world_path(base:,path: t.tail(e[path+5]).take(e[path+7]), edit d:,edit n:)
+	else if stage==0: at_world_byte(edit d:,edit n:,v: 1)
+	else:
+		let members=at_world_child(e:,t:,parent: ws,key: b"members")
+		if e[members]!=5 and e[members]!=6: return at_world_unlisted(app:,surface:,package:,edit d:)
+		at_world_byte(edit d:,edit n:,v: 2)
+		var i=e[members+10]
+		while i!=0:
+			if e[i]==14:
+				let pos=n
+				n+=4
+				at_world_path(base:,path: t.tail(e[i+5]).take(e[i+7]),edit d:,edit n:)
+				var cursor=pos
+				at_world_word(edit d:,edit n: cursor,v: n-pos-4)
+			i=e[i+11]
+	return at_world_done(n:,limit: d.len,bad: false)
+
+fn at_world_patch_paths(app: Slice[u8], edit e: Slice[u32], t: Slice[u8], patch: u32, edit text: Arena[u8]) -> bool:
+	facets fuel
+	for i in 0..<t.len:
+		if not text.push(t[i]): return false
+	var reg=e[patch+10]
+	while reg!=0:
+		if e[reg]>4:
+			e[reg]=1
+			e[reg+10]=0
+		var child=e[reg+10]
+		while child!=0:
+			let row=at_world_get(e:,t:,parent: child,key: b"path")
+			if e[row]==14:
+				let path=t.tail(e[row+5]).take(e[row+7])
+				if path.len==0 or path[0]!=47:
+					let start=text.len
+					for j in 0..<app.len:
+						if not text.push(app[j]): return false
+					if app.len!=0 and app[app.len-1]!=47 and not text.push(47): return false
+					for j in 0..<path.len:
+						if not text.push(path[j]): return false
+					e[row+5]=start
+					e[row+7]=text.len-start
+			child=e[child+11]
+		reg=e[reg+11]
+	return true
+
+fn at_world_patches(e: Slice[u32],t: Slice[u8],patch: u32,edit d: Slice[u8],at: u32) -> u32:
+	facets fuel
+	var n=patch
+	var i=at
+	while true:
+		if e[n]<=4: i=bw_table(edit dst: d,at: i,e:,t:,root: 0,n:)
+		var child=e[n+10]
+		while child!=0 and not bw_section(e:,n: child): child=e[child+11]
+		if child!=0:
+			n=child
+			continue
+		while n!=patch:
+			var next=e[n+11]
+			while next!=0 and not bw_section(e:,n: next): next=e[next+11]
+			if next!=0:
+				n=next
+				break
+			n=e[n+1]
+		if n==patch: break
+	return i
+
+fn at_world_dep(key, dir: Slice[u8], core: bool,edit d: Slice[u8],edit n: u32) -> unit:
+	facets fuel
+	if n!=0: at_world_byte(edit d:,edit n:,v: 10)
+	at_world_put(edit d:,edit n:,s: b"[dependencies.")
+	n=bw_string(edit dst: d,at: n,v: key,key: true)
+	at_world_put(edit d:,edit n:,s: b"]\n")
+	if not core: at_world_put(edit d:,edit n:,s: b"default-features = false\n")
+	at_world_put(edit d:,edit n:,s: b"path = ")
+	n=bw_string(edit dst: d,at: n,v: dir,key: false)
+	at_world_byte(edit d:,edit n:,v: 10)
+
+@export_abi
+pub fn at_world_table(s, app, core, dirs: Slice[u8], edit e: Slice[u32], edit t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let len=base_toml_sorted(s:,edit events: e,edit text: t)
+	if len== -4294967297: return -4294967296
+	if len<0: return at_world_parse_error(s:,app:,e:,edit d:)
+	var rows: Arena[AtWorldName]=arena_new(0)
+	var p: u32=0
+	while p<dirs.len:
+		let a=at_world_end(s: dirs,p:)
+		let end=at_world_end(s: dirs,p: a)
+		if a==0 or end==0: return -4294967296
+		if at_world_add(s: dirs,edit rows:,start: p+4,end: a,value: a+4,stop: end)==2: return -4294967296
+		p=end
+	var n: u32=0
+	var inserted=false
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		let key=dirs.take(r.end).tail(r.start)
+		if not inserted and base_compare(a: AT_WORLD_LIB,b: key)<0:
+			at_world_dep(key: AT_WORLD_LIB,dir: core,core: true,edit d:,edit n:)
+			inserted=true
+		at_world_dep(key:,dir: dirs.take(r.stop).tail(r.value),core: false,edit d:,edit n:)
+	if not inserted: at_world_dep(key: AT_WORLD_LIB,dir: core,core: true,edit d:,edit n:)
+	at_world_put(edit d:,edit n:,s: b"\n[lib]\ncrate-type = [\"staticlib\"]\npath = \"lib.rs\"\n\n[package]\nedition = \"2021\"\nname = \"exact-apple-world-table\"\npublish = false\nversion = \"0.1.0\"\n")
+	let patch=at_world_get(e:,t:,parent: 0,key: b"patch")
+	if patch!=0 and e[patch]<=4 and e[patch+10]!=0:
+		var text: Arena[u8]=arena_new(0)
+		if not at_world_patch_paths(app:,edit e:,t:,patch:,edit text:): return -4294967296
+		n=at_world_patches(e:,t: text.as_slice(),patch:,edit d:,at: n)
+	at_world_put(edit d:,edit n:,s: b"\n[profile.release]\ncodegen-units = 1\noverflow-checks = true\npanic = \"unwind\"\n\n[workspace]\n")
+	return at_world_done(n:,limit: d.len,bad: false)

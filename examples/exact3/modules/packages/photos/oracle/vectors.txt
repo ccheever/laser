@@ -604,3 +604,65 @@ pub fn test_one_photo() -> bool:
 	if ph_operation(destroyed: false, name: b"queryLibrary")!=2: return false
 	if ph_operation(destroyed: false, name: b"unknown")!=3: return false
 	return ph_operation(destroyed: true, name: b"queryLibrary")==4
+
+pub fn test_attachment_policy() -> bool:
+	var data: FixedArray[u64,4]=fixed_new()
+	if ph_default(edit policy: data.as_mut_slice().tail_mut(1))!=1: return false
+	if ph_default(edit policy: data.as_mut_slice())!=0: return false
+	if data[0]!=16 or data[1]!=52428800 or data[2]!=1 or data[3]!=1: return false
+	if ph_result(edit count: data.as_mut_slice(), take: false)!=16: return false
+	if ph_result(edit count: data.as_mut_slice(), take: true)!=17: return false
+	if data[0]!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ph_asset_json(id: b"..", kind: 1, edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice().tail_mut(63))!=4294967295: return false
+	let want=b"{\"id\":\"a\",\"kind\":\"image\"}"
+	if ph_asset_json(id: b"a", kind: 1, edit dst: dst.as_mut_slice())!=want.len: return false
+	if base_compare(a: dst.as_slice().take(want.len), b: want)!=0: return false
+	if ph_asset_json(id: b"a", kind: 2, edit dst: dst.as_mut_slice())!=want.len: return false
+	return dst.as_slice().eq_at(0,b"{\"id\":\"a\",\"kind\":\"video\"}")
+
+pub fn test_host_results() -> bool:
+	if not ph_asset(b"0.9-AZaz_"): return false
+	if ph_asset(b"a..b") or ph_asset(b"") or ph_asset(b"@"): return false
+	var buf: FixedArray[u8,256]=fixed_new()
+	for i in 0..<256: buf[i]=97
+	if not ph_asset(buf.as_slice()): return false
+	let mismatch=b"Android MediaStore URI kind does not match MIME type"
+	if ph_message(tag: 0, arg: b"", edit dst: buf.as_mut_slice())!=mismatch.len: return false
+	if base_compare(a: buf.as_slice().take(mismatch.len), b: mismatch)!=0: return false
+	let unknown=b"unsupported photos operation \x60bad\x60"
+	if ph_message(tag: 4, arg: b"bad", edit dst: buf.as_mut_slice())!=unknown.len: return false
+	if base_compare(a: buf.as_slice().take(unknown.len), b: unknown)!=0: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	for i in 0..<2:
+		f[0]=0
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 0, slot: 0, result: 0)!=1: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=3: return false
+		if q[0]!=0 or f[1]!=17: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)!=4: return false
+		if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: i)!=5+4*i: return false
+	f[0]=1
+	if ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 2)!=9: return false
+	return ph_call(edit f: f.as_mut_slice(), edit q: q.as_mut_slice(), action: 1, id: 17, slot: 0, result: 0)==0
+
+pub fn test_fragment_ends() -> bool:
+	let token=b"{X\"z\":12}"
+	if ph_field(s: token, start: 0, key: b"\"z")!=token.len: return false
+	let separator=b"{\"x\":1]\"y\":2}"
+	if ph_field(s: separator, start: 0, key: b"y")!=separator.len: return false
+	let end=b"{\"x\":1"
+	if ph_field(s: end, start: 0, key: b"y")!=end.len: return false
+	return ph_field(s: b"{", start: 0, key: b"")==1
+
+pub fn test_input_order() -> bool:
+	var dst: FixedArray[u8,7]=fixed_new()
+	dst[0]=42
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"\xff", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=42: return false
+	if ph_step(tag: 0, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
+	if ph_step(tag: 1, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return ph_step(tag: 2, name: b"pickMedia", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7

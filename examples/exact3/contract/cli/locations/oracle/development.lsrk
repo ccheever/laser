@@ -1,0 +1,57 @@
+fn cli_loc_revision_case(files, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if cli_contract_revision(files:,edit dst: dst.as_mut_slice().take_mut(31))!=-1: return false
+	if cli_contract_revision(files:,edit dst: dst.as_mut_slice())!=32: return false
+	return dst.as_slice().eq_at(0,expected)
+
+fn cli_loc_table_case(bytes,plan: Slice[u8], status: i64, ids: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u32,8]=fixed_new()
+	let n=cli_source_map_read_development_table(bytes:,plan:, edit index: index.as_mut_slice())
+	if n!=status: return false
+	if n<0: return true
+	let rows=index.as_slice().take(as_u32(n))
+	var last: u64=0
+	var kind: u8=0
+	for i in 1..<rows.len:
+		let p=rows[i]
+		let id=bytes.read_u64_le(p+1)
+		if i>1 and (bytes[p]<kind or (bytes[p]==kind and id<=last)): return false
+		kind=bytes[p]
+		last=id
+		if cli_development_table_get(bytes:,index: rows,kind:,id:)!=p: return false
+	var digest: FixedArray[u8,73]=fixed_new()
+	if cli_development_table_plan_digest(bytes:,edit dst: digest.as_mut_slice())!=32: return false
+	if not bytes.eq_at(4,digest.as_slice().take(32)): return false
+	let label=cli_development_table_contract_revision(bytes:,index: rows,edit dst: digest.as_mut_slice())
+	if rows[0]==0 and label!=0: return false
+	if rows[0]!=0 and (label!=73 or not digest.as_slice().eq_at(0,b"contract:")): return false
+	var hits: FixedArray[u64,8]=fixed_new()
+	let count=cli_development_table_nodes_at(bytes:,index: rows,path: b"x",line: 2,col: 2, edit dst: hits.as_mut_slice())
+	if count!=as_i64(ids.len/8): return false
+	let total=ids.len/8
+	for i in 0..<total:
+		if hits[i]!=ids.read_u64_le(i*8): return false
+	return true
+
+pub fn test_cli_loc_invalid_revision() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if cli_contract_revision(files: b"x",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_contract_revision(files: b"\x01\x00\x00\x00\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_contract_revision(files: b"\x01\x00\x00\x00",edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_loc_ranges() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,2]=fixed_new()
+	let s=b"a\r\n\xc3\xa9z\n"
+	if cli_source_range(text: s,line: 2,col: 3,last: 3,right: 1,edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=5 or dst[1]!=7: return false
+	if cli_loc_offset(text: s,line: 4,col: 1)!=-5: return false
+	if cli_loc_offset(text: s,line: 0,col: 1)!=-5: return false
+	if cli_loc_offset(text: s,line: 1,col: 0)!=-6: return false
+	if cli_loc_offset(text: s,line: 3,col: 2)!=-7: return false
+	if not cli_written_there(text: b"\n x  =3",name: b"x",line: 2,col: 2): return false
+	if cli_written_there(text: b"x\t=3",name: b"x",line: 1,col: 1): return false
+	return not cli_written_there(text: b"\nx=3",name: b"x",line: 1,col: 2)

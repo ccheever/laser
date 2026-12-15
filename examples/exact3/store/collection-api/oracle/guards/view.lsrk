@@ -1,0 +1,12 @@
+// An empty page is valid only on a plan with a served-position slot.
+pub fn test_ca_view_dispatches_served_window() -> bool:
+	var words: FixedArray[u64, 48]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let plan=ca_alloc(edit h:, n: 6)
+	let empty=ca_vec(edit h:, n: 0)
+	h[plan+3]=as_u64(empty)
+	h[plan+4]=as_u64(CA_NONE)
+	if ca_view(op: 2, state: plan, a: 7, b: empty, raw: b"", edit h:)!=0 or h[1]!=0: return false
+	h[plan+4]=1
+	return ca_view(op: 2, state: plan, a: 7, b: empty, raw: b"", edit h:)==1 and h[1]==0

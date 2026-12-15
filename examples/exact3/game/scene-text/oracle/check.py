@@ -68,7 +68,13 @@ if mode!='replay':
     if mode!='bench':
         wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
         assert wasm['ok']
-        wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
+        paths=(here/'oracle/paths.hex').read_text()
+        results=json.loads(run('node',here/'oracle/wasm.mjs'))
+        wasm_paths=results['total']
+        assert wasm_paths==len(paths.splitlines()) and wasm_paths>0
+        assert results['answers_sha256']==sha(bytes.fromhex(paths))
+        wasm_artifact=dict(host=platform.platform(),sha256=sha((out/'st.wasm').read_bytes()),
+                           paths_sha256=results['answers_sha256'])
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
     if mode=='measurements':
@@ -92,6 +98,8 @@ if mode!='replay':
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
     resident=(src/'resident.rs').read_text()
+    private+='mod replies {use super::{q,reference::{Diagnostic,Pos}};pub '+resident[resident.index('fn diagnostics('):resident.index('/// Answers each request')]
+    private+='pub fn baked(part:&[u8],digest:u64,description:u64,values:&str)->Result<String,String>{'+resident[resident.index('    let hex: String = part.iter()'):].replace('    let values = crate::inspect::values(desc, files);','').replace('desc.digest','description')+'}\n'
     private+='fn supplied(path:&str)->Option<std::io::Result<Vec<u8>>>{'+resident[resident.index('    let supplied = path.strip_prefix'):resident.index('    let bytes = match supplied')]+'supplied}\n'
     private+='use std::io::BufRead;use std::fmt::Write as _;\n'+resident[resident.index('struct Request'):resident.index('pub(crate) fn opt')]
     scene=(src/'scene.rs').read_text()
@@ -222,6 +230,10 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('transport','if rows.len%7!=0: return -2','if rows.len%7==0: return -2'),
+    ('transport','let past=base_padded(x: description, hex: true','let past=base_padded(x: digest, hex: true'),
+    ('lex','if x<=0x10ffff: x=x*16+d','if x<0x10ffff: x=x*16+d'),
+    ('edits','start>end or end>past or past>text.len','start>end or past>text.len'),
     ('transport','if total<=67108864: frame[n]', 'if total<67108864: frame[n]'),
     ('types','nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff', 'nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff'),
     ('bounds','if ah!=0 and bh!=0:', 'if ah!=0 or bh!=0:'),
@@ -308,7 +320,7 @@ from audit import inventory
 integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
-    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
            2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

@@ -10,8 +10,8 @@
             let face=match event{
                 0=>return None,
                 1=>break,
-                2=>self.cascade_chars.get(&(requested,lang,ch as u32)).copied(),
-                3=>self.cascade_scripts.get(&(requested,lang,state[7] as u32-1)).copied().flatten(),
+                2=>self.cascade_chars.face(&(requested,lang,ch as u32)).flatten(),
+                3=>self.cascade_scripts.face(&(requested,lang,state[7] as u32-1)).flatten(),
                 4=>{known=self.fonts.covers_char(requested,ch);continue;}
                 5=>{known=self.fonts.covers_char(decode(state[8]),ch);continue;}
                 _=>unreachable!()

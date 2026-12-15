@@ -78,3 +78,146 @@ fields of the literal with integer operations, so no rounding is
 involved. Records cannot hold slices (LSR1001), so every helper takes
 the eleven tables as parameters. A loop whose end is read through a
 record's slice fails the Lean cutpoint check; ends now come from locals.
+
+## Snapshot navigation
+
+The probe takes the 55 web test contracts that contain `href=` or
+`navigate=`. 52 compile; one imports a file its test generates and two
+use `nav` without declaring routes. One synthetic source joins them.
+The probe calls snapshot::navigation on every node with and without
+anchor, with no route inputs and, for the 10 plans where the set is not
+empty, again with the release's lowered inputs: 63 rows, 2,184 answers.
+Code spans are interned, so each distinct expression appears once.
+
+[observed] All four true answers come from the synthetic source: the
+navigate root (with and without anchor), a matching link and a link
+whose Href is not its first binding. Its negatives are a mismatched
+href, `go` instead of `push`, a press without an anchor and an action
+with a second statement. Every test plan answers false on every node.
+No vector turns an Input handler into a route-input press with one
+argument, so that override is checked only by reading; a seeded fault
+there would survive.
+
+The expected body is sixteen bytes: LoadSlot router (opcode and u32),
+LoadParam 0 (opcode and u16), Call Push (opcode and u8), StoreSlot
+router and Return, read from exact_plan::asm. K builds them in a
+FixedArray and compares once. The first K draft counted fifteen
+(forgetting Call's operand byte) and failed exactly the four true
+answers, all in the synthetic row; the 52 test plans alone would not
+have caught it.
+
+## Credential address sinks
+
+The probe takes its sources from web/tests/routes/address_refusal.rs
+itself. oracle/address_cases.py rewrites that test file into a crate
+module whose `publication` records the source instead of building it,
+then calls the 42 tests that publish through it (the two that build
+directly and check published files record nothing). That yields 67
+distinct sources, all of which compile. For each the probe records
+visit_writes::addresses, the source range and the accessibility label in
+`{:?}` form, and the messages and fix titles address_check::diagnostics
+returns: 47 findings from 48 leaks (one repeated mutation leak dropped).
+Of the 67 sources, 13 have fetches and add url_arguments rows. Twenty
+PlanBuilder plans add templates the contract compiler would not emit:
+unclosed and stray braces, `{` inside a part, empty parts and names,
+duplicate parameter names (the BTreeMap keeps the last index), secrets,
+a later fetch of the same source replacing or not replacing an earlier
+one, and a refusal on the second fetch. carries is compared on all 63
+Stdlib ordinals and PROPERTIES with PropId::name.
+
+[observed] The url_arguments map is ordered by StrId, not by name: in
+the "two sources" plan `beta` has string id 1 and comes first. The
+first K README draft said name order.
+
+Local stand-in: web_address_template re-implements the part scan of
+exact_data_seam::fetch_template::expand rather than vendoring
+data/seam/fetch_template.lsrk, whose module also needs num_float and a
+base snapshot that differs from facts' base 006. The scan is twelve
+lines; the 20 built templates and seeded faults on the secret prefix
+and the last-name rule check it against the Rust expand.
+
+Not covered by any vector: a leak whose source range is missing, which
+prints the label or `at site N`. Every harvested leak has a range.
+web_address_field's other two forms are therefore exercised only through
+the K API, not against Rust output.
+
+## Credential payloads
+
+The probe build instruments its scratch copy of address_payloads.rs at
+five points (oracle/address_cases.py, `instrument`): the answer of
+has_credential_events, the fields and result of seeds, and every graph
+request made by connect and scroll_key, recording the code span Rust's
+connect receives. Rust's behaviour is unchanged; every other vector row
+stays byte-identical. For each of the 67 address sources and the 52
+navigation sources the probe runs visit_writes::addresses once and
+records the plan tables. Four synthetic sources follow the harvested
+ones (oracle/vectors.rs, ADDRESS_EXTRA) because a mutation run showed
+the harvest left branches unexercised: a field reached through two
+nested `if` regions with no node between them and the delegating column
+(the container walk through regions), a checkbox control whose `input`
+handler on_control turns into Checked, a password field with `change=`
+(Control carried to Value), and a non-virtualized scroll whose action
+takes the scroll record (no key edge). 76 plans reach seeds and attach
+(115 requests); 48 more stop at has_credential_events (13 true without
+a credential field, 35 false).
+
+K returns binding indices where Rust's connect sees code spans; the
+test maps each binding to its span. The builder deduplicates identical
+code bodies, so two bindings with the same expression are
+indistinguishable here, exactly as they are to the graph.
+
+Host-supplied seams: the children index's first region at a node and arm
+(facts' own plan.lsrk owns that index over the encoded plan, but these
+functions read the flattened tables), the windowed-scroll bit
+(list_window), event dispositions (events) and route inputs. In every
+harvested plan the route-input set is empty, because
+visit_writes::addresses builds a fresh Plan; the override in wp_event is
+therefore checked only by reading.
+
+Fault measurement (payloads.lsrk against the payload and credential rows
+only, 137 tests): 14 hand-seeded mutations. 12 are refused and are now
+`payload …` faults in oracle/check.py; four of those (container arm, on
+control, shown text, scroll window) were refused only after the synthetic
+sources above were added. Two cannot be refused by any compiled plan:
+the route-input override in wp_event (route inputs are always empty
+here, see above), and stopping at the first bubbled navigate owner
+versus falling through to every live navigation parameter. The compiler
+rejects `navigate` anywhere but the navigation root
+(`lower-navigate-root`), so a plan has at most one navigate handler, and
+the owned and unowned branches pick the same parameter. Both are kept
+because Rust has them, and both are read rather than tested.
+
+## Rung 3: the linked suites
+
+oracle/linked.py (results in oracle/linked.json) copies the pinned Rust tree, replaces
+snapshot::navigation (oracle/adapter/navigation.rs) and all of
+address_check.rs (oracle/adapter/address_check.rs) with thin adapters
+over the joined K archive (libwebjoined.a from `./check.sh joined` at
+8772b16d4, which carries every joined group, so no base symbol is linked
+twice), and runs the unmodified exact-static-web suite (lib, every test
+target in groups of six, doc tests) and its dependent
+exact-web-routes-check under oracle/offline.py.
+
+| suite | passed | failed | ignored | failures outside the stock lists |
+|---|---|---|---|---|
+| exact-static-web | 1,034 | 51 | 250 | 1, harness (below) |
+| exact-web-routes-check | 85 | 6 | 21 | 0 |
+
+Stock lists: ../oracle/failures/stock-exact-static-web.txt,
+stock-exact-web-routes-check.txt and
+../controls/oracle/failures/stock-failures.txt, stock-dependent.txt
+(the unpatched tree in the same sandbox). The one other failure,
+p2_sdui_surface_host_cancels_cleanup_on_async_unmount, was node's
+mkdtempSync receiving an undefined TMPDIR from oracle/tempdir.cjs:
+linked.py had not set TMPDIR. With TMPDIR set, the same build passes
+llp1184_web_p2 9 of 9. linked.py now sets it.
+
+The suites called K 22,467 times: web_address_hint and
+web_address_unique 8,909 each, web_snapshot_navigation 3,585,
+web_address_carries 577, web_url_arguments 178, web_address_message 108,
+web_address_sink and web_address_field 100 each, web_address_property 1
+(the adapter's PROPERTIES test). These counts come from substring counts
+over the trace, because concurrent writers interleaved its lines. The
+adapter now writes each line in one call. address_payloads is not
+linked yet: its requests feed Graph edges, and the adapter for that
+seam is still to be written, so it stays at rung 2.

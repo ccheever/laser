@@ -138,6 +138,10 @@ For the separate automatic mutation sample, run
 after the normal check. The [sample](oracle/mutation-results.tsv) uses
 seed 1, twelve faults in security.lsrk and eight per other implementation.
 The focused runner removes unused declarations and duplicate calls.
+The Keychain sample also replays [two checks](oracle/focused.lsrk)
+from the generated comparison. A service or record can start with a
+dot if it contains another character that is not a dot. An app
+identifier cannot start with a dot.
 The full replay and 48 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
@@ -151,6 +155,6 @@ The Rust oracle has 670 lines for vectors, 224 for generated comparisons
 and 79 for the benchmark. The Rust adapter has 756 handwritten lines
 plus 98 reference lines for native interop. These exclude the unchanged
 tests, generated Rust bindings and the five-line Cargo link script.
-Staging and checks use 478 Python lines, 10 JavaScript lines, 12 shell
-lines and 292 K lines of helpers and private probes. The 1,302 lines in
+Staging and checks use 480 Python lines, 10 JavaScript lines, 12 shell
+lines and 302 K lines of helpers and private probes. The 1,302 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.
