@@ -309,6 +309,10 @@ pub fn test_sc_rsa_pss_padding() -> bool:
   em[256]=188
   let d=zero.as_slice().take(32)
   if not sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  // Change only PS, preserving the separator, salt and hash.
+  em[190]=em[190]^1
+  if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
+  em[190]=em[190]^1
   em[0]=1
   if sc_pss(em: em.as_slice(),digest: d,first: 1): return false
   em[1]=em[1]&127

@@ -235,6 +235,7 @@ fn ed() {
     // Separate Pilot calls share Rust fixtures so each gets an independent fuel budget.
     for (i, (seed, msg)) in [
         ([0; 32], b"".as_slice()),
+        ([7; 32], &[29; 80]),
         (
             hex("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296")
                 .try_into()

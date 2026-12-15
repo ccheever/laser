@@ -40,6 +40,51 @@ fn doc_insert(edit index: Slice[u64],number: u64,p,n: u32) -> bool:
   index[2]=as_u64(p+n)
   return true
 
+// Sort by document number, then by input offset. Keeping the final
+// occurrence in each group reproduces BTreeMap insertion semantics.
+fn doc_swap(edit index: Slice[u64],i,j: u32) -> unit:
+  for k in 0..<2:
+    let v=index[3+2*i+k]
+    index[3+2*i+k]=index[3+2*j+k]
+    index[3+2*j+k]=v
+
+fn doc_less(index: Slice[u64],i,j: u32) -> bool:
+  let a=3+2*i
+  let b=3+2*j
+  if index[a]!=index[b]: return index[a]<index[b]
+  return index[a+1]<index[b+1]
+
+fn doc_sift(edit index: Slice[u64],start,n: u32) -> unit:
+  facets no_gc, fuel
+  var i=start
+  while i<n/2:
+    var child=2*i+1
+    if child+1<n and doc_less(index:,i: child,j: child+1): child+=1
+    if not doc_less(index:,i:,j: child): break
+    let _=doc_swap(edit index:,i:,j: child)
+    i=child
+
+fn doc_sort(edit index: Slice[u64]) -> unit:
+  facets no_gc, fuel
+  let n=as_u32(index[1])
+  var top=n/2
+  while top>0:
+    top-=1
+    let _=doc_sift(edit index:,start: top,n:)
+  var end=n
+  while end>1:
+    end-=1
+    let _=doc_swap(edit index:,i: 0,j: end)
+    let _=doc_sift(edit index:,start: 0,n: end)
+  var count: u32=0
+  for i in 0..<n:
+    let key=index[3+2*i]
+    if count!=0 and index[1+2*count]==key: count-=1
+    index[3+2*count]=key
+    index[4+2*count]=index[4+2*i]
+    count+=1
+  index[1]=as_u64(count)
+
 @export_abi
 pub fn doc_count(index: Slice[u64]) -> u32:
   return as_u32(index[1])
@@ -73,6 +118,7 @@ pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slic
   if a>=s.len or s[a]!=91: return 1
   var i=doc_ws(s:,start: a+1)
   var p: u32=1
+  var ordered=true
   blob[0]=91
   while i<s.len:
     if s[i]==93: break
@@ -87,7 +133,13 @@ pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slic
     if not doc_decode(s: s.tail(i).take(end-i),edit row: row.as_mut_slice(),edit text:): return 1
     let n=as_u32(row[5])
     let len=doc_entry(number: row[0],name: text.take(n),rw: row[1]!=0,kind: as_u32(row[2]),a: row[3],b: row[4],id: text.tail(n).take(as_u32(row[6])),edit dst: blob.tail_mut(p))
-    if len==DOC_BAD or not doc_insert(edit index:,number: row[0],p:,n: len): return 3
+    let slot=3+2*as_u32(index[1])
+    if len==DOC_BAD or index.len-slot<2: return 3
+    if slot>3 and index[slot-2]>=row[0]: ordered=false
+    index[slot]=row[0]
+    index[slot+1]=(as_u64(p)<<32)|as_u64(len)
+    index[1]+=1
+    index[2]=as_u64(p+len)
     p+=len
     i=doc_ws(s:,start: end)
   if i>=s.len: return 1
@@ -97,6 +149,7 @@ pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slic
   let _=doc_hash(next: index[0],entries: blob.take(p+1),edit hex: hex.as_mut_slice())
   let supplied=doc_unquote(s:,start: doc_field(s:,obj:,key: b"sha256"),edit dst: text)
   if supplied==DOC_BAD: return 1
+  if not ordered: let _=doc_sort(edit index:)
   if version!=1 or supplied!=64 or base_compare(a: text.take(64),b: hex.as_slice())!=0: return 2
   return 0
 

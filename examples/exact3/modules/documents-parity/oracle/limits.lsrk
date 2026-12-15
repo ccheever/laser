@@ -161,9 +161,9 @@ pub fn test_doc_diagnostic_edges() -> bool:
   if doc_scan(b"-0.1")!=0: return false
   if doc_scan(b"\"\\ud800\"")!=doc_fail(code: 27,p: 8): return false
   if doc_scan(b"\"\\ud800")!=doc_fail(code: 6,p: 7): return false
-  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 6,p: 8): return false
+  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 28,p: 3): return false
   if doc_reason(code: 25,edit dst: dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"invalid kept document manifest"): return false
-  if doc_reason(code: 28,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
+  if doc_reason(code: 29,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
   let n=doc_diagnostic(s: b"\"\xff\"",edit dst: dst.as_mut_slice())
   return n!=DOC_BAD and dst.as_slice().eq_at(0,b"invalid unicode code point")
 
@@ -188,3 +188,27 @@ pub fn test_doc_number_edges() -> bool:
   var b: FixedArray[u32,120]=fixed_new()
   b[0]=1
   return base_magnitude(a:,n: 2,b:,m: 2)<0
+
+@export_abi
+pub fn test_doc_index_order() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u64,23]=fixed_new()
+  let ix=buf.as_mut_slice()
+  ix[1]=10
+  for i in 0..<10:
+    ix[3+i*2]=as_u64((9-i)%7)
+    ix[4+i*2]=as_u64(i+1)
+  let _=doc_sort(edit index: ix)
+  if doc_count(ix)!=7: return false
+  for i in 0..<7:
+    if ix[3+2*i]!=as_u64(i) or doc_get(index: ix,number: as_u64(i))!=as_u64(10-i): return false
+  return doc_get(index: ix,number: 7)==0
+
+@export_abi
+pub fn test_doc_identity_first() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,7]=fixed_new()
+  var loan: FixedArray[u8,16]=fixed_new()
+  if doc_decode(s: b"[1,\"\",false,{\"extra\":1,\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice()): return false
+  if doc_decode(s: b"[1,\"\",false,{\"WindowsNtfs\":1,\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice()): return false
+  return doc_decode(s: b"[1,\"\",false,{ \"Posix\" : [0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice())

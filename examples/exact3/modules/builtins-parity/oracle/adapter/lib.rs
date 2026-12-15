@@ -146,7 +146,9 @@ impl WakeLockSession {
         }
         if t == 0 && k::bi_grow(&self.0).unwrap() {
             let size = u32::try_from(self.0.len() * 2).expect("wake storage exceeds K capacity");
-            self.0.resize(size as usize, 0);
+            let mut next = vec![0; size as usize];
+            assert!(k::bi_rehash(&self.0, &mut next).unwrap());
+            self.0 = next;
             t = k::bi_wake(&mut self.0, 3, 0).unwrap();
         }
         std::num::NonZeroU64::new(t).map(|x| x.get())

@@ -71,6 +71,16 @@ use std::sync::OnceLock;
 fn capacity() -> DocumentsError {
     Io("document storage exceeds K capacity".into())
 }
+fn grow<T: Default + Clone>(loan: &mut Vec<T>) -> Result<(), DocumentsError> {
+    let n = loan.len().saturating_mul(2).min(u32::MAX as usize);
+    if n <= loan.len() {
+        return Err(capacity());
+    }
+    loan.try_reserve_exact(n - loan.len())
+        .map_err(|_| capacity())?;
+    loan.resize(n, T::default());
+    Ok(())
+}
 fn io_error(e: io::Error) -> DocumentsError {
     Io(e.to_string())
 }
@@ -143,22 +153,31 @@ impl CrossPlatformKeptStore {
             vec![]
         };
 
-        let size = u32::try_from(raw.len())
-            .ok()
-            .and_then(|n| n.checked_mul(2)?.checked_add(128))
-            .ok_or_else(capacity)?;
+        Self::from_bytes(path, exists, &raw)
+    }
+    fn from_bytes(path: PathBuf, exists: bool, raw: &[u8]) -> Result<Self, DocumentsError> {
+        let size = u32::try_from(raw.len()).map_err(|_| capacity())?;
         let mut index = vec![0; raw.len() / 16 + 5];
-        let mut blob = vec![0; size as usize];
+        let mut blob = vec![0; size.saturating_mul(2).saturating_add(128) as usize];
         let mut text = vec![0; raw.len()];
-        match k::doc_open(exists, &raw, &mut index, &mut blob, &mut text).unwrap() {
-            0 => {}
-            1 => {
-                let mut diagnostic = vec![0; raw.len() + 256];
-                let n = k::doc_diagnostic(&raw, &mut diagnostic).unwrap();
-                return Err(Io(string(&diagnostic[..n as usize])));
+        loop {
+            match k::doc_open(exists, raw, &mut index, &mut blob, &mut text).unwrap() {
+                0 => break,
+                1 => {
+                    let mut diagnostic = vec![0; size.saturating_add(512) as usize];
+                    let n = k::doc_diagnostic(raw, &mut diagnostic).unwrap();
+                    if n == u32::MAX {
+                        return Err(capacity());
+                    }
+                    return Err(Io(string(&diagnostic[..n as usize])));
+                }
+                2 => return Err(Io("kept document manifest checksum mismatch".into())),
+                3 => {
+                    grow(&mut blob)?;
+                    grow(&mut index)?;
+                }
+                _ => unreachable!(),
             }
-            2 => return Err(Io("kept document manifest checksum mismatch".into())),
-            _ => return Err(Io("invalid kept document manifest".into())),
         }
         let views = (0..k::doc_count(&index).unwrap())
             .map(|_| OnceLock::new())
@@ -260,20 +279,24 @@ impl CrossPlatformKeptStore {
                 }
                 3 => return Err(InvalidPortalId(id)),
                 4 => {
-                    u32::try_from(self.blob.len() * 2 + 160).map_err(|_| capacity())?;
-                    u32::try_from(self.index.len() * 2).map_err(|_| capacity())?;
-                    self.index.resize(self.index.len() * 2, 0);
-                    self.blob.resize(self.blob.len() * 2, 0);
+                    grow(&mut self.index)?;
+                    grow(&mut self.blob)?;
                 }
                 5 => panic!("attempt to add with overflow"),
                 _ => unreachable!(),
             }
         };
         self.views = (0..self.len()).map(|_| OnceLock::new()).collect();
-        let size = u32::try_from(self.blob.len() + 160).map_err(|_| capacity())?;
-        let mut bytes = vec![0; size as usize];
-        let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
-        atomic_write_synced(&self.path, &bytes[..written as usize])?;
+        // Retry serialization only. The successful insertion is already live.
+        let mut bytes = vec![0; self.blob.len().saturating_add(160).min(u32::MAX as usize)];
+        loop {
+            let written = k::doc_save(&self.index, &self.blob, &mut bytes).unwrap();
+            if written != u32::MAX {
+                atomic_write_synced(&self.path, &bytes[..written as usize])?;
+                break;
+            }
+            grow(&mut bytes)?;
+        }
         Ok(string(&url[..n]))
     }
 }
