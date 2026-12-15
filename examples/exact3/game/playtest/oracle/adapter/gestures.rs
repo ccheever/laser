@@ -95,8 +95,18 @@ pub(crate) fn plan(
             )),
             5 => InvalidCoordinate(format!("view_size {size:?} exceeds u32 1/64-pt range")),
             8 => {
-                dst.resize(2 + 6 * dst[0] as usize, 0);
+                dst.resize(
+                    usize::try_from(2 + 6 * dst[0]).expect("capacity overflow"),
+                    0,
+                );
                 continue;
+            }
+            10 => {
+                let cap = steps.saturating_add(if kind == 5 { 2 } else { 1 });
+                if cap > (isize::MAX as u64) / std::mem::size_of::<InputEvent>() as u64 {
+                    panic!("capacity overflow");
+                }
+                InputRefused("gesture exceeds K slice capacity".into())
             }
             _ => unreachable!(),
         });

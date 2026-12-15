@@ -209,7 +209,7 @@ mod game {
     pub fn gestures() {
         for flags in 0u32..16 {
             for hz in [0.0, 60.0, 1.0e120] {
-                for ms in [-1.0, 100.0] {
+                for ms in [-1.0, 0.0, 0.01, 100.0] {
                     let mut row = flags.to_le_bytes().to_vec();
                     let from = [100., 100.];
                     let pair = [600., 0.];
@@ -256,12 +256,13 @@ mod game {
                 }
             }
         }
-        for kind in [0u32, 4, 5, 6] {
+        for kind in [0u32, 1, 2, 3, 4, 5, 6] {
             for release in [true, false] {
                 for (n, h, x, z, w) in [
                     (4u64, 0u64, 10f32, 1f32, 100u32),
                     (4, 2, 50., 2., 200),
                     (1, 0, -0.0078125, 1., 16),
+                    (1, 0, 16777216., 1., 16),
                     (1, 0, 1., f32::NAN, 16),
                     (2, 0, f32::INFINITY, 1., 1),
                     (0, 0, 2., 2., 16),
@@ -272,12 +273,12 @@ mod game {
                 ] {
                     let mut s = new_session();
                     let a = [x, 10.];
-                    let b = if kind == 6 { a } else { [50., 50.] };
+                    let b = if kind == 6 { a } else if x==16777216. { [f32::from_bits(0x3bffffff), 50.] } else { [50., 50.] };
                     let size = [w, 100];
                     let p = Player(0);
                     let v = ViewId(0);
                     let r = match kind {
-                        0 => s.pointer(p, v, PointerPhase::Down, x, 10., size, z),
+                        0..=3 => s.pointer(p, v, [PointerPhase::Down, PointerPhase::Move, PointerPhase::Up, PointerPhase::Cancel][kind as usize], x, 10., size, z),
                         4 => s.flick_leased(p, v, a, b, n, release, size, z, None),
                         5 => s.detent_drag_leased(p, v, a, b, n, h, release, size, z, None),
                         _ => s.longpress_leased(p, v, a, n, release, size, z, None),
