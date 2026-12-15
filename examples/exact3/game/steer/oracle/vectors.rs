@@ -8,7 +8,7 @@ fn main(){
     refusals();
     let inputs=include!(concat!(env!("S"),"/limits.rs"));
     let mut seed=93u32;
-    for (s,r,h) in inputs.into_iter().chain([(0.,0.,1),(1.,1.,u32::MAX),(-1.,1.,2),(1.,-1.,2)])
+    for (s,r,h) in inputs.into_iter().chain([(0.,0.,1),(1.,1.,16_777_217),(1.,1.,3),(1.,1.,u32::MAX),(-1.,1.,2),(1.,-1.,2)])
         .chain((0..8).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);(1.,1.,seed)})){
         let v=std::panic::catch_unwind(||Limits::new(s,r,h));
         let (code,dt)=match v{
