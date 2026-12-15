@@ -4,13 +4,6 @@ pub fn gm_binding_kind_compatible(layout, reflected: u32) -> bool:
 	facets no_gc
 	return layout<13 and (layout==reflected or (layout==2 and reflected==11))
 
-record GMEntry:
-	name: u32
-	stage: u32
-	bindings: u32
-	inputs: u32
-	end: u32
-
 fn gm_entry(s: Slice[u8], edit r: GMReader) -> GMEntry:
 	facets no_gc, fuel
 	let name=gm_blob(s:, edit r:, text: true)

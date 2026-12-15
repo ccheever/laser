@@ -18,3 +18,32 @@ The CLI hardcodes 5 million units. A separate public K entry keeps the
 million-byte test intact. oracle/pilot.sh runs the same interpreter with
 2 billion units. Its first harness compared Bool(true) with Int(1),
 then passed after checking the boolean type. No compiler edits.
+
+[observed] After the lane rule change, oracle/record.sh linked the
+pinned Rust library in a separate executable. A scratch test harness
+forwards the unchanged test functions to it, preserving test names in
+the binary stream. Three private probes use source extracted from the
+same pin (MD5, Metal library functions and the Metal digest). The initial
+capture had 1,640 calls from 23 tests and extra cases across 30 operations.
+The GPU workspace needed a single locked Cargo fetch for missing dependencies.
+
+[observed] The 1,640-vector native and Wasm passes matched. The first
+195 vector groups and one misuse test passed under laser test. Adding
+123 compression checkpoints from the reference brought this to 319,
+including every byte of the long FIPS input. The final segment pads
+the full stream. A separate full-size comparison guards the seams.
+K owns the checked packed representation. The adapter uses the original
+field declarations as trusted value transport. Structural and semantic
+file checks run inside K before any returned bytes are unpacked.
+
+[observed] The first 54 source edits all built with Lean and failed
+the vector comparison. They include off-by-one limits, changed tags,
+changed framing, omitted refusals, swapped stage logic and
+incorrect ordering, hashing and callback behavior. Scratch overlays
+replacing the Rust bodies passed the 23 crate tests and 16 bake tests.
+
+[observed] Compiler update dc92ac9b arrived during the first combined
+run. Discard that run for pin accounting. The import extension covers
+plain integer declarations. We already declare each record once.
+gm_entry and gm_record both take an editable cursor and return a
+record across source files. This still needs a fixed-order join.
