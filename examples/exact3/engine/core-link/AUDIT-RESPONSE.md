@@ -24,8 +24,9 @@ mixed adapter supplies the actual host setting. The new
 unequal dimensions in both orders, infinities and clamp neighbours.
 General calculation trees and fallback substitution remain in Rust.
 
-The same refresh brought five other out-of-date engine files up to the
-merged shared tree. All 46 vendored files were compared with their
+The same refresh updated five other engine files. After the next
+integration merge, 21305fa90 refreshed three more core-plan bytecode
+files for flow, domains and queries. All 46 vendored files were compared with their
 providers. The gate prints the matching snapshot for every base file
 and rejects edited or stale versions. All six are from snapshot 006.
 
@@ -79,6 +80,14 @@ equivalence has a reason in the register. Grouped fault checks use the
 committed vectors and bounded Wasm execution. The separate generated
 comparisons exercise the unmutated native ABI.
 
+The first full sweep refused 987 of 1,004 faults and failed the gate
+on a surviving OR-to-AND mutation at product.lsrk line 43. Commit
+2e4fd0717 exercises time, delivery, activities, nonterminal surface,
+and each of start, update and end activity independently. The focused
+rerun refused all 40 product faults. The subsequent clean gate refused
+988 of 1,004 mutations, including all 40 in product.lsrk. The remaining
+16 are documented equivalences. No mutation timed out.
+
 ## Later finding 4 and earlier finding 3 — Python 3.9
 
 The original replay raised TypeError on the strict zip keyword. The
@@ -87,6 +96,10 @@ A mismatch raises ValueError on Python 3.9 as well. The clean exported
 checkout used Python 3.9.6. A separate fresh target built the native
 and Wasm libraries with RUST_TREE unset. The check gets paths from its
 environment and compiler artifacts from Cargo's JSON output.
+A compiler rollout occurred during the earlier mutation run. The
+gate now compares the runtime compiler identity with the environment
+pin before and after the check. The final evidence is from a fresh
+run on the new compiler.
 
 ## Earlier finding 5 — compiler patterns
 

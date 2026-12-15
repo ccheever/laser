@@ -152,7 +152,9 @@ The caller discards all unpublished output on a trap.
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN or LASER_PIN, EXACT3_PIN and RUST_TREE. Use the pinned rustc,
 Cargo offline dependencies, Python 3.9 or newer, Node and kmutate on PATH.
-Keep the shared base snapshots from this checkout. The gate compares
+Use the compiler from Update 6 or later. The full gate checks its
+`--version` output at both ends of the run and records the git and
+source identifiers. Keep the shared base snapshots from this checkout. The gate compares
 every vendored base file with the latest published snapshot. The
 [response to both reviews](AUDIT-RESPONSE.md) links the regression cases.
 
@@ -178,7 +180,7 @@ E0063 before the full tests can run. The independent targets run
 without edits to the tests or fixtures. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 6,081 physical lines, including 4,824 in the test
+Scaffolding totals 6,094 physical lines, including 4,837 in the test
 harness and check script, 332 in shared projections and 925 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
