@@ -937,3 +937,29 @@ ms for K. These shared-machine measurements include substantial outliers.
 | 7 | 2970000 | 4996542 |
 | 8 | 2970166 | 4106042 |
 | 9 | 3058416 | 7885084 |
+
+### Automatic faults on the completed files
+
+All 29 implementation files ran through kmutate with the compiler at
+9d7587d8. The thirtieth local file, types.lsrk, only declares layouts.
+Each of the 29 files was byte-identical to the implementation in the
+final joined replay. Each sample used 40 changes, one at a time, with a
+pristine baseline and oracle/faults.py in the temporary copy.
+
+Of 1,160 changes, the first runs rejected 1,087 with no timeouts. The
+audit exited with unresolved faults on several batches. New predicates
+covered malformed catalogs, bounds on borrowed buffers, worker counters,
+range endpoints, ordering, pressure, and invalid completion traces.
+Replaying the changed lines against those predicates rejected 55 more.
+I repeated these replays after fixing the duplicate page test name.
+The remaining 18 equivalences are in mutation-survivors.tsv. Both
+outcomes are recorded in oracle/sampled.tsv. When a token occurred more
+than once on a sampled line I tried each matching position. In the trim
+test the comparison of total sizes is observable. The two component
+comparisons on the same line can only repeat an assignment on a tie.
+
+The Wasm replay initially failed Lean certification at 6,519 of 11,497
+sites in the input loop of col_case_primary. Moving that loop into
+col_primary_words kept every record assertion and added an explicit
+capacity check. The full replay then certified 6,540 of 11,499 sites.
+The remaining checks run at execution time.
