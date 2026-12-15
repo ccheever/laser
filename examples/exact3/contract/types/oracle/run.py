@@ -126,5 +126,36 @@ def check():
     report["rung3"]={"commands":[],"status":"pending"}
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
+def bindings():
+    os.environ["CT_CASE"] = str(work/"case.rs")
+    run("rustc","--edition=2021","-O","--crate-name","ct_ffi","--crate-type=rlib",
+        work/"abi/url.rs","-Lnative="+str(work),"-lstatic=ct","-o",work/"libct_ffi.rlib",cwd=rust)
+
+def bench():
+    from random import Random
+    from statistics import median
+    run("cargo","build","--release","--offline","--locked","-p","contract-types",cwd=rust)
+    for p in [Path("shared.lsrk"),Path("vendor/base/text.lsrk"),Path("lead/url.lsrk")]:
+        shutil.copy(p,work/p.name)
+    (work/"abi").mkdir()
+    run(laser,"build","url.lsrk","--lean","--release","--emit-abi",work/"abi","--static-lib",work/"libct.a")
+    bindings()
+    link = ["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
+    compile_rust("bench",*link)
+    samples = run("./bench")
+    print("mixed-url-admission ns / 65536 calls. Rust, Rust control, K adapter")
+    print(samples,end="")
+    pairs = [list(map(int,line.split())) for line in samples.splitlines()]
+    assert len(pairs)==21
+    for i in [1,2]:
+        ratios = [(v[i]/v[0]-1)*100 for v in pairs]
+        rng = Random(243)
+        boot = sorted(median(rng.choices(ratios,k=21)) for _ in range(10000))
+        print(f"arm {i} change {median(ratios):+.2f}% 95% interval [{boot[249]:+.2f}, {boot[9749]:+.2f}]")
+    compile_rust("bench",*link,"--cfg","trace")
+    print(run("./bench"),end="")
+
 if __name__=="__main__":
-    check()
+    if sys.argv[1:]==["bench"]: bench()
+    elif len(sys.argv)==1: check()
+    else: raise SystemExit("usage: ./check.sh [bench]")

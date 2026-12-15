@@ -43,3 +43,12 @@ result checks. Use warmups, then 21 triples. Report the median paired
 change with a seeded bootstrap interval and allocations separately.
 An interval spanning parity is inconclusive. No integration speed claim
 without timing the full checker. Keep shipping Rust.
+
+[observed] At baec0184 with the first Rust-facing admission adapter the
+[21 paired samples](oracle/bench.txt) show +320.62% [+288.59, +355.25]
+for K, control −0.28% [−0.68, +0.20]. Rust used six allocations and 55
+requested bytes per eight calls. K's adapter used 24 and 411. The
+algorithm takes loans. This cost includes flattening the scheme list,
+validating text again and allocating output even when none is returned.
+The Rust reference and shipping body coincide. The trace counts Rust
+allocator requests, excluding C runtime, stack and peak process memory.
