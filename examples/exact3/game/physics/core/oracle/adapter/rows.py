@@ -13,6 +13,8 @@ def overlay(src):
     p.write_text(s+(Path(__file__).parent/"state.rs").read_text())
     p=src/"boundary.rs"
     s=p.read_text()
+    s=replace(s,"pub fn key(","pc_manifold(crate::ffi::pc_key(pc_id(pair.low),pc_id(pair.high),low_subshape,high_subshape).unwrap())")
+    s=replace(s,"pub fn touching(","pc_manifold(crate::ffi::pc_touching(pc_id(p.low),pc_id(p.high)).unwrap())")
     s=replace(s,'pub fn sort_by<T>(','''
         let mut h=crate::ffi::pc_heap_begin(v.len() as u64).unwrap();
         let mut answer=false;

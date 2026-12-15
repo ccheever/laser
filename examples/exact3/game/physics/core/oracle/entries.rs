@@ -36,3 +36,13 @@ fn read_impact_list() {
     assert_eq!(encode(&value), bytes);
     assert_eq!(r.position(), bytes.len());
 }
+
+#[test]
+fn boundary_keys(){
+    use exact_game_physics_core::{boundary, Pair, EntityKey};
+    let p=Pair{low:EntityKey{index:1,generation:2},high:EntityKey{index:3,generation:4}};
+    let k=boundary::key(p,7,8);
+    assert_eq!((k.low,k.high,k.low_subshape,k.high_subshape),(p.low,p.high,7,8));
+    let t=boundary::touching(p);
+    assert_eq!((t.low,t.high,t.low_subshape,t.high_subshape),(p.low,p.high,u32::MAX,0));
+}

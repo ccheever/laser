@@ -46,6 +46,8 @@ pc_counting_sort_indices
 pc_default_request
 pc_density
 pc_drift_error
+pc_end_begin
+pc_end_step
 pc_feature_count
 pc_from_segment
 pc_grant
@@ -65,6 +67,7 @@ pc_input_root
 pc_joint_distance
 pc_joint_pin
 pc_keep_first
+pc_key
 pc_kinematic_dt
 pc_kinematic_mover
 pc_kinematic_root
@@ -154,6 +157,7 @@ pc_sweep_domain
 pc_swept
 pc_target_write
 pc_tier_boundary
+pc_touching
 pc_turn
 pc_turn_begin
 pc_turn_safe
