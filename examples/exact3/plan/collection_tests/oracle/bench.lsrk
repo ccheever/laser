@@ -1,0 +1,80 @@
+// Benchmark entries. Each decodes or encodes reps times into cleared
+// arenas and returns a checksum Rust's loop also computes. The
+// footprint reports the elements one call leaves in each arena.
+@export_abi
+pub fn plan_ctest_bench_decode(frame: Slice[u8], reader, reps: u32, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit footprint: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var sum: u32=0
+	if footprint.len<8: return PLAN_NONE
+	for _ in 0..<reps:
+		spans.clear()
+		tables.clear()
+		cells.clear()
+		sites.clear()
+		work.clear()
+		parts.clear()
+		texts.clear()
+		var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+		var visits: u32=0
+		var instructions: u32=0
+		let e=plan_collection_plan_read(reader:, source: frame, admission: 0, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+		if e.tag!=0: return PLAN_NONE
+		sum=sum+%opened.declaration.sites.rows.len+%parts.len+%1
+	footprint[0]=as_u64(spans.len)
+	footprint[1]=as_u64(tables.len)
+	footprint[2]=as_u64(cells.len)
+	footprint[3]=as_u64(sites.len)
+	footprint[4]=as_u64(work.len)
+	footprint[5]=as_u64(parts.len)
+	footprint[6]=as_u64(texts.len)
+	footprint[7]=as_u64(view.code.len)
+	return sum
+
+// Encode the plan and declaration a decode of frame yields, reps times.
+@export_abi
+pub fn plan_ctest_bench_encode(frame: Slice[u8], reps: u32, edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit footprint: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var visits: u32=0
+	var instructions: u32=0
+	if footprint.len<8: return PLAN_NONE
+	let read=plan_collection_plan_read(reader: 1, source: frame, admission: 0, charged: false, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if read.tag!=0: return PLAN_NONE
+	let size=plan_envelope_body_len(frame)
+	if size>normalized.len: return PLAN_NONE
+	let data=normalized.take(size)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	let d=opened.declaration
+	var dst: Arena[u8]=arena_new(0)
+	var sum: u32=0
+	for _ in 0..<reps:
+		dst.clear()
+		let e=plan_collection_plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: frame, count: 1, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:)
+		if e.tag!=0: return PLAN_NONE
+		sum=sum+%dst.len
+	footprint[0]=as_u64(dst.len)
+	footprint[1]=as_u64(tables.len)
+	footprint[2]=as_u64(cells.len)
+	footprint[3]=as_u64(sites.len)
+	footprint[4]=as_u64(work.len)
+	footprint[5]=as_u64(parts.len)
+	footprint[6]=as_u64(texts.len)
+	footprint[7]=as_u64(view.code.len)
+	return sum

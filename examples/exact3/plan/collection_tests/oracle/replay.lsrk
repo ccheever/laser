@@ -103,7 +103,10 @@ fn plan_ctest_encode(input, aux: Slice[u8], edit r: PlanReader, record: Slice[u8
 	var spans: Arena[PlanText]=arena_new(0)
 	var tables: Arena[PlanTable]=arena_new(0)
 	var cells: Arena[u64]=arena_new(0)
-	let read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	// The host holds a terminal or snapshot plan in its own read mode.
+	var read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if read.tag!=0: read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_TERMINAL, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if read.tag!=0: read=plan_codec_read(data: input, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_SNAPSHOT, entry: b"snapshot", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
 	if read.tag!=0: return 70
 	var d=plan_collection_empty()
 	var sites: Arena[PlanWriteSite]=arena_new(0)
@@ -118,7 +121,10 @@ fn plan_ctest_encode(input, aux: Slice[u8], edit r: PlanReader, record: Slice[u8
 	let e=plan_collection_plan_encode(header: view.header, tables:, cells:, data: input, spans:, text: input, bytes:, code:, source: aux, count:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:)
 	let room=plan_envelope_room(e)
 	if room!=0: return room
-	if e.tag!=0: return plan_ctest_failed(e:, names: aux, plan: input, edit r:, record:)
+	if e.tag!=0:
+		// Rust returns no bytes with a refusal; K must leave dst as it was.
+		if dst.len!=0: return 75
+		return plan_ctest_failed(e:, names: aux, plan: input, edit r:, record:)
 	if as_u32(plan_reader_u8(edit r:, data: record))!=0: return 72
 	let frame=plan_envelope_take(edit r:, data: record)
 	if plan_sticky_failed(r): return 73

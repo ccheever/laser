@@ -1024,3 +1024,102 @@ normalized and workspace buffers and the result arenas. No integrated
 [observed] Review. LLP guidance asks for independent panel review.
 The lane brief forbids other agents, reviewers and remote commands, so
 no panel was run. The assessment above is the author's alone.
+
+## Collection tests replayed in K
+
+[observed] `collection_tests/` ports the five collection test files:
+collection.rs with collection/projected_order.rs, served_extended.rs,
+collection_add_id.rs and collection_allocation.rs. The tests keep their
+Rust assertions. Their plans and declarations come from the Rust
+builder, which K has no typed counterpart for. oracle/harvest.py reruns
+copies of the files against the pinned exact_plan build. It routes
+every CollectionPlan encode and decode and every ordinary Plan decode
+through oracle/capture.rs. The capture records Rust's result, Display
+text and nested-error labels in the account record layout, and
+oracle/replay.lsrk replays each record in K.
+
+[observed] Correctness (collection_tests/check.sh, collection_tests/evidence.json):
+- Cargo first runs the four targets unchanged: 58 + 2 + 2 + 2 pass,
+  with one ignored test each in collection and collection_allocation.
+- The tests make 941 calls. 17 lead encodes, built from the tests' own
+  Notes plan, reach the encode preflight branches no test does. Each
+  early check is paired with a later failure it must precede. The
+  first full run failed without them: removing K's snapshot-entry
+  check left all 941 records and all 45 three-arm cases passing.
+- The certified release build matches all 958 records: 473 collection
+  decodes, 383 encodes and 102 ordinary decodes, with 345 accepted,
+  169 format errors, 441 named refusals and 3 product-link refusals.
+  The comparison covers the plan image, declaration name, policy,
+  paging, units, classification, frame bytes, error operands and
+  Display text. A refused encode must leave the output arena unchanged.
+- 49 records replay on the three arms.
+- 17 seeded edits and six early returns (R9) are refused. Two of
+  them refuse by trapping, which R12 counts.
+
+[observed] Weak evidence:
+- Nested plan errors need host-supplied labels, which are the quoted
+  strings of Rust's error. K checks the template and the words, not
+  how the labels are resolved. In K's API resolving them is the
+  caller's job, as in the semantics adapter, and no K caller does it
+  yet.
+- The harness reads each declaration without wire limits and each
+  plan in GUI, then terminal, then snapshot mode. A host with typed
+  values would do the same, but no integrated caller exists yet.
+- collection_allocation's allocation counts stay Rust observations.
+  The ignored damaged-tail test still fails upstream on one body-sized
+  allocation. Its encode and Truncated decode are replayed.
+
+[observed] Authoring friction. Nothing new. K's lack of function values
+again turns `[CollectionPlan::decode, CollectionPlan::decode_flat]`
+into reader numbers. The 19-parameter reader calls repeat in every
+harness function.
+
+[observed] Time and allocation baseline for the collection reader and
+writer (collection_tests/oracle/bench.*, raw log bench-31-rounds.log,
+compiler 335a4d45). Workloads were named before measuring:
+- C1: CollectionPlan::decode of the 1,356-byte notes envelope from
+  collection_envelope_roundtrips_the_notes_declaration.
+- C2: CollectionPlan::encode of the plan and declaration that decode
+  yields.
+- C3: decode_extended of the 955-byte served-extended envelope.
+
+The rule is the account one:
+- the same bytes in one binary at -O3 with `-C panic=abort` and one
+  codegen unit;
+- checksums asserted equal;
+- 2,000 operations per timing and 31 rounds alternating order;
+- a second K run as the A/A control;
+- pinned to one core.
+
+The load average was about 165.
+
+| Workload | K median | Rust median | K/Rust median [min, max] | A/A [min, max] |
+|---|---|---|---|---|
+| C1 | 14,506 ns | 7,012 ns | 2.068 [1.948, 2.805] | [0.777, 1.048] |
+| C2 | 17,146 ns | 5,559 ns | 3.083 [1.785, 3.655] | [0.839, 1.093] |
+| C3 | 10,189 ns | 4,997 ns | 2.037 [1.892, 2.771] | [0.738, 1.027] |
+
+Rust allocates 36 times (3,817 bytes) per C1 operation, 39 (7,493
+bytes) per C2 and 40 (3,189 bytes) per C3. K's arenas are reused
+across operations. After one C1 they hold 24 spans, 60 tables, 172
+cells, 3 sites, 2 work words and 2 texts, beside the caller's
+normalized copy.
+
+[inferred] All three are measured losses: every round has K slower,
+so Rust stays in place. C2's K side re-encodes the ordinary plan from
+decoded tables (plan_encode), then runs the body guard, validation and
+the decoded check on that copy. Rust encodes its typed plan once and
+checks it. Profile the shared codec read and write in the integrated
+pass. That pass can also try caller-owned output reuse for plan_encode,
+which currently allocates its ordinary arena on every call.
+
+[observed] Update 6 (compiler 335a4d45) adds function parameters.
+Rust's `read: fn(&[u8], Admission)` in account.rs and the test's
+`[CollectionPlan::decode, CollectionPlan::decode_flat]` could now take
+a named K operation instead of a reader number. The ports keep the
+numbers, which still pass, and the update advises against rewrites
+for style.
+
+[observed] Review. LLP guidance asks for independent panel review.
+The lane brief forbids other agents, reviewers and remote commands, so
+no panel was run. The assessment above is the author's alone.

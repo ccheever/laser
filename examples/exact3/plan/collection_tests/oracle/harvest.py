@@ -20,6 +20,57 @@ here = Path(__file__).resolve().parent
 root = Path(os.environ['RUST_TREE'])/'plan/tests'
 FILES = ('collection', 'served_extended', 'collection_add_id', 'collection_allocation')
 WINDOW = 'let (_, allocations) = WATCH.with(|watch| watch.replace((0, 0)));'
+# Lead cases, recorded as lead::preflight beside collection.rs's tests:
+# encode preflight branches no pinned test reaches, built from the tests'
+# own Notes plan. Without them the entry, surface, list-count, name, size
+# and empty-pointer checks could be removed from K unnoticed, and each
+# early check is paired with a later failure it must precede.
+LEAD = '''
+fn lead_cases() {
+    let (plan, decl) = notes(false);
+    let one = std::slice::from_ref(&decl);
+    let _ = capture::encode(&plan, &[]);
+    let _ = capture::encode(&plan, &[decl.clone(), decl.clone()]);
+    let mut p = plan.clone();
+    p.snapshot_entry = "snapshot".into();
+    let _ = capture::encode(&p, one);
+    let mut p = plan.clone();
+    p.surface = "terminal".into();
+    let _ = capture::encode(&p, one);
+    // Each check before the body guard must win over a region the guard refuses.
+    let mut far = decl.clone();
+    far.region = RegionsId(u32::MAX - 1);
+    let far = std::slice::from_ref(&far);
+    let _ = capture::encode(&plan, far);
+    let mut p = plan.clone();
+    p.snapshot_entry = "snapshot".into();
+    let _ = capture::encode(&p, far);
+    let mut p = plan.clone();
+    p.surface = "terminal".into();
+    let _ = capture::encode(&p, far);
+    let mut d = decl.clone();
+    d.name = "n".repeat((1 << 26) + 1);
+    let _ = capture::encode(&plan, &[d]);
+    for change in 0..3 {
+        let mut d = decl.clone();
+        match change {
+            0 => d.entities = vec![String::new(); ROW_FIELDS + 1],
+            1 => d.name = String::new(),
+            _ => d.pitch = 0.0,
+        }
+        let _ = capture::encode(&plan, &[d]);
+    }
+    let (plan, decl) = notes_with(false, true);
+    for pointers in [vec![String::new()], vec![String::new(); ROW_FIELDS + 1], vec!["/a".repeat((1 << 25) + 1)]] {
+        for order in [decl.order.clone(), vec![99]] {
+            let mut d = decl.clone();
+            d.served.as_mut().unwrap().field_pointers = pointers.clone();
+            d.order = order;
+            let _ = capture::encode(&plan, &[d]);
+        }
+    }
+}
+'''
 
 
 def instrument(group):
@@ -62,6 +113,9 @@ def instrument(group):
     for name in names:
         if name != ignored:
             main += f'    capture::start("{group}::{name}"); {name}();\n'
+    if group == 'collection':
+        text += LEAD
+        main += '    capture::start("lead::preflight"); lead_cases();\n'
     main += f'    capture::finish("{group}.bin");\n}}\n'
     return text+'\n'+(here/'capture.rs').read_text()+main, names, ignored
 

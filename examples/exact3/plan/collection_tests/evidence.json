@@ -1,0 +1,520 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify ctprobe.lsrk --target=native64 --lean --json",
+        "exit": 0,
+        "approved": 2274,
+        "sites": 3204,
+        "residual": 930
+      },
+      {
+        "command": "$LASER build ctprobe.lsrk --target=native64 --release --lean --static-lib libctprobe.a --emit-abi ctprobeabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe -o drive_ctprobe",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test collection --test served_extended --test collection_add_id --test collection_allocation -- --show-output",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --offline --locked --release -p exact-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/collection_tests/oracle/harvest.py $WORK /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/libexact_plan.rlib /home/ccheever/k-port/lanes/plan-lead/scratch/target/release /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/aho-corasick/a8eab1de096c765b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/allocator-api2/f62e1a9c9dd35835/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/2c60c3adc9dab694/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/82028859d7d42e07/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d16629fe41755403/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/arcstr/d69638ae06f23070/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/autocfg/d322d5601b4d2033/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/base64/4e67f33153410bec/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/bitflags/18d8c11ef39ec8a6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0060a63918e6722c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/07e7a71b8e40fb91/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/0f1695b95f9ecd8f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/5596688646ec2732/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/block-buffer/5f31f383e62714b7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/bytecount/b522e5c91c65e4a2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/castaway/9c3835afae77afe9/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/01c62c091c5a4844/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/0ec0214b33ad56ae/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/8f8bb75a5f92ed2e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/bf911b2e3e54e42a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cfg-if/dbbcafb6e8b861cd/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/compact_str/6db16124022d7cf9/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-analyze/531dfc061113b2bd/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-lower/f3fc81aada829bfd/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-syntax/1d90ad31a94e68b3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract-types/bba78625771d3aca/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/contract/51620d66ec45422e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cow-utils/e75b485535bd5703/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/a95e9d2ebf1c6665/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/afc88f211c8a97f4/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/c7c8e347c62fbbc6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/e4dac7e0cd60cb65/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cpufeatures/f5d1cf423c720f13/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/3e808061153672bc/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/76fad13ea0077166/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/96b3e1c85d9f105f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/9db0796252916eff/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/crypto-common/a8f7ee1eef358cda/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/cssparser/c55b1377c81bcc1a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/0003a18424047cde/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/149639c8384022b1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/77fb9202ebb54354/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/b99a169792eda02d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/digest/cd84096d5ad164e7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/dtoa-short/990908da07d8b2df/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/dtoa/b0c2b0c45abab0cc/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-canvas/08f46c0539192819/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-canvas/32b0000e0e52409e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-canvas/8ac4337341126dd2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-color/5a94849a3d6e5549/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-color/b672abdd5d078dde/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-color/fc2bb55b0a2600f7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core-eval/76e53db8270d6249/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core-route/9675cb1e74dd7001/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-core/387022e18cfe8fa6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/25447ee0584b972b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/60a741d113334e9f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/6efca4d707f90861/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/7f6a5cb03b51fe2a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-data-seam/f35e847e5b3a9312/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-filesystem/1bc5d7f11f40066d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-forma/cc175185db1b0a84/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-grants/082836768ad993ef/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-grants/5d05ed88cc438915/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-grants/9a0a9f3af97b9d38/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/0d603a6e56c4a61a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/5545f4dd2414520e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/767aadce148ab7d3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/c6c91e77ce1ab3ca/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-js-value/dbd36a323ce495a2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-kernel-style/bb57561da6394c65/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-block/1754324884f97402/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-flex/5d8054f4fa70837f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-grid/bd8a90daed775c7a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout-unit/673cf93bb31d8365/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-layout/b2701dd2103b0e73/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-location/0c162ea54bbaa64f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-module-schema/7b7ad535ef51a16b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-motion/8bfc6bc67125cc30/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-motion/d9c718a271a91af7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-motion/e8aac5c49e98e63a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/3881b07d9745e12f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/73db06014f149861/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/993a75cf3d76d363/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/a44fb06ca0a9056a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-num/ce37a458ea4fdb8e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/0309d6c4d9b87598/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/7807e7eb44192cf3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/c2c9ca938399407d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/d14bac2d053e90eb/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-analysis/de51e9b6e47149cc/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan-kernel-helpers/1f94ac5c9cf70042/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/08d4f306690e66de/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/0bfa27da648fd210/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/3924ae69a0867cf6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/40cba56c5fb9d11e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/4fe4020c98dc7c02/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/68a6974aea934cdc/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/98b5b5cfcced1f54/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/9a208a6c2c09a5e1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/c925e64a68ee6e1e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/d221747c01a31aa7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-plan/d2d300c7f1ad45ed/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-route/06652ded7a451cee/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-schema/0e4d158369623c23/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-schema/8f2ef6136eb7b59f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-stdlib/1868f4b0976e4995/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-svg-file/0471c20b41645f7d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-svg-parse/6141e27faedb525c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-text-tables/d6ba4218a3784d8b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/exact-text/e6aceb01c2d7c801/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/fastrand/6bc02f0ef449f9d4/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/foldhash/523ccdff1643f801/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/3286acb0f7f1a1b5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/3b546a7307514f45/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/4abe0f9c4c7e5155/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/5189339c4f78df49/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/8f98e4920846665c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/d756ba968d3a85c1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/form_urlencoded/ee72a51fe1095306/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/56f1744e8807b88a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/89b79b8408d12a04/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/c57da6de1523c658/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/ccc9053093aed494/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/generic-array/d9aa64a177a340e6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/glob/fdeb2884f135e92c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/hashbrown/3fc8ababc78270e1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_casemap/3b34b352012a7a24/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_casemap_data/8d063b6c3849ecc8/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_collections/74044a00328d6bc6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_collections/b88a81572dfaf199/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_collections/c1721437d84e5234/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale/2d0ffcc31b4f7376/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_core/202e5af6cb955fd1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_core/b214a6ed9bb1ab77/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_core/cebf6599a1248a74/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_data/9350b8bfdff58196/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_fallback/b9579610f4fcf7cb/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_locale_fallback_data/5f546e7678f54232/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer/4fa469c9f1dd7554/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer/528cb6994d26a1e5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer/ff6e1049a23ec54b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer_data/0538e25adcfb0b7c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer_data/46bef52ac71b8ce3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_normalizer_data/bcf3a5d272340e0b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties/1cb090147327ab8c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties/6361388c08edc3f3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties/a5ddc1f2c7a5e4bf/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties_data/10c1e47ecac2f7b1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties_data/7c99093d9aa81448/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_properties_data/d18f94d02d1bdac6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_provider/00319310722948e1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_provider/a950ac67a81eb082/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_provider/ac4ae6916503164f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_segmenter/a71e55c67753fc43/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/icu_segmenter_data/41e0cbca4dde88be/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna/54f8398732a195c5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna/7fd1a367bbba8723/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna/d5069392ab086763/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna_adapter/0cc3507c2f48fa73/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna_adapter/b9837c4ba4158a79/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/idna_adapter/da8286d8c14b2312/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/1430a492aa03d39f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/2f88c0ec8c5ed536/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/4279c9daf1ed534b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/69ce750b5816d676/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/itoa/7f898d42a9e6e4da/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libc/62fafb573be4261c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libm/612ab3d196f02259/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libm/92830b457a130cab/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/libm/e905c6e56b32fe70/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/litemap/65e6ab125ed1431d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/litemap/bf9de4a34a8a67a3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/litemap/eb3673197a3fe7d2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/4de49291ede15c8a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/68cbf4a9b7fc3f61/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/ab56b39818ac68b6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/af5a3dfb15e5e8de/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/memchr/bd9f24bc6c6fd417/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/nonmax/cd841faa31367737/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-bigint/cff86e5af29e033f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-integer/e62eaa484df0e9f6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/num-traits/e4db46db91a575e2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_allocator/0819dfaaec5bb07a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ast/1233b1e749705cd2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ast_visit/f5ff65eeaf2b9d9f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_data_structures/09b79079688f316b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_diagnostics/0fb8248c1fdb809a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_ecmascript/9bc058fda9b78e18/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_estree/d1df9a633dfd1179/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_index/ac1d15be414a1387/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_parser/d307abc2ba2631f1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_regular_expression/21ecc8aed8847fd0/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_span/90cb93ac2c98bf94/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_str/17644d981465687b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/oxc_syntax/726bb298a75779d1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/090ca2764a23eb49/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/389fbd22afdfe420/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/74e2f938c3fdf2de/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/79ba05f89f2a0471/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/8d9621ef0f3879b8/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/f8205336234bc4b6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/percent-encoding/fb9eadb2e68770e0/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf/501e5c914623e222/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf/f033e7b0af6cbd7e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_generator/1791a29765c5a41b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_shared/34349b814d04bdf7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/phf_shared/56276f6927f9452c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/4ec662dfc881d8f5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/722d88e7a807fe6d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/9ffe51926e2fb16e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/plan-code-k/b025bce55a5c6aa9/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/potential_utf/097283e9527ea1be/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/potential_utf/109b8b9e48c8fda0/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/potential_utf/1e15066ec5253b5f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/054944dc59251c87/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/2cde21c167b78fbf/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/633ed8aa4201256f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/17fd371728774992/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/6111edd72d7a5f32/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8151e8344c48c701/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/quote/8bc6930209ffff38/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex-automata/0aca7b191c49282a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex-syntax/617a8ea59fc27827/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/regex/53ff79bee25bbb68/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/rustc-hash/b3135484af9b22d2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/semver/78547f99f52a4ded/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/19875f54ebc123b1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/2b9d6736e80212c4/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/33c67b6dd4db29d0/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/7a289b759efbd222/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/8947ee94ce012daf/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde/c776992adf349118/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/36c04b071d1b050d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/5e1dc1dd18aaa30b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4b0d12a61d92a52/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/b4ffbb31518d1d94/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_core/d074e1d1420f60f1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/72e35738325ab023/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/74e86bc5c6beee97/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/790b96c0bdb3ef7c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/a3e231e752f4e9ef/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_json/db39a7b5adefb9d2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/serde_spanned/aec6e726ce659e8c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/131ce983bdf77fa8/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/8b9561639e0dfe9e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/d6200ffcb570f94a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/e083a895975bf193/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/sha2/f0a11ceb1f87a5ce/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/siphasher/d4c34806eb2acf58/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/siphasher/d66e5f595047d264/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smallvec/42e6180901d244ce/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smallvec/7ba50f4e5d480ac7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smallvec/8399cf0babaf7ccd/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smawk/b47d4bba2391366f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/smol_str/4d83c3e6872f00c6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/stable_deref_trait/9834c3414543aaa7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/stable_deref_trait/a090e3f73ece4e26/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/stable_deref_trait/c2f6716d30e9f34b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/static_assertions/13e19c1d882705e3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/481559b8a3dd7938/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/4a167e90202fc559/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/4ac5a9d2cdc335a6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/5b23e3e07df76980/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/784c7b9fbdd2da20/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/syn/833434dcbf158a6c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/synstructure/36b2e65aee089d19/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/synstructure/b0ca3b1377a9d03d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/synstructure/e6ffc82ec48aa248/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/textwrap/f9e896238a623b99/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/tinystr/1eb41b65c0a84f83/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/tinystr/382b0185a1766b82/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/tinystr/c662d700837f4ea8/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml/1bd5f485bc2e1ec7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_datetime/2f900bc066729daf/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_parser/2b961285fc72d7c3/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/toml_writer/1cf04e52e22a026f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/0928adbc8df1ecea/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/67b8f87bfd251804/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/87c6757f9f410f9a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/triomphe/b5ca1b5f4efa0bd7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/29d35e79b840952e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/39e1fb58ee8c5d0f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/b60f8656af701d43/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/ba47803d355b4883/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/typenum/c578accf84de2b49/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-id-start/b872055e760f69ce/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-ident/b1990406b7255420/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-segmentation/0be06d151de9ebce/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/unicode-width/1d6db5a5afee2b7f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/url/08da995635984cb1/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/url/29260a41437efa98/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/url/be6bfb89737b801d/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf8_iter/06610324274fb330/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf8_iter/860031ce130d2ccb/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf8_iter/bd967175a2116ec4/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf_types/60ff7c8d2da756d6/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf_types/61e81dd5d8e4a3b0/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/utf_types/76be14dce642c47c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/2842dc2337f832e9/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/version_check/bbae97a250608710/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/winnow/1c76cae2c19204be/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/writeable/0dd0c861e284b1d5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/writeable/3182363a4f04e83e/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/writeable/c217a662abbcda6b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke/44d6fbdc4ec1cc4f/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke/c1d9c6179e1b69c7/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/yoke/e43b63b89f38a91a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom/031d9e14466ab905/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom/596e65ceb28ccf6c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerofrom/747dc79e6ac91078/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerotrie/2824816875544751/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerotrie/a9e14c707709bac4/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerotrie/f00a181e67f0606a/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec/18ff149131a4a4c5/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec/666377ff1df95546/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zerovec/a0b5f33a8da161c2/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/16d9e580b58434bb/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/69655f405f77c876/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/a56028fa40062f52/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/bc8c01de765ad21c/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij/e5b9eb56c1bbaf1b/out /home/ccheever/k-port/lanes/plan-lead/scratch/target/release/build/zmij_ecma/e762be632520a074/out",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test ctests.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "exit": 0,
+        "passed": 49,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "pilot_fuel": 200000000,
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "$LASER build ctprobe_count.lsrk --target=native64 --release --static-lib libctprobe_count.a --emit-abi ctprobe_countabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_count -o drive_ctprobe_count",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_count records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 2,
+        "mutation": [
+          "if count!=1: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_COUNT)",
+          "if count>2: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_COUNT)"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_entry.lsrk --target=native64 --release --static-lib libctprobe_entry.a --emit-abi ctprobe_entryabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_entry -o drive_ctprobe_entry",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_entry records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 1,
+        "mutation": [
+          "if header.snapshot_entry.len!=0: return plan_collection_format(plan_error(tag: PLAN_WRONG_ENTRY",
+          "if false: return plan_collection_format(plan_error(tag: PLAN_WRONG_ENTRY"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_surface.lsrk --target=native64 --release --static-lib libctprobe_surface.a --emit-abi ctprobe_surfaceabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_surface -o drive_ctprobe_surface",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_surface records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 2,
+        "mutation": [
+          "if plan_collection_text(data: text, name: s, want: b\"terminal\"):",
+          "if false:"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_guard_byte.lsrk --target=native64 --release --static-lib libctprobe_guard_byte.a --emit-abi ctprobe_guard_byteabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_guard_byte -o drive_ctprobe_guard_byte",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_guard_byte records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 211,
+        "mutation": [
+          "body[at]=PLAN_COLLECTION_EACH",
+          "body[at]=PLAN_COLLECTION_ORDINARY_EACH"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_name.lsrk --target=native64 --release --static-lib libctprobe_name.a --emit-abi ctprobe_nameabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_name -o drive_ctprobe_name",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_name records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 1,
+        "mutation": [
+          "if d.name.len==0 or d.name.len>PLAN_MAX_COUNT: return PLAN_REFUSE_NAME",
+          "if d.name.len==0: return PLAN_REFUSE_NAME"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_entity_size.lsrk --target=native64 --release --static-lib libctprobe_entity_size.a --emit-abi ctprobe_entity_sizeabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_entity_size -o drive_ctprobe_entity_size",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_entity_size records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 1,
+        "mutation": [
+          "if texts.at(d.entities.start+i).len>PLAN_MAX_COUNT: return PLAN_REFUSE_TOO_LARGE",
+          "let _=0"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_entities.lsrk --target=native64 --release --static-lib libctprobe_entities.a --emit-abi ctprobe_entitiesabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_entities -o drive_ctprobe_entities",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_entities records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 2,
+        "mutation": [
+          "or d.entities.len>PLAN_ROW_FIELDS: return PLAN_REFUSE_TOO_LARGE",
+          ": return PLAN_REFUSE_TOO_LARGE"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_pitch.lsrk --target=native64 --release --static-lib libctprobe_pitch.a --emit-abi ctprobe_pitchabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_pitch -o drive_ctprobe_pitch",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_pitch records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 2,
+        "mutation": [
+          "if d.pitch==0 or d.pitch>=9218868437227405312: return PLAN_REFUSE_PITCH",
+          "if d.pitch>=9218868437227405312: return PLAN_REFUSE_PITCH"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_pointers.lsrk --target=native64 --release --static-lib libctprobe_pointers.a --emit-abi ctprobe_pointersabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_pointers -o drive_ctprobe_pointers",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_pointers records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 1,
+        "mutation": [
+          "if ptrs.len!=0 and not named: return PLAN_REFUSE_SOURCE",
+          "let _=named"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_validate.lsrk --target=native64 --release --static-lib libctprobe_validate.a --emit-abi ctprobe_validateabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_validate -o drive_ctprobe_validate",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_validate records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 1,
+        "mutation": [
+          "if e.tag==PLAN_CAPACITY: return plan_collection_room(which: 1, need: e.x, have: scratch.len)\n\tif e.tag!=PLAN_OK: return plan_collection_format(e)",
+          "if e.tag==PLAN_CAPACITY: return plan_collection_room(which: 1, need: e.x, have: scratch.len)"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_checked.lsrk --target=native64 --release --static-lib libctprobe_checked.a --emit-abi ctprobe_checkedabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_checked -o drive_ctprobe_checked",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_checked records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 101,
+        "mutation": [
+          "if checked.tag!=0: return checked",
+          "let _=checked"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_guard.lsrk --target=native64 --release --static-lib libctprobe_guard.a --emit-abi ctprobe_guardabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_guard -o drive_ctprobe_guard",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_guard records.bin",
+        "exit": -6,
+        "cases": 0,
+        "unmatched": 1,
+        "mutation": [
+          "if guard.tag!=0: return guard",
+          "let _=guard"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_fix_text.lsrk --target=native64 --release --static-lib libctprobe_fix_text.a --emit-abi ctprobe_fix_textabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_fix_text -o drive_ctprobe_fix_text",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_fix_text records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 3,
+        "mutation": [
+          "b\"replace the whole collection plan\"",
+          "b\"replace the collection plan\""
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_prefix.lsrk --target=native64 --release --static-lib libctprobe_prefix.a --emit-abi ctprobe_prefixabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_prefix -o drive_ctprobe_prefix",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_prefix records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 444,
+        "mutation": [
+          "b: b\"collection \"): return false",
+          "b: b\"collection: \"): return false"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_nested.lsrk --target=native64 --release --static-lib libctprobe_nested.a --emit-abi ctprobe_nestedabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_nested -o drive_ctprobe_nested",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_nested records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 134,
+        "mutation": [
+          "b: b\"re-encode the declaration (\"): return false",
+          "b: b\"re-encode the declaration \"): return false"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_links.lsrk --target=native64 --release --static-lib libctprobe_links.a --emit-abi ctprobe_linksabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_links -o drive_ctprobe_links",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_links records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 3,
+        "mutation": [
+          "b: b\"regenerate its product links from the admitted plan\")",
+          "b: b\"regenerate its product links\")"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_magic.lsrk --target=native64 --release --static-lib libctprobe_magic.a --emit-abi ctprobe_magicabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_magic -o drive_ctprobe_magic",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_magic records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 4,
+        "mutation": [
+          "if mode==PLAN_CODEC_SNAPSHOT and entry.len==0:",
+          "if mode==PLAN_CODEC_SNAPSHOT:"
+        ]
+      },
+      {
+        "command": "$LASER build ctprobe_skip_collection_plan_encode.lsrk --target=native64 --release --static-lib libctprobe_skip_collection_plan_encode.a --emit-abi ctprobe_skip_collection_plan_encodeabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_collection_plan_encode -o drive_ctprobe_skip_collection_plan_encode",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_collection_plan_encode records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 383,
+        "mutation": "_skip_collection_plan_encode"
+      },
+      {
+        "command": "$LASER build ctprobe_skip_collection_preflight.lsrk --target=native64 --release --static-lib libctprobe_skip_collection_preflight.a --emit-abi ctprobe_skip_collection_preflightabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_collection_preflight -o drive_ctprobe_skip_collection_preflight",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_collection_preflight records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 22,
+        "mutation": "_skip_collection_preflight"
+      },
+      {
+        "command": "$LASER build ctprobe_skip_collection_check_decoded.lsrk --target=native64 --release --static-lib libctprobe_skip_collection_check_decoded.a --emit-abi ctprobe_skip_collection_check_decodedabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_collection_check_decoded -o drive_ctprobe_skip_collection_check_decoded",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_collection_check_decoded records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 180,
+        "mutation": "_skip_collection_check_decoded"
+      },
+      {
+        "command": "$LASER build ctprobe_skip_collection_plan_decode_with.lsrk --target=native64 --release --static-lib libctprobe_skip_collection_plan_decode_with.a --emit-abi ctprobe_skip_collection_plan_decode_withabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_collection_plan_decode_with -o drive_ctprobe_skip_collection_plan_decode_with",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_collection_plan_decode_with records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 473,
+        "mutation": "_skip_collection_plan_decode_with"
+      },
+      {
+        "command": "$LASER build ctprobe_skip_decode_admitted.lsrk --target=native64 --release --static-lib libctprobe_skip_decode_admitted.a --emit-abi ctprobe_skip_decode_admittedabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_decode_admitted -o drive_ctprobe_skip_decode_admitted",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_decode_admitted records.bin",
+        "exit": -6,
+        "cases": 0,
+        "unmatched": 1,
+        "mutation": "_skip_decode_admitted"
+      },
+      {
+        "command": "$LASER build ctprobe_skip_collection_error_display.lsrk --target=native64 --release --static-lib libctprobe_skip_collection_error_display.a --emit-abi ctprobe_skip_collection_error_displayabi",
+        "exit": 0
+      },
+      {
+        "command": "/home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --edition=2021 -O -Cpanic=abort $PLAN_SRC/collection_tests/oracle/drive.rs -L. -lstatic=ctprobe_skip_collection_error_display -o drive_ctprobe_skip_collection_error_display",
+        "exit": 0
+      },
+      {
+        "command": "./drive_ctprobe_skip_collection_error_display records.bin",
+        "exit": 0,
+        "cases": 958,
+        "unmatched": 604,
+        "mutation": "_skip_collection_error_display"
+      }
+    ]
+  },
+  "files": {
+    "plan/tests/collection.rs": 2,
+    "plan/tests/collection/projected_order.rs": 2,
+    "plan/tests/collection_add_id.rs": 2,
+    "plan/tests/collection_allocation.rs": 2,
+    "plan/tests/served_extended.rs": 2
+  },
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "stock": {
+    "collection": [
+      58,
+      1
+    ],
+    "collection_add_id": [
+      2,
+      0
+    ],
+    "collection_allocation": [
+      2,
+      1
+    ],
+    "served_extended": [
+      2,
+      0
+    ]
+  },
+  "harvest": {
+    "collection": {
+      "tests": 58,
+      "records": 919
+    },
+    "served_extended": {
+      "tests": 2,
+      "records": 19
+    },
+    "collection_add_id": {
+      "tests": 2,
+      "records": 15
+    },
+    "collection_allocation": {
+      "tests": 3,
+      "records": 3,
+      "ignored": {
+        "test": "damaged_tail_allocates_no_full_body_copy",
+        "exit": -6,
+        "output": "\nthread 'main' (68822) panicked at collection_allocation_test.rs:195:5:\nassertion `left == right` failed: 8906-byte body-sized allocations\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+      }
+    }
+  },
+  "records": {
+    "counts": {
+      "cases": 958,
+      "format": 169,
+      "links": 3,
+      "ok": 345,
+      "op10": 102,
+      "op7": 473,
+      "op8": 383,
+      "refused": 441,
+      "tests": 65
+    },
+    "sha256": "5880da89bcd2c94d9b6bb95e056101c07603fe84082d0c1f91b207889e658311"
+  },
+  "three_arm": 49,
+  "mutations_refused": 23,
+  "ok": true
+}

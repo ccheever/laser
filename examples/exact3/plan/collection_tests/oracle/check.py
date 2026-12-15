@@ -4,7 +4,8 @@ The five test files (collection.rs with projected_order.rs,
 served_extended.rs, collection_add_id.rs and collection_allocation.rs)
 first pass unchanged under Cargo. harvest.py then reruns them with
 capture.rs, which records each CollectionPlan encode and decode and each
-ordinary Plan decode with Rust's result and Display text. The release
+ordinary Plan decode with Rust's result and Display text; 17 lead
+encodes (lead::preflight) reach the preflight branches no test does. The release
 build of the K replay (replay.lsrk, through probe.lsrk) must match every
 record (drive.rs). One record of each op and outcome replays on the
 three arms. Lean must certify the replay's reach, and the release build
@@ -44,11 +45,11 @@ evidence = dict(host=platform.platform(), rungs={'1': [], '2': []}, files={},
 # Cargo's own result for each file: passed and ignored.
 STOCK = {'collection': (58, 1), 'served_extended': (2, 0), 'collection_add_id': (2, 0),
          'collection_allocation': (2, 1)}
-HARVEST = {'collection': (58, 902), 'served_extended': (2, 19), 'collection_add_id': (2, 15),
+HARVEST = {'collection': (58, 919), 'served_extended': (2, 19), 'collection_add_id': (2, 15),
            'collection_allocation': (3, 3)}
-EXPECTED = {'cases': 941, 'format': 164, 'links': 3, 'ok': 345, 'op10': 102, 'op7': 473,
-            'op8': 366, 'refused': 429, 'tests': 64}
-SUBSET = 45
+EXPECTED = {'cases': 958, 'format': 169, 'links': 3, 'ok': 345, 'op10': 102, 'op7': 473,
+            'op8': 383, 'refused': 441, 'tests': 65}
+SUBSET = 49
 
 MUTATIONS = [
     ('_count', 'if count!=1: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_COUNT)',
@@ -64,7 +65,8 @@ MUTATIONS = [
     ('_pitch', 'if d.pitch==0 or d.pitch>=9218868437227405312: return PLAN_REFUSE_PITCH',
      'if d.pitch>=9218868437227405312: return PLAN_REFUSE_PITCH'),
     ('_pointers', 'if ptrs.len!=0 and not named: return PLAN_REFUSE_SOURCE', 'let _=named'),
-    ('_validate', 'if e.tag!=PLAN_OK: return plan_collection_format(e)\n\tlet pages', 'let pages'),
+    ('_validate', 'if e.tag==PLAN_CAPACITY: return plan_collection_room(which: 1, need: e.x, have: scratch.len)\n\tif e.tag!=PLAN_OK: return plan_collection_format(e)',
+     'if e.tag==PLAN_CAPACITY: return plan_collection_room(which: 1, need: e.x, have: scratch.len)'),
     ('_checked', 'if checked.tag!=0: return checked', 'let _=checked'),
     ('_guard', 'if guard.tag!=0: return guard', 'let _=guard'),
     ('_fix_text', 'b"replace the whole collection plan"', 'b"replace the collection plan"'),
