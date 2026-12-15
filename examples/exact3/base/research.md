@@ -173,3 +173,10 @@ a malformed scalar before adding one to the packed code, since carry
 could turn an error into a closing quote. The suffix remains unexamined.
 The stream oracle checks byte offsets and mutated input. Destination
 scratch can contain a prefix on refusal. Keep it private until success.
+
+[observed] The cursor reserves once before a byte copy or a little-endian
+word. This differs from writers that expose the prefix of a failed word.
+The state is two caller words because record arguments across modules
+still require a slice interface. The claim helper reads a shared BaseCursor
+locally. Sticky errors, exact fits and overflows are exercised separately.
+No internal buffer allocation is required.

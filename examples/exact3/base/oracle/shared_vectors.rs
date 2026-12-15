@@ -99,3 +99,41 @@ fn tokens() {
         end();
     }
 }
+
+fn cursor() {
+    for n in 0..=9 {
+        start(n);
+        let x = seed(8792 + n as u64).wrapping_mul(0xff235537);
+        let ok = (1..=8).contains(&n);
+        let mut out = [0u8; 9];
+        out[0] = 42;
+        let mut le = [0u8; 8];
+        if ok {
+            le[..n].copy_from_slice(&x.to_le_bytes()[..n]);
+            out[1..].copy_from_slice(&le);
+        }
+        println!(
+            "\tvar dst: FixedArray[u8, 9]=fixed_new()\n\tvar p: FixedArray[u32, 2]=fixed_new()"
+        );
+        println!(
+            "\tif not base_append(s: b\"*\", edit dst: dst.as_mut_slice(), edit state: p.as_mut_slice()): return false"
+        );
+        println!(
+            "\tif base_write_le(edit dst: dst.as_mut_slice(), edit state: p.as_mut_slice(), x: {x}, n: {n})!={ok}: return false"
+        );
+        let pos = if ok { n + 1 } else { 1 };
+        let err = if ok { 0 } else { 2 };
+        println!("\tif p[0]!={pos} or p[1]!={err}: return false");
+        bytes("dst", &out);
+        println!(
+            "\tp[0]=0\n\tp[1]=0\n\tif base_reserve(edit state: p.as_mut_slice(), limit: 9, n: 1)!=0: return false"
+        );
+        println!(
+            "\tif base_read_le(s: {}, edit state: p.as_mut_slice(), n: {n})!={}: return false",
+            lit(&out),
+            u64::from_le_bytes(le)
+        );
+        println!("\tif p[0]!={pos} or p[1]!={err}: return false");
+        end();
+    }
+}

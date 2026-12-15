@@ -22,3 +22,7 @@ pub record BaseJsonStep:
 pub record BasePair:
 	first: u64
 	second: u64
+
+pub record BaseCursor:
+	pos: u32
+	err: u32

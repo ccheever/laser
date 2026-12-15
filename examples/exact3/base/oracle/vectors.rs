@@ -164,6 +164,7 @@ fn main() {
             scalars();
         }
         "radix" => radix(),
+        "cursor" => cursor(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),

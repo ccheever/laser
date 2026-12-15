@@ -1,3 +1,4 @@
+from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
 from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
 from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace
 from "vector.lsrk" import base_bytes, base_records
@@ -24,6 +25,12 @@ pub fn test_base_imports() -> bool:
 	if base_hex4(s: tmp.as_slice(), at: 0)!=65535: return false
 	if base_encode_scalar(x: 0x3000, at: 0, edit dst: tmp.as_mut_slice())!=3 or not base_whitespace(0x3000): return false
 	if base_unquote(s: b"\"a\",", start: 0, edit next: words.as_mut_slice(), edit dst: tmp.as_mut_slice())!=1 or words[0]!=3: return false
+	var state: FixedArray[u32, 2]=fixed_new()
+	if not base_append(s: b"0", edit dst: tmp.as_mut_slice(), edit state: state.as_mut_slice()): return false
+	if not base_write_le(edit dst: tmp.as_mut_slice(), edit state: state.as_mut_slice(), x: 412, n: 2): return false
+	state[0]=0
+	if base_reserve(edit state: state.as_mut_slice(), limit: 3, n: 1)!=0: return false
+	if base_read_le(s: tmp.as_slice(), edit state: state.as_mut_slice(), n: 2)!=412: return false
 	ops[0]=0x100000000
 	if base_compare(a: b"1", b: b"2")!=-1: return false
 	if base_find(s: b"123", needle: b"3", start: 1)!=2: return false

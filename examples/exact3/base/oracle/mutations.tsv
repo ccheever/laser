@@ -48,3 +48,8 @@ text	x>=0xd800	x>0xd800
 text	x<=0x200a	x<0x200a
 json	next[0]=at	next[0]=at-1
 json	code-1, at: n	code, at: n
+cursor	n>limit-c.pos	n>=limit-c.pos
+cursor	c.err!=0	c.err==99
+cursor	<<(i*8)	<<(i*7)
+cursor	>>(i*8)	>>(i*7)
+cursor	+i]=s[i]	+i]=s[i]^1
