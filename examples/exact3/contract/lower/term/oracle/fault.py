@@ -5,7 +5,9 @@ from join import library, src
 
 work = Path(os.environ['TERM_MUTATION_WORK'])
 code = (work/'prefix').read_text()+library(True)
-dest = work/hashlib.sha256(code.encode()).hexdigest()
+# Entry points wasm.js calls. A change of list builds a fresh module.
+EXPORTS = ('check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values')
+dest = work/hashlib.sha256((code+repr(EXPORTS)).encode()).hexdigest()
 dest.mkdir(exist_ok=True)
 (work/'last').write_text(dest.name)
 for name in ('plans','generated'):
@@ -15,8 +17,7 @@ laser = os.environ['LASER']
 if not (dest/'term.wasm').exists():
     with (dest/'build.log').open('w') as log:
         subprocess.run([laser,'build','term.lsrk','--release','--lean','--target=wasm32',
-            '--wasm-export','laser_cl_termination_check','--wasm-export','laser_cl_termination_check_warnings',
-            '--wasm-export','laser_cl_termination_site_bound_holds_for_all_admitted_values'],
+            *[x for name in EXPORTS for x in ('--wasm-export','laser_cl_termination_'+name)]],
             stdout=log,stderr=subprocess.STDOUT,check=True,cwd=dest)
 with (dest/'result.log').open('w') as log:
     # Node 26 can hang shutting down after an assertion during tier-up.

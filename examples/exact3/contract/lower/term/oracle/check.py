@@ -99,7 +99,7 @@ if sys.argv[1:] == ['bench']:
 
 verify = run(laser,'verify','term.lsrk','--lean',log='lean')
 approved,total = map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-exports = ['check','check_warnings','site_bound_holds_for_all_admitted_values']
+exports = ['check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values']
 run(laser,'build','term.lsrk','--target=wasm32','--release','--lean',
     *[x for name in exports for x in ('--wasm-export','laser_cl_termination_'+name)],log='wasm')
 ev['rung1'] = dict(commands=commands[:],approved=approved,residual=total-approved,sha256=hashlib.sha256(source.encode()).hexdigest())
