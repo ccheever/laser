@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	5	1	value	true	refused	3	if value: return host_write(edit w:,edit dst:,s: b"true")
+wire.lsrk	5	1	value	false	refused	3	if value: return host_write(edit w:,edit dst:,s: b"true")
+wire.lsrk	10	1	or	and	refused	2	if kind<1 or kind>7: return -2
+wire.lsrk	10	1	kind<1 or kind>7	true	refused	3	if kind<1 or kind>7: return -2
+wire.lsrk	10	1	kind<1 or kind>7	false	refused	5	if kind<1 or kind>7: return -2
+wire.lsrk	10	1	<	<=	refused	4	if kind<1 or kind>7: return -2
+wire.lsrk	10	1	>	>=	refused	6	if kind<1 or kind>7: return -2
+wire.lsrk	10	2	-	+	refused	0	if kind<1 or kind>7: return -2
+wire.lsrk	11	1	false	true	refused	3	var w=HostWriter(at: 0, failed: false)
+wire.lsrk	12	1	==	!=	refused	2	if kind==1:
+wire.lsrk	12	1	kind==1	true	refused	5	if kind==1:
+wire.lsrk	12	1	kind==1	false	refused	3	if kind==1:
+wire.lsrk	12	3	1	0	refused	3	if kind==1:
+wire.lsrk	13	1	flag	true	refused	2	if flag: return host_copy(s: b"{\"position\":\"selection\"}\n",edit dst:)
+wire.lsrk	13	1	flag	false	refused	3	if flag: return host_copy(s: b"{\"position\":\"selection\"}\n",edit dst:)
+wire.lsrk	15	1	kind==2	true	refused	3	if kind==2:
+wire.lsrk	15	1	==	!=	refused	3	if kind==2:
+wire.lsrk	15	1	kind==2	false	refused	4	if kind==2:
+wire.lsrk	15	3	2	3	refused	3	if kind==2:
+wire.lsrk	21	1	kind==3	false	refused	3	if kind==3:
+wire.lsrk	21	1	==	!=	refused	3	if kind==3:
+wire.lsrk	21	1	kind==3	true	refused	3	if kind==3:
+wire.lsrk	21	3	3	2	refused	3	if kind==3:
+wire.lsrk	26	1	kind==4	true	refused	3	if kind==4:
+wire.lsrk	26	1	==	!=	refused	3	if kind==4:
+wire.lsrk	26	1	kind==4	false	refused	4	if kind==4:
+wire.lsrk	26	3	4	5	refused	3	if kind==4:
+wire.lsrk	29	1	kind==5	false	refused	3	if kind==5:
+wire.lsrk	29	1	kind==5	true	refused	3	if kind==5:
+wire.lsrk	29	1	==	!=	refused	5	if kind==5:
+wire.lsrk	32	1	==	!=	refused	3	if kind==6:
+wire.lsrk	32	1	kind==6	false	refused	3	if kind==6:
+wire.lsrk	32	1	kind==6	true	refused	3	if kind==6:
+wire.lsrk	35	1	kind==7	true	refused	3	if kind==7:
+wire.lsrk	35	1	==	!=	refused	3	if kind==7:
+wire.lsrk	35	1	kind==7	false	refused	4	if kind==7:
+wire.lsrk	40	1	flag	false	refused	2	if flag:
+wire.lsrk	40	1	flag	true	refused	3	if flag:
+wire.lsrk	43	1	has_url	true	refused	3	if has_url:
+wire.lsrk	43	1	has_url	false	refused	3	if has_url:

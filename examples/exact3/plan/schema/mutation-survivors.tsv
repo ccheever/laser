@@ -8,6 +8,9 @@ hash.lsrk	5	32	33	SHA-256 writes 32 bytes and the caller observes only the first
 json.lsrk	61	<	<=	base_json returns a negative error or a complete nonempty JSON token. No successful representation has length zero.
 json.lsrk	70	<	<=	The declaration reader preserves the positive token length or returns a negative error. It cannot return zero.
 json.lsrk	149	<	<=	base_digits emits at least the units digit even for zero. A short destination returns minus one.
+rows.lsrk	75	>	>=	The selected comparison is mark > limit at column 9. When mark == limit the next check rejects every nonempty row. plan_rows_fits requires width > 0 and the row length equals that width.
 runtime.lsrk	42	>=	>	At given == params, given minus the minimum arity equals the default count.
 validate.lsrk	145	>=	>	With exactly three bytes left a matching range delimiter would leave the upper bound empty. Parsing that bound and falling off the loop both reject it.
+value.lsrk	41	true	false	The initial first flag is overwritten after reading the root tag. Its first use is inside a container after this assignment.
+value.lsrk	91	<	<=	An encoded root has at least one byte. Even an empty array occupies two. Every failure is strictly negative.
 wire.lsrk	96	>=	>	At equality back minus front is exactly the zero that the early return supplies.

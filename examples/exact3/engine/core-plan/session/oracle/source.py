@@ -10,13 +10,14 @@ def evaluator():
     selections = {
         "types": "CeWriter CeSize CeFrame",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
-                   "ce_writer ce_byte ce_copy ce_put",
+                   "ce_writer ce_byte ce_copy ce_put ce_match",
         "numbers": "CE_NAN CE_INF CE_ABS",
-        "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp",
+        "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_check_value",
+        "locale": "ce_is",
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
-        "lib": "CE_WORDS ce_frame ce_init",
+        "lib": "CE_WORDS ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
                        "ce_collect ce_nth ce_compare ce_wire ce_branch ce_expression",
         "callback": "ce_begin ce_callback",
@@ -76,6 +77,35 @@ def region_declarations():
         yield str(Path("vendor") / path), block
 
 
+def data_declarations():
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
+    for module, names in [
+        ("types", "CdField"),
+        ("fields", "cd_eq cd_empty_field cd_field"),
+        ("host_facts", "cd_host_reads_window"),
+    ]:
+        path = vendor / (module + ".lsrk")
+        source = path.read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|record) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield "vendor/engine/core-data/" + path.name, block
+
+
+def runner_declarations():
+    # The bytecode group supplies these same declarations to the joined graph.
+    import re
+    vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
+    for module, names in [
+        ("types", "PLAN_NONE"),
+        ("semantics/sources", "PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_runner_owned_source"),
+    ]:
+        source = (vendor / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            yield block
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -83,6 +113,11 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    order = (root / "../vendor/base/order.lsrk").read_text()
+    chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
+    chunks.extend(runner_declarations())
+    chunks.extend(code for _, code in data_declarations())
+    chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
@@ -94,10 +129,26 @@ def implementation():
 
 def tests(data):
     traces = defaultdict(bytearray)
+    parameters = bytearray()
+    largest_table = largest_value = 0
     for line in data.splitlines():
         name, op, key, payload, arg, status, result = line.split("\t")
         key = bytes.fromhex(key)
         payload, arg, result = ([int(x) for x in v.split(",") if x != "-"] for v in [payload, arg, result])
+        if op in ("70", "75"):
+            # Variable-size projections exercise the public typed ABI directly.
+            assert name in ("param_values", "candidate_values") and status == "0" and len(result) == (2 if op == "75" else 1)
+            ty, rows, prefix, size = arg[:4]
+            kind = arg[4] if op == "75" else 0
+            width = len(key) - prefix - size
+            assert rows <= len(payload) and width >= 0
+            parameters.extend(struct.pack("<9I", ty, rows, prefix, size, len(payload), width, result[0], kind, result[1] if kind else 0))
+            for word in payload:
+                parameters.extend(struct.pack("<I", word))
+            parameters.extend(key)
+            largest_table = max(largest_table, len(payload))
+            largest_value = max(largest_value, size)
+            continue
         assert len(payload) <= 48 and len(arg) <= 10 and len(result) <= 10
         frame = traces[name]
         frame.extend([int(op), len(key), len(payload), len(arg), int(status), len(result)])
@@ -112,7 +163,13 @@ def tests(data):
     for name, sequence in traces.items():
         literal = "".join(f"\\x{b:02x}" for b in sequence)
         code += f'\npub fn test_cp_session_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn cp_session_replay(b"{literal}")\n'
-    return code + Path("oracle/private.lsrk").read_text(), len(traces)
+    if parameters:
+        case = Path("oracle/param_replay.lsrk").read_text()
+        literal = "".join(f"\\x{b:02x}" for b in parameters)
+        code += "\n" + case.replace("PARAMETER_DATA", literal).replace(
+            "TABLE_WORDS", str(largest_table)).replace("VALUE_BYTES", str(largest_value)).replace(
+            "STACK_WORDS", str(3 * (largest_value + 1)))
+    return code + Path("oracle/private.lsrk").read_text(), len(traces) + int(bool(parameters))
 
 
 def portable(data):

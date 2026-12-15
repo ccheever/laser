@@ -1,5 +1,74 @@
 # Response to the independent diagnostic audit
 
+## Round 3 at compiler 9d7587d8
+
+### DG-A. Default Wasm stack and check duration
+
+The standalone release build initially refused a 65,696-byte frame
+in dg_catalog on the default 65,536-byte stack. K now reads the
+immutable catalogue from compact frames and indexes them in the
+caller's node and byte slices. The check regenerates the frames from
+the pinned TOML input with dg_compile operation 16 and byte-compares
+them with DG_ROWS. The committed constant permits a K-only build.
+The dynamic build still parses the supplied TOML file. Runtime lookups
+no longer parse the whole document on each generated input.
+
+Both the standalone port and Wasm test module are built without a
+stack override. The Wasm host lends scratch to the four large test
+helpers through slice arguments. The native runner uses the same
+test bodies with local buffers. Private tests exercise the exact
+capacity boundary, malformed frames and short storage. The optional
+instrumented trace still uses local buffers with an enlarged stack.
+
+### DG-B. File endings
+
+The named file_crlf mutation changes the remaining-length comparison
+from greater than one to greater than two. Its witness is vector 250,
+a file p containing only CRLF. Other cases include just CR, just LF,
+text ending in CRLF, text after CRLF and a second CR before the pair.
+The generator deliberately cycles through these endings. For D10,
+replay now checks form feed supplied with both JSON spellings as well
+as carriage return. The remaining audited diagnostic faults already
+failed replay.
+
+### PT-A and PT-C. Shared findings
+
+Both vendor trees are checked against snapshot 006, including the
+previously unchecked TOML reader. test_dg_conversion_precedence checks
+a later key that sorts first with two oversized integers. Build I/O
+and general syntax and schema diagnostics remain partial.
+
+The runtime adapter has both an operation-bit probe and a reply
+substitution test across all 24 entries. A scratch copy called K for
+Entry::diagnostic but returned the Rust decoding of the original
+record. The substitution test alone failed. This closes the same
+gap as F1b. The six build operation checks still measure calls. Rust
+continues to own direct serde traits and typed transport for the eleven
+public types listed under DG-1. The library row stays partial.
+
+## Round 3 verification
+
+The clean source archive at 60711c986 passed 16 Rust tests and
+regenerated 276 vectors byte for byte. All 315 tests passed on
+native O3, ASan/UBSan, Pilot and Wasm with zero Pilot fuel exhaustions.
+Lean approved 1,264 of 2,619 sites on each target. All 35 named
+faults were refused. The check matched 24 million generated cases.
+The archive file hashes and modification times were unchanged.
+
+All 22 integration tests passed, including both adapter probes and
+the four exact-op tests. The check exited 0. The default-stack release
+builds passed for both the runtime port and the hosted replay. D6 and
+D10 separately failed Wasm vectors 250 and 256 in scratch copies.
+
+The new search in `oracle/round3-faults.tsv` supplements the earlier
+per-file campaign. Of 120 faults, 117 were refused and three were
+equivalent. A successful reader always produces a root, the immutable
+catalogue fits its ID budget, and a bad initial length frame would
+still fail the integer parser on empty input. See
+`mutation-survivors.tsv` for the individual sites. No timeout occurred.
+
+# Earlier audit and historical check results
+
 ## DG-1. Rust serde remains in the interface
 
 `diag/src/lib.rs` is partial. The Rust adapter keeps Serialize and

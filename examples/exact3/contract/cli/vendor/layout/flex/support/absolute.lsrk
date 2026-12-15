@@ -1,0 +1,228 @@
+// A child rents the parent's padding box. Resolve all four physical
+// offsets against it before considering a layout or leaf request.
+fn fx_s_abs_bound(d: Slice[u32], i,a: u32, edge: i32, basis: LaOptionalUnit) -> LaResolvedLength:
+	facets fuel
+	let rows=d.tail(161)
+	return fx_s_border(value: fx_length_value(d:, at: i+4*a), basis:, sizing: d[2], edge:, table: fx_table(d:, calc: rows), rows:)
+
+fn fx_s_abs_offer(m: Slice[u32], a: u32) -> i32:
+	let low=3*(1-a)
+	let high=1+a
+	let x=lu_sub(a: as_i32(m[a]), b: as_i32(m[2+low]))
+	let y=lu_sub(a: x, b: as_i32(m[2+high]))
+	let z=lu_sub(a: y, b: as_i32(m[7+low]))
+	return lu_sub(a: z, b: as_i32(m[7+high]))
+
+fn fx_s_abs_start(d: Slice[u32], edit m: Slice[u32], edit q: Slice[u32]) -> bool:
+	facets fuel
+	m[0]=as_u32(lu_sub(a: lu_sub(a: as_i32(d[119]), b: as_i32(d[124])), b: as_i32(d[122])))
+	m[1]=as_u32(lu_sub(a: lu_sub(a: as_i32(d[120]), b: as_i32(d[121])), b: as_i32(d[123])))
+	let rows=d.tail(161)
+	for i in 0..<4:
+		let inset=fx_length(d:, at: 100+4*i, has: true, basis: as_i32(m[1-i%2]), calc: rows)
+		if not inset.ok: return false
+		m[2+i]=as_u32(inset.value.raw)
+		if inset.value.present: m[6]=m[6]|(1<<i)
+	if (m[6]&10)==0 or (m[6]&5)==0: return false
+	let table=fx_table(d:, calc: rows)
+	let basis=LaOptionalUnit(present: true, raw: as_i32(m[0]))
+	let margin=la_resolve_signed_edges(values: fx_length_sides(d:, at: 40), basis:, table:, rows:)
+	if margin.diagnostic!=0: return false
+	let pad=la_resolve_nonneg_edges(values: fx_length_sides(d:, at: 24), basis:, table:, rows:)
+	if pad.diagnostic!=0: return false
+	m[7]=as_u32(margin.values.top)
+	m[8]=as_u32(margin.values.right)
+	m[9]=as_u32(margin.values.bottom)
+	m[10]=as_u32(margin.values.left)
+	q[28]=as_u32(pad.values.top)
+	q[29]=as_u32(pad.values.right)
+	q[30]=as_u32(pad.values.bottom)
+	q[31]=as_u32(pad.values.left)
+	q[5]=3
+	q[16]=1
+	for a in 0..<2:
+		let lo=3*(1-a)
+		let hi=1+a
+		let pair=lu_add(a: as_i32(q[28+lo]), b: as_i32(q[28+hi]))
+		let edge=lu_add(a: lu_add(a: pair, b: as_i32(d[16+lo])), b: as_i32(d[16+hi]))
+		m[11+a]=as_u32(edge)
+		let b=LaOptionalUnit(present: true, raw: as_i32(m[a]))
+		let min=fx_s_abs_bound(d:, i: 56, a:, edge:, basis: b)
+		if not min.ok: return false
+		m[13+a]=as_u32(edge)
+		if min.value.present: m[13+a]=as_u32(min.value.raw)
+		let max=fx_s_abs_bound(d:, i: 72, a:, edge:, basis: b)
+		if not max.ok: return false
+		m[15+a]=FX_OPT_NONE
+		if max.value.present: m[15+a]=as_u32(max.value.raw)
+		let size=fx_s_abs_bound(d:, i: 64, a:, edge:, basis: b)
+		if not size.ok: return false
+		m[17+a]=FX_OPT_NONE
+		if size.value.present: m[17+a]=as_u32(size.value.raw)
+		q[3+a]=m[a]
+		q[10+a]=2
+		q[12+a]=m[a]
+		if d[64+a*4]==0 and fx_has(mask: m[6], axis: lo) and fx_has(mask: m[6], axis: hi):
+			let fill=fx_larger(a: 0, b: fx_s_abs_offer(m:, a:))
+			q[12+a]=as_u32(fill)
+			m[17+a]=fx_s_clamp(v: as_u32(fill), low: m[13+a], high: m[15+a])
+			q[6+a]=m[17+a]
+			q[8]=q[8]|(1<<a)
+			q[9]=q[8]
+	return true
+
+fn fx_s_abs_clamp(m: Slice[u32], a: u32, value: u32) -> u32:
+	let edge=m[11+a]
+	let min=fx_s_content(v: m[13+a], edge:)
+	var max=LU_MAX
+	if m[15+a]!=FX_OPT_NONE: max=fx_s_content(v: m[15+a], edge:)
+	return as_u32(fx_larger(a: min, b: fx_smaller(a: max, b: as_i32(value))))
+
+fn fx_s_abs_read(v: Slice[u32], i,w,h: u32, edit q: Slice[u32]) -> bool:
+	let result=v[11+6*i]
+	if result==0:
+		q[0]=2
+		q[22]=i
+		if w!=FX_OPT_NONE:
+			q[19]=w
+			q[21]=1
+		if h!=FX_OPT_NONE:
+			q[20]=h
+			q[21]=q[21]|2
+	return result==1
+
+fn fx_s_abs_leaf(d,m,v: Slice[u32], edit q: Slice[u32]) -> bool:
+	var w=FX_OPT_NONE
+	var h=FX_OPT_NONE
+	if m[17]!=FX_OPT_NONE:
+		w=fx_s_abs_clamp(m:, a: 0, value: as_u32(fx_s_content(v: m[17], edge: m[11])))
+	if m[18]!=FX_OPT_NONE:
+		h=fx_s_abs_clamp(m:, a: 1, value: as_u32(fx_s_content(v: m[18], edge: m[12])))
+	if not fx_s_abs_read(v:, i: 0, w:, h:, edit q:): return false
+	var i: u32=0
+	if w==FX_OPT_NONE:
+		let low=fx_s_abs_clamp(m:, a: 0, value: v[12])
+		w=fx_s_abs_clamp(m:, a: 0, value: v[13])
+		let min=lu_add(a: as_i32(low), b: as_i32(m[11]))
+		let max=lu_add(a: as_i32(w), b: as_i32(m[11]))
+		q[12]=as_u32(fx_larger(a: min, b: fx_smaller(a: max, b: fx_s_abs_offer(m:, a: 0))))
+		if w!=v[13]:
+			i=1
+			if not fx_s_abs_read(v:, i:, w:, h:, edit q:): return false
+	if h==FX_OPT_NONE:
+		let natural=v[14+6*i]
+		h=fx_s_abs_clamp(m:, a: 1, value: natural)
+		if h!=natural:
+			i=i+1
+			if not fx_s_abs_read(v:, i:, w:, h:, edit q:): return false
+	q[23]=as_u32(lu_add(a: as_i32(w), b: as_i32(m[11])))
+	q[24]=as_u32(lu_add(a: as_i32(h), b: as_i32(m[12])))
+	if v[16+6*i]!=0:
+		q[25]=as_u32(lu_add(a: lu_add(a: as_i32(v[15+6*i]), b: as_i32(q[28])), b: as_i32(d[16])))
+		q[26]=1
+	return true
+
+fn fx_s_abs_empty(m: Slice[u32], edit q: Slice[u32]) -> void:
+	for a in 0..<2:
+		let v=fx_s_or(x: m[17+a], alt: m[11+a])
+		q[23+a]=fx_s_clamp(v:, low: m[13+a], high: m[15+a])
+	if m[17]==FX_OPT_NONE: q[12]=q[23]
+
+fn fx_s_abs_offset(d,m: Slice[u32], a: u32, size: i32) -> i32:
+	let lo=3*(1-a)
+	let hi=1+a
+	let origin=as_i32(d[121+lo])
+	if fx_has(mask: m[6], axis: lo):
+		let start=lu_add(a: origin, b: as_i32(m[2+lo]))
+		return lu_add(a: start, b: as_i32(m[7+lo]))
+	let end=lu_sub(a: lu_add(a: origin, b: as_i32(m[a])), b: as_i32(m[2+hi]))
+	return lu_sub(a: lu_sub(a: end, b: size), b: as_i32(m[7+hi]))
+
+fn fx_s_rect(d: Slice[u32]) -> LaLayoutRect:
+	return LaLayoutRect(x: as_i32(d[0]), y: as_i32(d[1]), width: as_i32(d[2]), height: as_i32(d[3]))
+
+fn fx_s_bounds(d: Slice[u32]) -> LaScrollContent:
+	return LaScrollContent(left: fx_s_long(d:, i: 0), top: fx_s_long(d:, i: 2), right: fx_s_long(d:, i: 4), bottom: fx_s_long(d:, i: 6), visits: 0)
+
+fn fx_s_put(edit q: Slice[u32], i: u32, x: i64) -> void:
+	q[i]=as_u32(x)
+	q[i+1]=as_u32(as_u64(x)>>32)
+
+fn fx_s_abs_place(d,m,v: Slice[u32], edit q: Slice[u32]) -> void:
+	let size=LaLayoutSize(width: as_i32(q[23]), height: as_i32(q[24]))
+	let p=LaLayoutPoint(x: fx_s_abs_offset(d:, m:, a: 0, size: size.width), y: fx_s_abs_offset(d:, m:, a: 1, size: size.height))
+	q[32]=as_u32(p.x)
+	q[33]=as_u32(p.y)
+	var r=LaLayoutRect(x: 0, y: 0, width: size.width, height: size.height)
+	if q[0]==7: r=fx_s_rect(v.tail(5))
+	let style=fx_scroll_style(d.tail(129))
+	var c=fx_s_bounds(d.tail(153))
+	if la_box_style_is_scroll_container(style):
+		let parent=LaLayoutSize(width: as_i32(d[119]), height: as_i32(d[120]))
+		let port=la_box_style_scrollport(style:, size: parent)
+		let _=la_scroll_content_include_positioned(edit c:, r:, p:, size:, port:, reverse: LaAxes(x: false, y: false))
+	else:
+		let _=la_scroll_content_include(edit c:, r:, p:)
+	let _=fx_s_put(edit q:, i: 34, x: c.left)
+	let _=fx_s_put(edit q:, i: 36, x: c.top)
+	let _=fx_s_put(edit q:, i: 38, x: c.right)
+	let _=fx_s_put(edit q:, i: 40, x: c.bottom)
+	q[42]=c.visits
+
+fn fx_s_abs_container(d,v: Slice[u32], edit q: Slice[u32]) -> void:
+	var reused=false
+	if d[127]==0 and d[128]!=0:
+		if v[0]==0:
+			q[0]=3
+			return
+		reused=v[0]==1
+	if not reused:
+		if v[1]==0:
+			q[0]=4
+			return
+		reused=v[1]==1
+	if not reused:
+		if v[2]==0:
+			q[0]=5
+			return
+		if v[2]!=1: return
+	if v[9]==0:
+		q[0]=6
+		return
+	q[0]=7
+	q[23]=v[3]
+	q[24]=v[4]
+	if d[125]!=0:
+		q[45]=3
+		if not reused and v[10]!=0: q[45]=2
+
+// Responses are 0 outstanding, 1 hit, 2 absent or failed. Measurement
+// replies carry both widths, height and the optional natural baseline.
+@export_abi
+fn fx_s_abs(d,v: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=161 and v.len>=29 and q.len>=48
+	for i in 0..<48: q[i]=0
+	if d[3]==LA_DISPLAY_NONE or d[116]!=LA_POSITION_ABSOLUTE:
+		q[0]=1
+		return
+	var m: FixedArray[u32,19]=fixed_new()
+	if not fx_s_abs_start(d:, edit m: m.as_mut_slice(), edit q:): return
+	q[43]=d[126]
+	q[44]=fx_s_display(d[3])
+	if d[117]!=0:
+		if m[17]==FX_OPT_NONE: return
+		let _=fx_s_abs_container(d:, v:, edit q:)
+		if q[0]!=7: return
+	else:
+		if d[118]!=0:
+			if not fx_s_abs_leaf(d:, m: m.as_slice(), v:, edit q:): return
+		else:
+			let _=fx_s_abs_empty(m: m.as_slice(), edit q:)
+			if d[3]==LA_DISPLAY_BLOCK: q[47]=1
+		q[0]=8
+		if m[18]==FX_OPT_NONE: q[27]=LA_HEIGHT_PROOF_MEASURED
+		if d[125]!=0:
+			q[45]=1
+			q[46]=as_u32(m[17]==FX_OPT_NONE)
+	let _=fx_s_abs_place(d:, m: m.as_slice(), v:, edit q:)

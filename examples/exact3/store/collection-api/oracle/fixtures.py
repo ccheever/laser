@@ -36,7 +36,7 @@ fixtures("support/apart_index.rs","apart",edits=[
             input.extend(super::wire(&record));
             input.extend(super::wire(&fields[1].number));
             let entries:Vec<_>=batch.entries().map(|(k,v)|(k.to_vec(),v.map(|x|x.to_vec()))).collect();
-            input.extend(super::wire(&(entries.len() as u32)));
+            input.extend(super::wire(&(u32::try_from(entries.len()).unwrap())));
             for (k,v) in entries {input.extend(super::wire(&k));input.extend(super::wire(&v));}
             super::emit(54,&input,found as u32,&super::wire(&own_puts(&record)));
         }""")])
@@ -70,7 +70,7 @@ edit=obs[obs.index("        let op = e.op;"):obs.index("        let r = self.0.e
 origin=origin.replace("    fn advance_ordered<const PROJECTED: bool>(", """    fn advance_ordered<const PROJECTED: bool>(&mut self,e:Edit,mut visit:impl FnMut(usize))->AdvanceResult{
 """+edit+"""
         let mut count=0u32;
-        let result=self.raw_advance::<PROJECTED>(e,|n|{visit(n);count+=n as u32});
+        let result=self.raw_advance::<PROJECTED>(e,|n|{visit(n);count+=u32::try_from(n).unwrap()});
         match result.clone(){
             Ok(None)=>emit(43,&b,316,&[]),
             Ok(Some(h))=>answer(43,&b,Ok(head(h))),
@@ -82,9 +82,9 @@ origin=origin.replace("    fn advance_ordered<const PROJECTED: bool>(", """    f
     fn raw_advance<const PROJECTED: bool>(""")
 origin=origin.replace("    fn read_with(\n","""    fn read_with(&self,from:&Cut,reverse:bool,limit:usize,materialize:impl FnMut(&Presented)->Presented)->Result<OriginWindow,OriginRefusal>{
         let v=self.raw_read(from,reverse,limit,materialize);
-        answer(44,&[wire(from),wire(&reverse),wire(&(limit as u32))].concat(),
+        answer(44,&[wire(from),wire(&reverse),wire(&(u32::try_from(limit).unwrap()))].concat(),
             v.clone().map(|w|[head(w.head),wire(&w.rows)].concat()));
-        emit(47,&[],v.as_ref().map_or(0,|w|w.rows.len() as u32),&[]);
+        emit(47,&[],v.as_ref().map_or(0,|w|u32::try_from(w.rows.len()).unwrap()),&[]);
         v
     }
     fn raw_read(

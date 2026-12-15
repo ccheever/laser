@@ -1,10 +1,10 @@
 n>=2	n>2
 i>=3	i>3
 JP_LOCALES[pos])!=n	JP_LOCALES[pos])==n
-if ids[slot]==0	if ids[slot]!=1
+if ids[slot]==0	if ids[slot]==1
 ids[slot]-1	ids[slot]-0
 n=n>>7	n=n>>8
-first+ordinal	first+j
+let row=order[j]	let row=order[0]
 marker<55	marker<56
 return 256	return 257
 if jp_repeat(	if not jp_repeat(
@@ -16,3 +16,7 @@ if field==1:	if field==2:
 if field==3:	if field==4:
 rest=rest>>7	rest=rest>>1
 if extra>dst.len-p:	if extra>=dst.len-p:
+while rest>=128	while rest>128
+index[h+4]	index[h+5]
+marker==3 or marker==44	marker==3
+!=0 and count!=0	!=0

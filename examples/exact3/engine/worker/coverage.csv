@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/worker/src/lib.rs,754,src,complete,3,capacity.lsrk state.lsrk mailbox.lsrk,K owns admission and linked slots through terminal handover. Rust lends rows and opaque payloads and runs engine callbacks clocks locks threads channels and panic capture.
-engine/worker/src/tests.rs,1230,test,replayed,3,capacity.lsrk state.lsrk mailbox.lsrk,31 default cases and one additional AppKit case including seeded faults.
+engine/worker/src/lib.rs,754,src,complete,3,capacity.lsrk state.lsrk mailbox.lsrk,K owns admission and linked slots through terminal handover. Rust lends rows and payloads and handles callbacks clocks locks threads channels panic capture and conversion to typed replies.
+engine/worker/src/tests.rs,1230,test,replayed,3,capacity.lsrk state.lsrk mailbox.lsrk,All default and AppKit cases including fault seeds and the lower-revision take trace.
 engine/worker/src/tests/reader.rs,262,test,replayed,3,state.lsrk mailbox.lsrk,Three callback and clock cases with both row counts.
 engine/worker/src/tests/shutdown.rs,102,test,replayed,3,mailbox.lsrk,Terminal mailbox remains readable during a blocked destructor.
 engine/worker/src/tests/slice.rs,675,test,replayed,3,state.lsrk mailbox.lsrk,Six cases including direct presentation control and delivered notes comparisons.

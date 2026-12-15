@@ -1,0 +1,8 @@
+file	line	was	became	why the changed program is the same program
+sha256.lsrk	19	var pad: u64=0	var pad: u64=1	pad stays as initialized only when `last` is false, and then every caller passes whole 64-byte blocks (crypto_digest_part refuses data.len&127, trust_sha256_part refuses data.len&63), so (len+1)>>6 equals len>>6.
+sha512.lsrk	80	var pad: u64=0	var pad: u64=1	As for sha256.lsrk:19: a part that is not last holds whole 128-byte blocks (crypto_digest_part, trust_ed25519_hash_run refuse others), so (len+1)>>7 equals len>>7.
+sha512.lsrk	87	var word: u64=0	var word: u64=1	The word takes eight bytes by word=(word<<8)|byte; the initial value is shifted out of the 64-bit word before it is stored.
+sha512.lsrk	100	w[14]=total>>61	w[15]=total>>61	w[14] already holds the padding zeros of the last block, and total>>61 is 0 for every length below 2^61 bytes (2 EiB, beyond any input a 64-bit host holds); the next line overwrites w[15].
+sha512.lsrk	100	w[14]=total>>61	w[14]=total>>60	Differs only for 2^60 bytes or more (1 EiB). The high length word itself is guarded at 2^29 bytes by the `last` vectors (oracle/vectors.txt) and by the mutation row `>>29`.
+sha512.lsrk	100	w[14]=total>>61	w[14]=total>>62	Differs only for 2^61 bytes or more, as above.
+stream.lsrk	18	for i in 16..<32:	for i in 16..<33:	Also clears word 32, which the next line sets to 64.

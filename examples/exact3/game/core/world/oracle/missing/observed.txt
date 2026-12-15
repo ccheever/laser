@@ -1,0 +1,10 @@
+0 0 0 0 exact_game_core::pose::Transform entity 0v0 is not alive, so it has no `exact_game_core::pose::Transform`
+0 0 0 1 exact_game_core::pose::Transform entity 0v0 is not alive, so it has no `exact_game_core::pose::Transform`
+1 0 1 0 exact_game_core::pose::Transform entity 1v0 has no `exact_game_core::pose::Transform`
+1 0 1 1 exact_game_core::pose::Transform entity 1v0 has no `exact_game_core::pose::Transform`
+0 1 1 0 exact_game_core::pose::Transform entity 0v1 has no `exact_game_core::pose::Transform`
+0 1 1 1 exact_game_core::pose::Transform entity 0v1 has no `exact_game_core::pose::Transform`
+10 12 0 0 exact_game_core::pose::Transform entity 10v12 is not alive, so it has no `exact_game_core::pose::Transform`
+10 12 0 1 exact_game_core::pose::Transform entity 10v12 is not alive, so it has no `exact_game_core::pose::Transform`
+4294967295 4294967295 0 0 exact_game_core::pose::Transform entity 4294967295v4294967295 is not alive, so it has no `exact_game_core::pose::Transform`
+4294967295 4294967295 0 1 exact_game_core::pose::Transform entity 4294967295v4294967295 is not alive, so it has no `exact_game_core::pose::Transform`

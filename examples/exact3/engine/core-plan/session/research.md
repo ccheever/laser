@@ -709,3 +709,245 @@ nine targeted faults failed replay. The mounted vector stream matched
 d637e9c973d6c6d77cb59efb54f6db743d723c669fce74013d3d942db7fbf40f.
 The evaluator still supplies the values and the actual sequence
 of calls. K decides whether the sequence observes a given target.
+
+## Component argument resolution
+
+In the first two test contracts the compiler retained only one
+caller, so the two-level assertion failed with 1 instead of 2.
+Adding a second Child use to the wrapper retained both frames at
+the Frames tier. The two callers pass either a failed resource's
+message or a literal. The observer read the failure only for the
+first instance. The adapter matched all four argument id and scope
+pairs, and all 2,810 operations matched the stock stream with SHA-256
+7ca29b35a1c60647fa35ff48539b11ed5b333b5f32a4797cb4547ddab36186fc.
+The private cases add overlapping ranges, absent arguments, truncated
+rows and the u32 limit. All eight targeted mutations were caught.
+Both native and wasm32 passed 201/201. Rust evaluates the selected
+argument expression with the active chain shortened to the K result.
+
+## Failure evaluation limits
+
+I extracted the original derive guard prefix and depth charge into
+a test receiver with the pinned plan, current depth and steps left.
+Four depths, four budgets and a present or missing declaration
+give 32 combinations. At depth 64 the call-depth error precedes
+the missing-row error. A missing row in turn precedes the iteration
+limit. Successful calls consume a step and the caller restores
+only the depth. The mounted adapter agreed with the 14 real
+entries through the page, mutation and nested component tests.
+All 2,857 operations matched SHA-256
+989644c6e14cad40bd6cb9b9484da2ee03844c553d79a8de8be58b01dff538fa.
+All six targeted mutations changed results. Native and wasm32
+each passed 202/202. The reference receiver tests entry alone.
+The overlay still uses Rust to lower and evaluate arbitrary code.
+
+## Visible binding and ancestor paths
+
+The adapter lends the current plan row to op 68 and evaluates
+only on request. The reference harness records the node's bindings
+and ancestor links and stops at the hit reported by the pinned
+query. A separate conditional puts the read on a region subject,
+so walking only the bindings misses it. Across all four fixtures
+the adapter matched 101 cursor steps, including the TestId skips,
+parent ascents and caller-context pops. The two sides produced
+2,989 identical operations with SHA-256
+f5871857d6bf2bed349680c6061293d6d4f0f2144f9a6cfc3852dfd3f3252196.
+All 12 targeted mutations failed. Native and wasm32 passed 204/204.
+
+The first verify reported LSR0102 for cp_session_visit, a name
+already used by the router. The new helper is cp_session_failure_visit.
+The first adapter build refused an ambiguous replacement because
+canvas evaluation also used the same occurrence lookup. The edit
+now includes the surrounding slot loop and matches exactly once.
+
+## Canvas evaluation and design replacement
+
+The two design contracts and token changes are from
+display_length_guard_keeps_its_choice_when_the_design_changes.
+The fixture checks the same panel slot, both heights and the
+retained label. The canvas fixture selects one drawer and checks
+argument values, empty roots, nested views and repeated roots.
+The overlay consumed exactly the 32 expected preorder slots and
+matched all 3,031 operations with SHA-256
+52f18d7a0afdf0ae4303377851c753ed0d4f67c51906eed1346ffd52a2af4f79.
+Both targets passed 208/208. All five targeted mutations failed.
+
+The mounted suites passed routes 5/5, state 2/2 and regions 34/34.
+The original page failure and display design tests passed one each.
+The cost phases passed four and ignored one, holding 154,936 bytes
+for one row and 81,683,020 bytes for 10,000 rows.
+
+## Sharing traversal storage
+
+The original 154,936 byte result left 64 bytes under the one-row
+limit. I replaced the dedicated attachment arena with an even prefix
+of the walk arena. Insertion reserves both words before moving a
+suspended stack. Removal fills from the last pair and then slides the
+stack down. A targeted test edits two generations of one slot in
+the middle of a walk and tries to pop again at the boundary.
+
+The first test used stale site bits and passed 208/209. Clearing
+the site fixed the original check. One of twelve mutations still
+survived because the prior scene output left a nonzero peek word.
+Resetting that word before the final scene request caught the
+remaining mutation at 208/209. The original source passed 209/209
+before that last test correction. The mounted adapter reproduced
+all 3,031 operations and passed routes 5/5, state 2/2, regions
+34/34, the page test and the design test. Four cost phases passed
+and one was ignored. At one row the reading fell to 153,318 bytes
+and at 10,000 rows to 81,681,964 bytes.
+
+## Action parameter validation
+
+The provider's value checker uses expression tags and the Rust
+boundary uses plan value tags. The first implementation translates
+Unit, None, List and Record inside a value loan. It keeps payload
+bytes intact, including NaNs and embedded NUL. The checker sees
+all children before it returns a nonfinite error. The type error
+takes precedence for a wrong child later in a record or list.
+
+The first harness failed E0277 on the missing Debug implementation
+for ValueError. The first K replay failed LSR0105 when take returned
+a read-only view. The diagnostic now displays the actual ActionError
+and the replay lends a writable prefix with take_mut.
+
+The fixture asks Rust for 42 answers, including the same 21 values
+with and without capture rules. For the 21 direct calls it checks
+the public error variants and names. The mounted adapter checked
+221 arguments and matched 3,074 operations with SHA-256
+bc5d982f3b513eec9eb26c067b552ff34a5cd316c67a372f88c6a3fca2b9c444.
+The eight targeted mutations were caught. The mounted routes, state,
+regions, original page and design cases passed 5, 2, 34, 1 and 1.
+Four cost phases passed, one ignored, with 153,880 bytes at one
+row and 81,681,964 at 10,000 rows.
+
+The seeded comparison ran one million typed loans through the
+native ABI. Both sides accepted 607,544, returned the type error
+for 364,351 and reported nonfinite numbers for 28,105. All 62,500
+corruptions were refused. These include empty and truncated loans,
+a trailing byte cycling through all 256 values and malformed UTF-8.
+The comparison covers 2^26 minus one, exactly 2^26 and 2^26 plus
+one bytes of text and the last case again as a compiler capture.
+The 176 traces and 36 private tests passed on native and wasm32.
+
+## Surface arguments
+
+The pinned Boolean literal requires the evaluator. Disabling the
+stateful selection on that contract returned evaluator.unlinked.
+The number and string version booted without state. It exposed no
+sites or declarations on any of its three slots, so the first
+assertion expecting two surfaces got zero. The test now compares
+all three missing sites and the empty answer. A second contract
+uses all three literal types with state enabled. It compares two
+surfaces, their argument names and values, and exercises the
+stateless literal reader directly on the same bytes. This does
+not establish a mounted stateless argument evaluation.
+
+One million native drawer comparisons selected 129,391 surfaces.
+The original Rust Scan::literal and the bytecode group agreed on
+750,167 literals and 249,833 expressions. The seven targeted
+mutations all changed replay outcomes. Both targets passed 215/215
+on 3,116 operations. The initial Rust overlay failed E0599 when
+asking MountedState for is_some. Borrow its option through as_ref.
+
+## Changes to window pages and terminal sources
+
+The mounted run matched 60 page requests and 24 source decisions
+in 3,206 operations with SHA-256
+01dcf940a367286ceab593e5b365125b090bb519b73586813bcd1a5de1bd8eda.
+It also confirmed 38 preorder steps, 26 surface requests and 194
+site reads after the canvas adapter correction. No static surface
+literal ran in that overlay. The original cases passed routes 5/5,
+state 2/2, regions 34/34, page 1/1 and design 1/1. The cost phases
+passed four and ignored one, with 153,318 bytes at one row and
+81,681,964 at 10,000 rows.
+
+Of one million generated changes to page bits, 316,832 required a
+refresh. Of one million generated terminal filters, 265,002 selected
+the resource. Rust and K agreed throughout. All six window and four
+terminal mutations changed replay outcomes. The first page in the
+private continuation test omits an unrelated source, fills all eight
+output positions and leaves one matching source to fetch on resume.
+Both targets passed 223/223 and the scalar subset passed 221 cases.
+
+## Candidate writes, derives and replies
+
+Native and wasm32 passed 225/225, with 3,270 operations, trace SHA-256
+719fed633ff42d2b7abb4eaa43dab627aa51672906449bd504bc1f6b336434a7.
+For each of one million generated values, the harness compared all
+three K decisions with Rust. It compared 329,883 row visits as well.
+All eight targeted changes to the status or visit logic were detected.
+
+The mounted run recorded 458 write checks with nine errors, 12 derive
+checks with two errors and 22 reply checks with four errors. Four
+refusals on the same live ticket left it usable for the valid reply.
+An earlier write to another slot stayed invisible on all four
+refusals. The unchanged capability misuse, nonfinite division and
+10,000-row list matching tests each passed. The mounted adapter
+retains Rust storage for the actual values and the capability book.
+
+## Repeated writes and router admission
+
+The mounted comparison matched 3,301 operations, SHA-256
+f3e46ee43d155bfb95fa35f24f7f4d2b660c1910ce49613508e124b2747f85e0.
+It observed 476 candidate writes and checked all 248 batches,
+including 12 with a router write. The original slot reads in six
+explicit batches confirmed the winning values, including an empty
+batch. A second comparison used BTreeMap with seed da7a55c014f0.
+All 1,000,004 orders matched, with 625,410 router hits. The largest
+batch contained 10,000 submissions. Both targets passed 227 cases.
+All five mutations were detected, including narrowing the accepted
+router range by one. Rust still moves the winning Value loans and
+stages them through the graph and component contexts.
+
+## Spending tickets and ordering guard writes
+
+All 233 cases passed natively and under wasm32, covering 3,450
+operations with SHA-256
+240cc04b081907567b1aefc2e7498e5efaa2e5f6744532f1fc58147b22cec3f9.
+The harvest copies the pinned settlement branches for disposition
+and guards, with a small receiver recording stage order. It covers
+12 combinations of ticket and verdict inputs, 72 dependency checks
+and 64 guard decisions. A separate mounted fixture exercises a
+guard on a derived Boolean and a derive reading the router itself.
+The Rust fixture checked active route names across four actions.
+
+## Action callbacks and Boolean slots
+
+The trace takes the callback guards from the pinned Image methods.
+The adapter supplies the scope facts and loans the declared slots.
+All 256 combinations of callback, flags and declaration and 25
+pairs of demand tags matched. With seed da7a55c014f1, one million
+callback checks and one million demand batches also matched. These
+merged 2,795,084 duplicate requests. Six actions wrote three scalar
+values each while leaving a string slot untouched. The oracle checks
+both the resulting values and the original instruction positions.
+The first fixture read a slot after assigning it, triggering
+analyze-read-after-assign. Putting the numeric assignment first made
+the original program legal. K rejected the name out with LSR0002.
+I renamed that buffer answers. See BLOCKERS.md for the replay loop.
+
+All 238 cases passed on native and wasm32. The mounted adapter
+matched 3,738 operations with SHA-256
+710357003f8a2089e1dbdcd85a787754ae44121a34f0e1122f970cebb2080c65.
+It observed 368 store, two send, 11 command and ten demand checks,
+ten demand batches, 20 mixed actions with 36 stores, 258 folds,
+13 router positions, 27 ticket results, five dependency checks and
+four guard decisions. All 16 new mutations were detected.
+
+## Reading through Image
+
+The stock probe compiles the original slot and derive bodies against
+a graph and a data book that record reads. The first test receiver
+used an owned set for changes. That failed E0308 and E0599. The
+receiver now supplies the original borrowed map shape and verifies
+that an owner read bypasses the graph. The 32 source combinations
+and 96 derive combinations check source selection, refusal, forward
+wait and projection requests. Native and wasm32 passed 240 cases.
+The 3,866 mounted operations matched the stock stream with SHA-256
+5bbcd8696b9dd6fab26a58c94a7a88836126d513d29f28c73c22b3153b9dadaa.
+Those mounted plans exercised 310 graph reads and 42 derives without
+wait or projection. The other branches have isolated evidence.
+Eleven targeted edits and all eight sampled gate and intent faults
+were caught. The first intents sampling run exhausted shared storage
+during copy. The recorded samples use the successful fresh run.

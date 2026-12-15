@@ -168,6 +168,9 @@ def wasm(path):
     return build(path,'--target=wasm32','-o',path.with_suffix('.wasm'))
 
 
+INTEGRATED_GROUPS=['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex','position','replaced','equivalence']
+
+
 def integrated_code(groups):
     # A group can be verified alone with all its dependencies. In the
     # single translation unit, include each identical source exactly once.
@@ -184,7 +187,7 @@ def integrated_code(groups):
 
 
 def builds():
-    lib=integrated_code(['styles','generator','engine','captures','computed','ledger','controls','blocks','columns','grid','flex'])
+    lib=integrated_code(INTEGRATED_GROUPS)
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])

@@ -1,0 +1,44 @@
+## For the lead
+
+No shared layout change. The emitter takes a synchronous view of a plan
+under an active lease. The first byte of a successful write discriminates
+Ok (0) from Err (1), followed by UTF-8 without a terminator. See order,
+oracle/join.py and oracle/adapter/view.rs for the join and table columns.
+The group vendors base 006 and the plan runner queries and opcode layout.
+Deduplicate those dependencies when joining the crate.
+
+cli_emit_resume takes request kind 0 for compilation, 1 for a design
+path and 2 for design text. Use immutable nine-word completion rows.
+Echo the session, generation and zero-based sequence in words 0–2.
+Word 3 is zero on success and one on refusal. Word 6 after loading
+contains the module count. Discard call-local slices before each effect.
+
+| Op | Requested operation |
+|---|---|
+| 21–23 | read_source, app_root, sources::load |
+| 24 | modules::records for the zero-based module in word 4 |
+| 30 | cli_emit_records sorts and deduplicates the names |
+| 25 | compile_loaded with Web in word 5, no captures or GPU check |
+| 26–28 | design path, read bytes, validate UTF-8 and parse Forma |
+| 29 | cli_emit_exports projects the parsed list in order |
+
+Zero finishes, 1 requests more space, 2 publishes an operation, 10
+propagates the owner’s failure and 11 rejects invalid history. The
+standalone build executes the dependency calls in Rust. A modules
+adapter can implement op 24 with cli_module_query op 4. The order
+operation takes UTF-8 bytes, offsets including both endpoints and
+initialized output IDs. The result indexes the original names.
+
+The editor callback uses node tags 0–6 in Node declaration order,
+7 for pending and 8 for unavailable. On -5-i, fill row i from
+symbols::types and call again. On -4 the type cannot be written.
+On success or -4 copy found[0] new IDs from found[1..] and keep their
+names with the caller's Noted value. Pending and short results publish
+nothing. The Plan path resolves aliases through
+cli_emit_alias. Pass tagged dependency errors to cli_emit_invalid.
+
+The standalone install builds a single rlib. In a combined build join
+emit.rs and libemit.a with the other bindings, retain the shared wrapper
+and apply the substitutions in oracle/adapter/install.py in scratch.
+See [BLOCKERS.md](BLOCKERS.md) for the missing driver tests. The brief
+counts 2,552 lines. The lead inventory includes one more line per file.

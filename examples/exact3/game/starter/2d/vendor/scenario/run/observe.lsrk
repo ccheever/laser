@@ -41,6 +41,15 @@ fn sc_inset(bits: u32, scale: f32) -> f32:
 	if rounded<=0.0: return 0.0
 	return f64_to_f32(i64_to_f64(f64_to_i64_sat(f32_to_f64(rounded))))
 
+// AArch64's floating min/max preserve the IEEE zero extrema. The
+// x86_64 instruction returns the right operand for equal inputs.
+fn sc_edge(a,b: f32, low,ieee_zero: bool) -> f32:
+	if ieee_zero and a==0.0 and b==0.0:
+		if low: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
+		return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+	if low: return sc_min(a:,b:)
+	return sc_max(a:,b:)
+
 @export_abi
 pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
 	if facts.len<10 or (facts.len-10)%4!=0 or result.len<12: return SC_NONE
@@ -53,13 +62,14 @@ pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
 	var t=f32_from_bits(facts[11])
 	var r=f32_from_bits(facts[12])
 	var b=f32_from_bits(facts[13])
+	let ieee_zero=(facts[9]&8)!=0
 	let remaining=(facts.len-14)/4
 	for i in 0..<remaining:
 		let p=14+i*4
-		l=sc_min(a: l,b: f32_from_bits(facts[p]))
-		t=sc_min(a: t,b: f32_from_bits(facts[p+1]))
-		r=sc_max(a: r,b: f32_from_bits(facts[p+2]))
-		b=sc_max(a: b,b: f32_from_bits(facts[p+3]))
+		l=sc_edge(a: l,b: f32_from_bits(facts[p]),low: true,ieee_zero:)
+		t=sc_edge(a: t,b: f32_from_bits(facts[p+1]),low: true,ieee_zero:)
+		r=sc_edge(a: r,b: f32_from_bits(facts[p+2]),low: false,ieee_zero:)
+		b=sc_edge(a: b,b: f32_from_bits(facts[p+3]),low: false,ieee_zero:)
 	let x=sc_inset(facts[6],scale)
 	let y=sc_inset(facts[3],scale)
 	let right=w-sc_inset(facts[4],scale)
@@ -78,6 +88,9 @@ pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
 	result[7]=f32_to_bits(bottom)
 	result[8]=f32_to_bits(width)
 	result[9]=f32_to_bits(height)
+	if result.len>=14:
+		result[12]=f32_to_bits(w)
+		result[13]=f32_to_bits(h)
 	result[10]=0
 	result[11]=0
 	if inside: result[10]=1
@@ -159,3 +172,20 @@ pub fn sc_digest(value: u64, edit dst: Slice[u8]) -> u32:
 	for i in 0..<16:
 		dst[17-i]=digits[as_u32(value>>(i*4))&15]
 	return 18
+
+// The adapter passes tagged scalar bits, never a Display result.
+// 0 unsigned integer, 1 f32, 2 bool, 3 entity (index, generation).
+@export_abi
+pub fn sc_observe_value(tag: u32, raw: u64, generation: u32, edit dst: Slice[u8]) -> u32:
+	if tag==0: return sc_number(edit dst:,pos: 0,value: raw)
+	if raw>4294967295: return SC_NONE
+	if tag==1:
+		var part: FixedArray[u8,64]=fixed_new()
+		let n=base_display(bits: raw,single: true,json: false,edit dst: part.as_mut_slice())
+		if n<0 or n>64: return SC_NONE
+		return sc_write(edit dst:,pos: 0,src: part.as_slice().take(as_u32(n)))
+	if tag==2:
+		if raw==0: return sc_write(edit dst:,pos: 0,src: b"false")
+		if raw==1: return sc_write(edit dst:,pos: 0,src: b"true")
+	if tag==3: return sc_expand(pattern: b"\x01v\x02",a: raw,b: as_u64(generation),key: b"",detail: b"",scope: b"",edit dst:)
+	return SC_NONE

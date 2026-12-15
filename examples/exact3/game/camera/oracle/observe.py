@@ -28,6 +28,30 @@ rustc('oracle/generated.rs','-O',*common,'--extern','stock='+str(library('exact_
       '--extern','adapter='+str(port), '-Lnative='+str(w),'-o',w/'generated')
 with (w/'generated.log').open('w') as log:
     run(w/'generated',stdout=log)
+# Refusal text: K's formatting against Rust's format! on generated inputs.
+rustc('oracle/text.rs','-O',*common,'-Lnative='+str(w),'-ldylib=camera','-o',w/'text')
+with (w/'text.log').open('w') as log:
+    run(w/'text',stdout=log)
+# Seeded scenarios over random rig trees, stock against the adapter.
+import shutil
+shutil.copy('oracle/fuzz.rs',w)
+scenarios=os.environ.get('CAM_FUZZ','20000')
+fuzz={}
+for label,subject in [('stock',library('exact_game_camera')),('port',port)]:
+    exe=w/('fuzz-'+label)
+    rustc(w/'fuzz.rs','-O','-Cdebug-assertions=on',*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+    result=subprocess.run([exe],capture_output=True,env=dict(os.environ,CAM_FUZZ=scenarios))
+    if result.returncode: sys.exit('failed '+str(exe))
+    fuzz[label]=result.stdout
+if fuzz['stock']!=fuzz['port']:
+    a,b=fuzz['stock'].splitlines(),fuzz['port'].splitlines()
+    first=next(i for i,(x,y) in enumerate(zip(a+[b''],b+[b''])) if x!=y)
+    scenario=next(x for x in reversed(a[:first+1]) if x.startswith(b'scenario'))
+    sys.exit(f'fuzz transcripts differ at line {first+1} in {scenario.decode()}: {a[first][:120]!r} {b[first][:120]!r}')
+(w/'fuzz.out').write_bytes(fuzz['stock'])
+lines=fuzz['stock'].splitlines()
+(w/'fuzz.log').write_text(f"{sum(l.startswith(b'scenario') for l in lines)} {len(lines)} {sum(b' panic ' in l for l in lines)}\n")
+print('fuzz scenarios',scenarios,'lines',len(lines),flush=True)
 os.environ['VIEWS']=str(w/'views.rs')
 for name in ['rect','rigs']:
     adapter=w/(name+'-adapter')
@@ -36,6 +60,29 @@ for name in ['rect','rigs']:
         run(adapter,stdout=rows,stderr=errors)
     run('cmp',w/(name+'.tsv'),w/(name+'.actual'))
     run('cmp',w/(name+'.errors'),w/(name+'.actual-errors'))
+# Delivery refusals are results. Built for typed delivery, stock and the
+# adapter replay every vector and must raise equal Refusal values.
+typed_cfg=['--cfg','exact_camera_delivery_refusals']
+stock_typed=w/'libstock_typed.rlib'
+rustc(game/'camera/src/lib.rs','--crate-type=rlib','--crate-name=exact_game_camera',*typed_cfg,*common,'-o',stock_typed)
+port_typed=w/'libport_typed.rlib'
+rustc(w/'overlay/game/camera/src/lib.rs','--crate-type=rlib','--crate-name=camera_port',*typed_cfg,*common,'-o',port_typed,'-Lnative='+str(w),'-ldylib=camera')
+typed_refusals=0
+for name in ['rect','rigs']:
+    outputs=[]
+    for label,subject in [('stock',stock_typed),('port',port_typed)]:
+        exe=w/(name+'-typed-'+label)
+        rustc(w/(name+'.rs'),*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+        result=subprocess.run([exe],capture_output=True)
+        if result.returncode: sys.exit('failed '+str(exe))
+        (w/(name+'-typed-'+label+'.errors')).write_bytes(result.stderr)
+        outputs.append((result.stdout,result.stderr))
+    assert outputs[0]==outputs[1],('typed refusals differ',name)
+    assert outputs[0][0]==(w/(name+'.tsv')).read_bytes(),name
+    typed_refusals+=outputs[0][1].count(b'Refusal {')
+assert typed_refusals>0
+(w/'typed-refusals.log').write_text(str(typed_refusals)+'\n')
+print('typed refusals',typed_refusals,flush=True)
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')

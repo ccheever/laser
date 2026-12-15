@@ -40,3 +40,58 @@ fn cs_p_match_logged(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], mult
       return CsResult(status: CS_STACK_FULL, value: p.pos)
   p=probe
   return arm
+
+// Import only the expression records added since the last child.
+// Do not adjust parser counters here. The expression parser already
+// accounted for them. The counts below are published output lengths.
+// Pending calls borrow the expression's argument-list ID. Repairs keep
+// both text IDs until the caller consumes their document generation.
+@export_abi
+pub fn cs_p_expr_effects(in_block: u32, side: Slice[u32], edit state, edit maps, edit pending, edit repairs: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  if state.len<3 or side.len%4!=0 or in_block>1: return invalid
+  var logs=state[0]
+  var calls=state[1]
+  var retired=state[2]
+  if logs>maps.len/4 or calls>pending.len/5 or retired>repairs.len/3: return invalid
+  let count=side.len/4
+  for i in 0..<count:
+    let at=i*4
+    let kind=side[at]
+    let token=side[at+1]
+    let b=side[at+2]
+    let c=side[at+3]
+    if kind>5: return invalid
+    if kind==2 or kind==4:
+      if calls==pending.len/5: return CsResult(status: CS_TOKEN_FULL, value: i)
+      let slot=calls*5
+      pending[slot]=kind
+      pending[slot+1]=token
+      pending[slot+2]=b
+      pending[slot+3]=c
+      pending[slot+4]=in_block
+      calls+=1
+      continue
+    if logs==maps.len/4: return CsResult(status: CS_TOKEN_FULL, value: i)
+    let pos=logs*4
+    maps[pos]=kind
+    maps[pos+1]=token
+    maps[pos+2]=b
+    maps[pos+3]=c
+    if kind==5:
+      maps[pos]=CS_SIDE_NAME
+    else if kind==3:
+      if retired==repairs.len/3: return CsResult(status: CS_TOKEN_FULL, value: i)
+      let index=retired*3
+      repairs[index]=token
+      repairs[index+1]=b
+      repairs[index+2]=c
+      retired+=1
+      maps[pos+2]=0
+      maps[pos+3]=0
+    logs+=1
+  state[0]=logs
+  state[1]=calls
+  state[2]=retired
+  return CsResult(status: CS_OK, value: count)

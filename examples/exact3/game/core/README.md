@@ -27,21 +27,22 @@ the integrated scope for each of the three complete base files and
 the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
-unported methods. The current counts are provisional.
-[Looks](looks/coverage.csv) lists spare.rs as partial at rung zero
-without a K file. The strict ledger rejects that row. The table counts
-it as untouched pending a correction. The 17 group receipts use
-2f0700f0. The active compiler is 9d7587d8. The highest rungs from
-zero through three contain 15, 1, 52 and 98 files respectively.
+unported methods. The individual ledger includes the World run at b7979ac57,
+including all cases in scratch_boundaries.rs.
+The 17:18 merge moved input/contacts.rs to partial and registry.rs
+to rung 2. Delivery, Pages, Content, Looks, Queue, Frames, History,
+Views and World have 9d7587d8 receipts. Eight groups report
+2f0700f0. The current compiler is 91ed8193. The highest rungs
+from zero through three contain 12, 0, 54 and 100 files respectively.
 The full combined rerun is pending. See [the merge notes](LEAD-NOTES.md).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 25 | 4,724 |
-| Partial | 49 | 24,316 |
-| Replayed | 77 | 20,458 |
+| Complete | 25 | 4,804 |
+| Partial | 50 | 24,429 |
+| Replayed | 79 | 20,775 |
 | Adapter | 0 | 0 |
-| Untouched | 15 | 5,583 |
+| Untouched | 12 | 5,073 |
 | Total | 166 | 55,081 |
 
 For the newline audit use `python3 oracle/ledger.py --groups --newlines`
@@ -82,6 +83,13 @@ capabilities, holds the store guard and restores the boxes on unwind.
 The [emission planner](world/emission.lsrk) refuses frozen writes
 before a cue lookup and selects the counter to charge. The
 adapter answers the schema query and publishes the typed effect.
+The [constructor](world/construct.lsrk) selects the next factory and
+its optional list key, discards the prefix on panic and supplies the
+initial clock, seed, pose revision and simulation key at publication.
+Rust invokes the selected factory and holds each returned box.
+A missing required component uses the [K formatter](world/missing.lsrk)
+on the native host. Rust supplies the type name and the liveness of
+the exact handle. The release Wasm host keeps its numeric refusal.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
@@ -979,9 +987,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,491 lines of oracle/base code and 1,006 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 590
-lines forward Rust calls, 43 exercise the adapter and 373 prepare
+The 1,491 lines of oracle/base code and 1,082 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 639
+lines forward Rust calls, 49 exercise the adapter and 394 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map

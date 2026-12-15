@@ -1,0 +1,75 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-name=exact_markdown --crate-type=rlib $RUST_TREE/markdown/src/lib.rs -o $TMPDIR/libexact_markdown.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O $TMPDIR/reader.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -o $TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebactive.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 -o $TMPDIR/active.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "exit": 1
+    }
+  ],
+  "failures": [],
+  "mode": "check",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native64": {
+    "approved": 3,
+    "residual": 0
+  },
+  "wasm32": {
+    "approved": 3,
+    "residual": 0
+  },
+  "three_arm": {
+    "ok": true,
+    "passed": 20,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 55452.649
+  },
+  "tests": 20,
+  "mutations": 1,
+  "complete": true
+}

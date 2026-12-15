@@ -1,0 +1,5 @@
+{
+  "output": "22764208 68177917\n9130042 25479750\n7515875 28472916\n4591083 10116958\n4563791 10033667\n14994125 24560542\n24112417 24707334\n4569375 11180708\n8485875 21335083\n",
+  "peak_rss_bytes": 2441216,
+  "workload": "Contract opacity replacement, 10000 calls each, alternating order. Rust and K nanoseconds. Combined process peak RSS."
+}

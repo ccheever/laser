@@ -15,13 +15,13 @@ pub fn ga_write_animation(geo: Slice[u8], nodes, joints, clips, bindings, weight
 	let nn=nodes.len/13
 	let nj=joints.len/14
 	let nc=clips.len/3
-	if nn!=geo.read_u32_le(24) or nj>256 or bindings.len/2!=geo.read_u32_le(16): return 827
+	if not ga_motion_layout(geo:, nn:, nj:, nb: bindings.len/2): return 827
 	for i in 0..<nc:
 		if clips[i*3+2]!=nn*3: return 827
 	let headers=40+as_u64(geo.len)+as_u64(nn)*56+as_u64(nj)*56+as_u64(nc)*24
 	let payload=as_u64(bindings.len)*4+as_u64(weights.len)*4+as_u64(curves.len)*8+as_u64(keys.len)*4+as_u64(names.len)
 	let size=headers+payload
-	if size>GA_MAX: return 838
+	if not ga_motion_fits(size): return 838
 	need[0]=as_u32(size)
 	if as_u64(dst.len)<size: return 0
 	var p=ga_copy(edit dst:, p: 0, src: b"EXAR\x05\x02\x00\x00")
@@ -65,3 +65,11 @@ pub fn ga_write_animation(geo: Slice[u8], nodes, joints, clips, bindings, weight
 	p=ga_words_at(edit dst:, start: p, src: keys, first: 0, n: keys.len)
 	let _=ga_copy(edit dst:, p:, src: names)
 	return ga_animation(b: dst, edit spans: ranges.as_mut_slice())
+
+fn ga_motion_layout(geo: Slice[u8], nn, nj, nb: u32) -> bool:
+	if nn!=geo.read_u32_le(24) or nj>256 or nb!=geo.read_u32_le(16): return false
+	return true
+
+fn ga_motion_fits(size: u64) -> bool:
+	if size>GA_MAX: return false
+	return true

@@ -9,6 +9,8 @@ if [[ ${1:-} != build ]]; then
   : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
   RUST_TREE=$(cd "$RUST_TREE" && pwd)
 fi
+# The workspace asks for thin LTO, whose rlibs a bare rustc cannot link.
+export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/walk"
 mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")

@@ -50,3 +50,18 @@ record SeamUrl:
 	path: u32
 	query: u32
 	fragment: u32
+
+// Geometry is a value. A zero bitmap size and an unset bitmap differ.
+record SeamGeometry:
+	width: f64
+	height: f64
+	scale: f64
+	explicit_bitmap: bool
+	bitmap_width: u32
+	bitmap_height: u32
+	p3: bool
+	float16: bool
+
+// A nonzero reply index denotes Drawn::Now, zero denotes Later.
+record SeamDrawn:
+	reply: u32

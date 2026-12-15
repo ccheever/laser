@@ -71,7 +71,10 @@ def graph(groups):
                 raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")
             add(dep, group)
         paths.append(str(path.relative_to(ROOT)))
-        pieces.append("\n".join(body))
+        # The compiler chooses one indentation convention per file.
+        # Convert only complete indentation levels in the scratch unit.
+        pieces.append(re.sub(r"^(?:  )+", lambda m: "\t"*(len(m[0])//2),
+                             "\n".join(body), flags=re.M))
     for group in groups:
         for path in sources(group):
             add(path, group)
@@ -100,7 +103,26 @@ def build(groups):
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
 
 
-def run_group(group, arguments):
+def integration_failures(record):
+    # Diagnostics records the stock and linked failures separately.
+    # Keep the exact commands and test counts, without host-local paths
+    # or multi-page captured output from the copied workspace.
+    probe = record.get("rung3", {})
+    if not isinstance(probe, dict):
+        return []
+    tests = probe.get("tests", [])
+    if not isinstance(tests, list):
+        return []
+    fields = ("command", "status", "suites", "passed", "failed", "ignored",
+              "filtered", "failures", "refusal")
+    failed = []
+    for case in [probe.get("reference_control"), *tests]:
+        if isinstance(case, dict) and case.get("status"):
+            failed.append({key: case[key] for key in fields if key in case})
+    return failed
+
+
+def run_group(group, arguments, details=None):
     if group == "controls":
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
     if group == "selection":
@@ -112,9 +134,22 @@ def run_group(group, arguments):
         shutil.copytree(ROOT, clone, symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
         env = os.environ.copy()
         env.pop("AT_WORK", None)
+        # Pass AT_SDKROOT to the group. Only its native Laser calls
+        # need the older linker stubs. AppKit tests use active Xcode.
         env.update(CARGO_TARGET_DIR=str(WORK / "groups" / group), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
-        return subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        evidence = clone / group / "evidence.json"
+        previous = evidence.stat().st_mtime_ns if evidence.is_file() else None
+        status = subprocess.call(["bash", "check.sh", *arguments], cwd=clone / group, env=env)
+        if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
+            try:
+                failures = integration_failures(json.loads(evidence.read_text()))
+            except (ValueError, AttributeError) as err:
+                print(f"Could not read {group} failure evidence: {err}", flush=True)
+            else:
+                if failures:
+                    details["integration_failures"] = failures
+        return status
 
 
 def aggregate(rows):
@@ -128,7 +163,9 @@ def aggregate(rows):
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
                 if group != "controls":
-                    row["k_paths"] = " ".join(f"{group}/{p}" for p in row["k_paths"].split())
+                    row["k_paths"] = " ".join(
+                        (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
+                        for p in row["k_paths"].split())
                 local[row["rust_path"]] = row
         for rust in item["paths"].split(","):
             if rust in local:
@@ -151,8 +188,8 @@ def main():
     snapshots = published.verify(ROOT)
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
-    if mode not in ([], ["build"], ["integrate"]):
-        raise SystemExit("usage: ./check.sh [build|bench|integrate]")
+    if mode not in ([], ["build"], ["joined"], ["integrate"]):
+        raise SystemExit("usage: ./check.sh [build|joined|bench|integrate]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -176,18 +213,22 @@ def main():
                 print("Missing checker for", group, flush=True)
                 failures.append(group)
             continue
-        if mode == ["build"] and group not in ("controls", "selection"):
-            continue
-        args = mode if group == "controls" or mode == ["build"] else []
+        if mode == ["joined"]:
+            # Repeat every landed writer's check on a merge. The lead's
+            # two long mutation sweeps run in the full check separately.
+            args = ["build"] if group in ("controls", "selection") else []
+        else:
+            args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
+        details = {}
         try:
-            status = run_group(group, args)
+            status = run_group(group, args, details)
         except OSError as err:
             print(f"Checking {group} failed to start: {err}", file=sys.stderr, flush=True)
             status = 1
         checks[group] = {"command": " ".join(
             (["python3", "-B", "oracle/check.py"] if group == "controls" else [group+"/check.sh"]) + args),
-            "exit": status}
+            "exit": status, **details}
         if status:
             failures.append(group)
     if mode != ["build"] and "selection" in groups and "joined" not in failures:
@@ -206,6 +247,8 @@ def main():
     if mode != ["build"]:
         aggregate(rows)
     dest = WORK / "joined-build.json" if mode else Path("joined.json")
+    if mode == ["joined"]:
+        dest = WORK / "joined-merge.json"
     dest.write_text(json.dumps(results, indent=2) + "\n")
     if failures:
         raise SystemExit("Combined check failed: " + ", ".join(failures))

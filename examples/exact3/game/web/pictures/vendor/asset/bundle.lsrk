@@ -146,8 +146,8 @@ pub fn ga_encode_bundle(b: Slice[u8], families, records: Slice[u64], edit order:
 		if code!=0: return code
 		size+=5+as_u64(n)
 	need[0]=size
-	if size>4294967295: return 826
-	if size>as_u64(dst.len): return 838
+	let capacity=ga_bundle_capacity(size:, available: dst.len)
+	if capacity!=0: return capacity
 	let _=ga_copy(edit dst:, p: 0, src: b"EXASBND1")
 	dst[8]=as_u8(nf)
 	return ga_pack(b:, families:, records:, order:, nf:, total: order[nr], edit dst:)
@@ -239,4 +239,9 @@ pub fn ga_extract(store: Slice[u8], desc: Slice[u64], edit dst: Slice[u8]) -> u3
 	if as_u64(dst.len)!=n: return 827
 	let rest=store.tail(as_u32(p))
 	let _=ga_copy(edit dst:, p: 0, src: rest.take(as_u32(n)))
+	return 0
+
+fn ga_bundle_capacity(size: u64, available: u32) -> u32:
+	if size>4294967295: return 826
+	if size>as_u64(available): return 838
 	return 0

@@ -25,6 +25,7 @@ pub fn test_jc_fifo() -> bool:
 		key[1]=as_u8(65+i%26)
 		let slot=jc_insert(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: key.as_slice(), k:, ids: ids.as_slice())
 		if slot==0: return false
+	if state[4+62*13]!=124: return false
 	if keys[0]!=65 or keys[1]!=66 or keys[126]!=67 or keys[127]!=77: return false
 	if jc_length(state.as_slice())!=64 or jc_builds(state.as_slice())!=65: return false
 	let before=state[3]
@@ -55,3 +56,92 @@ pub fn test_jc_bad_index() -> bool:
 	let t=jc_trie(b: raw, edit r:, collation: false)
 	let index=t.index
 	return r.error==6 and not t.valid and index.len==1
+
+fn jc_blank() -> JcData:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 9]=fixed_new()
+	var table: FixedArray[u32, 2]=fixed_new()
+	return jc_data(b: b"", table: table.as_slice(), ids: ids.as_slice())
+
+@export_abi
+pub fn test_jc_edge_numeric() -> bool:
+	facets no_gc, fuel
+	if jc_implicit(1142999)!=0xfefe020205000500: return false
+	if jc_implicit(0)!=0xfe04021005000500: return false
+	if jc_small_number(0)!=0x20000 or jc_small_number(73)!=0x4b0000: return false
+	if jc_small_number(74)!=0x4c0200 or jc_small_number(10233)!=0x73ff00: return false
+	if jc_small_number(10234)!=0x740202 or jc_small_number(1042489)!=0x83ffff: return false
+	if jc_small_number(1042490)!=0: return false
+	var d=jc_blank()
+	d.numeric=0x0f000000
+	var chars: FixedArray[u32, 255]=fixed_new()
+	var dst: FixedArray[u64, 46]=fixed_new()
+	for i in 0..<255:
+		chars[i]=48
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 0, at: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 8, at: 45, edit dst: dst.as_mut_slice())!=46: return false
+	if dst[45]!=0x0f02000005000500: return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 8, at: 46, edit dst: dst.as_mut_slice())!=4294967295: return false
+	chars[0]=49
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 7, at: 0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=jc_primary(0x0f000000|jc_small_number(1000000)): return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 8, at: 0, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0x0f841e0005000500: return false
+	for i in 0..<255:
+		chars[i]=49
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 7, at: 45, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 7, at: 0, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0x0f840d2105000500 or dst[1]!=0x0f21200005000500: return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 254, at: 0, edit dst: dst.as_mut_slice())!=43: return false
+	if dst[0]!=0x0fff212105000500: return false
+	if jc_numbers(b: b"", d:, chars: chars.as_slice(), start: 0, stop: 255, at: 0, edit dst: dst.as_mut_slice())!=44: return false
+	return dst[43]==0x0f03000005000500
+
+@export_abi
+pub fn test_jc_edge_context_branches() -> bool:
+	facets no_gc, fuel
+	let branch=b"d\x00\x00\x00a\x00\x01\x80b\x00\x02\x80c\x00\x03\x80"
+	if jc_branch(b: branch, ctx: JcSpan(pos: 0, len: branch.len), pos: 0, node: 5, unit: 97)!=3: return false
+	if jc_branch(b: branch, ctx: JcSpan(pos: 0, len: 8), pos: 2, node: 1, unit: 0)!=4: return false
+	let pair=b"\x00\x00\x07\x00\x31\x00\x00\xd8\x00\xdc\x03\x80"
+	var chars: FixedArray[u32, 3]=fixed_new()
+	chars[0]=65536
+	if jc_context(b: pair, ctx: JcSpan(pos: 0, len: pair.len), offset: 0, chars: chars.as_slice(), start: 0, count: 1, prefix: false)!=0x100000003: return false
+	if jc_context(b: pair, ctx: JcSpan(pos: 0, len: pair.len), offset: 0, chars: chars.as_slice(), start: 0, count: 1, prefix: true)!=7: return false
+	var d=jc_blank()
+	var n=d.nfd
+	n.data=JcSpan(pos: 0, len: 16)
+	d.nfd=n
+	// Two unblocked matches must both advance before the skipped mark.
+	let two=b"\x00\x00\x00\x00\x01\xd8\x00\x00\x02\xd8\x00\x00\x03\xd8\x00\x00\x00\x00\x07\x00\x30\x00\x02\x03\x30\x01\x03\x03\x09\x80"
+	chars[0]=769
+	chars[1]=770
+	chars[2]=771
+	if jc_suffix(b: two, d:, ctx: JcSpan(pos: 16, len: 14), v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=0x200000009: return false
+	// No value at the first step. Both later characters must cross the gap.
+	let pending=b"\x00\x00\x00\x00\x01\xd8\x00\x00\x02\xd8\x00\x00\x03\xd8\x00\x00\x00\x00\x07\x00\x31\x00\x02\x03\x03\x03\x09\x80"
+	chars[0]=769
+	chars[1]=770
+	chars[2]=771
+	if jc_suffix(b: pending, d:, ctx: JcSpan(pos: 16, len: 12), v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=0x200000009: return false
+	if chars[0]!=770 or chars[1]!=771 or chars[2]!=769: return false
+	let b=b"\x00\x00\x00\x00\x01\xd8\x00\x00\x03\xd8\x00\x00\x02\xd8\x00\x00\x00\x00\x07\x00\x30\x00\x02\x03\x03\x80"
+	let ctx=JcSpan(pos: 16, len: 10)
+	chars[0]=769
+	chars[1]=771
+	chars[2]=770
+	if jc_suffix(b:, d:, ctx:, v: 201, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=7: return false
+	if jc_suffix(b:, d:, ctx:, v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=0x100000003: return false
+	if chars[0]!=770 or chars[1]!=769 or chars[2]!=771: return false
+	let tied=b"\x00\x00\x00\x00\x03\xd8\x00\x00\x03\xd8\x00\x00\x02\xd8\x00\x00\x00\x00\x07\x00\x30\x00\x02\x03\x03\x80"
+	chars[0]=769
+	chars[1]=770
+	if jc_suffix(b: tied, d:, ctx:, v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 2)!=7: return false
+	chars[0]=768
+	chars[1]=770
+	if jc_suffix(b:, d:, ctx:, v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 2)!=7: return false
+	chars[0]=769
+	chars[1]=768
+	chars[2]=770
+	if jc_suffix(b:, d:, ctx:, v: 1225, edit chars: chars.as_mut_slice(), start: 0, count: 3)!=7: return false
+	return chars[0]==769 and chars[1]==768 and chars[2]==770

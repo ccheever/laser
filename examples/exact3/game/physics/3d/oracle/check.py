@@ -24,7 +24,11 @@ evidence = dict(exact3=os.environ["EXACT3_PIN"], compiler=os.getenv("K_PIN") or 
                 rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
                 host=platform.platform(), commands=[])
 def run(*cmd, cwd=build, reject=False, binary=False):
-    result = subprocess.run(cmd, cwd=cwd, text=not binary, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # A loop-bound change can cycle without leaving the linear memory.
+    # Propagate TimeoutExpired so a hung replay never counts as a refusal.
+    limit = 120 if reject and cmd[0]=="node" and "mutant.wasm" in cmd else None
+    result = subprocess.run(cmd, cwd=cwd, text=not binary, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=limit)
     display = shlex.join(map(str,cmd))
     for path, var in [(laser,"$LASER"), (root,"$CRATE"), (build,"$BUILD"), (game,"$RUST_TREE/game")]:
         display = display.replace(str(path),var)

@@ -27,13 +27,13 @@ with Path('mutation-survivors.tsv').open() as fp:
 
 results = Counter()
 survivors = Counter()
-run = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh" || exit 2; fi; '
-run += 'python3 -B oracle/mutate.py ' + prefix
+run = 'python3 -B oracle/mutate.py ' + prefix
 for file in files:
     output = dest / Path(file).with_suffix('.tsv')
     output.unlink(missing_ok=True)
     job = subprocess.run(['kmutate', file, '--root', '.', '--run', run,
                           '--seed', '1', '--max', '40', '--timeout', '90',
+                          '--jobs', os.environ.get('KMUTATE_JOBS', '1'),
                           '--out', output])
     if job.returncode not in (0, 1) or not output.is_file():
         sys.exit('No mutation results for ' + file)

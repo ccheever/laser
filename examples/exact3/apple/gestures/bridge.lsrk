@@ -1,0 +1,135 @@
+const APPLE_GESTURE_SCROLL_ALLOW_SIMULTANEOUS: u32=1
+const APPLE_GESTURE_SCROLL_REQUIRE_FAILURE: u32=2
+const APPLE_GESTURE_SCROLL_BLOCK_INTERCEPT: u32=4
+const APPLE_GESTURE_BRIDGE_STATE_POSSIBLE: u32=0
+const APPLE_GESTURE_BRIDGE_STATE_BEGAN: u32=1
+const APPLE_GESTURE_BRIDGE_STATE_CHANGED: u32=2
+const APPLE_GESTURE_BRIDGE_STATE_ENDED: u32=3
+const APPLE_GESTURE_BRIDGE_STATE_CANCELLED: u32=4
+
+// Motion lifecycle tags are zero based. Present, haptic and commit
+// events leave the latest lifecycle intact, even if it was cancelled.
+@export_abi
+fn apple_gesture_state(tags: Slice[u32]) -> u32:
+	var state=APPLE_GESTURE_BRIDGE_STATE_POSSIBLE
+	for i in 0..<tags.len:
+		let tag=tags[i]
+		if tag==0: state=APPLE_GESTURE_BRIDGE_STATE_BEGAN
+		if tag==1: state=APPLE_GESTURE_BRIDGE_STATE_CHANGED
+		if tag==2: state=APPLE_GESTURE_BRIDGE_STATE_ENDED
+		if tag==3: state=APPLE_GESTURE_BRIDGE_STATE_CANCELLED
+	return state
+
+fn apple_gesture_finite(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+@export_abi
+pub fn apple_gesture_observe(now,clock: f64) -> f64:
+	if now>clock: return now
+	return clock
+
+@export_abi
+pub fn apple_gesture_observe_style(prop: u32, x,y: f64) -> bool:
+	return prop<=4 and apple_gesture_finite(x) and apple_gesture_finite(y)
+
+@export_abi
+pub fn apple_gesture_observe_when_idle(height,registered,held,same: bool) -> bool:
+	return (not height or registered) and not held and not same
+
+@export_abi
+pub fn apple_gesture_register_dsl(dsl: Slice[u8]) -> bool:
+	return num_utf8(dsl)
+
+@export_abi
+pub fn apple_gesture_seed(prop: u32) -> f64:
+	if prop==1 or prop==3: return 1.0
+	return 0.0
+
+@export_abi
+pub fn apple_gesture_primary_gesture_id(ids: Slice[u32]) -> u32:
+	if ids.len==0: return 0
+	return ids[0]
+
+@export_abi
+pub fn apple_gesture_sample_transform(mask: u32, height,settling,held: bool, edit values: Slice[f64]) -> bool:
+	if values.len<6: return false
+	if (mask&1)==0:
+		values[0]=0.0
+		values[1]=0.0
+	for i in 1..<4:
+		if (mask&(1<<i))==0: values[i+1]=apple_gesture_seed(i)
+	if not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)
+	return settling or held
+
+@export_abi
+pub fn apple_gesture_handoff_bounds(present: bool, lo,hi: f64, edit dst: Slice[f64]) -> bool:
+	if not present or dst.len<2: return false
+	dst[0]=lo
+	dst[1]=hi
+	return true
+
+@export_abi
+pub fn apple_gesture_axes(code: u32) -> u32:
+	if code>3: return 0
+	return code
+
+@export_abi
+pub fn apple_gesture_scroll_arbitration(simultaneous,failure,block: bool) -> u32:
+	var bits: u32=0
+	if simultaneous: bits=bits|APPLE_GESTURE_SCROLL_ALLOW_SIMULTANEOUS
+	if failure: bits=bits|APPLE_GESTURE_SCROLL_REQUIRE_FAILURE
+	if block: bits=bits|APPLE_GESTURE_SCROLL_BLOCK_INTERCEPT
+	return bits
+
+// Requests to the session's motion owners. Invalid phases never step.
+@export_abi
+pub fn apple_gesture_step_pointer(phase: u32) -> u32:
+	if phase>4: return 0
+	if phase==0: return 301
+	return 302
+
+@export_abi
+pub fn apple_gesture_advance() -> u32:
+	return 303
+
+@export_abi
+pub fn apple_gesture_remove() -> u32:
+	return 304
+
+@export_abi
+pub fn apple_gesture_detach_node() -> u32:
+	return 305
+
+@export_abi
+pub fn apple_gesture_next_deadline(present: bool, deadline: f64) -> f64:
+	if present: return deadline
+	return -1.0
+
+// Registration observes only missing transform slots. The spring is
+// installed before invoking the parser, including on DSL failure.
+@export_abi
+pub fn apple_gesture_register_next(mask,after: u32) -> u32:
+	for i in after..<4:
+		if (mask&(1<<i))==0: return i+1
+	if after<=4: return 5
+	if after==5: return 6
+	return 0
+
+// Observe uses advance -> observe -> frame. Sampling ignores advance
+// errors, but a failed observe must not publish a frame.
+@export_abi
+pub fn apple_gesture_observe_next(step: u32, success: bool) -> u32:
+	if not success or step>=3: return 0
+	return step+1
+
+@export_abi
+pub fn apple_gesture_haptic_kind(tag: u32) -> u32:
+	if tag>3: return 0xffffffff
+	return tag
+
+@export_abi
+pub fn apple_gesture_dispatch(op: u32, success: bool) -> u32:
+	if not success: return 0
+	// Low bits select record, engine removal and FIFO purge.
+	if op==305: return 7
+	return 1

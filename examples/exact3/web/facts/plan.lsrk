@@ -1,0 +1,224 @@
+from "digest.lsrk" import base_sha256
+from "types.lsrk" import WebPlan, WebTimers, WebRouterCache
+
+// The caller lends the plan and reserves fresh facts and timer handles.
+// Source maps, routes and location lookups are attached on selection.
+pub fn web_plan_new(plan, timers, facts: u32) -> WebPlan:
+	facets no_gc
+	return WebPlan(plan:, idref_sources: 0, router_cache: 0, timers:, locations: 0, facts:)
+
+pub fn web_plan_selection(source: WebPlan, timers, facts: u32) -> WebPlan:
+	facets no_gc
+	return WebPlan(plan: source.plan, idref_sources: 0, router_cache: source.router_cache, timers:, locations: source.locations, facts:)
+
+pub fn web_plan_projection(source: WebPlan, booted, timers, facts: u32) -> WebPlan:
+	facets no_gc
+	return WebPlan(plan: booted, idref_sources: 0, router_cache: 0, timers:, locations: source.locations, facts:)
+
+pub fn web_timers_select(source: WebTimers, ids: u32) -> WebTimers:
+	facets no_gc
+	return WebTimers(rows: source.rows, selected: ids)
+
+pub fn web_router_for_publication(cache: WebRouterCache, current, key: Slice[u8], slot: u32) -> WebRouterCache:
+	facets no_gc
+	if cache.key!=0 and base_compare(a: current, b: key)==0: return cache
+	return WebRouterCache(key: slot, routes: 0)
+
+@export_abi
+pub fn web_timers_row(count: u32, selected: bool, ids: Slice[u32], index: u32) -> i64:
+	facets no_gc
+	var row=index
+	if selected:
+		if index>=ids.len: return -1
+		row=ids[index]
+	if row>=count: return -1
+	return as_i64(row)
+
+@export_abi
+pub fn web_timers_empty(count: u32, selected: bool, ids: Slice[u32]) -> bool:
+	facets no_gc
+	if selected: return ids.len==0
+	return count==0
+
+@export_abi
+pub fn web_facts_local_style_turn(choice, length: bool) -> bool:
+	facets no_gc
+	return choice or length
+
+// Nodes are (parent, arm). Regions are (parent, arm, first arm, count,
+// baked ordinal). Arms store the owning region. PLAN_NONE means absent.
+@export_abi
+pub fn web_plan_baked_arm(arm: u32, regions, arms: Slice[u32]) -> bool:
+	facets no_gc
+	if arm>=arms.len: return false
+	let region=arms[arm]
+	if region>=regions.len/5: return false
+	let at=region*5
+	let ordinal=regions[at+4]
+	if ordinal==PLAN_NONE: return true
+	let first=regions[at+2]
+	return ordinal<regions[at+3] and arm>=first and arm-first==ordinal
+
+@export_abi
+pub fn web_plan_baked_path(parent, arm: u32, nodes, regions, arms: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var p=parent
+	var a=arm
+	// A valid path can never visit the same node or region twice.
+	var credit=nodes.len/2+regions.len/5
+	while p!=PLAN_NONE or a!=PLAN_NONE:
+		if credit==0: return false
+		credit-=1
+		if p!=PLAN_NONE:
+			if p>=nodes.len/2: return false
+			a=nodes[2*p+1]
+			p=nodes[2*p]
+		else:
+			if not web_plan_baked_arm(arm: a, regions:, arms:): return false
+			let row=arms[a]*5
+			p=regions[row]
+			a=regions[row+1]
+	return true
+
+// The caller passes an immutable, sorted map of (region, ordinal) pairs
+// plus the membership result from the region name-guard analysis.
+@export_abi
+pub fn web_plan_route_arm(region: u32, active, unmatched: bool, pairs: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not active: return -1
+	var lo: u32=0
+	var hi=pairs.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let id=pairs[mid*2]
+		if id==region: return as_i64(pairs[mid*2+1])
+		if id<region:
+			lo=mid+1
+		else:
+			hi=mid
+	if unmatched: return 1
+	return -1
+
+@export_abi
+pub fn web_plan_view_nodes(nodes, regions, arms: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let count=nodes.len/2
+	var used: u32=0
+	for i in 0..<count:
+		if web_plan_baked_path(parent: nodes[2*i], arm: nodes[2*i+1], nodes:, regions:, arms:):
+			if used>=dst.len: return -1
+			dst[used]=i
+			used+=1
+	return as_i64(used)
+
+// Borrow the immutable sorted constant map. A row is (id, offset, size).
+// The empty map has a zero digest. Only publish a complete 32-byte result.
+@export_abi
+pub fn web_constants_hash(rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<32 or rows.len%3!=0: return 0
+	if rows.len==0:
+		for i in 0..<32:
+			dst[i]=0
+		return 32
+	var bytes: Arena[u8]=arena_new(0)
+	let n=rows.len/3
+	for i in 0..<n:
+		let at=i*3
+		let id=rows[at]
+		if i!=0 and id<=rows[at-3]: return 0
+		let start=rows[at+1]
+		let size=rows[at+2]
+		if not web_facts_fits(data: text, pos: start, n: size): return 0
+		let value=text.tail(start).take(size)
+		if base_validate(value)!=as_u64(size): return 0
+		if not plan_writer_u32(edit dst: bytes, v: id): return 0
+		if not plan_writer_u64(edit dst: bytes, v: as_u64(size)): return 0
+		if not plan_writer_bytes(edit dst: bytes, b: value): return 0
+	return base_sha256(s: bytes.as_slice(), edit dst:)
+
+// Index rows are (parent, arm, kind, ordinal). Use the same key order
+// for all four tables. Ordinals distinguish equal-key siblings.
+fn web_facts_before(rows: Slice[u32], left, right: u32) -> bool:
+	facets no_gc
+	for i in 0..<4:
+		let a=rows[left+i]
+		let b=rows[right+i]
+		if a!=b: return a<b
+	return false
+
+fn web_facts_sift(edit rows: Slice[u32], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var root=start
+	while root<end/2:
+		var child=root*2+1
+		if child+1<end and web_facts_before(rows:, left: child*4, right: child*4+4): child+=1
+		if not web_facts_before(rows:, left: root*4, right: child*4): break
+		for i in 0..<4:
+			let saved=rows[root*4+i]
+			rows[root*4+i]=rows[child*4+i]
+			rows[child*4+i]=saved
+		root=child
+	return root
+
+// Input pairs belong to nodes, regions, uses and slots in that order.
+// A byte from plan_is_component_region marks each synthetic region.
+@export_abi
+pub fn web_plan_children_index(pairs, counts: Slice[u32], component: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if pairs.len%2!=0 or counts.len!=4 or counts[1]!=component.len: return -1
+	var at: u32=0
+	var used: u32=0
+	for kind in 0..<4:
+		let n=counts[kind]
+		if n>(pairs.len-at)/2: return -1
+		for i in 0..<n:
+			if kind!=1 or component[i]==0:
+				if rows.len-used<4: return -1
+				rows[used]=pairs[at]
+				rows[used+1]=pairs[at+1]
+				rows[used+2]=kind
+				rows[used+3]=i
+				used+=4
+			at+=2
+	if at!=pairs.len: return -1
+	var size=used/4
+	var index=size/2
+	while index!=0:
+		index-=1
+		let _=web_facts_sift(edit rows:, start: index, end: size)
+	while size>1:
+		size-=1
+		for j in 0..<4:
+			let swap=rows[j]
+			rows[j]=rows[size*4+j]
+			rows[size*4+j]=swap
+		let _=web_facts_sift(edit rows:, start: 0, end: size)
+	return as_i64(used)
+
+// Select a row kind in the published index. Keep the original table's
+// IDs even when component regions have been removed from the middle.
+@export_abi
+pub fn web_plan_children(parent, arm, kind: u32, rows, regions, arms: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if kind>=4 or rows.len%4!=0: return -1
+	if arm!=PLAN_NONE and not web_plan_baked_arm(arm:, regions:, arms:): return 0
+	var lo: u32=0
+	var hi=rows.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let p=rows[mid*4]
+		let a=rows[mid*4+1]
+		if p<parent or (p==parent and (a<arm or (a==arm and rows[mid*4+2]<kind))):
+			lo=mid+1
+		else:
+			hi=mid
+	var used: u32=0
+	var at=lo*4
+	while at<rows.len:
+		if rows[at]!=parent or rows[at+1]!=arm or rows[at+2]!=kind: break
+		if used>=dst.len: return -1
+		dst[used]=rows[at+3]
+		used+=1
+		at+=4
+	return as_i64(used)

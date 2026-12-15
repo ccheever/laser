@@ -1,0 +1,27 @@
+pub fn test_web_surfaces_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,42]=fixed_new()
+	for n in 0..<42:
+		if web_emit_deferred_slot_template(slot: b"a", html: b"b", edit dst: buf.as_mut_slice().take_mut(n))!=-1: return false
+	if web_emit_deferred_slot_template(slot: b"a", html: b"b", edit dst: buf.as_mut_slice())!=42: return false
+	if web_emit_deferred_slot_template(slot: b"\xff", html: b"", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_emit_deferred_slot_template(slot: b"a", html: b"\x80", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_surfaces_error(code: 0, edit dst: buf.as_mut_slice())!=-3: return false
+	for i in 6..<9:
+		if web_surfaces_error(code: 0-as_i64(i), edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	return true
+
+pub fn test_web_surfaces_assets() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4]=fixed_new()
+	for i in 0..<8:
+		if web_surfaces_asset(tag: i, edit dst: buf.as_mut_slice())!=-1: return false
+	if web_surfaces_asset(tag: 8, edit dst: buf.as_mut_slice())!=-3: return false
+	if web_emit_module_js(source: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_emit_module_js(source: b"abcd", edit dst: buf.as_mut_slice())!=-1: return false
+	if web_emit_module_js(source: b"abcde", edit dst: buf.as_mut_slice())!=-1: return false
+	if web_surfaces_limit(0)!=4608 or web_surfaces_limit(1)!=1843: return false
+	if web_surfaces_limit(2)!=2560 or web_surfaces_limit(3)!=1229: return false
+	if web_surfaces_limit(4)!=1229 or web_surfaces_limit(5)!=-3: return false
+	if web_surfaces_limit(6)!=410 or web_surfaces_limit(7)!=512: return false
+	return web_surfaces_limit(8)==6656 and web_surfaces_limit(9)==9216 and web_surfaces_limit(10)==-3

@@ -61,3 +61,74 @@ fn large_structured() {
     assert!(stock::plain(&s) == port::plain(&s));
     assert_eq!(stock::wire::style(&s, None), port::wire::style(&s, None));
 }
+
+#[test]
+fn audit_paragraph() {
+    for n in [1_000_000, 16_000_000, 80_000_000, 256_000_000] {
+        let input = "*a*\n".repeat(n / 4);
+        let expected = stock::plain(&input);
+        assert_eq!(expected.len(), n / 2);
+        eprintln!("stock plain {n} -> {}", expected.len());
+        let actual = port::plain(&input);
+        assert!(actual == expected, "plain differs at {n} bytes");
+        eprintln!("matched plain {n} -> {}", actual.len());
+    }
+}
+
+#[test]
+fn bounded_stream() {
+    // One 16 KiB window, the output, and a small margin. The old
+    // document-sized allocation would require 440 million words.
+    let input = "*a*\n".repeat(2_000_000);
+    let expected = stock::plain(&input);
+    let mut work = vec![u32::MAX; expected.len() + 1_000_000];
+    let request =
+        |a, b, w: &mut [u32]| raw::md_request(3, a, b, input.as_bytes(), b"", b"", b"", 0, w);
+    assert_eq!(request(0, u32::MAX, &mut work[..1_000_000]), Ok(1));
+    assert_eq!(request(0, u32::MAX, &mut work), Ok(0));
+    assert!(work[work[2] as usize..work[0] as usize]
+        .iter()
+        .copied()
+        .eq(expected.bytes().map(u32::from)));
+    // A short selection near EOF needs only a single reusable window.
+    assert_eq!(request(7_999_996, 8_000_000, &mut work[..1_000_000]), Ok(0));
+    assert_eq!(&work[work[2] as usize..work[0] as usize], &[97, 10]);
+}
+
+#[test]
+fn window_boundaries() {
+    let tags = [
+        "*a\nb*",
+        "~~a\nb~~",
+        "a\n\n**b**",
+        "x\r\n> a\r\n> b",
+        "a|b\n-|-\nx|y\ns|t",
+        "\x60a\nb\x60",
+        "[label](a\n 'title')",
+        "~~~rs\n**code**\n~~~\n",
+        "~~~rs\n\n**code**\n",
+        "# a\n\n- [x] b",
+        "π😀\n\n---\n",
+        "a\n![i](img)",
+        "[^a]: x\n\n[^a]",
+        "a\nb\nhttps://youtu.be/x",
+        "> a\nb\n> c",
+        "  a\n\tb\n",
+    ];
+    for len in [16383, 16384, 16385] {
+        for tag in tags {
+            let mut s = "p\n\n".to_owned();
+            s.push_str(&"x".repeat(len - 3));
+            s.push_str(tag);
+            s.push_str("\n\n");
+            s.push_str(&"*c*\r\n".repeat(3550));
+            assert!(stock::plain(&s) == port::plain(&s), "{len} {tag:?}");
+            for (a, b) in [(len as u32 - 2, len as u32 + 7), (u32::MAX, len as u32 + 1)] {
+                let expected =
+                    stock::plain_range(&s, stock::Range::new(a, b), &stock::Atoms::default());
+                let actual = port::plain_range(&s, port::Range::new(a, b), &port::Atoms::default());
+                assert!(actual == expected, "{len} {tag:?} {a}..{b}");
+            }
+        }
+    }
+}

@@ -1,0 +1,83 @@
+{
+  "groups": [
+    "embed",
+    "chunks",
+    "sanitize",
+    "routing",
+    "pages",
+    "regions"
+  ],
+  "sources": [
+    "chunks/vendor/base/codec.lsrk",
+    "sanitize/vendor/contract/shared.lsrk",
+    "sanitize/vendor/contract/url.lsrk",
+    "embed/route_embed.lsrk",
+    "embed/windows.lsrk",
+    "chunks/imports.lsrk",
+    "chunks/chunk_api.lsrk",
+    "chunks/chunk_policy.lsrk",
+    "chunks/chunk_documents.lsrk",
+    "chunks/chunk_js.lsrk",
+    "chunks/chunk_closure.lsrk",
+    "sanitize/sanitize.lsrk",
+    "routing/bytes.lsrk",
+    "routing/document.lsrk",
+    "routing/expressions.lsrk",
+    "routing/facts.lsrk",
+    "routing/gates.lsrk",
+    "routing/href.lsrk",
+    "routing/launch.lsrk",
+    "routing/names.lsrk",
+    "routing/navigation.lsrk",
+    "routing/publication.lsrk",
+    "routing/scripts.lsrk",
+    "routing/session.lsrk",
+    "routing/startup.lsrk",
+    "routing/transport.lsrk",
+    "pages/root.lsrk",
+    "regions/bytes.lsrk",
+    "regions/cold.lsrk",
+    "regions/continuation.lsrk",
+    "regions/drafts.lsrk",
+    "regions/eligibility.lsrk",
+    "regions/graph.lsrk",
+    "regions/literal.lsrk",
+    "regions/loader.lsrk",
+    "regions/loader_values.lsrk",
+    "regions/name_guards.lsrk",
+    "regions/scalar.lsrk",
+    "regions/templates.lsrk"
+  ],
+  "sha256": {
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "webjoined.lsrk": "621bc76ed77d6c491f69815f544d09891a6b7d03481492f7d3163dc46dcc6371"
+  },
+  "native64": {
+    "approved": 3373,
+    "residual": 1598
+  },
+  "wasm32": {
+    "approved": 3373,
+    "residual": 1598
+  },
+  "public_functions": {
+    "embed": 10,
+    "chunks": 13,
+    "sanitize": 16,
+    "routing": 43,
+    "pages": 1,
+    "regions": 66
+  },
+  "embed": {
+    "calls": 189,
+    "bytes": 441956
+  }
+}

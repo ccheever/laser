@@ -1,0 +1,177 @@
+from pathlib import Path
+import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
+
+env=os.environ
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+if mode not in {"check","harvest","verify","replay","bench","boundaries","paths"}:
+    raise SystemExit("usage: ./check.sh [check|harvest|verify|replay|bench|boundaries|paths]")
+if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
+    raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
+laser=env["LASER"]
+root=Path(env.get("RUST_TREE",".")).resolve()
+web=root/"web/src"
+work=Path(env["TMPDIR"]).resolve()
+vectors=Path("oracle/vectors.tsv")
+
+def run(*cmd,**kw):
+    p=sp.run(cmd,stdout=sp.PIPE,text=True,**kw)
+    if p.returncode:
+        print(p.stdout[:3000],file=sys.stderr)
+        p.check_returncode()
+    return p.stdout
+
+def original(file, start):
+    s=(web/file).read_text()
+    i=s.index(start)
+    return s[i:s.index("\n}",i)+2].replace("pub(super) ","").replace("pub(crate) ","")+"\n"
+
+def reference():
+    return original("regions/loader.rs","pub(super) fn loader_from(")
+
+def harvest(d):
+    program=reference()+f'const TESTS:&str=include_str!("{web}/regions_continuation_tests.rs");\n'
+    (d/"oracle.rs").write_text(program+Path("oracle/vectors.rs").read_text())
+    run("rustc","--edition=2021","-O",d/"oracle.rs","-o",d/"oracle")
+    result=run(d/"oracle")
+    if mode=="harvest":
+        vectors.write_text(result)
+    assert result==vectors.read_text(),"Rust vectors changed"
+
+def literal(s):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in bytes.fromhex(s))+'"'
+
+def tests():
+    import replay as cases
+    yield from cases.replay(json.loads(Path("oracle/regions.json").read_text()))
+    if Path("oracle/ownership.lsrk").exists():
+        yield from re.split(r"(?=^pub fn test_web_regions_)",Path("oracle/ownership.lsrk").read_text(),flags=re.M)
+    yield """pub fn test_web_regions_loader_misuse() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	if web_regions_loader_from(src: b"/*region.data*/ab/*region.kernel*/", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-1: return false
+	return web_regions_loader_from(src: b"\\xff", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())==-2
+"""
+    for n,line in enumerate(vectors.read_text().splitlines()):
+        kind,src,data,hints,row,present,redirects,detail,text=line.split("\t")
+        size=len(text)//2
+        expect=size if detail=="0" else -3
+        yield f'''pub fn test_web_regions_{kind}_{n}() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"/kernel.js", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
+	return rc=={expect} and info[0]=={detail} and dst.as_slice().eq_at(0,{literal(text)})
+'''
+
+def stage(d):
+    shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
+    for f in Path("vendor").glob("*/*.lsrk"):
+        shutil.copy(f,d/'routing_bytes.lsrk' if f.parent.name=='routing' else d)
+    policy=(d/"chunk_policy.lsrk").read_text()
+    imports=('from "types.lsrk" import WebChunkCapabilities\n'
+             'from "text.lsrk" import base_validate, base_compare\n'
+             'from "digest.lsrk" import base_sha256\n'
+             'from "codec.lsrk" import base_decode64, base_encode64\n')
+    (d/"chunk_policy.lsrk").write_text(imports+policy)
+    src="\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+    # Duplicate declarations used to silently shadow earlier definitions.
+    names=re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)",src,re.M)
+    assert len(set(names))==len(names),[x for x in names if names.count(x)>1]
+    for line in src.splitlines():
+        if line.startswith("const "): continue
+        assert not re.search(r"\.eq_at\([^,]+,\s*(?!b\")|Slice\[i64\]|\bf32\b|FixedArray\[",line),line
+    return src
+
+def replay(d,src,wasm=False):
+    f=d/"replay.lsrk"
+    code=src+"\n"+"\n".join(tests())
+    f.write_text(code)
+    r=json.loads(run(laser,"test",f,"--json"))
+    assert r["ok"] and r["passed"] and not r["fuel_exhausted"]
+    if wasm:
+        names=re.findall(r"^pub fn (test_web_regions_\w+)",code,re.M)
+        args=[item for name in names for item in ("--wasm-export","laser_"+name)]
+        run(laser,"build",f,"--lean","--release","--target=wasm32",*args,"-o",d/"tests.wasm")
+        r["wasm_passed"]=int(run("node","oracle/wasm.mjs",d/"tests.wasm"))
+        assert r["wasm_passed"]==r["passed"]==len(names)
+    return r
+
+def build(d,src):
+    f=d/"regions.lsrk"
+    f.write_text(src)
+    cmd=[laser,"build",f,"--release","--lean","--json"]
+    r=json.loads(run(*cmd,"--static-lib",d/"libregions.a","--emit-abi",d/"abi"))
+    w=json.loads(run(*cmd,"--target=wasm32","-o",d/"regions.wasm"))
+    assert r["ok"] and w["ok"]
+    return dict(command="laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
+                approved=r["lean_approved"],residual=r["lean_total"]-r["lean_approved"],wasm_bytes=w["wasm_bytes"])
+
+def main(d):
+    src=stage(d)
+    if mode=="boundaries":
+        cases=sorted(Path("repro").glob("*.lsrk"))
+        test=d/"boundaries.lsrk"
+        test.write_text(src+"\n"+"\n".join(f.read_text() for f in cases))
+        result=json.loads(run(laser,"test",test,"--json"))
+        assert result["ok"] and result["passed"]==len(cases) and not result["fuel_exhausted"]
+        print(result)
+        return
+    if mode=="replay":
+        print(replay(d,src))
+        return
+    print(run("python3","../../base/refresh.py","vendor/base").splitlines()[-1])
+    harvest(d)
+    if mode in ("check","harvest"):
+        import integrate
+        rows=integrate.harvest()
+        file=Path("oracle/regions.json")
+        if mode=="harvest":
+            file.write_text(json.dumps(rows,ensure_ascii=False,indent=1)+"\n")
+            return
+        assert json.loads(file.read_text())==rows
+    ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
+    if mode in ("check","verify","paths"):
+        import paths
+        paths.compare(d,web,src,build,run,ev)
+        if mode=="paths": return
+    ev["rung1"]=build(d,src)
+    if mode=="bench":
+        (d/"bench.rs").write_text(reference()+Path("oracle/bench.rs").read_text())
+        run("rustc","--edition=2021","-O",d/"bench.rs","-L",d,"-lstatic=regions","-o",d/"bench")
+        output=run(d/"bench")
+        print(output,end="")
+        Path("baseline.csv").write_text(output)
+        return
+    program=reference()
+    program+='mod routes {\npub '+original("routes.rs","pub(crate) fn select_template(")+"}\n"
+    program+=original("regions/loader.rs","pub(super) fn loader_template(")
+    for filename,name in [("region_cold.rs","digest"),("region_cold.rs","sri"),("literal_regions.rs","overlaps")]:
+        program+=original(filename,"pub(super) fn "+name+"(")
+    (d/"generate.rs").write_text(program+Path("oracle/generate.rs").read_text())
+    run("rustc","-O","--edition=2021",d/"generate.rs","-L",d,"-lstatic=regions","-o",d/"generate")
+    generated=int(run(d/"generate"))
+    assert generated>=1000000
+    result=replay(d,src,True)
+    result["generated_per_entry"]=generated
+    result["generated_entries"]=["sri","overlap","template","loader_from","loader_template"]
+    import mutations
+    result["refused"]=mutations.check(src,d,list(tests()))
+    result["rust_oracle_rows"]=len(json.loads(Path("oracle/regions.json").read_text()))
+    result["rust_harvest"]="cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_regions_harvest"
+    result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
+    ev["rung2"]=result
+    if mode=="check":
+        Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+        ev["rung3"]=integrate.integrated(d)
+        ev["runtime_seed"]=integrate.runtime_seed(d)
+        import bypass
+        ev["skip_probe"]=bypass.run(d)
+    print(json.dumps(ev,indent=2))
+    Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+
+    if set(ev.get("skip_probe",{}).get("early_return",{}).values()) & {"unchanged","not_reached"}:
+        raise SystemExit("Skipped K entry undetected or unexercised. See evidence.json")
+    if any(r["code"] or not r["passed"] for r in ev.get("rung3",{}).values()):
+        raise SystemExit(1)
+
+with tempfile.TemporaryDirectory(dir=work) as temp:
+    main(Path(temp))

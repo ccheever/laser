@@ -1,0 +1,75 @@
+// Bound tags are 0 unbounded, 1 included and 2 excluded.
+fn sw_cursor_within(first, bound: Slice[u8], high: u32) -> bool:
+	facets no_gc, fuel
+	if high==0: return true
+	let cmp=sa_compare(a: first, b: bound)
+	return cmp<0 or (cmp==0 and high==1)
+
+@export_abi
+pub fn sw_cursor_lacks(present, done: bool) -> bool:
+	return not present and not done
+
+// Requests are 0 stop without visiting this run, 1 first, 2 last,
+// 3 seek the lower key, 4 seek the upper key, 5 step, 6 read,
+// 7 read the final block, 8 finish after visiting the run.
+@export_abi
+pub fn sw_cursor_begin(started, reverse, cached, scan, root: bool, first, bound: Slice[u8], low, high: u32) -> u32:
+	facets no_gc, fuel
+	if started: return 5
+	if cached and not scan:
+		if not root or not sw_cursor_within(first:, bound:, high:): return 0
+	if reverse:
+		if high==0: return 2
+		return 4
+	if low==0: return 1
+	return 3
+
+@export_abi
+pub fn sw_cursor_moved(request: u32, moved, present, reverse: bool, first, lower, upper: Slice[u8], low, high: u32) -> u32:
+	facets no_gc, fuel
+	if request==3 and not moved: return 1
+	if not moved or not present: return 8
+	if request==4 and high==2 and sa_compare(a: first, b: upper)==0: return 5
+	if not sw_cursor_within(first:, bound: upper, high:): return 8
+	if reverse and low!=0 and sa_compare(a: first, b: lower)<=0: return 7
+	return 6
+
+// SW_NONE denotes the gap between blocks. Only an uncached
+// cursor should release the finished block at that point.
+@export_abi
+pub fn sw_cursor_index(count, at: u32, reverse, initial: bool) -> u32:
+	if count==0: return SW_NONE
+	if initial:
+		if reverse: return count-1
+		return 0
+	if at>=count: return SW_NONE
+	if reverse:
+		if at==0: return SW_NONE
+		return at-1
+	if at+1==count: return SW_NONE
+	return at+1
+
+@export_abi
+pub fn sw_cursor_drop(at: u32, cached: bool) -> bool:
+	return at==SW_NONE and not cached
+
+// Pop a suffix until the key is inside the current bracket.
+// A non-key seek always restarts at the root.
+@export_abi
+pub fn sw_run_path(depth: u32, keyed, bounded: bool, key, upper: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if depth==0: return 1
+	if depth==1: return 2
+	if keyed and (not bounded or sa_compare(a: key, b: upper)<0): return 2
+	return 3
+
+// 0 stop, 1 pop, 2 descend, 3 found a leaf. A child missing
+// its key is malformed, while a root preceding all keys is a miss.
+@export_abi
+pub fn sw_run_descend(found, beside, child, leaf: bool) -> u32:
+	if not found:
+		if child: return SW_NONE
+		if beside: return 1
+		return 0
+	if leaf: return 3
+	return 2
