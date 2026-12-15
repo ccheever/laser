@@ -1,0 +1,33 @@
+from pathlib import Path
+
+def publication(lit):
+    tests=''
+    for i,row in enumerate(Path('oracle/web.tsv').read_text().splitlines()):
+        op,tag,raw,status,want=row.split(' ')
+        t=lit(raw)
+        args={
+            'factory':f'auth_factory(declared: {tag}, name: {t}, request: b"\\xc6\\x92"',
+            'seen':f'auth_seen(declared: {tag}, name: {t}, decode: b"read()"',
+            'reply':f'auth_reply_fields(declared: {tag}, src: {t}',
+            'script':f'account_script(pages: {tag}, gated: 0',
+            'refusal':f'auth_refusal(declared: {tag}, router: 0, split: 0, fragment: 0, embed: 0, live: {int(raw=="31")}, keeps: b""',
+            'patch':f'replies_patch(sites: {tag}, src: {t}',
+        }[op]
+        call=f'web_active_{args}, edit dst: d.as_mut_slice()'
+        tmp=''
+        if op=='script':
+            tmp='\tvar tmp: FixedArray[u8,16384]=fixed_new()\n'
+            call+=', edit tmp: tmp.as_mut_slice()'
+        tests+=f'''
+pub fn test_web_active_{op}_{i}() -> bool:
+	facets fuel
+	var d: FixedArray[u8,{max(128,len(want)//2)}]=fixed_new()
+{tmp}	var n={call})
+'''
+        if status=='1':
+            hook='/*account.reply.raw*/' if op=='reply' else 'if(row.text!==undefined){'
+            tests+=f'''	if n!=-4: return false
+	n=web_events_hook_error(anchor: b"{hook}", edit dst: d.as_mut_slice())
+'''
+        tests+=f'\treturn n=={len(want)//2} and d.as_slice().eq_at(0,{lit(want)})\n'
+    return tests+Path('oracle/ownership.lsrk').read_text()

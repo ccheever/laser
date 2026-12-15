@@ -1,0 +1,47 @@
+
+pub fn test_web_active_sites() -> bool:
+	facets fuel
+	var s: FixedArray[u32,2]=fixed_new()
+	var c: FixedArray[u32,4]=fixed_new()
+	if web_active_select_reader(site: 7, offset: 1, size: 2, ns: 0, nc: 0, edit sites: s.as_mut_slice(), edit codes: c.as_mut_slice())!=3: return false
+	if web_active_select_reader(site: 0, offset: 1, size: 2, ns: 1, nc: 1, edit sites: s.as_mut_slice(), edit codes: c.as_mut_slice())!=1: return false
+	if s[0]!=0 or s[1]!=7: return false
+	if web_active_select_reader(site: 7, offset: 1, size: 3, ns: 2, nc: 1, edit sites: s.as_mut_slice(), edit codes: c.as_mut_slice())!=2: return false
+	if web_active_select_reader(site: 7, offset: 1, size: 3, ns: 2, nc: 2, edit sites: s.as_mut_slice(), edit codes: c.as_mut_slice())!=0: return false
+	if web_active_select_reader(site: 4, offset: 9, size: 2, ns: 2, nc: 2, edit sites: s.as_mut_slice(), edit codes: c.as_mut_slice())!=-1: return false
+	if web_active_reads_live_markdown(inputs: c.as_slice(), codes: s.as_slice()): return false
+	return web_active_reads_live_markdown(inputs: c.as_slice(), codes: c.as_slice().tail(2))
+
+pub fn test_web_active_tables() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	var w: FixedArray[u32,10]=fixed_new()
+	ids[0]=3
+	ids[1]=2
+	ids[2]=1
+	var data: FixedArray[u8,96]=fixed_new()
+	var ends: FixedArray[u32,16]=fixed_new()
+	var rows: FixedArray[u32,28]=fixed_new()
+	let n=web_active_auth_lower(sources: ids.as_slice(), fetches: ids.as_slice().take(0), parts: 5, original: 0, session: b"/s", login: b"/i", logout: b"/o", edit bytes: data.as_mut_slice(), edit ends: ends.as_mut_slice(), edit outrows: rows.as_mut_slice())
+	if n!=3 or rows[0]!=10 or rows[1]!=2 or rows[6]!=5 or rows[7]!=0 or rows[16]!=1 or rows[24]!=6: return false
+	if not data.as_slice().eq_at(0,b"GET/sthis page's originX-Exact-AccountexactSignInPOST/iexactSignOut/o"): return false
+	if web_active_auth_lower(sources: ids.as_slice(), fetches: ids.as_slice(), parts: 7, original: 10, session: b"/s", login: b"/i", logout: b"/o", edit bytes: data.as_mut_slice(), edit ends: ends.as_mut_slice(), edit outrows: rows.as_mut_slice())!=0: return false
+	if web_active_replies_insert(n: 0, name: 4, idle: 100, event: 1, opened: 0, closed: 4, edit streams: w.as_mut_slice())!=1: return false
+	if web_active_replies_insert(n: 1, name: 0, idle: 3600000, event: 2, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=2: return false
+	if web_active_replies_insert(n: 2, name: 3, idle: 100, event: 5, opened: 0, closed: 0, edit streams: w.as_mut_slice())!=-1: return false
+	if web_active_replies_actions(streams: w.as_slice(), edit dst: ids.as_mut_slice())!=3: return false
+	return ids[0]==1 and ids[1]==0 and ids[2]==3
+
+pub fn test_web_active_idle() -> bool:
+	facets fuel
+	var e: FixedArray[u32,1]=fixed_new()
+	e[0]=6
+	if web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"GET", headers: b"AcCePt", ends: e.as_slice(), specified: 0, idle: 0)!=-16: return false
+	for i in 0..<4:
+		var idle: u64=99+as_u64(i)
+		if i>1: idle+=3599899
+		let n=web_active_replies_fetch(paged: 0, present: 1, keep: 0, args: 0, body: 0, params: 0, pointer: 0, method: b"GET", headers: b"ACCEPx", ends: e.as_slice(), specified: 1, idle:)
+		if i==0 or i==3:
+			if n!=-17: return false
+		else if n!=as_i64(idle): return false
+	return true

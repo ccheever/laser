@@ -39,7 +39,7 @@ pub fn web_active_reader_parse(text: Slice[u8], edit w: Slice[u32], edit dst: Sl
 	for i in 0..<count:
 		let p=w[MD_PIECE]+i*MD_PS
 		let href=w[p+7]
-		if w[p+4]==2 or w[p+10]!=0 or (href!=0 and w[href]!=0): return -3
+		if web_active_reader_forbidden(role: w[p+4], atom: w[p+10], linked: href!=0 and w[href]!=0): return -3
 		let n=w[p+1]-w[p]
 		if dst.len-size<11 or n>dst.len-size-11: return -1
 		let flags=w[p+3]
@@ -53,3 +53,6 @@ pub fn web_active_reader_parse(text: Slice[u8], edit w: Slice[u32], edit dst: Sl
 		for j in 0..<n: dst[size+j]=as_u8(w[w[p]+j])
 		size+=n
 	return as_i64(size)
+
+fn web_active_reader_forbidden(role, atom: u32, linked: bool) -> bool:
+	return role==2 or atom!=0 or linked

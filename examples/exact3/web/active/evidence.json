@@ -106,5 +106,102 @@
       "let weight=(flags&1)*701"
     ]
   ],
-  "complete": true
+  "complete": true,
+  "publication": {
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "commands": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-static-web --lib web_active_vectors",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify $TMPDIR/publication.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify $TMPDIR/publication.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpublication.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $TMPDIR/publication.lsrk --release --lean --target=wasm32 -o $TMPDIR/publication.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+        "exit": 1
+      },
+      {
+        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+        "exit": 1
+      },
+      {
+        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+        "exit": 1
+      },
+      {
+        "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+        "exit": 1
+      }
+    ],
+    "failures": [],
+    "mode": "publication",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "harvested": 35,
+    "publication_native64": {
+      "approved": 462,
+      "residual": 219
+    },
+    "publication_wasm32": {
+      "approved": 462,
+      "residual": 219
+    },
+    "publication_three_arm": {
+      "ok": true,
+      "passed": 38,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 2849.998
+    },
+    "publication_tests": 38,
+    "mutations": [
+      [
+        "b\",raw:parsed\"",
+        "b\",raw:parse\""
+      ],
+      [
+        "b\"resources.map(row=>row.pageLimit?null:row.value)\"",
+        "b\"resources.map(row=>row.value)\""
+      ],
+      [
+        "b\"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){\"",
+        "b\"if(row.reader)patchMarkdown(node,row);\""
+      ],
+      [
+        "if idle<100",
+        "if idle<=100"
+      ]
+    ],
+    "complete": true
+  }
 }

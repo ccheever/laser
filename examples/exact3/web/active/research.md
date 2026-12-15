@@ -45,3 +45,37 @@ block and piece counts. A shared Markdown piece visitor could expose a stable
 interface without a syntax change. A private joined table is workable today.
 No language change proposed. The lane brief bars reviews, so Astra 6.3, Fable
 and Neon remain open. These conclusions are the author's.
+
+## Accounts and replies
+
+[observed] The oracle adds one private test to a scratch copy, leaving
+every original body intact. It compiles the account cookie fixture and
+records the two states around lowering, including every source factory,
+resource decoder and missing and duplicate template hooks. The same
+activation can have a raw reply marker before sign-in is declared.
+Check the marker even for that case. The original tests exercise the
+page fence and malformed manifest paths. A caller supplies the Contract
+web_auth and event_streams results, plan rows, quoted resource strings,
+access facts and census expressions. K consumes these in order. A plan
+delta stores cumulative ends and numeric IDs. Failed drafts are unpublished.
+The adapter stores returned rows and converts immutable diagnostics to
+the static Rust interface. A four-value length distinction is checked at
+that boundary. The lib test and the three assigned binaries passed 4 and
+15 cases respectively with the first adapter. This includes the ignored
+fixture publisher, offline, with an example origin.
+
+[observed] Joined event functions implement replace_once and hook errors.
+The standalone compiler uses the same definitions from events. The base
+snapshot owns Base64. A full browser reader module is a new build input
+and will change the document bytes. Embedded module equivalence is
+behavioral. A malformed activation can leave the Rust caller with some
+replacements before refusal. The K writer obeys the web draft protocol
+and leaves those changes unpublished. Keep that difference visible.
+
+[inferred] Eleven ordered template edits can repeatedly copy the whole
+account script. A single scan of known markers can change behavior if
+a quoted value contains a later marker. A trial should separate the five
+activation edits from the seven application substitutions, time exact
+and short writes, and include a literal marker in the fixture. Keep the
+language unchanged until those costs are isolated. No integrated parity
+claim. The resize baseline does not measure template processing.

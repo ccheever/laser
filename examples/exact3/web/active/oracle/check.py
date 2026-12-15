@@ -56,6 +56,9 @@ pub fn test_web_active_prepare_{i}() -> bool:
 pub fn test_web_active_reader_edges() -> bool:
 	var dst: FixedArray[u8,12]=fixed_new()
 	var w: FixedArray[u32,8192]=fixed_new()
+	if not web_active_reader_forbidden(role: 2, atom: 0, linked: false): return false
+	if not web_active_reader_forbidden(role: 0, atom: 1, linked: false): return false
+	if not web_active_reader_forbidden(role: 0, atom: 0, linked: true): return false
 	if web_active_reader_prepare(old: 13, size: 1, edit data: dst.as_mut_slice())!=-3: return false
 	if web_active_reader_prepare(old: 0, size: 13, edit data: dst.as_mut_slice())!=-1: return false
 	if web_active_reader_prepare(old: 12, size: 12, edit data: dst.as_mut_slice())!=12: return false
@@ -110,7 +113,7 @@ def test(src, tests, name, faults):
     print(str(result)[:300])
     report[name+'_three_arm']=result
     report[name+'_tests']=tests.count('pub fn test_web_')
-    if mode=='test': return
+    if mode in ('test','mutation'): return
     for old,new,case in faults:
         assert src.count(old)==1,old
         path.write_text(src.replace(old,new)+tests)
@@ -119,12 +122,28 @@ def test(src, tests, name, faults):
         report.setdefault('mutations',[]).append([old,new])
 
 def main():
+    if mode in ('publication','integrate','all','check','mutation'):
+        import integration, source, vectors
+        if mode!='mutation':
+            report['rust_pin']=env['EXACT3_PIN']
+            report['rustc']=run('rustc','--version').strip()
+            report['harvested']=integration.harvest(run,False)
+        pub=source.source()
+        if mode!='mutation': build(pub,'publication')
+        test(pub,vectors.publication(lit),'publication',[
+            ('b",raw:parsed"','b",raw:parse"','reply_'),
+            ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
+            ('b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){"','b"if(row.reader)patchMarkdown(node,row);"','patch_'),
+            ('if idle<100','if idle<=100','idle')])
+        if mode in ('publication','mutation'):
+            report['complete']=True
+            return
     if mode!='test':
         harvest()
         answers=run(D/'reader','parse')
         assert answers==Path('oracle/parse.tsv').read_text()
-    snapshot=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
     if mode!='test':
+        snapshot=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
         for f in Path('vendor/base').glob('*.lsrk'):
             print(f,snapshot)
             assert f.read_bytes()==(snapshot/f.name).read_bytes()
@@ -143,6 +162,8 @@ def main():
         report['generated_accepted_refused']=list(map(int,native('fuzz').split()))
     test(src,replay(),'reader',[('size>16384','size>=16384','prepare_3'),
          ('let weight=(flags&1)*700','let weight=(flags&1)*701','parse_7')])
+    if mode in ('check','integrate','all'):
+        report['integrated']=integration.tests(run,mode=='all')
     report['complete']=True
 try:
     main()
@@ -150,5 +171,5 @@ except Exception as e:
     report['failures'].append(str(e) or repr(e))
     raise
 finally:
-    output=Path('evidence.json') if mode=='check' else D/(mode+'.json')
+    output=Path('evidence.json') if mode in ('check','all') else D/(mode+'.json')
     output.write_text(json.dumps(report,indent=2)+'\n')
