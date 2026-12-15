@@ -1,0 +1,45 @@
+// One output record per borrowed scene row. Session owns the historical
+// map. The high word requests insertion (1), removal (2), or a new key
+// (3). The low word is the number of bytes to publish.
+@export_abi
+pub fn ah_gesture_tail(op: u32,row: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row.len==0 or dst.len<4: return -1
+	if op==0 or op==2:
+		scene_put32(edit dst:,i: 0,v: row[0])
+		if op==2: return 8589934596
+		return 4
+	if op==1:
+		if dst.len<8 or text.len>dst.len-8: return -1
+		scene_put32(edit dst:,i: 0,v: row[0])
+		scene_put32(edit dst:,i: 4,v: text.len)
+		for j in 0..<text.len:
+			dst[8+j]=text[j]
+		if text.len==0: return 8589934600
+		return 4294967304+as_i64(text.len)
+	if op==3:
+		if row.len<16: return -1
+		let mask=row[1]&31
+		if mask==0: return 0
+		var changed=row[8]!=0 or row[9]!=mask
+		for i in 0..<6:
+			if row[2+i]!=row[10+i]: changed=true
+		if not changed: return 0
+		if dst.len<29: return -1
+		scene_put32(edit dst:,i: 0,v: row[0])
+		dst[4]=as_u8(mask)
+		for i in 0..<6:
+			scene_put32(edit dst:,i: 5+4*i,v: row[i+2])
+		return 12884901917
+	if op==4:
+		if row.len<7 or dst.len<26 or text.len>dst.len-26: return -1
+		scene_put32(edit dst:,i: 0,v: row[0])
+		dst[4]=as_u8(row[1])
+		dst[5]=as_u8(row[2])
+		for i in 0..<4:
+			scene_put32(edit dst:,i: 6+4*i,v: row[i+3])
+		scene_put32(edit dst:,i: 22,v: text.len)
+		for i in 0..<text.len:
+			dst[26+i]=text[i]
+		return 26+as_i64(text.len)
+	return -1

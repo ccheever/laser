@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+motion/gestures.lsrk	17	1	curve==0xffffffff	true	refused	2	if curve==0xffffffff: return 1
+motion/gestures.lsrk	28	1	c	false	refused	2	if c: bits=bits|AH_SCROLL_BLOCK_INTERCEPT
+motion/gestures.lsrk	38	1	false	true	refused	3	if not ah_motion_finite(x:) or not ah_motion_finite(x: y): return false
+motion/gestures.lsrk	38	1	not	(removed)	refused	2	if not ah_motion_finite(x:) or not ah_motion_finite(x: y): return false
+motion/gestures.lsrk	38	1	not	(removed)	refused	3	if not ah_motion_finite(x:) or not ah_motion_finite(x: y): return false
+motion/gestures.lsrk	38	1	not ah_motion_finite(x:) or not ah_motion_finite(x: y)	true	refused	3	if not ah_motion_finite(x:) or not ah_motion_finite(x: y): return false
+motion/gestures.lsrk	40	1	not	(removed)	refused	3	return not held and not same
+motion/gestures.lsrk	45	1	values.len<6 or dst.len<6	false	refused	3	if values.len<6 or dst.len<6: return false
+motion/gestures.lsrk	48	1	i==2 or i==4	false	refused	3	if i==2 or i==4: v=0x3ff0000000000000
+motion/gestures.lsrk	49	1	i==5	true	refused	3	if i==5: v=0x7ff8000000000000
+motion/gestures.lsrk	49	1	==	!=	refused	3	if i==5: v=0x7ff8000000000000
+motion/gestures.lsrk	50	1	!=	==	refused	2	if ((mask>>i)&1)!=0 and (i!=5 or (mask&256)!=0): v=values[i]
+motion/gestures.lsrk	50	1	((mask>>i)&1)!=0 and (i!=5 or (mask&256)!=0)	false	refused	2	if ((mask>>i)&1)!=0 and (i!=5 or (mask&256)!=0): v=values[i]
+motion/gestures.lsrk	56	1	ah_motion_finite(x: slop) and f64_from_bits(slop)>0.0	false	refused	3	if ah_motion_finite(x: slop) and f64_from_bits(slop)>0.0: return slop
+motion/gestures.lsrk	78	1	op==15	false	refused	3	if op==15: return as_i64(st[1])
+motion/gestures.lsrk	79	1	op>=3 and op<=6	false	refused	3	if op>=3 and op<=6:
+motion/gestures.lsrk	82	1	==	!=	refused	2	if op==2 or op==13 or op==14:
+motion/gestures.lsrk	82	1	==	!=	refused	2	if op==2 or op==13 or op==14:
+motion/gestures.lsrk	89	1	and	or	refused	3	if (op==2 and st[r+1]==node) or (op==13 and tag==3) or (op==14 and tag==2):
+motion/gestures.lsrk	89	1	and	or	refused	2	if (op==2 and st[r+1]==node) or (op==13 and tag==3) or (op==14 and tag==2):
+motion/gestures.lsrk	89	1	or	and	refused	2	if (op==2 and st[r+1]==node) or (op==13 and tag==3) or (op==14 and tag==2):
+motion/gestures.lsrk	90	1	tag==3 or op==14	true	refused	4	if tag==3 or op==14:
+motion/gestures.lsrk	90	1	==	!=	refused	3	if tag==3 or op==14:
+motion/gestures.lsrk	90	1	==	!=	refused	3	if tag==3 or op==14:
+motion/gestures.lsrk	90	1	or	and	refused	3	if tag==3 or op==14:
+motion/gestures.lsrk	99	1	and	or	refused	3	if op!=1 and (op<7 or op>12): return -1
+motion/gestures.lsrk	99	1	or	and	refused	2	if op!=1 and (op<7 or op>12): return -1
+motion/gestures.lsrk	101	1	==	!=	refused	6	if op==1 or op==12:
+motion/gestures.lsrk	101	1	op==1 or op==12	true	refused	3	if op==1 or op==12:
+motion/gestures.lsrk	103	1	==	!=	refused	2	if st[2+i*3]==1 and st[3+i*3]==node:
+motion/gestures.lsrk	114	1	op>=11	true	refused	3	if op>=11:
+motion/gestures.lsrk	114	1	>=	>	refused	3	if op>=11:

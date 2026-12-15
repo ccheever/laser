@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/gestures.rs,1148,src,untouched,0,,Pending group check.
-android/hybrid/src/layout_motion.rs,154,src,untouched,0,,Pending group check.
-android/hybrid/tests/defect_quiet_scroll_wake.rs,851,test,untouched,0,,Pending group check.
+android/hybrid/src/gestures.rs,1148,src,partial,1,gestures.lsrk reorder.lsrk tail.lsrk,K decodes and sorts slots and owns queues and tail records. Rust arranges registration and frame calls and holds commit payloads and snapshot maps.
+android/hybrid/src/layout_motion.rs,154,src,complete,1,layout_motion.lsrk,K chooses commands and observes through the published K motion engine.
+android/hybrid/tests/defect_quiet_scroll_wake.rs,851,test,partial,0,,Host quiet band exercised. Full APK journey is ignored and needs an emulator.

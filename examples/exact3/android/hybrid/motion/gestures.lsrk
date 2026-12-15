@@ -1,0 +1,118 @@
+const AH_SCROLL_ALLOW_SIMULTANEOUS: u32=1
+const AH_SCROLL_REQUIRE_FAILURE: u32=2
+const AH_SCROLL_BLOCK_INTERCEPT: u32=4
+const AH_STATE_POSSIBLE: u32=0
+const AH_STATE_BEGAN: u32=1
+const AH_STATE_CHANGED: u32=2
+const AH_STATE_ENDED: u32=3
+const AH_STATE_CANCELLED: u32=4
+
+fn ah_motion_finite(x: u64) -> bool:
+	return (x&0x7ff0000000000000)!=0x7ff0000000000000
+
+// The low byte selects the timing variant plus one. Bits eight and
+// nine tell the caller which time fields to pass through.
+@export_abi
+pub fn ah_android_transition(curve: u32) -> u32:
+	if curve==0xffffffff: return 1
+	if curve>6: return 0
+	if curve==5: return 518
+	return 769+curve
+
+// The same three bits report arbitration and the reorder pointer outcome.
+@export_abi
+pub fn ah_gestures_scroll_arbitration(a,b,c: bool) -> u32:
+	var bits: u32=0
+	if a: bits=AH_SCROLL_ALLOW_SIMULTANEOUS
+	if b: bits=bits|AH_SCROLL_REQUIRE_FAILURE
+	if c: bits=bits|AH_SCROLL_BLOCK_INTERCEPT
+	return bits
+
+@export_abi
+pub fn ah_gestures_step_pointer(phase: u32) -> u32:
+	if phase>4: return 3
+	return phase
+
+@export_abi
+pub fn ah_gestures_observe_style(prop: u32,x,y: u64,height,held,same: bool) -> bool:
+	if not ah_motion_finite(x:) or not ah_motion_finite(x: y): return false
+	if prop>4 or (prop==4 and not height): return false
+	return not held and not same
+
+// Input and output values are binary64 bits, including the absent height.
+@export_abi
+pub fn ah_gestures_sample_transform(mask: u32,values: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if values.len<6 or dst.len<6: return false
+	for i in 0..<6:
+		var v: u64=0
+		if i==2 or i==4: v=0x3ff0000000000000
+		if i==5: v=0x7ff8000000000000
+		if ((mask>>i)&1)!=0 and (i!=5 or (mask&256)!=0): v=values[i]
+		dst[i]=v
+	return (mask&192)!=0
+
+@export_abi
+pub fn ah_gestures_new(slop,fallback: u64) -> u64:
+	if ah_motion_finite(x: slop) and f64_from_bits(slop)>0.0: return slop
+	return fallback
+
+@export_abi
+pub fn ah_gestures_advance(requested,now: u64) -> u64:
+	if f64_from_bits(requested)>=f64_from_bits(now): return requested
+	return now
+
+// State holds live length, last lifecycle and (tag, node, value) rows.
+// A commit value is a loan number into the motion provider's typed values.
+// Detach releases matching loans. Drains preserve delivery order.
+// Operations 0..2 begin a batch, register a height handle and detach.
+// 3..6 are lifecycle changes, 7..10 haptics, 11..12 ordinary and height
+// commits, 13..14 drains and 15 queries the last lifecycle.
+@export_abi
+pub fn ah_gestures_record(edit st: Slice[u64],op: u32,node,loan: u64,edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if st.len<2 or st[0]>as_u64((st.len-2)/3): return -1
+	let n=as_u32(st[0])
+	if op==0:
+		st[1]=0
+		return 0
+	if op==15: return as_i64(st[1])
+	if op>=3 and op<=6:
+		st[1]=as_u64(op-2)
+		return as_i64(st[1])
+	if op==2 or op==13 or op==14:
+		if dst.len<n: return -1
+		var used: u32=0
+		var keep: u32=0
+		for i in 0..<n:
+			let r=2+i*3
+			let tag=st[r]
+			if (op==2 and st[r+1]==node) or (op==13 and tag==3) or (op==14 and tag==2):
+				if tag==3 or op==14:
+					dst[used]=st[r+2]
+					used+=1
+			else:
+				for j in 0..<3:
+					st[2+3*keep+j]=st[r+j]
+				keep+=1
+		st[0]=as_u64(keep)
+		return as_i64(used)
+	if op!=1 and (op<7 or op>12): return -1
+	var release: i64=0
+	if op==1 or op==12:
+		for i in 0..<n:
+			if st[2+i*3]==1 and st[3+i*3]==node:
+				if op==1: return 0
+				release=1
+	let r=2+n*3
+	if st.len-r<3: return -1
+	st[r]=1
+	st[r+1]=node
+	st[r+2]=0
+	if op>=7 and op<=10:
+		st[r]=2
+		st[r+2]=as_u64(op-7)
+	if op>=11:
+		st[r]=3
+		st[r+2]=loan
+	st[0]+=1
+	return release

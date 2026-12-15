@@ -1,0 +1,19 @@
+file	line	class	was	became	result	seconds	source
+motion/layout_motion.lsrk	5	1	op==0	true	refused	3	if op==0:
+motion/layout_motion.lsrk	5	1	==	!=	refused	3	if op==0:
+motion/layout_motion.lsrk	5	1	op==0	false	refused	4	if op==0:
+motion/layout_motion.lsrk	6	1	timed	true	refused	3	if timed: return 1
+motion/layout_motion.lsrk	6	1	timed	false	refused	3	if timed: return 1
+motion/layout_motion.lsrk	8	1	op==3	false	refused	3	if op==3:
+motion/layout_motion.lsrk	8	1	==	!=	refused	3	if op==3:
+motion/layout_motion.lsrk	8	1	op==3	true	refused	3	if op==3:
+motion/layout_motion.lsrk	9	1	ok	true	refused	4	if ok: return 4
+motion/layout_motion.lsrk	11	1	op!=2 and (op!=1 or not ok)	false	refused	3	if op!=2 and (op!=1 or not ok): return 0
+motion/layout_motion.lsrk	11	1	op!=2 and (op!=1 or not ok)	true	refused	2	if op!=2 and (op!=1 or not ok): return 0
+motion/layout_motion.lsrk	11	1	and	or	refused	3	if op!=2 and (op!=1 or not ok): return 0
+motion/layout_motion.lsrk	11	1	not	(removed)	refused	2	if op!=2 and (op!=1 or not ok): return 0
+motion/layout_motion.lsrk	12	1	<	<=	refused	2	if box.len<4 or value.len<4: return 0
+motion/layout_motion.lsrk	12	1	or	and	refused	3	if box.len<4 or value.len<4: return 0
+motion/layout_motion.lsrk	12	1	box.len<4 or value.len<4	false	refused	3	if box.len<4 or value.len<4: return 0
+motion/layout_motion.lsrk	12	1	box.len<4 or value.len<4	true	refused	2	if box.len<4 or value.len<4: return 0
+motion/layout_motion.lsrk	13	1	<	<=	refused	0	for i in 0..<4:

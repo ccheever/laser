@@ -1,0 +1,228 @@
+fn ah_motion_same(a,b: u32,coord: bool) -> bool:
+	return a==b or (coord and (a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
+
+fn ah_motion_wire(x,want: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,2048]=fixed_new()
+	let n=ah_gestures_sync_reorder_bytes(wire: x,edit rows: rows.as_mut_slice())
+	if n==0: return want.len==0
+	if want.len==0 or rows[0]!=want.read_u32_le(0): return false
+	var p: u32=4
+	var w: u32=1
+	for i in 0..<rows[0]:
+		for j in 0..<9:
+			if not ah_motion_same(a: rows[w],b: want.read_u32_le(p),coord: j>=2): return false
+			w+=1
+			p+=4
+		for j in 0..<2:
+			let size=rows[w+1]
+			if size!=want.read_u32_le(p) or not want.eq_at(p+4,x.tail(rows[w]).take(size)): return false
+			w+=2
+			p+=4+size
+		let slots=rows[w]
+		if slots!=want.read_u32_le(p): return false
+		w+=1
+		p+=4
+		for j in 0..<slots:
+			for k in 0..<4:
+				if not ah_motion_same(a: rows[w],b: want.read_u32_le(p),coord: k>=2): return false
+				w+=1
+				p+=4
+			let size=rows[w+1]
+			if size!=want.read_u32_le(p) or not want.eq_at(p+4,x.tail(rows[w]).take(size)): return false
+			w+=2
+			p+=4+size
+	let handles=rows[w]
+	if handles!=want.read_u32_le(p): return false
+	w+=1
+	p+=4
+	for i in 0..<handles:
+		for j in 0..<3:
+			if rows[w]!=want.read_u32_le(p): return false
+			w+=1
+			p+=4
+		if rows[w]!=as_u32(want[p]): return false
+		w+=1
+		p+=1
+	return p==want.len and w==n
+
+fn ah_motion_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==1: return ah_motion_wire(x:,want:)
+	if tag==2: return ah_android_transition(curve: x.read_u32_le(0))==want.read_u32_le(0)
+	if tag==3:
+		var box: FixedArray[u64,4]=fixed_new()
+		for i in 0..<4:
+			box[i]=scene_wide(b: x,i: 1+i*8)
+		let timed=x[0]!=0
+		let op=ah_layout_motion_observe(op: 0,timed:,ok: false,box: box.as_slice(),edit value: st)
+		if (op==1)!=timed or (op==2)==timed: return false
+		if ah_layout_motion_observe(op:,timed:,ok: true,box: box.as_slice(),edit value: st)!=3: return false
+		for j in 0..<4:
+			if st[j]!=box[j]: return false
+		return (ah_layout_motion_observe(op: 3,timed:,ok: true,box: box.as_slice(),edit value: st)==4)==(want[0]==1)
+	if tag==4: return ah_gestures_step_pointer(phase: x.read_u32_le(0))==as_u32(want[0])
+	if tag==5: return ah_gestures_advance(requested: scene_wide(b: x,i: 0),now: scene_wide(b: x,i: 8))==scene_wide(b: want,i: 0)
+	if tag==6: return ah_gestures_new(slop: scene_wide(b: x,i: 0),fallback: scene_wide(b: x,i: 8))==scene_wide(b: want,i: 0)
+	if tag==7:
+		var src: FixedArray[u64,6]=fixed_new()
+		for i in 0..<6:
+			src[i]=scene_wide(b: x,i: 4+i*8)
+		let active=ah_gestures_sample_transform(mask: x.read_u32_le(0),values: src.as_slice(),edit dst: st)
+		for j in 0..<6:
+			let y=scene_wide(b: want,i: j*8)
+			if st[j]!=y and ((st[j]&0x7fffffffffffffff)<=0x7ff0000000000000 or (y&0x7fffffffffffffff)<=0x7ff0000000000000): return false
+		return active==(want[48]!=0)
+	if tag==8: return ah_gestures_scroll_arbitration(a: x[0]!=0,b: x[1]!=0,c: x[2]!=0)==as_u32(want[0])
+	if tag==9: return ah_motion_tail_case(x:,want:,edit store:)
+	return false
+
+@export_abi
+pub fn test_ah_motion_queues() -> bool:
+	facets fuel
+	var s: FixedArray[u64,32]=fixed_new()
+	var d: FixedArray[u64,10]=fixed_new()
+	let ops=b"\x00\x01\x01\x03\x05\x07\x0a\x0b\x0c\x0c\x0f\x02\x0d\x0d\x0e\x0e"
+	let answers=b"\x00\x00\x00\x01\x03\x00\x00\x00\x01\x00\x03\x02\x01\x00\x01\x00"
+	for i in 0..<16:
+		let op=as_u32(ops[i])
+		var node: u64=9
+		if i==5 or i==9: node=8
+		let count=ah_gestures_record(edit st: s.as_mut_slice(),op:,node:,loan: as_u64(i),edit dst: d.as_mut_slice())
+		if count!=as_i64(answers[i]): return false
+		if i==11 and (d[0]!=7 or d[1]!=8): return false
+		if i==12 and d[0]!=9: return false
+		if i==14 and d[0]!=0: return false
+	return s[0]==0
+
+@export_abi
+pub fn test_ah_motion_flags() -> bool:
+	for i in 0..<8:
+		if ah_gestures_scroll_arbitration(a: (i&1)!=0,b: (i&2)!=0,c: (i&4)!=0)!=i: return false
+	return true
+
+@export_abi
+pub fn test_ah_motion_style() -> bool:
+	for i in 0..<6:
+		for j in 0..<32:
+			var x: u64=0
+			var y: u64=0
+			if (j&8)!=0: x=0x7ff0000000000000
+			if (j&16)!=0: y=0xfff8000000000000
+			let admitted=ah_gestures_observe_style(prop: i,x:,y:,height: (j&1)!=0,held: (j&2)!=0,same: (j&4)!=0)
+			if admitted!=(j<2 and (i<4 or (i==4 and j==1))): return false
+	return true
+
+@export_abi
+pub fn test_ah_motion_layout_reject() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	for op in 1..<5:
+		let r=ah_layout_motion_observe(op:,timed: true,ok: false,box: a.as_slice(),edit value: b.as_mut_slice())
+		if (op==2)!=(r==3): return false
+		if op!=2 and r!=0: return false
+	return ah_layout_motion_observe(op: 1,timed: true,ok: true,box: a.as_slice().take(3),edit value: b.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_motion_style_tail() -> bool:
+	facets fuel
+	var row: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,29]=fixed_new()
+	var short: FixedArray[u8,28]=fixed_new()
+	row[0]=0x12345678
+	row[1]=0x121
+	row[2]=0x80000000
+	row[7]=7
+	row[9]=1
+	if ah_gesture_tail(op: 3,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=12884901917: return false
+	if dst[4]!=1 or dst[8]!=128 or dst[25]!=7: return false
+	row[10]=0x80000000
+	row[15]=7
+	if ah_gesture_tail(op: 3,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	row[8]=1
+	if ah_gesture_tail(op: 3,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=12884901917: return false
+	if ah_gesture_tail(op: 3,row: row.as_slice(),text: b"",edit dst: short.as_mut_slice())!=-1: return false
+	row[1]=32
+	return ah_gesture_tail(op: 3,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_motion_wire_tail() -> bool:
+	facets fuel
+	var row: FixedArray[u32,7]=fixed_new()
+	var spec: FixedArray[u8,11]=fixed_new()
+	var empty: FixedArray[u8,8]=fixed_new()
+	var count: FixedArray[u8,4]=fixed_new()
+	var dst: FixedArray[u8,29]=fixed_new()
+	var short: FixedArray[u8,28]=fixed_new()
+	for i in 0..<7:
+		row[i]=i+1
+	if ah_gesture_tail(op: 0,row: row.as_slice(),text: b"",edit dst: count.as_mut_slice())!=4 or count[0]!=1: return false
+	if ah_gesture_tail(op: 1,row: row.as_slice(),text: b"tap",edit dst: spec.as_mut_slice())!=4294967307: return false
+	if spec[4]!=3 or not spec.as_slice().eq_at(8,b"tap"): return false
+	if ah_gesture_tail(op: 1,row: row.as_slice(),text: b"",edit dst: empty.as_mut_slice())!=8589934600: return false
+	if ah_gesture_tail(op: 2,row: row.as_slice(),text: b"",edit dst: count.as_mut_slice())!=8589934596: return false
+	if ah_gesture_tail(op: 4,row: row.as_slice(),text: b"ABC",edit dst: dst.as_mut_slice())!=29: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00\x02\x03\x04\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00\x07\x00\x00\x00\x03\x00\x00\x00ABC"): return false
+	return ah_gesture_tail(op: 4,row: row.as_slice(),text: b"ABC",edit dst: short.as_mut_slice())==-1
+
+fn ah_motion_tail_case(x,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32,16]=fixed_new()
+	let n=as_u32(x[1])
+	for i in 0..<n:
+		row[i]=x.read_u32_le(2+4*i)
+	let r=ah_gesture_tail(op: as_u32(x[0]),row: row.as_slice().take(n),text: x.tail(2+4*n),edit dst: store)
+	if r<0 or as_u32(r)!=want.len: return false
+	for i in 0..<want.len:
+		if store[i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_ah_motion_small_loans() -> bool:
+	facets fuel
+	var src: FixedArray[u64,6]=fixed_new()
+	var short: FixedArray[u64,5]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	if ah_gestures_sample_transform(mask: 64,values: short.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if ah_gestures_sample_transform(mask: 64,values: src.as_slice(),edit dst: short.as_mut_slice()): return false
+	if ah_gestures_record(edit st: empty.as_mut_slice(),op: 0,node: 0,loan: 0,edit dst: dst.as_mut_slice())!=-1: return false
+	for i in 16..<19:
+		if ah_gestures_record(edit st: src.as_mut_slice(),op: i,node: 0,loan: 0,edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_gestures_record(edit st: short.as_mut_slice(),op: 7,node: 1,loan: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if ah_gestures_record(edit st: short.as_mut_slice(),op: 8,node: 2,loan: 0,edit dst: dst.as_mut_slice())!=-1: return false
+	return short[0]==1
+
+@export_abi
+pub fn test_ah_motion_short_frames() -> bool:
+	facets fuel
+	var exact: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	let blank=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if ah_gestures_sync_reorder_bytes(wire: blank,edit rows: exact.as_mut_slice())!=2: return false
+	if ah_gestures_sync_reorder_bytes(wire: blank,edit rows: short.as_mut_slice())!=0: return false
+	let one=b"\x00\x00\x00\x00\x01\x00\x00\x00abcdefghijkl\x01"
+	for i in 0..<one.len:
+		if ah_gestures_sync_reorder_bytes(wire: one.take(i),edit rows: words.as_mut_slice())!=0: return false
+	if ah_gestures_sync_reorder_bytes(wire: one,edit rows: words.as_mut_slice())!=6: return false
+	if words[5]!=1: return false
+	if ah_reorder_end(wire: b"\x01\x00\x00\x00",p: 0)!=0: return false
+	if ah_reorder_end(wire: b"\xff\xff\xff\xff",p: 0)!=0: return false
+	return ah_reorder_end(wire: b"\x01\x00\x00\x00x",p: 0)==5
+
+@export_abi
+pub fn test_ah_motion_tail_refusals() -> bool:
+	facets fuel
+	var row: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var tiny: FixedArray[u8,3]=fixed_new()
+	var small: FixedArray[u8,7]=fixed_new()
+	if ah_gesture_tail(op: 0,row: row.as_slice().take(0),text: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 2,row: row.as_slice(),text: b"",edit dst: tiny.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 1,row: row.as_slice(),text: b"",edit dst: small.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 1,row: row.as_slice(),text: b"0123456789012345678901234",edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 3,row: row.as_slice().take(15),text: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 4,row: row.as_slice().take(6),text: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	if ah_gesture_tail(op: 4,row: row.as_slice(),text: b"",edit dst: small.as_mut_slice())!=-1: return false
+	return ah_gesture_tail(op: 5,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())==-1

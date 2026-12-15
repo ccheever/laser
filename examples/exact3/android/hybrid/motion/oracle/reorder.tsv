@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+motion/reorder.lsrk	6	1	wire.len-p<4	true	refused	3	if wire.len-p<4: return 0
+motion/reorder.lsrk	8	1	n>wire.len-p-4	false	refused	3	if n>wire.len-p-4: return 0
+motion/reorder.lsrk	8	1	n>wire.len-p-4	true	refused	2	if n>wire.len-p-4: return 0
+motion/reorder.lsrk	9	1	!=	==	refused	3	if base_validate(s: wire.tail(p+4).take(n))!=as_u64(n): return 0
+motion/reorder.lsrk	18	1	run<n	false	refused	2	while run<n:
+motion/reorder.lsrk	20	1	lo<n	false	refused	4	while lo<n:
+motion/reorder.lsrk	22	1	>=	>	SURVIVED	2	if mid>=n: break
+motion/reorder.lsrk	22	1	mid>=n	false	SURVIVED	3	if mid>=n: break
+motion/reorder.lsrk	24	1	>	>=	SURVIVED	3	if hi>n: hi=n
+motion/reorder.lsrk	24	1	hi>n	true	refused	4	if hi>n: hi=n
+motion/reorder.lsrk	27	1	<	<=	refused	0	for i in lo..<hi:
+motion/reorder.lsrk	29	1	a==mid or (b<hi and rows[first+b*6+1]<rows[first+a*6+1])	true	refused	2	if a==mid or (b<hi and rows[first+b*6+1]<rows[first+a*6+1]):
+motion/reorder.lsrk	29	1	<	<=	refused	3	if a==mid or (b<hi and rows[first+b*6+1]<rows[first+a*6+1]):
+motion/reorder.lsrk	29	1	<	<=	refused	3	if a==mid or (b<hi and rows[first+b*6+1]<rows[first+a*6+1]):
+motion/reorder.lsrk	34	1	<	<=	refused	0	for j in 0..<6:
+motion/reorder.lsrk	48	1	or	and	refused	2	if wire.len<8 or rows.len<wire.len: return 0
+motion/reorder.lsrk	48	1	<	<=	refused	2	if wire.len<8 or rows.len<wire.len: return 0
+motion/reorder.lsrk	55	1	<	<=	refused	0	for j in 0..<9:
+motion/reorder.lsrk	59	1	<	<=	refused	0	for j in 0..<2:
+motion/reorder.lsrk	61	1	end==0	true	refused	3	if end==0: return 0
+motion/reorder.lsrk	72	1	<	<=	refused	0	for k in 0..<slots:
+motion/reorder.lsrk	73	1	<	<=	SURVIVED	3	if wire.len-p<20: return 0
+motion/reorder.lsrk	74	1	<	<=	refused	0	for j in 0..<4:
+motion/reorder.lsrk	77	1	end==0	true	refused	2	if end==0: return 0
+motion/reorder.lsrk	77	1	==	!=	refused	3	if end==0: return 0
+motion/reorder.lsrk	83	1	wire.len-p<4	true	refused	4	if wire.len-p<4: return 0
+motion/reorder.lsrk	88	1	<	<=	refused	0	for i in 0..<handles:
+motion/reorder.lsrk	89	1	<	<=	refused	2	if wire.len-p<13: return 0
+motion/reorder.lsrk	89	1	wire.len-p<13	true	refused	3	if wire.len-p<13: return 0
+motion/reorder.lsrk	89	1	wire.len-p<13	false	refused	4	if wire.len-p<13: return 0
+motion/reorder.lsrk	93	1	!=	==	refused	4	if wire[p+12]!=0: rows[w+3]=1
+motion/reorder.lsrk	93	1	wire[p+12]!=0	true	refused	2	if wire[p+12]!=0: rows[w+3]=1
