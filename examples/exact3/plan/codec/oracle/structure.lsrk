@@ -40,3 +40,20 @@ pub fn test_plan_rank_credit() -> bool:
 	var ranks: Arena[u32]=arena_new(0)
 	if plan_codec_rank_inputs(whole: true, edit marks:, edit order:, edit ranks:): return false
 	return order.len==1 and ranks.len==1
+
+// A forged string ID cannot index the fallback ranks. The caller's
+// original destination must remain usable after the failed write.
+pub fn test_plan_structure_bad_id() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var values: FixedArray[u8,1]=fixed_new()
+	if not dst.push(91) or not cells.push(0): return false
+	for i in 0..<PLAN_TABLE_COUNT:
+		var t=plan_rows_new(PLAN_LAYOUT_QUERY_PARAMS)
+		if i==PLAN_TABLE_QUERY_PARAMS: t.rows=1
+		if not tables.push(t): return false
+	let ok=plan_structure(header: plan_codec_empty_header(), tables:, cells:, data: b"", spans:, text: b"", bytes: b"", code: b"", edit dst:, edit values: values.as_mut_slice())
+	return not ok and dst.len==1 and dst.at(0)==91

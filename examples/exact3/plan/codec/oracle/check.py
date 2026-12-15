@@ -245,6 +245,8 @@ def runtime(flags):
         ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
         ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
     evidence['typed_options']=replay('options',options(work/'extra',json.loads((work/'format.json').read_text())),[
+        ('write_format','index: 2, present:) and not plan_writer_u32','index: 2, present:) and plan_writer_u32'),
+        ('write_refresh','if plan_codec_some(id: h.snapshot_refresh, index: 3, present:) and not plan_writer_u32(edit dst:, v: h.snapshot_refresh): return false','if false: return false'),
         ('sentinel','index<present.len and present[index]!=0','index<present.len and present[index]==0')])
     replay('lifetime',lifetime(rows),[
         ('expired_owned','pool.id==0 or pool.count!=0 or labels.len','pool.id==0 and pool.count!=0 or labels.len'),

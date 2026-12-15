@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from replay import read,prepare,structures,validations,lifetime
+from replay import read,prepare,structures,validations,lifetime,options
 
 src=Path(__file__).resolve().parents[1]
 plan=src.parent
@@ -52,6 +52,12 @@ else:
     pinned(work/'probes.bin',proof['native']['input_sha256'])
     pinned(work/'expected.txt',proof['native']['output_sha256'])
     body=(work/'wire.lsrk').read_text()
+    if name=='write':
+        from source import source
+        entries='\n'.join((oracle/file).read_text() for file in ('probe.lsrk','structure.lsrk','options.lsrk'))
+        cases=options(extra,json.loads(schema))
+        assert body.startswith(probe)
+        body=source(entries)+'\n'+body[len(probe):]+'\n'+cases[cases.index('pub fn test_plan_options_'):]
     if name=='owned':
         from source import source
         entries='\n'.join((oracle/file).read_text() for file in ('probe.lsrk','lifetime.lsrk'))
