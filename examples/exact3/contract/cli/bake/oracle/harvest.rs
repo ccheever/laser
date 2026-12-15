@@ -113,6 +113,7 @@ fn main() {
     activity_cases();
     flow_cases();
     flow_edges();
+    branch_cases();
     fact_cases();
     lint_cases();
     tree_cases();
@@ -634,6 +635,34 @@ fn resource_cases() {
     for op in 0..12 {
         for flags in [0, 1, 2, 4, 8, 15, 16] {
             bake::resource_case(&mut session, flags, op, "data", "\0\n世界", "refused");
+        }
+    }
+}
+
+fn branch_plan() -> Plan {
+    compile(
+        "type Time = { seed: number }\ncomponent App:\n  state count = 0\n  resource time = exactTime() as shape Time\n  derive a = time.seed\n  resource feed = read(count) as shape number\n  action advance:\n    count = a\n  view:\n    text \"feed\"\n",
+    )
+}
+
+fn branch_cases() {
+    fn emit(body: &[u8]) {
+        let mut p = branch_plan();
+        p.actions[0].body = append_code(&mut p, body);
+        let flags = [false; 2];
+        let got = facts::resources_reading_clock(&p, &flags);
+        vector("clock", &deps::pack(&p, &flags), &got.into_iter().map(u8::from).collect::<Vec<_>>());
+    }
+    // LoadDerive, Jump, conditional, Pop, StoreSlot. Include rejected
+    // branch targets because this pass also runs on unvalidated inputs.
+    for op in [30, 31] {
+        for target in [0, 9, 10, 11, 15, 16, 17, 21] {
+            emit(&[7,0,0,0,0,29,40,0,0,0,op,target,0,0,0,36,34,0,0,0,0]);
+        }
+        // A conditional ending at BindLocal and one ending immediately
+        // after it differ even when Pop has reset the current statement.
+        for target in [10, 11, 12, 15] {
+            emit(&[7,0,0,0,0,op,target,0,0,0,36,37,38,0,0,34,0,0,0,0]);
         }
     }
 }
