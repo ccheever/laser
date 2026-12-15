@@ -1,0 +1,2 @@
+line	mutation	reason
+60	<= to < or 4000000 to 4000001	The single changed case adds exactly the remaining space to u64 MAX. Both branches publish MAX.

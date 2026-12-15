@@ -1,0 +1,94 @@
+// The scratch Example registers two engine columns and one ordinary
+// resource. Both columns and the allocator are empty at the checkpoint.
+fn gc_example_frame(tick, total: u64, edit dst: Slice[u8]) -> GcBlockResult:
+	var descriptors: FixedArray[u64, 9]=fixed_new()
+	var tags: FixedArray[u32, 3]=fixed_new()
+	var shapes: FixedArray[u8, 384]=fixed_new()
+	var values: FixedArray[u8, 29]=fixed_new()
+	var pool: FixedArray[u8, 12]=fixed_new()
+	var input: FixedArray[u8, 16]=fixed_new()
+	let ids=descriptors.as_mut_slice()
+	ids[0]=4810323121011932575
+	ids[3]=13979161094353040123
+	ids[6]=gd_fnv1a(b"Total")
+	let types=shapes.as_mut_slice()
+	var pos: u32=0
+	for j in 0..<3:
+		let at=pos+4
+		var end=at
+		if j==0: end=gc_twin_shape(edit dst: types, pos: at, column: 1, id: ids[0])
+		if j==1: end=gc_twin_shape(edit dst: types, pos: at, column: 4, id: ids[3])
+		if j==2:
+			let header=gc_twin_struct(edit dst: types, pos: at, id: ids[6], fields: 1)
+			end=gc_twin_field(edit dst: types, pos: header, field: 0, kind: 4)
+		if end==GD_NONE: return gc_lz_full()
+		let _=gd_len(edit dst: types, at: pos, size: as_u64(end-at))
+		pos=end
+	let body=values.as_mut_slice()
+	let _=gd_len(edit dst: body, at: 0, size: 4)
+	let _=gd_len(edit dst: body, at: 8, size: 4)
+	let _=gd_len(edit dst: body, at: 16, size: 9)
+	body[20]=1
+	let _=gd_put(edit dst: body, at: 21, kind: 4, bits: total)
+	let empty=b"\x00\x00\x00\x00"
+	return gc_saves_write(logic: 0, content: 0, hz: 60, tick:, seed: 7, args_shape: b"\x00", args: b"\x00", sealed: b"", allocator: pool.as_slice(), columns: 2, entries: ids, shapes: types.take(pos), values: body, omit: ids.take(0), compress: true, content_bytes: false, migrating: false, input: input.as_slice(), messages: empty, cues: empty, digest: 0, caps: b"", edit tags: tags.as_mut_slice(), edit dst:)
+
+// Consume the frame just produced by the K game. No stock hash, row
+// value or checkpoint byte supplies an input to any of the three games.
+@export_abi
+pub fn gc_example_restore(expected: Slice[u8]) -> u32:
+	var a: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 4]=fixed_new()
+	var loaded: FixedArray[u64, 4]=fixed_new()
+	var first: FixedArray[u64, 16]=fixed_new()
+	var second: FixedArray[u64, 16]=fixed_new()
+	var third: FixedArray[u64, 16]=fixed_new()
+	var output: FixedArray[u8, 512]=fixed_new()
+	var directory: FixedArray[u32, 9]=fixed_new()
+	var shapes: FixedArray[u64, 256]=fixed_new()
+	if not gc_scratch_init(edit slots: first.as_mut_slice()): return 1
+	if not gc_scratch_init(edit slots: second.as_mut_slice()): return 2
+	if not gc_scratch_init(edit slots: third.as_mut_slice()): return 3
+	for tick in 0..<3:
+		if not gc_proof_step(edit slots: first.as_mut_slice(), edit game: a.as_mut_slice(), tick: as_u64(tick), delay: false, arg: false): return 4
+		if not gc_proof_step(edit slots: second.as_mut_slice(), edit game: b.as_mut_slice(), tick: as_u64(tick), delay: false, arg: false): return 5
+	let checkpoint=a[2]
+	let result=gc_example_frame(tick: 3, total: checkpoint, edit dst: output.as_mut_slice())
+	if result.status!=0 or result.length+9*32!=expected.len: return 6
+	let image=output.as_slice().take(result.length)
+	let size=result.length
+	for i in 0..<size:
+		if image[i]!=expected[i]: return 1000+i
+	let parsed=gc_saves_parse(src: image, scan: true, edit rows: directory.as_mut_slice(), edit nodes: shapes.as_mut_slice())
+	if parsed.code!=0 or parsed.columns!=2 or parsed.resources!=1 or parsed.tick!=3: return 7
+	if image.read_u64_le(directory[6])!=gd_fnv1a(b"Total"): return 8
+	let body=directory[8]
+	if image.read_u32_le(body)!=9 or image[body+4]!=1: return 9
+	loaded[2]=image.read_u64_le(body+5)
+	return gc_example_suffix(expected: expected.tail(size), start: parsed.tick, checkpoint:, edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit loaded: loaded.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit third: third.as_mut_slice())
+
+fn gc_example_verify(row: Slice[u8], now, one, two, three: u64) -> u32:
+	if row.read_u64_le(0)!=now: return 14
+	let live=gc_proof_hash(tick: now, total: one, delay: false, arg: false)
+	let independent=gc_proof_hash(tick: now, total: two, delay: false, arg: false)
+	let reopened=gc_proof_hash(tick: now, total: three, delay: false, arg: false)
+	if live!=independent or live!=reopened: return 15
+	if live!=row.read_u64_le(8): return 16
+	if independent!=row.read_u64_le(16): return 17
+	if reopened!=row.read_u64_le(24): return 18
+	return 0
+
+fn gc_example_suffix(expected: Slice[u8], start, checkpoint: u64, edit a, edit b, edit loaded, edit first, edit second, edit third: Slice[u64]) -> u32:
+	for i in 0..<8:
+		let tick=start+as_u64(i)
+		if not gc_proof_step(edit slots: first, edit game: a, tick:, delay: false, arg: false): return 11
+		if not gc_proof_step(edit slots: second, edit game: b, tick:, delay: false, arg: false): return 12
+		if not gc_proof_step(edit slots: third, edit game: loaded, tick:, delay: false, arg: false): return 13
+		let status=gc_example_verify(row: expected.tail(i*32), now: tick+1, one: a[2], two: b[2], three: loaded[2])
+		if status!=0: return status
+	a[2]=checkpoint
+	if not gc_scratch_begin(edit slots: first): return 10
+	for i in 0..<8:
+		let tick=start+as_u64(i)
+		if not gc_proof_step(edit slots: first, edit game: a, tick:, delay: false, arg: false): return 11
+	return gc_example_verify(row: expected.tail(256), now: start+8, one: a[2], two: b[2], three: loaded[2])

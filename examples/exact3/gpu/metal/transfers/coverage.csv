@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/transfer.rs,1148,src,partial,3,gm_transfers.lsrk,K owns staging reservations and quota transitions and texture run geometry. Rust owns maps and blits and the command visitor and readbacks.
+gpu/metal/tests/support/present_order.rs,234,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/boundaries.rs,398,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/lifecycle.rs,441,test,untouched,0,,Original Rust fixture or implementation.

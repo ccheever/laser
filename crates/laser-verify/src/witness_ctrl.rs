@@ -683,7 +683,7 @@ impl<'a> FnWitnessBuilder<'a> {
             }
         }
         if let Some(d) = dst {
-            if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
+            if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) =
                 (self.f.locals[d.0 as usize].ty, self.vmap.len_var.get(&d))
             {
                 out.push(format!("(flen {dlv} {len})"));

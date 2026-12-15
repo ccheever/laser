@@ -67,12 +67,12 @@ with open('oracle/mutations.tsv') as file:
     sweep = list(csv.DictReader(file,delimiter='\t'))
 with open('mutation-survivors.tsv') as file:
     survivors = list(csv.DictReader(file,delimiter='\t'))
-assert {item['file'] for item in sweep} == {str(p) for pattern in ('*.lsrk','vendor/base/003/*.lsrk') for p in Path('.').glob(pattern)}
+assert {item['file'] for item in sweep} == {str(p) for pattern in ('*.lsrk','vendor/base/006/*.lsrk') for p in Path('.').glob(pattern)}
 for item in sweep:
     assert int(item['seeded'])==sum(int(item[k]) for k in ('refused','refused_on_replay','equivalent'))
     assert int(item['equivalent'])==sum(r['file']==item['file'] and bool(r['reason']) for r in survivors)
 mutations = load('mutations')
-assert len(mutations)==32 and all(row['refused'] and row['status']==1 for row in mutations)
+assert len(mutations)==33 and all(row['refused'] and row['status']==1 for row in mutations)
 oracle = rust_counts('rust.log')
 adapter = rust_counts('adapter.log')
 ibex = rust_counts('ibex.log')
@@ -91,7 +91,7 @@ evidence = dict(
     host=dict(system=platform.platform(), machine=platform.machine(), name=platform.node()),
     entry='./check.sh',
     silent_result_scan='python3 oracle/audit.py value.lsrk oracle/abi.lsrk',
-    base_snapshot='003',
+    base_snapshot=(d/'snapshot').read_text().strip(),
     coverage_lines={kind:sum(int(r['rust_lines']) for r in rows if r['kind']==kind)
                     for kind in ('src','test')},
     unicode_regeneration='rustc --edition 2024 -O oracle/unicode.rs followed by byte comparison',

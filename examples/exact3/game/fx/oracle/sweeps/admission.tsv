@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 admission.lsrk	6	1	<	<=	refused	1	for i in 0..<3:
-admission.lsrk	7	1	<	<=	SURVIVED	14	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	1	rows[a+i]!=rows[b+i]	false	refused	13	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	1	rows[a+i]!=rows[b+i]	true	refused	9	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	1	!=	==	refused	8	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	2	+	-	refused	10	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	2	+	-	refused	12	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	7	2	+	-	refused	14	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
-admission.lsrk	8	2	+	-	refused	12	let n=rows[a+4]
-admission.lsrk	9	2	+	-	refused	10	let m=rows[b+4]
-admission.lsrk	10	2	+	-	refused	13	let left=keys.tail(rows[a+3])
-admission.lsrk	11	2	+	-	refused	13	let right=keys.tail(rows[b+3])
-admission.lsrk	13	1	!=	==	refused	11	if rank!=0: return rank<0
-admission.lsrk	13	1	rank!=0	false	refused	12	if rank!=0: return rank<0
-admission.lsrk	13	1	<	<=	SURVIVED	13	if rank!=0: return rank<0
-admission.lsrk	13	1	rank!=0	true	refused	11	if rank!=0: return rank<0
-admission.lsrk	14	1	<	<=	refused	12	return rows[a+5]<rows[b+5]
-admission.lsrk	14	2	+	-	refused	11	return rows[a+5]<rows[b+5]
-admission.lsrk	14	2	+	-	refused	12	return rows[a+5]<rows[b+5]
-admission.lsrk	19	1	or	and	refused	10	if n!=order.len or rows.len%8!=0: return 0xffffffff
-admission.lsrk	19	1	n!=order.len or rows.len%8!=0	false	refused	14	if n!=order.len or rows.len%8!=0: return 0xffffffff
-admission.lsrk	19	1	n!=order.len or rows.len%8!=0	true	refused	7	if n!=order.len or rows.len%8!=0: return 0xffffffff
-admission.lsrk	19	1	!=	==	refused	15	if n!=order.len or rows.len%8!=0: return 0xffffffff
-admission.lsrk	19	1	!=	==	refused	13	if n!=order.len or rows.len%8!=0: return 0xffffffff
-admission.lsrk	20	1	<	<=	refused	2	for i in 0..<n:
-admission.lsrk	22	1	<	<=	refused	1	for k in 0..<i:
-admission.lsrk	23	2	-	+	refused	11	let prior=order[j-1]
-admission.lsrk	24	1	not fx_before(rows:, keys:, x: i, y: prior)	false	refused	10	if not fx_before(rows:, keys:, x: i, y: prior): break
-admission.lsrk	24	1	not fx_before(rows:, keys:, x: i, y: prior)	true	refused	9	if not fx_before(rows:, keys:, x: i, y: prior): break
-admission.lsrk	24	1	not	(removed)	refused	13	if not fx_before(rows:, keys:, x: i, y: prior): break
-admission.lsrk	30	1	<	<=	refused	1	for i in 0..<n:
-admission.lsrk	32	1	rows[p+6]>left or rows[p+7]>history	true	refused	10	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	1	>	>=	refused	6	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	1	rows[p+6]>left or rows[p+7]>history	false	refused	7	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	1	>	>=	refused	13	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	1	or	and	refused	8	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	2	+	-	refused	13	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	32	2	+	-	refused	14	if rows[p+6]>left or rows[p+7]>history: return i
-admission.lsrk	33	2	+	-	refused	15	left-=rows[p+6]
-admission.lsrk	34	2	+	-	refused	15	history-=rows[p+7]
+admission.lsrk	7	1	!=	==	refused	6	if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
+admission.lsrk	13	1	!=	==	refused	9	if rank!=0: return rank<0
+admission.lsrk	21	1	!=	==	refused	8	if x!=y: return a
+admission.lsrk	22	1	fx_before(rows:, keys:, x: order[b], y: order[c])!=x	true	refused	7	if fx_before(rows:, keys:, x: order[b], y: order[c])!=x: return c
+admission.lsrk	22	1	!=	==	refused	5	if fx_before(rows:, keys:, x: order[b], y: order[c])!=x: return c
+admission.lsrk	34	1	true	false	refused	9	while true:
+admission.lsrk	34	1	true	false	refused	7	while true:
+admission.lsrk	37	1	and	or	SURVIVED	6	if not rising and step<8:
+admission.lsrk	37	1	<	<=	SURVIVED	6	if not rising and step<8:
+admission.lsrk	37	1	not rising and step<8	true	SURVIVED	6	if not rising and step<8:
+admission.lsrk	41	1	!=	==	refused	8	if rising and stack[frame+2]!=0 and stack[frame+3]!=0:
+admission.lsrk	41	1	and	or	refused	6	if rising and stack[frame+2]!=0 and stack[frame+3]!=0:
+admission.lsrk	45	1	rising	true	SURVIVED	6	if rising:
+admission.lsrk	46	1	stack[frame+2]==0	false	refused	307	if stack[frame+2]==0:
+admission.lsrk	59	1	frame==0	true	SURVIVED	7	if frame==0: break
+admission.lsrk	71	1	<	<=	refused	1	for gap in lo+1..<hi:
+admission.lsrk	73	1	<	<=	refused	8	if gap+1<hi: item=order[gap+1]
+admission.lsrk	73	1	gap+1<hi	false	refused	10	if gap+1<hi: item=order[gap+1]
+admission.lsrk	75	1	not	(removed)	SURVIVED	8	if equal: take=not fx_before(rows:, keys:, x: pivot, y: item)
+admission.lsrk	90	1	>=	>	refused	7	if i>=n: node=i-n
+admission.lsrk	90	1	i>=n	false	refused	7	if i>=n: node=i-n
+admission.lsrk	99	1	child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1])	false	refused	5	if child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1]): child+=1
+admission.lsrk	99	1	child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1])	true	refused	7	if child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1]): child+=1
+admission.lsrk	99	1	and	or	refused	7	if child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1]): child+=1
+admission.lsrk	99	1	<	<=	refused	7	if child+1<size and fx_before(rows:, keys:, x: order[lo+child], y: order[lo+child+1]): child+=1
+admission.lsrk	105	1	true	false	refused	7	return true
+admission.lsrk	110	1	true	false	SURVIVED	6	var descending=true
+admission.lsrk	113	1	or	and	refused	6	if i!=0 and (ascending or descending):
+admission.lsrk	113	1	i!=0 and (ascending or descending)	true	refused	7	if i!=0 and (ascending or descending):
+admission.lsrk	113	1	!=	==	refused	9	if i!=0 and (ascending or descending):
+admission.lsrk	114	1	false	true	refused	5	if fx_before(rows:, keys:, x: i, y: i-1): ascending=false
+admission.lsrk	116	1	ascending	true	refused	9	if ascending: return true
+admission.lsrk	116	1	ascending	false	SURVIVED	6	if ascending: return true
+admission.lsrk	141	1	not fx_before(rows:, keys:, x: item, y: prior)	true	refused	9	if not fx_before(rows:, keys:, x: item, y: prior): break
+admission.lsrk	151	1	and	or	refused	6	let equal=ancestor and not fx_before(rows:, keys:, x: order[lo-1], y: order[pick])
+admission.lsrk	163	1	top==0	true	refused	6	if top==0: break
+admission.lsrk	180	1	rows[p+6]>left or rows[p+7]>history	false	refused	7	if rows[p+6]>left or rows[p+7]>history: return i
+admission.lsrk	180	1	or	and	refused	7	if rows[p+6]>left or rows[p+7]>history: return i
+admission.lsrk	180	1	rows[p+6]>left or rows[p+7]>history	true	refused	5	if rows[p+6]>left or rows[p+7]>history: return i

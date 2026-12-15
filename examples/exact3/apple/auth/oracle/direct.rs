@@ -1,0 +1,177 @@
+// For runtime comparison only. The two calls receive the same byte strings.
+use exact_apple_auth::{answer, exact_apple_auth_sheet_scheme, read_answer, SheetEnd};
+use exact_auth_oauth::AuthError;
+use exact_secrets::SecretError;
+include!(env!("AA_BINDING"));
+
+struct Rand(u64);
+impl Rand {
+    fn next(&mut self) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 as usize
+    }
+    fn pick<'a>(&mut self, parts: &'a [&'a str]) -> &'a str {
+        parts[self.next() % parts.len()]
+    }
+}
+fn main() {
+    let mut r = Rand(0xacefabcd);
+    let mut seen = [0usize; 5];
+    let mut clean = vec![0; 1024];
+    let mut host = vec![0; 4096];
+    let mut temp = vec![0; 4096];
+    let mut seen_read = [0usize; 2];
+    let mut seen_answer = [0usize; 3];
+    for i in 0..1_000_000 {
+        let scheme = r.pick(&[
+            "notes", "App+v.1", "x", "HTTPS", "z", "abc", "a-b", "a", "", "x", "a9", "sms",
+        ]);
+        let path = r.pick(&[
+            ":/oauth",
+            "://login",
+            "://[::1]:443/a",
+            ":///",
+            ":/é",
+            ":/a b",
+            "://",
+            "://a:3",
+            ":\0",
+            ":/🪴",
+            ":/x",
+            ":/",
+        ]);
+        let field = r.pick(&[
+            "",
+            "",
+            "",
+            "",
+            "?a=b",
+            "?code",
+            "?a=x&b=y",
+            "?a&%61",
+            "?s%74ate",
+            "?z",
+            "?a&a",
+            "?a+b&%61%20b",
+            "#frag",
+        ]);
+        let cb = format!("{scheme}{path}{field}");
+        let redirect: String = url::form_urlencoded::byte_serialize(cb.as_bytes()).collect();
+        let prefix = r.pick(&[
+            "http:",
+            "httPs://",
+            "https:\\",
+            " http:///",
+            "h\tttp://",
+            "ws://",
+            "https://",
+        ]);
+        let hostname = r.pick(&[
+            "127.0.0.1",
+            "x",
+            "localhost",
+            "é.fr",
+            "@h",
+            "x..y",
+            "[::1]",
+            "[:::]",
+            "h:65536",
+            "%2E",
+            "127.1",
+            "xn--bcher-kva.de",
+            "a:",
+            "x:0",
+            "0x10",
+            "h:65535",
+            "",
+        ]);
+        let param = r.pick(&[
+            "redirect_uri",
+            "%72edirect_uri",
+            "redirect_uri",
+            "redirect_uri",
+            "REDIRECT_URI",
+            "redirect+uri",
+            "redirect%5furi",
+        ]);
+        let suffix = r.pick(&[
+            "&state=s",
+            "",
+            "#frag",
+            "&redirect_uri=",
+            "&",
+            "%",
+            "\r\n",
+            "a",
+        ]);
+        let url = format!("{prefix}{hostname}/a?x=1&{param}={redirect}{suffix}");
+        let cap = r.next() % 24;
+        let mut a = [0xa5; 32];
+        let mut b = a;
+        let mut x = cb.clone().into_bytes();
+        let mut y = url.into_bytes();
+        match i % 50 {
+            0 => x.push(255),
+            1 => y.push(255),
+            2..=8 => {
+                let p = r.next() % y.len();
+                y[p] = r.next() as u8;
+            }
+            _ => {}
+        }
+        let n = unsafe {
+            exact_apple_auth_sheet_scheme(
+                x.as_ptr(),
+                x.len(),
+                y.as_ptr(),
+                y.len(),
+                a.as_mut_ptr(),
+                cap,
+            )
+        };
+        let actual = ffi::aa_sheet(
+            &x,
+            &y,
+            false,
+            &mut clean,
+            &mut host,
+            &mut temp,
+            &mut b[..cap],
+        )
+        .unwrap();
+        assert_eq!((actual, b), (n as i64, a), "case {i} {x:?} {y:?}");
+        seen[(-n).max(0) as usize] += 1;
+        let end = [SheetEnd::Failed, SheetEnd::Cancelled, SheetEnd::Callback][r.next() % 3];
+        let input = if i % 11 == 0 { "" } else { cb.as_str() };
+        let mut output = [0u8; 256];
+        let k = ffi::aa_answer(end as u32, input.as_bytes(), &mut output).unwrap();
+        let expected = match answer(end, input) {
+            Ok(s) => {
+                assert_eq!(&output[..s.len()], s.as_bytes());
+                s.len() as i64
+            }
+            Err(AuthError::AccessDenied) => -1,
+            Err(AuthError::AuthorizationRefused) => -2,
+            _ => unreachable!(),
+        };
+        assert_eq!(k, expected, "answer {i} {input:?}");
+        seen_answer[(-k).max(0) as usize] += 1;
+        let data = if i % 2 == 0 { &mut x } else { &mut y };
+        let pos = r.next() % data.len();
+        data[pos] = (i % 256) as u8;
+        let read = match read_answer(Ok(data.clone()), "auth.subject") {
+            Ok(Some(_)) => 20,
+            Err(SecretError::InvalidData(_)) => 28,
+            _ => panic!(),
+        };
+        assert_eq!(
+            ffi::aa_read(true, 0, data).unwrap(),
+            read,
+            "read {i} {data:?}"
+        );
+        seen_read[(read == 20) as usize] += 1;
+    }
+    println!("{{\"sheet\":{seen:?},\"answer\":{seen_answer:?},\"read\":{seen_read:?}}}");
+}

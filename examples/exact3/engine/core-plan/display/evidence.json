@@ -5,26 +5,96 @@
       {
         "command": "$LASER build display.lsrk --release --lean --emit-abi abi --static-lib abi/libdisplay.a",
         "exit": 0,
-        "lean_approved": 695,
-        "lean_residual": 654
+        "lean_approved": 719,
+        "lean_residual": 666
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "lean_approved": 836,
-        "lean_residual": 703
+        "lean_approved": 868,
+        "lean_residual": 718
       },
       {
         "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=131072 -o suite.wasm",
         "exit": 0,
-        "lean_approved": 836,
-        "lean_residual": 703
+        "lean_approved": 868,
+        "lean_residual": 718
       }
     ],
     "2": [
       {
         "command": "cargo build --offline --locked --release -p exact-core-plan --message-format=json",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -Clto=thin -Cpanic=abort -Copt-level=2 -Ccodegen-units=2 @deps -Lnative=abi --extern=exact_core_regions=$TARGET/release/build/exact-core-regions/e73e1bb2f02ed044/out/libexact_core_regions-e73e1bb2f02ed044.rlib --extern=exact_core_eval=$TARGET/release/build/exact-core-eval/7ae7dd9f87320abf/out/libexact_core_eval-7ae7dd9f87320abf.rlib --extern=exact_core=$TARGET/release/build/exact-core/c4d27261c3b5c9aa/out/libexact_core-c4d27261c3b5c9aa.rlib --extern=exact_core_data=$TARGET/release/build/exact-core-data/878f16e1bb92af42/out/libexact_core_data-878f16e1bb92af42.rlib --extern=exact_plan=$TARGET/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern=exact_num=$TARGET/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern=exact_schema=$TARGET/release/build/exact-schema/7d086c10a777ffe7/out/libexact_schema-7d086c10a777ffe7.rlib --extern=exact_motion=$TARGET/release/build/exact-motion/ad38e50beaee9984/out/libexact_motion-ad38e50beaee9984.rlib --extern=exact_scene=$TARGET/release/build/exact-scene/f91c458773945a5c/out/libexact_scene-f91c458773945a5c.rlib $BUILD/probe/engine/core-plan/src/lib.rs -o audit",
+        "exit": 0
+      },
+      {
+        "command": "./audit shared",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./audit caption",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./audit unread",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./audit scope",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./audit depth",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1
+      },
+      {
+        "command": "./audit grammar",
+        "exit": 0,
+        "seed": "0x1258",
+        "operations": [
+          23,
+          35,
+          36,
+          39,
+          59,
+          43,
+          51,
+          46,
+          56
+        ],
+        "passed": 1000000,
+        "tests": 1000000,
+        "viewport_exemptions": 6919,
+        "offsets_covered": 638814
+      },
+      {
+        "command": "./audit skip-unread",
+        "exit": 1,
+        "mutation": "skip-unread",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
+      },
+      {
+        "command": "./audit skip-scope",
+        "exit": 1,
+        "mutation": "skip-scope",
+        "passed": 0,
+        "tests": 1,
+        "refused": true
       },
       {
         "command": "rustc --edition=2024 -O -Lnative=abi -lstatic=display $PORT/oracle/whitespace.rs -o whitespace",
@@ -100,14 +170,14 @@
         "exit": 0,
         "vectors": 877,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 115,
-        "tests": 115
+        "passed": 121,
+        "tests": 121
       },
       {
         "command": "node $PORT/oracle/wasm.js suite.wasm",
         "exit": 0,
-        "passed": 115,
-        "tests": 115
+        "passed": 121,
+        "tests": 121
       },
       {
         "command": "$LASER test seed.lsrk",
@@ -117,8 +187,8 @@
           "id==203 or id==67"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 31,
-        "tests": 32,
+        "passed": 37,
+        "tests": 38,
         "refused": true
       },
       {
@@ -129,8 +199,8 @@
           "node_type==5"
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 31,
-        "tests": 32,
+        "passed": 37,
+        "tests": 38,
         "refused": true
       },
       {
@@ -141,16 +211,126 @@
           "b\" on node \""
         ],
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 30,
-        "tests": 32,
+        "passed": 36,
+        "tests": 38,
         "refused": true
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native",
+        "exit": 0,
+        "passed": 1333,
+        "tests": 1333
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M1",
+        "exit": 1,
+        "mutation": [
+          "steps>256",
+          "steps>255"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 670,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M2",
+        "exit": 1,
+        "mutation": [
+          "a[2]==a[5] and a[3]==a[6]",
+          "a[2]==a[6] and a[3]==a[5]"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 88,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M3",
+        "exit": 1,
+        "mutation": [
+          "if pos!=a.len: return CP_DISPLAY_NONE\n\t// Track invalidation",
+          "if false: return CP_DISPLAY_NONE\n\t// Track invalidation"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 393,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M4",
+        "exit": 1,
+        "mutation": [
+          "for i in 0..<128:",
+          "for i in 0..<127:"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 436,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M5",
+        "exit": 1,
+        "mutation": [
+          "a[i+9]==10000",
+          "a[i+9]==10001"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 366,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M6",
+        "exit": 1,
+        "mutation": [
+          "size>limit-pos",
+          "pos+size>limit"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 438,
+        "status": 2
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M7",
+        "exit": 1,
+        "mutation": [
+          "w[0]=a[2]+1",
+          "w[0]=a[2]"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 1031,
+        "status": 0
+      },
+      {
+        "command": "python3 -B oracle/mutation.py native M8",
+        "exit": 1,
+        "mutation": [
+          "code==0xffffffff or code==40",
+          "code==0xffffffff"
+        ],
+        "passed": 0,
+        "tests": 1,
+        "refused": true,
+        "rejected_packet": 83,
+        "status": 0
       },
       {
         "command": "./oracle/mutate.sh common.lsrk tier2.lsrk promotions.lsrk diagnostic.lsrk frames.lsrk scope.lsrk selection.lsrk styles.lsrk grid.lsrk blocks.lsrk offsets.lsrk position.lsrk entry.lsrk",
         "exit": 1,
         "mutation": "kmutate --seed 1, default maximum 40 per file",
         "tried": 503,
-        "refused": 498,
+        "refused": 499,
         "per_file": {
           "common.lsrk": 40,
           "tier2.lsrk": 23,
@@ -169,32 +349,22 @@
         "survivors": [
           {
             "file": "common.lsrk",
-            "line": "17",
+            "line": "22",
             "class": "1",
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "3",
             "source": "let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)"
           },
           {
             "file": "common.lsrk",
-            "line": "18",
+            "line": "23",
             "class": "1",
             "was": "end<0",
             "became": "false",
             "result": "SURVIVED",
             "seconds": "3",
-            "source": "if end<0: return CP_DISPLAY_NONE"
-          },
-          {
-            "file": "common.lsrk",
-            "line": "18",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "2",
             "source": "if end<0: return CP_DISPLAY_NONE"
           },
           {
@@ -204,7 +374,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "6",
             "source": "if pc>=a.len or a.len-pc<2: return false"
           },
           {
@@ -214,7 +384,7 @@
             "was": "r==12",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "2",
+            "seconds": "5",
             "source": "if r==12: continue"
           }
         ],
@@ -309,7 +479,15 @@
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "base": {
+    "snapshot": "006",
+    "files": {
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "source": "published"
+  },
   "vectors": 877,
-  "private_cases": 412,
+  "private_cases": 456,
   "failure": "Integration did not pass. See rung 3."
 }

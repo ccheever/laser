@@ -40,6 +40,18 @@ fn main() {
         note(&b);
         assert_eq!(b.into_iter().count(), n as usize);
         note(&a);
+        let mut edited=a.clone();
+        let row=WriteSite {
+            action: ActionsId(n), statement_offset: 7, operation: Operation::Remove,
+            argument: Code {offset:2*n,len:3}, result:None, pending:None
+        };
+        edited.push(row);
+        note(&edited);
+        assert_eq!(edited.last().unwrap().action.0, n);
+        note(&a);
+        edited.truncate(0);
+        note(&edited);
+        assert_eq!(a.len(), n as usize);
     }
     std::fs::write("sites.bin",trace).unwrap();
 }

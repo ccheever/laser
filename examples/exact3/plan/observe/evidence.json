@@ -1,23 +1,23 @@
 {
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 886,
-      "residual": 629
+      "approved": 1047,
+      "residual": 704
     },
     "wasm32": {
-      "approved": 886,
-      "residual": 629
+      "approved": 1047,
+      "residual": 704
     }
   },
   "rung2": {
-    "vectors": 121,
-    "tests": 128,
-    "seeds": 7,
+    "vectors": 130,
+    "tests": 139,
+    "seeds": 11,
     "killed": [
       {
         "seed": "return base_quote(s:, edit dst:)",
@@ -29,11 +29,11 @@
       },
       {
         "seed": "if x==0: return i",
-        "failures": 20
+        "failures": 21
       },
       {
         "seed": "if observed: meta[0]=at+1",
-        "failures": 21
+        "failures": 25
       },
       {
         "seed": "if slots[slot+3]!=0: continue",
@@ -45,6 +45,22 @@
       },
       {
         "seed": "if depth>64: return 2",
+        "failures": 1
+      },
+      {
+        "seed": "and b!=12 and b!=13",
+        "failures": 3
+      },
+      {
+        "seed": "if depth>32 or",
+        "failures": 1
+      },
+      {
+        "seed": "n/3>=OBS_MAX_VALUES",
+        "failures": 1
+      },
+      {
+        "seed": "count>types[p+4]",
         "failures": 1
       }
     ]
@@ -67,8 +83,14 @@
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
     "cd $CRATE && clang -O3 -fPIC -std=c11 -ffp-contract=off -fstack-usage -c $K_OUT/port.c -o $K_OUT/port.o",
     "cd $CRATE && ar rcs $K_OUT/libport.a $K_OUT/port.o",
+    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/grammar/generated.rs -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a809e00a42403167/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/c6f08d4bb812867a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/6a6fa63f516c2e22/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f496389915c543ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/e44d56380ed251c0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/a3bf95957586848c/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/d78f98c4b6885e45/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f8bda5fa73ad5b42/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/f0ed743e58b50dfd/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/release/libexact_plan_observe.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/grammar/probe",
+    "cd $CRATE && $K_OUT/grammar/probe",
     "cd $CRATE && $LASER build $K_OUT/suite.lsrk --release --lean --target=wasm32 -o $K_OUT/suite.wasm",
     "cd $CRATE && node oracle/wasm.js $K_OUT/suite.wasm",
     "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-plan-observe -- --test-threads=1",
@@ -76,7 +98,37 @@
     "cd $K_OUT/stock && cargo test --offline --locked -p exact-plan-observe --test k_refusals",
     "cd $K_OUT/workspace && cargo test --offline --locked -p exact-plan-observe --test k_refusals"
   ],
-  "wasm": 128,
+  "generated": {
+    "decode": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
+    "encode": {
+      "compared": 1000,
+      "skip_refused": 1
+    },
+    "limit": {
+      "compared": 4,
+      "skip_refused": 1
+    },
+    "observed": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
+    "quote": {
+      "compared": 1000,
+      "skip_refused": 1
+    },
+    "schema": {
+      "compared": 1,
+      "skip_refused": 1
+    },
+    "string": {
+      "compared": 1000000,
+      "skip_refused": 1
+    }
+  },
+  "wasm": 139,
   "rung3": {
     "exact-plan-observe": {
       "passed": 3,
@@ -89,11 +141,11 @@
       "failed": 4,
       "ignored": 10,
       "errors": [
-        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (993285465) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
-        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (993285466) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
-        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (993285594) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
-        "thread '<unnamed>' (993286326) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
-        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (993286325) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
+        "thread 'observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module' (1007517690) panicked at semantics/difftest/src/observe_tests.rs:351:10:",
+        "thread 'observe_tests::a_polled_module_answer_that_moves_is_outside' (1007517691) panicked at semantics/difftest/src/observe_tests.rs:470:10:",
+        "thread 'observe_tests::an_unanswered_module_read_is_no_fact' (1007517773) panicked at semantics/difftest/src/observe_tests.rs:445:10:",
+        "thread '<unnamed>' (1007518026) panicked at semantics/difftest/src/suggest_tests.rs:211:25:",
+        "thread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' (1007518025) panicked at semantics/difftest/src/suggest_tests.rs:222:43:",
         "error: test failed, to rerun pass `-p contract-difftest --lib`",
         "error: 1 target failed:"
       ]

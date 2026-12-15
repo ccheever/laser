@@ -711,3 +711,10 @@ ks_grad_geometry, ks_grad_premultiply and the placement sequence
 in [the ABI notes](gradients/NOTES.md). Rust still dispatches
 theme and wide lookups, interpolates resolved colors and produces
 the two text formats.
+
+The [calc group](calc/README.md) maps Node::value to ks_calc_value
+and ContainerUnit::parse to ks_calc_unit. Its tree reader and
+writer, author limits, unit reduction, owner selection and literal
+formatting share the [preorder interface](calc/NOTES.md).
+See its [ledger](calc/coverage.csv) for the expression grammar,
+generic indexing, token substitution and other Rust responsibilities.
