@@ -52,7 +52,7 @@ farkas.lsrk	50	j!=0	false	refused	refused	-
 farkas.lsrk	52	cv_eq(s:, a: key, t: b"IntOrder")	false	refused	refused	-
 farkas.lsrk	52	cv_eq(s:, a: key, t: b"IntOrder")	true	SURVIVED	refused	difference 241
 farkas.lsrk	63	<	<=	refused	refused	-
-farkas.lsrk	67	<	<=	timeout	timeout	-
+farkas.lsrk	67	<	<=	timeout	timeout	vector 0
 farkas.lsrk	70	not cv_zero(cv_read(s:, a: wpos, unsigned: true))	false	refused	refused	-
 farkas.lsrk	70	true	false	refused	refused	-
 farkas.lsrk	72	not positive	false	refused	refused	-
@@ -92,7 +92,7 @@ json.lsrk	71	==	!=	refused	refused	-
 json.lsrk	79	false	true	refused	refused	-
 json.lsrk	81	key.at(i)!=name.at(i)	false	refused	refused	-
 json.lsrk	82	true	false	refused	refused	-
-json.lsrk	90	<	<=	timeout	timeout	-
+json.lsrk	90	<	<=	timeout	timeout	test_cv_step_failure
 json.lsrk	106	<	<=	refused	refused	-
 json.lsrk	111	false	true	refused	refused	-
 json.lsrk	113	!=	==	refused	refused	-
@@ -170,7 +170,7 @@ validate.lsrk	34	and	or	SURVIVED	refused	difference 232
 validate.lsrk	34	and	or	SURVIVED	refused	difference 232
 validate.lsrk	35	or	and	refused	refused	-
 validate.lsrk	35	and	or	SURVIVED	refused	difference 236
-validate.lsrk	51	!=	==	timeout	timeout	-
+validate.lsrk	51	!=	==	timeout	timeout	test_cv_work_regions
 validate.lsrk	55	and	or	SURVIVED	refused	difference 239
 validate.lsrk	56	cv_eq(s:, a: label, t: b"true")	false	refused	refused	-
 validate.lsrk	65	cv_same(s:, a: current, b: r)	false	refused	refused	-
@@ -192,7 +192,7 @@ validate.lsrk	228	not more	true	refused	refused	-
 validate.lsrk	243	s.at(i+4)>=limit	true	refused	refused	-
 validate.lsrk	243	>=	>	refused	refused	-
 validate.lsrk	252	root==0	true	refused	refused	-
-validate.lsrk	252	root==0	false	timeout	timeout	-
+validate.lsrk	252	root==0	false	timeout	refused	failed test_cv_nested_types
 validate.lsrk	253	==	!=	refused	refused	-
 validate.lsrk	256	==	!=	refused	refused	-
 validate.lsrk	263	cv_eq(s:, a: ty, t: b"Certificate")	true	refused	refused	-
@@ -256,16 +256,16 @@ writer.lsrk	72	k==4	false	refused	refused	-
 writer.lsrk	72	==	!=	refused	refused	-
 writer.lsrk	73	k==3	true	refused	refused	-
 writer.lsrk	74	k==2	false	refused	refused	-
-writer.lsrk	82	s.at(j)<6	false	timeout	timeout	-
+writer.lsrk	82	s.at(j)<6	false	timeout	timeout	test_cv_codec
 writer.lsrk	85	==	!=	refused	refused	-
 writer.lsrk	89	!=	==	refused	refused	-
 writer.lsrk	89	s.at(j+2)!=0	false	refused	refused	-
 writer.lsrk	92	s.at(j)==6	true	SURVIVED	refused	failed test_cv_tree_boundaries
 writer.lsrk	92	s.at(j)==6	false	refused	refused	-
-writer.lsrk	96	!=	==	timeout	timeout	-
+writer.lsrk	96	!=	==	timeout	timeout	test_cv_codec
 writer.lsrk	98	s.at(j+1)<s.at(parent+1)	false	refused	refused	-
-writer.lsrk	98	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	-
-writer.lsrk	98	<	<=	timeout	timeout	-
+writer.lsrk	98	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	test_cv_codec
+writer.lsrk	98	<	<=	timeout	timeout	test_cv_codec
 writer.lsrk	99	==	!=	refused	refused	-
 writer.lsrk	104	s.at(parent)==6	true	refused	refused	-
 writer.lsrk	104	s.at(parent)==6	false	refused	refused	-

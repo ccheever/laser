@@ -231,3 +231,41 @@ pub fn test_cv_refusal_status() -> bool:
 	w.n=0
 	if cv_parse(t: b"{\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"root\":{\"CaseSplit\":[{\"Bool\":\"x\"},[]]}}", edit s: cells.as_mut_slice())!=5: return false
 	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+// A missing field uses the five zero cells at index zero. Parsing the
+// root must leave its synthetic parent empty, including after reuse.
+pub fn test_cv_parser_sentinel() -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u32, 48]=fixed_new()
+	if cv_parse(t: b"[0:1]", edit s: cells.as_mut_slice())!=0: return false
+	if cv_parse(t: b"\"x\\u0800\"", edit s: cells.as_mut_slice())!=5: return false
+	if cells.at(2)!=0 or cells.at(7)!=4: return false
+	return cv_find(s: cells.as_slice(), a: 5, t: b"\xe0\xa0\x80")==1
+
+// Distinguish room for decoding from room for the validator's work
+// regions. A retry on larger storage should report the leaf failure.
+pub fn test_cv_work_regions() -> bool:
+	facets no_gc, fuel
+	let cert=b"{\"obligation\":\"o\",\"ir_digest\":\"i\",\"claim_digest\":\"c\",\"step_limit\":1,\"checker_version\":1,\"domains\":[],\"base_ineqs\":[],\"base_bools\":[],\"base_eqs\":[],\"base_neqs\":[],\"root\":{\"BoolContradiction\":\"x\"}}"
+	var small: FixedArray[u32, 320]=fixed_new()
+	var cells: FixedArray[u32, 1024]=fixed_new()
+	var tmp: FixedArray[u8, 1]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	if cv_parse(t: cert, edit s: small.as_mut_slice())!=5: return false
+	if cv_run(t: cert, edit s: small.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit d: d.as_mut_slice())!=~as_u64(0): return false
+	if cv_parse(t: cert, edit s: cells.as_mut_slice())!=5: return false
+	var w=cv_Writer(n: 0, escape: false)
+	return not cv_validate(edit d: d.as_mut_slice(), edit w:, edit s: cells.as_mut_slice())
+
+pub fn test_cv_queue_and_depth() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 64]=fixed_new()
+	if cv_parse(t: b"[\"a\",\"b\",\"c\",[]]", edit s: s.as_mut_slice())!=5: return false
+	let l=cv_at(s: s.as_slice(), a: 5, i: 0)
+	let r=cv_at(s: s.as_slice(), a: 5, i: 1)
+	let here=cv_at(s: s.as_slice(), a: 5, i: 2)
+	let nested=cv_at(s: s.as_slice(), a: 5, i: 3)
+	s[40]=here
+	if cv_extend(edit s: s.as_mut_slice(), l:, r:, current: here, base: 40, n: 1)!=1: return false
+	if not cv_depth(edit s: s.as_mut_slice(), limit: 2): return false
+	return s.at(5)==6 and s.at(nested)==8

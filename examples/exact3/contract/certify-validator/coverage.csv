@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/certify-validator/src/lib.rs,307,src,complete,3,types.lsrk vendor/base/004/text.lsrk vendor/base/004/radix.lsrk vendor/base/004/json.lsrk vendor/base/004/ignore.lsrk json.lsrk writer.lsrk wide.lsrk schema.lsrk arith.lsrk farkas.lsrk validate.lsrk,266 Rust vectors plus one deep typed check and 3 contract-certify regressions
+contract/certify-validator/src/lib.rs,307,src,complete,3,types.lsrk vendor/base/004/text.lsrk vendor/base/004/radix.lsrk vendor/base/004/json.lsrk vendor/base/004/ignore.lsrk json.lsrk writer.lsrk wide.lsrk schema.lsrk arith.lsrk farkas.lsrk validate.lsrk,284 Rust vectors plus one deep typed check and 3 contract-certify regressions

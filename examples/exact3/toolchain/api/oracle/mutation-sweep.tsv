@@ -61,7 +61,7 @@ cohort.lsrk	36	or	and	refused	refused	-
 cohort.lsrk	36	<	<=	refused	refused	-
 cohort.lsrk	36	(b<48 or b>57) and (b<97 or b>102)	false	refused	refused	-
 cohort.lsrk	36	false	true	refused	refused	-
-cohort.lsrk	42	<	<=	timeout	timeout	-
+cohort.lsrk	42	<	<=	timeout	timeout	vector 268
 cohort.lsrk	42	j<s.at(a+1)	false	refused	refused	-
 cohort.lsrk	43	tc_same(s:, a: j, b: key)	true	refused	refused	-
 cohort.lsrk	45	false	true	refused	refused	-
@@ -322,18 +322,18 @@ toolchain.lsrk	58	not tc_dispatch(edit d:, edit w:, s:, a: root)	false	refused	r
 unicode.lsrk	5	0	1	SURVIVED	refused	failed test_tc_exact_spans
 unicode.lsrk	6	4	3	refused	refused	-
 unicode.lsrk	6	4	5	refused	refused	-
-unicode.lsrk	7	<	<=	timeout	timeout	-
+unicode.lsrk	7	<	<=	timeout	timeout	test_tc_exact_spans
 unicode.lsrk	7	lo<hi	false	refused	refused	-
 unicode.lsrk	8	+	-	refused	refused	-
 unicode.lsrk	8	2	1	refused	refused	-
-unicode.lsrk	8	2	3	timeout	timeout	-
+unicode.lsrk	8	2	3	timeout	timeout	vector 290
 unicode.lsrk	9	data.read_u32_le(mid*4)<=cp	false	refused	refused	-
 unicode.lsrk	9	data.read_u32_le(mid*4)<=cp	true	refused	refused	-
 unicode.lsrk	9	<=	<	SURVIVED	refused	difference 356
 unicode.lsrk	9	4	5	refused	refused	-
 unicode.lsrk	9	4	3	refused	refused	-
-unicode.lsrk	10	+	-	timeout	timeout	-
-unicode.lsrk	10	1	0	timeout	timeout	-
+unicode.lsrk	10	+	-	timeout	timeout	vector 290
+unicode.lsrk	10	1	0	timeout	timeout	vector 290
 unicode.lsrk	10	1	2	refused	refused	-
 unicode.lsrk	13	==	!=	refused	refused	-
 unicode.lsrk	13	&	|	refused	refused	-
@@ -404,7 +404,7 @@ writer.lsrk	80	true	false	refused	refused	-
 writer.lsrk	84	s.at(j)==6	true	refused	refused	-
 writer.lsrk	84	s.at(j)==6	false	refused	refused	-
 writer.lsrk	91	s.at(j)==6	false	SURVIVED	refused	failed test_tc_parser_edges
-writer.lsrk	97	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	-
+writer.lsrk	97	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	test_tc_codec
 writer.lsrk	98	==	!=	refused	refused	-
 writer.lsrk	103	==	!=	refused	refused	-
 writer.lsrk	103	s.at(parent)==6	true	refused	refused	-
