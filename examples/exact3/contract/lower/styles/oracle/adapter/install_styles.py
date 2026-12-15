@@ -126,10 +126,12 @@ def install_styles(lower, tag_data):
             text=text[:start]+'''    let keys=crate::lower_select_k::names(attrs);
     let Some(index)=crate::lower_select_k::find(&keys,"class") else { return Ok(None) };
     let c=&attrs[index];
-    let own=|name:&str|crate::lower_select_k::find(&keys,name).is_some();
     let (label,sa,sb)=crate::lower_select_k::select(c,style)?;
     let Some(sb)=sb else {
-        return Ok(Some((label,sa.iter().filter(|s| !own(&s.name)).cloned().collect())));
+        let mut picks=vec![0;sa.len()];
+        let n=cl_ffi::cl_styles_class_single(&keys,&crate::lower_select_k::names(sa),&mut picks).unwrap();
+        crate::tags::record("class_single");
+        return Ok(Some((label,picks[..n as usize].iter().map(|&i|sa[i as usize].clone()).collect())));
     };
     let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
     let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
@@ -264,6 +266,12 @@ def state_bridge(text):
     start=text.index("        // Each part's row,")
     end=text.index("        // The conditions,",start)
     text=text[:start]+(here/'state_route.rs').read_text()+text[end:]
+    start=text.index('        // The conditions,')
+    end=text.index('        // Each folded longhand',start)
+    text=text[:start]+(here/'state_conditions.rs').read_text()+text[end:]
+    start=text.index('        // Each folded longhand')
+    tail=text.index('        let mut placement=',start)
+    text=text[:start]+(here/'state_order.rs').read_text()+(here/'state_fold.rs').read_text()+text[tail:]
     start=text.index('fn over(')
     end=text.index('/// Whether `e` names a metric',start)
     text=text[:start]+text[end:]

@@ -846,3 +846,8 @@ with the first one unset. The Rust lowerer refused it with
 lower-class-name at line one. The direct-row driver now supplies
 identifiers for every class occurrence. The separate invalid class
 selection vectors still run.
+
+The next state and direct class checkpoint passed 170 focused tests
+using 1,888 additional answers, including 1,024 source selection
+results. The expanded Rust adapter requires the new state calls and
+class_single on the mixed-state probe.

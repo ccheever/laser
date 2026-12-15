@@ -757,3 +757,67 @@ seeds += [
     ('state_place','var late=early+folded','var late=early'),
     ('state_place','if i<inherited: plan[at+1]=5','if i<=inherited: plan[at+1]=5'),
 ]
+
+seeds += [
+    ('state_conditions','name: b"disabled"): return 0','name: b"disabled"): return 2'),
+    ('state_conditions','name: b"checked"): return 2','name: b"checked"): return 4'),
+    ('state_conditions','name: b"aria-checked"): return 4','name: b"aria-checked"): return 6'),
+    ('state_conditions','name: b"aria-selected"): return 6','name: b"aria-selected"): return 8'),
+    ('state_conditions','name: b"aria-pressed"): return 8','name: b"aria-pressed"): return 6'),
+    ('state_conditions','if slot<4: return 1','if slot<2: return 1'),
+    ('state_conditions','word: b"true"): return 3','word: b"true"): return 2'),
+    ('state_conditions','if slot==8 or cl_tags_is','if slot==8 and cl_tags_is'),
+    ('state_conditions','and a[p]!=2 and a[p]!=3: return 5','and a[p]!=2: return 5'),
+    ('state_conditions','plan[slot]=index','plan[slot]=index-1'),
+    ('state_conditions','if reply==0: return plan[8]','if reply==0: return 0'),
+    ('state_conditions','if reply==2: plan[9]=4','if reply==1: plan[9]=4'),
+    ('state_conditions','plan[2*i+1]+=combine','plan[2*i+1]+=1'),
+    ('state_conditions','combine=8','combine=0'),
+]
+
+seeds += [
+    ('state_order','phase==1 and not checked','phase==1 and checked'),
+    ('state_order','phase==2 and not disabled','phase==2 and disabled'),
+    ('state_order','b"hover"): host=1','b"hover"): host=2'),
+    ('state_order','b"focus-visible"): host=2','b"focus-visible"): host=1'),
+    ('state_order','b"checked"): kind=1','b"checked"): kind=2'),
+    ('state_order','b"disabled"): kind=2','b"disabled"): kind=1'),
+    ('state_order','visits[end]=index','visits[end]=0'),
+    ('state_order','visits[end+1]=phase','visits[end+1]=0'),
+    ('state_order','if first==0: first=host','if first!=0: first=host'),
+    ('state_order','if host==first: visits[end+2]=1','if host!=first: visits[end+2]=1'),
+    ('state_order','if as_u32(table[at])==bucket:', 'if as_u32(table[at])!=bucket:'),
+    ('state_order','old=ordinal\n        owned=', 'old=1\n        owned='),
+    ('state_order','owned=owned and table[at+1]==1', 'owned=owned or table[at+1]==1'),
+    ('state_order','table[erase]=table[erase+amount]','table[erase]=0'),
+    ('state_order','table[end]=as_u8(bucket)','table[end]=0'),
+    ('state_order','if owned: table[end+1]=1','if owned: table[end+1]=0'),
+    ('state_order','if owned: return cl_tags_failure(p: 1, size: old)','if owned: return cl_tags_failure(p: 0, size: old)'),
+]
+
+seeds += [
+    ('state_fold','if previous!=0: return cl_tags_failure(p: 1, size: previous)','if previous!=0: return cl_tags_failure(p: 2, size: previous)'),
+    ('state_fold','if found==CL_NONE: return 0','if found==CL_NONE: return 1'),
+    ('state_fold','if found!=0: return cl_tags_failure(p: 2, size: found)','if found!=0: return cl_tags_failure(p: 1, size: found)'),
+    ('state_fold','if cl_same(a: name, b: key): last=index','if cl_same(a: name, b: key): last=1'),
+    ('state_fold','if last!=0: return cl_tags_failure(p: 3, size: last)','if last!=0: return cl_tags_failure(p: 4, size: last)'),
+    ('state_fold','var action=flags&3','var action=flags&1'),
+    ('state_fold','if (flags&4)!=0: action=0','if (flags&4)==0: action=0'),
+    ('state_fold','if (flags&8)==0: return as_u64(action)','if (flags&8)!=0: return as_u64(action)'),
+    ('state_fold','if (flags&16)!=0:\n    action=action|4','if (flags&16)==0:\n    action=action|4'),
+    ('state_fold','if (action&1)!=0:\n      action=action|8','if (action&1)==0:\n      action=action|8'),
+    ('state_fold','action=action|16\n  if (flags&32)!=0:', 'action=action|8\n  if (flags&32)!=0:'),
+    ('state_fold','part: b":checked "', 'part: b":check "'),
+    ('state_fold','part: b":disabled "', 'part: b":disable "'),
+    ('state_fold','if reply==1: return as_u64(action|64)','if reply==2: return as_u64(action|64)'),
+    ('state_fold','return as_u64(action|32)','return as_u64(action|64)'),
+]
+
+seeds += [
+    ('class_single','cl_styles_class_find(names: own, key: name)','cl_styles_class_find(names: declared, key: name)'),
+    ('class_single','if winner==0:\n      if kept>=plan.len','if winner!=0:\n      if kept>=plan.len'),
+    ('class_single','plan[kept]=row','plan[kept]=kept'),
+    ('class_single','plan[kept]=row','plan[kept]=0'),
+    ('class_single','row+=1\n    p+=size\n  return kept','row+=2\n    p+=size\n  return kept'),
+    ('class_single','p+=size\n  return kept','p+=size\n  return row'),
+]

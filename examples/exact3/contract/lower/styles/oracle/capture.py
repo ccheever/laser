@@ -98,6 +98,7 @@ def prepare(work):
     shutil.copyfile(here/'declaration_cases.rs',work/'declaration_cases.rs')
     (work/'class_scroll.rs').write_text(section('class','pub(crate) fn scroll_sheet(', 'pub(crate) fn rows_mapped'))
     shutil.copyfile(here/'cover_cases.rs',work/'cover_cases.rs')
+    shutil.copyfile(here/'single_cases.rs',work/'single_cases.rs')
     shutil.copyfile(here/'select_cases.rs',work/'select_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])
@@ -116,6 +117,25 @@ def prepare(work):
     (work/'state_choose_body.rs').write_text(choices)
     reads=(rust/'disabled_look.rs').read_text()
     (work/'state_reads.rs').write_text(reads[reads.index('const PAINT:'):])
+    fold=section("states","                    let (under, by_class, mut fold)", "\n                }\n            }\n        }\n        let disabled_look")
+    (work/'state_fold_body.rs').write_text("{\n"+fold.replace("crate::selection::Choice", "Choice")+"\n}\n")
+    shutil.copyfile(here/'state_fold_cases.rs',work/'state_fold_cases.rs')
+    order=section("states","        // Each folded longhand","        let disabled_look = parts.iter()")
+    output="""let mut out=TRACE.with(|t|t.take());
+    out.push(folded.len() as u8);
+    for (_,_,span,_,class,_) in folded {out.extend([span.line as u8,class.into()]);}
+    for (_,rows) in &looks {out.push(rows.len() as u8);out.extend(rows.iter().map(|r|r.span.line as u8));}
+    out.resize(out.len()+2-looks.len(),0);
+    Ok(out)"""
+    (work/'state_order_body.rs').write_text("{\n"+order.replace("crate::selection::Choice", "Choice")+output+"\n}\n")
+    shutil.copyfile(here/'state_order_cases.rs',work/'state_order_cases.rs')
+    conditions=section("states","        // The conditions,","        // Each folded longhand")
+    (work/'state_conditions_body.rs').write_text("{\n"+conditions+"Ok((disabled,checked))\n}\n")
+    (work/'state_words.rs').write_text(section("values","pub(crate) fn aria_words(", "pub(crate) fn bool_words("))
+    media=section("media","#[derive(Clone, Copy, PartialEq, Eq)]","pub(crate) fn check(")
+    (work/'state_media.rs').write_text(media+next(line for line in (rust/'media.rs').read_text().splitlines() if line.startswith("const SESSION_OFFSETS:")))
+    shutil.copyfile(rust/'values/prop_syntax.rs',work/'state_syntax.rs')
+    shutil.copyfile(here/'state_conditions_cases.rs',work/'state_conditions_cases.rs')
     placement=section("states","        let disabled_look = parts.iter()", "\n    }\n}")
     (work/'state_place_body.rs').write_text("{\n"+placement+"\n}\n")
     shutil.copyfile(here/'state_place_cases.rs',work/'state_place_cases.rs')

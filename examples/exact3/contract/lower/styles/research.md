@@ -1025,3 +1025,25 @@ three-arm replay. Both backends used the same 28,237 Rust answers.
 The first mutation window caught eleven placement changes. The
 second caught the disabled-look change. All twelve failed on a
 three-arm replay.
+
+## Conditions, visits and source selection
+
+The stock condition loop and the original prop syntax and ARIA
+literal functions supplied 433 answers. A typed service records the
+one requested expression or fails at its span. The row pass replayed
+180 traces from the original two loops with a one-longhand service,
+including class conjunction and interleaved host groups. Another
+1,024 answers exercise the original fold body with distinct choices
+and base handles. They cover metric bases, class choices, duplicate
+implicit longhands and missing values in both site modes.
+
+The 251 direct class samples compare ordered ordinals, including
+duplicate names, with rows_mapped. The first generator used an unset
+class before a valid identifier in some samples. The pinned lowerer
+rejected the first class. Supplying an identifier at each direct
+reference keeps the malformed and ternary tests independent.
+
+The 170 focused tests passed with 4,548 of 7,287 sites certified
+on the production library. Full replay and adapter counts follow
+separately. The adapter still calls the expression compiler, source
+selection and disabled-look services and materializes syntax nodes.

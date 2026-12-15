@@ -376,8 +376,8 @@ The integrated adapter also removes the tag, valued attribute, role and
 spelling implementations. The styles adapter
 also uses K for class selection, shorthand projection, state row
 checks and press placement. K owns the atom and decoration indices
-and publication order. The remaining Rust includes condition and
-row folding, expression services, overflow analysis and plan storage.
+and publication order. The remaining Rust includes condition typing and
+selection storage, expression services, overflow analysis and plan storage.
 
 The oracle links the reference and compiles the three modules with
 private helpers verbatim beside the driver. It reads the inline operand
@@ -436,8 +436,8 @@ Data, generated bindings and constant projections are excluded.
 | oracle/adapter | 212 | 135 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 6,763 | 1,427 | 1,610 | 13 | 27 |
-| styles/oracle/adapter | 3,103 | 373 | 0 | 0 | 0 |
+| styles/oracle | 7,314 | 1,523 | 1,758 | 13 | 27 |
+| styles/oracle/adapter | 3,231 | 381 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory
