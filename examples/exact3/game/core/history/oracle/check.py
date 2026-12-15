@@ -61,7 +61,7 @@ def record():
         generated = int(run('./generated'))
         assert generated >= 1_000_000
         (work / 'generated-count').write_text(str(generated))
-        print('Seeded Identity and diagnostic comparisons per entry', generated, flush=True)
+        print('Seeded Identity, Signed and diagnostic comparisons per entry', generated, flush=True)
     (work / 'loaded.rs').write_text((game / 'core/tests/content.rs').read_text() +
                                    (here / 'loaded.rs').read_text())
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
@@ -136,6 +136,8 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if not gc_history_pin(edit pins:, c: source): return false', 'if false: return false'),
              ('job.phase!=2 or job.boundary.taken', 'job.phase!=2 and job.boundary.taken'),
              ('job.outgoing=gc_history_retire(job.candidate.state)', 'job.outgoing=gc_history_retire(gc_history_empty())'),
+             ('if index==GD_NONE or as_u64(index)!=(rank>>32):', 'if index==GD_NONE:'),
+             ('folded=plan.folded\n\tlet used=', 'folded=false\n\tlet used='),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),
@@ -178,6 +180,7 @@ evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
                            wasm_physics=wasm, mutants=len(mutations),
                            edges=json.loads((work / 'edges.json').read_text()),
+                           generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display'],
                            generated_per_entry=int((work / 'generated-count').read_text())))
 if mode == 'check':
     integration_log = adapter.result()

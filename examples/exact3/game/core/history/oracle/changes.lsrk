@@ -2,9 +2,8 @@
 // a real save from the pinned Rust binary, including the pending events.
 fn gc_history_signed_event(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32, at: u64, raw: Slice[u8]) -> bool:
 	facets fuel
-	var r=gd_reader()
-	let value=gd_read(edit r:, src: raw, kind: 9)
-	if r.code!=0 or r.pos!=raw.len: return false
+	let value=gc_history_signed_arg(raw)
+	if value==GC_HISTORY_NONE: return false
 	return gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 0, at:, value:, paused: false)
 
 fn gc_history_signs(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit ticks: Slice[u64], edit tags: Slice[u8], edit count: u32) -> u32:

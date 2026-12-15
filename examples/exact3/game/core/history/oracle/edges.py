@@ -46,7 +46,7 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
 def replay(reference):
     fixture = (here / 'edges.lsrk').read_text()
     src = fixture + ''.join((here / name).read_text() for name in
-                            ('arguments.lsrk', 'resources.lsrk', 'changes.lsrk'))
+                            ('resources.lsrk', 'changes.lsrk'))
     names = {'sign': ('signed', 'bits tick live twin digest saved'),
              'changes': ('changes', 'bits live twin save'),
              'resource': ('resource_case', 'a b forked written first second opened again'),

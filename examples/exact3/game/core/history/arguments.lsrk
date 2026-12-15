@@ -43,3 +43,28 @@ fn gc_history_arg_tick(edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs
 		ticks[i]=ticks[i+used]
 		tags[i]=tags[i+used]
 	return true
+
+// The open-game boundary lends tick and pause metadata. Values of
+// the closed game stay in the argument root through admission.
+@export_abi
+pub fn gc_history_preview(now: u64, initial, folded: bool, ticks: Slice[u64], flags: Slice[u8]) -> GcQueuePause:
+	facets fuel
+	requires ticks.len==flags.len
+	var args=gc_args_new(value: 0, paused: initial, limit: ticks.len)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	for i in 0..<ticks.len:
+		if ticks[i]>now: break
+		if not rows.push(GcQueuedArgs(tick: ticks[i], value: 0, paused: flags[i]!=0)):
+			return gc_queue_pause(now:, initial:, folded:, ticks:, values: flags)
+	args.count=rows.len
+	let plan=gc_args_preview(state: args, edit rows:, now:, folded:)
+	return GcQueuePause(paused: plan.paused, folded: plan.folded)
+
+// Widen the raw bit pattern so that even a NaN cannot alias the
+// refusal sentinel. Reject a trailing byte before touching the queue.
+@export_abi
+pub fn gc_history_signed_arg(raw: Slice[u8]) -> u64:
+	var r=gd_reader()
+	let value=gd_read(edit r:, src: raw, kind: 9)
+	if r.code!=0 or r.pos!=raw.len: return GC_HISTORY_NONE
+	return value

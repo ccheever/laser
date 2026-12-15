@@ -10,6 +10,8 @@ before Saves. The six group rows are unique after the lead cleanup.
 
 Edges — The shared argument and resource owners now cover Signed and Keeper. For Drift and the migration fixtures, supply a typed decode/re-encode operation keyed by game and saved schema. The scalar argument record needs the decoded payload, the original type, and an owning reference for values wider than one word. Resource replacement also needs an observable failing Drop after the old hash is invalidated.
 
+Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
+
 ### Saves
 
 Use gc_history_load_idle once per staging slot. The decoder owns the

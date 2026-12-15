@@ -45,6 +45,16 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
+section('        self.paused = self.args_paused;', '\n    }', '''        let mut state = k::gc_history_preview(self.world.tick, self.args_paused,
+                                                self.folded, &[], &[]).unwrap();
+        for part in self.queued.chunks(1024) {
+            let (ticks, bits): (Vec<u64>, Vec<u8>) = part.iter()
+                .map(|(tick, _, paused)| (tick.0, u8::from(*paused))).unzip();
+            state = k::gc_history_preview(self.world.tick, state.paused, state.folded,
+                                           &ticks, &bits).unwrap();
+        }
+        self.paused = state.paused;
+        self.folded = state.folded;''')
 section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
 section('        if let Some(install) = resources {', '    /// A simulation over a world',
         Path(__file__).with_name('setup.rs').read_text() + '\n')
