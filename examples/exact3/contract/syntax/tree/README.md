@@ -280,10 +280,10 @@ times per batch. A shared-host sample does not establish parity.
 
 ## Scaffolding
 
-The harness has 1,497 lines of Rust, Python, JS and shell under oracle/
-plus 51 lines of check.sh. The adapter under oracle/adapter/ adds 958
+The harness has 1,619 lines of Rust, Python, JS and shell under oracle/
+plus 52 lines of check.sh. The adapter under oracle/adapter/ adds 1,166
 lines including its generators. Separate from these counts are 785 lines
-of frozen K vectors, 541 lines of K tests, generated bindings and scratch
+of frozen K vectors, 958 lines of K tests, generated bindings and scratch
 code. None count toward coverage.
 
 The adapter requires finite loans within u32 bounds. It consumes a

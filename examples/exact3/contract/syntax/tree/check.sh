@@ -3,8 +3,8 @@ set -euo pipefail
 group_src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
-export LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
 export TMPDIR="$CARGO_TARGET_DIR/contract-tree"
 mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
@@ -23,7 +23,7 @@ if [[ ${1:-} == mutate ]]; then
     source "$group_src/oracle/mutate.sh" "$@"
 fi
 : "${RUST_TREE:?}"
-export RUST_TREE=$(cd "$RUST_TREE" && pwd)
+RUST_TREE=$(cd "$RUST_TREE" && pwd)
 export K_PIN="${K_PIN:-${LASER_PIN:?}}"
 : "${EXACT3_PIN:?}"
 rustc --version > rustc

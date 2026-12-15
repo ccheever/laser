@@ -1,4 +1,4 @@
-import ast
+import ast, csv
 from collections import Counter
 import os, re, platform, hashlib, json
 from pathlib import Path
@@ -26,7 +26,17 @@ def called(folder): return {p.name for p in Path(folder).iterdir()}
 integrated,probed=called("integrated.calls"),called("probe.calls")
 assert exports and integrated and exports==integrated|probed, sorted(exports-integrated-probed)
 assert passed_count("probe.log")>0
+group=Path(__file__).resolve().parents[1]
+with (group/"coverage.csv").open() as ledger:
+    rows=list(csv.DictReader(ledger))
+assert len(rows)==len(set(row["rust_path"] for row in rows))
+for row in rows:
+    ref=Path(os.environ["RUST_TREE"])/row["rust_path"]
+    assert int(row["rust_lines"])==ref.read_bytes().count(b"\n"),ref
+    assert all((group.parent/k).is_file() for k in row["k_paths"].split())
+    assert row["kind"]!="test" or row["status"]!="complete"
 result={
+    "reference_lines":{row["rust_path"]:int(row["rust_lines"]) for row in rows},
     "scope":"tree", "compiler_sha256":sha(os.environ["LASER"]), "host":platform.platform(), "compiler_pin":os.environ["K_PIN"],
     "exact3_pin":os.environ["EXACT3_PIN"], "rustc":read("rustc").strip(),
     "module_sha256":sha("joined.lsrk"),"tests_sha256":sha("checks.lsrk"),
