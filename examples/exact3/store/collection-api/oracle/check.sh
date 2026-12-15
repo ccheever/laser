@@ -13,5 +13,6 @@ node oracle/wasm.js
 deps=()
 for d in "$CARGO_TARGET_DIR"/release/build/*/*/out; do deps+=(-L "dependency=$d"); done
 api=("$CARGO_TARGET_DIR"/release/build/exact-collection-api/*/out/libexact_collection_api*.rlib)
+python3 oracle/fixtures.py
 rustc -O --edition 2021 oracle/main.rs --extern exact_collection_api="${api[0]}" --extern exact_collection_api="${api[0]%.rlib}.rmeta" "${deps[@]}" -L "$S/native" -l static=collection -o "$S/compare"
 "$S/compare"
