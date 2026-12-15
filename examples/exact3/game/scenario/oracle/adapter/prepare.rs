@@ -23,7 +23,7 @@
                     let unchecked=self.fault==Some(ScenarioFault::RollbackCapacityUnchecked);
                     #[cfg(not(debug_assertions))]
                     let unchecked=false;
-                    match if unchecked{Ok(Vec::with_capacity(ticks as usize))}else{reserved(ticks)} {
+                    match reserved(ticks,unchecked) {
                         Ok(v)=>rows=Some(v),
                         Err(e)=>failure=Some(e)
                     }

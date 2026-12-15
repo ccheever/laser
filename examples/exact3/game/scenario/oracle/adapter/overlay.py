@@ -144,8 +144,9 @@ def integrated(s,r,run,ev):
     from adapter.census import traced,tally
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=scenario_k',
         traced(s),'-L',s,'-lstatic=sc','-o',s/'libscenario_k.rlib',cwd=dest)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),RUSTFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',
-             RUSTDOCFLAGS=f'-Ldependency={s} --extern scenario_k={s}/libscenario_k.rlib',CARGO_PROFILE_DEV_DEBUG='0')
+    flags='\x1f'.join([f'-Ldependency={s}','--extern',f'scenario_k={s}/libscenario_k.rlib'])
+    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),CARGO_ENCODED_RUSTFLAGS=flags,
+             CARGO_ENCODED_RUSTDOCFLAGS=flags,CARGO_PROFILE_DEV_DEBUG='0')
     counts={}
     census={}
     bindings={}
