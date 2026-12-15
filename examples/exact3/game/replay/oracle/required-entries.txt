@@ -9,6 +9,7 @@ gr_atom_text
 gr_attempt
 gr_attempt_result
 gr_before
+gr_binary_gate
 gr_boundary
 gr_category
 gr_cause
@@ -16,7 +17,7 @@ gr_chain
 gr_checkpoint_contract
 gr_checkpoints
 gr_chunk
-gr_claim_field
+gr_claim_select
 gr_claim_start
 gr_commit
 gr_compatible
@@ -59,6 +60,7 @@ gr_header_at
 gr_history_after
 gr_history_at
 gr_history_completed
+gr_history_cut
 gr_history_export
 gr_history_keep
 gr_history_spill
@@ -99,6 +101,7 @@ gr_queue
 gr_queued
 gr_receipt
 gr_receive
+gr_record_interval
 gr_record_length
 gr_record_order
 gr_record_period
@@ -159,6 +162,7 @@ gr_variant_read
 gr_variant_write
 gr_walk_begin
 gr_walk_next
+gr_window_valid
 gr_wire_end
 gr_write_line
 gr_write_part
