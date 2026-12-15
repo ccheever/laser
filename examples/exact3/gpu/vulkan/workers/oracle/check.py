@@ -17,6 +17,17 @@ def run(args,log,allowed=(0,),**kwargs):
         sys.exit(p.returncode)
     return p.stdout
 
+skipped=[]
+
+def skip(binary,case,name,var="GV_TRACES"):
+    # Exercise a real successful early return in a separate process. A timeout
+    # or setup failure does not meet the failed-test requirement.
+    args=[binary,"--exact",case,"--test-threads=1"]
+    output=run(args,name+"-bypass.log",env={**os.environ,var:str(S/"discard"),"GV_BYPASS":name},
+               allowed=(101,),timeout=30)
+    assert "test "+case+" ... FAILED" in output and "1 failed" in output
+    skipped.append(name)
+
 def build():
     fields=Path("../vendor/manifest/bytes.lsrk").read_text().splitlines()
     space=next(line for line in fields if line.startswith("const GM_SPACE:"))
@@ -27,7 +38,19 @@ def build():
     output=run([laser,"build",S/"wcore.lsrk","--release","--lean","--emit-abi",S/"abi",
                 "--static-lib",S/"libwcore.a"],"build.log")
     approved,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",output).groups())
-    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"abi/wcore.rs",
+    # The production ABI stays untouched. Build an instrumented adapter for
+    # the paired test executables, with one switch per generated entry.
+    binding=(S/"abi/wcore.rs").read_text()
+    def fault(m):
+        return m[0]+("""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("GV_BYPASS").as_deref()==Ok("%s")) {
+        return Ok(Default::default())
+    }
+""" % m[1])
+    binding=re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",fault,binding)
+    (S/"adapter.rs").write_text(binding)
+    run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"adapter.rs",
          "-L",f"native={S}","-lstatic=wcore","-o",S/"libworker_bridge.rlib"],"bridge.log")
     return dict(approved=approved,total=total,residual=total-approved,sha256=hashlib.sha256(src.encode()).hexdigest())
 
@@ -43,6 +66,8 @@ def threads():
         log=run([root/"test","--test-threads=1"],kind+".log",env={**os.environ,"GV_TRACES":str(root/"traces")},timeout=160)
         results[kind]=sorted(re.findall(r"^test (.*?) \.\.\. ok$",log,re.M))
     assert results["stock"]==results["overlay"] and "gv_worker_traces" in results["stock"]
+    skip(S/"overlay/test","gv_one_worker","gv_workers_step")
+    skip(S/"overlay/test","gv_one_join","gv_join_step")
     path=S/"stock/traces"
     assert path.read_bytes()==(S/"overlay/traces").read_bytes()
     if mode=="record":
@@ -71,14 +96,20 @@ def replay():
     n,cache_cases=render(Path("oracle"))
     (S/"cache.tests").write_text(cache_cases)
     sources.append(cache_cases)
+    import warm_vectors,pipeline_vectors
+    sizes={}
+    for name,mod in (("warm",warm_vectors),("pipelines",pipeline_vectors)):
+        sizes[name],body=mod.render(Path("oracle"))
+        (S/(name+".tests")).write_text(body)
+        sources.append(body)
     (S/"replay.lsrk").write_text((S/"wcore.lsrk").read_text()+"\n"+"\n".join(sources))
     result=json.loads(run([laser,"test",S/"replay.lsrk","--json"],"test.log"))
     assert result["ok"] and result["passed"]==sum(body.count("pub fn test_") for body in sources) and len(result["arms"])==3
-    return dict(cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
+    return dict(**sizes,cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
 
 def mutations():
     counts={}
-    for name in ("thread_join","kept","cache","messages"):
+    for name in ("thread_join","kept","cache","messages","warm","pipelines"):
         if name in ("cache","messages"):
             inputs='"$S/cache.prefix" cache.lsrk messages.lsrk "$S/cache.tests"'
         else:
@@ -107,12 +138,16 @@ if __name__=="__main__":
     integrated=threads() if mode!="test" else {}
     if mode!="test":
         from cache import cache
-        output=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"))
-        integrated["cache_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
+        output=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip)
+        integrated["cache_and_launch_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
         integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
-        if mode=="record":
-            shutil.copyfile(S/"cache-vectors","oracle/cache-vectors")
-        assert Path("oracle/cache-vectors").read_bytes()==(S/"cache-vectors").read_bytes()
+        integrated.update(pipeline_capture=1,early_returns_refused=skipped)
+        assert len(set(skipped))==11
+        for stem in ("cache","launch","pipeline"):
+            name=stem+"-vectors"
+            if mode=="record":
+                shutil.copyfile(S/name,Path("oracle")/name)
+            assert (Path("oracle")/name).read_bytes()==(S/name).read_bytes()
     stats=replay()
     print(lean,integrated,stats,flush=True)
     if mode=="check":

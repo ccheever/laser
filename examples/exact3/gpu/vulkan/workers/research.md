@@ -50,3 +50,31 @@ mismatched headers, digest block edges, result spelling and the complete
 refusal bytes. Of the 80 cache mutations two equivalent comparisons
 survived. Both initially stopped the check and are recorded in
 [the exceptions table](mutation-survivors.tsv). All others were refused.
+
+## Launch and pipeline effects
+
+The oracle compiles the original warm.rs and ffi/pipelines.rs, adding
+read-only accessors in scratch. It records exact request and release order
+against a scripted driver, including legacy pass creation, both shader
+modules, layout refusal, opening cold, registering a run in increments,
+deadlines, partial pipeline cleanup and sticky device loss. It compares
+the native K results first, then replays the saved observations through
+all three builds. The host test doubles are confined to oracle and never
+enter the joined library. They perform no live driver calls.
+
+The first comparison failed on layout refusal. K requested vertex,
+fragment and layout, then released fragment before vertex. The Rust
+array had finished construction and dropped its two elements in order.
+The new cleanup releases vertex, fragment, then the pass. The mutation
+runs subsequently exposed missing out-of-order tests, including registering
+during a module request, sending an unknown opcode after shutdown and
+releasing a pipeline the device had never received. Testing a dealt loss
+after a real loss had also hidden a broken sticky flag. Each set of deals
+now starts with a fresh compiler. Both real and scripted loss paths have
+to set their own flag.
+
+No live queue, real compiler, telemetry probes or GPU pixel readback was
+exercised. The test-only timing, turn and processor instrumentation in
+ffi/pipelines.rs is still Rust. The two integration suites in pool_tests
+and launch_tests depend on a real device, registered shaders, frame replies
+and a qualified driver. None of their cases is counted as replayed.

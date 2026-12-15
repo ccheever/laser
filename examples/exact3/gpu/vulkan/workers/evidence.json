@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $W/abi/wcore.rs -L native=$W -lstatic=wcore -o $W/libworker_bridge.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name worker_bridge $W/adapter.rs -L native=$W -lstatic=wcore -o $W/libworker_bridge.rlib",
       "exit": 0
     },
     {
@@ -32,12 +32,64 @@
       "exit": 0
     },
     {
+      "command": "$W/overlay/test --exact gv_one_worker --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$W/overlay/test --exact gv_one_join --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "cargo rustc --offline --locked --release --manifest-path $W/cache-reference/Cargo.toml -p exact-gpu-vulkan --test gv_cache --message-format=json -- --extern worker_bridge=$W/libworker_bridge.rlib",
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --test-threads=1 --nocapture",
       "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact cache_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact launch_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/7caf3fe1de0d1b54/out/gv_cache-7caf3fe1de0d1b54 --exact launch_capture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $W/cache-reference/Cargo.toml -p exact-gpu-vulkan --test gv_pipeline --message-format=json -- --extern worker_bridge=$W/libworker_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6d035166c18896f1/out/gv_pipeline-6d035166c18896f1 --test-threads=1 --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6d035166c18896f1/out/gv_pipeline-6d035166c18896f1 --exact pipeline_capture --test-threads=1",
+      "exit": 101
     },
     {
       "command": "$LASER test $W/replay.lsrk --json",
@@ -60,21 +112,31 @@
       "exit": 1
     },
     {
+      "command": "kmutate warm.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat warm.lsrk \"$S/warm.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/warm.tsv",
+      "exit": 0
+    },
+    {
+      "command": "kmutate pipelines.lsrk --root . --jobs 2 --timeout 45 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pipelines.lsrk \"$S/pipelines.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json --out $W/pipelines.tsv",
+      "exit": 0
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 362,
-    "total": 423,
-    "residual": 61,
-    "sha256": "53ef3dccf44d3eb63e912f7e8dd1d642d10f1615903127946b3c16edd78ecce3"
+    "approved": 599,
+    "total": 678,
+    "residual": 79,
+    "sha256": "335f6c3c4983072645b05b2470fceea6923180df7a46113d24beb2aab7b84d33"
   },
   "rung2": {
+    "warm": 194,
+    "pipelines": 159,
     "cache": 437,
     "batch_steps": 387,
     "joins": 16,
-    "tests": 68,
+    "tests": 114,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -83,6 +145,8 @@
   },
   "native": {
     "tests": [
+      "gv_one_join",
+      "gv_one_worker",
       "gv_worker_traces",
       "kept::tests::a_batch_with_no_task_for_a_kept_thread_wakes_none",
       "kept::tests::a_start_refused_ahead_of_a_batch_leaves_the_next_batch_to_the_asking_thread",
@@ -94,9 +158,23 @@
       "kept::tests::the_end_drops_what_waits_and_joins_what_runs",
       "kept::tests::threads_are_made_once_to_seven_at_most_and_joined_at_the_end"
     ],
-    "passed_per_side": 10,
-    "cache_tests": 10,
-    "generated_pairs": 1000000
+    "passed_per_side": 12,
+    "cache_and_launch_tests": 11,
+    "generated_pairs": 1000000,
+    "pipeline_capture": 1,
+    "early_returns_refused": [
+      "gv_workers_step",
+      "gv_join_step",
+      "gv_cache_room",
+      "gv_cache_warm",
+      "gv_cache_seal",
+      "gv_cache_open",
+      "gv_cache_message",
+      "gv_cache_read",
+      "gv_launch_step",
+      "gv_warming_words",
+      "gv_pipeline_step"
+    ]
   },
   "mutations": {
     "thread_join": {
@@ -136,6 +214,16 @@
           "if code<0:"
         ]
       ]
+    },
+    "warm": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
+    },
+    "pipelines": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": []
     }
   },
   "rung3": false

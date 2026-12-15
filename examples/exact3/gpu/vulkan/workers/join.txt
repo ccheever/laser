@@ -2,3 +2,5 @@ thread_join.lsrk
 kept.lsrk
 cache.lsrk
 messages.lsrk
+warm.lsrk
+pipelines.lsrk

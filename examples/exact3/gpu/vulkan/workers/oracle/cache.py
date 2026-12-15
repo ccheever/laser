@@ -1,7 +1,7 @@
 import os,shutil,json
 from pathlib import Path
 
-def cache(s,run,bridge,oracle):
+def cache(s,run,bridge,oracle,skip):
     folder=s/"cache-reference"
     if folder.exists():shutil.rmtree(folder)
     shutil.copytree(Path(os.environ["RUST_TREE"])/"gpu",folder,ignore=shutil.ignore_patterns(".git","target"))
@@ -19,15 +19,42 @@ pub(super) fn check_reader(data:&[u8],n:u64,limit:u64)->Result<Vec<u8>,String>{
     (crate/"src/cache.rs").write_text(src+"\n"+reader)
     (crate/"src/worker_cache.rs").write_text((oracle/"cache_adapter.in").read_text()+"\n"+report+footer+"\n"+reader)
     shutil.copyfile(oracle/"cache_harvest.rs",crate/"tests/gv_cache.rs")
-    args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
-          "-p","exact-gpu-vulkan","--test","gv_cache","--message-format=json","--","--extern",f"worker_bridge={bridge}"]
-    log=run(args,"cache-build.log")
-    for line in log.splitlines():
-        if line.startswith("{"):
-            entry=json.loads(line)
-            if entry.get("executable") and entry.get("target",{}).get("name")=="gv_cache":
-                binary=entry["executable"]
+    with (crate/"tests/gv_cache.rs").open("a") as f:
+        f.write((oracle/"launch_harvest.rs").read_text())
+    with (crate/"src/resources/warm.rs").open("a") as f:
+        f.write("\npub(super) fn reference_words(f:bool)->Vec<u32>{warming_words(f)}\n")
+    shutil.copyfile(oracle/"pipeline_harvest.rs",crate/"tests/gv_pipeline.rs")
+    with (crate/"src/ffi/pipelines.rs").open("a") as f:
+        f.write("""
+impl Compiler {
+    pub(super) fn reference_counts(&self)->[u64;4]{
+        [self.lost.load(Ordering::Acquire) as u64,self.warmed.load(Ordering::Acquire),
+          self.live[0].load(Ordering::Acquire) as u64,self.live[1].load(Ordering::Acquire) as u64]
+    }
+}
+""")
+    def test_binary(name):
+        args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
+              "-p","exact-gpu-vulkan","--test",name,"--message-format=json","--","--extern",f"worker_bridge={bridge}"]
+        log=run(args,name+"-build.log")
+        for line in log.splitlines():
+            if line.startswith("{"):
+                entry=json.loads(line)
+                if entry.get("executable") and entry.get("target",{}).get("name")==name:
+                    return entry["executable"]
+        raise RuntimeError("no test binary "+name)
+
+    binary=test_binary("gv_cache")
     output=run([binary,"--test-threads=1","--nocapture"],"cache-tests.log",
-               env={**os.environ,"GV_CACHE":str(s/"cache-vectors")})
-    assert "test cache_generated ... cache pairs 1000000" in output
+               env={**os.environ,"GV_LAUNCH":str(s/"launch-vectors"),"GV_CACHE":str(s/"cache-vectors")})
+    assert "test cache_generated ... cache pairs 1000000" in output and "test launch_capture ... ok" in output
+    for op in ("room","warm","seal","open","message","read"):
+        skip(binary,"cache_capture","gv_cache_"+op,"GV_CACHE")
+    for op in ("gv_launch_step","gv_warming_words"):
+        skip(binary,"launch_capture",op,"GV_LAUNCH")
+    pipeline=test_binary("gv_pipeline")
+    report=run([pipeline,"--test-threads=1","--nocapture"],"pipeline-tests.log",
+               env={**os.environ,"GV_PIPELINE":str(s/"pipeline-vectors")})
+    assert "test pipeline_capture ... ok" in report
+    skip(pipeline,"pipeline_capture","gv_pipeline_step","GV_PIPELINE")
     return output
