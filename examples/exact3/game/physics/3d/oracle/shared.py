@@ -26,7 +26,7 @@ def verify(module, audit=False):
             data[target]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
     run(laser,"build",client,"--target=wasm32","--dev" if audit else "--release","--lean","-o","suite.wasm")
     run("node",root/"oracle/wasm.mjs")
-    guards={"body":["columns","mode","slot"],"geometry":["kind","store","move"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
+    guards={"body":["columns","mode","slot"],"geometry":["kind","store","move"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
     if module in guards:
         run("node",root/"oracle/guards.mjs",module)
         data["refused_preconditions"]=guards[module]

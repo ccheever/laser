@@ -25,14 +25,22 @@ pub(crate) fn contact(a:&Part,b:&Part,last:V,slop:f32,s:&mut GeoScratch)->Patch{
     let (cap,handicap,single)=(s.iteration_limit.unwrap_or(32) as u32,s.handicap_separating,s.single_capsule_seed);
     #[cfg(not(test))]
     let (cap,handicap,single)=(32,false,false);
-    let (fa,fb)=(k_frame(a.0),k_frame(b.0));
-    let (sa,sb)=(k_store(a.0),k_store(b.0));
-    let result=kg::p3_owned_contact(&fa,sa,&fb,sb,kv(last),cap,handicap,single,536870911).unwrap();
-    let (patch,reverse)=match result.status{
-        0=>return poly::patch(result.patch),
-        1=>(cluster_patch(a.0,a.1,b.0,last,slop,s),false),
-        2=>(cluster_patch(b.0,b.1,a.0,-last,slop,s),true),
-        status=>panic!("geometry projection {status}")
-    };
-    poly::patch(kg::p3_geo_finish_pair(&fa,&fb,&rounded::incoming_ref(&patch),reverse,single).unwrap())
+    let request=pair_request(last,slop,s);
+    let mut scratch=kg::p3_scratch_create(0,536870911).unwrap();
+    #[cfg(test)]
+    {
+        scratch.nodes=s.node_visits;
+        scratch.triangles=s.triangle_tests;
+    }
+    let result=kg::p3_part_contact(
+        &k_frame(a.0),k_store(a.0),a.1 as u64,
+        &k_frame(b.0),k_store(b.0),b.1 as u64,
+        &request,cap,handicap,single,&mut scratch).unwrap();
+    assert_eq!(result.status,0);
+    #[cfg(test)]
+    {
+        s.node_visits=scratch.nodes;
+        s.triangle_tests=scratch.triangles;
+    }
+    poly::patch(result.patch)
 }

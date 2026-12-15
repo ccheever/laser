@@ -84,3 +84,18 @@ local and placed geometry tables and the input snapshot. Resolve
 Check material before borrowing rolling resistance. With the optional
 column disabled the arm is zero. The proxy table accepts validated rows.
 The masks are filter inputs borrowed from game/collide's collider.
+
+## Part handles
+
+Import `P3PartRow` and the following functions from `shared/part.lsrk`.
+The key identifies a placed geometry in one snapshot. A part is a
+borrow of that frame with an ordinal. Keep the frame and backing table
+live while using the handle.
+
+| Name | Contract |
+|---|---|
+| `p3_part_create(key, kind, ordinal)` | Preserve the u64 ordinal. Kind uses the Geometry codes 0 through 4. |
+| `p3_part_index(part, clusters)` | Convert only a valid ordinal to u32. Empty frames have no parts, other non-mesh frames have one. Mesh counts are sealed cluster counts. Return 0xffffffff for a miss. |
+| `p3_part_find(rows, key, ordinal)` | Find a frame and ordinal together. A miss returns the length. |
+| `p3_part_store(edit rows, part, clusters)` | Reject an absent part, otherwise update or append. |
+| `p3_part_select(edit part, ordinal, clusters)` | Change the ordinal only if it selects a live part in this frame. |

@@ -296,3 +296,47 @@ failed identity check indicates that the whole child row needs refresh.
 In `src/step.rs` (1,063) retain the proxy table with its input snapshot.
 Read surface properties from the child and solve using the root body.
 Discard the staged table if a provider refuses publication.
+
+## Part on compiler update 6
+
+Import `P3PartRow`, `p3_part_create`, `p3_part_index`, `p3_part_find`,
+`p3_part_store` and `p3_part_select` from `shared/part.lsrk`. Resolve the
+key in the placed table for the current snapshot. Validate ordinals
+before converting them to table indices.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), `p3_part_contact` from
+`geometry/part_contact.lsrk` replaces the native cluster dispatch.
+Pass the two frames with their u64 ordinals, request and scratch.
+K selects the cluster, reverses the normal when required and restores
+witness orientation. Empty and mesh/mesh pairs need no cluster loan.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155) use `p3_part_index` before reading
+the root of the selected cluster. Reject a missing ordinal before
+allocating contact buffers.
+
+### terrain
+
+In `src/source_geometry.rs` (131), create a handle for each source
+frame and use the sole visible cluster. Keep ghost support points
+private to the loan.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), carry
+the two part ordinals with the query. A trial frame must still contain
+the selected part before any support-plane read.
+
+### drift
+
+In `src/ccd.rs` (740), find the matching collider and ordinal together
+during rediscovery. Preserve the previous handle if selection fails.
+
+### step
+
+In `src/step.rs` (1,063), take both ordinals from the K walk cursor.
+The caller can reuse an existing handle with `p3_part_select` within
+the same frame. A frame replacement requires a new lookup.

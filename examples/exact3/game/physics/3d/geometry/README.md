@@ -83,3 +83,10 @@ arena parameters. The input tables are still borrowed as immutable
 slices. See oracle/contact_arenas.py for the bounded prefix conversion.
 The ordinary cluster route, sweep side, core travel and test switches
 are passed across the projection boundary. No arena escapes a call.
+
+The native contact projection calls `p3_part_contact` once with both
+frame loans. The request's cluster is untrusted. K derives it from the
+corresponding part and the sealed table. Mode 7 rejects a missing
+cluster, even when the low 32 bits of the ordinal look valid. Swapping
+the inputs reverses the previous normal and the selected witnesses.
+The low-level slice and arena contact calls remain in the replay.

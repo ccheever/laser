@@ -488,3 +488,15 @@ and 31 replayed files with 7,903 lines. Rung 2 holds 11 complete source
 files with 3,489 lines and three replayed files with 555 lines. Nothing
 is claimed at rungs 3 or 4. Inventory is a check of separate results.
 The combined Cargo run retains its independent failure verdict.
+
+## Part adoption
+
+The Part seam initially touched seven files with 4,918 lines. The native
+projection now returns K's oriented contact directly. The 1,695 geometry
+vectors passed on Wasm, all three arms and the native adapter. Replacing
+mesh results changed 293 rows and skipping contact changed 455. All six
+part-specific edits were rejected. Both orientations, ordinal overflow
+and deliberately incorrect request clusters were exercised. The direct
+module passed three cases and four precondition checks. The joined build
+approved 4,265 sites per target and retained 1,713. No extra file became
+complete solely through this change.
