@@ -19,9 +19,9 @@
         "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 697,
-        "sites": 1012,
-        "residual": 315
+        "approved": 699,
+        "sites": 1013,
+        "residual": 314
       },
       {
         "command": "$LASER build replay.lsrk --target=native64 --lean --release --static-lib libreplay.a --emit-abi replayabi",
@@ -32,9 +32,9 @@
         "command": "$LASER verify scenario.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 889,
-        "sites": 1286,
-        "residual": 397
+        "approved": 891,
+        "sites": 1287,
+        "residual": 396
       },
       {
         "command": "python3 $PLAN_SRC/builder/oracle/adapter/overlay.py source",
@@ -45,9 +45,9 @@
         "command": "$LASER verify construct.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2256,
-        "sites": 3569,
-        "residual": 1313
+        "approved": 2258,
+        "sites": 3570,
+        "residual": 1312
       },
       {
         "command": "$LASER build construct.lsrk --owner PlanConstruction --release --lean --static-lib libconstruct.a --emit-abi constructabi",
@@ -194,7 +194,7 @@
         "command": "$LASER test bounds.lsrk --target=native64 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 3,
+        "passed": 4,
         "failed": 0,
         "arms": [
           "native-o3",

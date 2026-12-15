@@ -216,3 +216,161 @@ bindings=re.sub(r'(?ms)(^pub fn (ct_\w+)\([^}]*?\n.*?^    LaserError::from_statu
 assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
 (abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
 swap('ffi.rs','"/ct.rs"','"/observed.rs"')
+types('        if !flow.edges.is_empty()', '        let face = |style:', '''
+        let mut utf16=Utf16::new(&flow.text);
+        let cells:Vec<_>=flow.cells.iter().enumerate().flat_map(|(idx,c)|
+            [utf16.unit(c.byte()) as u32,flow.style(idx) as u32,
+             (c.is_atomic()||c.is_empty_inline()) as u32|((c.is_forced_break() as u32)<<1)]).collect();
+        let mut raw:Vec<_>=utf16.units.iter().copied().map(u32::from).collect();
+        let mut spans=vec![0;cells.len()];
+        let n=k::ct_prepare(&cells,!flow.edges.is_empty(),&mut raw,&mut spans).unwrap();
+        if n==u32::MAX{return Err(Refusal("inline box"));}
+        for (dst,w) in utf16.units.iter_mut().zip(raw){*dst=w as u16;}
+''')
+types('        let mut start = 0;', '        // CSS tab stops','''
+        for span in spans[..n as usize].chunks_exact(3){
+            let style=&styles[span[0] as usize];
+            let range=CFRange{location:span[1] as CFIndex,length:(span[2]-span[1]) as CFIndex};
+            let mut fonts=self.fonts();
+            let (font,tag)=fonts.font_and_lang(face(style),style.lang);
+            string.set_font(range,font);
+            if let Some(tag)=tag{string.set_language(range,tag);}
+        }
+''')
+swap('typesetter.rs','whitespace::phase_two(styles[0].white_space)','match k::te_phase_two(styles[0].white_space as u32).unwrap(){1=>Trailing::Hang,2=>Trailing::Keep,_=>Trailing::Remove}')
+swap('typesetter.rs','whitespace::collapses(styles[0].white_space)','k::te_collapses(styles[0].white_space as u32).unwrap()')
+types('        let soft = |cell:', '        let mut levels = vec![None;', '''
+        let codes:Vec<_>=flow.cells.iter().map(|c|if c.is_soft_hyphen(){2}else{u8::from(c.ch()==' ')}).collect();
+        let selected=k::ct_soft(&codes,cells.start as u32,cells.end as u32).unwrap();
+        if selected==u64::MAX{return None;}
+        let cell=selected as u32 as usize;
+        let after=(selected>>32) as usize;
+        if after==0{return Some(cell);}
+''')
+types('            let past = runs', '                return self.line(left, available, Some(ask)', '''
+            let tabs:Vec<_>=runs.iter().flat_map(|r|r.indices.iter().zip(r.positions.iter().zip(&r.advances)))
+                .flat_map(|(&idx,(p,a))|[idx as u64,p.x.to_bits(),a.width.to_bits()]).collect();
+            let tab=k::ct_tab(&units,&tabs,first as u32,start as u32,width).unwrap();
+            if tab!=u32::MAX{
+                let tab=tab as CFIndex;
+''')
+types('        let mut face = metrics[0];','        let origin=k::ct_origin', '''
+        let mut faces=metrics[0].map(f64::to_bits).to_vec();
+        if metrics.len()>1{
+            for idx in cells.clone(){faces.extend(metrics[flow.style(idx)].map(f64::to_bits));}
+        }
+        assert!(k::ct_box(&faces,self.line_height.is_some(),self.line_height.unwrap_or_default(),&mut v).unwrap());
+        let [height,baseline,_,_]=v.map(f64::from_bits);
+''')
+types('        let mut starts: Vec<_> = starts.collect();','        // Core Text does not set the hyphen.', '''
+        let mut starts:Vec<u32>=starts.map(|x|x as u32).collect();
+        let glyph_starts:Vec<_>=glyphs.iter().map(|g|g.glyph.cluster).collect();
+        let mut ends=vec![0;glyph_starts.len()];
+        assert!(k::ct_sources(&mut starts,&glyph_starts,visible as u32,&mut ends).unwrap());
+        for (glyph,end) in glyphs.iter_mut().zip(ends){
+            let first=flow.index(glyph.glyph.cluster as usize);
+            let last=flow.index(end as usize).max(first+1)-1;
+            glyph.source=flow.source(first).start..flow.source(last).end;
+        }
+''')
+types('        let letter = shown.and_then(', '        if let Some(((id, font, advance), idx))',read('place.rs'))
+types('        text_ranges.sort_by_key(', '        let record = Line {',read('intervals.rs'))
+with (src/'ffi.rs').open('a') as f:
+    f.write('mod slots { use super::k;\n'+read('slots.rs')+'\n}\npub(crate) use slots::{find_name, Slots};\n')
+for field in ['sized','attrs_cache','metrics_cache','met','custom_stacks']:
+    swap('fonts.rs',field+': HashMap<',field+': Slots<')
+    swap('fonts.rs',field+': HashMap::new()',field+': Slots::default()')
+fonts('        if let Some(i) = self.faces.iter().position(|f| f.name == name)', '    pub(crate) fn lang_tag', '''
+        let i=find_name(name,self.faces.iter().map(|f|f.name.as_str()));
+        if i<self.faces.len(){return Some(FontId(i as u32));}
+        let font=CtFont::named(&CfString::of(name),16.)?;
+        k::ct_named(name.as_bytes(),font.postscript_name().as_bytes()).unwrap().then(||self.push(name.into(),font))
+    }
+    pub fn lang(&mut self,tag:&str)->Lang{
+        let i=find_name(tag,self.langs.iter().map(|l|l.0.as_str()));
+        if i==self.langs.len(){self.langs.push((tag.into(),CfString::of(tag)));}
+        Lang(i as u32+1)
+    }
+''')
+swap('fonts.rs','        let font=CtFont::named(&CfString::of(name),16.)?;\n        let ps=', '''        if !k::ct_family_possible(name.as_bytes()).unwrap(){return None;}
+        let font=CtFont::named(&CfString::of(name),16.)?;
+        let ps=''')
+swap('fonts.rs','if id.generic_spec().is_some() || id.custom_stack_spec().is_some() {','if k::ct_face_plan(id.0,400).unwrap()>>24!=0 {')
+fonts('            let sized = if id.0 == 0 {','            self.sized.insert', '''
+            let sized=match k::ct_size_request(id.0,self.emphasized_face.unwrap_or(u32::MAX),self.faces.len() as u32).unwrap(){
+                1=>CtFont::system_emphasized(size),
+                2=>self.faces[id.0 as usize].font.sized(size),
+                _=>CtFont::system(size),
+            };
+''')
+fonts('        let face = match self.faces.iter().position', '        let id = face.at_size', '''
+        let slot=find_name(&name,self.faces.iter().map(|f|f.name.as_str()));
+        let face=if slot<self.faces.len(){FontId(slot as u32)}else{self.push(name,font.clone())};
+''')
+swap('shaper.rs','single_char_cache: HashMap<','single_char_cache: Slots<')
+shape('            if self.single_char_cache.len() >= MAX_SINGLE_CHAR_CACHE', '            let mut template = shaped.clone();','')
+swap('shaper.rs','cascade_chars: HashMap<(FontId, Lang), HashMap<char, FontId>>','cascade_chars: Slots<(FontId, Lang, u32), FontId>')
+swap('shaper.rs','cascade_scripts: HashMap<(FontId, Lang, CoalesceScript), Option<FontId>>','cascade_scripts: Slots<(FontId, Lang, u32), Option<FontId>>')
+shape('            let map = self.cascade_chars.entry', '        out\n    }\n    fn word_boundaries', '''
+            for (range,font) in &out{
+                if *font==requested{continue;}
+                for ch in text[range.clone()].chars(){
+                    if is_coalescable_script_char(ch){
+                        let key=(requested,lang,ch as u32);
+                        if k::ct_learn(true,self.cascade_chars.contains_key(&key),false).unwrap()==1{
+                            self.cascade_chars.insert(key,*font);
+                        }
+                    }
+                    if let Some(script)=coalesce_script_core(ch){
+                        let key=(requested,lang,script as u32);
+                        let old=self.cascade_scripts.get(&key);
+                        match k::ct_learn(false,old.is_some(),old==Some(&Some(*font))).unwrap(){
+                            1=>self.cascade_scripts.insert(key,Some(*font)),
+                            2=>self.cascade_scripts.insert(key,None),
+                            _=>()
+                        }
+                    }
+                }
+            }
+        }
+''')
+swap(w,'        let has_char_map = self.cascade_chars.contains_key(&(requested, lang));','')
+word('                let f = if let Some(exact) = has_char_map', '                    exact\n', '''
+                let f=if let Some(exact)=self.cascade_chars.get(&(requested,lang,ch as u32)).copied(){
+''')
+swap(w,'self.cascade_scripts.get(&(requested, lang, sg))','self.cascade_scripts.get(&(requested, lang, sg as u32))')
+word('        if text.len() > MAX_FALLBACK_WINDOW_BYTES {', '        let cf_str = CfString::new(&self.scratch.utf16.units);',read('cascade.rs'))
+swap('typesetter.rs','!hidden(cell.ch())','!k::te_hidden(cell.ch() as u32).unwrap()')
+swap('typesetter.rs','why.shows(through, available)','k::te_shows(why as u32,through,available).unwrap()')
+types('        if let Some((_, width)) = set(&last.font, &before)', '    /// The line from',read('hyphen.rs'))
+word('        let mut g_idx = 0usize;', '        if g_idx != all_glyphs.len()',read('partition.rs'))
+swap(w,'if !is_partial && self.word_cache.len() + extracted.len() >= MAX_WORD_CACHE_ENTRIES {','if k::ct_pressure(self.word_cache.len() as u32,extracted.len() as u32,is_partial).unwrap(){')
+word('            if cached.font == key.font','        let sp_req = ShapeRequest', '''
+            return k::ct_space_valid(g.id,sp_gid.into(),g.x_offset.to_bits(),g.y_offset.to_bits(),g.advance.to_bits(),cached.font==key.font).unwrap().then_some(*g);
+        }
+''')
+word('        if shaped.font == key.font','    /// Attempts to assemble', '''
+        k::ct_space_valid(g.id,sp_gid.into(),g.x_offset.to_bits(),g.y_offset.to_bits(),g.advance.to_bits(),shaped.font==key.font).unwrap().then_some(*g)
+    }
+''')
+for indent,field,after in [(12,'batch_glyphs','            monotone(&mut batch_glyphs,'),(8,'all_glyphs','        // Partition the single CTRun')]:
+    word(' '*indent+'let advances_sum: f64 =',after,'''
+        let (pens,_,clean)=pen_row(width,None,false,&self.scratch.positions,&self.scratch.advances);
+        if !clean{return None;}
+        let mut FIELD:Vec<_>=pens.into_iter().enumerate().map(|(i,(pen,advance))|Glyph{
+            id:self.scratch.glyphs[i].into(),advance:advance as f32,
+            x_offset:snap_x_offset(self.scratch.positions[i].x-pen),y_offset:self.scratch.positions[i].y as f32,
+            cluster:self.scratch.utf16.byte(self.scratch.indices[i]) as u32
+        }).collect();
+'''.replace('FIELD',field))
+# Drop unused scratch and imports that only served the replaced algorithms.
+shape('/// Maximum number of cached isolated','#[derive(Default)]\nstruct ShapeScratch','')
+shape('    overhang_batch: Vec<CGGlyph>,','}\n\nstruct CachedFallbackRun','')
+swap('shaper.rs','certify::{is_safe_cjk_or_kana_slice, is_safe_space_neighbor, is_safe_thai_base, FaceSafety}','certify::FaceSafety')
+shape('fn is_cjk_punct_outside(', 'fn is_cjk_compressible_edge(', '')
+word('/// Maximum total certified words','#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]','')
+swap(w,'let mut all_glyphs:Vec<_>', 'let all_glyphs:Vec<_>')
+types('/// The platform\'s own fit allowance:', 'fn unit(px:', '')
+swap('typesetter.rs','LayoutUnit, LineBreak, LineTextRange','LayoutUnit, LineTextRange')
+swap('typesetter.rs','TextStyle, TextWrap, UnicodeBidi, WhiteSpace, WordBreak, Writing,','TextStyle, Writing,')
+swap('typesetter.rs','    shaping::hidden,','')

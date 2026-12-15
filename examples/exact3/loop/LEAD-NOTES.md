@@ -30,4 +30,7 @@ record default for rerunning the lead overlay once the dispatch group lands.
 
 ## Units
 
-The lead owns this group. Its first portable interface is in units/README.md.
+The lead owns this group. See units/README.md for the nine portable
+queries. Catalog discovery, validation, selection and the budget sweep
+remain in progress. The two stock failures in units/oracle/stock-failures.log
+are present before K. They are separate from group integration failures.

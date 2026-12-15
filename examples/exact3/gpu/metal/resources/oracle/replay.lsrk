@@ -1,0 +1,24 @@
+from "gm_resources.lsrk" import gm_resources_word, gm_resources_bytes, gm_resources_pool, gm_resources_reserve, gm_resources_limit
+fn gm_test_reserve(n, cursor, cap: u64, a: u32, bytes, base, next: u64) -> bool:
+	var r: FixedArray[u64, 3]=fixed_new()
+	if a==1 or a==2: r[1]=89
+	let code=gm_resources_reserve(draws: n, cursor:, capacity: cap, edit reply: r.as_mut_slice())
+	return a==code and bytes==r[0] and base==r[1] and next==r[2]
+
+fn gm_test_pool(x, y, z: u64, count: u32, bytes: u64, selected: u32, needed: u64, pos: u32) -> bool:
+	facets fuel
+	var lengths: FixedArray[u64, 3]=fixed_new()
+	lengths[0]=x
+	lengths[1]=y
+	lengths[2]=z
+	var n: FixedArray[u64, 1]=fixed_new()
+	let index=gm_resources_pool(lengths: lengths.as_slice().take(count), bytes:, recycle: false, edit needed: n.as_mut_slice())
+	if index!=selected or n[0]!=needed: return false
+	return gm_resources_pool(lengths: lengths.as_slice().take(count), bytes:, recycle: true, edit needed: n.as_mut_slice())==pos
+
+fn gm_test_round(bytes: u64, code: u32, needed: u64) -> bool:
+	facets fuel
+	var a: FixedArray[u64, 1]=fixed_new()
+	var b: FixedArray[u64, 1]=fixed_new()
+	let r=gm_resources_pool(lengths: a.as_slice().take(0), bytes:, recycle: false, edit needed: b.as_mut_slice())
+	return r==code and b[0]==needed

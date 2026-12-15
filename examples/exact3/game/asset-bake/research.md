@@ -157,3 +157,24 @@ Binding loop lengths locally cleared the accessor failure in isolation.
 I split comparison of the successful config, row and fault results.
 The risk of oracle drift and these certification failures prevent
 raising the recorded evidence until a fresh end-to-end check.
+
+## Publication
+
+K tracks the current record, temporary sequence number, lock release,
+stale part removal, callback, close and rename. The host keeps descriptors,
+enumeration cursors and native paths. The runtime file list is sorted
+even if a caller changed the prepared record order. The oracle observes
+the public write_dir_between callback with the temporary file already
+open, stale files, committed memo, runtime list and counts. Nine cases
+passed the three arms including lock contention, failed cleanup, failed
+rename after earlier commits and each disk writer seed. Private control
+inputs in replay simulate just these filesystem results. Real directory
+traversal, live cancellation, model clip serialization and mixed suite
+verification remain outstanding.
+
+The configuration comparison helpers now pass the focused wasm32 Lean
+check. The first texture build reported a cutpoint failure in ab_block8.
+Moving the weight loop and the copy loops to small helpers cleared it.
+Ten resampling fixtures matched across the three arms. Native comparison
+of 20 complete records from 3 by 7 and 256 by 256 images passed. The
+larger case across formats is compared outside Pilot.

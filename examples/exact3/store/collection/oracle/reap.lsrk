@@ -80,5 +80,6 @@ fn col_case_reap(b: Slice[u8]) -> bool:
 	let hi=raw.tail(index[4]).take(index[5])
 	var h: FixedArray[u64,31]=fixed_new()
 	var cur: FixedArray[u8,6144]=fixed_new()
+	if col_reap_init(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice().take_mut(6143),id: as_u32(t[0]),generation: 4,pressured: t[1]!=0,raw:): return false
 	if not col_reap_init(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),id: as_u32(t[0]),generation: 4,pressured: t[1]!=0,raw:): return false
 	return col_reap_trace(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),spec: spec.as_slice().take(n),prefix:,lo:,hi:,b: t.tail(6+raw.len))

@@ -20,12 +20,12 @@ both direct insertion methods.
 * An isolated export built the ordinary and session libraries without
   RUST_TREE. On compiler 2f0700f0, Lean approved 581 sites with 154
   residual in the library and 595 with 180 residual in the session.
-* The stock and supplemental Rust harvest produced 7,545 vectors.
+* The stock and supplemental Rust harvest produced 7,546 vectors.
   All 237 tests passed on native O3, ASan/UBSan and Pilot. Ten ABI
   guards, 124 owner traces and ten additional cases passed. The latter
   include the 4,097-row grid, a 32,767-cell plan and signed flex pairs.
   The 29 individual skipped calls all caused the expected failures.
-* All 74 hand mutations were refused. The eight-file kmutate sweep
+* All 76 hand mutations were refused. The eight-file kmutate sweep
   rejected 278 of 288 changes. The ledger explains the ten equivalent
   changes and the reviewer's separate scale mutation.
 * The unmodified grid suite passed 65 tests. The dependent block suite

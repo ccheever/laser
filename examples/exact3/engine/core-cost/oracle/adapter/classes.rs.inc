@@ -1,3 +1,12 @@
+fn lookup(slots: &mut [u64], raw: u32) -> Option<u32> {
+    let found = crate::k::base_map64(slots, raw.into(), 0, 0).unwrap();
+    match found >> 32 {
+        0 => None,
+        1 => Some(found as u32),
+        _ => panic!("invalid ordinal table"),
+    }
+}
+
 impl Identities {
     fn see(&mut self, t: &Tables) -> Vec<u32> {
         let n = t.items.len();
@@ -11,30 +20,30 @@ impl Identities {
             ]);
             children.extend_from_slice(&item.children);
         }
-        let mut history = vec![0; self.0.len() + n];
-        for (&raw, &ordinal) in &self.0 {
-            history[ordinal as usize - 1] = raw;
-        }
+        let used = self.history.len();
+        let words = crate::k::cc_capacity(self.map.len().try_into().unwrap(),
+            used.try_into().unwrap(), n.try_into().unwrap()).unwrap();
+        assert_ne!(words, u32::MAX);
+        let fresh = words as usize != self.map.len();
+        self.map.resize(words as usize, 0);
+        self.history.resize(used + n, 0);
         let mut order = vec![0; n];
-        let mut map = vec![0; 4 * history.len()];
-        let result = crate::k::cc_preorder(
+        let result = crate::k::cc_walk(
+            fresh,
             &t.roots,
             &items,
             &children,
-            self.0.len() as u32,
-            &mut history,
-            &mut map,
+            used as u32,
+            &mut self.history,
+            &mut self.map,
             &mut vec![0; 4 * n],
             &mut vec![0; n],
             &mut order,
         )
         .unwrap();
         assert_ne!(result, u64::MAX, "invalid frame");
-        for (i, &id) in history[..(result >> 32) as usize].iter().enumerate() {
-            self.0.insert(id, i as u32 + 1);
-        }
+        self.history.truncate((result >> 32) as usize);
         order.truncate(result as u32 as usize);
-        self.1 = map;
         order
     }
 }

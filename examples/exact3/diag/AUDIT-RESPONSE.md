@@ -76,3 +76,24 @@ offsets up to usize::MAX, overlapping replacements and read errors.
 It compares the actual wire bytes and refusal statuses. Static fixture
 views borrow a bounded backing allocation. See `evidence.json` for
 the generated comparison counts and the replay and integration suites.
+
+## Mutation search
+
+The per-file search in `oracle/review-faults.tsv` sampled up to 40
+faults per authored implementation file. It ran against committed
+vectors with the Rust tree unset. It excludes immutable data, vendored
+snapshots and the harness. Of 701 seeds across 19 files, 675 were
+refused, seven timed out and 19 survived. The declaration file offered
+zero candidates. The search used the final catalogue implementation
+after extracting the indentation routine.
+
+Eight survivors now fail the expanded tests. The tests exercise the
+complete catalogue source request, negative integer limit, octal radix,
+numeric separators, truncated escapes, form feed, TOML hex and CRLF.
+When an operator occurred more than once on a line, I changed every
+matching position separately. Two extra positions on the multiline
+condition needed explicit lone CR and lone LF examples. The final
+recheck caught all of them. The other eleven survivors are equivalent
+as explained in `mutation-survivors.tsv`. The seven nonterminating
+traversals receive no refusal credit. I separately omitted build
+operation 28 in a scratch copy and observed the build guard fail.

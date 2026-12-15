@@ -43,7 +43,8 @@ def tests(cases):
             arg('text', parts[2])
             if tag == 'scan':
                 keys = 'extra probes selected credit remaining status checked requested'.split()
-                for key, value in zip(keys, parts[5:], strict=True):
+                assert len(keys)==len(parts)-5
+                for key, value in zip(keys, parts[5:]):
                     arg(key, value)
             elif tag == 'deps':
                 missing = isinstance(parts[3], dict)
