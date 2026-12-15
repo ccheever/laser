@@ -9,7 +9,7 @@ mod metrics;
 mod overflow;
 mod reference;
 
-fn atom<'a>(seed: &mut u64, words: &'a [&str]) -> &'a str {
+fn atom<'a>(seed: &mut u64, words: &[&'a str]) -> &'a str {
     *seed = seed
         .wrapping_mul(6364136223846793005)
         .wrapping_add(1442695040888963407);
