@@ -203,3 +203,28 @@ engine_links	shape	if not motion_value_fits(v:, p:): return 2	if false: return 2
 engine_links	velocity	if moving:	if false:
 engine_links	unchanged	v.oklab==prior.oklab and v.x==prior.x	v.x==prior.x
 engine_links	first	if not observed: return 4	if not observed: return 3
+engine	initial	MOTION_ENGINE_NEW: u32=4	MOTION_ENGINE_NEW: u32=0
+engine	identity	return running or owned or not motion_engine_same	return not motion_engine_same
+engine	dirty	MOTION_ENGINE_DIRTY: u32=512	MOTION_ENGINE_DIRTY: u32=0
+engine	validation	let status=motion_engine_check_value(p:, v: after)	let status=0
+engine	coverage	if same and covered: return 0	if same: return 0
+engine	environment	let delta=motion_value_sub(a: after, b: target)	let delta=motion_value_zero()
+engine	held	if (flags&4)!=0: return MOTION_ENGINE_TARGET|MOTION_ENGINE_UNPLAY	if (flags&4)!=0: return 0
+engine	retarget	var speed=sample.velocity	var speed=motion_value_zero()
+engine	shorten	progress*shortening+(1.0-shortening)	progress*0.5+(1.0-shortening)
+engine	delay	let starts=(flags&2688)==2560	let starts=false
+engine	cause	if (flags&192)==64	if (flags&192)==128
+engine	snap	return motion_engine_immediate(v:, edit dst:)|motion_engine_stop()|MOTION_ENGINE_COMPACT	return 0
+engine	settled	if (flags&29)!=1: return MOTION_ENGINE_OBSERVE	if (flags&29)!=1: return 0
+engine	end	if sample.done:	if not sample.done:
+engine	retire	MOTION_ENGINE_UNINDEX: u32=2048	MOTION_ENGINE_UNINDEX: u32=0
+engine	descriptor	return kind==MOTION_TRANSITION_SPRING	return false
+engine	spatial	p!=3 and p!=22	p!=22
+engine	quiescent	return not running and not animating and not clock_pending	return not animating and not clock_pending
+engine	rest	if (flags&2047)!=0: return false	if (flags&2047)==0: return false
+engine	base	if motion_property_is_color(p): return motion_result(0.0)	if motion_property_is_color(p): return motion_result(1.0)
+engine	settle	var last=ends[0]	var last=0.0
+engine	physical	timing==MOTION_TRANSITION_SPRING and motion_property_springs(p)	timing==MOTION_TRANSITION_SPRING
+engine_index	insertion	if insert==present: return place	if insert: return place
+engine_index	retention	if keep[i]!=0:	if keep[i]==0:
+engine_index	remove_node	if span.count!=0:	if false:

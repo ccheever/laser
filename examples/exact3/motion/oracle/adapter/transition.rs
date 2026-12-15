@@ -86,7 +86,7 @@ impl Transition {
         delay: 0.,
         timing: TimingFunction::Easing(Easing::Ease),
     };
-    fn parts(&self) -> Parts {
+    pub(crate) fn parts(&self) -> Parts {
         let (kind, c, stops, spring) = match &self.timing {
             TimingFunction::Easing(e) => {
                 let (c, s) = e.packed();

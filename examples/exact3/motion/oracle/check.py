@@ -24,7 +24,7 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
@@ -124,9 +124,32 @@ def internal_cases():
     return "\n".join(rows)+"\n"
 
 
+def engine_cases():
+    root=workspace("observe")/"motion"
+    path=root/"src/engine.rs"
+    test=root/"tests/it"
+    main=(test/"main.rs").read_text()
+    cases=main[main.index("pub fn keyframed"):]
+    for case in ("engine","height","culling_and_cause","presence"):
+        code=(test/(case+".rs")).read_text().replace("exact_motion::","crate::").replace("use crate::keyframed;","use super::keyframed;")
+        for method in ["observe","observe_with_cause","advance","snap","observe_settled"]:
+            code=code.replace("."+method+"(",".capture_"+method+"(")
+        cases+="\nmod case_"+case+"{\n"+code+"\n}\n"
+    with path.open("a") as out:
+        out.write("\n"+(oracle/"engine_rows.rs").read_text()+"\n")
+        out.write('include!("../engine_probe.rs");\n')
+    (root/"engine_probe.rs").write_text((oracle/"engine.rs").read_text().replace("// CASES",cases))
+    log=cargo("observe","test","--lib","-p","exact-motion","engine_probe::","--","--nocapture","--test-threads=1")
+    rows=re.findall(r"ENGINE ([a-f0-9]+)",log)
+    assert "39 passed; 0 failed" in log and len(rows)>500,(len(rows),log[-360:])
+    return "\n".join(rows)+"\n"
+
+
 def vectors(entry, lib):
     if entry=="engine_slots":
         raw=internal_cases()
+    elif entry=="engine":
+        raw=engine_cases()
     else:
         fixture(d, entry)
         if entry in ("animation","animation_parse"): shutil.copy(oracle/"anim_rows.rs",d)
@@ -182,7 +205,7 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    files=["vendor/base/text"]+num+color+["types","wasm_runtime"]+entries
+    files=["vendor/base/text"]+num+color+["types","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -228,6 +251,8 @@ def replay(body):
             "transition": num+color+["velocity","word","easing","math","spring","property"],
             "animation": num+color+["velocity","word","easing","math","spring","property","transition","animation_schedule"],
             "engine_slots": num+color+["velocity","property"],
+            "engine": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine_index"],
+            "engine_index": num+color+["velocity","word","easing","math","spring","property","transition","animation","animation_schedule","engine_slots","engine_links","engine"],
             "engine_links": num+color+["velocity","word","easing","property"],
             "animation_parse": ["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","color_css","color","parse","animation","animation_schedule"],
             "animation_schedule": num+color+["velocity","word","easing","math","spring","property","transition","animation"],
@@ -236,7 +261,7 @@ def replay(body):
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation"}.get(entry,entry)]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
@@ -299,6 +324,7 @@ def main():
     tools.mkdir(exist_ok=True)
     if not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
     os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
+    report["rustc"]=call("rustc","--version").strip()
     workspace("stock")
     if not bench: stage["stock"]=suites("stock")
     stage=report["rung1"]
@@ -337,6 +363,16 @@ def link_adapter(original,impl):
     return impl.replace("// DECLARATIONS",decl).replace("// TABLES","\n".join(tables))
 
 
+def engine_adapter(original,impl):
+    head=original[original.index("use crate::property"):original.index("use std::collections")]
+    head+=original[original.index("mod animate;"):original.index("/// Bitwise")]
+    head+=original[original.index("/// One process-unique"):original.index("// Engine keys")]
+    head+=original[original.index("/// The motion state of every node"):original.index("impl Engine {")]
+    head=head.replace("HashSet<(u64, Property), BuildHasherDefault<SlotHasher>>","Set<(u64, Property)>").replace("BTreeSet<","Set<").replace("BTreeMap<","Table<")
+    assert "fn " not in head
+    return impl.replace("// DECLARATIONS",head).replace("// INDEX",(adapt/"engine_index.rs").read_text()).replace("// ROWS",(oracle/"engine_rows.rs").read_text())
+
+
 def integrate():
     global stage
     stage=report["rung3"]
@@ -346,6 +382,7 @@ def integrate():
         original=dest.read_text()
         impl=(adapt/(entry+".rs")).read_text()
         if entry=="engine_links": impl=link_adapter(original,impl)
+        if entry=="engine": impl=engine_adapter(original,impl)
         if entry=="animation":
             decl=original[original.index("mod parse;"):original.index("impl Direction")]
             for name,following in [("pub struct Keyframe {","impl Keyframe {"),
