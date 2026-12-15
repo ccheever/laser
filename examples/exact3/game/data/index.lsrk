@@ -425,7 +425,7 @@ pub fn gd_sort_step(state: GDOrder, edit order, edit work: Slice[u32], n, answer
 			order[i]=i
 		s.width=1
 		s.b=1
-	while true:
+	while s.width!=0:
 		if s.width>=n:
 			for i in 0..<n:
 				work[order[i]]=i

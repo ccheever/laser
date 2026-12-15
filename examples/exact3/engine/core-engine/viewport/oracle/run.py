@@ -4,18 +4,43 @@ from pathlib import Path as P
 
 laser=os.environ['LASER']
 work=P(os.environ['TMPDIR']).resolve()
-rust=P(os.environ['RUST_TREE']).resolve()
-pkg=rust/'engine/core-engine'
+rust=P(os.environ['RUST_TREE']).resolve() if os.environ.get('RUST_TREE') else None
+pkg=rust/'engine/core-engine' if rust else None
 abi=work/'abi'
 src=work/'viewport.lsrk'
 report=dict(host=platform.platform(),exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
             laser_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),rungs={},passed=False)
 stage={}
+def test_env():
+    # Keep Laser's two native arms and all sanitizer flags. Clang removes
+    # only the forced linker choice, so it uses the host's default linker.
+    env=dict(os.environ,CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld')
+    if sys.platform=='darwin':
+        # Select a matching compiler, runtime and SDK, even with Homebrew first.
+        def xcrun(*args):
+            return subprocess.check_output(['xcrun','--sdk','macosx',*args],text=True).strip()
+        env['SDKROOT']=xcrun('--show-sdk-path')
+        env['PATH']=str(P(xcrun('--find','clang')).parent)+os.pathsep+env['PATH']
+    return env
+
+def test_linker():
+    env=test_env()
+    # Bound startup of the sanitizer runtime itself. A bad runtime must
+    # fail the gate, never turn a skipped arm into a passing test.
+    binary=work/'sanitizer_probe'
+    cmd=['clang','-x','c','-','-fuse-ld=lld','-fsanitize=address,undefined',
+         '-fno-sanitize-recover=all','-o',str(binary)]
+    subprocess.run(cmd,input='int main(void) { return 0; }\n',env=env,text=True,check=True)
+    subprocess.run([binary],env=env,timeout=30,check=True)
+    stage['native_link']=dict(compiler=subprocess.check_output(['clang','--version'],env=env,text=True).splitlines()[0],
+        CCC_OVERRIDE_OPTIONS=env['CCC_OVERRIDE_OPTIONS'],sanitizer_probe='passed',command=' '.join(cmd[:-1]+[binary.name]))
+
 def run(*cmd,cwd=None,negative=False):
     name=' '.join(map(str,cmd)).replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(str(work)+'/','').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(laser,'laser').replace(str(rust),'$RUST_TREE')
     stage.setdefault('commands',[]).append(name)
     print(name,flush=True)
-    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    env=test_env() if cmd[:2]==(laser,'test') else None
+    p=subprocess.run(cmd,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if negative:
         if p.returncode and 'FAIL test_ce_' in p.stdout: return p.stdout
     elif p.returncode==0: return p.stdout
@@ -127,6 +152,7 @@ pub fn test_ce_viewport_short() -> bool:
     return tests
 
 def test():
+    test_linker()
     tests=sample_tests()+vectors.traces()+vectors.observations()
     probe=work/'test.lsrk'
     code=production()+tests
@@ -142,9 +168,11 @@ def test():
     assert n==stage['wasm']
     stage['refused']=[]
     mutant=work/'mutant.lsrk'
-    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
+    literal='fn ce_viewport_literal(a,b:Slice[u8]) -> bool:\n\tif a.len!=b.len: return false\n\tfor i in 0..<a.len:'
+    for a,b in [(literal,literal.replace('0..<','1..<')),('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
                 ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
                 ('if op==3 and ce_viewport_poll(value==1)==2:', 'if op==3 and ce_viewport_poll(value==0)==2:'),
+                ('if f[4]>=f[7]: return CE_VIEWPORT_STALE','if false: return CE_VIEWPORT_STALE'),
                 ('if reply.count>req.capacity','if reply.count>=req.capacity'),
                 ('if not recorded: return ce_viewport_issue','if recorded: return ce_viewport_issue'),
                 ('if minimum: return 2','if minimum: return 1'),
@@ -159,6 +187,12 @@ def test():
 
 def main():
     global stage
+    if 'k' in sys.argv:
+        build()
+        stage=report['rungs'][2]={}
+        test()
+        print('K replay',stage['tests'],'Wasm',stage['wasm'],'refused',len(stage['refused']))
+        return
     report['rustc']=run('rustc','--version').strip()
     assert report['rustc'].startswith('rustc 1.100.1 ')
     for row in csv.DictReader(open('coverage.csv')):
@@ -186,4 +220,4 @@ if __name__=='__main__':
         report['error']=str(exc)
         raise
     finally:
-        if 'bench' not in sys.argv: P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        if 'bench' not in sys.argv and 'k' not in sys.argv: P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

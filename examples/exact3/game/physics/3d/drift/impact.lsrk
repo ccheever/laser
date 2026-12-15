@@ -1,0 +1,57 @@
+// The strike is decided before the trajectory reads, and the normal
+// impulse is validated before a key can enter the pushed list.
+record P3Strike:
+	status: u32
+	support: u32
+	struck: bool
+	impulse: f32
+	slow: bool
+	pushed: bool
+
+@export_abi
+fn p3_strike(support: u32, vn, k, rest, sleep, threshold: f32, force: bool) -> P3Strike:
+	let struck=force or pc_strikes(support:, normal_speed: vn, sleep:, threshold:)
+	var bounce: f32=0.0
+	if vn< -threshold: bounce=1.0
+	let raw= -(1.0+bounce*rest)*vn/k
+	var status: u32=0
+	if not gm_finite(raw): status=1
+	let impulse=pc_norm_zero(raw)
+	return P3Strike(status:, support: pc_respond(support:, struck:), struck:, impulse:, slow: vn>= -threshold, pushed: status==0 and impulse>0.0)
+
+record P3Kick:
+	status: u32
+	push: GMV3
+
+@export_abi
+fn p3_kick(v: P3BodyVel, mass: f32, inertia: P3Sym, arm, push: GMV3, low, clamped: bool) -> P3BodyVel:
+	if clamped: return v
+	var j=push
+	if low: j=gm_v3_neg(push)
+	let change=p3_mul_vec(m: inertia, v: gm_cross(a: arm, b: j))
+	return P3BodyVel(v: gm_v3_add(a: v.v, b: gm_v3_scale(a: j, k: mass)), spin: gm_v3_add(a: v.spin, b: change))
+
+@export_abi
+fn p3_impact_push(x, y: P3RowEnd, ra, rb, n: GMV3, impulse, fa, fb: f32, slow: bool) -> P3Kick:
+	facets fuel
+	let normal=gm_v3_scale(a: n, k: impulse)
+	let va=gm_v3_sub(a: x.vel.v, b: gm_v3_scale(a: normal, k: x.mass))
+	let wa=gm_v3_sub(a: x.vel.spin, b: p3_mul_vec(m: x.inertia, v: gm_cross(a: ra, b: normal)))
+	let vb=gm_v3_add(a: y.vel.v, b: gm_v3_scale(a: normal, k: y.mass))
+	let wb=gm_v3_add(a: y.vel.spin, b: p3_mul_vec(m: y.inertia, v: gm_cross(a: rb, b: normal)))
+	var push=normal
+	if slow:
+		let limit=pc_combine_friction(a: fa, b: fb)*impulse
+		if limit>0.0:
+			let basis=p3_tangent_basis_3d(n)
+			let t=basis.first
+			let u=basis.second
+			let rel=p3_row_relative(a: P3BodyVel(v: va, spin: wa), b: P3BodyVel(v: vb, spin: wb), ra:, rb:)
+			let tt=p3_row_effective(a: x, b: y, ra:, rb:, m: t, n: t)
+			let tu=p3_row_effective(a: x, b: y, ra:, rb:, m: t, n: u)
+			let uu=p3_row_effective(a: x, b: y, ra:, rb:, m: u, n: u)
+			let raw=p3_solve_2x2_friction(k00: tt, k01: tu, k11: uu, rhs0: -gm_v3_dot(a: rel, b: t), rhs1: -gm_v3_dot(a: rel, b: u))
+			let j=p3_row_disk(v: raw, limit:)
+			push=gm_v3_add(a: push, b: gm_v3_add(a: gm_v3_scale(a: t, k: j.x), b: gm_v3_scale(a: u, k: j.y)))
+	if not gm_finite3(push): return P3Kick(status: 1, push:)
+	return P3Kick(status: 0, push: p3_canonical_vec(push))

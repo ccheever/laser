@@ -1,2 +1,5 @@
 file	line	column	was	became	source_sha256	reason
-wire.lsrk	50	51	false	true	afca16a8f0465e89d7f5cd1c87dbdd02dbbd9c08ee90e31234e6abcbeed6f6ab	Only the upper flag changes. With hex false the decimal branch of Base 004 base_padded writes ASCII 48 plus the remainder and never reads upper.
+wire.lsrk	50	51	false	true	5ad4e72262f2862bda09da2bb675a67ec3980cb1984ca26bd25ab4136a359f3f	Only the upper flag changes. With hex false the decimal branch of Base base_padded writes ASCII 48 plus the remainder and never reads upper.
+lib.lsrk	18	17	>=	>	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	A 37-byte video prefix leaves no decimal id. Both paths reject it.
+lib.lsrk	21	17	>=	>	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	A 23-byte picker prefix leaves no user id. Both paths reject it.
+lib.lsrk	23	28	<	<=	71bdf16a6a3aeae8e9671fcc5ece659ef2e14eb59b9352a39e409019adc07fe3	With exactly 47 bytes remaining the fixed suffix leaves no media id. Both paths reject it.

@@ -75,3 +75,30 @@ match status {
     _=>unreachable!(),
 }
 status
+// @exact_worker_field_settled
+let s=&*raw.cast::<WorkerSession>();
+let edit=s.edits.get(&node);
+crate::k::ai_field_settled(edit.is_some(),edit.map_or(0,|v|v.0),generation).unwrap()
+// @exact_worker_identifiers
+let s=&*raw.cast::<WorkerSession>();
+let frame=s.meta.0.lock().unwrap().appkit.visible.clone();
+if crate::k::ai_identifiers(frame.is_some(),false,false).unwrap()==0 {return cursor}
+let names=frame.unwrap();
+identifiers::read_test_identifiers(|since,visit|{
+    match crate::k::ai_identifiers(true,since==names.stamp,names.rows.is_some()).unwrap(){
+        1=>return None,
+        2=>{
+            let rows=names.rows.as_ref().unwrap();
+            let mut slot=0;
+            loop {
+                slot=crate::k::ai_next(slot,rows.entries.len() as u64).unwrap();
+                if slot==0 {break}
+                let (key,id,text)=rows.get(slot as usize-1).unwrap();
+                visit(key,id,text);
+            }
+        }
+        3=>{},
+        _=>unreachable!()
+    }
+    names.stamp
+},cursor,ctx,receive)

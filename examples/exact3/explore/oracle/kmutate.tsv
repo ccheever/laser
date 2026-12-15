@@ -1,0 +1,240 @@
+file	line	class	was	became	result
+alphabet.lsrk	8	1	pos<=dst.len and dst.len-pos>=6	true	refused
+alphabet.lsrk	8	1	<=	<	SURVIVED
+alphabet.lsrk	8	1	and	or	refused
+alphabet.lsrk	8	1	pos<=dst.len and dst.len-pos>=6	false	refused
+alphabet.lsrk	8	1	>=	>	refused
+alphabet.lsrk	28	1	<	<=	refused
+alphabet.lsrk	30	1	!=	==	refused
+alphabet.lsrk	30	1	obs[p+5]!=4	true	refused
+alphabet.lsrk	30	1	obs[p+5]!=4	false	refused
+alphabet.lsrk	31	1	obs[p+3]==1	true	refused
+alphabet.lsrk	31	1	==	!=	refused
+alphabet.lsrk	31	1	obs[p+3]==1	false	refused
+alphabet.lsrk	32	1	obs[p+3]==2	false	refused
+alphabet.lsrk	32	1	==	!=	refused
+alphabet.lsrk	32	1	obs[p+3]==2	true	refused
+alphabet.lsrk	33	1	==	!=	refused
+alphabet.lsrk	33	1	obs[p+3]==3	false	refused
+alphabet.lsrk	33	1	obs[p+3]==3	true	refused
+alphabet.lsrk	36	1	<	<=	refused
+alphabet.lsrk	49	1	==	!=	refused
+alphabet.lsrk	49	1	or	and	refused
+alphabet.lsrk	49	1	app==2 or app==9	true	refused
+alphabet.lsrk	51	1	==	!=	refused
+alphabet.lsrk	51	1	or	and	refused
+alphabet.lsrk	51	1	app==0 or app==5	true	refused
+alphabet.lsrk	51	1	app==0 or app==5	false	refused
+alphabet.lsrk	51	1	==	!=	refused
+alphabet.lsrk	53	1	<	<=	refused
+alphabet.lsrk	55	1	id==0 or id==arg	false	refused
+alphabet.lsrk	55	1	id==0 or id==arg	true	refused
+alphabet.lsrk	55	1	or	and	refused
+alphabet.lsrk	57	1	<	<=	refused
+alphabet.lsrk	59	1	==	!=	refused
+alphabet.lsrk	59	1	app==0	false	refused
+alphabet.lsrk	59	1	app==0	true	refused
+alphabet.lsrk	64	1	<	<=	refused
+alphabet.lsrk	69	1	==	!=	refused
+alphabet.lsrk	69	1	obs[p+4]==1	false	refused
+alphabet.lsrk	69	1	obs[p+4]==1	true	refused
+alphabet.lsrk	70	1	<	<=	refused
+errors.lsrk	7	3	0	1	refused
+errors.lsrk	8	3	0	1	refused
+errors.lsrk	9	1	<	<=	refused
+errors.lsrk	10	1	==	!=	refused
+errors.lsrk	10	1	table[i]==124	true	refused
+errors.lsrk	10	1	table[i]==124	false	refused
+errors.lsrk	10	3	124	125	refused
+errors.lsrk	10	3	124	123	refused
+errors.lsrk	11	1	index==ordinal	true	refused
+errors.lsrk	11	1	index==ordinal	false	refused
+errors.lsrk	11	1	==	!=	refused
+errors.lsrk	12	2	-	+	refused
+errors.lsrk	13	1	<=	<	refused
+errors.lsrk	13	1	len<=dst.len	true	refused
+errors.lsrk	13	1	len<=dst.len	false	refused
+errors.lsrk	14	1	<	<=	refused
+errors.lsrk	15	2	+	-	refused
+errors.lsrk	17	2	+	-	refused
+errors.lsrk	17	3	1	2	refused
+errors.lsrk	17	3	1	0	refused
+errors.lsrk	18	3	1	2	refused
+errors.lsrk	18	3	1	0	refused
+errors.lsrk	19	3	0	1	refused
+errors.lsrk	23	3	100	99	refused
+errors.lsrk	23	3	100	101	refused
+errors.lsrk	24	1	==	!=	refused
+errors.lsrk	24	1	issue/100==12 and index>=52	true	refused
+errors.lsrk	24	1	and	or	refused
+errors.lsrk	24	1	issue/100==12 and index>=52	false	refused
+errors.lsrk	24	1	>=	>	refused
+errors.lsrk	24	3	52	53	refused
+errors.lsrk	24	3	12	13	refused
+errors.lsrk	24	3	100	99	refused
+errors.lsrk	24	3	52	51	refused
+errors.lsrk	24	3	100	101	SURVIVED
+errors.lsrk	24	3	12	11	refused
+errors.lsrk	25	2	-	+	refused
+errors.lsrk	25	3	50	51	refused
+errors.lsrk	25	3	50	49	refused
+laws.lsrk	35	1	and	or	refused
+laws.lsrk	37	1	==	!=	refused
+laws.lsrk	38	1	not	(removed)	refused
+laws.lsrk	39	1	m[p+5]==4	false	refused
+laws.lsrk	48	1	false	true	refused
+laws.lsrk	98	1	and	or	refused
+laws.lsrk	98	1	!=	==	refused
+laws.lsrk	104	1	>=	>	refused
+laws.lsrk	109	1	not	(removed)	refused
+laws.lsrk	131	1	indirect	true	refused
+laws.lsrk	148	1	==	!=	refused
+laws.lsrk	197	1	i<added	true	refused
+laws.lsrk	225	1	p!=0	false	refused
+laws.lsrk	256	1	or	and	refused
+laws.lsrk	258	1	!=	==	refused
+laws.lsrk	262	1	and	or	refused
+laws.lsrk	268	1	not	(removed)	refused
+laws.lsrk	300	1	m[accepted+1+j*3]!=as_u64(j)	true	refused
+laws.lsrk	302	1	count>1	true	refused
+laws.lsrk	311	1	==	!=	refused
+laws.lsrk	314	1	or	and	refused
+laws.lsrk	315	1	not	(removed)	refused
+laws.lsrk	316	1	not restore	false	refused
+laws.lsrk	321	1	<	<=	refused
+laws.lsrk	321	1	m[p+2]<2 or ex_find(m:, list: held, width: 9, col: 0, key: m[p])!=0	true	refused
+laws.lsrk	341	1	!=	==	refused
+laws.lsrk	341	1	m[state+1]!=0 or m[state+2]!=zero or m[state+3]!=1 or m[state+4]!=0 or m[state+5]!=2 or m[state+6]!=two	false	refused
+laws.lsrk	352	1	and	or	refused
+laws.lsrk	365	1	>	>=	refused
+laws.lsrk	370	1	!=	==	refused
+laws.lsrk	397	1	m[cmd+1]==m[before]	true	refused
+laws.lsrk	410	1	<	<=	refused
+laws.lsrk	421	1	==	!=	refused
+laws.lsrk	427	1	or	and	refused
+laws.lsrk	433	1	and	or	refused
+laws.lsrk	447	1	k==2	false	refused
+laws.lsrk	458	1	==	!=	refused
+laws.lsrk	473	1	and	or	refused
+laws.lsrk	480	1	m[list]==0	false	refused
+laws.lsrk	523	1	==	!=	refused
+main.lsrk	10	1	<	<=	refused
+main.lsrk	12	1	c==34 or c==92	true	refused
+main.lsrk	17	1	c==13	true	refused
+main.lsrk	48	1	model_eq(m:, s: verb, t: b"model")	false	refused
+main.lsrk	59	1	model_eq(m:, s: name, t: b"--seed")	false	refused
+main.lsrk	62	1	m[2]==m[3]	false	refused
+main.lsrk	71	1	<	<=	refused
+main.lsrk	73	1	m[2]==m[3]	true	refused
+main.lsrk	73	1	==	!=	refused
+main.lsrk	119	1	q[8]!=0	false	refused
+main.lsrk	126	1	==	!=	refused
+main.lsrk	126	1	m[1]==1	false	refused
+main.lsrk	127	1	or	and	refused
+main.lsrk	127	1	m[1]!=0 or m[39]>=10	false	refused
+main.lsrk	149	1	q[8]==1 or q[8]==2	true	refused
+main.lsrk	151	1	q[8]==1	true	refused
+main.lsrk	151	1	q[8]==1	false	refused
+main.lsrk	159	1	q[8]==3	false	refused
+main.lsrk	159	1	q[8]==3	true	refused
+main.lsrk	165	1	and	or	refused
+main.lsrk	166	1	and	or	refused
+main.lsrk	166	1	==	!=	refused
+main.lsrk	167	1	==	!=	refused
+main.lsrk	168	1	last==end	false	refused
+main.lsrk	173	1	!=	==	refused
+main.lsrk	173	1	m[1]!=0	true	refused
+main.lsrk	177	1	first>last	true	refused
+main.lsrk	191	1	==	!=	refused
+main.lsrk	191	1	op==0	true	refused
+main.lsrk	192	1	op==3	true	refused
+main.lsrk	193	1	op==5	false	refused
+main.lsrk	193	1	op==5	true	refused
+main.lsrk	194	1	op!=4	true	refused
+main.lsrk	194	1	op!=4	false	refused
+main.lsrk	197	1	op==2	true	refused
+main.lsrk	198	1	q[8]!=0	true	refused
+main.lsrk	213	1	or	and	refused
+main.lsrk	218	1	m[1]!=0	false	refused
+main.lsrk	223	1	or	and	refused
+main.lsrk	223	1	m[1]==1 or step==99	false	refused
+replay.lsrk	53	1	stage==21	true	refused
+replay.lsrk	54	1	stage==22	false	refused
+replay.lsrk	58	1	stage==24	false	refused
+replay.lsrk	59	1	true	false	refused
+replay.lsrk	65	1	stage==27	true	refused
+replay.lsrk	68	1	stage==28	false	refused
+replay.lsrk	83	1	stage==32	true	refused
+replay.lsrk	83	1	==	!=	refused
+replay.lsrk	86	1	stage==33	true	refused
+replay.lsrk	90	1	==	!=	refused
+replay.lsrk	97	1	stage==36	false	refused
+replay.lsrk	110	1	or	and	refused
+replay.lsrk	117	1	trace	true	refused
+replay.lsrk	128	1	s[1]!=0	true	refused
+replay.lsrk	129	1	s[0]!=as_u64(start+n) or not ex_same(m: s, a: 64, b: start, n: n)	false	refused
+replay.lsrk	129	1	s[0]!=as_u64(start+n) or not ex_same(m: s, a: 64, b: start, n: n)	true	refused
+replay.lsrk	136	1	and	or	refused
+replay.lsrk	139	1	p!=0	false	refused
+replay.lsrk	144	1	!=	==	refused
+replay.lsrk	146	1	false	true	refused
+replay.lsrk	180	1	count!=0 and not ex_issued(s:, turn: m[row+2], ticket: m[row+9+count])	true	refused
+replay.lsrk	180	1	count!=0 and not ex_issued(s:, turn: m[row+2], ticket: m[row+9+count])	false	refused
+replay.lsrk	180	1	not	(removed)	refused
+replay.lsrk	185	1	==	!=	refused
+replay.lsrk	187	1	m[0]-as_u64(text)!=m[34] or not ex_same(m:, a: as_u32(m[33]), b: text, n: as_u32(m[34]))	true	refused
+replay.lsrk	190	1	!=	==	refused
+replay.lsrk	204	1	>=	>	refused
+replay.lsrk	217	1	m[16]==m[11]	false	refused
+replay.lsrk	219	1	and	or	refused
+replay.lsrk	221	1	stage==12	true	refused
+replay.lsrk	227	1	stage==13	true	refused
+replay.lsrk	234	1	==	!=	refused
+replay.lsrk	235	1	==	!=	refused
+replay.lsrk	236	1	or	and	refused
+replay.lsrk	236	1	==	!=	refused
+replay.lsrk	236	1	m[resp+1]==0 and m[cmd]==13 and (app==6 or app==8 or app==9)	false	refused
+replay.lsrk	236	1	and	or	refused
+replay.lsrk	236	1	==	!=	refused
+replay.lsrk	249	1	==	!=	refused
+replay.lsrk	251	1	or	and	refused
+search.lsrk	57	1	root==1	true	refused
+search.lsrk	59	1	<	<=	refused
+search.lsrk	61	1	app==6	false	refused
+search.lsrk	65	1	app==2 or app==9	true	refused
+search.lsrk	131	1	==	!=	refused
+search.lsrk	131	1	m[83]==1 and (app==0 or app==2 or app==6 or app==9)	true	refused
+search.lsrk	131	1	or	and	refused
+search.lsrk	132	1	==	!=	refused
+search.lsrk	132	1	==	!=	refused
+search.lsrk	141	1	stage==60	true	refused
+search.lsrk	141	1	stage==60	false	refused
+search.lsrk	166	1	m[25]!=0	false	refused
+search.lsrk	189	1	stage==67	true	refused
+search.lsrk	189	1	==	!=	refused
+search.lsrk	212	1	stage==70	false	refused
+search.lsrk	220	1	==	!=	refused
+search.lsrk	226	1	==	!=	refused
+search.lsrk	226	1	issue==94 or issue==95	false	refused
+search.lsrk	226	1	issue==94 or issue==95	true	refused
+search.lsrk	228	1	issue!=0	true	refused
+search.lsrk	232	1	==	!=	refused
+search.lsrk	233	1	m[8]!=0	false	refused
+search.lsrk	243	1	stage==80	false	refused
+search.lsrk	243	1	stage==80	true	refused
+search.lsrk	253	1	m[6]==m[4]	true	refused
+search.lsrk	254	1	m[11]==m[92]	true	refused
+search.lsrk	262	1	length>words.len	true	refused
+search.lsrk	276	1	stage==84	true	refused
+search.lsrk	279	1	==	!=	refused
+search.lsrk	296	1	stage==0	true	refused
+search.lsrk	303	1	m[9]==2	false	refused
+search.lsrk	304	1	m[9]==3	false	refused
+search.lsrk	306	1	stage==99	true	refused
+search.lsrk	308	1	stage<40	false	refused
+search.lsrk	309	1	<	<=	refused
+search.lsrk	311	1	<	<=	refused
+search.lsrk	317	1	>	>=	refused
+search.lsrk	319	1	m[0]<=as_u64(m.len)	false	refused
+search.lsrk	320	1	or	and	refused
+search.lsrk	321	1	<	<=	refused

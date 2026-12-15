@@ -2,3 +2,7 @@ file	line	was	became	reason
 restart.lsrk	13	<	<=	The preceding last==6 arm returns 0. The only new input admitted here is 6, which cannot reach this line.
 restart.lsrk	13	6	7	For integer last the new predicate adds only 6. The preceding last==6 arm already returned 0, leaving identical requests.
 carrier.lsrk	144	false	true	sw_transport reads only c.tag. The checked argument changes only c.checked, which sw_offering obtains in a separate call.
+lookup.lsrk	24	count==64	count>=64	base_unquote can return at most the destination length of 64. base_emit refuses a scalar crossing its end and base_encode_scalar reports a negative error.
+build.lsrk	27	0-as_i32	0-%as_i32	SW_NO_KEY is 69 bytes. Subtracting 69 from zero fits i32, so wrapping and checked subtraction both return -69.
+lookup.lsrk	22	event==6	true	After a member name the next successful event starts a JSON value. Only strings start with a quote. For every other value base_unquote returns -2 at its first guard so the count gate still rejects it.
+restore.lsrk	7	0	1	forma_lines writes six words per line. Both zero and one scratch words have zero row capacity. Neither alters the counted lines or any published output.

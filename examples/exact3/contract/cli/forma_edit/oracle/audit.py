@@ -56,6 +56,25 @@ def report():
     return dict(command='./check.sh audit',seed=1,per_file=4,mutations=len(entries),
                 refused=sum(r['result']=='refused' for r in entries))
 if __name__=='__main__':
+    if sys.argv[1:]==['--retry']:
+        with (here/'mutations.tsv').open() as f:
+            survivors=[r for r in csv.DictReader(f,delimiter='\t') if r['result']!='refused']
+        assert survivors, 'no outstanding sampled survivors'
+        files=sorted({r['file'] for r in survivors})
+        path=here.parent/'evidence.json'
+        evidence=json.loads(path.read_text())
+        assert evidence['compiler_pin']==os.environ['K_PIN']
+        before=evidence.get('mutation_followup',{}).get('current',evidence['sampled_mutations'])
+        assert before['refused']+len(survivors)==before['mutations']
+        rerun=audit(files)
+        current=report()
+        attempts=evidence.setdefault('mutation_followup',{}).setdefault('attempts',[])
+        attempts.append(dict(command='./check.sh audit --retry',files=files,previous_survivors=survivors,
+                             rerun=len(rerun),refused=sum(r['result']=='refused' for r in rerun)))
+        evidence['mutation_followup']['current']=current
+        path.write_text(json.dumps(evidence,indent=2)+'\n')
+        print(current)
+        raise SystemExit(current['refused']!=current['mutations'])
     rows=audit(sys.argv[1:])
     if len(sys.argv)==1:print(report())
     if any(row['result']!='refused' for row in rows):raise SystemExit(1)

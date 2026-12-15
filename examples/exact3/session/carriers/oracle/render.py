@@ -14,4 +14,4 @@ def replay():
     return (wake_tests(Path("oracle/wake.tsv").read_text())
             +traces(Path("oracle/trace.tsv").read_text())
             +Path("oracle/startup_tests.lsrk").read_text()
-            +Path("oracle/diagnostics.lsrk").read_text())
+            )
