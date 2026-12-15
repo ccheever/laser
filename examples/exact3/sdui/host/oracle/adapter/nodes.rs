@@ -2,6 +2,9 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
          slots:&BTreeMap<u16,ScalarValue>,styles:&StylePresetTable,charts_only:bool)
          ->Result<Vec<ProjectedNode>,WireError> {
     let remote=graph.is_none();
+    let mut names=vec![];
+    let keys:Vec<_>=components.iter().flat_map(|s|[put(&mut names,s.as_bytes()),0]).collect();
+    let known=|s:&str|k::sh_find(&names,&keys,s.as_bytes(),b"").unwrap()!=0;
     let mut flags=vec![0;nodes.len()];
     let mut count=[0];
     let mut output=vec![];
@@ -9,7 +12,7 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
         for n in nodes {
             for a in &n.attrs {
                 if let NodeAttr::IslandRef{component_id,fallback_node:Some(i),..}=a {
-                    k::sh_fallback(n.kind as _,*i as _,components.contains(component_id),&mut flags).unwrap();
+                    k::sh_fallback(n.kind as _,*i as _,known(component_id),&mut flags).unwrap();
                 }
             }
         }
@@ -36,10 +39,13 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
         let mut attrs=vec![];
         for a in &n.attrs {
             attrs.extend(match a {
-                NodeAttr::TextSink{sink,expr} if !charts_only=>{
-                    let s=match graph {
-                        Some(g)=>g.eval(expr)?.to_display(),
-                        None=>if let FormulaExpr::Lit(v)=expr {v.to_display()}else{continue}
+                NodeAttr::TextSink{sink,expr}=>{
+                    let cmd=k::sh_read(remote,charts_only,matches!(expr,FormulaExpr::Lit(_))).unwrap();
+                    let s=match cmd {
+                        0=>continue,
+                        1=>graph.unwrap().eval(expr)?.to_display(),
+                        2=>{let FormulaExpr::Lit(v)=expr else {unreachable!()};v.to_display()}
+                        _=>unreachable!()
                     };
                     [1,*sink as u64,text(&s),0,0]
                 }
@@ -55,7 +61,7 @@ fn build(nodes:&[WireNode], graph:Option<&WidgetCellGraph>, components:&BTreeSet
                 }
                 NodeAttr::FormatHint(f)=>[4,*f as _,0,0,0],
                 NodeAttr::ChartSpec{mark,series_idx}=>[5,*mark as _,*series_idx as _,0,0],
-                NodeAttr::IslandRef{component_id,slot_name,..}=>[6,components.contains(component_id) as _,text(component_id),text(slot_name),0],
+                NodeAttr::IslandRef{component_id,slot_name,..}=>[6,known(component_id) as _,text(component_id),text(slot_name),0],
                 _=>continue
             });
         }

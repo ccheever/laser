@@ -428,3 +428,32 @@ pub fn test_sh_json_edges() -> bool:
 	sh_json_num(x: 0,edit b: b.as_mut_slice(),edit c:)
 	if c.p!=4: return false
 	return sh_tally(1)==1
+
+pub fn test_sh_projection_keys() -> bool:
+	if sh_read(remote: true,charts: true,literal: true)!=0: return false
+	if sh_read(remote: true,charts: false,literal: false)!=0: return false
+	if sh_read(remote: true,charts: false,literal: true)!=2: return false
+	if sh_read(remote: false,charts: false,literal: false)!=1: return false
+	var b: FixedArray[u8,9]=fixed_new()
+	if sh_id(idx: 65535,edit dst: b.as_mut_slice())!=0x900000000 or not b.as_slice().eq_at(0,b"x3n-65535"): return false
+	if sh_id(idx: 0,edit dst: b.as_mut_slice())!=0x500000000 or not b.as_slice().eq_at(0,b"x3n-0"): return false
+	var keys: FixedArray[u64,6]=fixed_new()
+	keys[0]=sw_span(p: 0,n: 1)
+	keys[2]=keys[0]
+	keys[3]=sw_span(p: 1,n: 2)
+	keys[4]=sw_span(p: 0,n: 2)
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"bc")!=2: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"")!=1: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"ab",slot: b"")!=3: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"a",slot: b"b")!=0: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"c",slot: b"")!=0: return false
+	if sh_find(bytes: b"abc",keys: keys.as_slice(),component: b"A",slot: b"")!=0: return false
+	var cur: FixedArray[u64,87]=fixed_new()
+	cur[29]=1
+	var map: FixedArray[u64,2]=fixed_new()
+	var slots: FixedArray[u64,3]=fixed_new()
+	slots[0]=2
+	slots[1]=3
+	slots[2]=0xfffffffe00000004
+	sh_assign(cur: cur.as_slice(),edit map: map.as_mut_slice(),edit ids: slots.as_mut_slice())
+	return slots[0]==0xfffffffe00000004 and slots[1]==3 and slots[2]==slots[0]

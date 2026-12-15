@@ -51,7 +51,7 @@ replace(project,'hash_series_points','''
     k::sh_series(&raw,points.is_some()).unwrap()
 ''')
 # The API returns &'static str. Resolve a K spelling to a Rust static of the same value.
-tags=re.findall(r'NodeKind::\w+ => ("[^"]+"),',(original/'src/scene_project.rs').read_text())
+tags=['"'+t+'"' for t in re.search(r'SH_TAGS: Slice\[u8\]=b"([^"]+)"',Path('scene_project.lsrk').read_text())[1].strip('|').split('|')]
 replace(project,'semantic_tag','''
     let mut bytes=[0;32];
     let n=k::sh_tag(kind as u32,&mut bytes).unwrap();

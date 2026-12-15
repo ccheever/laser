@@ -37,7 +37,7 @@ below. The remaining Rust is detailed after the table.
 | ProjectedAction, ProjectedChartSpec, ProjectedNode, ProjectedScene | action and chart columns, 29-word node, four-word scene header | Scene owns ordered nodes and text spans. Slot handles belong to the core arena |
 | ProjectedScene::visible_texts, to_json_bytes, to_prj1_bytes, from_prj1_bytes | visible, json, prj_encode, prj_decode | K selects fields and delta membership, owns counts and refusals |
 | PRJ1_MAGIC, PRJ1_VERSION, PRJ1_KIND_FULL, PRJ1_KIND_DELTA, PRJ1_PROFILE_FIRST_PARTY, PRJ1_PROFILE_SANDBOXED, PRJ1_MAX_NODES, PRJ1_MAX_NODES_SANDBOXED, PRJ1_MAX_NODES_FIRST_PARTY, prj1_max_nodes_for_profile | PRJ1 constants, limit | K selects ceiling before allocation |
-| build_widget_nodes, build_remote_nodes, commit_projected_scene | parent, fallback, show, node, series, commit, arena | K stages visibility, attributes, removals and slot updates. Core owns the transaction and slot generations |
+| build_widget_nodes, build_remote_nodes, commit_projected_scene | parent, fallback, read, show, node, find, series, commit, id, assign, arena | K stages visibility, attributes, removals and slot updates. Core owns the transaction and slot generations |
 | runtime WidgetRenderState, WidgetStepOutcome, WidgetRegion::new | mount job and edit commands, Rust constructor | Region owns skeleton, graph, quota, slots and last projection |
 | WidgetRegion::mount_skeleton_frame, remount_preserving, set_cell, set_bool_cell, set_string_cell, press_node, lower_charts, evict_saving_snapshot | mount, edit_guard, edit, node, lower_chart, release | Region publishes after commit. Failed edits restore graph state, unchanged values retain revision |
 | FilePoisonLedger::new, path, PoisonLedger::load, save | ledger image, ledger_read, ledger_write, ledger_step | Ledger owns path and write sequence. Platform performs requested open, read, write, sync, rename and cleanup |
@@ -67,8 +67,7 @@ below. The remaining Rust is detailed after the table.
 * K plans slot reuse and changed property writes. Core owns the rollback
   boundary, scope and quota verdicts, poison entries and revisions awaiting
   acknowledgment. The core lane currently exports sub-arena identity only.
-  The adapter calls the real Rust core. The Rust driver still creates the
-  property ID string and translates error and fallback text.
+  The adapter calls the real Rust core. K emits property IDs and resolves duplicated node indices after the turn.
 * The wire graph, budget, framing and evaluator use the vendored K wire
   adapter. Rust converts attribute variants and graph requests. Public
   island and slot collections, kept payloads and graph snapshots remain
