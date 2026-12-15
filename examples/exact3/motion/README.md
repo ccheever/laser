@@ -12,7 +12,7 @@ The [build recipe](PLAN.md#shared-record-build) reads these files once in order.
 
 The default invocation repeats every mutation in [the permanent suite](oracle/mutations.tsv). Each negative build includes every declaration and every function called from its matching replay, in original order. The checker first requires the same focused source to pass without the change. All clean library and combined replay builds use the complete join. For interrupted development runs, `./check.sh resume` can reuse a previously rejected standalone mutant only when its complete joined K file (including its replay vectors), command, host, pins, compiler, verifier and LLVM tool hashes match. The report names reused cases and their scratch keys. This option always regenerates the oracle, verifies the library, replays the clean joined tests, builds wasm32 and runs both integrated suites.
 
-The separate [mutation audit](research.md#additional-mutation-audit) samples each implementation file with kmutate. For example, run `kmutate engine.lsrk --root . --run 'python3 -B oracle/quick.py engine' --max 2 --jobs 1 --seed 1` in the pinned environment. The focused command works from the copied source with no Rust workspace.
+The separate [mutation audit](research.md#additional-mutation-audit) samples each implementation file with kmutate. For example, run `kmutate engine/engine.lsrk --root . --run 'python3 -B oracle/quick.py engine' --max 2 --jobs 1 --seed 1` in the pinned environment. The focused command works from the copied source with no Rust workspace.
 
 The checker recreates a four-package workspace with the original source trees, package metadata, release profile and pinned libm checksum. Cargo uses `--offline --locked`. The full workspace attempted to fetch an unrelated Git dependency offline. The test runner links the checked K library through generated bindings in the integrated workspace only. The original workspace and stock oracle stay unchanged.
 
@@ -192,7 +192,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | easing.rs | `Easing::css` | `motion_easing_css` | curve holder |
 | easing.rs | `Easing::progress` | `motion_easing_progress` | curve holder |
 | easing.rs | `Easing::progress_from` | `motion_easing_progress_from` | curve holder |
-| engine.rs | `engine` | `engine.lsrk` | static |
+| engine.rs | `engine` | `engine/engine.lsrk` | static |
 | engine.rs | `EngineLinks ← links::EngineLinks` | `MotionEngineLinks` | engine |
 | engine.rs | `PlayedCurve ← played::PlayedCurve` | `MotionPlayedCurve` | engine |
 | engine.rs | `PlayedTransition ← played::PlayedTransition` | `MotionPlayedTransition` | engine |

@@ -1,14 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-motion/src/engine.rs,1084,src,complete,3,engine.lsrk engine_index.lsrk engine_slots.lsrk,"Observation transactions, timing, ordered edits and frame queries. Rust projects typed payloads for borrows"
 motion/src/engine/animate.rs,485,src,complete,3,engine_animate.lsrk,"Playback changes, interruption and pending clocks"
 motion/src/engine/clock.rs,280,src,complete,3,engine_clock.lsrk vendor/base/libm,"Clock membership, phase, joining, seek and signed Euclidean remainder"
 motion/src/engine/first_frame.rs,173,src,complete,3,engine_first_frame.lsrk,First-frame and interrupted value selection
-motion/src/engine/hold.rs,953,src,complete,3,engine_hold.lsrk engine.lsrk foundation/velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
-motion/src/engine/links.rs,278,src,complete,3,engine_links.lsrk,"Full and settling routes, time checks, observation and publication"
+motion/src/engine/hold.rs,953,src,complete,3,engine_hold.lsrk engine/engine.lsrk foundation/velocity.lsrk,"K serial requests, paired preflight, ownership, release and return. Host CAS"
 motion/src/engine/path.rs,179,src,complete,3,engine_path.lsrk,K snapshot and player decisions
 motion/src/engine/played.rs,249,src,complete,3,engine_played.lsrk,K snapshot and player decisions
 motion/src/engine/schedule.rs,64,src,complete,3,engine_schedule.lsrk,Frame deadlines and discrete changes
-motion/src/engine/slots.rs,168,src,complete,3,engine_slots.lsrk,"Sparse lookup, compaction, growth and release. Host supplies backing buffers"
 motion/src/engine/timeline.rs,283,src,complete,3,engine_timeline.lsrk,"Timeline bindings, seeks and release"
 motion/src/gesture/arena/mod.rs,899,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"K recognizer and contact storage, gesture arbitration, generation and retirement"
 motion/src/gesture/arena/step.rs,1309,src,complete,3,gesture_arena_mod.lsrk gesture_arena_step.lsrk gesture_dsl.lsrk vendor/base/libm,"K contact dispatch, thresholds, failure propagation and ordered callbacks"
@@ -25,7 +22,6 @@ motion/src/gesture/types.rs,784,src,complete,3,gesture_types.lsrk types.lsrk,"Pr
 motion/src/lib.rs,76,src,complete,3,join types.lsrk,76-source join with 14 modules and 48 checked re-exports
 motion/tests/it/cadence.rs,61,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/clock.rs,310,test,replayed,3,oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
-motion/tests/it/culling_and_cause.rs,366,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
 motion/tests/it/descriptor.rs,146,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/first_frame.rs,514,test,replayed,3,oracle/players.rs oracle/playback.rs oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/gesture/commit.rs,484,test,replayed,3,oracle/gesture_commit.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
@@ -34,10 +30,8 @@ motion/tests/it/gesture/mod.rs,1338,test,replayed,3,oracle/gesture_types.rs orac
 motion/tests/it/gesture/program.rs,1095,test,replayed,3,oracle/gesture_program.rs oracle/gesture_runtime.rs,"Original gesture cases replayed through K, including the recorded runtime dispatch"
 motion/tests/it/gesture/reorder.rs,1461,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
 motion/tests/it/gesture/reorder/clipping.rs,147,test,replayed,3,oracle/gesture_reorder_mod.rs oracle/gesture_reorder_mod.lsrk oracle/gesture_runtime.rs,Original reorder cases including viewport callbacks and release replayed through K
-motion/tests/it/height.rs,198,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/hold.rs,465,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
 motion/tests/it/main.rs,47,test,replayed,3,oracle/animation_parse.rs oracle/animation.rs join,Original integration harness and shared keyframe fixture through K parsing and resolution
 motion/tests/it/played.rs,198,test,replayed,3,oracle/tracks.rs oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"
-motion/tests/it/presence.rs,239,test,replayed,3,oracle/engine.rs oracle/players.rs oracle/holds.rs,All original cases integrated through K playback and engine
 motion/tests/it/schedule.rs,177,test,replayed,3,oracle/animation.rs oracle/players.rs oracle/playback.rs,All original cases integrated through K playback and engine
 motion/tests/it/transform_hold.rs,462,test,replayed,3,oracle/holds.rs,"All original cases integrated through K engine, playback and hold paths"

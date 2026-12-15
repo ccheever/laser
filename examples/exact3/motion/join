@@ -35,7 +35,7 @@ vendor/color/trig.lsrk
 vendor/color/conversions.lsrk
 types.lsrk
 wasm_runtime.lsrk
-engine_index.lsrk
+engine/engine_index.lsrk
 foundation/velocity.lsrk
 foundation/word.lsrk
 foundation/easing.lsrk
@@ -51,9 +51,9 @@ transitions/parse.lsrk
 animation/animation.lsrk
 animation/animation_schedule.lsrk
 animation/animation_parse.lsrk
-engine_slots.lsrk
-engine_links.lsrk
-engine.lsrk
+engine/engine_slots.lsrk
+engine/engine_links.lsrk
+engine/engine.lsrk
 engine_first_frame.lsrk
 engine_schedule.lsrk
 engine_clock.lsrk
