@@ -122,3 +122,20 @@ The original Rust tests are unchanged. The two ignored table failures
 remain failures on each side and the check exits nonzero after recording
 them. The crate has no dependent at the Rust pin. The ledger leaves
 mixed implementations and platform-specific tests partial.
+
+## Work beyond the reviewed rows
+
+The separate release replay now matches all 115 functional cells,
+28 expected hardware-counter refusals and three product plans. It
+exposed a body-length discrepancy in all four Notes layout samples.
+K now requests the uncharged reply on that path. Restoring the charged
+request fails `test_cc_requests3`. Both previously untouched test rows
+are partial at rung 1. The Linux probe cannot establish macOS cost
+or product-link results.
+
+The last full check passed 193 tests across optimized native,
+ASan/UBSan and Pilot and all 193 Wasm replays. All 12 bypass controls
+detected the missing calls. Each workspace passed 25 enabled tests,
+nine additional Linux cases, eight examples and four of six opt-in
+tests. The two failures are in table.rs at 414 and 764. The recorded
+failure details agree apart from elapsed time.
