@@ -1,5 +1,6 @@
 """Check the published interfaces as sibling modules and in the joined library."""
 import hashlib
+import clock_link
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import tempfile
 def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
+    (root / 'clock_reads.lsrk').write_text(clock_link.source())
     for path in Path('shared').glob('*.lsrk'):
         shutil.copy(path, root)
 
@@ -110,6 +112,7 @@ def probe(c):
         if probe.exists() and name != 'posted':
             c.run('node', probe, wasm, 'contracts')
     results['shell'].update(shell_adapter(c))
+    results['clock_source']['completed'] = clock_adapter(c)
     driver = c.scratch / 'journal_store_driver.rs'
     shutil.copy('shared/journal_store_driver.rs', driver)
     c.run('rustc', '--edition=2021', '-Awarnings','-L',c.abi,'-lstatic=combined',driver,'-o',driver.with_suffix(''))
@@ -164,3 +167,15 @@ def shell_adapter(c):
         else:
             assert actual != bad.stdout, name
     return dict(retirement_traces=len(reference), rejected_skips=faults)
+
+def clock_adapter(c):
+    code = (c.rust / 'engine/core-engine/src/clock_arm.rs').read_text()
+    start = code.index('pub(super) fn clamp_clock(')
+    plan = (c.rust / 'engine/core-plan/src/state.rs').read_text()
+    maximum = next(line for line in plan.splitlines() if line.startswith('pub const MAX_CLOCK:'))
+    source = c.scratch / 'clock_source_driver.rs'
+    source.write_text(maximum + '\n' + code[start:code.index('\n}', start)+2].removeprefix('pub(super) ') +
+                      '\n' + Path('shared/clock_source_driver.rs').read_text())
+    c.run('rustc', '--edition=2021', '-Awarnings', '-L', c.abi, '-lstatic=combined', source,
+          '-o', source.with_suffix(''))
+    return int(c.run(source.with_suffix('')))

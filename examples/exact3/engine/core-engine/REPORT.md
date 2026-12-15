@@ -1411,3 +1411,20 @@ sweep caught 35 of 40. Reusing the arena length after growth and testing
 an exactly full prefix closed three gaps. Of the final 40, 38 were
 refused and two equality cases return the same span on either path.
 See mutation-survivors.tsv. No row promoted.
+
+### ClockState.clock
+
+Published the typed reader, request and completion path. An actual host
+clock remains a host operation. The reader calls the state group's K
+read policy directly. The joined adapter holds the request and its
+serial in CeClockReader. All three native arms and Wasm passed the three
+new tests. The clock driver checked 950 completions against the pinned
+clamp. The initial mutation pass left six survivors, including a real
+zero-epoch case. Adding a stale completion at epoch zero gave 35
+refusals and five equivalent changes in the final 40. Explanations are
+in mutation-survivors.tsv. The combined check passed with 134 inputs
+and 10,840 approved and 6,824 residual sites on each target.
+
+With the shell and reader installed, the real engine trace still matched
+551 observations. The worker passed 41 tests and the library passed
+90 with four ignored. E0063 still blocks the unmodified contract test.

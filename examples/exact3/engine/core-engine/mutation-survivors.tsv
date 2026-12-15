@@ -12,3 +12,8 @@ engine/image.lsrk	89	plan_value_tag(v)==255	false	Only a refused import has tag 
 paint/stacking.lsrk	81	>	>=	When end-prior equals width the assignment writes exactly the previous width. No offset or size changes.
 shared/journal_store.lsrk	29	<=	<	At equality the distance is zero. Both paths return a span starting at zero with the entire count, including an empty log.
 shared/journal_store.lsrk	31	>=	>	At equality the distance is exactly the u32 count. Both paths return first equal to count and length zero.
+shared/clock_source.lsrk	23	5	6	The state reader requires at least five words and accesses indices zero through four only. The sixth local word never escapes.
+shared/clock_source.lsrk	28	0	1	On every issued request ce_state_read_begin copies row zero into row one. Other statuses return before this read.
+shared/clock_source.lsrk	29	1	0	The assigned serial and the last serial are equal after ce_state_read_begin returns three. No other status constructs a request.
+shared/clock_source.lsrk	37	0	1	The subsequent write of request.serial to row one precedes the call. ce_state_read_complete never reads row zero.
+shared/clock_source.lsrk	45	status==0	true	The result loan starts with the previous reading and ce_state_read_complete writes it only on success. A failure copies the previous reading back unchanged.

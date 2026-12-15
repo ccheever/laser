@@ -65,3 +65,21 @@ loan length it made no edit. Grow and retry. On success release the
 returned handles once and keep the latest turn. Use the same forgotten
 index for the state group's diagnostic compaction. The row arena may
 retain capacity. Only the first count rows remain live.
+
+## Host clock requests
+
+Import CeClockReader and ce_reader_new, ce_reader_begin and
+ce_reader_complete from shared/clock_source.lsrk. Import CeRequest and
+CeCompletion from types.lsrk. Stage the unchanged state reader functions
+with `python3 -B oracle/clock_link.py DESTINATION` beside those files.
+The combined graph already includes the state module.
+
+Initialize the reader once per engine. Begin with the epoch, clock
+handle, purpose (1 for now, 2 for raw, 3 for settlement), stamp presence,
+posted order and current session floor. Zero skips the read and two
+refuses it. Three issues one pending request. Invoke its host clock
+once, then return the serial, epoch and handle with status, count and
+sample bits in CeCompletion. A stale completion leaves the live request
+intact. Read reader.reading only on success. A matching failure consumes
+the request and preserves the previous result. The host keeps the
+callable alive until replacement or release.

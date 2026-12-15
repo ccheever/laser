@@ -2,7 +2,7 @@ seam	kind	rows waiting	lines waiting	state
 VecDeque<QueuedInput>	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	adopted
 CoreEngine	object	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	published
 TurnLog.turns	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	published
-ClockState.clock	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
+ClockState.clock	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	published
 CoreLifecycle	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
 exact_engine_api::Event	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open
 exact_engine_api::Arrival	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	open

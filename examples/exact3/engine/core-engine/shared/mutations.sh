@@ -9,6 +9,13 @@ export TMPDIR="$CARGO_TARGET_DIR/core-engine/shared-mutations"
 mkdir -p "$TMPDIR"
 for name in "$@"; do
     [[ $name =~ ^[a-z_]+$ && -f shared/$name.lsrk ]] || exit 2
+    rm -f "$TMPDIR/$name.tsv"
     kmutate "shared/$name.lsrk" --root . --out "$TMPDIR/$name.tsv" \
-        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/shared.py $name"
+        --run "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/shared.py $name" || {
+        status=$?
+        if [[ $status != 1 || ! -s $TMPDIR/$name.tsv ]] || ! grep -q $'\tSURVIVED\t' "$TMPDIR/$name.tsv"; then
+            exit "$status"
+        fi
+    }
 done
+python3 -B oracle/mutation.py --audit "$@"

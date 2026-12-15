@@ -21,6 +21,14 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+For the clock loan in src/lib.rs and the selected drive in src/lifecycle.rs
+import CeClockReader, ce_reader_new, ce_reader_begin and ce_reader_complete
+from shared/clock_source.lsrk and CeRequest and CeCompletion from types.lsrk.
+The joined engine replaces the five-word request with CeClockReader in
+oracle/adapter/clock_sample.rs. Read the host clock only for action three.
+Both rows retain the API dependencies listed in NEEDS.md.
+
+
 Import CeTurnStore and the ce_turn_* functions from shared/journal_store.lsrk
 and CeTurnLog and CeSpan from types.lsrk. In src/lib.rs record_with_arrival,
 append the completed API turn handle after ce_record has accepted its
@@ -71,6 +79,12 @@ carrier and fence metadata. The lifecycle owner reads posted counts on
 each run, so direct drains between resize requests are supported.
 
 ## state
+
+The lead stages the existing clock_arm.lsrk read functions unchanged via
+oracle/clock_link.py. In the joined state_sample adapter, return the
+issued serial, epoch and handle to ce_reader_complete. Keep the closure
+in the host slot until it is replaced. No state source change is needed.
+
 
 Use ce_turn_suffix from shared/journal_store.lsrk for the span in
 turns_from_mut. The offset agrees with ce_since, so the state worker
