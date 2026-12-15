@@ -35,7 +35,24 @@ and resource input pairs with exclusive ends. The route query takes the
 same inputs and adds root and mutation continuation pairs. Keep action
 order. Do not precompute an instruction list or intern source names.
 
-## Join observation
+## Join at 3185ddd2c0
+
+The 38 selected groups pull in history. All 580 source paths assemble
+without a duplicate declaration. Native verification stops on the
+images import. laser check gives 31 diagnostics including LSR0102 for
+cl_text and LSR0203 for web_assets_url_for. The latter is already in
+the joined unit from images/paths.lsrk. nodes/bytes.lsrk imports the
+same symbol from images.lsrk. An unrelated vendored images.lsrk exports
+cl_images_hint and cl_images_check_tag instead. Its SHA-256 digest is
+e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc.
+
+For the lead, resolve that peer import against images/paths.lsrk
+before vendor basename lookup. In scratch, deleting only the import
+line from webjoined.lsrk made laser check pass with zero diagnostics.
+No sources, declarations or groups were dropped. This checks the
+diagnosis only. The unmodified join failed before Wasm verification.
+
+## Earlier join observation
 
 At 6ec82e55c, the lead's held list excludes styles, windows and modules.
 The peer resolver adds styles back for css/attributes.lsrk's escape.lsrk
