@@ -268,3 +268,20 @@ Rust work, feed decode_frame the four bytes 00 00 00 00. Framing succeeds
 in K, then the original JSON decoder rejects the empty document. There
 is no K WireHeader codec on this path. Frame validation alone cannot
 replace that protocol, the compiler, or process supervision.
+
+## Worker group
+
+The concrete worker dependency is dispatch_promise_hook in worker.rs.
+A pending Promise owns capability, source and VM root state. Invoking a
+settlement hook must reenter that VM and deliver the exact same ticket.
+Running laser check promise.lsrk on the following file gives
+`promise.lsrk: K line 1: expected fn or pub fn`.
+
+```
+extern fn tui_dispatch_promise(root: u32) -> u32
+```
+
+The two tests in tui_integration.rs instantiate the JS worker. For
+example the post-burst settle path needs the live Promise bridge. The
+host still supplies its root registry and thread transport. Replacing
+the refresh decisions does not replace that worker.
