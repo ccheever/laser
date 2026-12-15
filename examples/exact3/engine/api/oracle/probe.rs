@@ -6,8 +6,11 @@ fn main() {
     protocol::vectors();
     let a=Arrival::try_from(3.).unwrap().with_observation(5.).unwrap();
     println!("clock {:?} {:?} {}",a.ms(),a.observed_ms(),a==a);
+    #[cfg(exact_native)]
+    {
     let (record,data)=scroll_observation(7,5,exact_scene::Target::new(1,2,3),0.5,1.,true);
     println!("text {:?} {}",observation_text(record,&data),ShownInput::text(1,"abc".into(),true).into_parts().1);
+    }
     let mut epoch=ReplyEpoch::default();
     let (info,stamp)=epoch.issue_for_owner(7,8,9);
     let c=epoch.construction(7);
