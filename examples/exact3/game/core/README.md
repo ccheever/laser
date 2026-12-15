@@ -884,9 +884,11 @@ code are scaffolding, excluded from Rust coverage. Of the latter, 88
 lines are Rust forwarding code and 72 prepare and run the overlay.
 Another 148 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
 probe record
-support and assemble the crate. The 91 lines in oracle/ledger.py
+support and assemble the crate. The 102 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run
 and print a new aggregate CSV for review. During a run, pass --groups
 to report individual receipts. The command identifies each group
-awaiting a matching aggregate receipt on standard error. These counts exclude retained vectors,
+awaiting a matching aggregate receipt and prints its compiler pin to
+standard error. Exact3 must match throughout. During an update only
+the last combined compiler or the current pin is accepted in this mode. These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.
