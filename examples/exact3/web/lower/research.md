@@ -99,3 +99,18 @@ a malformed derive adjacent to a good one and an action that reads
 the good derive. This does not establish equivalence for arbitrary
 compiled plans. In particular general folding and diagnostic strings
 still depend on Rust.
+
+The later integration merge brought the same whitespace normalization
+into the parent joiner. That removes the need for a second digest file.
+Both joins now read the unchanged upstream file directly. Facts now has
+the WebPlan descriptors, child indexes and route and timer views. The
+expression group has a pure reader. The general lower_checked and
+engine fold interfaces still have no K provider for borrowed web entries.
+
+The second joined check included the new plan views. All 54 public
+lower functions were present in both binaries. The joined Wasm run
+verified 189 embed calls and the complete 63-entry lower roster. The
+standalone 567-test run added malformed and empty witness cases after
+the 566-test directed seed run. The earlier full Rust harvest and
+adapter run began with a 543-test K suite. The later tests expand on
+that replay using the same Rust reference data.
