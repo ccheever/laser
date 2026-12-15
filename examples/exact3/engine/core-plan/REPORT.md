@@ -237,3 +237,7 @@ The later visible-path adapter matched 101 walk steps and all 2,989
 operations. The first helper name collided with the router and the
 first overlay replacement matched two loops. Both were corrected
 before the passing replay.
+
+The completed index stage at the 006 transition caught 146/146
+mutations and matched 2,764/2,764 operations. The two census
+failures keep the stage red. This is the current evidence.json.

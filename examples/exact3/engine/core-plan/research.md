@@ -1074,3 +1074,12 @@ Both cost suites passed 25 and ignored six. The adapted phase test
 held 154,936 bytes for one row and 81,683,020 bytes for 10,000,
 8,153 bytes per additional row. The one-row budget is 155,000.
 This measurement predates the new failure observer and traversal.
+
+## Index and mounted harvest at bf8535200
+
+The full index stage caught all 146 mutations. The mounted adapter
+matched every byte of the 2,764-operation session harvest on 006.
+The paired package test outcomes and allocation counts above are
+from this stage. The command returned 1 for the two census failures.
+The retained index evidence now records this pass through the
+workload. It does not include subsequent session features or lists.
