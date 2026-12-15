@@ -47,3 +47,21 @@ archive/pin.lsrk	13	1	mid<pos or mid>end or end>data.len or strings[i]>1	false	r
 archive/pin.lsrk	16	1	==	!=	refused	4	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
 archive/pin.lsrk	16	1	strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:")	true	refused	5	if strings[i]==1 and end-mid==71 and data.eq_at(mid,b"sha256:"):
 archive/pin.lsrk	21	1	not valid	true	refused	4	if not valid:
+archive/unpack.lsrk	48	1	op==0 or op>9	false	refused	6	if op==0 or op>9: return 255
+archive/unpack.lsrk	51	1	==	!=	refused	5	if reply[1]==0: return xtc_unpack_end(edit job:,tag: 9,edit reason:)
+archive/unpack.lsrk	53	1	data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024))	false	refused	4	if data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len),tail: data.tail(data.len-1024)):
+archive/unpack.lsrk	61	1	reply[2]!=420 and reply[2]!=493	true	refused	6	if reply[2]!=420 and reply[2]!=493: return xtc_unpack_end(edit job:,tag: 4,edit reason:)
+archive/unpack.lsrk	65	1	op==4	true	refused	6	if op==4:
+archive/unpack.lsrk	83	1	not	(removed)	refused	5	if reply[2]==0 or not xtc_archive_safe(name) or (name.len==14 and name.eq_at(0,b".complete.json")):
+archive/ustar.lsrk	16	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 100,width: 8,value: mode): return false
+archive/ustar.lsrk	17	1	not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0)	false	refused	6	if not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0): return false
+archive/ustar.lsrk	19	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 124,width: 12,value: size): return false
+archive/ustar.lsrk	37	1	name.len<=100	false	refused	7	if name.len<=100: return 0
+archive/ustar.lsrk	49	1	>=	>	SURVIVED	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
+archive/ustar.lsrk	49	1	==	!=	refused	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
+archive/wire.lsrk	27	1	>	>=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
+archive/wire.lsrk	27	1	<	<=	refused	6	if mid<as_u64(prev) or end<mid or end>as_u64(data.len): return 0
+archive/wire.lsrk	28	1	i!=0	true	refused	6	if i!=0: p=xtc_put(edit dst:,at: p,s: b",")
+archive/wire.lsrk	51	1	or	and	refused	6	if component>=12 or items.len%4!=0 or parts.len%4!=0: return 0
+archive/wire.lsrk	63	1	p==0	true	refused	5	if p==0: return 0
+archive/wire.lsrk	67	1	or	and	SURVIVED	6	if n==0 or n>16: return 0

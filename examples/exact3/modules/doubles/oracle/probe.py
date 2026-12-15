@@ -24,6 +24,9 @@ def generated(crate, work, rust, rel, name, oracle, cargo, run, info):
         added=packages(lock.read_text())-packages(before)
         assert len(added)==1 and next(iter(added))[0]==newname,added
         fixture=(oracle/'compare.rs').read_bytes()
+        tests=(rust/rel/'src/tests.rs').read_text()
+        start=tests.index("fn sample_schema()")
+        fixture+=tests[start:tests.index("\n}",start)+2].encode()
         (crate/'examples/compare.rs').write_bytes(fixture)
         output=cargo('run','--release','--quiet','-p',name,'--example','compare')
         data=json.loads(output)

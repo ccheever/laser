@@ -164,6 +164,44 @@ fn records() {
             "# LLP 2000: Other\n**Type:** RFC\n**Status:** Draft\n".into(),
         ),
     ]);
+    // kmutate on record.lsrk: pattern characters Governs refuses, a table
+    // header with no rule, a Related line, a last line ending in a bare
+    // carriage return, and one file listed twice with different text.
+    let head = "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n";
+    for text in [
+        "**Governs:** `a\\b`, `c*`, `d?`, `e[f]`, `g h`, `ok/`\n",
+        "**Governs:** `x*`\n",
+        "**Governs:** `x?`\n",
+        "**Governs:** `x[`\n",
+        "**Governs:** `x y`\n",
+        "**Governs:** `x\\`\n",
+        "**Related:** LLP 0002\n",
+        "## Properties\n| Id | Statement | Check | Status |\n| `1000/a` | S | `cargo test -p x` | holds |\n",
+        "## Properties\n| Id | Statement | Check | Status |\n|---|---|---|\n",
+        "**Governs:** `src/`\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), format!("{head}{text}"))]);
+    }
+    cases.push(vec![("llp/1000-a.rfc.md".into(), "# LLP 1000: A\r\n**Type:** RFC\r\n**Status:** Draft\r".into())]);
+    for text in [
+        "# LLP 1000: A\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n**Bad line\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | S | `cargo test -p x` | holds |\r",
+        "# LLP 1000: A\n**Type:** RFC\n**Status:** Draft\n## Properties\n| Id | Statement | Check | Status |\r",
+    ] {
+        cases.push(vec![("llp/1000-a.rfc.md".into(), text.into())]);
+    }
+    // The converse check reads the line from the first file of that name,
+    // even when that file's document was refused.
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), "bad\n\n\n\n\n**Supersedes:** LLP 2000\n".into()),
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+    ]);
+    cases.push(vec![
+        ("llp/1000-a.rfc.md".into(), format!("{head}**Supersedes:** LLP 2000\n")),
+        ("llp/1000-a.rfc.md".into(), format!("{head}\n\n**Supersedes:** LLP 3000\n**Superseded by:** LLP 4000\n")),
+        ("llp/3000-c.rfc.md".into(), "# LLP 3000: C\n**Type:** RFC\n**Status:** Draft\n".into()),
+    ]);
     for files in cases {
         let rec = Record::parse(&files);
         // kmutate on lib.lsrk: Record::get, as the index of the document.

@@ -69,3 +69,16 @@ pub fn ai_projection(count, previous, matched: u32, same_session: bool) -> u32:
 		return 2
 	if same_session: return 3
 	return 4
+
+@export_abi
+pub fn ai_field_settled(present: bool, held, generation: u32) -> bool:
+	return not present or held!=generation
+
+// The previous cursor is retained when the window has no visible frame.
+// 1 skips a current stamp, 2 emits names, 3 advances without rows.
+@export_abi
+pub fn ai_identifiers(visible, current, rows: bool) -> u32:
+	if not visible: return 0
+	if current: return 1
+	if rows: return 2
+	return 3

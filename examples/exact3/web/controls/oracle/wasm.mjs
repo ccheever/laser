@@ -31,10 +31,11 @@ function bytes(name,args,text) {
     const want=Buffer.from(text);
     for (const capacity of want.length ? [want.length,want.length-1] : [0]) {
         reset();
+        const input=args.map(a=>Buffer.isBuffer(a)?slice(a):a);
         const at=cursor;
         const d=slice(Buffer.alloc(capacity,0xff));
         ram[cursor]=172;
-        const got=run(name,...args,d);
+        const got=run(name,...input,d);
         assert.equal(ram[cursor],172);
         assert.equal(Number(got),capacity===want.length ? capacity : -1,name);
         if (got>=0n) assert.deepEqual(ram.subarray(at,at+capacity),want);
@@ -66,6 +67,7 @@ for (const line of records('hooks.jsonl').concat(records('probes.jsonl'))) {
     } else if (op===50) assert.equal(run('row_flags',h,arg),BigInt(want));
     else if (op===51) assert.equal(run('fresh',h,arg,(Number(want[0])>>1)&1,Number(want[0])>>2),BigInt(want[1]));
     else bytes('fragment',[h,op-40,arg],want);
+    if (op===43) bytes('repair',[h,arg,Buffer.from(h&(1n<<25n) ? "&&!(n._offer&&!run)" : "")],want);
 }
 function compare(name,inputs,want,answer) {
     reset();

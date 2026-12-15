@@ -7,14 +7,17 @@ files and four examples. The original crate and its tests are unchanged.
 
 ## Independent audit response
 
-The previous verdict was REFUTED. See [the response](AUDIT-RESPONSE.md)
-for the five findings, the failing vectors committed before changing
-K, and the limits of local simulation. A second audit is pending.
-The projected rectangle, text and HUD bounds now respect the target's
-zero rule. The adapter verifies each test's wrapper counts and probes
-full and partial fallbacks. Cargo runs the actual overlaid example
-sources. The runner records GPU and Bun availability, each named skip
-and every partial GPU case.
+The second verdict was REFUTED. A narrow third check remains with
+the coordinator. See [the response](AUDIT-RESPONSE.md) for failing
+inputs, controls, the compiler checks and their limits. This report
+gives local results on macOS arm64. I could not run a Linux x86-64
+executable here.
+
+The Rust tie probe and its ABI argument are gone. K chooses negative
+zero for an equal minimum and positive zero for an equal maximum when
+the two operands are opposite zeros. The oracle permits either Rust
+choice at that tie. The adapter checks now substitute alternate
+post-call values and examine compiled library callers for unused results.
 
 ## Coverage
 
@@ -70,27 +73,34 @@ checker, cache directories, Rust sources and pins from the environment.
 The full local run uses pinned Bun, Node and Python. Cargo runs offline and
 locked. See evidence.json for individual commands, digests and exits.
 
-A clean archive of d7bf414ab built native and Wasm with RUST_TREE
-unset, then ran the full check with automatic Bun discovery. All 37,247
-file modes, content hashes and link targets matched afterward. The
-executed compiler was already 9d7587d8. I then merged the matching
-compiler sources at c34cf7450, refreshed six unused core files and
-rebuilt with RUST_TREE unset. The joined K, generated Rust binding,
-native archive and Wasm library matched the clean run byte for byte.
-The compiler sources match the pin and all 196 provider files match
-the merged tree.
+A clean archive of 591c46bdf built native and Wasm with RUST_TREE
+unset, then ran the full check with automatic Bun discovery. The
+manifest of 47,967 entries matched afterward, including modes,
+content hashes and link targets. All 196 vendored files match the
+merged tree. The text copy matches snapshots 005 and 006.
+
+The archive includes origin/port/exact3 at 0b618a2e6. At the
+time of this run the new compiler commit was on origin/compiler-next
+only. The executable and checker came from the coordinator's update
+5 environment. The archive's compiler sources still precede that
+pin. No compiler source changes were made in this lane.
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, rustc 1.100.1.
-  Laser 9d7587d8ff26367b49c573e7b913cfbdd79e2d64. The native build
-  approved 975 of 1,489 CheckIr sites, retaining 514 checks. The 191
-  local functions produce a joined native archive of 124,480 bytes
-  and Wasm library of 96,953 bytes, including provider code.
-* The 2,231 primary vectors and guard tests passed 248/248 on optimized
+  Laser 91ed8193ec878057442a32463ff2c33e4a7b57be. The native build
+  approved 984 of 1,489 CheckIr sites, retaining 505 checks. The 191
+  local functions produce a joined native archive of 124,032 bytes
+  and Wasm library of 96,608 bytes, including provider code.
+* The 2,237 primary vectors and guard tests passed 251/251 on optimized
   native, forced checks with ASan and UBSan, Pilot and release Wasm.
-  A second suite used 181 real encoder inputs. Its 87 tests include
-  75 repeated guard cases. The combined 260 tests ran unoptimized on
+  A second suite used 181 real encoder inputs. Its 89 tests include
+  77 repeated guard cases. The combined 263 tests ran unoptimized on
   Wasm with a 1 MiB stack. Arithmetic NaNs compare by class. Copied
   payload bytes retain their exact bits.
+* At each of six Rust optimization levels the same K library matched
+  two million special-value HUD placements and one million projections.
+  No sign differences occurred here. In separate scratch replays,
+  seven alternate signs at mixed-zero ties were accepted. Three
+  wrong signs at same-sign zeros failed named Wasm tests.
 * Native differential loops checked 1,048,576 text inputs including
   1,027,159 valid inline strings, 1,048,576 report records and
   1,048,576 pixel reads from 4,096 generated RGBA images. Other
@@ -106,9 +116,9 @@ the merged tree.
   individual bypasses. The original suites and extra probes together
   reached 149 distinct bindings. Seven K helpers are called internally,
   four supply Rust constants and two serve the delivery checks.
-* Each of 271 seeded changes had to produce a specific false result in
-  Pilot. The 17 nonzero test exits in that part of the run are expected.
-  None of these 271 was credited on a compile error or a trap.
+* Each of 276 seeded changes had to produce a specific false result in
+  Pilot. The 18 nonzero test exits in that part of the run are expected.
+  None of these 276 was credited on a compile error or a trap.
 * The 140 observed combinations of wrapper and binding are checked
   per test. Of 244 sort and 48 HUD calls with verified arguments,
   the negative controls rejected 244 full removals, 136 nonnegative
@@ -116,13 +126,49 @@ the merged tree.
   one rekey and one clip visit from copies of the count table.
   Both failed with "adapter calls changed" while leaving all
   binding names in the original trace intact.
+* The compiled library check saw 162 call sites to 141 distinct
+  bindings. All returned scalars had a use. The negative driver
+  made 54 live calls to the anchor wrapper and distinguished every
+  one of the 27 injected-answer cases from a fallback that discarded
+  K. Three sort substitutions and four validation substitutions
+  propagated. The reviewer's F1 forced the runtime driver to exit
+  1 and independently failed the MIR check.
 
 ## Mutation audit
 
 The separate kmutate tool ran each local module in its own copy using
 ./check.sh mutant with G2_MODULE set. The driver joins the implementation
 and evaluates the affected test closure with the committed vectors.
-All 21 unchanged controls passed. The new oracle/post-sweep.tsv
+
+The [second-round sample](oracle/round2-sweep.tsv) has 40 edits per
+module. All 21 unchanged controls passed in the retained runs.
+Of 840 edits, 830 were refused immediately and ten survived.
+No case timed out. Seven edits are equivalent for the whole line.
+On particle_report.lsrk line 28 only column 12 is equivalent. See
+[the reasons](mutation-survivors.tsv). A new report test covers the
+debug placeholder case. Layout now checks invalid size and gap
+before decoding. The [retry](oracle/round2-recheck.tsv) tested all
+seven remaining positions, including five on the report line.
+All failed named Wasm tests. The [guard replays](oracle/round2-guards.tsv)
+include M3, M10, the two tie branches and status propagation.
+An immediate tool refusal can include a compiler error.
+
+I ran the sample on the implementation and vectors at dff6893bb.
+The first five modules used the full crate copy. To reduce copy
+traffic for the rest, I retained only the 69 files used by the
+mutation command. Each file matched that commit byte for byte.
+The early samples used 9d7587d8. I repeated particle_report,
+particles, numbers, sync and refusal on 91ed8193 after the update.
+The earlier refusal sample recorded the line 226 edit as refused
+in zero seconds. The rerun accepted it. Exact fractions confirm
+that the two intervals each contain 1.1754944e-38 and exclude both
+seven-digit neighbours. The other repeated edits had identical outcomes.
+Shader and examples ran after the checker arrived. The retry and
+the full positive and negative gate used 91ed8193.
+
+### Previous rounds
+
+The previous oracle/post-sweep.tsv
 records 823 immediate refusals and 17 survivors in 840 attempts.
 The sweep exited 1. No case timed out. Seven survivors are whole-edit
 equivalences. See mutation-survivors.tsv for those proofs and the two
@@ -151,6 +197,17 @@ Keep the captured bytes and compare within the run. A fresh capture
 can have a different SHA. The primary vectors have no such dependence.
 
 ## Performance decision
+
+On 91ed8193 the isolated [sort comparison](oracle/order-round2.csv)
+measured −8.10% [−8.17%, −2.54%] against optimized Rust. The Rust
+repeat measured −0.01% [−0.69%, +0.49%]. In the [integrated comparison](oracle/frames-round2.csv)
+all packet bytes matched. At 16,384 particles the mixed path measured
+−5.09% [−12.78%, +5.16%]. Median peak RSS was 4,512 KiB for Rust
+and 4,640 KiB for the mixed process. See [the research notes](research.md)
+for all four workloads, paired 95% intervals and the Rust controls.
+Parity across the workloads remains unproven. Keep shipping Rust.
+
+### Earlier comparisons
 
 ./check.sh bench ran 21 rotating triples of 524,288 sort calls on a
 shared 65,536-byte corpus with an eight-byte digest and no per-call
@@ -255,7 +312,7 @@ The following are the failure outputs and the corresponding fixes.
 * npm run check passed the budgets, all 22 cap tests, issue checks and
   the LLP reference scan. No push was performed.
 
-## Failures during this revision
+## Failures during the first revision
 
 * The red vectors first gave 240/242 and then 239/242. All three
   engines agreed on the failures. See AUDIT-RESPONSE.md for test names.
@@ -270,3 +327,45 @@ The following are the failure outputs and the corresponding fixes.
   compatible installation the registration assertions ran under Node.
   The portable checks ran locally. Linux and browser execution remain
   unverified.
+
+## Failures during the second revision
+
+* The Linux reviewer reported exit 1 before the generated comparisons.
+  The four reported signs reproduced the panic (exit 101) when
+  supplied to the old Rust match. The host-side match is removed.
+* A scratch copy of only the crate lacked base/snapshot and gave
+  FileNotFoundError. I restored the snapshot path for the red run.
+  Both injected failures then appeared by name in the three-arm
+  output. The full archive includes those snapshots.
+* The first edit to the trace instrumentation gave a SyntaxError
+  in trace.py. I fixed the missing quote before running the controls.
+* On the debug bounds line, retry reported “5 tested, 1 survivors”.
+  The new placeholder test took the repeat to zero survivors.
+  See [the response](AUDIT-RESPONSE.md) for the input and remaining
+  controls. The full application stays in Rust.
+* A scratch log check initially asserted that every failing case
+  must return false. It found an additional bounds trap on the
+  deliberate packet-length inversion, mutant 215. Its packet_16
+  case reported "bytes.set(259) out of bounds (len=259)". Its
+  packet_0 case independently returned false on all three arms.
+  The unchanged gate requires an explicit false result per mutant.
+  All 276 had one. Across 746 failing test instances in these
+  negative controls there was one trap. No trap earned credit.
+* During the compiler rollout a full run reached the captured Wasm
+  build and stopped at "wasm32 Lean certify gate failed (2343/3427
+  sites Lean-certified)". A standalone remainder probe reported
+  "`laser-lean-check` binary not found". The same builds with the
+  matching checker passed unchanged. No evidence was taken from the
+  interrupted check. The particle_report sample also stopped with
+  "the command does not pass on the unchanged copy (exit 1 after 1 s)".
+  Nothing was seeded. Its replacement ran all 40 edits.
+* The first repository run reported "LLP references and metadata:
+  spawnSync python3 ETIMEDOUT" and "Gate exceeded its 60-second
+  budget." It overlapped compilation of the frame benchmarks.
+  The standalone ref-check passed with 299 LLP documents and
+  2,028 references in 45,955 files. It reported zero unchecked
+  references and zero errors. Two further npm runs after the frame
+  comparison timed out at the same step, including a run at
+  2773708cb. All three runs passed budgets, the 22 cap tests and
+  issue format. The combined repository gate remains failed. I
+  left its 60-second budget unchanged.
