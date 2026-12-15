@@ -50,3 +50,5 @@ A failed expected operation returns its reason and preserves committed state.
 An unexpected trap discards unpublished output with unknown charge. The host supplies
 external allocations for borrowed buffers and retains its Rust core and test fixtures.
 Oracle and adapter scaffolding are excluded from coverage.
+
+Scaffolding at the first slice has 113 Rust harness lines and 43 adapter lines.

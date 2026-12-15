@@ -10,7 +10,7 @@ game/audio/src/mixer.rs,1014,src,untouched,0,,
 game/audio/src/mixer/admit.rs,212,src,untouched,0,,
 game/audio/src/modal.rs,334,src,untouched,0,,
 game/audio/src/refusal.rs,325,src,untouched,0,,
-game/audio/src/reverse.rs,108,src,untouched,0,,
+game/audio/src/reverse.rs,108,src,partial,2,reverse.lsrk,Host backs K sized storage and read allocation
 game/audio/src/sound.rs,716,src,untouched,0,,
 game/audio/src/voice.rs,640,src,untouched,0,,
 game/audio/src/wire.rs,323,src,untouched,0,,
