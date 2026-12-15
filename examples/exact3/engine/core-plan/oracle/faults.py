@@ -62,3 +62,45 @@ def image_faults(work, dest, env, records):
              "state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription",
              "CP_IMAGE_FAULT", dict(skip="left: [0]", reply="left: [0, 1]", candidate="left: [0, 1]"),
              location="state_work_tests.rs")
+
+
+def run_faults(work, dest, env, records):
+    missing = 'Err` value: "link the evaluator for a stateful plan"'
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_RUN_FAULT", dict(skip=missing, reply=missing, action="left: Some(Number(13.0))"))
+
+
+def check_runs(log, item):
+    """Check each active evaluator request against the live response."""
+    from collections import Counter
+    stack = []
+    sites = Counter()
+    requests = Counter()
+    for line in log.splitlines():
+        if line.startswith("K run "):
+            mode, call = map(int, line.split()[2:])
+            sites[mode] += 1
+            if mode < 5:
+                if call != 0x100000003 and (mode != 0 or call != 0):
+                    raise RuntimeError(f"unresolved evaluator {line}")
+            else:
+                if call != (1 << 32) + {5:3, 6:1, 7:4}[mode]:
+                    raise RuntimeError(f"incorrect initial evaluator {line}")
+                stack.append(call)
+        elif line.startswith("K evaluated "):
+            call, reply, after = map(int, line.split()[2:])
+            if not stack or stack.pop() != call:
+                raise RuntimeError(f"unexpected evaluator response {line}")
+            target = call & 0xffffffff
+            requests[target, reply] += 1
+            if reply == 2:
+                if target not in (1, 2) or after != call + 1:
+                    raise RuntimeError(f"incorrect fallback {line}")
+                stack.append(after)
+            elif after != (1 << 32) + (6 if reply else 7 if target == 4 else 5):
+                raise RuntimeError(f"incorrect evaluator result {line}")
+    if stack or min(sites[2], sites[5], sites[6], sites[7], requests[1, 0],
+                    requests[2, 0], requests[3, 0], requests[4, 0], requests[4, 1]) == 0:
+        raise RuntimeError(f"incomplete evaluator history {sites} {requests} {stack[:3]}")
+    item.update(run_sites=dict(sites), evaluator_replies={f"{k}/{v}":n for (k,v),n in requests.items()})

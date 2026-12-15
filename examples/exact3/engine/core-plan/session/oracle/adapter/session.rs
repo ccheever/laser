@@ -939,6 +939,7 @@ pub(super) fn setting_row(p: &super::Plan, id: super::SlotsId) -> u64 {
 
 include!("settings_bridge.rs");
 include!("image_bridge.rs");
+include!("run_bridge.rs");
 
 mod viewport { include!("viewport.rs"); }
 

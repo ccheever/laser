@@ -1656,3 +1656,39 @@ mutants by PID. With a 12-second timeout the same five failed to
 terminate. Four mutations prevent the search from reducing its
 interval. The fifth turns the decrement in the shift loop into a
 no-op. Timeouts are reported separately from refused mutations.
+
+## Evaluator requests
+
+A product can supply an arbitrary function pointer. Session K retains
+its loan number for a call. A marked action must bypass both bounded
+interpreters. For an ordinary action only an unsupported result goes
+to the next interpreter. If the linked provider traps, the same trap
+returns to the caller. A successful marked action also transfers the
+extra writes and journal. The K sum CpRunTarget and cp_run_answer
+govern this ordering. The adapter supplies the slot snapshot, scope,
+plan, arguments and callback itself. It never casts addresses to K
+integers.
+
+The reference includes the unchanged eval function and observes the
+callback through a scope with a counter. A missing link traps at pc
+zero without touching the scope. A refused provider traps at pc 41.
+The hook fixture records the call and distinguishes refusal from an
+applied extra write by reading the actual session. Live logging pairs
+each of the eight entry modes and every accepted reply, including
+fallback to the linked provider. The first adapter build failed
+E0277 because the state derives Default. Deriving it for the provider
+correctly constructs the absent callback.
+
+The first sweep of the run cursor exposed two untested upper bounds.
+The wasm32 contract probe now calls sites 4 and 5, replies 2 and 3
+and an invalid marked expression. Each rejected precondition returns
+4 without modifying the result word. The three boundary mutations
+are detected. The surviving initialization is dead before first use.
+
+The mount and intent sweeps exposed missing tests for an invalid
+access kind, exact-sized output and order buffers, the largest node
+byte and the first larger value, irrelevant invalid spans and a
+zero-length span at the end of the code pool. The added assertions
+refuse all eight changes. The remaining equivalent mutations have
+individual entries in mutation-survivors.tsv. The inner-loop change
+from incrementing by one to zero timed out.

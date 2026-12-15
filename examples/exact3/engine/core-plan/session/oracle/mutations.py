@@ -816,3 +816,15 @@ EDITS.update({
     'image_count': ('(as_u64(r.size)<<32)|as_u64(source)', '(as_u64(size)<<32)|as_u64(source)'),
     'image_scalar': ('if picked==4: return 2', 'if picked==4: return 4'),
 })
+
+EDITS.update({
+    'run_provider': ('if link.provider!=0: return (as_u64(link.provider)<<32)|3', 'if link.provider!=0: return 3'),
+    'run_absent': ('if site==1: return 8', 'if site==1: return 9'),
+    'run_hook': ('if marked: request=cp_run_request', 'if not marked: request=cp_run_request'),
+    'run_scalar': ('CpRunTarget.Scalar: return 1', 'CpRunTarget.Scalar: return 2'),
+    'run_fallback': ('if request==1: call.request=cp_run_request','if request==2: call.request=cp_run_request'),
+    'run_trap': ('else if reply==1: call.request=6','else if reply==1: call.request=5'),
+    'run_extra': ('else if request==4: call.request=7', 'else if request==4: call.request=5'),
+    'run_wrong': ('if request!=call.request or request==0','if request==0'),
+    'run_bad_reply': ('if reply>2: return 0\n\tvar c=CpRunCall', 'if reply>=2: return 0\n\tvar c=CpRunCall'),
+})

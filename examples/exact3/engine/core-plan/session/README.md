@@ -966,3 +966,21 @@ the original graph tag. K handles insertion, uniqueness and lookup.
 Rust provides capacity and materializes an ordered set for the public
 Scope::reads loan and at graph handoff. The external evaluator may
 replace the loan, so the next K edit imports the current keys.
+
+## Evaluator requests
+
+`cp_session_run` accepts a provider handle and mode. Modes 0 through
+4 resolve an evaluator loan for the site defined in EXPORTS.md.
+Modes 5 through 7 start an expression, an unmarked action and a
+marked action respectively. The high word identifies the loan. Feed
+the full result to `cp_session_run_reply` with the request in its low
+word and the reply. A rejected reply returns zero. Keep the original
+token for retry. A trap terminates evaluation without publishing any
+extra writes from a hook.
+
+Replay op 128 compares selected handles, invocation counts and
+outcomes. The reference compiles the original eval function with
+a callback that reads a scope and can trap at pc 41. Missing links
+trap at pc 0 without calling it. Three further calls use the live
+marked-action fixture. The mounted check validates every initial
+target and fallback against the nested reply order.

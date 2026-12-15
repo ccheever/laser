@@ -757,3 +757,41 @@ Keep `state_work_tests.rs` unchanged. The guard-switch test checks
 both the binding's ordered set and the reverse index before and after
 a staged switch. The session adapter uses its original assertions to
 challenge skipped reads and substituted source and candidate replies.
+
+## Linked evaluator and action hook dispatch
+
+### session
+
+Use `shared/run_types.lsrk` and `shared/run.lsrk` for RunLink lookup
+and the stored call choice. In `state/mount.rs` use cp_run_resolve
+with site 2 before installing the loan. In `state.rs` resolve the
+optional invocation at site 0 and use cp_run_start and cp_run_answer
+in eval. In `state/actions.rs` replace the hook and interpreter
+branch with dispatch_action. Merge the hook extras only on terminal
+7. In `state/hooks.rs` use optional site 0. In
+`state/settlement.rs` resolve the page evaluator with site 3.
+See `session/oracle/adapter/run_overlay.py` for the checked edits.
+The five session rows still need the payload, graph and typed loan
+work in SEAMS.tsv.
+
+### clocks
+
+Resolve site 4 through cp_run_resolve and pass availability to
+cp_clocks_batch. Use its empty-batch result before requiring the
+callback. Keep the evaluator loan for all requested gate and key
+programs. The session overlay already applies this change to
+`state/timers.rs` in scratch. The six overlapping files contain
+5,282 lines.
+
+### data
+
+Use site 1 when loaning the evaluator to the book in state/data.rs.
+Return Trap::Malformed at pc 0 on status 8. The provider keeps the
+original function signature.
+
+### links
+
+The Rust RunLink signature remains the product boundary. Supply a
+nonzero loan for the linked callback and zero for absence. The
+session K dispatch never casts that handle to a function pointer.
+This is separate from the PlanRef lifetime requirement.

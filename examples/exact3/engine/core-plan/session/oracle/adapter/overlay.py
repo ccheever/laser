@@ -134,17 +134,6 @@ def install(root):
             "        Some(self.port.modals(&self.state.as_ref()?.open_modals))")
     replace(directory / "terminal_reload.rs", "            open_modals = state.open_modals.clone();", "\n",
             "            open_modals = self.port.modals(&state.open_modals).to_vec();")
-    replace(directory / "actions.rs", "                for (slot, value) in &state.pending_direct_slots {",
-            "                let mut extra_writes", """                state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slot_values);
-""")
-    # Leave hooks and actions outside the supported subset on their own
-    # evaluation path. Both successful paths lend intents to settlement.
-    replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
-            } else if port::scalar_action(plan, state, id, params, &mut scope.writes)
-                || port::value_action(plan, state, id, params, &mut scope.writes, &mut scope.commands) {
-                Ok(())
-            } else {
-""")
     replace(state, "fn once(mut lines: Vec<String>)", "\n#[cfg(test)]", "")
     replace(mount, "    session.journal = once(journal);", "\n",
             '    let lines = session.journal.prepare(journal).map_err(|e| format!("{e:?}"))?; session.journal.extend(lines);')
@@ -378,6 +367,8 @@ impl Session {
             let crate::Due::Poll(index) = due else { unreachable!() };
             state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
         }""")
+    from .run_overlay import install_run
+    install_run(state, directory, replace)
 
 def install_timers(path, handle):
     """Mount the clocks adapter in the session module, retaining the pinned tests."""

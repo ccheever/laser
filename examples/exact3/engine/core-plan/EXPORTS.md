@@ -90,3 +90,31 @@ Import these functions from `shared/image.lsrk`.
 The graph and context loan the payloads. The caller must finish any
 external mutable loan before invoking the next K edit. See
 `shared/image_tests.lsrk` for direct native and wasm32 calls.
+
+## Evaluator dispatch
+
+Import `CpRunLink` (provider u32) and `CpRunCall` (provider and request,
+both u32) from `shared/run_types.lsrk`. Import the four functions from
+`shared/run.lsrk`. A handle is local to the evaluator loan table of
+the calling session. An action hook has a separate loan.
+
+- `cp_run_link(provider)` binds a loan. Zero means absent.
+- `cp_run_resolve(link, site)` returns a loan in the high word with
+  tag 3 in the low word. Use site 0 for an optional caller, 1 for an
+  expression, 2 for stateful boot, 3 for page settlement and 4 for
+  timers. Absence returns respectively 0, 8 (Malformed at pc 0),
+  9 (missing boot evaluator), 10 (InvalidPlan) and 11 (MissingRouter).
+- `cp_run_start(link, action, marked)` opens a call. Only actions
+  may be marked. Serve request 1 with the scalar interpreter, 2 with
+  the value interpreter, 3 with the selected linked evaluator and
+  4 with the matching action hook. A missing expression returns 8.
+- `cp_run_answer(edit call, request, reply)` accepts 0 for success,
+  1 for a trap and 2 for unsupported. Only interpreters 1 and 2 can
+  decline a call. A stale, terminal or inadmissible reply returns
+  false without changing the cursor. A new request may follow.
+  Terminal 5 succeeds, 6 propagates the trap, 7 appends the hook's
+  extra writes and journal and 8 reports a missing evaluator.
+
+The payload and trap stay with the selected provider until the
+terminal result. The host must preserve the same scope through all
+attempts. An unsupported attempt may publish nothing.

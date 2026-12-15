@@ -15,3 +15,14 @@ shared/image.lsrk	53	upper bound 4 to 5	cp_image_source returns only 1, 2, 3, 4,
 session/image.lsrk	3	staged mask 8 to 9	The extra local bit changes the staged fact only for a local slot. Such a slot uses only the owned bit.
 session/image.lsrk	3	readable mask 4 to 5	The extra local bit changes the readable fact only for a local slot. Such a slot uses only the owned bit.
 session/image.lsrk	3	pending mask 16 to 17	The extra local bit changes the pending fact only for a local slot. Such a slot uses only the owned bit.
+session/intents.lsrk	38	outer increment 1 to 0	The first iteration merges the first tag with itself. ce_merge(t,t) equals t for every valid tag and the inner loop advances over the same group.
+session/intents.lsrk	51	slot id 0 to 1	The compatibility selector calls cp_image_source, which reads the five presence flags only. The id is used only when inserting a subscription.
+session/mount.lsrk	8	loop upper bound 10 to 9	The omitted word msg[9] is checked against 3 immediately after this loop, a stricter bound than u32::MAX.
+session/mount.lsrk	20	resource 0 to 1	cd_cell with part 4 computes the page address from resource count and ordinal and never consults resource.
+session/mount.lsrk	50	facts capacity 42 to 43	cp_lists_enabled reads fixed offsets ending at 41. No caller passes the array length as a fact.
+session/mount.lsrk	51	literal capacity 3 to 4	cp_literal requires at least three words and writes only the first three. Its consumer uses the same prefix.
+session/mount.lsrk	53	facts index 1 to 0	facts[0] is already 1. cp_lists_enabled uses node and binding offsets only. facts[1] would enter only the region offset.
+session/mount.lsrk	53	facts index 1 to 2	Neither header index 1 nor 2 enters the node or binding offsets used by cp_lists_enabled.
+session/mount.lsrk	53	facts count 1 to 0	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
+session/mount.lsrk	53	facts count 1 to 2	The binding count in facts[1] is used only for region offsets. This query reads the count from the node at offset 6.
+shared/run.lsrk	41	initial request 0 to 1	cp_run_start assigns request on every branch before returning it.

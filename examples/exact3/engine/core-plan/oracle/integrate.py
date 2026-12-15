@@ -84,7 +84,8 @@ def adapted_session(work, dest, env, records):
     records.append(item)
     actual = harvest(run, dest, build)
     (build / "actual.tsv").write_text(actual)
-    from faults import check_boot
+    from faults import check_boot, check_runs
+    check_runs((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
@@ -777,8 +778,9 @@ def integrated(work, rust, target, records):
                 print(output[-1200:], flush=True)
     if all(r["passed"] for r in records):
         adapted_session(work, dest, env, records)
-        from faults import settings_faults, image_faults
+        from faults import settings_faults, image_faults, run_faults
         settings_faults(work, dest, env, records)
         image_faults(work, dest, env, records)
+        run_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

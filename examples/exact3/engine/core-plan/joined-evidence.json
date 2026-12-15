@@ -370,6 +370,32 @@
       "tests": 2
     },
     {
+      "step": "run_tests",
+      "command": "$LASER test run_tests.lsrk",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "run_tests_wasm",
+      "command": "$LASER build run_tests.lsrk --release --lean --target=wasm32 -o run_tests.wasm",
+      "exit": 0,
+      "lean_approved": 8,
+      "lean_residual": 1
+    },
+    {
+      "step": "run_tests_node",
+      "command": "node $BUILD/schema/wasm.js run_tests.wasm --suite run_tests.lsrk 3",
+      "exit": 0,
+      "passed": 3,
+      "tests": 3
+    },
+    {
+      "step": "run_tests_contract",
+      "command": "node run_contract.js run_tests.wasm",
+      "exit": 0
+    },
+    {
       "step": "settings_tests",
       "command": "$LASER test settings_tests.lsrk",
       "exit": 0,
@@ -412,16 +438,16 @@
         "lists",
         "session"
       ],
-      "sha256": "21706b32e01fb1e0cc9bec911d8dc0d0b81acf97d8a1d781a6b818f739e0d24d",
-      "lean_approved": 9136,
-      "lean_residual": 6702
+      "sha256": "ad1337d2dea5967badcf01a7b43622fddec0c990c49ba6f084d1d5d4dbe94e4b",
+      "lean_approved": 9146,
+      "lean_residual": 6703
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 9136,
-      "lean_residual": 6702
+      "lean_approved": 9146,
+      "lean_residual": 6703
     },
     {
       "step": "regions",
