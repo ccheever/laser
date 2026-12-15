@@ -125,7 +125,7 @@ pub fn sf_finding(seed: u64, point,choices: Slice[u8], rule: u32, edit output: S
 @export_abi
 pub fn sf_replay(line: Slice[u8], edit fields: Slice[u32], edit seed: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	if fields.len<6 or seed.len<1 or not sf_utf8(line) or not line.eq_at(0,b"seed="): return false
+	if fields.len<6 or seed.len<1 or not sf_utf8(line) or line.len<5 or not line.eq_at(0,b"seed="): return false
 	var p: u32=5
 	var value: u64=0
 	while p<line.len and line[p]!=32:
@@ -134,12 +134,12 @@ pub fn sf_replay(line: Slice[u8], edit fields: Slice[u32], edit seed: Slice[u64]
 		if value>(18446744073709551615-(digit-48))/10: return false
 		value=value*10+(digit-48)
 		p+=1
-	if p==5 or not line.eq_at(p,b" point="): return false
+	if p==5 or line.len-p<7 or not line.eq_at(p,b" point="): return false
 	p+=7
 	let point=p
 	while p<line.len and line[p]!=32:
 		p+=1
-	if p==point or not line.eq_at(p,b" choices="): return false
+	if p==point or line.len-p<9 or not line.eq_at(p,b" choices="): return false
 	let end=p
 	p+=9
 	let choices=p
@@ -150,7 +150,7 @@ pub fn sf_replay(line: Slice[u8], edit fields: Slice[u32], edit seed: Slice[u64]
 	let branch=p
 	while p<line.len and line[p]!=32:
 		p+=1
-	if outer==choices or not line.eq_at(p,b" rule="): return false
+	if outer==choices or line.len-p<6 or not line.eq_at(p,b" rule="): return false
 	seed[0]=value
 	fields[0]=point
 	fields[1]=end
@@ -212,3 +212,13 @@ pub fn sf_valid(opened,same,committed,ack: bool) -> bool:
 pub fn sf_refused(refused: bool, last,call: u64) -> bool:
 	facets no_gc
 	return refused and last==call
+
+// Finding.line is public and can be changed after exploration. Display
+// forwards its current contents, even if it is no longer a replay line.
+@export_abi
+pub fn sf_display(line: Slice[u8], edit output: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if line.len>output.len or not sf_utf8(line): return false
+	for i in 0..<line.len:
+		output[i]=line[i]
+	return true

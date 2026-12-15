@@ -43,3 +43,12 @@ s=s.replace('!matches!(self, Self::Read(_) | Self::Exists(_) | Self::Claim(_))',
  kcuts::sf_changes(tag).unwrap()
 }''')
 native.write_text(s)
+path=root/'lib.rs'
+lib=path.read_text()
+assert lib.count('f.write_str(&self.line)')==1
+path.write_text(lib.replace('f.write_str(&self.line)', '''
+        let mut dst = vec![0; self.line.len()];
+        if !kcuts::sf_display(self.line.as_bytes(), &mut dst).unwrap() {
+            return Err(std::fmt::Error);
+        }
+        f.write_str(std::str::from_utf8(&dst).unwrap())''')+load(adapter/'limits.rs'))

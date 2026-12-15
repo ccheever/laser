@@ -1,22 +1,32 @@
 import json,os,pathlib,platform,re,sys,subprocess
 P=pathlib.Path
-root=P(os.environ['CARGO_TARGET_DIR'])
+root=P(os.environ['S']).parent
+def revision(tree):
+ p=subprocess.run(['git','-C',str(tree),'rev-parse','HEAD'],capture_output=True,text=True)
+ return p.stdout.strip() if p.returncode==0 else None
+
 def compiler():
- if 'KPORT' in os.environ:
-  pin=P(os.environ['KPORT'])/'compiler-pin'
-  if pin.exists():return pin.read_text().strip()
- return os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or subprocess.check_output(['git','-C',str(P(os.environ['LASER']).resolve().parent),'rev-parse','HEAD'],text=True).strip()
+ # Resolve the installed executable first. A surrounding environment can
+ # still advertise an earlier release after an in-place compiler update.
+ exe=P(os.environ['LASER']).resolve()
+ pin=revision(exe.parent)
+ if pin:return pin
+ return os.environ.get('LASER_PIN') or os.environ['K_PIN']
+
+def rustc():
+ return subprocess.check_output(['rustc','--version'],text=True).strip()
+
 def portable(s):
  return s.replace(str(root),'$CARGO_TARGET_DIR').replace(os.environ['LASER'],'$LASER')
-path=P('evidence.json')
+path=P(os.environ['S'])/'evidence.json'
 if sys.argv[1]=='start':
- data={'rust':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f','laser':compiler(),
+ data={'rust':revision(os.environ['RUST_TREE']) or os.environ.get('EXACT3_PIN'), 'rustc':rustc(),'laser':compiler(),
        'host':platform.platform(),'crate':P.cwd().name,'checks':[],'passed':False}
 else:
  data=json.loads(path.read_text())
  if sys.argv[1]=='finish':
   pin=compiler()
-  data['passed']=bool(data['checks']) and all(c['exit']==0 for c in data['checks']) and pin==data['laser']
+  data['passed']=bool(data['checks']) and all(c['exit']==0 for c in data['checks']) and pin==data['laser'] and rustc()==data['rustc']
   if pin!=data['laser']:data['final_laser']=pin
  else:
   data['passed']=False

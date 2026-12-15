@@ -3,7 +3,7 @@ fn include(&mut self, edits: &[Edit]) {
     fn put(input: &mut Vec<u8>, key: &[u8], value: Option<&[u8]>) {
         input.push(u8::from(value.is_none()));
         for field in std::iter::once(key).chain(value) {
-            input.extend((field.len() as u32).to_le_bytes());
+            input.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
             input.extend(field);
         }
     }
@@ -29,9 +29,9 @@ fn include(&mut self, edits: &[Edit]) {
 
 fn select(&self, rows: &Rows, end: usize, takeover: bool) -> Result<usize, Rule> {
     let same: Vec<u32> = self.prefixes.iter().map(|p| u32::from(p == rows)).collect();
-    let flushed: Vec<u32> = self.flushed.iter().map(|&i| i as u32).collect();
+    let flushed: Vec<u32> = self.flushed.iter().map(|&i| u32::try_from(i).unwrap()).collect();
     let mut index = [0];
-    match kcuts::sf_prefix(&same, &flushed, end as u32, takeover, &mut index).unwrap() {
+    match kcuts::sf_prefix(&same, &flushed, u32::try_from(end).unwrap(), takeover, &mut index).unwrap() {
         0 => Ok(index[0] as usize),
         1 => Err(Rule::Strict),
         2 => Err(Rule::WholePrefix),

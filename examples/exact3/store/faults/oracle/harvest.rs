@@ -16,7 +16,7 @@ fn main(){
                 Step::Refuse(c,d,e)=>(if c==Call::Write{1}else{2},d,e),
                 _=>unreachable!()
             };
-            out.extend([kind,u32::from(matches!(d,Durability::Strict)),edits.len() as u32]);
+            out.extend([kind,u32::from(matches!(d,Durability::Strict)),u32::try_from(edits.len()).unwrap()]);
             for e in edits {
                 let (key,val)=match e{
                     Edit::Put(k,v)=>(k,Some(v)),
@@ -26,7 +26,7 @@ fn main(){
                 out.push(key[0] as u32);
                 if let Some(v)=val{
                     assert!(!v.is_empty() && v.iter().all(|&b|b==v[0]));
-                    out.extend([v.len() as u32,v[0] as u32]);
+                    out.extend([u32::try_from(v.len()).unwrap(),v[0] as u32]);
                 }else{out.extend([0,0]);}
             }
         }

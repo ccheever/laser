@@ -12,9 +12,9 @@ pub fn generated(seed: u64, count: u16) -> Vec<Step> {
             };
             let edits = (0..v.next().unwrap())
                 .map(|_| {
-                    let key = vec![v.next().unwrap() as u8];
+                    let key = vec![u8::try_from(v.next().unwrap()).unwrap()];
                     let len = v.next().unwrap() as usize;
-                    let byte = v.next().unwrap() as u8;
+                    let byte = u8::try_from(v.next().unwrap()).unwrap();
                     if len == 0 {
                         Edit::Delete(key)
                     } else {
