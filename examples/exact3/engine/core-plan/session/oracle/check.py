@@ -68,8 +68,12 @@ def main():
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if value_bodies!=1_000_000 or value_pairs!=500_000 or emitted_bytes<=value_bodies:
+        raise ValueError("incomplete action value comparison")
+    evidence["rungs"]["2"][-1].update(value_bodies=value_bodies, value_pairs=value_pairs,
+        emitted_bytes=emitted_bytes, value_seed="da7a55c014ff")
     if regions!=1_000_000 or min(hits, loans, repeated_clock, skipped_outer, retained_rows, whole)<=0 or skipped_outer+retained_rows+whole!=regions:
         raise ValueError("incomplete region work")
     evidence["rungs"]["2"][-1].update(regions=regions, reader_hits=hits, loans=loans,

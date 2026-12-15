@@ -145,6 +145,17 @@ fn cp_session_abi_trace(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Sli
 	else if op==88: answer=cp_test_resize(data: key, args:, edit msg:)
 	else if op==89: answer=cp_session_graph(edit msg:)
 	else if op==90: msg[0]=as_u64(cp_session_initializer(second: msg[0]!=0, owned: msg[1]!=0, late: msg[2]!=0, slot: as_u32(msg[3]), router: msg[4]))
+	else if op==112:
+		let size=as_u32(msg[6])
+		let len=as_u32(msg[7])
+		if size>key.len or len>key.len-size: return 8
+		var audit: FixedArray[u64,6]=fixed_new()
+		var result: FixedArray[u8,255]=fixed_new()
+		answer=cp_session_values(code: key.take(size), loans: key.tail(size).take(len), rows: args, edit msg:, edit stores: audit.as_mut_slice(), edit output: result.as_mut_slice())
+		if answer==0:
+			let expected=key.tail(size+len)
+			if msg[1]!=as_u64(expected.len) or not result.as_slice().eq_at(0,expected): return 8
+			for i in 0..<as_u32(msg[0])*3: msg[2+i]=audit[i]
 	else if op==109:
 		var changed: FixedArray[u64,8]=fixed_new()
 		let split=as_u32(msg[0])
@@ -216,7 +227,7 @@ fn cp_session_replay(data: Slice[u8]) -> u32:
 			msg[i]=data.read_u64_le(pos)
 			pos+=8
 		var answer: u32=0
-		if (op>=76 and op<=102 and op!=94) or (op>=109 and op<=111): answer=cp_session_abi_trace(op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
+		if (op>=76 and op<=102 and op!=94) or (op>=109 and op<=112): answer=cp_session_abi_trace(op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
 		else: answer=OWNER_SEND()
 		if answer!=status: return step*100+80+answer
 		for i in 0..<m:

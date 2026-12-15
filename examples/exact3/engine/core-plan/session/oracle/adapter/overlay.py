@@ -142,10 +142,11 @@ def install(root):
     replace(directory / "actions.rs", "                for (slot, value) in &state.pending_direct_slots {",
             "                let mut extra_writes", """                state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slot_values);
 """)
-    # Leave hooks and actions outside the numeric subset on their own
+    # Leave hooks and actions outside the supported subset on their own
     # evaluation path. Both successful paths lend intents to settlement.
     replace(directory / "actions.rs", "                res\n            } else {", "                eval(state.run,", """                res
-            } else if port::scalar_action(plan, state, id, params, &mut scope.writes) {
+            } else if port::scalar_action(plan, state, id, params, &mut scope.writes)
+                || port::value_action(plan, state, id, params, &mut scope.writes) {
                 Ok(())
             } else {
 """)

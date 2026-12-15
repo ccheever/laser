@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_values();
     differential_region();
     differential_agenda();
     differential_effects();
@@ -1043,4 +1044,76 @@ fn differential_region() {
         modes[mode as usize]+=1;
     }
     print!("1000000 {hits} {pages} {repeat} {} {} {} ",modes[0],modes[1],modes[2]);
+}
+
+fn differential_values() {
+    use exact_core_eval::{Scope,Step,Trap};
+    use exact_plan::SlotsId;
+
+    struct Snapshot { param:Value, root:Value, stored:Option<(SlotsId,Value,usize)> }
+    impl Scope for Snapshot {
+        fn executable(&self,_:u32)->Option<std::rc::Rc<[Step]>> {None}
+        fn cut(&self,_:Option<u32>)->Option<u16> {None}
+        fn slot(&mut self,slot:SlotsId,_:usize)->Result<Value,Trap> {
+            assert_eq!(slot.0,0);
+            Ok(self.root.clone())
+        }
+        fn param(&self,index:u16,_:usize)->Result<Value,Trap> {
+            assert_eq!(index,0);
+            Ok(self.param.clone())
+        }
+        fn store(&mut self,slot:SlotsId,v:Value,pc:usize)->Result<(),Trap> {
+            assert!(self.stored.replace((slot,v,pc)).is_none());
+            Ok(())
+        }
+    }
+
+    let plan=contract::compile("component App:\n  state a = 1\n  state b = 2\n  view:\n    text \"ok\"\n").unwrap();
+    let mut rng=Seed(0xda7a55c014ff);
+    // Each body loads param 0 and possibly root 0. Exercise construction
+    // and projection, text comparison and concatenation and nested tags.
+    let tails:&[&[u8]]=&[&[],&[5],&[6,0,0,0,0,14,2,0,0,0],&[6,0,0,0,0,28],
+        &[6,0,0,0,0,24],&[12,1,0],&[32],&[6,0,0,0,0,21]];
+    let mut total=0;
+    let mut bytes=0;
+    let mut pair=0;
+    for (kind,tail) in tails.iter().enumerate() {
+        let code=[&[9,0,0][..], *tail, &[34,1,0,0,0,40]].concat();
+        let body=exact_core_eval::lower(&code).unwrap();
+        for trial in 0..125_000 {
+            let param=match kind {
+                3|4=>rng.text(),
+                5=>Value::record(vec![Value::Unit,rng.value(3)]),
+                6=>Value::some(rng.value(3)),
+                _=>rng.value(3),
+            };
+            let root=match kind {
+                3|4=>rng.text(),
+                7=>param.clone(),
+                _=>rng.value(2),
+            };
+            let mut input=param.to_bytes();
+            let mut keys=vec![1,0x900000000,input.len() as u64];
+            if tail.first()==Some(&6) {
+                input.extend(root.to_bytes());
+                keys.extend([0x600000000,input.len() as u64]);
+                pair+=1;
+            }
+            let mut scope=Snapshot {param,root,stored:None};
+            exact_core_eval::run(&body,&plan,&mut scope).unwrap();
+            let (slot,value,pc)=scope.stored.unwrap();
+            let mut stores=[0;3];
+            let mut output=[0;2310];
+            let mut msg=[7,8,1,1,2,1];
+            let status=ffi::cp_session_values(&code,&input,&keys,&mut msg,&mut stores,&mut output).unwrap();
+            assert_eq!(status,0,"values mode {kind} trial {trial}");
+            let expected=value.to_bytes();
+            assert_eq!(&msg[..2],&[1,expected.len() as u64]);
+            assert_eq!(stores,[slot.0 as u64,msg[1],(7u64<<32)|pc as u64]);
+            assert_eq!(&output[..expected.len()],&expected,"values mode {kind} trial {trial}");
+            bytes+=expected.len();
+            total+=1;
+        }
+    }
+    print!("{total} {pair} {bytes} ");
 }

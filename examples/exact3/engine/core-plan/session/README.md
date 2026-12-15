@@ -809,3 +809,22 @@ for page append and member questions. Op 111 runs after the window
 hook. Zero skips the outer region, one tries retained rows, and two
 requests a whole render. Row-specific tests and rendering use the
 original callbacks.
+
+Op 112 calls cp_session_values for actions whose executed path
+needs more than numbers and Booleans. Supply the selected id,
+number of actions, arity, argument count, slot count and declared
+write count in six words. Begin the rows with the declared slots.
+On status 15, word zero names the next read. Its high word gives
+the opcode for string literal (2), root slot (6) or argument (9).
+Its low word gives the index. Word one gives the instruction PC.
+Append the canonical Value to the loan, append the read key and
+the cumulative end offset to the rows, restore the header and
+retry against the same snapshot.
+
+Only publish on status 0. Read the store count and byte count from
+the first two words. Each store has a slot, cumulative canonical
+end and packed action/PC. The adapter limits retries to 32 reads
+and input bytes to 2,304 before returning to the generic evaluator.
+It decodes all stores before exposing the first one. A scratch
+capacity refusal or unsupported instruction leaves earlier output
+provisional. The full graph still validates and settles the batch.

@@ -1459,3 +1459,10 @@ writes from the outer region. K chooses the callbacks both before
 and after this step and merges the clock with the candidate keys.
 The plain reader probe borrows at most 32 ids at a time. The
 retained row reader and all rendering remain provider callbacks.
+
+The op 112 value interpreter shares lowering and most instruction
+handling with the numeric path. It requests operands on demand and
+returns canonical writes with their source PCs. Input and output
+conversion use the same tag walker in opposite directions. Rust
+still supplies snapshot storage and the fallback for unsupported
+instructions, local contexts and requests exceeding the bounds.

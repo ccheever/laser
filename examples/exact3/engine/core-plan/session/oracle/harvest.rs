@@ -164,6 +164,7 @@ include!("answers.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
+include!("values.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -235,6 +236,7 @@ fn main() {
     scalar_intents();
     agenda_cases(&stateful);
     region_work::cases();
+    value_actions();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

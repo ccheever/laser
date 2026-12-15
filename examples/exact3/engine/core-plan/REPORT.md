@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 2,688 production K lines respectively. All twenty
+and session, 1,770 and 2,780 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 7ed7c602af. The
 lead answered their notes without changing the shared layout. All
@@ -34,7 +34,7 @@ read-only tree. Native handles now support those same loans. Some
 refusal charges and allocation refusal parity remain open.
 The session owner stores clocks, attachments, modal order, command
 and journal queues, host frames and dense or sparse root tables. K can stage direct
-writes, evaluate numeric and Boolean actions and check one candidate derive.
+writes, evaluate numeric, Boolean and bounded value actions and check one candidate derive.
 K serializes the canonical clock and slot prefix, router and visit map, resource and mutation cells, modal names, timer deadlines and the scene in preorder.
 A commit selects the first occurrence of each UTF-8 journal line.
 The full evaluator, arbitrary values, hooks, admission, mounted graph, resource and
@@ -702,3 +702,20 @@ generator build reported "expected expression, found keyword fn"
 at region_reference.rs:2. Moving the include to module scope fixed
 the harness. All one million region trials matched. The wasm32
 and mounted results in the table still refer to op 108.
+
+All 68 targeted mutations covering mount through the changed-slot
+journal and all 27 covering window commands through effects failed
+replay as intended. The op 108 mounted plan suite matched all
+457 passes and the same census failure with identical census bytes.
+
+Op 112 passed 334/334 native tests and one million generated bodies
+against exact_core_eval::run. The first owner build reported a Lean
+cutpoint error. See BLOCKERS.md for the two-loop workaround. The
+first synthetic action failed analyze-read-after-assign. Reading the
+original slot before assigning it made the program valid. The first
+generator plan had no slots and failed with "Malformed { pc: 3 }".
+It now compiles a two-slot plan. An initial private test used the
+reserved name out and failed LSR0002. The first native replay then
+passed 315/316 with test_cp_session_value_actions returning 488.
+The fourth operation tried to reopen a mounted session. Giving each
+independent Rust launch its own K trace fixed the harness.

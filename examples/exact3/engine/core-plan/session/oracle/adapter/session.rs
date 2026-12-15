@@ -1623,3 +1623,97 @@ pub(super) fn region_changes(input:impl ExactSizeIterator<Item=usize>,tick:bool,
     }
     Ok((keys.into_iter().map(|k|k as usize).collect(),hit))
 }
+
+// Limit the loan before materializing any canonical bytes. Large
+// collections and deep payloads stay on the generic evaluator path.
+fn fits_loan(v:&super::Value, left:&mut usize, depth:u32) -> bool {
+    use super::Value;
+    let n=match v {
+        Value::Unit|Value::Option(_)=>1,
+        Value::Bool(_)=>2,
+        Value::Number(_)=>9,
+        Value::List(_)|Value::Record(_)=>5,
+        _=>5+v.text_len(),
+    };
+    if depth==0 || n>*left {return false;}
+    *left-=n;
+    match v {
+        Value::Option(Some(inner))=>fits_loan(inner,left,depth-1),
+        Value::List(items)|Value::Record(items)=>items.len()<=*left && items.iter().all(|v|fits_loan(v,left,depth-1)),
+        _=>true,
+    }
+}
+
+pub(super) fn value_action(
+    plan:&super::Plan, state:&super::State, id:super::ActionsId,
+    params:&[super::Value], writes:&mut Vec<(super::SlotsId,super::Value)>,
+) -> bool {
+    use super::{SlotsId,Value};
+    let row=&plan.actions[id.0 as usize];
+    let code=plan.code(row.body);
+    let mut keys=[0u64;320];
+    let mut used=row.writes.len as usize;
+    if used>256 {return false;}
+    for (dst,write) in keys.iter_mut().zip(row.writes.iter()) {
+        *dst=u64::from(plan.write(write).slot.0);
+    }
+    let mut input=Vec::new();
+    let mut stores=[0;768];
+    let mut output=[0;2310];
+    let mut left=2304;
+    for attempt in 0..=32 {
+        let mut msg=[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
+                     params.len() as u64,plan.slots.len() as u64,row.writes.len as u64];
+        let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut output).unwrap();
+        if status==15 && attempt<32 {
+            let key=msg[0];
+            let index=key as u32;
+            let literal;
+            let v=match key>>32 {
+                2=>{
+                    let Some(text)=plan.strings.get(index as usize) else {return false};
+                    if text.len()>left {return false;}
+                    literal=Value::str(text);
+                    &literal
+                }
+                6=>{
+                    let Some(slot)=state.graph.slots.get(index as usize) else {return false};
+                    if slot.cell.is_none() {return false;}
+                    state.pending_direct_slots.iter().find(|(slot,_)|slot.0==index)
+                        .map_or(&slot.value, |(_,v)|v)
+                }
+                9=>{
+                    let Some(param)=params.get(index as usize) else {return false};
+                    param
+                }
+                _=>return false,
+            };
+            if !fits_loan(v,&mut left,32) {return false;}
+            input.extend(v.to_bytes());
+            keys[used]=key;
+            keys[used+1]=input.len() as u64;
+            used+=2;
+            continue;
+        }
+        if status!=0 {return false;}
+        let port=state.session_port.as_ref().unwrap();
+        let mut begin=0;
+        let mut staged=Vec::new();
+        for entry in stores[..3*msg[0] as usize].chunks_exact(3) {
+            let end=entry[1] as usize;
+            let Ok(value)=Value::from_bytes(&output[begin..end]) else {return false};
+            staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
+            begin=end;
+        }
+        assert_eq!(begin,msg[1] as usize);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K value {} {attempt} {} {:?}",id.0,msg[0],&output[..begin]);
+        }
+        for (slot,value,pc) in staged {
+            writes.push((slot,value));
+            port.store_pc(slot,id.0,pc);
+        }
+        return true;
+    }
+    false
+}

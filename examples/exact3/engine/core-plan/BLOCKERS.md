@@ -445,3 +445,28 @@ I wanted to import the unmodified declarations directly into the
 owner. The join now converts each pair of leading spaces to a tab
 in memory. Vendor files remain unchanged. The native owner compiled
 and all 301 cases, including the location test, passed on both targets.
+
+### Argument validation and evaluation loops
+
+On 91ed8193 the new action path failed a native owner build with
+`session.cp_session_evaluate (function 533): Lean cutpoint check failed. Function not proved.`
+The dependent cp_session_values failed as well. A small isolated
+two-loop scan passed, including a version with two continue edges.
+The smallest change I reproduced in the joined owner is to replace
+the call to cp_session_arguments in session/actions.lsrk with
+
+```
+	var numbers=count
+	if values: numbers=0
+	for i in 0..<numbers:
+		if not cp_session_finite(args[i]):
+			msg[0]=as_u64(i)
+			return 10
+```
+
+Generate the session owner with oracle/source.py and owner.lsrk
+and build with `--release --lean --owner CpSession`. Moving the
+store byte copy alone left the error in place. Keeping the argument
+loop in a helper too let the owner build. I wanted the short
+validation loop beside the count checks, with the remaining runtime
+bounds checks retained. This matches workaround 49.

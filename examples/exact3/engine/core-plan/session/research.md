@@ -1273,3 +1273,24 @@ tried retained rows 139,400 times and chose a whole render 419,370
 times. The generator tests page widths from one to 32. The 422
 fixed cases include maximum keys and all 256 combinations of
 selection, data, reads, writes, windows, pages and questions.
+
+## Value actions
+
+A scalar projection cannot distinguish two strings or select a
+record field. The second projection asks for operands in execution
+order. It can therefore skip unreachable reads, including large
+lists in unused branches. Requests carry both the source and PC.
+The K side reruns the prefix on each reply. This can take quadratic
+work in the number of reads. The adapter bounds the count and
+keeps one immutable input snapshot across retries. The evaluator's
+heap holds 2,310 bytes including its initial six. K converts tags
+in and out of the vendored evaluator representation and reuses
+its lowering, comparisons, branch handling and construction logic.
+
+The stock property publication fixture supplies the original 8 and
+64 row source variants. The harness also exercises literal, argument
+and root reads, multiple stores, embedded zero bytes and Unicode.
+The separate seed da7a55c014ff comparison invokes exact_core_eval::run
+for one million bodies across eight shapes. It checked all store
+destinations, PCs and 10,374,421 canonical output bytes. Half a
+million cases used a parameter and a committed root together.

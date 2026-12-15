@@ -553,10 +553,26 @@ def adapted_session(work, dest, env, records):
     item.update(canonical_prefixes=len(prefixes), canonical_tails=len(tails),
                 canonical_routes=len(routers))
     item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
+    value_body = re.findall(r"^K value start\n(.*?)^K value finish$", log, re.M | re.S)
+    if len(value_body)!=1:
+        raise RuntimeError("missing value action range")
+    projected = [(int(action),int(count),int(n),bytes(json.loads(data)))
+                 for action,count,n,data in re.findall(r"^K value (\d+) (\d+) (\d+) (\[.*?\])$",value_body[0],re.M)]
+    wanted_values=[]
+    value_sites=0
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():
-        _, op, _, _, args, _, values = line.split("\t")
+        _, op, raw, keys, args, status, values = line.split("\t")
+        if op=="112" and status=="0":
+            header=list(map(int,args.split(",")))
+            words=list(map(int,values.split(",")))
+            output=bytes.fromhex(raw)[sum(header[6:8]):]
+            if len(words)!=2+3*words[0] or len(output)!=words[1]:
+                raise RuntimeError("incomplete value stores")
+            wanted_values.append((header[0], (len(keys.split(","))-header[5])//2,words[0],output))
+            value_sites+=words[0]
+            requested.extend((str(slot),"1") for slot in words[2::3])
         if op == "23":
             requested.append((args, str(int(int(values.split(",")[1]) != 2**64 - 1))))
         if op == "40":
@@ -567,7 +583,10 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(requested) != 116 or sites != requested:
+    if len(projected)!=19 or projected!=wanted_values or value_sites!=28:
+        raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
+    item.update(value_actions=len(projected), value_stores=value_sites)
+    if len(requested) != 116+value_sites or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
     views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)
