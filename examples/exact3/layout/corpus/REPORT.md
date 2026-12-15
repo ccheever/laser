@@ -30,13 +30,43 @@ the tested behavior and the part still in Rust. The incomplete named
 solver-removal target stays at rung 0. The other 82 partial files have
 rung 2 for the stated subset. No release change is proposed.
 
+### Final crate check
+
+The full `./check.sh` on 6eb57e0e8 finished at 08:07 Pacific on
+December 15 with exit 3. The checked K files are byte-identical to
+the final tree. The later flex launcher adds a separate named removal
+command. Its ordinary check was rerun successfully. See
+[combined.json](combined.json) for the build and
+[evidence.json](evidence.json) for both sides of the test comparison.
+
+| Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
+|---|---:|---:|
+| Release corpus | 304 / 1 / 130 | 304 / 1 / 130 |
+| Release parity consumer | 161 / 0 / 39 | 161 / 0 / 39 |
+| Debug inline controls | 30 / 2 / 13 | 30 / 2 / 13 |
+
+All fifteen group scripts alongside frames returned zero. The 125
+distinct portable sources compiled for native and Wasm. Both targets
+verified 8,326 of 10,996 sites with Lean, retaining 2,670 checks. The
+frozen import probe passed all 159 fields of 28 records on both targets.
+All 24 vendored base files match snapshot 006. The compiler was
+9d7587d8 and the Exact3 oracle was fa6a2bcc with rustc 1.100.1.
+
+The failing tests and diagnostics agree across both columns. The K page
+writer ran 50 times in corpus and three times in parity. The debug
+measurement test passed all twelve work observations. Reproduce the
+counts below with `python3 -B oracle/results.py` after the root check.
+The repository check passed its 22 caps tests, issue validation and
+LLP checks. Earlier in the lane it exceeded its 60-second limit during
+reference validation. See LEAD-NOTES.md for the passing rerun.
+
 ### Replay totals
 
 The three K test arms are optimized native, native with sanitizers and
 Pilot. Each runs the same tests. The two private measurement tests use
 a native owner. The targeted fault column counts separate changes
 that each caused at least one test to fail. It excludes sweep and
-skip trials. The supplementary sample covers every production file
+skip trials. The supplementary sample covers all 114 production files
 in the group directories. [Seven survivors](mutation-survivors.tsv)
 have equivalent results on the stated domains.
 
