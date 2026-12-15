@@ -1,4 +1,4 @@
-"""Require a named value failure, never a build failure."""
+"""Require a named value failure (or, for the native corpus replay, a trap), never a build failure."""
 from focus import focus
 import os, subprocess
 from pathlib import Path
@@ -57,10 +57,13 @@ for i,(old,new,case) in enumerate(faults):
         p=Path(f'fault{i}.lsrk')
         p.write_text(archive.replace(old,new)+corpus)
         subprocess.run([os.environ['LASER'],'build',str(p),'--exe',f'fault{i}','--entry','gc_archives_corpus_run','--release'],check=True,stdout=subprocess.DEVNULL,timeout=1800)
-        r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,timeout=600)
-        Path(f'fault{i}.log').write_text(r.stdout)
-        assert r.returncode==0 and r.stdout.strip() not in ('','0'), r.stdout
-        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'refused')
+        r=subprocess.run([f'./fault{i}'],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=600)
+        Path(f'fault{i}.log').write_text(r.stdout+r.stderr)
+        # The unmodified replay exits 0 and prints 0. A fault is refused when
+        # the replay names a differing case or the native run traps.
+        assert r.returncode!=0 or r.stdout.strip() not in ('','0'), r.stdout
+        how='case '+r.stdout.strip() if r.returncode==0 else 'trap '+' '.join(r.stderr.split())
+        print(old.replace('\n','\\n'),'=>',new.replace('\n','\\n'),'('+how+')','refused')
         continue
     p=Path(f'fault{i}.lsrk')
     p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))

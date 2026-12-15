@@ -161,16 +161,17 @@ fn saturated() {
     println!("saturated {} {} StaleHistory", s.generation, s.attempt);
 }
 // The tally of distinct attempts must not grow quadratically: the best of
-// three opens at 20000 attempts may take at most 60 times the best at 2000.
-// Stock Rust gives about 10 and the K-backed build 19 to 29 under load; the
-// earlier quadratic tally gave 183.
+// five opens at 64000 attempts may take at most 400 times the best at 2000.
+// Stock Rust gives about 32; the K-backed build gives 61 to 75 alone and
+// 121 with three copies running beside it; the earlier quadratic tally
+// would grow about 1000x (32 squared) over this range.
 fn scaling() {
     let mut best = Vec::new();
-    for n in [2000, 5000, 10000, 20000] {
+    for n in [2000, 5000, 10000, 20000, 64000] {
         let mut store = FaultStore::default();
         store.put("q-r-a", &root(0, n)).unwrap();
         let mut fastest = std::time::Duration::MAX;
-        for _ in 0..3 {
+        for _ in 0..5 {
             let start = std::time::Instant::now();
             // Missing deltas force validation to stop at the first requested key.
             drop(AutosaveTracker::open("q", &store).unwrap());
@@ -192,9 +193,9 @@ fn scaling() {
         assert_eq!((s.generation, s.attempt), (1, u64::MAX));
         println!("descending {n} {} {}", s.generation, s.attempt);
     }
-    let ratio = best[3].as_secs_f64() / best[0].as_secs_f64();
+    let ratio = best[4].as_secs_f64() / best[0].as_secs_f64();
     eprintln!("descending ratio {ratio:.1}");
-    assert!(ratio <= 60.0, "open grows superlinearly: {ratio:.1}");
+    assert!(ratio <= 400.0, "open grows superlinearly: {ratio:.1}");
 }
 // A store whose read of one key fails.
 struct Refusing {

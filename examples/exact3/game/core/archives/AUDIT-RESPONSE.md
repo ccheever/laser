@@ -66,9 +66,12 @@ Beyond the four samples, `kmutate` ran once per implementation file
 - Change: `gc_archives_totals` heap-sorts the attempt pairs and then tallies
   adjacent keys (`format.lsrk`), with no quadratic pass left.
 - Covering check: `oracle/regressions.rs` `scaling()` takes the best of
-  three opens at 2,000 and 20,000 distinct attempts and fails above a
-  ratio of 60. Stock Rust gives about 10 and the K-backed build 19 to 29
-  on this shared machine; the quadratic version gave 183.
+  five opens at 2,000 and 64,000 distinct attempts and fails above a
+  ratio of 400. Stock Rust gives about 32 and the K-backed build 61 to 75
+  alone and 121 with three copies running beside it; the quadratic tally
+  would grow about 1,000 times (32 squared) over that range. (A first bound of 60 over
+  2,000 to 20,000 failed the clean check at 70.7 while cargo tests ran in
+  parallel, so the range was widened.)
   `test_gc_archives_heap_order` checks the output order for every count
   from 1 to 40 in four key patterns, and `test_gc_archives_attempt_order`
   checks ties and the `u64` extremes.
