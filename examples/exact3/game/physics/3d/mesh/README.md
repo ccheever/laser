@@ -18,3 +18,35 @@ On refusal the caller discards the unpublished store and scratch.
 The table is the contract. See coverage.csv for the current boundary.
 No private redefinition of P3Mesh. The join needs GMV3 and the wide
 point operations from physics-core. Run ./check.sh in this directory.
+
+## Current slice
+
+The K entry receives a count pair and two packed triple arrays, XYZ
+binary32 words and vertex indices. K computes the store and work sizes.
+For n vertices and t triangles they are 12 + 4n + 33t and 6t u32 words.
+Counts, plane epsilon and bounds precede the vertex and triangle spans.
+The incident table holds n+1 offsets followed by 3t triangle indices.
+Root, representative and span arrays have capacity t. Only the reported
+cluster prefix is valid. A node holds its two corners, the index after
+its subtree and the triangle index or 0xffffffff. Span starts count words.
+Consumers must acquire a view only on seal success.
+
+| Status | Meaning |
+|---|---|
+| 0 | All tables sealed |
+| 1 | empty triangle mesh |
+| 2 | nonfinite scalar |
+| 3 | triangle index |
+| 4 | triangle area |
+| 5 | nonmanifold mesh edge |
+| 6 | mesh winding |
+| 7 | malformed input loan |
+| 8 | insufficient caller storage |
+
+Run `./check.sh` for the matching Rust harvest, native, Wasm, three-arm
+and mutation checks. `./check.sh integrated` also uses the adapter for
+the original seam, mesh corpus, saved mesh and interior-edge tests.
+The Rust harness contains 113 lines in tables.rs, 43 in dump.rs and
+24 in forward.rs. The adapter contains 87 more. It lends the store
+and projects published rows into Rust collections for unported callers.
+No Rust sorting or topology repair supplies the K result.

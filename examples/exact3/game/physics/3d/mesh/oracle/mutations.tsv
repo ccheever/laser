@@ -1,0 +1,10 @@
+normal	residual!=0.0	residual==0.0
+finite	not gm_finite(p.z)	false
+index	z>=n	z>n
+nonmanifold	end-i>2	end-i>3
+winding	s[at+a]==s[at+b]	s[at+a]!=s[at+b]
+axis	span.y>span.z	span.y<span.z
+nodes	i+size*2-1	i+size*2
+plane	gm_abs(d)<=m.plane_eps	gm_abs(d)<0.0
+interior	flags|(8<<j)	flags|(4<<j)
+clusters	dst[tri]=k	dst[tri]=k+1
