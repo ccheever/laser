@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -509,4 +509,19 @@ for(const n of [1,0xffffffff]){
   missing.writeUInt32LE(n,40)
   malformed("layout_fragments",missing)
 }
+const memberRows=[0,5,0,4,0,6,3,7,1,6,2,9]
+const members=(op,parent,arm)=>words(op,parent,arm,1,3,8,...memberRows,6,17,5,19,6,25)
+for(let i=0;i<20;i++) malformed("tree_members",Buffer.alloc(i))
+answer("tree_members",members(0,0,6),words(3,7))
+answer("tree_members",members(1,0,6),words(17,25))
+answer("tree_members",members(2,0,6),words(8))
+resultCode("tree_members",members(2,1,6),0)
+resultCode("tree_members",members(0,0,7),0)
+malformed("tree_members",members(3,0,6))
+malformed("tree_members",members(1,0,6).subarray(0,-1))
+malformed("tree_members",words(0,0,0,1,0))
+malformed("tree_members",words(0,0,0,0,1))
+malformed("tree_members",words(0,0,0,0,1,0,0,4,0))
+resultCode("tree_members",words(0,0,0,0,0),0)
+answer("tree_members",words(0,0,0,0,1,0,0,3,0),words(3,0))
 treeOverflow()

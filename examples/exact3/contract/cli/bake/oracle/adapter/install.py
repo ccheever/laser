@@ -236,3 +236,34 @@ a=s.index('    walk_fragments(')
 b=s.index('    Ok(())',a)
 layout_rs.write_text(s[:a]+'''    publish_fragments(session.arena(),accepted.root,&key_to_view,frames);
 '''+s[b:])
+
+# Keep the index exactly as K published it. Only the query header changes.
+s=tree_rs.read_text()
+a=s.index('    children_by_parent:')
+b=s.index('\n}',a)
+s=s[:a]+'    index: Vec<u8>,'+s[b:]
+a=s.index('    fn init_arm_slots(')
+b=s.index('    fn collect_children(',a)
+s=s[:a]+'''    fn init_arm_slots(&mut self, arm: ArmsId, frames: &mut Vec<BakeFrame>) {
+        for word in self.members(1,None,Some(arm)).chunks_exact(4) {
+            let sid=SlotsId(u32::from_le_bytes(word.try_into().unwrap()));
+            let s=self.plan.slot(sid);
+            if let Ok(v)=self.eval.eval_in(self.plan,s.init,frames) {
+                if let Some(top)=frames.last_mut(){top.slots_mut().insert(sid.0,v);}
+            }
+        }
+    }
+
+'''+s[b:]
+a=s.index('        let items = self',s.index('    fn collect_children('))
+b=s.index('            match item {',a)
+s=s[:a]+'''        let items=self.members(0,parent,arm);
+        let mut out=Vec::with_capacity(items.len()/8);
+        for item in items.chunks_exact(8).map(Self::child) {
+'''+s[b:]
+a=s.index('        let Some(region_id) = self',s.index('    fn emit_list_children('))
+b=s.index('        let r = self.plan.region(region_id);',a)
+tree_rs.write_text(s[:a]+'''        let owner=self.members(2,Some(node_id),None);
+        if owner.is_empty(){return self.collect_children(Some(node_id),arm,frames,tuple);}
+        let region_id=RegionsId(u32::from_le_bytes(owner.try_into().unwrap()));
+'''+s[b:])

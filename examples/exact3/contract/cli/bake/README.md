@@ -40,7 +40,7 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 23 synchronous writers. Each signature uses
+library exports 24 synchronous writers. Each signature uses
 `(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
 The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
@@ -57,6 +57,7 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_schedule | The same tables with member flags to pairs of round and resource ID. Round zero initializes empty lists. Each new round clears the derive cache. A failed operation ends execution of the transcript. |
 | cli_bake_check_finite_args | Canonical list of Values to empty success or the first argument error |
 | cli_tree_builder_new | [Parent, arm and order rows](oracle/adapter/tree_loan.rs) to per-node each IDs, ordered child tuples and slot-owner pairs |
+| cli_tree_members | K index with a five-word request header to ordered child pairs, owned slot IDs or the first Each region. |
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
