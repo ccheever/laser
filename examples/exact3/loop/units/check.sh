@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-export CARGO_NET_OFFLINE=true
+export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/loop/unit-check/tmp"
 mkdir -p "$TMPDIR"
 if [[ ${1:-} == fault ]]; then

@@ -90,7 +90,7 @@ The production host contains no scheduler call into Rust from K.
 
 Set LASER, LASER_LEAN_CHECK, K_PIN or LASER_PIN, RUST_TREE, EXACT3_PIN,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Use Rust from rust-toolchain.toml,
-an offline Cargo cache, Bash, Node 24, Python 3.10+ and a native linker.
+an offline Cargo cache, Bash, Node 24, Python 3.9+ and a native linker.
 The lane environment defaults to its own rust directory. For a separate
 audit, RUST_TREE takes priority over EXACT3_BASE and missing output and cache
 directories default to temporary storage. The benchmark and checks share
@@ -128,7 +128,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-665 Python lines, 127 JavaScript lines and a 54-line K test template.
+666 Python lines, 127 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.

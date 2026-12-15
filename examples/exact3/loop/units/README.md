@@ -41,7 +41,7 @@ is generated from Rust. The other timing files are outside this prefix.
 ## Reproduction
 
 Run `bash check.sh` from this directory. The control layer needs Python
-3.10+, the same pinned environment as the parent, Node 24, Git and
+3.9+, the same pinned environment as the parent, Node 24, Git and
 offline Cargo. Builds and temporary indexed copies stay in scratch.
 Only stable Rust observations are frozen. Live replay includes the two
 test-generated temporary paths whose names change each run. Each

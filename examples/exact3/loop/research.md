@@ -240,3 +240,14 @@ first joined build of schedule and units had 122 approvals and 53 residual
 sites on each target. Its Wasm replay covered both groups' frozen inputs.
 The root coverage file remains specific to schedule. The other ten
 lead-owned rows are in [units/coverage.csv](units/coverage.csv).
+
+## Integration on compiler update 4
+
+The merge at 2cd2451f3 brought in the first published Loop group rows
+and a newer piece-table. The comparison correctly stopped at
+`AssertionError: vendor/piece_table/api.lsrk`. The two differing files
+were api.lsrk and parse.lsrk. I copied the published K files unchanged
+and retained the byte check. Base 006 was already current. No other
+group directory or type change request had arrived. The check now
+compares replay field counts explicitly for Python 3.9 and turns off
+release Cargo LTO for the portable integration build.
