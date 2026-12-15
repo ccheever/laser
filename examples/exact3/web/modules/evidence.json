@@ -177,7 +177,14 @@
       }
     ],
     "vectors": 175,
-    "private": 30
+    "private": 30,
+    "kmutate": {
+      "files": 15,
+      "sampled": 93,
+      "refused": 87,
+      "seed": 1241,
+      "exit": 1
+    }
   },
   "rung3": {},
   "audit": {
