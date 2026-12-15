@@ -389,3 +389,5 @@ mod records;
 mod shared;
 #[path = "outcomes/signatures.rs"]
 mod signatures;
+#[path = "outcomes/replay.rs"]
+mod replay;
