@@ -232,3 +232,6 @@ encode the same fixed header length. The unmodified account tests
 include Notes, an authenticated plan, notebook, the account collection
 and an intentionally unfiltered row. The border test checks six plans.
 All three bodies passed through the joined adapter.
+
+The standalone seed-1 style sweep rejected all 271 changes with zero
+timeouts. The K file is identical to the one in the 46-source join.

@@ -279,6 +279,10 @@
       "refused": 235,
       "later_refused_after_publication_order_change": 2,
       "equivalent": 5
+    },
+    "initial_style_sweep": {
+      "attempted": 271,
+      "refused": 271
     }
   }
 }

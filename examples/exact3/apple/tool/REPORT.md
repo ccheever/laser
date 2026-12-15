@@ -35,8 +35,8 @@ and the six border inputs ran through K in the joined archive.
   on each native arm and Wasm. Lean approved 488 with 327 residual in the
   library and 31,260 with 2,337 residual in the Wasm tests. All 55 adapter
   bypasses were rejected. Four role queries agreed on a million generated
-  expressions. The 378 style cases each exercise eleven queries. The grid
-  sweep rejected 45 of 48 changes. The other three encode the same fixed
+  expressions. The 378 style cases each exercise eleven queries. The standalone
+  style sweep rejected all 271 changes. The grid sweep rejected 45 of 48 changes. The other three encode the same fixed
   length. See selection/mutation-survivors.tsv.
   The generated comparison passed one million
   typed plans. The base 006 refresh is in progress. The corrected
