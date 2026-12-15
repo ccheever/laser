@@ -18,6 +18,7 @@ def case(op, *v):
         'fork': 'start credit request refused foreign tick confirmed sealed',
         'poison': 'start interrupted step checkpoint restore now next same',
         'interrupt': 'which start now next cause',
+        'loaded': 'bytes ticks opened restored different confirmed next',
         'retire': 'level start now count order',
     }
     if op in traces:
@@ -65,7 +66,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

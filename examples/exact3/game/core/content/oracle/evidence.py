@@ -39,7 +39,10 @@ for line in series+Path("codecs.count").read_text().splitlines():
 assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
-assert '*' in skips and len(skips)>=8
+bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
+assert {"*",*bake_entries}<=set(skips) and len(skips)>=10
+receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
+receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
 
 totals={}
 for package in ['exact-game-core','exact-game-scene','scene-text']:
@@ -78,6 +81,15 @@ for row in csv.DictReader((group/'coverage.csv').open()):
                  "first_call":{name:calls[name][0] for name in qualified if name in calls}}
     if row["status"]=="replayed":
         assert not missed, missed
+# Require both requests in the actual success and refusal tests. A
+# stock Rust fallback can still trigger unrelated K calls in these tests.
+bakes={}
+for case in ["look_bake::finalized_assets_use_the_same_description_at_export_and_session_creation",
+             "look_bake::seeded_asset_omitted_from_export_is_refused_at_session_creation"]:
+    entries=calls.get(case,[])
+    assert all(entry in entries for entry in bake_entries), (case,entries)
+    assert entries.index(bake_entries[0])<entries.index(bake_entries[1]), case
+    bakes[case]=bake_entries
 # Neither primary suite submits development commands to the parser.
 # Require actual dependent calls through the named Rust test threads.
 witnesses={}
@@ -87,6 +99,7 @@ for name in ["gc_authoring_description_commands", "gc_authoring_description_chec
     assert cases, name
     witnesses[name]=cases
 receipt["rung3"]={
+    "bake_calls":bakes,
     "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",
                           "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",

@@ -1,0 +1,84 @@
+from "types.lsrk" import AhEntryDeltaRow
+
+const AH_ENTRIES_TAIL_MAGIC: u32=0x454e5452
+
+@export_abi
+pub fn ah_entries_delta_is_placeholder(visit: u64) -> bool:
+	return (visit&RT_PLACEHOLDER_VISIT_BIT)!=0
+
+fn ah_nav_row(rows: Slice[u64], i: u32) -> AhEntryDeltaRow:
+	let geom=rows[i+2]
+	let flags=rows[i+4]
+	return AhEntryDeltaRow(visit: rows[i], node_id: as_u32(rows[i+1]), outlet: as_u32(rows[i+1]>>32), col_x: as_u32(geom), col_w: as_u32(geom>>32), order: as_u32(rows[i+3]), modal_group: as_u32(rows[i+3]>>32), column: as_u8(flags), presentation: as_u8(flags>>8), selected: as_u8((flags>>16)&1), back_guarded: as_u8((flags>>17)&1), is_back_top: as_u8((flags>>19)&1), is_back_incoming: as_u8((flags>>20)&1))
+
+fn ah_nav_flags(row: AhEntryDeltaRow) -> u8:
+	var flags=as_u32(row.selected)|(as_u32(row.back_guarded)<<1)|(as_u32(row.is_back_top)<<3)|(as_u32(row.is_back_incoming)<<4)
+	if ah_entries_delta_is_placeholder(row.visit): flags=flags|4
+	return as_u8(flags)
+
+// Return the byte count. Check space before writing any header or row.
+@export_abi
+pub fn ah_entries_delta_encode_entries_tail(rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%5!=0: return -2
+	if rows.len==0: return 0
+	let n=rows.len/5
+	let size=8+36*as_u64(n)
+	if size>as_u64(dst.len): return -1
+	let _=scene_put32(edit dst:, i: 0, v: AH_ENTRIES_TAIL_MAGIC)
+	let _=scene_put32(edit dst:, i: 4, v: n)
+	for i in 0..<n:
+		let row=ah_nav_row(rows:, i: i*5)
+		let pos=8+36*i
+		let _=scene_put32(edit dst:, i: pos, v: as_u32(row.visit))
+		let _=scene_put32(edit dst:, i: pos+4, v: as_u32(row.visit>>32))
+		let _=scene_put32(edit dst:, i: pos+8, v: row.node_id)
+		let _=scene_put32(edit dst:, i: pos+12, v: row.outlet)
+		let _=scene_put32(edit dst:, i: pos+16, v: row.col_x)
+		let _=scene_put32(edit dst:, i: pos+20, v: row.col_w)
+		let _=scene_put32(edit dst:, i: pos+24, v: row.order)
+		let _=scene_put32(edit dst:, i: pos+28, v: row.modal_group)
+		dst[pos+32]=row.column
+		dst[pos+33]=row.presentation
+		dst[pos+34]=ah_nav_flags(row)
+		dst[pos+35]=0
+	return as_i64(size)
+
+// Rust accepts trailing bytes, unknown flag bits and nonzero padding.
+// Count is checked by division to avoid wrap on a hostile count word.
+@export_abi
+pub fn ah_entries_delta_decode_entries_tail(data: Slice[u8], edit dst: Slice[u64]) -> i32:
+	facets fuel
+	if data.len<8: return -2
+	if data.read_u32_le(0)!=AH_ENTRIES_TAIL_MAGIC: return -2
+	let n=data.read_u32_le(4)
+	if n>(data.len-8)/36: return -2
+	if n>dst.len/5: return -1
+	for i in 0..<n:
+		let pos=8+36*i
+		for j in 0..<4:
+			dst[i*5+j]=scene_wide(b: data, i: pos+8*j)
+		dst[i*5+4]=as_u64(data.read_u32_le(pos+32)&0x001bffff)
+	return as_i32(n)
+
+fn ah_nav_unique_top(rows: Slice[u64]) -> u32:
+	facets fuel
+	var found=rows.len
+	for k in 0..<rows.len/5:
+		let i=k*5
+		let flags=rows[i+4]
+		if (flags&0x80000)==0: continue
+		if found!=rows.len or (flags&0x10000)==0 or ah_entries_delta_is_placeholder(rows[i]): return rows.len
+		found=i
+	return found
+
+@export_abi
+pub fn ah_entries_delta_predictive_back_enabled(rows: Slice[u64]) -> bool:
+	return rows.len%5==0 and ah_nav_unique_top(rows)!=rows.len
+
+@export_abi
+pub fn ah_entries_delta_columns_disjoint_for_occlusion(left, right: Slice[u64]) -> bool:
+	if left.len!=5 or right.len!=5: return false
+	let a=ah_nav_row(rows: left, i: 0)
+	let b=ah_nav_row(rows: right, i: 0)
+	return a.modal_group==0 and b.modal_group==0 and a.outlet!=0 and a.outlet==b.outlet and a.column!=b.column

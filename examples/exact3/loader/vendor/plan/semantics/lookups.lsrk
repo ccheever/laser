@@ -1,0 +1,179 @@
+fn plan_view_named(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, tag: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_VIEWS).rows
+	for i in 0..<n:
+		let v=plan_views_read(t: tables.at(PLAN_TABLE_VIEWS), cells:, data:, id: i)
+		if plan_texts_is(data: text, x: spans.at(v.tag.index), s: tag): return i
+	return PLAN_NONE
+
+fn plan_fetch_named(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_FETCHES).rows
+	for i in 0..<n:
+		let f=plan_fetches_read(t: tables.at(PLAN_TABLE_FETCHES), cells:, data:, id: i)
+		let s=plan_sources_read(t: tables.at(PLAN_TABLE_SOURCES), cells:, data:, id: f.source)
+		if plan_texts_is(data: text, x: spans.at(s.name.index), s: name): return i
+	return PLAN_NONE
+
+// Preserve the loan. Header iteration must never copy unrelated strings.
+@export_abi
+pub fn plan_fetch_parts(start, len, count: u32) -> u64:
+	certify no_alloc
+	if start>count or len>count-start: return 4294967295
+	let it=plan_range_iter(span: PlanRange(start:, len:), limit: count)
+	return as_u64(it.front)|(as_u64(it.back)<<32)
+
+fn plan_module_named(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_MODULES).rows
+	for i in 0..<n:
+		let m=plan_modules_read(t: tables.at(PLAN_TABLE_MODULES), cells:, data:, id: i)
+		let s=plan_sources_read(t: tables.at(PLAN_TABLE_SOURCES), cells:, data:, id: m.source)
+		if plan_texts_is(data: text, x: spans.at(s.name.index), s: name): return i
+	return PLAN_NONE
+
+fn plan_handles_hatch(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, word, platform: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_HATCHES).rows
+	if n==0: return true
+	let bit=plan_hatch_platform_bit(platform)
+	for i in 0..<n:
+		let h=plan_hatches_read(t: tables.at(PLAN_TABLE_HATCHES), cells:, data:, id: i)
+		if (h.platforms&bit)!=0 and plan_texts_is(data: text, x: spans.at(h.word.index), s: word): return true
+	return false
+
+// One tagged word per route guard. A missing slot has no u32 payload.
+@export_abi
+pub fn plan_route_hold_slot(slots: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	for i in 0..<slots.len:
+		if slots[i]!=4294967296: return slots[i]
+	return 4294967296
+
+fn plan_route_guard_resources(s: Slice[u8], edit dst: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	var i: u32=0
+	while i<s.len:
+		if s[i]==43: i+=1
+		let start=i
+		var value: u32=0
+		var valid=true
+		while i<s.len and s[i]!=44:
+			let b=s[i]
+			if b<48 or b>57 or value>429496729 or (value==429496729 and b>53):
+				valid=false
+			else:
+				value=value*10+(as_u32(b)-48)
+			i+=1
+		if valid and i>start and not dst.push(value):
+			while dst.len>mark: dst.pop()
+			return false
+		if i==s.len: return true
+		i+=1
+	return true
+
+@export_abi
+pub fn plan_semantics_static(name: Slice[u8]) -> bool:
+	return base_compare(a: name, b: PLAN_STATIC_PAGES)==0
+
+// An empty list succeeds. Refusal restores the caller's two lengths.
+fn plan_route_static_pages(name, bytes: Slice[u8], edit dst: Arena[u8], edit pages: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	if not plan_semantics_static(name): return false
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var items: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let v=plan_value_from_bytes(edit slots:, edit cells: items, edit r:, data: bytes)
+	if plan_value_tag(v)!=6: return false
+	let range=plan_items_as_slice(slots:, v:)
+	let mark=dst.len
+	let before=pages.len
+	let count=range.len
+	var ok=true
+	for i in 0..<count:
+		let value=items.at(range.start+i)
+		if not plan_value_is_str(value):
+			ok=false
+			break
+		let n=plan_value_text_len(slots:, v: value)
+		if not pages.push(PlanText(offset: dst.len, len: n, lent: false)):
+			ok=false
+			break
+		for j in 0..<n:
+			if not dst.push(plan_value_text(slots:, cells: items, v: value, i: j)):
+				ok=false
+				break
+		if not ok: break
+	if ok: return true
+	while pages.len>before: pages.pop()
+	return plan_writer_rollback(edit dst:, mark:)
+
+fn plan_resource_each(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], each: PlanRange, edit list: PlanCode, edit key: PlanCode) -> bool:
+	if each.len==0: return false
+	let n=tables.at(PLAN_TABLE_ARGS).rows
+	if each.start>=n or (each.len>1 and each.start+1>=n):
+		list.offset=PLAN_NONE
+		return false
+	if each.len<2: return false
+	let a=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: each.start)
+	let b=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: each.start+1)
+	list=a.expr
+	key=b.expr
+	return true
+
+fn plan_view_event_name(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], handler: PlanHandlersRow) -> PlanText:
+	let absent=PlanText(offset: PLAN_NONE, len: 0, lent: true)
+	if handler.event.wire!=8 or handler.args.len!=1: return absent
+	if handler.args.start>=tables.at(PLAN_TABLE_ARGS).rows: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+	let arg=plan_args_read(t: tables.at(PLAN_TABLE_ARGS), cells:, data:, id: handler.args.start)
+	let body=arg.expr
+	if not plan_code_fit(span: body, limit: code.len): return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+	if body.len!=6: return absent
+	let raw=code.tail(body.offset)
+	if raw[0]!=2 or raw[5]!=40: return absent
+	let id=raw.read_u32_le(1)
+	if id>=spans.len: return PlanText(offset: PLAN_NONE, len: 1, lent: true)
+	let s=spans.at(id)
+	if s.len<12 or not text.eq_at(s.offset, b"exact:event:"): return absent
+	return PlanText(offset: s.offset+12, len: s.len-12, lent: true)
+
+// Sorted map of (extension, package) string IDs, last writer wins.
+fn plan_semantics_package(spans: Arena[PlanText], text: Slice[u8], edit dst: Arena[u64], key, package: u32) -> bool:
+	facets no_gc, fuel
+	let pair=as_u64(key)|(as_u64(package)<<32)
+	var pos=dst.len
+	for i in 0..<dst.len:
+		let prev=dst.at(i)
+		let cmp=plan_texts_cmp(data: text, x: spans.at(as_u32(prev)), y: spans.at(key))
+		if cmp==0:
+			dst[i]=pair
+			return true
+		if cmp>0:
+			pos=i
+			break
+	var at=dst.len
+	if not dst.push(pair): return false
+	while at>pos:
+		let prev=dst.at(at-1)
+		dst[at]=prev
+		at-=1
+	dst[pos]=pair
+	return true
+
+fn plan_package_extensions(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text: Slice[u8], edit dst: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=0: return false
+	let modules=tables.at(PLAN_TABLE_MODULES).rows
+	for i in 0..<modules:
+		let m=plan_modules_read(t: tables.at(PLAN_TABLE_MODULES), cells:, data:, id: i)
+		if not plan_semantics_package(spans:, text:, edit dst:, key: m.extension.index, package: m.package.index): return false
+	let views=tables.at(PLAN_TABLE_VIEWS).rows
+	for i in 0..<views:
+		let v=plan_views_read(t: tables.at(PLAN_TABLE_VIEWS), cells:, data:, id: i)
+		if not plan_semantics_package(spans:, text:, edit dst:, key: v.extension.index, package: v.package.index): return false
+	let events=tables.at(PLAN_TABLE_MODULE_EVENTS).rows
+	for i in 0..<events:
+		let e=plan_module_events_read(t: tables.at(PLAN_TABLE_MODULE_EVENTS), cells:, data:, id: i)
+		if not plan_semantics_package(spans:, text:, edit dst:, key: e.extension.index, package: e.package.index): return false
+	return true

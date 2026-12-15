@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+computed/computed.lsrk	10	1	==	!=	refused	18	if x==40 or x==41 or x==44 or base_whitespace(x):
+computed/computed.lsrk	10	1	x==40 or x==41 or x==44 or base_whitespace(x)	true	refused	15	if x==40 or x==41 or x==44 or base_whitespace(x):
+computed/computed.lsrk	100	1	status<0	false	refused	16	if status<0: return as_i64(status)
+computed/computed.lsrk	128	1	not percent	true	refused	16	if not percent: value=i32_to_f64(as_i32(bits))/64.0
+computed/names.lsrk	15	1	index==0	false	refused	15	if index==0: return lcm_copy(s: b"display", edit dst:)
+computed/names.lsrk	15	1	==	!=	refused	17	if index==0: return lcm_copy(s: b"display", edit dst:)
+computed/names.lsrk	53	1	==	!=	refused	14	if index==38: return lcm_copy(s: b"justify-content", edit dst:)
+computed/names.lsrk	79	1	==	!=	refused	19	if index==64: return lcm_copy(s: b"word-break", edit dst:)
+computed/observe.lsrk	5	1	lc_computed_agree(a:, b:)	true	refused	14	if lc_computed_agree(a:, b:): return 0
+computed/observe.lsrk	5	1	lc_computed_agree(a:, b:)	false	refused	15	if lc_computed_agree(a:, b:): return 0
+computed/observe.lsrk	10	1	false	true	SURVIVED	17	let n=base_digits(bits: as_u64(index), is_signed: false, edit dst: buf.as_mut_slice())
+computed/observe.lsrk	19	1	!=	==	refused	17	if pos[1]!=0: return -1

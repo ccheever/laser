@@ -1,0 +1,5 @@
+line	mutation	reason
+27	> to >= or 4096 to 4095	Rounding an exact page returns one page either way.
+38	MAX to MAX-1	Dividing either value by 20 gives the same greatest draw count.
+41	<= to <	The request is positive. At equality there is no space.
+54	> to >= or MAX to MAX-1	An exact u32 maximum already equals the saturated answer.

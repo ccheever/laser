@@ -1,0 +1,121 @@
+"""Rebuild the unit projections, harvest the pin and compare each input."""
+from collections import Counter
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+
+import fixture
+import driver
+import faults
+import replay
+
+root = Path.cwd()
+tree = Path(os.environ['RUST_TREE']).resolve()
+laser = os.environ['LASER']
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'loop/unit-check'
+paths = [Path(s) for s in Path('order').read_text().splitlines()]
+vectors = Path('oracle/vectors.jsonl')
+source = ''.join(p.read_text() for p in paths)
+filters = ['units::table_checks::'+case for case in (
+    'blocking_policy_refuses_each_invariant', 'blocking_trigger_paths::',
+    'blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands')]
+cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
+
+
+def run(args, cwd=root, env=None, reject=False):
+    p = subprocess.run(args,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if bool(p.returncode) != reject:
+        print(p.stdout[-3000:],flush=True)
+        raise RuntimeError(f'unexpected status {p.returncode} for {args}')
+    return p.stdout
+
+
+def build(path):
+    (path/'units.lsrk').write_text(source)
+    builds = {}
+    for kind,args in [('native',['--static-lib','libunits.a','--emit-abi','abi']),
+                      ('wasm32',['--target=wasm32','-o','units.wasm'])]:
+        cmd = [laser,'build','units.lsrk','--release','--lean',*args,'--json']
+        result = json.loads(run(cmd,cwd=path))
+        assert result['ok'] and result['verification_mode']=='lean4'
+        builds[kind] = dict(command='laser '+' '.join(cmd[1:]),approved=result['lean_approved'],
+                            residual=result['lean_total']-result['lean_approved'])
+    return builds
+
+
+def observe():
+    dest = work/'harvest'
+    fixture.overlay(tree,dest)
+    live = work/'live.jsonl'
+    live.write_text('')
+    cmd = cargo+['units::lo_boundaries',*filters,'--test-threads=1']
+    env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
+               CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live))
+    output = run(cmd,cwd=dest,env=env)
+    names = re.findall(r'^test (units::\S+) \.\.\. ok$',output,re.M)
+    assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
+    return live,dict(command=' '.join(cmd),passed=len(names),cases=names,
+                     recorded=len(live.read_text().splitlines()))
+
+
+def compare(path, files):
+    count, tests = replay.tests(files)
+    (path/'replay.lsrk').write_text(source+'\n'+tests)
+    out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
+    assert out['ok'] and out['passed'] and len(out['arms'])==3
+    observations = int(run(['node','oracle/wasm.js',path/'units.wasm',*files]))
+    assert observations==sum(len(f.read_text().splitlines()) for f in files)
+    return dict(command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
+                distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
+                ' '.join(f.name for f in files))
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('Assertions required')
+    assert sys.argv[1:] in ([],["bench"],["stock"])
+    work.mkdir(parents=True,exist_ok=True)
+    if sys.argv[1:]==['stock']:
+        return driver.stock(tree,work)
+    if sys.argv[1:]==['bench']:
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            path=Path(tmp)
+            build(path)
+            return driver.driver(run,tree,work,path,'bench')
+    evidence = dict(passed=False,host=platform.platform(),laser=os.environ['K_PIN'],
+                    exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
+                    source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                    vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
+    try:
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            path = Path(tmp)
+            evidence['rung1'] = build(path)
+            live, evidence['oracle'] = observe()
+            evidence['comparison'] = compare(path,[vectors,live])
+            print(evidence['comparison'],flush=True)
+            evidence['prior_sweep'] = faults.ledger(paths)
+            evidence['mutations'] = faults.refusals(run,laser,path,source,vectors)
+            print('Named mutations refused',len(evidence['mutations']['refused']),flush=True)
+            evidence['generated'] = driver.driver(run,tree,work,path,'compare')
+            print('Generated',evidence['generated']['iterations'],flush=True)
+            evidence['adapter'] = driver.adapter(run,tree,work,path,cargo,filters)
+            evidence['stock_diagnostic'] = dict(command='bash check.sh stock',
+                                               prior_log='oracle/stock-failures.log',
+                                               passed=False, rerun=False)
+            evidence['passed'] = True
+    except Exception as exc:
+        evidence['failure'] = str(exc)
+        raise
+    finally:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    main()

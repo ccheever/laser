@@ -1,4 +1,6 @@
 // Record field modes: = required, ? nullable, - omit None, ! omit default.
+// A positional ? field still requires a slot. ~ defaults to null even
+// when that slot is absent. + defaults to false. Both emit their default.
 // | externally tagged enum, * sequence. 00 foreign or Value, 01 string,
 // 02 u64, 03 bool, 04 u32, 05 unit, 07 u8. Other IDs select rows below.
 fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
@@ -22,7 +24,7 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// WaitHandle
 	if id==18: return sa_member(s:, p:, row: b"handle=01 within_ms=02", edit v:, edit dst:)
 	// StartVerify
-	if id==19: return sa_member(s:, p:, row: b"depth?04 states?02 merge?01", edit v:, edit dst:)
+	if id==19: return sa_member(s:, p:, row: b"depth?04 states?02 merge~01", edit v:, edit dst:)
 	// Type
 	if id==20: return sa_member(s:, p:, row: b"test_id=01 text=01", edit v:, edit dst:)
 	// Wait

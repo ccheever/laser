@@ -868,3 +868,29 @@ suffix. On the other hand, when an entire additional splice is
 popped, its last edit may use the last unit of the cleanup budget.
 The batch itself is still removed in that step and final reset waits
 for more budget. Rust and K agree over 28 adjacent budget values.
+
+## Geometry
+
+Three boundary mistakes were visible only with the extra probes.
+A signed-zero inset took the refusal branch because the raw word
+exceeded the positive maximum. Two parent errors could cancel in a
+test that counted refusals. A recursive call with a depth limit of
+one could exhaust either the first or the second frame with the same
+eventual fault. The new cases check signed zero, a tree with one of
+the offending parents removed, and an empty return allowance with
+one step left.
+
+Repeated line counts can overflow 64 bits before clamping. In the
+freestanding build even a guarded product led clang to emit a call
+to __multi3, unavailable there. Accumulating selected powers of two
+preserves the error and the original count. The widest line is
+updated before counting, as in the source. Normal single lines
+need one addition.
+
+The constant table, decoded layout and stack all use word offsets.
+This avoids returning a slice from an owning arena. It costs a
+second copy of offset metadata in the Rust facade. A call to an
+emitter is a yield and resume point and can terminate execution.
+Directly calling the product's driver or measurement closure is still
+limited by the function-valued field problem. The external loan
+cannot outlive a resume point.
