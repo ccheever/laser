@@ -136,14 +136,16 @@ separates remaining stock source from the measured driver.
 Run from the delivery directory. Set `RUST_TREE` to the Exact3 checkout.
 Supply `LASER`, `LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN`, `CARGO_TARGET_DIR`,
 `LASER_CACHE_DIR` and the reference toolchain through the port environment.
-The lane environment also supports its sibling Rust tree. Use Python
+Keep the target and cache directories outside the source checkout. Use Python
 3.10 or later for strict paired iteration. The registry must
 be populated for locked offline Cargo. The checks use Node, nm
-and, on Linux, strace with syscall injection. The timing run uses GNU time.
+and, on Linux, strace with syscall injection. Timing uses the child process resource usage from wait4.
 
 ```bash
 ./check.sh
 ./check.sh bench
+unset RUST_TREE
+./check.sh k
 ./check.sh replay
 ```
 
@@ -152,28 +154,36 @@ runs native optimized, sanitizer and Pilot tests, seeds mutations, builds
 Wasm and executes its exported tests. It runs both Cargo suites, including
 the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
+The audit also drops each expected symbol from the observed set in turn
+and requires each omission to fail.
 The seeded native probe compares one million cases per operation with
 Rust. It prints the first mismatch. See oracle/adapter/generated.rs for
 the generators and research.md for their reference boundaries. Linux-only injection
-is marked unrun on other platforms. Only a successful integrated run
-writes evidence.json. `./check.sh resume` can repeat integration following
+is marked unrun on other platforms. On macOS the original directory
+filter still sees byte 0xff in memory. The disk round-trip is marked
+unrun because APFS requires UTF-8 filenames.
+
+Generated files stay under `$CARGO_TARGET_DIR/delivery-audit`. The full
+run compares freshly generated vectors byte for byte with the committed
+answers. It writes cases.tsv and, on Linux, journey.jsonl there. A
+successful run writes evidence.json there last. `./check.sh resume` can repeat integration following
 a completed module run after checking input, library and tool fingerprints.
 For a clean audit use the full command.
 
-`./check.sh replay` uses committed answers and never opens a Rust source
-file. Supply module names to limit replay. For mutation sampling, set
-`LASER_STD` to the checkout's std directory before copying the crate.
-The collection suite includes directory.lsrk. In the following command
-substitute the implementation and suite from the table.
+`./check.sh k` builds native libraries and release Wasm, then exercises
+the committed answers with Node and the three Laser test arms. It needs no
+Exact3 tree. `./check.sh replay` runs the three arms without building
+separate libraries. Supply module names to limit either run.
+
+For mutation sampling, set `LASER_STD` to the checkout's std directory
+before copying the crate. The `sample` command joins files from that copy
+and runs the committed answers and private checks on Lean-checked Wasm
+with the development build profile. Use the filename stem as suite name
+except for `directory.lsrk` (collection) and `wire.lsrk` (host).
+The 12 unchanged K files in vendor belong to their dependency ports.
+The sample inventory covers the 17 delivery implementations in this directory.
 
 ```bash
 export LASER_STD="$PWD/../../../std"
-kmutate directory.lsrk --root . --run './check.sh replay collection'
+kmutate directory.lsrk --root . --run './check.sh sample collection'
 ```
-
-| Implementation | Replay suite |
-| --- | --- |
-| directory.lsrk, collection.lsrk | collection |
-| assets.lsrk | assets |
-| files.lsrk | files |
-| transfer.lsrk | transfer |
