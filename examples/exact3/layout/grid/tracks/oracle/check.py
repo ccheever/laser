@@ -59,7 +59,7 @@ def source():
     assert len(set(names))==len(names)
     return prod
 
-def build(prod):
+def build(prod,session=True):
     src.write_text(prod)
     abi = work/"abi"
     data=json.loads(run(laser,"build",src,"--release","--lean","--emit-abi",abi,
@@ -67,7 +67,7 @@ def build(prod):
     assert data["verification_mode"] == "lean4"
     evidence["rung1"]=dict(approved=data["lean_approved"],residual=data["lean_total"]-data["lean_approved"],
                            sha256=hashlib.sha256(src.read_bytes()).hexdigest())
-    build_session(prod,abi)
+    if session: build_session(prod,abi)
     print(evidence["rung1"], flush=True)
     return abi
 
@@ -80,6 +80,13 @@ def build_session(prod,abi):
     a=owner["lean_ir"]["approved"]
     evidence.setdefault("rung1",{})["owner"]=dict(approved=a,residual=owner["lean_ir"]["total"]-a,
         sha256=hashlib.sha256(session.read_bytes()).hexdigest())
+
+def abi_replay(abi):
+    lib=work/"libgd_tracks.rlib"
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gd_tracks",abi/"tracks.rs",
+        "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
+    run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
+    return int(run(work/"probe").strip())
 
 def session_replay(abi):
     run("rustc","--edition=2021",root/"oracle/session.rs","-Lnative="+str(abi),"-lstatic=session",
@@ -158,12 +165,13 @@ def replay(prod,rows):
     from collections import Counter
     counts=Counter(r.split()[0] for r in rows)
     assert set(counts)==set("unit add share expand select stage value track plan spread".split())
-    prod+=Path("oracle/replay.lsrk").read_text()
+    arena=Path("oracle/arena.lsrk").read_text()
+    prod+=Path("oracle/replay.lsrk").read_text()+"\n"+arena
     tests=list(suite(rows))
     file=work/"replay.lsrk"
     file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
-    assert data["ok"] and data["passed"]==len(tests)+private_tests()
+    assert data["ok"] and data["passed"]==len(tests)+private_tests()+arena.count("pub fn test_gd_")
     print(data,flush=True)
     rejected=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
@@ -192,11 +200,7 @@ if __name__=="__main__":
         sys.exit()
     if sys.argv[1:]:
         raise SystemExit("./check.sh [build|bench]")
-    lib=work/"libgd_tracks.rlib"
-    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gd_tracks",abi/"tracks.rs",
-        "-Lnative="+str(abi),"-lstatic=tracks","-o",lib,cwd=rust)
-    run("rustc","--edition=2021","-O",root/"oracle/abi.rs","--extern=gd_tracks="+str(lib),"-o",work/"probe",cwd=rust)
-    evidence["abi_guards"]=int(run(work/"probe").strip())
+    evidence["abi_guards"]=abi_replay(abi)
     evidence["owner_traces"]=session_replay(abi)
     rows=harvest(capture())
     from wasm import wasm

@@ -61,3 +61,10 @@ track.implicit	if at!=GD_TRACK_ABSENT: track=sizes.at(implicit.start+at)	if at!=
 track.first	if a.diagnostic!=0: return result	if a.diagnostic==0: return result
 track.clamp	gd_track_max(a: raw, b: 0)	gd_track_min(a: raw, b: 0)
 track.counter	if t.max_tag==GD_FIXED: n=gd_track_max(a: n, b: t.max_raw)	if t.max_tag==GD_FIXED: n=t.max_raw
+plan.rollback	while cells.len>old:	while cells.len<old:
+plan.allocate	if not cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):	if cells.push(GdPlanCell(value: 0, stamp: 0, dirty: 0)):
+track.pattern	track=sizes.at(implicit.start+at)	track=sizes.at(implicit.start)
+track.slot	if explicit.index>=sizes.len: return gd_track_bad_slot()	if explicit.index>=sizes.len: return gd_track_resolve(spec: track, lower: track, upper: track, basis:, calc:, comparisons:)
+share.overflow	if high.hi!=0 or hi<low.hi: return 1	if hi<low.hi: return 1
+share.divisor	if denominator.hi==0 and denominator.lo==0: return 2	if denominator.hi==0 and denominator.lo==0: return 1
+share.minimum	if minimum and denominator.hi== -1	if not minimum and denominator.hi== -1
