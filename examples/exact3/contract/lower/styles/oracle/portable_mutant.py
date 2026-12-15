@@ -46,6 +46,7 @@ families = {
     'state_choices': ['state_choices'],
     'state_parts': ['state_parts'],
     'state_route': ['state_route'],
+    'state_place': ['state_place'],
     'state_choose': ['state_choose'],
     'state_press': ['state_press'],
     'fold_budget': ['budget','budget_new','budget_message'],

@@ -212,3 +212,49 @@ pub fn test_cl_styles_state_route_capacity() -> bool:
   if cl_styles_state_route(names:, target: 3, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=cl_tags_failure(p: 1, size: 1): return false
   if cl_styles_state_route(names:, target: 2, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_route(names: names.take(16), target: 0, inherited: 0, edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_state_place(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,50]=fixed_new()
+  let folds=as_u32(input[1])
+  let count=cl_styles_state_place(names: input.tail(3), inherited: as_u32(input[0]), folded: folds, styled: input[2]==1, edit plan: plan.as_mut_slice())
+  if count==CL_NONE or expected.len<7: return false
+  for i in 0..<5:
+    if as_u32(expected[i])!=plan[i]: return false
+  let size=plan[0]
+  let base=plan[2]
+  let pressed=plan[3]
+  if base+folds!=pressed or pressed>size: return false
+  let classes=7+size
+  let early=classes+size-base
+  let trace=early+as_u32(expected[5])
+  if trace+as_u32(expected[6])!=expected.len: return false
+  var e=early
+  var t=trace
+  var rows: u32=0
+  for i in 0..<count:
+    let at=5+3*i
+    let op=plan[at+1]
+    let dest=plan[at+2]
+    if op==0: continue
+    if op!=3:
+      if t>=expected.len or as_u32(expected[t])!=i: return false
+      t+=1
+    if op==1: continue
+    if dest>=size or as_u32(expected[7+dest])!=i: return false
+    rows+=1
+    if op==4:
+      if e>=trace or as_u32(expected[e])!=dest: return false
+      e+=1
+    if op==2 or op==5:
+      if dest<pressed or (expected[classes+dest-base]==1)!=(op==5): return false
+  return rows+folds==size and t==expected.len and e==trace
+
+pub fn test_cl_styles_state_place_capacity() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,8]=fixed_new()
+  let names=b"\x01\x00\x00\x00x"
+  if cl_styles_state_place(names:, inherited: 0, folded: 0, styled: false, edit plan: plan.as_mut_slice().take_mut(7))!=CL_NONE: return false
+  if cl_styles_state_place(names:, inherited: 0, folded: CL_NONE, styled: false, edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_state_place(names:, inherited: 1, folded: 0, styled: true, edit plan: plan.as_mut_slice())!=1: return false
+  return plan[0]==1 and plan[1]==1 and plan[2]==1 and plan[3]==1 and plan[4]==1

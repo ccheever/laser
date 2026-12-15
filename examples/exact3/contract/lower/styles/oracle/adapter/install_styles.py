@@ -257,6 +257,10 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index('        let disabled_look = parts.iter()')
+    end=text.index('\n    }\n}',start)
+    text=text[:start]+(here/'state_place.rs').read_text()+text[end:]
+    text=text.replace('use contract_syntax::state::state_of;', '')
     start=text.index("        // Each part's row,")
     end=text.index("        // The conditions,",start)
     text=text[:start]+(here/'state_route.rs').read_text()+text[end:]

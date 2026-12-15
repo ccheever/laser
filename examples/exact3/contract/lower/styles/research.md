@@ -997,3 +997,13 @@ three-arm run and in Wasm across 28,033 captured answers. Wasm
 certified 33,198 of 36,349 sites and kept the residual checks.
 All fourteen route mutations failed. The inherited boundary, border
 check and name split needed a second window of inputs.
+
+## Press placement
+
+All 204 placement answers come from the original final part of
+fold_states with a recording press service. Even overwritten presses
+are checked in source order. The plan retains the final destination
+of each survivor, early row indices, class flags and offsets across
+zero, one or two synthetic folds. The disabled look combines a state
+read with the separate disabled_look service. All 59 focused native
+tests passed. The adapter materializes Attr values at K positions.

@@ -118,6 +118,7 @@ mod side_cases { include!("sides.rs"); }
 mod states;
 mod state_parts_cases;
 mod state_route_cases;
+mod state_place_cases;
 mod state_choose_cases;
 mod disabled_look { use super::*; include!("state_reads.rs"); }
 mod state_press_cases;
@@ -164,6 +165,7 @@ fn main() {
     states::run();
     state_parts_cases::run();
     state_route_cases::run();
+    state_place_cases::run();
     state_choose_cases::run();
     state_press_cases::run();
     budget_cases::run();

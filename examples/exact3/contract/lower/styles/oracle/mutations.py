@@ -742,3 +742,18 @@ seeds += [
     ('state_route','both say the press\'s look: keep one spelling','both say the press\'s look: keep a spelling'),
     ('state_route','plan[at]=split\n    plan[at+1]=0','plan[at]=0\n    plan[at+1]=0'),
 ]
+
+seeds += [
+    ('state_place','if plan[at+1]!=2: continue','if plan[at+1]==2: continue'),
+    ('state_place','plan[at+1]=1\n      return true','plan[at+1]=0\n      return true'),
+    ('state_place','if styled: plan[4]=1','if styled: plan[4]=0'),
+    ('state_place','if count<inherited: plan[1]+=1','if count<=inherited: plan[1]+=1'),
+    ('state_place','b"disabled"): plan[4]=1','b"disabled"): plan[4]=0'),
+    ('state_place','if not cl_press_shadow(name:', 'if cl_press_shadow(name:'),
+    ('state_place','plan[0]=base+folded+presses','plan[0]=base+folded'),
+    ('state_place','i>=inherited and i<last','i>inherited and i<last'),
+    ('state_place','i>=inherited and i<last','i>=inherited and i>last'),
+    ('state_place','plan[at+1]=4\n      plan[at+2]=early','plan[at+1]=3\n      plan[at+2]=early'),
+    ('state_place','var late=early+folded','var late=early'),
+    ('state_place','if i<inherited: plan[at+1]=5','if i<=inherited: plan[at+1]=5'),
+]
