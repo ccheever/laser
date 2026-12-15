@@ -208,3 +208,98 @@ pub fn harvest(p: &Plan) {
     bytes.extend(f.code);
     std::fs::write(path, bytes).unwrap();
 }
+
+#[test]
+fn sites_boundary_vectors() {
+    use exact_plan::{asm::Asm, builder::PlanBuilder, BindingKind, BindingsRow};
+    let mut seed = 0x5be11u32;
+    for i in 0..96 {
+        let mut builder = PlanBuilder::new(0,0);
+        let mut literal = |kind, id, s: &str| {
+            let mut asm = Asm::new();
+            asm.str(builder.str(s));
+            BindingsRow {
+                kind,
+                id,
+                expr: builder.code(asm),
+                written: true,
+            }
+        };
+        use BindingKind::{Prop, Style};
+        let nav = literal(Prop, [51, 220, 259, 52][i % 4], "key");
+        let back = literal(Prop, 52, "back");
+        let tab = literal(Prop, 21, "tabpanel");
+        let ty = literal(
+            Prop,
+            15,
+            [
+                "button",
+                "progress",
+                "radio",
+                "date",
+                "select",
+                "file",
+                "datetime-local",
+                "range",
+                "time",
+                "custom",
+            ][i % 10],
+        );
+        let tag = literal(
+            Prop,
+            33,
+            [
+                "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "dl", "dd",
+                "dialog", "textarea",
+            ][i % 12],
+        );
+        let role = literal(Prop, 21, "switch");
+        let direction = literal(Style, 42, ["ltr", "rtl", "auto"][i % 3]);
+        let vis = literal(Style, 120, "hidden");
+        let text = literal(Prop, 0, "title");
+        let sizing = literal(Style, 80, "fixed");
+        let value = literal(Prop, 17, "v");
+        let start = literal(Prop, 274, "start");
+        let end = literal(Prop, 275, "end");
+        let pop = literal(Prop, 45, "auto");
+        let sticky = literal(Style, 23, "sticky");
+        let overflow = literal(
+            Style,
+            33,
+            ["clip", "hidden", "visible", "auto", "scroll"][i % 5],
+        );
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let root = builder.node(0, None, None, 0, &[nav, back, direction], &[], None);
+        let child = builder.node(0, Some(root), None, 0, &[tab, tag, overflow], &[], None);
+        builder.node(
+            8,
+            Some(root),
+            None,
+            1,
+            &[ty, role, value, start, end][..1 + (seed as usize % 5)],
+            &[],
+            None,
+        );
+        builder.node(
+            1,
+            Some(child),
+            None,
+            0,
+            &[vis, text, vis][..1 + i % 3],
+            &[],
+            None,
+        );
+        builder.node(5, Some(root), None, 2, &[tag, sizing], &[], None);
+        builder.node(
+            0,
+            Some(root),
+            None,
+            3,
+            &[pop, sticky][..1 + i % 2],
+            &[],
+            None,
+        );
+        builder.route("test", "/test", None, i % 2 == 0, false);
+        harvest(&builder.finish().unwrap());
+    }
+}

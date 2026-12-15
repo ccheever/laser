@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+panels.lsrk	6	1	or	and	refused	32	if key==51 or key==259 or key==220: return 16384
+panels.lsrk	27	1	cp_sites_has(p:,n:,key:51)	true	refused	28	if cp_sites_has(p:,n:,key:51):
+panels.lsrk	28	1	cp_sites_has(p:,n:,key:52)	false	refused	23	if cp_sites_has(p:,n:,key:52): count+=1
