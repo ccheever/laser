@@ -27,7 +27,7 @@ scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. R
 scene/src/row_pairs.rs,736,src,complete,2,row_pairs.lsrk,Core and image matching with callback requests and counted visits. Linear equality searches replace hash buckets
 scene/src/row_pairs_tests.rs,467,test,replayed,2,row_pairs.lsrk,All eight core and image cases including measured visits and four fault seeds per catalogue
 scene/src/sides.rs,341,src,partial,2,sides.lsrk,Text arena decode and stage. Other side rows and diff remain Rust
-scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node and Text changes. Rust owns incremental storage and other sides.
+scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node Text and Refresh changes. Rust owns incremental storage and other sides
 scene/src/snapshot_reference_tests.rs,149,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optional presence
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk shadow.lsrk motion.lsrk,Role and producer protocol plus two wire fixtures. Many integration cases remain Rust

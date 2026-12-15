@@ -177,3 +177,21 @@ fn scene_apply_catalogue(b: Slice[u8], schema: u32, held: Slice[u32], old_text: 
 fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return scene_apply_catalogue(b:, schema: 61, held:, old_text:, edit rows:, edit dst:)
+
+// Native refresh rows are keyed by node. Each pair is node, flags.
+// Stage against the just-validated node set. A refusal discards both.
+@export_abi
+fn scene_refresh(nodes, updates: Slice[u32], edit flags: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if nodes.len<8 or nodes[5]>(nodes.len-8)/8 or nodes[5]>flags.len: return 25
+	if updates.len%2!=0: return 7
+	let n=updates.len/2
+	for j in 0..<n:
+		let value=updates[2*j+1]
+		if value>3: return 27
+		let at=scene_item(rows: nodes, id: updates[2*j])
+		if at==0: return 20
+		for k in 0..<j:
+			if updates[2*k]==updates[2*j]: return 9
+		flags[at/8-1]=value
+	return 0
