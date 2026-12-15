@@ -1,25 +1,39 @@
-"""Replay the unmodified Rust fixtures, inserting comparisons at the oracle calls."""
+"""Run the original test generators with observation points on public calls."""
 import os
+import re
 from pathlib import Path
 
 root = Path(os.environ['LANE_ROOT'])
-src = root/'rust/js/value/tests/it'
-out = root/'scratch'
-j = (src/'json.rs').read_text()
-rng = j[j.index('struct Rng'):j.index('/// A number token')]
-numbers = j[j.index('fn numbers_are_written'):j.index('/// Inline and shared')]
-numbers = numbers.replace('assert_eq!(Json::Number', '''
-        let (tag, bits) = match *n {
-            Number::PosInt(x) => (6, x),
-            Number::NegInt(x) => (7, x as u64),
-            Number::Float(x) => (2, x.to_bits()),
-        };
-        let mut buf = [0u8; 512];
-        let count = k::jv_number(tag, bits, &mut buf).unwrap();
-        assert_eq!(std::str::from_utf8(&buf[..count as usize]).unwrap(), reference(n), "{n:?}");
-        assert_eq!(Json::Number''')
-(out/'numbers.rs').write_text(rng + numbers)
-docs = j[j.index('/// A number token'):j.index('fn accessors_and_comparisons')].rsplit('#[test]',1)[0]
-docs += j[j.index('fn a_wide_object'):j.index('fn wide_records_encode')].rsplit('#[test]',1)[0]
-docs = docs.replace('#[test]', '').replace('json::parse(', 'compared(')
-(out/'docs.rs').write_text(docs)
+src = root / 'rust/js/value/tests/it'
+out = root / 'scratch'
+with (out / 'fixtures.rs').open('w') as dest:
+    for name in ['json', 'decode', 'rows', 'slab']:
+        s = (src / (name + '.rs')).read_text()
+        tests = re.findall(r'#\[test\]\s+fn (\w+)', s)
+        s = s.replace('//!', '//').replace('#[test]', '')
+        if name == 'json':
+            s = s.replace('json::parse(', 'crate::parse(')
+            s = s.replace('json::encode(', 'crate::encode(')
+            s = s.replace('let back = json::decode', 'let _ = crate::decode(&a.text(), &Shape::String); let back = json::decode')
+            s = s.replace('assert_eq!(Json::Number', 'crate::number(n); assert_eq!(Json::Number')
+            s = s.replace('assert_eq!(built.text()', 'crate::access(&ours, &built); assert_eq!(built.text()')
+        if name == 'decode':
+            s = s.replace('from_json_text(', 'crate::decode(').replace('reply_crate::decode(', 'reply_from_json_text(')
+            s = s.replace('reply_from_json_slice(', 'crate::reply(')
+            s = s.replace('let mut shapes =', 'crate::dag(&plan, root); let mut shapes =')
+            s = s.replace('let err = Shape::from_plan', 'crate::dag(&deep_plan, combined); let err = Shape::from_plan')
+        if name == 'rows':
+            s = s.replace('reply_reusing(', 'crate::reuse(')
+            s = s.replace('RefCell::new(Rows::default())', 'crate::fresh()')
+        if name == 'slab':
+            s = s.replace('include_str!("typed-slab-v1.json")', f'include_str!("{src}/typed-slab-v1.json")')
+            for f in ['encode_rows','encode_rows_into','encode_rows_with_meta','encode_rows_into_with_meta','decode_rows']:
+                s = s.replace(f+'(', 'crate::'+f+'(')
+            s = s.replace('SlabView::open(', 'crate::open(')
+            s = s.replace('SlabLayout::compile(', 'crate::compile(')
+            s = s.replace('SlabLayout::with_schema(', 'crate::schema(')
+            s = s.replace('SlabLayout::from_fields(', 'crate::layout(')
+        print('mod', name, '{', s, 'pub fn run() {', file=dest)
+        for test in tests:
+            print(f'crate::case("{name}::{test}"); {test}();', file=dest)
+        print('}}', file=dest)

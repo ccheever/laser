@@ -19,6 +19,8 @@ for a in map(json.loads,sys.stdin):
  if a.get("profile",{}).get("opt_level")=="3":
   for f in a["filenames"]:
    if f.endswith(".rlib"): print(f)' < "$d/art")
-rustc -Cpanic=abort --edition 2024 -O --crate-name k --crate-type rlib "$d/$1.rs" -Lnative="$d" -lstatic=jv --out-dir "$d"
-rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=k="$d/libk.rlib" "oracle/$1.rs" -o "$d/run_$1"
-"$d/run_$1"
+if [[ $1 != harvest ]]; then
+    rustc -Cpanic=abort --edition 2024 -O --crate-name k --crate-type rlib "$d/value.rs" -Lnative="$d" -lstatic=jv --out-dir "$d"
+    libs+=("--extern=k=$d/libk.rlib")
+fi
+rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" "oracle/$1.rs" -o "$d/run_$1"

@@ -1,9 +1,5 @@
 // Cursor positions are byte offsets. Consume the offending byte for a
 // peek error so that the same line/column calculation covers both cases.
-record JvCursor:
-	at: u32
-	back: u32
-
 fn jv_peek(s: Slice[u8], at: u32) -> u32:
 	if at==s.len: return 256
 	return as_u32(s[at])
