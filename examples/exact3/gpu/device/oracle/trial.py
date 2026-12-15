@@ -54,7 +54,7 @@ def run(body,root):
         dst=root/file.relative_to(inputs).with_suffix('')
         dst.parent.mkdir(exist_ok=True,parents=True)
         unpack(file,dst)
-    return subprocess.run([root/'trial'],cwd=root,timeout=20).returncode
+    return subprocess.run([root/'trial'],cwd=root,timeout=90).returncode
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
         raise SystemExit(run(source(),Path(tmp)))

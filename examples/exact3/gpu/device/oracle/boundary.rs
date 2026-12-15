@@ -542,4 +542,37 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
             ],
         );
     }
+
+    let mut store = tex(32);
+    store.format = Format::Rgba16Float;
+    let storage = BindingKind::StorageTextureWriteRgba16Float;
+    for write in [false, true] {
+        let views = if write { vec![h(0)] } else { vec![] };
+        add(
+            "storage-16",
+            vec![
+                CreateTexture(h(0), store.clone()),
+                CreateTextureView(h(0), h(0)),
+                CreateBindGroupLayout(h(0), vec![layout(0, storage)]),
+                CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+                BeginComputePass(ComputePassDesc {
+                    reads: vec![],
+                    writes: views,
+                    pass: 0,
+                }),
+                SetComputeBindGroup(0, h(0)),
+                EndComputePass,
+            ],
+        );
+    }
+    for name in ["native/baked", "portable/baked"] {
+        add(
+            name,
+            vec![CreateBakedShaderModule(
+                h(0),
+                ShaderKey([255; 32]),
+                Capabilities(0),
+            )],
+        );
+    }
 }
