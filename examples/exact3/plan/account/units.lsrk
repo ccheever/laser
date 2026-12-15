@@ -1,0 +1,42 @@
+// Plan::each_code: every code range a table row names, table by table
+// in id order (the schema's), then field by field, then row by row, as
+// the generated Rust walks them. Ranges index the plan's code pool.
+fn plan_each_code(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], edit dst: Arena[PlanCode]) -> bool:
+	facets no_gc, fuel
+	if tables.len<PLAN_TABLE_COUNT: return false
+	for id in 0..<PLAN_TABLE_COUNT:
+		if not plan_each_code_table(t: tables.at(id), id:, cells:, data:, edit dst:): return false
+	return true
+
+fn plan_each_code_table(t: PlanTable, id: u32, cells: Arena[u64], data: Slice[u8], edit dst: Arena[PlanCode]) -> bool:
+	facets no_gc, fuel
+	if t.rows==0: return true
+	let fields=plan_codec_fields(id)
+	let n=fields.len
+	var offset: u32=0
+	for field in 0..<n:
+		let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])
+		let width=plan_schema_width(tag)
+		if tag==10 and not plan_each_code_field(t:, cells:, data:, field:, offset:, width:, edit dst:): return false
+		offset+=width
+	return true
+
+fn plan_each_code_field(t: PlanTable, cells: Arena[u64], data: Slice[u8], field, offset, width: u32, edit dst: Arena[PlanCode]) -> bool:
+	facets no_gc, fuel
+	let rows=t.rows
+	for row in 0..<rows:
+		let v=plan_schema_cell(t:, cells:, data:, id: row, field:, offset:, width:)
+		if not dst.push(PlanCode(offset: as_u32(v), len: as_u32(v>>32))): return false
+	return true
+
+// Units::each_unit for a collection plan: the inner plan's ranges, then
+// each write site's argument, which no table names.
+fn plan_units_each_unit(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], sites: Arena[PlanWriteSite], rows: PlanRange, edit dst: Arena[PlanCode]) -> bool:
+	facets no_gc, fuel
+	if not plan_each_code(tables:, cells:, data:, edit dst:): return false
+	if rows.start>sites.len or rows.len>sites.len-rows.start: return false
+	let n=rows.len
+	let start=rows.start
+	for i in 0..<n:
+		if not dst.push(sites.at(start+i).argument): return false
+	return true

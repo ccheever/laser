@@ -4,15 +4,18 @@ export CAM_REFERENCE="$1"
 shift
 mkdir -p "$CAM_REFERENCE/mutations"
 result=0
-# A survivor makes kmutate exit 1. Only a fresh full report can establish
-# whether that change is an already documented equivalent.
+# Every condition and arithmetic fault of each file, and 40 of its
+# constants chosen with seed 1. A survivor makes kmutate exit 1; only a
+# complete report can establish whether it is a documented equivalent.
 review=0
 sources=(*.lsrk)
 if [[ "$#" -eq "${#sources[@]}" ]]; then review=1; fi
 for path in "$@"; do
     report="$CAM_REFERENCE/mutations/$path.tsv"
     : > "$report"
-    kmutate "$path" --max 16 --seed 1 --jobs "${CAM_JOBS:-2}" --root . --out "$report" \
+    n=$(python3 oracle/sweep.py "$path")
+    [[ "$n" -gt 0 ]] || continue
+    kmutate "$path" --max "$n" --seed 1 --jobs "${CAM_JOBS:-3}" --root . --out "$report" \
       --run 'bash oracle/mutant.sh' || {
         [[ $? -eq 1 && -s "$report" ]] || exit 1
         result=1

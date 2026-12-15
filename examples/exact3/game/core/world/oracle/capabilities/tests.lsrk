@@ -13,3 +13,17 @@ pub fn test_gc_capability_retry() -> bool:
 	if not gc_world_capability_result(edit search: last, slot: 4294967294, matches: false): return false
 	if gc_world_capability_result(edit search: last, slot: 4294967295, matches: false): return false
 	return last.action==0 and last.slot==4294967295
+
+pub fn test_gc_capability_room() -> bool:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 74]=fixed_new()
+	let dst=memory.as_mut_slice()
+	for i in 0..<dst.len:
+		dst[i]=95
+	if gc_world_capability_missing(name: b"", edit dst: dst.take_mut(69))!=0: return false
+	if gc_world_capability_missing(name: b"Probe", edit dst:)!=0: return false
+	for i in 0..<dst.len:
+		if dst[i]!=95: return false
+	if gc_world_capability_missing(name: b"", edit dst: dst.take_mut(70))!=70: return false
+	if gc_world_capability_missing(name: b"\xc3\xa9", edit dst:)!=72: return false
+	return dst.eq_at(16, b"\xc3\xa9`") and dst[72]==95

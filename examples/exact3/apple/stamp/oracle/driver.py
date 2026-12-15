@@ -96,7 +96,7 @@ if mode!='portable':
             deps+=['--extern',f'{name}={libs[name]}']
         if integrated:
             deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
-        run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
+        run('rustc','--edition=2021','-Cstrip=debuginfo','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
         return libs,deps
     exe=work/'harvest'
     rust_libs,rust_deps=link(artifacts,exe)

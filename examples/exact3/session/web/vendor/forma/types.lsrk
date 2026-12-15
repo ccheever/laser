@@ -1,0 +1,624 @@
+// Forma shared value layouts, revision 1. Only plain integer fields.
+// Handles index the publishing owner's tables. See PLAN.md for limits.
+// Tags start at zero in the listed order. Reject other tags on input.
+// Scalar f64 payloads are u64 bits. Suffix _id marks a renamed field.
+
+pub record FormaText:
+	start: u32
+	length: u32
+
+pub record FormaList:
+	start: u32
+	count: u32
+
+pub record FormaPair:
+	first: u32
+	second: u32
+
+pub record FormaTriple:
+	first: u32
+	second: u32
+	third: u32
+
+pub record FormaEntry:
+	key: u32
+	value: u32
+
+pub record FormaResult:
+	status: u32
+	done: u32
+	remaining: u64
+	root: u32
+	errors: u32
+
+// Status 0 ok, 1 refused, 2 full, 3 cancelled, 4 invalid, 5 request.
+pub record FormaRequest:
+	job: u64
+	serial: u64
+	operation: u32
+	path: u32
+	payload: u32
+
+pub record FormaCompletion:
+	job: u64
+	serial: u64
+	status: u32
+	payload: u32
+
+// Budget is a snapshot. Begin and spend belong to the active import.
+pub record FormaWork:
+	limit: u64
+	left: u64
+	depth: u32
+	over: u32
+
+pub record FormaLine:
+	indent: u32
+	text: u32
+	line: u32
+	col: u32
+
+pub record FormaSpan:
+	start: u32
+	end: u32
+
+pub record FormaScan:
+	depth: u32
+	quote: u32
+	escaped: u32
+
+pub record FormaDiagnostic:
+	id: u32
+	message: u32
+	line: u32
+	col: u32
+
+pub record FormaRole:
+	name: u32
+	system: u32
+	fallback: u32
+	accent: u32
+
+pub record FormaVocab:
+	roles: u32
+	named_lengths: u32
+	sizes: u32
+	bases: u32
+
+pub record FormaAt:
+	value: u32
+	line: u32
+	col: u32
+
+pub record FormaDesign:
+	name: u32
+	axes: u32
+	dials: u32
+	tokens: u32
+	exports: u32
+	icons: u32
+	components: u32
+	params: u32
+
+pub record FormaAxis:
+	name: u32
+	values: u32
+	under_dark: u32
+
+// Color, Length, Number
+pub record FormaDialKind:
+	tag: u32
+
+pub record FormaDial:
+	name: u32
+	kind: u32
+	value: u32
+	range: u32
+	meta: u32
+
+pub record FormaToken:
+	name: u32
+	kind: u32
+	value: u32
+	whens: u32
+	meta: u32
+
+pub record FormaWhen:
+	conds: u32
+	value: u32
+	line: u32
+	col: u32
+
+pub record FormaComponent:
+	name: u32
+	params: u32
+
+pub record FormaParam:
+	name: u32
+	kind: u32
+	value: u32
+	range: u32
+	meta: u32
+
+// params::Param differs from the component declaration.
+pub record FormaParamsParam:
+	token: u32
+	full: u32
+	kind: u32
+	default_id: u32
+	from_design: u32
+
+pub record FormaParams:
+	list: u32
+	components: u32
+	joined: u32
+	joined_icons: u32
+
+// Unknown, Ambiguous
+pub record FormaParamsUnnamed:
+	tag: u32
+
+pub record FormaParamsIndex:
+	full: u32
+	short_id: u32
+	sharing: u32
+
+
+// Ident, Hash, Number, Percent, Dim, Str, Func, Slash, Op.
+// A function keeps normalized name in text and original spelling in raw.
+pub record FormaItem:
+	tag: u32
+	text: u32
+	number: u64
+	args: u32
+	raw: u32
+
+// Color, Length, Number, BoxShadow, TextShadow, Duration, Easing, Type, Family
+pub record FormaKind:
+	tag: u32
+
+// Px, Rem, Em, Named, Base
+pub record FormaLength:
+	tag: u32
+	number: u64
+	payload: u32
+
+// Inherited, Color, Length, Number, Shadow, Duration, Easing, Type, Family
+pub record FormaValue:
+	tag: u32
+	number: u64
+	payload: u32
+
+// Legacy, Wide. rgba packs red in the least significant byte.
+pub record FormaHalf:
+	tag: u32
+	rgba: u32
+	wide: u32
+
+pub record FormaWide:
+	space: u32
+	c0: u64
+	c1: u64
+	c2: u64
+	alpha: u64
+
+// Role, Platform
+pub record FormaHost:
+	tag: u32
+	name: u32
+	fallback: u32
+
+// One, Pair, Host. The first slot holds a Host ID for Host.
+pub record FormaFolded:
+	tag: u32
+	first: u32
+	second: u32
+
+pub record FormaFoldError:
+	id: u32
+	message: u32
+
+// Color, Number, Length, Duration, Easing, Shadow, Type, Family, Role, Unknown
+pub record FormaNamed:
+	tag: u32
+	number: u64
+	payload: u32
+
+// Inherited, Color, Number, Length
+pub record FormaDialValue:
+	tag: u32
+	number: u64
+	payload: u32
+
+// Base, Min, Max, Clamp
+pub record FormaAtom:
+	tag: u32
+	payload: u32
+
+pub record FormaTerm:
+	atom: u32
+	coefficient: u64
+
+pub record FormaResidual:
+	terms: u32
+	px: u64
+
+pub record FormaShadow:
+	inset: u32
+	lengths: u32
+	color: u32
+
+// Px, Base
+pub record FormaShadowLength:
+	tag: u32
+	px: u64
+	payload: u32
+
+pub record FormaShadows:
+	text: u32
+	list: u32
+
+pub record FormaType:
+	style: u32
+	weight: u32
+	size: u32
+	leading: u32
+	family: u32
+
+pub record FormaIcon:
+	name: u32
+	sf: u32
+	material: u32
+	svg: u32
+	line: u32
+	written: u32
+	col: u32
+
+// Runtime marker tags in Rust tokens order, independent of Kind.
+pub record FormaTokensToken:
+	name: u32
+	kind: u32
+
+// Color, Length, Number, Type
+pub record FormaTokensKind:
+	tag: u32
+
+pub record FormaTokensFont:
+	size: u64
+	weight: u32
+	italic: u32
+	line_height: u32
+	family: u32
+
+
+pub record FormaWalk:
+	on: u32
+	known: u32
+	depth: u32
+	deep: u32
+
+pub record FormaScope:
+	checker: u32
+	tuple: u32
+
+pub record FormaByTuple:
+	selected: u32
+	reads: u32
+	at: u32
+
+pub record FormaChecked:
+	name: u32
+	role: u32
+	kind: u32
+	values: u32
+	dials: u32
+	reads: u32
+	names: u32
+	bases: u32
+	by_tuple: u32
+	fixed: u32
+	pairs: u32
+
+pub record FormaFolding:
+	design: u32
+	tokens: u32
+	icons: u32
+	tuples: u32
+	warnings: u32
+	fallbacks: u32
+	dials: u32
+
+pub record FormaCacheEntry:
+	design: u32
+	vocab: u32
+	traced: u32
+	answer: u32
+
+// Conditions, value and optional comment for a new when.
+pub record FormaWhenLine:
+	conds: u32
+	value: u32
+	comment: u32
+
+// SetDial, SetToken, UnsetTokenWhen, AddToken, RenameToken, RemoveToken,
+// SetParam, UnsetParam, AddAxisValue, RemoveAxisValue, AddAxis, Restore.
+// Rename uses name/value. Axis uses name. Restore uses line/remove/lines/newline.
+pub record FormaOp:
+	tag: u32
+	name: u32
+	when: u32
+	value: u32
+	at: u32
+	comment: u32
+	kind: u32
+	meta: u32
+	whens: u32
+	before: u32
+	respell: u32
+	values: u32
+	under_dark: u32
+	line: u32
+	remove: u32
+	lines: u32
+	newline: u32
+
+pub record FormaEdited:
+	text: u32
+	inverse: u32
+
+pub record FormaEditNames:
+	roles: u32
+	by_role: u32
+	tokens: u32
+	dials: u32
+
+pub record FormaDeclaration:
+	name: u32
+	dial: u32
+
+pub record FormaDoc:
+	lines: u32
+	newline: u32
+	roles: u32
+	index: u32
+	added_at: u32
+
+pub record FormaBatchIndex:
+	by_name: u32
+	by_role: u32
+
+// Live, Rebuild
+pub record FormaClass:
+	tag: u32
+
+pub record FormaPlanned:
+	files: u32
+	changed: u32
+	class_id: u32
+	diff: u32
+	synthetic: u32
+	values: u32
+
+pub record FormaSynthetic:
+	file: u32
+	exprs: u32
+	retention: u32
+	params: u32
+
+pub record FormaRetention:
+	bindable: u32
+	computed: u32
+	computed_measure: u32
+	words: u32
+	native_params: u32
+	folded: u32
+
+pub record FormaRefused:
+	entries: u32
+
+pub record FormaFileEdit:
+	edited: u32
+	diff: u32
+
+// File, Design, Host
+pub record FormaFileError:
+	tag: u32
+	payload: u32
+
+// Token, Param, Dial, Axis, Other
+pub record FormaHistoryWhat:
+	tag: u32
+
+pub record FormaHistoryEdit:
+	what: u32
+	name: u32
+	when: u32
+	before: u32
+	after: u32
+
+pub record FormaHistoryConflict:
+	edit_id: u32
+	now: u32
+	why: u32
+
+pub record FormaHistoryRevert:
+	ops: u32
+	already: u32
+	conflicts: u32
+
+
+// JSON nodes preserve object order via a list of entries.
+pub record FormaJson:
+	tag: u32
+	text: u32
+	number: u64
+	children: u32
+
+// Null, Bool, Number, String, Array, Object
+pub record FormaImport:
+	ops: u32
+	offers: u32
+	unmapped: u32
+	counted: u32
+	dials: u32
+	pins: u32
+	notes: u32
+
+pub record FormaOffer:
+	role: u32
+	token: u32
+	ops: u32
+	note: u32
+
+pub record FormaUnmapped:
+	block: u32
+	name: u32
+	value: u32
+	why: u32
+	token: u32
+
+pub record FormaCounted:
+	source: u32
+	mapped: u32
+	reported: u32
+
+pub record FormaMapped:
+	name: u32
+	value: u32
+	whens: u32
+	kind: u32
+
+pub record FormaBlock:
+	context: u32
+	decls: u32
+
+pub record FormaDeep:
+	prelude: u32
+	line: u32
+	why: u32
+
+pub record FormaTarget:
+	axis: u32
+	dark: u32
+
+pub record FormaDecl:
+	block: u32
+	name: u32
+	value: u32
+	targets: u32
+
+// Mapped, Collided, Superseded, NotColour, Aux, Deep, Unresolved
+pub record FormaFate:
+	tag: u32
+	payload: u32
+
+pub record FormaNames:
+	names: u32
+	order: u32
+	collided: u32
+	aux: u32
+
+pub record FormaReachIndex:
+	roles: u32
+	exact: u32
+	by_role: u32
+
+// Base, Scheme, Axis, All
+pub record FormaDtcgScope:
+	tag: u32
+	first: u32
+	second: u32
+
+pub record FormaDef:
+	file: u32
+	path: u32
+	ty: u32
+	value: u32
+	refused: u32
+
+pub record FormaLayer:
+	scopes: u32
+	defs: u32
+
+pub record FormaRead:
+	defs: u32
+	layers: u32
+	unused: u32
+	written: u32
+	dims: u32
+	flat: u32
+
+pub record FormaSource:
+	name: u32
+	value: u32
+
+pub record FormaResolve:
+	defs: u32
+	winners: u32
+	names: u32
+	memo: u32
+	types: u32
+
+pub record FormaContext:
+	name: u32
+	tuple: u32
+	dark: u32
+	modes: u32
+
+pub record FormaWritten:
+	ty: u32
+	value: u32
+	exact: u32
+
+pub record FormaCandidate:
+	token: u32
+	dial: u32
+	value: u32
+
+pub record FormaDialChange:
+	dial: u32
+	value: u32
+	from_id: u32
+	impact: u32
+
+pub record FormaImpact:
+	token: u32
+	tuple: u32
+	before: u32
+	after: u32
+
+pub record FormaPin:
+	token: u32
+	when: u32
+	follows: u32
+
+pub record FormaDialed:
+	ops: u32
+	changes: u32
+	kept: u32
+	refused: u32
+	fallback: u32
+	reported: u32
+
+pub record FormaJudged:
+	text: u32
+	folding: u32
+	refused: u32
+
+// Report, Unchanged, Kind, Colour, Cleared, Done, Pins
+pub record FormaBatchPlanned:
+	tag: u32
+	index: u32
+	ops: u32
+	why: u32
+	dial: u32
+
+// Literal, Report
+pub record FormaFallback:
+	tag: u32
+	payload: u32
+
+pub record FormaTaken:
+	folding: u32
+	unchanged: u32
+	rounds: u32

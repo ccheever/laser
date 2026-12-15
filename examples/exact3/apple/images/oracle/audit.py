@@ -1,4 +1,4 @@
-"""Validate the seeded mutation records against the implementation and the known equivalent edit."""
+"""Validate the seeded mutation records against the implementation and the known equivalent edits."""
 import csv
 from pathlib import Path
 

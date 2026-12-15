@@ -1247,3 +1247,113 @@ and produced the same census hash as the index and catalogue runs.
 The stage exited 1 with “Integration did not pass. See rung 3.”
 The compiler changed during clocks. The combined run cannot serve
 as a single-pin result beyond the completed bytecode stage.
+
+## Time staging and Update 5
+
+The mounted comparison through op 85 passed 4,107 operations, routes
+5/5, state 2/2, regions 34/34 and eight selected tests including the
+midnight rounding case. The cost phases passed four with one ignored.
+The retained readings were 153,788 and 81,681,964 bytes. The clocks
+adapter supplies live-time staging from the group source in this
+build. Rust still owns the core publication and settings callbacks.
+
+I refreshed 440 dependency files and adjusted the callback widths.
+With compiler 91ed8193 the new eleven-group join passed 10/10 and
+certified 5,856/11,548 sites. The index trace certified 662/1,323 and
+passed 36 tests on each target. See BLOCKERS.md for the failed
+owner check during the switch.
+
+## Settings mounted at op 86
+
+K now selects persistent root loads in mount and saves after install.
+The store remains a host callback. The 4,623-operation comparison
+matched including all requests from the original settings fixture.
+Both targets passed 246 replays and seven targeted faults failed as
+expected. The shared build approved 5,858/11,551 sites and passed all
+ten stages. See session/research.md for the failed checker assertion.
+
+The previous clocks stage saw the same census mismatch in the stock
+test and overlay. The dependent examples failed to link after the
+device filled. My manual retry missed CLOCK_ABI and the build script
+failed. Retrying in the original scratch overlay with its ABI path
+passed all 25 dependent tests with six ignored.
+
+## Repository gate in a frozen run
+
+At 17:34 UTC the coordinator ref was still 0b618a2e6. All 440 K
+files and the two regions adapter files matched upstream. The sites
+check invokes npm five parents above its directory. The old replica
+had only three levels inside its scratch root. I restored the full
+examples/exact3 path there and linked the real package and check.mjs
+entry point. Node resolves that entry point back to the checkout for
+the repository checks. The group sources, coverage and base snapshots
+are still isolated copies. A run from the replica passed in 13.56 s
+with 22 budget tests, issue checks and 2,028 references in 299 LLP
+documents across 45,957 files. The new combined run uses compiler
+91ed8193 through the settings slice and all eleven landed groups.
+
+## Initial and replacement viewport samples
+
+The K boot path now supplies the router width and combines solver
+units, host points, layout environment and preferences. The adapter
+passes samples through the core-data ABI for replacement and rollback.
+Phase ordering and layout publication remain in Rust. Both targets
+passed all 258 cases. The native overlay matched all 5,103 operations.
+See session/research.md for generated checks and both setup errors.
+The eleven-group build passed 10/10 and certified 5,910/11,603 sites.
+
+## Display, paint and sites at 513a16a27
+
+Display reports 122 tests and 1,356 packets on both targets, with
+535 observed calls and 40 entry bypasses. Its 499/503 sample has
+four explained survivors. The mode switch regression and both
+guard probes support restoring the two downgraded rows. Paint
+reports 76 tests on both targets, 670 Rust vectors, 30 private
+observations, 91 named mutations detected and two equivalent changes
+among 60 sampled. It exercised 57 exports and ten additional callers.
+Sites updated four descriptions and the standalone fault tests.
+These are group results. The eleven-group combined run that started
+before this merge uses the frozen sources through settings.
+
+## Graph layout and initializer dispatch
+
+Ops 89 and 90 matched 608 graph and initialization inputs. The
+mounted adapter checked 170 graph layouts and 374 initialization
+visits. All 5,711 operations matched. The replay passed 268 cases
+on both targets. The graph still uses Rust storage and callback
+execution. The 513a16a27 provider refresh overlapped this replay.
+The next run will use a fresh graph for all stages.
+
+The joined graph rebuilt at 513a16a27 with the new wire checks and
+regions adapter through op 88. It passed the ten steps, including the
+two owner archives and whole-archive link. Lean approved 5,910 of
+11,602 sites. The previous projection at op 88 had one extra site.
+
+## Guarded graph initialization
+
+The boot partition passed a million differential comparisons and
+the refreshed session matched all 6,073 operations. See session/research.md.
+In the concurrent full run frozen at op 86, the million-row list
+case exposed the cost of the new parameter and write projections.
+Encoding the whole value twice on a supplied end edit breaks the
+allocation bound. The index work counts stayed within their limits.
+
+The shared geometry provider now replaces the local point conversion.
+A million pairs matched the pinned layout constraints, including
+612,035 rejections. See session/research.md for the input mix.
+
+## Bounded parameter and candidate checks
+
+The original allocation regression is reproduced and fixed on the
+targeted run. The two supplied million-row edits now take 47,140
+and 67,392 bytes. Only numeric list projections have this bound.
+The direct resource comparison uses the evaluator's ce_equal for
+nested values. The session also joins the list group's local
+binding predicate for windowed parents. Details and the failed
+generated assertion are in session/research.md.
+
+## Hook inputs
+
+The snapshot for a marked action now uses the same K pending
+slot enumeration as the scalar fast path. The harness includes a
+refused turn, retry, commit and read after commit. See session/research.md.

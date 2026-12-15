@@ -111,7 +111,7 @@ fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 	// Snapshot all bodies before opening the destination, which may be
 	// inside the source.
 	let target=fs_field(edit io:, b:, js:, obj: input, key: b"target", missing: 10047)
-	let dst=fs_root(edit io:, log:, edit b:, path: target, create: true, mac: false)
+	let dst=fs_root(edit io:, log:, edit b:, path: target, create: true)
 	let entries=js.at(obj)
 	var j=entries.first
 	while j!=0 and io.err==0:

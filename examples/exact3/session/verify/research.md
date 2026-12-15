@@ -320,3 +320,250 @@ Authored output had 24 and 54 bytes of capacity and a 40-byte job.
 - results +9.6% [-8.9, +27.5], control +15.7%.
 - call_ordering +3.8% [-19.6, +42.8], control -3.0%.
 - authored +59.6% [+57.3, +62.5], control -0.1%.
+
+## Properties, facts and resident verification
+
+[observed] The property corpus compares one million generated writes
+against the private Rust parser, including paired and lone surrogate
+escapes, exponent overflow, negative zero, malformed escapes and trailing
+bytes. The comparison checks NaNs by class. The application cases pass a
+parsed component and its sidecar through both evaluators. They exercise
+a holding invariant, a false invariant, a state change with old values,
+a write restriction and an incomplete expression. The certificate and
+loader remain supplied by the respective external Contract crates.
+
+The first fact sweep let a five-word minimum change to six and let an
+invalid termination opcode resolve to a claim. Exact-length and invalid
+operation tests killed both. The resident diagnosis had the same fault
+class at its last text operation. The second sweep killed that mutation.
+The served receipt comparison includes both refusal kinds, clean, failed
+and incomplete receipts, false and unknown properties, and a replay with
+an attached source. The dependency exposes its private fields as a
+sequence of events. K tracks the container frames, object keys and value
+slots. Rust materializes the public return type and invokes the API's
+Display implementation. The input is a typed receipt, whose schema has
+bounded nesting. The visitor accepts only the field kinds in that schema.
+
+## URL projection and traversal
+
+[observed] One million generated strings exercised all three URL readers.
+The suite checks Rust's optional plus on a list index, rejects overflow
+above u64::MAX, preserves empty dotted fields, and distinguishes literal
+segments from path parameters. A second million patterns checks segment
+counts and substitution at the verifier entry. A malformed or missing
+route remains a result. The fixture compares changes in selected tab,
+a missing ancestor, an undeclared top visit, query and path values and
+an empty stack.
+
+The walk retains the public state vector and the actual engine handles
+in Rust. K's head index advances only after the final offer for the
+current state. The job holds 96 bytes. K inserts four-word time keys
+in sorted order. The binary search is logarithmic but each insertion
+can move the entire suffix. The stock tree has different insertion and
+allocation costs. A representative high-budget comparison must include
+descending keys before considering this representation for adoption.
+
+The private probe compares fifteen combinations across path, key and
+exact-state merging, including duplicate roots. Four exact-state inputs
+panic on the unmodified implementation. The exact index can remember
+the next state ordinal before the budget check declines to append the
+state. A later merge then reads beyond the admitted vector. Both sides
+reported the same length and index, at budgets 0, 4 and twice at 8.
+The probe compares the payload and identifies mismatched returns or
+unwinds. The integration check leaves the stock tests unchanged.
+
+## Verifier entry
+
+[observed] The entry probe compares complete public receipts or typed
+refusals from a routed app, a missing-fact fault, a termination fixture
+and a missing app. A separate binary links the optimized shipping crate
+and the verifier overlay. Both use the same engine and dependency builds.
+The integrated workloads use depth 2 and budget 8. For each sample the
+timer stops when verify returns. Receipt serialization and equality run
+after timing. Only elapsed_ms in walk evidence is discarded. The inputs
+cover a one-state app and a routed app, without an external carrier.
+They cannot establish parity for failure-heavy, stateful or deep walks.
+The final column of every sample is a second stock measurement. The
+interval uses order statistics 6 and 16 of the 21 paired percentage
+changes. No cross-machine or independence assumption is established.
+
+The initial bound-formatting sweep missed two faults in decimal digit
+selection. Direct K tests now cover fractions, exponents, negative zero,
+infinity and NaN. All 40 samples in the rerun were refused. Earlier
+differential attempts failed when a mutation report was absent and
+when six ABI entry points were missing from the bypass list. The
+combined check rejects missing reports, changed source lines and
+differences between the compiled exports and the tested entry names.
+The bypass build also prints a marker before returning the default
+value, so an unrelated failure before that call cannot pass its test.
+
+### Combined time and memory baseline
+
+The table reports the median paired change in time (K with adapter
+relative to optimized stock Rust) in percent. Positive values cost
+more. See [bench.json](bench.json) for the raw pairs and storage
+measurements. The control repeats Rust after the pair.
+
+| Workload | Median | Interval | Control |
+|---|---:|---:|---:|
+| Canonical projection | +50.8% | +36.1% to +61.5% | -2.2% |
+| Index with projection | +40.3% | +40.1% to +40.9% | -0.0% |
+| Source scan | +204.1% | +200.4% to +204.6% | -0.2% |
+| Written values | +135.8% | +117.6% to +408.4% | -0.3% |
+| Joined paths | +108.4% | +101.1% to +180.1% | -2.1% |
+| Receipt and findings | +4.6% | -42.6% to +34.0% | -0.8% |
+| Parameter discovery | -27.3% | -28.3% to -24.9% | -1.2% |
+| Timer formatting | +177.8% | +137.8% to +303.0% | -0.9% |
+| Root substitution | -58.9% | -68.7% to -54.6% | -6.8% |
+| Hello verification | +34.1% | -44.0% to +99.4% | +33.2% |
+| Routed verification | -3.4% | -18.7% to +15.3% | -3.1% |
+
+The latest run used compiler 91ed8193. Each of the 28
+workloads has 21 pairs and a repeat Rust measurement. Separate
+processes ran both apps once apiece. Peak resident size was 45,416,448
+bytes in the stock process and 45,121,536 in the adapted one. These
+high-water marks include shared dependencies and the executable.
+A single RSS pair cannot establish a memory advantage.
+
+Neither integrated interval excludes a regression. The Hello control
+alone moved by a third of the baseline. The earlier run had medians of
++21.9% and +1.4% on these same workloads. The change in sign on routed
+verification does not establish a speedup. The new samples still show
+clear regressions in property parsing, path joining, timer formatting,
+canonical projection and scanning. Retain shipping Rust. Both runs
+shared the machine with other builds.
+
+The largest avoidable output reservations observed in these sections
+were 512 bytes for a 16-byte Rust clock string capacity, and 1,068 bytes
+for a 52-byte joined path capacity. The property probe uses an 8-byte
+scalar loan. The resident receipt uses 96 bytes for nesting metadata.
+The route scanner returned vectors with capacity four on each side.
+The root result had 54 bytes of capacity with K and 11 in Rust.
+
+## Language and ownership follow-up
+
+Two draft sub-RFCs cover [bounded prefix queries](prefix.rfc.md) and
+[retained exact-state rows](retained-rows.rfc.md). Neither is a compiler
+dependency for this experiment. The prefix query has a library spelling.
+The row experiment needs a comparison with the current host loans before
+an ABI extension can be justified. Shared records alone do not remove
+the source join. The cross-file calls also use functions and slice loans.
+
+The adapter is larger than the Rust source being replaced. It traverses
+typed dependency data, packages events and report objects, retains paths
+and engine handles and drives requests synchronously. This leaves real
+Rust execution and allocation costs in every integrated sample. Detecting
+a skipped export establishes that the differential tests observe that
+call. It cannot prove the adapter has no remaining policy, establish
+complete branch coverage or substitute for independent ownership review.
+
+## The regular integration failures
+
+[Stock observations](oracle/stock.json) cover the unmodified verifier
+and the failing dependent fixture. Run Cargo offline and locked with
+`test --no-fail-fast -p exact-session-verify` and with
+`test -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture`
+in the reference workspace. Build the debug exact binaries first. The
+counts on stock Rust include all regular verifier targets. The dependent
+stock observation covers only the one failing fixture.
+
+* Notes returns nine held and one unknown. Two expectations still use
+  eight held and two unknown. The save case splits the source at an
+  absent action and another test cannot locate the save guard to edit.
+* The closed-static inventory assigns ACCOUNT_SOURCES to origin_hooks.rs.
+  The definition is now in core-link/src/development.rs at line 14.
+* The property measurement reaches the retired boolean operator
+  `or` before it can drive the remaining certifier inputs.
+* The CLI diagnostic for push.evolution-refused says “compatibility
+  check”. Its fixture expects “persisted-state compatibility check”.
+
+Keep both the expectations and production behavior intact in the lane.
+Rung 3 requires both complete suites to pass, including those cases.
+
+## Separate integrated allocation trial
+
+[Observed profile and pairs](oracle/loans.json). The four instrumented
+writers requested 218,841 bytes to return 14,360 bytes in 416 calls.
+These numbers sum requested vector lengths over time. They exclude
+allocator rounding and give no estimate of simultaneously live storage.
+
+| Writer | Calls | Requested bytes | Written bytes | Trial first loan | Retries |
+|---|---:|---:|---:|---:|---:|
+| Entry | 14 | 4,900 | 598 | 128 | 0 |
+| Walk | 58 | 29,804 | 746 | 64 | 0 |
+| URL | 223 | 70,012 | 3,357 | 64 | 12 |
+| Fact | 121 | 114,125 | 9,659 | 256 | 8 |
+
+The trial rounded the observed 90th percentile for each writer up to
+a power of two. A short buffer triggered a new allocation and a second
+call with the required capacity. Applying that rule to the observed
+sizes predicts 54,840 requested bytes including the retries, a 74.9%
+reduction. The separate timed build used those sizes without profiling
+prints. Both normalized receipts matched optimized stock Rust in each
+of 21 pairs per workload.
+
+| Workload | Median | Interval | Control |
+|---|---:|---:|---:|
+| Hello verification | −16.1% | −53.1% to +55.3% | −11.5% |
+| Routed verification | +12.9% | −8.7% to +28.5% | +6.3% |
+
+Peak RSS was 45,449,216 bytes in the stock process and 45,023,232
+in the trial. This single pair includes the engine. The trial sizes
+were fitted on the same two inputs. The baseline and trial ran at
+different times on a shared host. The controls moved, the intervals
+are wide and the routed median regressed. No speedup or peak memory
+advantage follows from the smaller cumulative request count in bytes.
+Leave the adapter unchanged and keep shipping Rust.
+
+## Replaying the additional release inputs
+
+The four readings passed. The release session test failed at line 56
+after receiving the false claim for a restored panic. It expected
+`open /items/1` followed by `press node 26`. The receipt named node 28.
+The regular verifier test at tests/verify.rs line 348 expects 28.
+
+For the control, restore the pinned verifier directory and original
+Cargo.lock in the same temporary workspace, build exact-cli in release
+mode and set EXACT_SESSION_BINARY to that executable. The unmodified
+release test reported the identical mismatch, recorded separately
+in [stock.json](oracle/stock.json). The failed assertion prevents the
+follow-up URL request. The ledger leaves release.rs uncredited.
+[Release results](oracle/hourly-release.json) carry the same native
+archive and source digests as the regular integration run.
+
+The early debug carrier failure was a build-path problem. The carrier
+uses its embedded manifest path to generate a new dependency graph.
+Cargo reused an artifact referring to the stock path after the source
+was copied with its timestamp intact. That put two exact-canvas paths
+in one graph. Refreshing the timestamp of the identical builder in
+scratch forced Cargo to use the current workspace. No fixture or
+dependency source had to change.
+
+## Final evidence and adoption
+
+The rebuilt debug suites passed all eleven ignored cases, including
+the seven carrier cases, depth-12 device walk and Caltrain. All sixteen
+ignored test names are accounted for across the two extra runs. The
+regular verifier reported 114 passes and six failures. The dependent
+reported 166 passes and one failure. All seven regular failure names
+match the unmodified controls, and the additional release failure
+matches its stock control. The check exits unsuccessfully.
+
+The optimized, forced-check sanitizer, Pilot and Wasm runs each passed
+847 tests. Lean approved 2,642 of 3,699 sites on both targets and emitted
+941 checks. The harness refused all 109 entry bypasses and a forced
+digest mutation. The archived sweeps cover 1,084 refused changes in
+27 implementation files. The compiler update reran the test arms and
+verified those sample records against the source. It did not resample
+the mutations. The samples provide limited evidence on untested paths.
+
+The ledger covers all 39 files and 12,614 physical Rust lines. Rung 2
+has 21 implementation rows and 14 replayed test rows, totaling 10,158
+lines. Four test files covering 2,456 lines remain at rung 0. A file
+with an interrupted input sequence receives no replay credit. In
+exact_state.rs the scanner input after the inventory failure runs in
+the differential corpus, including the unlisted synthetic static. The
+Notes verdict in verify.rs fails after the case's only verification
+input. No row reaches rung 3 or independent review. The integration
+failures, unresolved ownership review, duplicate-root panic and timing
+results each weigh against adoption. Keep Rust in production.

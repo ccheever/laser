@@ -112,13 +112,18 @@ fn plan_strings_undo(edit spans: Arena[PlanText], edit owned: Arena[u8], count, 
 		spans.pop()
 	return plan_writer_rollback(edit dst: owned, mark:)
 
+// PLAN_NONE is unavailable as an ID. The last legal ID is PLAN_NONE-1.
+fn plan_strings_room(count, additional: u32) -> bool:
+	facets no_gc
+	return additional<=PLAN_NONE-count
+
 // Extend takes an exact-size string iterator, including a subrange or
 // a single ID. An arbitrary producer can also call push for each yield.
 fn plan_strings_extend(edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], items: PlanRowsIter, src: Arena[PlanText], bytes: Arena[u8], data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if pool.id==0 or pool.count!=spans.len: return false
 	if items.back>src.len or items.front>items.back: return false
-	if items.back-items.front>PLAN_NONE-pool.count: return false
+	if not plan_strings_room(count: pool.count, additional: items.back-items.front): return false
 	let mark=owned.len
 	var it=items
 	while it.front<it.back:

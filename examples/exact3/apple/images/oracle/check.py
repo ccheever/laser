@@ -41,13 +41,24 @@ def seed(before,after):
     assert result.returncode!=0 and 'passed' in result.stdout+result.stderr,(result.stdout[-500:],result.stderr[-500:])
     return before
 
+def replay_wasm(program):
+    wasm=work/'generation.wasm'
+    run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm))
+    assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
     tests=build.cases()
-    if mode!='generation': tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    if mode not in ('generation','wide'): tests+=runtime.cases()+[Path('oracle/storage_cases.lsrk').read_text(),Path('oracle/private.lsrk').read_text()]
+    if mode!='generation': tests.append(Path('oracle/wide_cases.lsrk').read_text())
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
+        if mode!='generation' and len(src)<=400 and n<=256:
+            tests.append(f"""pub fn test_aim_windows_{i}() -> bool:
+	return aim_check_wide(input: {literal(src)},error: {str(err=='1').lower()},expected: {literal(dst)})
+""")
         tests.append(f'''pub fn test_aim_exports_{i}() -> bool:
 	var buf: FixedArray[u8,{n}]=fixed_new()
 	let value=aim_exports(src: {literal(src)},edit dst: buf.as_mut_slice())
@@ -61,11 +72,8 @@ def replay():
 ''')
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
-    if mode in ('generation','sample'):
-        wasm=work/'generation.wasm'
-        run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
-        count=int(run('node','oracle/wasm.js',wasm))
-        assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+    if mode in ('generation','wide','sample'):
+        replay_wasm(program)
         return
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
@@ -79,9 +87,19 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
-if mode=='generation':
+if mode=='storage':
+    # Check every storage vector first, including the committed Rust queue
+    # trace. The mutation driver retries survivors on the complete replay.
+    program=work/'storage.lsrk'
+    parts=[Path(n).read_text() for n in ['types.lsrk','storage.lsrk','oracle/storage_cases.lsrk']]
+    parts.append(runtime.queue_cases())
+    program.write_text('\n'.join(parts))
+    replay_wasm(program)
+    sys.exit()
+if mode in ('generation','wide'):
     source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
-if mode in ('replay','generation','sample'):
+if mode=='wide': source+=Path('wide.lsrk').read_text()+'\n'
+if mode in ('replay','generation','wide','sample'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
@@ -133,7 +151,7 @@ def integrate():
     counts['runtime_calls']={config:{suite:sum(bool(calls) for calls in tests.values())
         for suite,tests in suites.items()} for config,suites in trace.items()}
     counts['entry_probe']=integration.entry_probe(run,tree,work,site,output,commands[stage])
-    counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
+    counts['bypass_refused'],counts['changed_replies']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
     import native_probe
@@ -161,13 +179,28 @@ if mode=='probe':
     report=native_probe.probe(run,tree,work,site,commands[stage])
     (output/'compatibility.txt').write_text(report+'\n')
     sys.exit()
+if mode=='bypass':
+    import call_trace
+    build.compare(run,work,tree)
+    call_trace.instrument(work)
+    site=integration.stage(tree,work)
+    install(site)
+    print(integration.bypass(run,work,site,tree,commands[stage]))
+    sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
     print(integrate())
     sys.exit()
 stage='2'
 exe=work/'compare'
-run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+run('rustc','--edition=2021','-O','--cfg','aim_text_only','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+if mode=='scale':
+    print(run(work/'owner_test','scale'))
+    print(run(exe,'scale'))
+    sys.exit()
+if mode=='differential':
+    print(run(exe,'fuzz'))
+    sys.exit()
 if mode=='bench':
     log=run(exe,'bench')
     print(log)
@@ -208,8 +241,11 @@ if mode=='compare':
     sys.exit()
 results.update(replay())
 results['runtime']=len(data.splitlines())
-results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
 results['refused'].extend([
+    seed('pos=aim_emit(edit dst:,pos:,bytes: b"#[export_name = \\"exact_images_")','pos=aim_emit(edit dst:,pos:,bytes: b"#[export_name = \\"wrong_images_")'),
+    seed('let code=aim_parts(edit s:,edit dst:,head: b"#[export_name = \\"exact_images_",tail: b"\\"]\\n",start: start+6,end:)','let code=aim_parts(edit s:,edit dst:,head: b"#[export_name = \\"wrong_images_",tail: b"\\"]\\n",start: start+6,end:)'),
+    seed('rows[index]=tail','rows[index]=rows.at(index)'),
     seed('return found and actual==expected','return found and actual>=expected'),
     seed('if s.len!=10: return EA_OUT_OF_ORDER','if false: return EA_OUT_OF_ORDER'),
     seed('as_u64(lazy[i]),clear: false): return false','as_u64(lazy[i]),clear: false): return true'),
