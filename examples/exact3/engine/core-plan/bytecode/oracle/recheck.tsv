@@ -112,3 +112,4 @@ flow.lsrk	40	if (op>=29 and op<=31) or op==48 or op==49:	if (op>=29 and op<31) o
 domains.lsrk	8	if p[i]!=CP_BC_NONE: return p[i]	if p[i]==CP_BC_NONE: return p[i]
 branch.lsrk	47	if start>=decision: return false	if start>decision: return false
 branch.lsrk	59	if (jump or op==48) and (target<=decision or target==other) and cp_bytecode_terminal(p:, text:): continue	if (jump or op==48) and (target<decision or target==other) and cp_bytecode_terminal(p:, text:): continue
+choices.lsrk	98	if tag==2:	if true:
