@@ -22,7 +22,7 @@ fn cp_session_replace_frames(edit s: CpSessionMeta, edit rows: Arena[u64], keys:
 	if first!=keys.len: return 8
 	let old=s.frame_end
 	let suffix=rows.len-old
-	if size+as_u64(suffix)>0xffffffff: return 6
+	if not cp_session_frame_capacity(size:, suffix:): return 6
 	let end=as_u32(size)
 	// Reserve before shifting the journal, modals and commands.
 	if end>old:
@@ -85,3 +85,7 @@ fn cp_session_geometry(s: CpSessionMeta, rows: Arena[u64], key: Slice[u8], edit 
 		if order<0: lo=mid+1
 		else: hi=mid
 	return 0
+
+fn cp_session_frame_capacity(size: u64, suffix: u32) -> bool:
+	facets no_gc
+	return size<=0xffffffff-as_u64(suffix)

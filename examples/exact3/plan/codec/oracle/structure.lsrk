@@ -15,3 +15,45 @@ fn plan_codec_structure_case(data, expected: Slice[u8], lent: bool) -> bool:
 	for i in 0..<expected.len:
 		if dst.at(i)!=expected[i]: return false
 	return true
+
+// Exercise the depth-limit fallback independently of pivot choice.
+// Both neighboring IDs must survive a sort of the interior interval.
+pub fn test_plan_heap_interval() -> bool:
+	facets no_gc, fuel
+	let text=b"#dbcae!"
+	var spans: Arena[PlanText]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<text.len:
+		if not spans.push(PlanText(offset: i, len: 1, lent: true)): return false
+		if not order.push(i): return false
+	if not plan_codec_heap(edit order:, base: 1, size: 5, spans:, text:): return false
+	let sorted=b"#abcde!"
+	for i in 0..<sorted.len:
+		if text[order.at(i)]!=sorted[i]: return false
+	return true
+
+pub fn test_plan_rank_credit() -> bool:
+	facets no_gc, fuel
+	var marks: Arena[u8]=arena_new(0)
+	if not marks.push(0) or not marks.push(0): return false
+	var order: Arena[u32]=arena_new(4)
+	var ranks: Arena[u32]=arena_new(0)
+	if plan_codec_rank_inputs(whole: true, edit marks:, edit order:, edit ranks:): return false
+	return order.len==1 and ranks.len==1
+
+// A forged string ID cannot index the fallback ranks. The caller's
+// original destination must remain usable after the failed write.
+pub fn test_plan_structure_bad_id() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var values: FixedArray[u8,1]=fixed_new()
+	if not dst.push(91) or not cells.push(0): return false
+	for i in 0..<PLAN_TABLE_COUNT:
+		var t=plan_rows_new(PLAN_LAYOUT_QUERY_PARAMS)
+		if i==PLAN_TABLE_QUERY_PARAMS: t.rows=1
+		if not tables.push(t): return false
+	let ok=plan_structure(header: plan_codec_empty_header(), tables:, cells:, data: b"", spans:, text: b"", bytes: b"", code: b"", edit dst:, edit values: values.as_mut_slice())
+	return not ok and dst.len==1 and dst.at(0)==91

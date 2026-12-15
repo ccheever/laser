@@ -1,0 +1,16 @@
+"""Put the bypass control in a scratch copy of every generated K entry."""
+from pathlib import Path
+import re,sys
+bindings=Path(sys.argv[1]).read_text()
+entries=re.compile(r'^pub fn (\w+)\(.*\) -> Result<.*?, LaserError> \{$', re.M)
+def probe(m):
+    name=m[1]
+    return m[0]+'''
+    static BYPASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *BYPASS.get_or_init(|| std::env::var_os("PORT_SKIP_K").is_some()) {
+        eprintln!("skipped '''+name+'''");
+        return Ok(Default::default());
+    }'''
+checked,n=entries.subn(probe,bindings)
+assert n and n==bindings.count('LaserError::from_status(st)?;'),n
+print(checked)

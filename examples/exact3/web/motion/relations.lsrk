@@ -27,11 +27,10 @@ fn wm_recognizer(edit s: Slice[u64],node: u32,r: Slice[f64]) -> u64:
 
 // Reserve one parser result per possible recognizer. These scratch rows
 // live only during registration. The Wasm build gives the stack 1 MiB.
-fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -> u32:
+fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64],edit edges: Slice[f64]) -> u32:
 	var rows: FixedArray[f64,30976]=fixed_new()
-	var edges: FixedArray[f64,1280]=fixed_new()
 	var meta: FixedArray[u32,2]=fixed_new()
-	let code=motion_gesture_dsl_parse_gesture_dsl(s: text,edit clauses: rows.as_mut_slice(),edit relations: edges.as_mut_slice(),edit meta: meta.as_mut_slice())
+	let code=motion_gesture_dsl_parse_gesture_dsl(s: text,edit clauses: rows.as_mut_slice(),edit relations: edges,edit meta: meta.as_mut_slice())
 	if code!=0:
 		s[76]=as_u64(code)
 		return 0
@@ -63,9 +62,14 @@ fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -
 		if id==0: return 0
 		count+=1
 		b[count]=id
-	let n=meta[1]/5
+	return wm_link_clauses(edit s:,base:,count:,edges: edges.take(meta[1]))
+
+fn wm_link_clauses(edit s: Slice[u64],base,count: u32,edges: Slice[f64]) -> u32:
+	let n=edges.len/5
 	let at=wm_arena(s)
 	for k in 0..<n:
+		// Set relations coalesce in the arena. Ordered dependencies retain duplicates.
+		if edges[k*5]<2.0 and motion_relation_check(n: count,edges: edges.take(5*k+5))==304: continue
 		let i=as_u32(wm_index(edges[k*5+1]))
 		let j=as_u32(wm_index(edges[k*5+2]))
 		let x=s[wm_program(s:,i: base+i)+122]

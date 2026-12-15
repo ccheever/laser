@@ -1,0 +1,54 @@
+fn rc_max_levels(width,height: u32) -> u32:
+	facets no_gc, fuel
+	var edge=width
+	if height>edge: edge=height
+	var levels: u32=0
+	while edge!=0:
+		edge=edge>>1
+		levels+=1
+	return levels
+
+@export_abi
+pub fn rc_register_array(width,height,layers,fmt,levels: u32, mips: bool) -> bool:
+	facets no_gc, fuel
+	if width==0 or height==0 or layers==0: return false
+	let b=gd_block(fmt)
+	if width%b!=0 or height%b!=0: return false
+	if not mips: return true
+	if levels==0 or levels>rc_max_levels(width:,height:): return false
+	return fmt<=1 or gd_compressed(fmt)
+
+// Validate every byte count before the consuming concatenation. Zero is
+// an unambiguous rejection since each supplied level is nonempty.
+@export_abi
+pub fn rc_mip_texture(width,height: u32, sizes: Slice[u64], limit: u64) -> u64:
+	facets no_gc, fuel
+	if width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:): return 0
+	var total: u64=0
+	for i in 0..<sizes.len:
+		let w=rc_level_side(n: width,level: i)
+		let h=rc_level_side(n: height,level: i)
+		if w>0x3fffffff: return 0
+		let size=as_u64(w*4)*as_u64(h)
+		if size>0xffffffff-total or size>limit-total or size!=sizes[i]: return 0
+		total+=size
+	return total
+
+@export_abi
+pub fn rc_part_words(enabled: bool, kind: u32, values: Slice[u32], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not enabled: return 0
+	let n=as_u64(values.len)+2
+	if n>as_u64(dst.len): return n
+	dst[0]=kind
+	dst[1]=values.len
+	for i in 0..<values.len: dst[i+2]=values[i]
+	return n
+
+@export_abi
+pub fn rc_pipeline_stage(color,fragment: bool) -> bool:
+	return not color or fragment
+
+@export_abi
+pub fn rc_pipeline_target(color,linear,target_linear: bool) -> bool:
+	return not color or linear==target_linear

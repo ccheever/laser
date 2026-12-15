@@ -1,0 +1,43 @@
+// The report is detached until prepare succeeds. Field rows are five
+// words in first-visit order. The normal removal route indexes them
+// once per record, the development fault counts linear probes.
+@export_abi
+pub fn gc_saves_removed(id: u64, tags: Slice[u32], count: u32, scan: bool, edit rows: Slice[u64], edit nodes: Slice[u64]) -> GDReport:
+	var report=gd_report()
+	report.fields=count
+	if count>rows.len/5:
+		report.code=8
+		return report
+	if not scan: return gd_removed_fields(initial: report, edit rows:, edit nodes:, id:, tags:)
+	for i in 0..<tags.len:
+		if not gd_report_field(edit report:, edit rows:, id:, tag: tags[i], changed: false, defaulted: false, removed: true): break
+	return report
+
+// Return the matching field for the typed decoder, or the end index
+// when the old field has retired.
+@export_abi
+pub fn gc_saves_field(tags: Slice[u32], tag: u32) -> u32:
+	for i in 0..<tags.len:
+		if tags[i]==tag: return i
+	return tags.len
+
+// Optional records may appear or disappear without an inner schema
+// change. 1 descends, 2 removes all fields, 3 introduces them.
+@export_abi
+pub fn gc_saves_nested(old, current: u64, optional: bool, before, after: Slice[u8]) -> u32:
+	if old!=current: return 0
+	if not optional: return 1
+	if before.len==0 or after.len==0: return 0
+	if before[0]!=0:
+		if after[0]!=0: return 1
+		return 2
+	if after[0]!=0: return 3
+	return 0
+
+// A record-level default is counted once for a visit, even when
+// several fields were filled.
+@export_abi
+pub fn gc_saves_defaulted(edit rows: Slice[u64], at: u32, any: bool) -> bool:
+	if at>=rows.len/6: return false
+	if any: rows[6*at+4]+=1
+	return true

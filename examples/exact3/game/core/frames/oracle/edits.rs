@@ -7,7 +7,7 @@ fn diff(mut before: &[u16], mut after: &[u16], delta: bool) -> Vec<u16> {
 }
 fn main() {
     for n in [32usize,256] {
-        let ids:Vec<u16>=(0..n as u16+2).collect();
+        let ids:Vec<u16>=(0..u16::try_from(n).unwrap()+2).collect();
         let mut current=Vec::new();
         let mut check=|rows:&[u16],tick:Option<u16>, count:Option<usize>| {
             let mut next=Vec::new();

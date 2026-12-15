@@ -51,7 +51,10 @@ def harvest():
     trace=tmp/'trace'
     trace.write_text('')
     code,text=cargo('harvest','-p','exact-core-engine','--lib','--','native::','ce_tab_inputs')
-    assert not code and '5 passed' in text
+    assert not code and re.search(r'test result: ok\. [1-9]\d* passed',text)
+    for path in ['native_menu_tests.rs','native_dialog_tests.rs']:
+        for case in re.findall(r'#\[test\]\s+fn (\w+)',(src/path).read_text()):
+            assert '::'+case+' ... ok' in text
     lines=trace.read_text().splitlines()
     lines=[l for l in lines if 'native::' in l]
     assert len({json.loads(line)[0] for line in lines})==3

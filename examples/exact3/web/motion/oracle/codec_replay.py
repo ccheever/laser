@@ -16,6 +16,6 @@ def vectors(name):
 
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / 'codec_test.lsrk'
-    path.write_text(Path('codec.lsrk').read_text() + vectors('node')
+    path.write_text(Path('codec.lsrk').read_text() + Path('oracle/results.lsrk').read_text() + vectors('node')
                     + vectors('codec') + Path('oracle/codec_private.lsrk').read_text())
     subprocess.run([os.environ['LASER'], 'test', path], check=True)

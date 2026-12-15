@@ -431,3 +431,37 @@ is open with working interfaces. No change to ownership or paths.
 The lead now opens evidence.json under the scratch directory printed
 on the first line. No write to the group checkout is required.
 No new shared type requests in this merge.
+
+## Join at aa1a78cb3
+
+### values and semantics
+
+The root coverage.csv contains only entry.rs, bytes.rs and pool.rs.
+The four values paths and two semantics paths occur only in their
+respective writer files. The check regenerates aggregate.csv, a
+separate view of all 41 assignment rows. Its line totals include the
+final empty field. The 23 published writer rows are disjoint, and the
+LF counts match the pinned files. The values audit response changes
+no shared type.
+
+### builder, collection and format
+
+For normal code use the existing plan_encode, plan_structure and
+plan_validate_admitted calls. For a manually constructed optional ID
+that can carry Some(0xffffffff), the corresponding functions with
+an _options suffix accept an extra present byte slice. See the typed
+caller section of codec/README.md. Header IDs and optional table
+fields keep their original u32 layouts. K published plans use the
+same representation as before.
+
+### format
+
+Ready for the first joined replay. The codec now exposes owned and
+static decoding, terminal and snapshot modes, admission, masks, both
+images and validation. Run `./check.sh fixtures` and `./check.sh builder`
+from plan. The first gives the three suites' decoder and code calls.
+The second gives 648 typed observations for builder calls. Use the
+frozen builder interface for that part until its implementation lands.
+The codec replay covers 1,949 decoder calls from these suites. It does
+not claim a test file. Your group owns the remaining assertions,
+test-by-test accounting and the symbol probe.

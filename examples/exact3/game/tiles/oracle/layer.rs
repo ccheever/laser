@@ -226,3 +226,27 @@ pub fn saved() {
     println!("\tif gt_digest(rows: rows.as_slice(),cached: false,edit cache: cache.as_mut_slice())!={}: return false",layer.digest(false));
     println!("\treturn gt_digest(rows: rows.as_slice(),cached: true,edit cache: cache.as_mut_slice())=={}",layer.digest(true));
 }
+
+pub fn insertion_and_wrap() {
+    let mut layer = Layer::default();
+    println!("pub fn test_insert_before_last_slot() -> bool:\n\tvar rows: FixedArray[i32,132]=fixed_new()");
+    for (i, (x, y, tile)) in [(15, 7, 1), (0, 0, 2)].into_iter().enumerate() {
+        layer.set([x, y], Cell { tile, flags: 0 });
+        println!("\tif gt_set(edit rows: rows.as_mut_slice(),used: {},pos: 0,x: {x},y: {y},value: {tile})!=2: return false",i*66);
+    }
+    for (x, y) in [(7, 7), (15, 7), (0, 0)] {
+        println!(
+            "\tif gt_get(rows: rows.as_slice(),x: {x},y: {y})!={}: return false",
+            packed(layer.get([x, y]))
+        );
+    }
+    println!("\treturn true");
+    let mut layer = Layer::default();
+    println!("pub fn test_wrapping_page_hash() -> bool:\n\tvar rows: FixedArray[i32,264]=fixed_new()\n\tvar cache: FixedArray[u64,2]=fixed_new()");
+    for i in 0..4 {
+        layer.set([i * 8, 0], Cell { tile: 1, flags: 0 });
+        println!("\trows[{}]={i}\n\trows[{}]=1", 66 * i, 66 * i + 2);
+        println!("\tif gt_digest(rows: rows.as_slice().take({}),cached: false,edit cache: cache.as_mut_slice())!={}: return false",(i+1)*66,layer.digest(false));
+    }
+    println!("\treturn gt_digest(rows: rows.as_slice(),cached: true,edit cache: cache.as_mut_slice())=={}",layer.digest(true));
+}

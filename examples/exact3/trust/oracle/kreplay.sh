@@ -18,6 +18,6 @@ if [ -n "${KREPLAY_SAMPLE:-}" ]; then
 fi
 python3 oracle/replay.py "$out/vectors" "$out/verifytests.lsrk" >/dev/null
 cat "$std/sha256.lsr" "$std/utf8.lsr" >"$out/trust.lsr"
-cat lib.lsrk origin.lsrk "$crypto/sha512.lsrk" field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk threshold.lsrk epoch.lsrk release.lsrk verify.lsrk tests.lsrk oracle/replay.lsrk "$out/verifytests.lsrk" >"$out/trust.lsrk"
+cat lib.lsrk origin.lsrk "$crypto/sha512.lsrk" "$crypto/sha256.lsrk" field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk threshold.lsrk epoch.lsrk release.lsrk verify.lsrk tests.lsrk oracle/replay.lsrk "$out/verifytests.lsrk" >"$out/trust.lsrk"
 "$LASER" lower-k "$out/trust.lsrk" >>"$out/trust.lsr"
 "$LASER" test "$out/trust.lsr"

@@ -389,23 +389,38 @@ impl Session {
 
     #[inline]
     pub fn input(&mut self) -> u32 {
-        let stamp = self.take_stamp();
-        let event = self.session.healthy().and_then(|()| {
-            let event = data::decode::<InputEvent>(&self.bytes);
-            event.map_err(|e| refusal::bad_input(refusal::decode_error(e)))
-        });
-        let done = event.and_then(|event| match stamp {
-            Some(at_ms) if k::gw_admit(at_ms.to_bits(), self.session.sim().is_some()).unwrap() => {
-                self.queued.push(Queued {
-                    at_ms,
-                    kind: QueuedKind::Input(event),
-                });
-                self.session.wake();
-                Ok(())
+        let mut stamp = None::<f64>;
+        let mut event = None;
+        let mut done = Ok(());
+        let mut step = 0;
+        loop {
+            step = k::gw_input(
+                step,
+                done.is_err(),
+                stamp.map_or(f64::NAN.to_bits(), f64::to_bits),
+                self.session.sim().is_some(),
+            )
+            .unwrap();
+            match step {
+                1 => stamp = self.take_stamp(),
+                2 => done = self.session.healthy(),
+                3 => {
+                    done = data::decode::<InputEvent>(&self.bytes)
+                        .map(|value| event = Some(value))
+                        .map_err(|e| refusal::bad_input(refusal::decode_error(e)))
+                }
+                4 => {
+                    self.queued.push(Queued {
+                        at_ms: stamp.unwrap(),
+                        kind: QueuedKind::Input(event.take().unwrap()),
+                    });
+                    self.session.wake();
+                }
+                5 => done = self.session.input(event.take().unwrap()),
+                6 => return self.code(done),
+                _ => unreachable!(),
             }
-            _ => self.session.input(event),
-        });
-        self.code(done)
+        }
     }
 
     #[inline]

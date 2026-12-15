@@ -153,11 +153,12 @@ fn range_words(r: &[Cells]) -> Vec<u64> {
 }
 fn merged(r: &[Cells], f: Faults, mut each: impl FnMut([i32; 2])) {
     check_rows(r.len(), 2);
-    let mut cursor: Vec<_> = r.iter().flat_map(|v| [key(v.first), 0]).collect();
     let words = range_words(r);
+    let mut cursor = vec![0; words.len()];
+    let mut sweep = [0; 8];
     let mut b = [0; 128];
     loop {
-        let n = index(k::rg_merged(&words, f.bits(), &mut cursor, &mut b).unwrap());
+        let n = index(k::rg_merged(&words, f.bits(), &mut cursor, &mut sweep, &mut b).unwrap());
         for p in &b[..n] {
             each(cell(*p))
         }

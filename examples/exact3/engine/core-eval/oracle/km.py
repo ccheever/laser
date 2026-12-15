@@ -2,6 +2,7 @@
 import gzip, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode=True
 route = sys.argv[1:]==['redirect']
 if route:
     root=Path('vendor/core-route')
@@ -9,7 +10,8 @@ if route:
             for s in (root/'order').read_text().split()]
     parts.extend(Path(p).read_text() for p in ('redirect.lsrk','redirect_test.lsrk'))
 else:
-    parts=[Path(s).read_text() for s in Path('modules').read_text().split()]
+    from join import evaluator
+    parts=list(evaluator())
     parts.append(Path('oracle/wire.lsrk').read_text())
     parts.append(Path('oracle/replay.lsrk').read_text().replace('fn ce_replay(', 'pub fn ce_replay('))
 source='\n'.join(parts)
@@ -27,13 +29,13 @@ with tempfile.TemporaryDirectory() as tmp:
     if not route:
         main.append("""
         static uint8_t input[16777216], dst[32768];
-        uint32_t n[3];
+        uint32_t n[3], group=0;
         while (fread(n,4,3,stdin)==3) {
-            size_t len=(size_t)n[0]+n[1];
+            group++; size_t len=(size_t)n[0]+n[1];
             if (len>sizeof(input)||n[2]>sizeof(dst)||fread(input,1,len,stdin)!=len) return 2;
             uint32_t bad=0;
             if(laser_ce_replay((LaserSliceU8){input,n[0]},(LaserSliceU8){input+n[0],n[1]},
-                               (LaserMutSliceU8){dst,n[2]},&bad)||bad) return 3;
+                               (LaserMutSliceU8){dst,n[2]},&bad)||bad){printf("group %u row %u",group,bad);return 3;}
         }
         if(!feof(stdin))return 4;
         """)

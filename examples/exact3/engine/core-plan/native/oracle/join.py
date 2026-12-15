@@ -53,7 +53,6 @@ def projection():
         key=m[1]
         if key.startswith('base_') and not key.startswith('base_ascii'): continue
         if key.startswith('Num'): continue
-        if key in ('SC_NONE','sc_flag'): continue  # sites schema projection
         if (blocks[-1]+block).count('\n')>1200: blocks.append('')
         blocks[-1]+=block
     return blocks
@@ -61,4 +60,4 @@ def projection():
 
 if __name__=='__main__':
     for i,block in enumerate(projection()):
-        Path(f'vendor/join{i}.lsrk').write_text(block)
+        Path(f'vendor/native{i}.lsrk').write_text(block)

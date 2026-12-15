@@ -1,4 +1,4 @@
-// Operations: type, recorded core, recorded source, image, trace/location.
+// Operations: type, recorded core, recorded source, image, trace/location, direct core access.
 // Return requests: drain one, invoke, after turns, publish, finish, run.
 @export_abi
 pub fn eo_development(op, prev, queued: u32, accepted: bool) -> u32:
@@ -6,8 +6,35 @@ pub fn eo_development(op, prev, queued: u32, accepted: bool) -> u32:
 		if op==1 and queued!=0: return 1
 		return 2
 	if prev==2:
+		if op==6: return 5
 		if op==1 or op==2: return 3
 		if op==4 and accepted: return 6
 		return 4
 	if prev==3 or prev==6: return 4
 	return 5
+
+// Recording: 1 admission, 2 capture turn index, 3 engine callback,
+// 4 source admission, 5 notify journal, 6 source delivery, 7 after turns,
+// 8 publish, 9 return. A failed first admission has no effects.
+@export_abi
+pub fn eo_record(source: bool, prev: u32, ok: bool) -> u32:
+	if prev==0: return 1
+	if prev==1:
+		if not ok: return 9
+		return 2
+	if prev==2:
+		if source: return 4
+		return 3
+	if prev==3: return 7
+	if prev==4 and ok: return 5
+	if prev==5: return 6
+	if prev==4 or prev==6 or prev==7: return 8
+	return 9
+
+// Opening a development plan borrows the embedded plan only for encoding.
+// The decoded copy gets the hidden window. A failure keeps its first error.
+@export_abi
+pub fn eo_running(previous: u32, ok: bool) -> u32:
+	if not ok: return 5
+	if previous<4: return previous+1
+	return 0

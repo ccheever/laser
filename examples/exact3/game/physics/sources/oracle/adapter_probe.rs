@@ -22,7 +22,9 @@ mod k {
 }
 #[path = "window_adapter.rs"]
 mod adapter;
+mod ordered_probe;
 fn main() {
+    ordered_probe::ordered_probe();
     let mut pose = Pose::IDENTITY;
     pose.translation = Vec3::new(1., 2., 3.);
     let m = SourceMotion::Jump {

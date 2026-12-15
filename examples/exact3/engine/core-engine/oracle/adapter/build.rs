@@ -8,6 +8,8 @@ fn main() {
     let mut cursor = 0;
     let mut directory: Option<PathBuf> = None;
     let mut output = Vec::new();
+    let mut db = Vec::new();
+    let mut io = String::new();
     loop {
         let reply = laser::ce_build_request(cursor, &mut msg).unwrap();
         let value = std::str::from_utf8(&msg[..(reply >> 32) as usize]).unwrap();
@@ -20,7 +22,7 @@ fn main() {
             3 => match fs::read(value) {
                 Ok(input) => {
                     let room = laser::ce_build_capacity(input.len() as u64).unwrap() as usize;
-                    let mut db = vec![0; room];
+                    db.resize(room, 0);
                     let mut refs = vec![0; input.len() + 1];
                     output.resize(room, 0);
                     let n = laser::ce_sides(&input, &mut db, &mut refs, &mut output).unwrap();
@@ -29,14 +31,31 @@ fn main() {
                     }
                     n >= 0
                 }
-                Err(_) => false,
+                Err(error) => {
+                    io = format!("{error:?}");
+                    false
+                }
             },
-            4 => fs::write(directory.as_ref().unwrap().join(value), &output).is_ok(),
+            4 => match fs::write(directory.as_ref().unwrap().join(value), &output) {
+                Ok(()) => true,
+                Err(error) => {
+                    io = format!("{error:?}");
+                    false
+                }
+            },
             5 => return,
             6 => true,
             7 => {
                 directory = env::var_os(value).map(PathBuf::from);
                 directory.is_some()
+            }
+            0 => {
+                // The image loan has expired and already fits a render failure.
+                if db.len() < io.len() + 64 {
+                    db.resize(io.len() + 64, 0);
+                }
+                let n = laser::ce_build_failure(cursor, io.as_bytes(), &output, &mut db).unwrap();
+                panic!("{}", std::str::from_utf8(&db[..n as usize]).unwrap());
             }
             _ => panic!("engine build request failed at cursor {cursor}"),
         };

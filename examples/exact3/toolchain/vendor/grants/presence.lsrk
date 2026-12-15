@@ -1,0 +1,158 @@
+pub fn gr_policy(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"user-presence"): return 1
+	if gr_eq(a: s,b: b"biometry-any"): return 2
+	if gr_eq(a: s,b: b"biometry-current-set"): return 3
+	if gr_eq(a: s,b: b"device-credential"): return 4
+	return 0
+
+pub fn gr_policy_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p:,s: b"user-presence")
+	if id==2: return gr_put(edit dst:,p:,s: b"biometry-any")
+	if id==3: return gr_put(edit dst:,p:,s: b"biometry-current-set")
+	if id==4: return gr_put(edit dst:,p:,s: b"device-credential")
+	return gr_NONE
+
+pub fn gr_platform(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if gr_eq(a: s,b: b"apple.accessible=whenPasscodeSetThisDeviceOnly"): return 1
+	if gr_eq(a: s,b: b"apple.accessible=whenUnlockedThisDeviceOnly"): return 2
+	if gr_eq(a: s,b: b"apple.orWatch"): return 3
+	if gr_eq(a: s,b: b"apple.orCompanion"): return 4
+	if gr_eq(a: s,b: b"android.strongBox"): return 5
+	return 0
+
+fn gr_platform_word(id: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if id==1: return gr_put(edit dst:,p:,s: b"apple.accessible=whenPasscodeSetThisDeviceOnly")
+	if id==2: return gr_put(edit dst:,p:,s: b"apple.accessible=whenUnlockedThisDeviceOnly")
+	if id==3: return gr_put(edit dst:,p:,s: b"apple.orWatch")
+	if id==4: return gr_put(edit dst:,p:,s: b"apple.orCompanion")
+	if id==5: return gr_put(edit dst:,p:,s: b"android.strongBox")
+	return gr_NONE
+
+// Bits 0..2 policy, bit 3 optional, four ordered platform nibbles.
+// The two accessibility settings share a key, so at most four fit.
+pub fn gr_may_use_biometry(id: u32) -> bool:
+	facets no_gc
+	return id>=1 and id<=3
+
+pub fn gr_has(value: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let code=gr_platform(s)
+	if code==0: return false
+	for i in 1..<5:
+		if ((value>>(i*4))&15)==code: return true
+	return false
+
+pub fn gr_line_words(value: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=gr_policy_word(id: value&7,edit dst:,p: 0)
+	if (value&8)!=0: n=gr_put(edit dst:,p: n,s: b" optional")
+	for i in 1..<5:
+		let id=(value>>(i*4))&15
+		if id==0: break
+		n=gr_put(edit dst:,p: n,s: b" ")
+		n=gr_platform_word(id:,edit dst:,p: n)
+	return n
+
+fn gr_presence_error(s: Slice[u8],code: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=gr_put(edit dst:,p: 0,s: b"grant-policy-unknown: `")
+	if code==4:
+		n=gr_put(edit dst:,p: n,s: s.take(gr_find(s:,c: 61)))
+		return gr_put(edit dst:,p: n,s: b"` is written twice")
+	n=gr_put(edit dst:,p: n,s:)
+	if code==5: return gr_put(edit dst:,p: n,s: b"` is out of order: one policy, then `optional`, then platform words")
+	if code==6: return gr_put(edit dst:,p: n,s: b"` is not a presence word (apple.accessible=whenPasscodeSetThisDeviceOnly, apple.accessible=whenUnlockedThisDeviceOnly, apple.orWatch, apple.orCompanion, android.strongBox)")
+	if code==1: n=gr_put(edit dst:,p: n,s: b"` needs a presence policy before it")
+	if code==2: n=gr_put(edit dst:,p: n,s: b"`: a platform word needs a presence policy before it")
+	if code==3: n=gr_put(edit dst:,p: n,s: b"` is not a presence policy")
+	return gr_put(edit dst:,p: n,s: b"; write one of user-presence, biometry-any, biometry-current-set, device-credential after the name, then `optional`, then platform words")
+
+fn gr_presence_step(s: Slice[u8],edit value: u32) -> u32:
+	facets no_gc, fuel
+	let id=gr_policy(s)
+	let tag=gr_platform(s)
+	let opt=gr_eq(a: s,b: b"optional")
+	if value==0:
+		if opt: return 1
+		if tag!=0: return 2
+		if id==0: return 3
+		value=id
+		return 0
+	if opt and value<8:
+		value=value|8
+		return 0
+	if opt or id!=0: return 5
+	if tag==0: return 6
+	for i in 1..<5:
+		let old=(value>>(i*4))&15
+		if old==0:
+			value=value|(tag<<(i*4))
+			return 0
+		if old==tag or (old<=2 and tag<=2): return 4
+	return 4
+
+// Upper half is error byte length. Zero value without an error means absent.
+pub fn gr_presence_words(s: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 18446744073709551615
+	var value: u32=0
+	var p=gr_skip(s:,i: 0)
+	while p<s.len:
+		let end=gr_end(s:,i: p)
+		let word=s.tail(p).take(end-p)
+		let code=gr_presence_step(s: word,edit value:)
+		if code!=0: return as_u64(gr_presence_error(s: word,code:,edit dst: error))<<32
+		p=gr_skip(s:,i: end)
+	return as_u64(value)
+
+pub fn gr_line_presence(s: Slice[u8],edit name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return 0
+	let w=gr_words(s)
+	if not gr_eq(a: s.tail(w.a).take(w.b-w.a),b: b"secret.keep"): return 0
+	var error: FixedArray[u8,1]=fixed_new()
+	let value=gr_presence_words(s: s.tail(w.e),edit error: error.as_mut_slice())
+	if value==0 or (value>>32)!=0: return 0
+	let n=gr_put(edit dst: name,p: 0,s: s.tail(w.c).take(w.d-w.c))
+	return (as_u64(n)<<32)|value
+
+// A typed array element is a single token, including whitespace and NULs.
+pub fn gr_presence_push(value: u32,word: Slice[u8],edit error: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(word): return 18446744073709551615
+	var next=value
+	let code=gr_presence_step(s: word,edit value: next)
+	if code!=0: return as_u64(gr_presence_error(s: word,code:,edit dst: error))<<32
+	return as_u64(next)
+
+pub fn gr_presence_name(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let w=gr_words(s)
+	return w.c
+
+// A public Presence may contain words outside the compact parser table.
+// Each UTF-8 word ends in FF. This preserves empty and repeated words.
+// The high word reports membership, the low word is the rendered length.
+pub fn gr_presence_public(code: u32,words,query: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let refused=as_u64(gr_NONE)
+	if code>15 or not gr_utf8(query): return refused
+	var n=gr_line_words(value: code,edit dst:)
+	var p: u32=0
+	var found: u64=0
+	while p<words.len:
+		let rest=words.tail(p)
+		let len=gr_find(s: rest,c: 255)
+		if len==rest.len: return refused
+		let word=rest.take(len)
+		if not gr_utf8(word): return refused
+		if gr_eq(a: word,b: query): found=1
+		n=gr_put(edit dst:,p: n,s: b" ")
+		n=gr_put(edit dst:,p: n,s: word)
+		if n==gr_NONE: return refused
+		p+=len+1
+	return (found<<32)|as_u64(n)

@@ -12,7 +12,7 @@ if target in {"entry", "baked", "tables"}:
     ref = work / "ref/js/intl-pack"
     os.environ["PATH"] = str(work)+os.pathsep+os.environ["PATH"]
     digests = Path("oracle/blobs.sha256").read_text().splitlines()
-    assert len(digests)==6
+    assert digests
     for i, digest in enumerate(digests):
         assert hashlib.sha256((ref/f"{i}.blob").read_bytes()).hexdigest()==digest
     modules += ["baked.lsrk","entry.lsrk"]

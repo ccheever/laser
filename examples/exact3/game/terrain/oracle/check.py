@@ -38,13 +38,14 @@ def clean(s):
     for a,b in replacements: s=s.replace(a,b)
     return s
 
-def run(*args,cwd=work,allow=False):
+def run(*args,cwd=work,allow=False,env=None):
     args=list(map(str,args))
     print(clean(" ".join(args))[:100],flush=True)
-    r=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    r=subprocess.run(args,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     label=clean(" ".join(args))
     (work/f'{len(info["commands"])}.log').write_text(r.stdout)
     info["commands"].append(dict(command=label,code=r.returncode))
+    if env and "PORT_SKIP" in env: info["commands"][-1]["skipped"]=env["PORT_SKIP"]
     if r.returncode and not allow:
         print(label,r.stdout[-3000:],flush=True)
         sys.exit(1)
@@ -76,7 +77,7 @@ def check_join(text):
 def wasm_replay(tests, allow=False):
     check_join(tests)
     (work/"suite.lsrk").write_text(tests)
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-zstack-size=2097152")
     names=re.findall(r"pub fn test_(\w+)",tests)
     assert names
     return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in names],allow=allow)
@@ -120,6 +121,59 @@ def build():
         sys.exit(0)
     return code
 
+def probe_bindings():
+    # Only the vector observers use this scratch copy of the Rust bindings.
+    # Record completed calls, not entry to Rust. The Cargo overlay and the K
+    # library are untouched. A negative control returns a default before FFI.
+    source=(work/"abi/port.rs").read_text()
+    for name in cfg["calls"]:
+        pattern=rf"(?m)^(pub fn {name}\(.*?\) -> Result<.*? \{{\n)(.*?)(^\}})"
+        def guard(m):
+            before=f'''    if std::env::var("PORT_SKIP").as_deref()==Ok("{name}") {{
+        return Ok(Default::default());
+    }}
+'''
+            after=f'''    static HIT: std::sync::Once=std::sync::Once::new();
+    HIT.call_once(|| {{
+        if let Some(dir)=std::env::var_os("PORT_HITS") {{
+            std::fs::write(std::path::Path::new(&dir).join("{name}"), b"").unwrap();
+        }}
+    }});
+'''
+            body=m[2]
+            assert body.count("    Ok(out_ret)")==1, name
+            return m[1]+before+body.replace("    Ok(out_ret)",after+"    Ok(out_ret)")+m[3]
+        source,n=re.subn(pattern,guard,source,flags=re.S)
+        assert n==1,name
+    probe=work/"observer.rs"
+    probe.write_text(source)
+    os.environ["PORT_ABI"]=str(probe)
+
+def check_calls():
+    # First require every adapter operation to reach the generated library.
+    # Then rerun its real caller with that operation skipped. A no-op can
+    # leave bytes unchanged, so the call requirement is independently tested.
+    seen={}
+    answers={}
+    for binary in cfg["observers"]:
+        hits=work/("hits-"+Path(binary).name)
+        hits.mkdir()
+        answers[binary]=run(*binary.split(),env=dict(os.environ,PORT_HITS=str(hits))).stdout
+        for path in hits.iterdir(): seen.setdefault(path.name,binary)
+    missing=set(cfg["calls"])-seen.keys()
+    if missing: raise ValueError(f"adapter skipped K calls: {sorted(missing)}")
+    rejected={}
+    for name in cfg["calls"]:
+        binary=seen[name]
+        hits=work/("skip-"+name)
+        hits.mkdir()
+        r=run(*binary.split(),allow=True,env=dict(os.environ,PORT_SKIP=name,PORT_HITS=str(hits)))
+        assert not (hits/name).exists(),name
+        rejected[name]="exit" if r.returncode else "output" if r.stdout!=answers[binary] else "missing call"
+    assert rejected[cfg["control"]]!="missing call",rejected
+    info["adapter_controls"]=rejected
+    print("Rejected adapter bypasses",len(rejected),flush=True)
+
 def oracle():
     os.environ["CARGO_PKG_NAME"]=package
     names=[package]+cfg["libs"]
@@ -142,6 +196,7 @@ def oracle():
         args+=["-O","-C","overflow-checks=yes"]
         args+=["-Lnative="+str(work),"-lstatic=port"]
     if not bench and Path("oracle/adapter/lib.rs").exists():
+        probe_bindings()
         # Compile the exact same vector producer with the facade substituted.
         alias=package.replace("-","_")
         facade=work/("lib"+alias+".rlib")
@@ -157,6 +212,7 @@ def oracle():
         run(*kargs,"--crate-type=rlib","--crate-name",alias,here/"oracle/adapter/lib.rs","-o",facade,cwd=game)
         kargs+=["--extern",alias+"="+str(facade),"-Lnative="+str(work),"-lstatic=port"]
         run(*kargs,here/"oracle/vectors.rs","-o",work/"through",cwd=game)
+        os.environ["PORT_ABI"]=str(work/"abi/port.rs")
     run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
 
 def trace_entries(groups):
@@ -195,6 +251,10 @@ def replay(code):
             (work/"observed").write_text(observed)
             raise ValueError("adapter vector mismatch, compare expected and observed")
         info["adapter_vectors_equal"]=True
+    frame=run("./stock_private/probe","frame").stdout
+    assert frame and run("./k_private/probe","frame").stdout==frame
+    info["producer_report"]=frame.strip()
+    check_calls()
     committed=Path("oracle/vectors.txt")
     (work/"vectors.txt").write_text(data)
     assert committed.read_text()==data, "stock answers changed"
@@ -205,7 +265,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=2097152")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm","--wasm-ld-arg","-zstack-size=2097152")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     trace_entries(groups)
     killed=[]
@@ -261,7 +321,7 @@ def integrated():
     configure_vulkan()
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
-    if not Path("oracle/adapter/lib.rs").exists(): return
+    assert Path("oracle/adapter/lib.rs").is_file()
     root=work/"copy"
     root.mkdir()
     for path in tree.iterdir():

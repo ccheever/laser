@@ -175,7 +175,7 @@ function names. No ABI pointer survives a call.
 The root check reads GROUPS.tsv in dependency order. A group runs its
 own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
-can name additional modules from base snapshot 005. Names are relative
+can name additional modules from base snapshot 006. Names are relative
 to vendor/base. The shared prefix already supplies fields, text, checksum,
 radix and cursor. Keep tests under oracle. The standalone text returned by oracle/join.py and groups.assemble()
 is retained for group consumers that append their own bodies. The
@@ -199,6 +199,28 @@ files even before an individual module has earned a rung.
 
 A group can list a vendored dependency under its own vendor directory
 in sources.txt. The joined build uses one copy of each vendor-relative
-path. Plan paths in assets correspond to plan/semantics/paths in the
-lead snapshot. Subsequent copies must match after import removal and
+path. Plan paths and sources in group vendor trees correspond to
+plan/semantics/paths and plan/semantics/sources in the lead snapshot.
+Styles adds Forma types, core name, lex, conditions and grammar and
+values/measure for token names. Subsequent copies must match after import removal and
 final newline normalization. Any other difference stops the join.
+
+### Components and graphics can start at 656e49ae2
+
+Use the frozen expression IDs for dynamic code requests. The
+[constant evaluator](styles/README.md#constant-evaluation) is available
+for sharing and SVG. Begin with the frame admission and sharing walks,
+or SVG hoisting and keyframe projection. Keep the expressions dependency
+for dynamic code generation and leave those calls open until the
+corresponding producer lands. No change to ownership or path assignment.
+
+### Base provenance
+
+Use the shared base 006 files for every new production dependency.
+The crate check runs oracle/base_snapshots.py over every direct and
+nested vendor/base K file, including the group copies. It compares
+the bytes with the same module under ../../base/snapshot, reports
+the most recent matching snapshot and rejects unpublished changes.
+The paths embedded by upstream crates may include an older numeric
+directory. Use the byte comparison for the version. The joined
+library always reads its base modules from the top-level vendor/base.

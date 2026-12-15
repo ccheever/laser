@@ -116,6 +116,35 @@ mod arena_probe {
     }
     // CASES
     #[test]
+    fn tap_distance_and_pinch_anchor() {
+        use PointerPhase::*;
+        use ScrollPolicy::*;
+        for x in [40.0f64.next_down(), 40.0, 40.0f64.next_up(), 80.0] {
+            let mut a = GestureArena::new();
+            a.register(5, GestureSpec::multi_tap(2), BlockScroll)
+                .unwrap();
+            a.step_down(PointerSample::new(1, Down, 0., 0., 0.), &[5])
+                .unwrap();
+            a.step(PointerSample::new(1, Up, 0., 0., 0.01)).unwrap();
+            a.step_down(PointerSample::new(1, Down, x, 0., 0.02), &[5])
+                .unwrap();
+            a.step(PointerSample::new(1, Up, x, 0., 0.03)).unwrap();
+            a.advance(0.5).unwrap();
+        }
+        for d in [1.0f64.next_down(), 1.0, 1.0f64.next_up()] {
+            let mut a = GestureArena::new();
+            let pinch = a.register(8, GestureSpec::pinch(), BlockScroll).unwrap();
+            a.step_down(PointerSample::new(2, Down, 0., 0., 0.), &[8])
+                .unwrap();
+            a.step_down(PointerSample::new(3, Down, d, 0., 0.01), &[8])
+                .unwrap();
+            a.step(PointerSample::new(3, Move, 8., 0., 0.02)).unwrap();
+            a.is_active(pinch);
+            a.step(PointerSample::new(3, Up, 12., 0., 0.03)).unwrap();
+        }
+    }
+
+    #[test]
     fn disable_and_replace() {
         use PointerPhase::*;
         use ScrollPolicy::*;

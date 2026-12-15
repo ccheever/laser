@@ -1,7 +1,56 @@
 #![allow(dead_code)]
 include!(env!("STORE_OWNER"));
 
+// Rust Tie keys are Strings. The generated entry can also receive arbitrary
+// bytes. Compare the boundary with the exact language accepted by str.
+fn key_cases() {
+    let mut owner = host::Session::new(1).unwrap();
+    owner.create(0).unwrap();
+    let seed = 0x71e55eed_u32;
+    let mut state = seed;
+    let (mut accepted, mut refused) = (0, 0);
+    for case in 0..1_000_000_u32 {
+        let mut key = [0; 12];
+        let mut n = 0;
+        for _ in 0..3 {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            if state & 4 == 0 {
+                key[n] = (state >> 24) as u8;
+                n += 1;
+            } else {
+                let ch = char::from_u32((state >> 5) % 0x110000).unwrap_or('\0');
+                n += ch.encode_utf8(&mut key[n..]).len();
+            }
+        }
+        let len = match case % 4 {
+            0 => (state as usize >> 16) % (n + 1),
+            1 => {
+                key[0] = (case >> 2) as u8;
+                n
+            }
+            _ => n,
+        };
+        let bytes = &key[..len];
+        let expected = std::str::from_utf8(bytes).is_ok();
+        let found = owner.gs_note(0, case, 1, 2, bytes).unwrap();
+        assert_eq!(found, expected, "key {case} {bytes:?}");
+        assert_eq!(owner.gs_notes(0).unwrap(), u32::from(expected), "key {case} {bytes:?}");
+        if found {
+            accepted += 1;
+            let mut out = [0; 12];
+            assert_eq!(owner.gs_header(0, 0).unwrap(), u64::from(case) << 32 | len as u64);
+            assert!(owner.gs_copy(0, 0, &mut out[..len]).unwrap());
+            assert_eq!(&out[..len], bytes, "key {case}");
+            assert!(owner.gs_taken(0).unwrap());
+        } else {
+            refused += 1;
+        }
+    }
+    println!("{seed},{accepted},{refused}");
+}
+
 fn main() {
+    key_cases();
     let mut s = host::Session::new(2).unwrap();
     s.create(0).unwrap();
     s.create(1).unwrap();

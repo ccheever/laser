@@ -1,10 +1,10 @@
 """Rebuild each K family from the current checkout and replay stored vectors."""
 import json, os, re, subprocess, sys, tempfile
 from pathlib import Path
-import replay, engine, driver, copies, exgl
+import mathlib, replay, engine, driver, copies, exgl
 
 def read(*names):
-    return "\n".join(Path(x+".lsrk").read_text() for x in names)+"\n"
+    return (mathlib.source() if "turn" in names else "")+"\n".join(Path(x+".lsrk").read_text() for x in names)+"\n"
 
 def stored(family):
     return Path("oracle/"+family+".txt").read_text()
@@ -91,6 +91,10 @@ def focus(src):
 def main(name):
     import boundaries
     body,names=focus(suite(name)+boundaries.extra(name))
+    if not native(body,names,False): sys.exit(1)
+    print(name,len(names),'passed')
+
+def native(body,names,quiet=True):
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/'cases.lsrk'
         path.write_text(body)
@@ -104,8 +108,6 @@ def main(name):
             'int main(void){bool ok;\n'+''.join(f'ok=false;if(laser_{n}(&ok)||!ok){{puts("{n}");return 1;}}\n' for n in names)+'return 0;}\n')
         exe=path.with_suffix('.exe')
         subprocess.run(['cc',c,obj,'-lm','-o',exe],check=True)
-        code=subprocess.run([exe],timeout=10).returncode
-        if code:sys.exit(1)
-        print(name,len(names),'passed')
+        return subprocess.run([exe],timeout=10,capture_output=quiet).returncode==0
 if __name__=="__main__":
     main(Path(sys.argv[1]).stem)

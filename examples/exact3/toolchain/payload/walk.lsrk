@@ -1,0 +1,164 @@
+// K owns an explicit DFS stack of offsets to length-prefixed relative names.
+// Directory enumeration yields unsorted names. Insert backwards so the
+// next pop visits the lexicographically least remaining sibling.
+fn xtc_compare_name(b: Slice[u8], a, c: u32) -> i32:
+	facets no_gc, fuel
+	let x=b.tail(a+4).take(b.read_u32_le(a))
+	let y=b.tail(c+4).take(b.read_u32_le(c))
+	return base_compare(a: x, b: y)
+
+fn xtc_push_path(edit job: Slice[u64], b: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	var top=as_u32(job[22])
+	let floor=as_u32(job[23])
+	job[22]+=1
+	while top>floor:
+		let prev=job[top-1]
+		if xtc_compare_name(b:, a: as_u32(prev), c: id)>=0: break
+		job[top]=prev
+		top-=1
+	job[top]=as_u64(id)
+	return true
+
+fn xtc_done(edit job: Slice[u64], tag: u32, id: u64) -> u32:
+	job[0]=0
+	job[10]=1
+	if tag==0:
+		job[10]=0
+		job[12]=1
+	if tag==99: job[10]=2
+	job[15]=as_u64(tag)
+	job[16]=job[4]
+	job[17]=id
+	return 0
+
+fn xtc_request(edit job: Slice[u64], op: u32) -> u32:
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_next_name(edit job: Slice[u64]) -> u32:
+	if job[22]>=as_u64(job.len):
+		if job[22]>0x7fffffff:
+			job[24]=98
+			return xtc_request(edit job:, op: 3)
+		job[3]=job[22]*2
+		return xtc_request(edit job:, op: 1)
+	return xtc_request(edit job:, op: 12)
+
+fn xtc_pop_path(edit job: Slice[u64]) -> u32:
+	if job[22]==32:
+		job[4]=0
+		if job[18]>=5 and job[18]<=8 and job[21]==0: return xtc_done(edit job:, tag: 70, id: 0)
+		return xtc_done(edit job:, tag: 0, id: 0)
+	job[22]-=1
+	job[4]=job[as_u32(job[22])]
+	return xtc_request(edit job:, op: 4)
+
+fn xtc_stat_entry(edit job: Slice[u64], name: Slice[u8], flags: u64) -> u32:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return xtc_done(edit job:, tag: 74, id: 0)
+	for i in 0..<name.len:
+		if name[i]==92 or name[i]==58 or name[i]==0: return xtc_done(edit job:, tag: 75, id: 0)
+	// Raw Unix mode. Reject links before following a directory.
+	let role=flags&0xf000
+	if role==0xa000: return xtc_done(edit job:, tag: 76, id: 0)
+	if role==0x4000:
+		if job[18]==6 or job[18]==7:
+			if xtc_same(s: name.tail(xtc_basename(name)), t: b"_CodeSignature"):
+				return xtc_done(edit job:, tag: 77, id: 0)
+		return xtc_request(edit job:, op: 2)
+	if role!=0x8000: return xtc_done(edit job:, tag: 78, id: 0)
+	job[6]=flags
+	return xtc_request(edit job:, op: 8)
+
+fn xtc_check_entry(edit job: Slice[u64], target, name, data: Slice[u8], id: u64) -> u32:
+	facets no_gc, fuel
+	let comp=as_u32(job[18])
+	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
+	if kind>=70: return xtc_done(edit job:, tag: kind, id: id)
+	if kind<10:
+		var d: FixedArray[u64, 4]=fixed_new()
+		let problem=xtc_payload(kind:, data:, edit detail: d.as_mut_slice())
+		if problem!=0:
+			job[25]=as_u64(kind)
+			return xtc_done(edit job:, tag: 80, id:)
+		if comp>=5 and comp<=8: job[21]+=1
+	job[11]+=1
+	return xtc_pop_path(edit job:)
+
+fn xtc_slot(b: Slice[u8], id: u64) -> bool:
+	if id>as_u64(b.len): return false
+	let at=as_u32(id)
+	if b.len-at<4: return false
+	return b.read_u32_le(at)<=b.len-at-4
+
+// Each nonzero op names one primitive. The driver keeps path bytes until
+// job[7], discarding a completed file before servicing the next request.
+// Only trusted shim completions may contain IDs into the private byte loan.
+@export_abi
+pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<32 or input.len<2 or bytes.len<4: return 255
+	if action==0:
+		if job[1]!=0 or job[0]!=0 or job[10]!=0 or bytes.read_u32_le(0)!=0: return 255
+		let component=as_u32(input[0])
+		let target=input.tail(2)
+		if component>=12 or input[1]>1 or base_validate(target)!=as_u64(target.len): return 255
+		let host=xtc_target(target)
+		job[18]=as_u64(component)
+		job[25]=as_u64(component)
+		job[19]=as_u64(host)
+		job[20]=as_u64(input[1])
+		job[22]=32
+		job[7]=4
+		if host>=8: return xtc_done(edit job:, tag: 90, id: 0)
+		if not xtc_pack_target(component:, target: host): return xtc_done(edit job:, tag: 91, id: 0)
+		return xtc_request(edit job:, op: 2)
+	let op=as_u32(job[0])
+	if op==0 or action>2: return 255
+	if action==2:
+		if op==12 or op==1:
+			job[24]=99
+			return xtc_request(edit job:, op: 3)
+		if op==3: return op
+		return xtc_done(edit job:, tag: 99, id: 0)
+	if reply.len!=8 or reply[0]!=job[1]: return 255
+	let id=reply[7]
+	let failed=reply[2]!=0
+	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+	if op==2:
+		if failed: return xtc_done(edit job:, tag: 71, id:)
+		job[2]=reply[1]
+		job[23]=job[22]
+		return xtc_next_name(edit job:)
+	if op==1:
+		if failed:
+			job[24]=98
+			return xtc_request(edit job:, op: 3)
+		return xtc_next_name(edit job:)
+	if op==12:
+		if failed or reply[1]==0:
+			if failed:
+				job[7]=as_u64(bytes.len)
+				job[24]=72
+				job[17]=id
+			return xtc_request(edit job:, op: 3)
+		let pushed=xtc_push_path(edit job:, b: bytes, id: as_u32(id))
+		job[7]=as_u64(bytes.len)
+		return xtc_next_name(edit job:)
+	if op==3:
+		job[2]=0
+		let tag=as_u32(job[24])
+		let error_id=job[17]
+		if tag!=0: return xtc_done(edit job:, tag:, id: error_id)
+		return xtc_pop_path(edit job:)
+	if op==4 and failed: return xtc_done(edit job:, tag: 73, id:)
+	if op==8 and failed: return xtc_done(edit job:, tag: 79, id:)
+	let path=as_u32(job[4])
+	let name=bytes.tail(path+4).take(bytes.read_u32_le(path))
+	if op==4: return xtc_stat_entry(edit job:, name:, flags: reply[3])
+	if op!=8: return 255
+	let at=as_u32(id)
+	let data=bytes.tail(at+4).take(bytes.read_u32_le(at))
+	return xtc_check_entry(edit job:, target: input.tail(2), name:, data:, id:)

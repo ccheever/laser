@@ -111,7 +111,7 @@ fn cs_p_view_write_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], prior
 @export_abi
 pub fn cs_decl_query(tokens: Slice[u32], text: Slice[u8], prior: Slice[u32], pos, op, start: u32, element, first, method: bool) -> CsResult:
   var p=cs_p_init(tokens.len/11)
-  if pos>=p.tokens or prior.len%4!=0: return CsResult(status: CS_NONE, value: CS_NONE)
+  if pos>=p.tokens or tokens.len%11!=0 or prior.len%4!=0 or op>2 or (op==1 and start>=p.tokens) or cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_NONE, value: CS_NONE)
   p.pos=pos
   if op==0:
     if cs_p_at_write(p:, tokens:, text:): return CsResult(status: CS_OK, value: 1)
@@ -365,15 +365,14 @@ fn cs_decl_lookup(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a:
     a[9]=text.len
     return cs_decl_bad(edit a:, at: 0, msg: b"syntax-list-type|write `%s[]`: a list type is `T[]`, as in TypeScript", x: CS_NONE, y: CS_NONE)
   if op==300:
-    if cs_p_at_write(p:, tokens:, text:): return CsResult(status: CS_OK, value: 1)
-    return CsResult(status: CS_OK, value: 0)
+    return cs_decl_query(tokens:, text:, prior: replies.take(0), pos: 0, op: 0, start: 0, element: false, first: false, method: false)
   if replies.len<6 or replies[0]>=p.tokens or (replies.len-6)%4!=0:
     return CsResult(status: CS_DECL_INPUT, value: 0)
   p.pos=replies[0]
   let start=replies[1]
   let prior=replies.tail(6)
   if op==301:
-    let keys=cs_p_implicit_collection_key(p:, tokens:, text:, prior:, name: start)
+    let keys=cs_decl_query(tokens:, text:, prior:, pos: p.pos, op: 1, start:, element: false, first: false, method: false)
     if keys.status==CS_NONE: return CsResult(status: CS_OK, value: CS_NONE)
     let first=cs_decl_row(edit a:, ty: 58, tag: 0, n: 1)
     if first==CS_NONE: return cs_decl_full()
@@ -395,6 +394,7 @@ fn cs_decl_lookup(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a:
   let err=text.tail(mid)
   let element=name.len==5 and name.eq_at(0,b"write")
   let method=err.len==18 and err.eq_at(0,b"syntax-method-call")
-  if cs_p_view_write_error(p:, tokens:, text:, prior:, start:, element:, first: replies[2]!=0, method:):
+  let view=cs_decl_query(tokens:, text:, prior:, pos: p.pos, op: 2, start:, element:, first: replies[2]!=0, method:)
+  if view.value==1:
     return cs_decl_bad(edit a:, at: start, msg: b"syntax-write-outside-action|put the collection write inside an action", x: CS_NONE, y: CS_NONE)
   return CsResult(status: CS_OK, value: 0)

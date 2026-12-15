@@ -1,0 +1,53 @@
+// action 1 open, 2 turn, 3 continuous, 4 drop, 0 completion.
+// A request always returns before executing foreign code. Re-entering
+// for drop abandons the interrupted continuation after a host panic.
+@export_abi
+pub fn gm_step(edit s: Slice[u64], edit runs: Slice[u64], edit batch: Slice[u64], action: u32) -> u32:
+	facets no_gc, fuel
+	if action!=0:
+		s[GM_MODE_F]=as_u64(action)
+		s[GM_PC_F]=20
+		s[GM_SP_F]=0
+		s[GM_ERROR_F]=0
+		s[GM_FAILED_F]=0
+		s[GM_CATCH_F]=0
+		s[GM_CLOSING_F]=0
+		if action==1: s[GM_PC_F]=1
+		if action==4: s[GM_PC_F]=80
+	while true:
+		if s[GM_FAILED_F]!=0:
+			let err=s[GM_FAILED_F]
+			s[GM_FAILED_F]=0
+			if err==99: return 999
+			if s[GM_CATCH_F]!=0:
+				s[GM_SP_F]=s[GM_SAVED_PC_F]
+				s[GM_STAGE_F]=1
+				s[GM_CATCH_F]=0
+				s[GM_PC_F]=184
+			else:
+				if s[GM_CLOSING_F]!=0:
+					s[GM_SP_F]=s[GM_ERR_PC_F]
+					s[GM_PC_F]=202
+					if s[GM_CLOSING_F]==2: s[GM_PC_F]=206
+					if s[GM_CLOSING_F]==3: s[GM_PC_F]=207
+				else:
+					s[GM_SP_F]=0
+					s[GM_PC_F]=70
+					if s[GM_MODE_F]==1: s[GM_PC_F]=12
+			if s[GM_ERROR_F]==0:
+				s[GM_ERROR_F]=err
+				return GM_KEEP_ERROR_OP
+		let pc=s[GM_PC_F]
+		var op: u32=0
+		if pc<100:
+			op=gm_mount(edit s:, edit runs:, pc:)
+		else:
+			if pc<250:
+				op=gm_lifecycle(edit s:, pc:)
+			else:
+				op=gm_replies(edit s:, runs:, edit b: batch, pc:)
+		if s[GM_MODE_F]==3 and (op==GM_WAIT_OP or op==GM_FRAME_OP):
+			s[GM_PC_F]=20
+			continue
+		if op!=0: return op
+	return 999

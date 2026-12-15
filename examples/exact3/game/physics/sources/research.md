@@ -21,7 +21,7 @@ floats still need the join. No local dependency substitutes in this slice.
 The first native test failed at link time on the SDK's arm64e.x1 target.
 On Darwin the check puts Apple's linker on the test path. It retains
 optimization, forced checks and both sanitizers. The recorded differential
-compares all output bits. Neither a Lean approval nor equality on the
+compares NaNs by class and all other outputs by bit pattern, including negative zero. Neither a Lean approval nor equality on the
 finite traces implies equality outside these inputs.
 
 The initial release run in oracle/baseline.txt pairs 102,800 calls per
@@ -101,8 +101,8 @@ walks, body integration, support-plane queries, geometry loans, and
 allocation of contacts, frontiers and nested proxy lists. It owns
 callbacks and trait specialization. These are substantial Rust paths.
 The default Ground implementation and terrain-specific implementation
-share ps_ground, ps_depth and ps_persistent. The other default iterator
-methods remain in Rust. Private decision checks and native integration
+share ps_ground, ps_depth and ps_persistent. K requests both base proxies in order and selects the ordinary iterator,
+identity key, zero effects and merge result. Rust projects the loans. Private decision checks and native integration
 do not supply a separate three-arm reference vector for every tier hook.
 
 The dependency snapshot contains the unchanged declarations used from
@@ -146,7 +146,7 @@ A matching failure is still a failure for rung 3.
 
 ## Updated toolchain
 
-On compiler 2f0700f0, the joined library passed Lean with 239 of 471
+Before the latest steering pass on 2f0700f0, the joined library passed Lean with 239 of 471
 sites approved and 232 runtime checks left. The whole test driver initially
 failed the wasm Lean cutpoint gate at the two-call retry loop. Writing both
 calls explicitly allowed a separate cursor assertion at each step. The
@@ -183,8 +183,7 @@ path in a module has a corresponding Rust observation.
 The integrated command began with 100 tests and 39 named faults. The
 final two regression cases and four named faults were checked in a
 separate portable replay with the same library and window-vector digests.
-Both runs are recorded. No Rust input or production K source changed
-between them.
+The earlier evidence remains in Git history. No Rust input or production K source changed between those two runs.
 
 ## Steering audit
 
@@ -195,3 +194,63 @@ arithmetic in that join. The one signed slice in ps_feature already
 passed 117 Rust observations on the updated compiler. The ABI now uses
 two u64 bit patterns with an explicit signed-stride regression for
 negative one and positive two followed by an untouched canary.
+
+The updated join has 278 of 600 sites approved and 322 checked at
+runtime. All 134 replay tests passed in optimized native, sanitizer,
+Pilot and wasm builds. The Rust harvest produced 905 distinct window
+calls and refreshed the public error, provider, registration and ordinary
+ground observations. The four input variants cover prior reuse, incompatible
+registrations and receipt provenance. Input handles use the upper 32 bits
+for the current table row. No handle outlives its caller's loan.
+
+The registration step now has a K request sequence for base physics,
+store and capability. The tick state machine distinguishes revision
+failure, candidate refusal and physics refusal. Only a successful solve
+can request publication. The publication cursor settles each input first,
+optionally retains its row, swaps the store at most once and returns the
+credit last. The original slot test writes a private next cursor to test
+exhaustion. Its field is visible in the driver and is lent as word zero
+of the K state. The other words are high, appended, occupied and length.
+No new fixed slot cap was introduced.
+
+A deterministic probe seeded with 0x511cb072 constructed one million
+stores of one to four rows. It sampled 32 receipts with equal-index
+different-generation owners, repeated keys, out-of-order keys, mismatched
+bindings, and valid and nonfinite jump placements. The unmodified Rust
+encoder and decoder accepted 313,523 and refused 686,477. Both the combined
+K predicate and the phased validation loop agreed on all results. The
+probe prints the seed, case, input bytes and both results on the first
+mismatch. It exercises the index policy. It supplies no claim about
+parsing the byte stream in K, field migration or general decoder coverage.
+
+The new kmutate samples rejected all 40 changes each for interface,
+providers, tier and hooks. Windows rejected 37 of 40. The remaining three
+are the same corner permutations and fixed-identity path documented in
+mutation-survivors.tsv. The shared declarations supplied no mutation
+sites. The samples and historical runs overlap. The new samples alone
+give 197 refusals, three equivalent changes and no timeouts.
+
+The initial adapter omission run exposed two gaps. Returning false from
+pending and persistent escaped ordinary source_ground cases. A focused
+Rust binary now extracts both actual methods from the original trait
+and the adapter. Its unused key has a unit representation. Both controls
+pass and each skipped result fails its own assertion. The remaining
+thirteen new challenges use the linked source_ground binaries.
+
+Seven files remain partial. The reproductions in repro/ test direct
+function parameters and callable schema fields. Their failure identifies
+what cannot cross this ABI directly. A tag and a borrowed row suffice for
+closed provider dispatch. The unresolved parts are user-defined visitors
+nested inside live producer or solver loans and the Data operations of
+registered rows and shared pages. The line ranges and diagnostics are in
+the lane's BLOCKERS.md. The examples are outside the K join.
+
+## Integrated rerun after steering
+
+The full check on the joined library recorded 60 rejected named faults.
+Every rejection named a failing K test. All 15 additional bypass probes
+failed their intended checks with the fault active. The unmodified source
+tests passed 2/2. The stock and adapter totals in the table above were
+reproduced on all 1,051 cases with identical failure operand digests.
+Both ignored wide draws passed separately. The check exited 1 with the
+dependent gate still red. No row has been promoted to rung 3.

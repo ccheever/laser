@@ -60,8 +60,8 @@ pub fn cases() {
     );
     println!("pub fn test_efs_guard() -> bool:
 \tfacets no_gc, fuel
-\tlet first=efs_protect(refused: 0,role: 1,links: 2,spelt: b\"\",real: b\"\",prefix: b\"\",actual: b\"\")
-\tlet later=efs_protect(refused: first,role: 1,links: 1,spelt: b\"\",real: b\"\",prefix: b\"\",actual: b\"\")
+\tlet first=efs_protect(refused: 0,role: 1,links: 2,spelt: b\"\",real: b\"\",prefix: b\"a\",actual: b\"a\")
+\tlet later=efs_protect(refused: first,role: 1,links: 1,spelt: b\"\",real: b\"\",prefix: b\"a\",actual: b\"a\")
 \treturn (efs_guard_disposition(refused: later,role: b\"desktop\",held: false)==4)=={refused}");
     let dirs = AppDirectories::new(dir, dir, dir).unwrap();
     let g = GrantSet::parse("fs.read app:/\nfs.write app:/").unwrap();
@@ -213,7 +213,7 @@ pub fn guard_rows() {
     println!("pub fn test_efs_rows() -> bool:\n\tfacets no_gc, fuel\n\tvar rows: FixedArray[u32,18]=fixed_new()\n\tvar text: FixedArray[u8,80]=fixed_new()");
     for (i, (role, path)) in rows.iter().enumerate() {
         let links = if *role == "pictures" { 2 } else { 1 };
-        println!("\tlet at{i}=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b\"{role}\",path: b\"/{path}\")\n\tif not efs_guard_check(edit rows: rows.as_mut_slice(),at: at{i},links: {links},spelt: b\"/{path}\",real: b\"\",prefix: b\"/a\",actual: b\"\"): return false");
+        println!("\tlet at{i}=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b\"{role}\",path: b\"/{path}\")\n\tif not efs_guard_check(edit rows: rows.as_mut_slice(),at: at{i},links: {links},spelt: b\"/{path}\",real: b\"\",prefix: b\"/a\",actual: b\"/a\"): return false");
     }
     for (i, key) in ["music", "videos", "desktop", "pictures"]
         .iter()
@@ -309,6 +309,6 @@ pub fn routing() {
             .unwrap_err()
             .to_string();
         let context = if configured { 6 } else { 0 };
-        println!("pub fn test_efs_routing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\tlet path={}\n\tlet to={}\n\tlet has={}\n\tlet op: u32={}\n\tlet route=efs_route(op:,a: efs_namespace(path),b: efs_namespace(to),direct: false)\n\tlet status=efs_dispatch(op:,path:,to:,has:,context: {context},rights: 0,other: 0,limit: 100,direct: false)\n\tlet n=efs_dispatch_error(route:,status:,op:,context: {context},path:,to:,has:,edit dst: dst.as_mut_slice())\n\treturn status!=0 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(to.unwrap_or("").as_bytes()),to.is_some(),op as u32,bytes(detail.as_bytes()));
+        println!("pub fn test_efs_routing_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\tlet path={}\n\tlet to={}\n\tlet has={}\n\tlet op: u32={}\n\tlet route=efs_route(op:,a: efs_namespace(path),b: efs_namespace(to),direct: false)\n\tlet status=efs_dispatch(op:,path:,to:,has:,context: {context},rights: 0,other: 0,limit: 100,direct: false)\n\tlet n=efs_dispatch_error(route:,status:,op:,context: {context},path:,to:,has:,direct: false,edit dst: dst.as_mut_slice())\n\treturn status!=0 and gr_eq(a: dst.as_slice().take(n),b: {})",bytes(p.as_bytes()),bytes(to.unwrap_or("").as_bytes()),to.is_some(),op as u32,bytes(detail.as_bytes()));
     }
 }

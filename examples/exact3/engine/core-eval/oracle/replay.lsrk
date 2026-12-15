@@ -25,7 +25,9 @@ fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedAr
 	if op==5 or op==6:
 		if z==1: return n==CE_LONG
 		if z==2: return n==CE_UNCHANGED
-	if op==8: n=ce_untyped(s: a, prefix: b, edit dst:)
+	if op==8:
+		var left: FixedArray[u32, 256]=fixed_new()
+		n=ce_untyped(s: a, prefix: b, edit left: left.as_mut_slice(), edit dst:)
 	if op==9:
 		var text: FixedArray[u8, 512]=fixed_new()
 		var tmp: FixedArray[u8, 512]=fixed_new()

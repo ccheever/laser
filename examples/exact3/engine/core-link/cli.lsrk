@@ -70,7 +70,7 @@ fn cl_next(args: Slice[u8], ends: Slice[u32], result: u32, edit state: Slice[u32
 		if prev==38 and result==1: return 7
 		let at=state[4]
 		if at>=answers.len or answers.len-at<2: return 0xffffffff
-		if result==1 or prev==7: answers[at]=49
+		if (prev==21 and result==0) or (prev!=21 and result==1) or prev==7: answers[at]=49
 		else: answers[at]=48
 		answers[at+1]=32
 		state[4]=at+2
@@ -103,6 +103,7 @@ pub fn cl_step(args: Slice[u8], ends: Slice[u32], result: u32, edit state: Slice
 	let request=cl_next(args:, ends:, result:, edit state:, edit answers:)
 	if request==0xffffffff: return request
 	state[0]=request
+	if request==25: state[3]=23
 	if request==10 or request==11: state[5]=2
 	if request>=12 and request<=16: state[5]=1
 	return request

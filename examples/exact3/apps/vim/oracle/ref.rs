@@ -1,4 +1,20 @@
 fn main() {
+    use exact_terminal::CallHandler;
+    let mut buffer = exact_vim::buffer::Buffer::from_text("ab ab", None);
+    assert_eq!(buffer.line(0), "ab ab");
+    buffer.set_search("ab");
+    assert_eq!(buffer.next_search_hit(0, 0, true), Some((0, 3, 2, 2)));
+    let mut host = exact_vim::VimHost::new(buffer, 80, 24).unwrap();
+    host.on_resize(12, 5);
+    assert_eq!((host.view_cols, host.view_rows), (12, 5));
+    assert_eq!(host.cursor_override(), Some((4, 0)));
+    host.call("frame", &[]).unwrap();
+    assert_eq!(
+        host.call("unknown", &[]).unwrap_err(),
+        "unknown vim source `unknown`"
+    );
+    assert!(!host.should_quit());
+    public_boundaries();
     file_edges();
     examples();
     commands();
@@ -250,4 +266,53 @@ fn file_edges() {
             esc(&b.text())
         );
     }
+}
+
+fn public_boundaries() {
+    use exact_vim::buffer::Buffer;
+    let mut b = Buffer::from_text("abc\nλx", None);
+    for n in [u32::MAX as usize, u32::MAX as usize + 1, usize::MAX] {
+        assert_eq!(b.clamp_pos(n, n, false), (1, 1));
+        assert_eq!(b.clamp_pos(n, n, true), (1, 2));
+    }
+    b.lines.clear();
+    assert_eq!(b.clamp_pos(7, 7, true), (0, 0));
+    // Compare the public Rust panic with a false return at the K boundary.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for op in 1..=12 {
+        let mut b = b.clone();
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match op {
+            1 => b.insert_text(0, 0, ""),
+            2 => b.insert_newline(0, 0),
+            3 => {
+                b.backspace(0, 0);
+            }
+            4 => b.delete_char(0, 0),
+            5 => b.replace_char(0, 0, ""),
+            6 => b.open_line_below(0),
+            7 => b.open_line_above(0),
+            8 => {
+                b.yank_range(0, 0, 0, 0, false);
+            }
+            9 => {
+                b.delete_range(0, 0, 0, 0, false, false);
+            }
+            10 => {
+                b.paste(0, 0, false);
+            }
+            11 => {
+                b.undo(0, 0);
+            }
+            _ => {
+                b.redo(0, 0);
+            }
+        }))
+        .is_err();
+        println!(
+            "vim_empty_case(op: {op},panicked: {panicked},rows: {})",
+            b.lines.len()
+        );
+    }
+    std::panic::set_hook(hook);
 }

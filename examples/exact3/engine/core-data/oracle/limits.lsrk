@@ -32,7 +32,7 @@ pub fn test_cd_projection_refusals() -> bool:
 	return cd_landing(code: b"", rows: empty, pool: b"", pages: empty, resources: empty, types: empty, fields: empty)==18446744073709551615
 
 pub fn test_cd_poll_refusal_precedence() -> bool:
-	var words: FixedArray[u64, 5]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
 	var types: FixedArray[u32, 1]=fixed_new()
 	var dst: FixedArray[u8, 1]=fixed_new()
 	words[2]=18446744073709551615

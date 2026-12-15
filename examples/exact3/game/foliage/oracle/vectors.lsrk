@@ -144,6 +144,42 @@ pub fn test_fl_scene0() -> bool:
 	row[51]=2139095040
 	if fl_validate(row.as_slice())!=1: return false
 	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=4286578687
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=4286578688
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=4286578687
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=4286578688
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2139095039
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2139095040
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2139095039
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2139095040
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
 	row[52]=1125515264
 	if fl_validate(row.as_slice())!=4: return false
 	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
@@ -299,6 +335,42 @@ pub fn test_fl_scene1() -> bool:
 	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
 	row[51]=2139095040
 	if fl_validate(row.as_slice())!=1: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=4286578687
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=4286578688
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[52]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=4286578687
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=4286578688
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[53]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2139095039
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2139095040
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[54]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2139095039
+	if fl_validate(row.as_slice())!=0: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2139095040
+	if fl_validate(row.as_slice())!=4: return false
+	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
+	row[55]=2143289344
+	if fl_validate(row.as_slice())!=4: return false
 	if not fl_field(scene: scene.as_slice(), edit dst: row.as_mut_slice()): return false
 	row[52]=1125515264
 	if fl_validate(row.as_slice())!=4: return false
@@ -567,3 +639,11 @@ pub fn test_fl_motion_boundary() -> bool:
 	if fl_until(held: true, wind: near, cloud: -past)==0: return false
 	if fl_extra(seed: true, count: 999)!=1 or fl_extra(seed: true, count: 1000)!=1: return false
 	return fl_extra(seed: true, count: 1999)==1 and fl_extra(seed: true, count: 2000)==2
+
+pub fn test_fl_shader_wide_sum() -> bool:
+	let part: u32=1073741824
+	if fl_shader_size(a: part, b: part, c: part, d: part-4)!=4294967295: return false
+	if fl_shader_size(a: part, b: part, c: part, d: part-3)!=4294967296: return false
+	if fl_shader_size(a: part, b: part, c: part, d: part)!=4294967299: return false
+	let full: u32=4294967295
+	return fl_shader_size(a: full, b: full, c: full, d: full)==17179869183

@@ -1,0 +1,2 @@
+file	change	reason
+reader.lsrk	while p.pos<s.len to <=	At EOF bt_trivia returns success without consuming any bytes and the next statement breaks before the read. The extra iteration changes no output.
