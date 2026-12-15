@@ -92,8 +92,8 @@ fn gc_looks_scene_abandon(seed: bool) -> bool:
 	if not gc_looks_retire(edit s:, retired: drops.as_slice(), edit value: claim) or claim.token!=11: return false
 	if s.live!=1 or s.serial!=1 or s.breaks.count!=0 or s.logged!=1 or rows[7]!=30: return false
 	if not gc_looks_prepare(edit s:): return false
-	for i in 1..<3:
-		if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: i, phase: 2)!=0: return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 1, phase: 2)!=0: return false
+	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 2, phase: 2)!=0: return false
 	if seed: edits[6]=s.serial+1
 	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 1): return false
 	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 2, i: 0, index: 1, kind: 1, look: 1): return false
