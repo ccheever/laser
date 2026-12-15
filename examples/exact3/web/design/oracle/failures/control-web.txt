@@ -46,18 +46,17 @@ web/tests/browser.test.mjs:
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
 killed 1 dangling process
-(fail) (unnamed) [60002.53ms]
+(fail) (unnamed) [60006.95ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.06s]
+Ran 1 test across 1 file. [60.03s]
 
   left: false
  right: true
@@ -68,13 +67,13 @@ Ran 1 test across 1 file. [60.06s]
 
 thread 'cold_entries_match_full_publications_in_chromium' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- cold_entry_browser_subset stdout ----
 
 thread 'cold_entry_browser_subset' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
@@ -226,6 +225,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
+---- seeded_feed_hostless_forced_refresh stdout ----
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+
+
+
+thread 'seeded_feed_hostless_forced_refresh' panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
 ---- feed_closure_and_handwritten_bytes stdout ----
 feed.raw = 17901
 feed.brotli = 5052
@@ -237,16 +246,6 @@ feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
 feed.script_brotli = 4777: growth needs a recorded exception
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
----- seeded_feed_hostless_forced_refresh stdout ----
-{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
-
-
-
-thread 'seeded_feed_hostless_forced_refresh' panicked at web/tests/feed.rs:313:5:
-feed hostless batches: [1]
 
 
 
@@ -408,16 +407,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
----- seeded_products_zero_ceiling stdout ----
+---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'seeded_products_zero_ceiling' panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
----- products_documents_are_snapshots_without_script stdout ----
+---- seeded_products_zero_ceiling stdout ----
 
-thread 'products_documents_are_snapshots_without_script' panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -425,7 +424,7 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpp51pkx/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpwtNrSG/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -444,13 +443,13 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp4MPHjO/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpwzFnxO/resource-both-refused/app.contract"), related: [] }
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpZUClil/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpitskZa/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -465,16 +464,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpinswtH/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpinswtH/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpinswtH/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpinswtH/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpinswtH/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpinswtH/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpinswtH/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpinswtH/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpinswtH/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpinswtH/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmpYe4GZY/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpYe4GZY/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpYe4GZY/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpYe4GZY/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpYe4GZY/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpYe4GZY/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpYe4GZY/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpYe4GZY/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpYe4GZY/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpYe4GZY/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 

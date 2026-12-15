@@ -44,15 +44,19 @@ assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
 web/tests/browser.test.mjs:
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
 killed 1 dangling process
-(fail) (unnamed) [60001.24ms]
+(fail) (unnamed) [60001.11ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.23s]
+Ran 1 test across 1 file. [60.18s]
 
   left: false
  right: true
@@ -63,13 +67,13 @@ Ran 1 test across 1 file. [60.23s]
 
 thread 'cold_entries_match_full_publications_in_chromium' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- cold_entry_browser_subset stdout ----
 
 thread 'cold_entry_browser_subset' panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
@@ -336,6 +340,12 @@ selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840
 selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
 
 
+---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
+
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' panicked at web/tests/mode_pins.rs:111:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
+
+
 ---- repairs::total_pin_publications stdout ----
 
 thread 'repairs::total_pin_publications' panicked at web/tests/mode-pins/repairs.rs:108:5:
@@ -343,12 +353,6 @@ total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b
 total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
 total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
 total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
-
-
----- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
-
-thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' panicked at web/tests/mode_pins.rs:111:40:
-called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
@@ -418,14 +422,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmplSlrc9/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpLfeZWk/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmplwvp60/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpH4tadt/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -434,16 +438,16 @@ thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' panicked 
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
 
 
----- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
-
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpfiESSV/resource-both-refused/app.contract"), related: [] }
-
-
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
 thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+
+
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpAFttAO/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -458,16 +462,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmprHT3qg/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmprHT3qg/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmprHT3qg/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmprHT3qg/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmprHT3qg/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmprHT3qg/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmprHT3qg/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmprHT3qg/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmprHT3qg/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmprHT3qg/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmplFYna1/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmplFYna1/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmplFYna1/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmplFYna1/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmplFYna1/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmplFYna1/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmplFYna1/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmplFYna1/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmplFYna1/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmplFYna1/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 

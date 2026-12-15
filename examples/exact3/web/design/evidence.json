@@ -23,7 +23,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 12706.188
+    "elapsed_ms": 7040.9
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
