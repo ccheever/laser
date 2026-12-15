@@ -22,6 +22,9 @@ term_keys_decoder_feed
 term_keys_decoder_flush_escape
 term_keys_key_chord
 term_keys_mod_chord
+term_keys_pending
+term_keys_room
+term_keys_set_expect
 term_measure_cluster_cols
 term_measure_columns
 term_measure_metrics
