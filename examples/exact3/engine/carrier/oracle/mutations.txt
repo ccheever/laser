@@ -24,8 +24,8 @@ if lines==20: break => if lines==19: break
 if patches: return STYLE_BAD => if not patches: return STYLE_BAD
 if section!=1: continue => if section==1: continue
 if mode==2 and section!=6 => if mode==2 and section==6
-ids[i+1]=ids[n] => ids[i+1]=key
-b: surface)==0: hit=i => b: surface)==0: return i
+ids[i+3]=last => ids[i+3]=key
+slots[slot]=i+1 => if slots[slot]==0: slots[slot]=i+1
 if stage<=2 and not success => if stage<2 and not success
 if not drawing: n+=2 => if not drawing: n+=1
 if error==1 or error==2 => if error==1 and error==2
@@ -37,7 +37,7 @@ dst[5]=as_u64(ec_pixel(side: width => dst[5]=as_u64(ec_pixel(side: height
 if event==4 and error: return 2 => if event==4 or error: return 2
 if event==4 and error: return 2 => if true: return 2
 if end<at or end>names.len => if end<at and end>names.len
-if ids.len==0 or ids[0]>= => if ids.len==0 and ids[0]>=
+if ids.len<8 or ids[0]>= => if ids.len<8 and ids[0]>=
 if x==8: p=style_write => if true: p=style_write
 if render: p=style_write(edit dst:, p:, s: b"null") => if true: p=style_write(edit dst:, p:, s: b"null")
 if depth==0 and tag==6: meta[1]=count => if true: meta[1]=count
@@ -104,7 +104,7 @@ and x<1000000000000000.0 => and x<=1000000000000000.0
 if x> -1000000000000000.0 => if x>= -1000000000000000.0
 if end<=i: return 0 => if false: return 0
 if at!=0:\n\t\t\t\tif p!=0 => if true:\n\t\t\t\tif p!=0
-if p==STYLE_BAD: return STYLE_BAD\n\t\t\tcontinue\n\t\tif mode==1: => if false: return STYLE_BAD\n\t\t\tcontinue\n\t\tif mode==1:
+if p==STYLE_BAD: return STYLE_BAD-3\n\t\t\tcontinue\n\t\tif mode==1: => if false: return STYLE_BAD-3\n\t\t\tcontinue\n\t\tif mode==1:
 if a==0: return false\n\treturn base_integer => if false: return false\n\treturn base_integer
 if reply: width=2 => if false: width=2
 if not success: return 3 => if true: return 3

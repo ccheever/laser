@@ -53,35 +53,84 @@ fn ec_pixel(side, scale: f64) -> u32:
 fn ec_alpha(a: u8) -> f64:
 	return u32_to_f64(as_u32(a))/255.0
 
-// Last declaration wins, as when collecting into the Rust map.
-// Arity stays u64 until compared with the decoded list count.
 @export_abi
-fn ec_roster(names: Slice[u8], ends: Slice[u32], surface: Slice[u8]) -> u32:
-	var hit=STYLE_BAD
+fn ec_room(slots: u32, stopped: bool) -> u32:
+	return ec_queue(slots:, stopped:, retire: false, op: 1)
+
+// The immutable name index stores row numbers plus one. Use the same
+// hash and collision walk for admission and each frame's lookup.
+fn ec_name_slot(names: Slice[u8], ends, slots: Slice[u32], surface: Slice[u8]) -> u32:
+	if slots.len==0: return STYLE_BAD
+	var hash: u32=2166136261
+	for j in 0..<surface.len:
+		hash=(hash^as_u32(surface[j]))*%16777619
+	var slot=hash%slots.len
+	for step in 0..<slots.len:
+		if slots[slot]==0: return slot
+		let i=slots[slot]-1
+		var at: u32=0
+		if i!=0: at=ends[i-1]
+		if base_compare(a: names.tail(at).take(ends[i]-at), b: surface)==0: return slot
+		slot+=1
+		if slot==slots.len: slot=0
+	return STYLE_BAD
+
+@export_abi
+fn ec_index(names: Slice[u8], ends: Slice[u32], edit slots: Slice[u32]) -> u32:
+	if ends.len>slots.len/2: return STYLE_BAD
+	for i in 0..<slots.len:
+		slots[i]=0
 	var at: u32=0
 	for i in 0..<ends.len:
 		let end=ends[i]
 		if end<at or end>names.len: return STYLE_BAD
-		if base_compare(a: names.tail(at).take(end-at), b: surface)==0: hit=i
+		let slot=ec_name_slot(names:, ends:, slots:, surface: names.tail(at).take(end-at))
+		slots[slot]=i+1
 		at=end
-	return hit
+	return ends.len
 
-// ids[0] is the live handle count. The high result word requests
-// borrow, append, swap-remove, ignore, or grow. Low word is a slot.
+@export_abi
+fn ec_roster(names: Slice[u8], ends, slots: Slice[u32], surface: Slice[u8]) -> u32:
+	let slot=ec_name_slot(names:, ends:, slots:, surface:)
+	if slot==STYLE_BAD or slots[slot]==0: return STYLE_BAD
+	return slots[slot]-1
+
+// Header: live count, previous capacity, retirements since rehash.
+// Dense keys mirror the opaque handle Vec. Two map buckets per key.
+// Rebuild after growth or enough deletions to accumulate tombstones.
 @export_abi
 fn ec_recorder(edit ids: Slice[u64], key: u64, retire: bool) -> u64:
-	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0x400000000
+	if ids.len<8 or ids[0]>=as_u64(ids.len): return 0x400000000
+	let cap=(ids.len-3)/5
 	let n=as_u32(ids[0])
-	for i in 0..<n:
-		if ids[i+1]!=key: continue
+	if n>cap: return 0x400000000
+	let start=3+cap
+	if ids[1]!=as_u64(cap) or ids[2]>=as_u64(cap):
+		for i in start..<ids.len:
+			ids[i]=0
+		for i in 0..<n:
+			let old=ids[3+i]
+			let stored=base_map64(edit slots: ids.tail_mut(start).take_mut(4*cap), key: old, op: 1, value: i)
+		ids[1]=as_u64(cap)
+		ids[2]=0
+	var op: u32=0
+	if retire: op=2
+	let hit=base_map64(edit slots: ids.tail_mut(start).take_mut(4*cap), key:, op:, value: 0)
+	if hit!=0:
+		let i=as_u32(hit)
 		if not retire: return as_u64(i)
-		ids[i+1]=ids[n]
+		if i!=n-1:
+			let last=ids[n+2]
+			ids[i+3]=last
+			let moved=base_map64(edit slots: ids.tail_mut(start).take_mut(4*cap), key: last, op: 1, value: i)
 		ids[0]-=1
+		ids[2]+=1
 		return 0x200000000+as_u64(i)
 	if retire: return 0x300000000
-	if n+1>=ids.len: return 0x400000000
+	if n==cap: return 0x400000000
+	let added=base_map64(edit slots: ids.tail_mut(start).take_mut(4*cap), key:, op: 1, value: n)
 	ids[0]+=1
-	ids[n+1]=key
+	ids[n+3]=key
 	return 0x100000000+as_u64(n)
 
 // Reservation completions. A failed compare restarts from a new load.

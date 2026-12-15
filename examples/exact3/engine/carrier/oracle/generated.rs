@@ -131,7 +131,8 @@ fn main() {
         counts[1] += 1;
         wire(&answer, true);
         counts[2] += 1;
-        let toml = match i % 7 {
+        let toml = match i % 8 {
+            7 => "[package]\nname = \"\"\n".into(),
             0 => format!("[package]\nname='n{seed}'"),
             1 => format!("package = {{name=\"{seed}\"}}"),
             2 => format!("package.name='{seed}'\npackage.name='duplicate'"),
@@ -144,8 +145,7 @@ fn main() {
         let expected = r
             .as_ref()
             .ok()
-            .and_then(|v| v.get("package")?.get("name")?.as_str())
-            .unwrap_or("");
+            .and_then(|v| v.get("package")?.get("name")?.as_str());
         let mut dst = [0; 128];
         let n = ffi::ec_cargo(
             toml.as_bytes(),
@@ -159,7 +159,12 @@ fn main() {
         .unwrap();
         assert_eq!(r.is_err(), n == u32::MAX, "input {toml:?}");
         if n != u32::MAX {
-            assert_eq!(expected.as_bytes(), &dst[..n as usize], "input {toml:?}")
+            let actual = match n {
+                0 => None,
+                4294967291 => Some(""),
+                _ => Some(std::str::from_utf8(&dst[..n as usize]).unwrap()),
+            };
+            assert_eq!(expected, actual, "input {toml:?}")
         }
         counts[3] += 1;
     }

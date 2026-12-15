@@ -127,7 +127,7 @@ fn ec_manifest(s, root: Slice[u8], mode: u32, edit dst: Slice[u8], edit scratch:
 				patches=true
 			if mode==2 and (section==6 or section==22):
 				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
-				if p==STYLE_BAD: return STYLE_BAD
+				if p==STYLE_BAD: return STYLE_BAD-3
 			continue
 		if mode==0:
 			if section!=1: continue
@@ -148,7 +148,7 @@ fn ec_manifest(s, root: Slice[u8], mode: u32, edit dst: Slice[u8], edit scratch:
 		if at==0:
 			if mode==2:
 				p=style_copy(edit dst:, p:, s:, lo: i, hi: start)
-				if p==STYLE_BAD: return STYLE_BAD
+				if p==STYLE_BAD: return STYLE_BAD-3
 			continue
 		if mode==1:
 			if at>=end or (s[at]!=34 and s[at]!=39): continue
@@ -167,7 +167,7 @@ fn ec_manifest(s, root: Slice[u8], mode: u32, edit dst: Slice[u8], edit scratch:
 			if q==STYLE_BAD: return STYLE_BAD
 			p=ec_quote(s: scratch.take(q), edit dst:, pos: p, plan: false)
 			p=style_copy(edit dst:, p:, s:, lo: after, hi: start)
-		if p==STYLE_BAD: return STYLE_BAD
+		if p==STYLE_BAD: return STYLE_BAD-3
 	return p
 
 @export_abi

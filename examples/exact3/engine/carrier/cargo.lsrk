@@ -34,6 +34,8 @@ fn ec_cargo(s,root: Slice[u8], mode: u32, edit events: Slice[u32], edit text: Sl
 		if package==0: return 0
 		let name=base_toml_get(events: e, text:, parent: package, key: b"name")
 		if name==0 or e[name]!=14: return 0
+		// A present empty name is distinct from an absent key.
+		if e[name+7]==0: return STYLE_BAD-4
 		let lo=e[name+5]
 		return style_copy(edit dst:, p: 0, s: text, lo:, hi: lo+e[name+7])
 	let patch=base_toml_get(events: e, text:, parent: 0, key: b"patch")
