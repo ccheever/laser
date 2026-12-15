@@ -1,0 +1,11 @@
+[workspace]
+[package]
+name = "sv-oracle"
+version = "0.1.0"
+edition = "2021"
+[[bin]]
+name = "sv-oracle"
+path = "main.rs"
+[dependencies]
+api = { package = "exact-session-verify-api", path = "../../rust/session/verify/api" }
+serde_json = "=1.0.157"

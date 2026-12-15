@@ -1,0 +1,3 @@
+pub fn test_model_spent() -> bool:
+	facets no_gc
+	return model_delivered(0) and model_delivered(15) and model_delivered(21) and not model_delivered(7) and not model_delivered(16)
