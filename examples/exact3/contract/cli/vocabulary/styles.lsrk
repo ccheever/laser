@@ -1,0 +1,185 @@
+// Style rows are shared across aliases and shorthands. Each reference
+// is one byte at this schema revision (256 rows).
+fn cli_v_same_cell(t: Slice[u8], a, b: u32) -> bool:
+	let s_id=a
+	let s=t.tail(cli_v_start(t: t, id: s_id)).take(cli_v_size(t: t, id: s_id))
+	let v_id=b
+	let v=t.tail(cli_v_start(t: t, id: v_id)).take(cli_v_size(t: t, id: v_id))
+	return cli_v_eq(a: s, b: v)
+
+fn cli_v_host(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], json: bool) -> bool:
+	var found=false
+	for i in 0..<CLI_V_HOSTS_COUNT:
+		let id=i*5
+		let key_id=id
+		let key=CLI_V_HOSTS.tail(cli_v_start(t: CLI_V_HOSTS, id: key_id)).take(cli_v_size(t: CLI_V_HOSTS, id: key_id))
+		if not cli_v_eq(a: name, b: key): continue
+		let scope_id=id+2
+		let scope=CLI_V_HOSTS.tail(cli_v_start(t: CLI_V_HOSTS, id: scope_id)).take(cli_v_size(t: CLI_V_HOSTS, id: scope_id))
+		let fidelity_id=id+3
+		let fidelity=CLI_V_HOSTS.tail(cli_v_start(t: CLI_V_HOSTS, id: fidelity_id)).take(cli_v_size(t: CLI_V_HOSTS, id: fidelity_id))
+		let why_id=id+4
+		let why=CLI_V_HOSTS.tail(cli_v_start(t: CLI_V_HOSTS, id: why_id)).take(cli_v_size(t: CLI_V_HOSTS, id: why_id))
+		if json:
+			if not found:
+				cli_v_key(edit dst:, edit w:, k: b"hosts")
+				cli_v_start_json(edit dst:, edit w:, c: 91)
+			cli_v_next(edit dst:, edit w:)
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: b"fidelity", s: fidelity)
+			cli_v_member(edit dst:, edit w:, k: b"host", t: CLI_V_HOSTS, id: id+1)
+			cli_v_key(edit dst:, edit w:, k: b"on")
+			cli_v_nullable(edit dst:, edit w:, s: scope)
+			cli_v_str(edit dst:, edit w:, k: b"why", s: why)
+			cli_v_stop(edit dst:, edit w:, c: 125)
+		else:
+			var first=true
+			for j in 0..<CLI_V_HOSTS_COUNT:
+				let p=j*5
+				var same=true
+				for k in 0..<5:
+					if k!=1 and not cli_v_same_cell(t: CLI_V_HOSTS, a: p+k, b: id+k): same=false
+				if not same: continue
+				if j<i: break
+				if first:
+					cli_v_put(edit dst:, edit w:, s: b"\n  ")
+				else:
+					cli_v_put(edit dst:, edit w:, s: b", ")
+				cli_v_field(edit dst:, edit w:, t: CLI_V_HOSTS, id: p+1)
+				first=false
+			if first: continue
+			if cli_v_eq(a: scope, b: b"box"):
+				cli_v_put(edit dst:, edit w:, s: b", on a box")
+			else if scope.len!=0:
+				cli_v_put(edit dst:, edit w:, s: b", inside an `svg`")
+			if cli_v_eq(a: fidelity, b: b"none"):
+				cli_v_put(edit dst:, edit w:, s: b": not drawn: ")
+			else:
+				cli_v_put(edit dst:, edit w:, s: b": differs: ")
+			cli_v_put(edit dst:, edit w:, s: why)
+		found=true
+	if json and found:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+	return found
+
+fn cli_v_style(edit dst: Slice[u8], edit w: CliVWriter, id: u32, json: bool) -> unit:
+	let row_id=id
+	let row=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: row_id)).take(cli_v_size(t: CLI_V_STYLES, id: row_id))
+	let codec_id=id+1
+	let codec=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: codec_id)).take(cli_v_size(t: CLI_V_STYLES, id: codec_id))
+	let fallback_id=id+2
+	let fallback=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: fallback_id)).take(cli_v_size(t: CLI_V_STYLES, id: fallback_id))
+	let values_id=id+3
+	let values=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: values_id)).take(cli_v_size(t: CLI_V_STYLES, id: values_id))
+	let refused_id=id+4
+	let refused=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: refused_id)).take(cli_v_size(t: CLI_V_STYLES, id: refused_id))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_str(edit dst:, edit w:, k: b"codec", s: codec)
+		cli_v_key(edit dst:, edit w:, k: b"default")
+		cli_v_nullable(edit dst:, edit w:, s: fallback)
+		let _=cli_v_host(edit dst:, edit w:, name: row, json:)
+		if refused.len!=0:
+			cli_v_key(edit dst:, edit w:, k: b"refused")
+			cli_v_list(edit dst:, edit w:, s: refused, sep: b"", json:)
+		cli_v_str(edit dst:, edit w:, k: b"row", s: row)
+		cli_v_key(edit dst:, edit w:, k: b"values")
+		cli_v_list(edit dst:, edit w:, s: values, sep: b"", json:)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		cli_v_put(edit dst:, edit w:, s: codec)
+		if values.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b" ")
+			cli_v_list(edit dst:, edit w:, s: values, sep: b"|", json:)
+		if fallback.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b", default ")
+			cli_v_put(edit dst:, edit w:, s: fallback)
+		if refused.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b"; refused: ")
+			cli_v_list(edit dst:, edit w:, s: refused, sep: b"|", json:)
+
+fn cli_v_row_name(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i] and (a[i]!=45 or b[i]!=95): return false
+	return true
+
+fn cli_v_row_names(edit dst: Slice[u8], edit w: CliVWriter, refs, sep: Slice[u8]) -> unit:
+	for i in 0..<refs.len:
+		if i!=0:
+			cli_v_put(edit dst:, edit w:, s: sep)
+		cli_v_field(edit dst:, edit w:, t: CLI_V_STYLES, id: as_u32(refs[i])*6)
+
+fn cli_v_styles(edit dst: Slice[u8], edit w: CliVWriter, refs, name, kind: Slice[u8], json, listing: bool) -> unit:
+	var roles=false
+	var same=true
+	let first=as_u32(refs[0])*6
+	for i in 0..<refs.len:
+		let id=as_u32(refs[i])*6
+		if cli_v_size(t: CLI_V_STYLES, id: id+5)!=0: roles=true
+		for j in 1..<5:
+			if not cli_v_same_cell(t: CLI_V_STYLES, a: first+j, b: id+j): same=false
+	if json:
+		if roles:
+			cli_v_key(edit dst:, edit w:, k: b"roles")
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_key(edit dst:, edit w:, k: b"css")
+			cli_v_list(edit dst:, edit w:, s: CLI_V_CSS_ROLES, sep: b"", json:)
+			cli_v_key(edit dst:, edit w:, k: b"exact")
+			cli_v_list(edit dst:, edit w:, s: CLI_V_EXACT_ROLES, sep: b"", json:)
+			cli_v_stop(edit dst:, edit w:, c: 125)
+		cli_v_key(edit dst:, edit w:, k: b"rows")
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+		for i in 0..<refs.len:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_style(edit dst:, edit w:, id: as_u32(refs[i])*6, json:)
+		cli_v_stop(edit dst:, edit w:, c: 93)
+		return
+	if not listing:
+		cli_v_put(edit dst:, edit w:, s: b"rows ")
+		cli_v_row_names(edit dst:, edit w:, refs:, sep: b", ")
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+	if same:
+		cli_v_style(edit dst:, edit w:, id: first, json:)
+	else:
+		for i in 0..<refs.len:
+			let id=as_u32(refs[i])*6
+			if i!=0:
+				if listing:
+					cli_v_put(edit dst:, edit w:, s: b"; ")
+				else:
+					cli_v_put(edit dst:, edit w:, s: b"\n  ")
+			cli_v_field(edit dst:, edit w:, t: CLI_V_STYLES, id:)
+			cli_v_put(edit dst:, edit w:, s: b": ")
+			cli_v_style(edit dst:, edit w:, id:, json:)
+	let head_id=first
+	let head=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: head_id)).take(cli_v_size(t: CLI_V_STYLES, id: head_id))
+	if listing:
+		if refs.len>1 or not cli_v_row_name(a: name, b: head):
+			cli_v_put(edit dst:, edit w:, s: b" (")
+			cli_v_row_names(edit dst:, edit w:, refs:, sep: b" ")
+			cli_v_put(edit dst:, edit w:, s: b")")
+		return
+	if cli_v_eq(a: kind, b: b"flex"):
+		cli_v_put(edit dst:, edit w:, s: b"\n  `flex: <n>` is CSS's `<n> 1 0%`")
+	if roles:
+		cli_v_put(edit dst:, edit w:, s: b"\n  roles `-exact-<role>`, a role that follows the platform and the scheme: ")
+		cli_v_list(edit dst:, edit w:, s: CLI_V_EXACT_ROLES, sep: b", ", json:)
+		cli_v_put(edit dst:, edit w:, s: b"\n  CSS system colours, by name: ")
+		cli_v_list(edit dst:, edit w:, s: CLI_V_CSS_ROLES, sep: b", ", json:)
+	if refs.len==1 and cli_v_eq(a: head, b: b"transition"):
+		cli_v_put(edit dst:, edit w:, s: b"\n  properties ")
+		cli_v_words(edit dst:, edit w:, t: CLI_V_TRANSITION, sep: b", ", json:)
+	var gaps=false
+	for i in 0..<refs.len:
+		let key_id=as_u32(refs[i])*6
+		let key=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: key_id)).take(cli_v_size(t: CLI_V_STYLES, id: key_id))
+		if cli_v_host(edit dst:, edit w:, name: key, json:): gaps=true
+	if gaps:
+		cli_v_put(edit dst:, edit w:, s: b"\n  no gap is recorded for the other hosts")
+	if cli_v_eq(a: name, b: b"font-family"):
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: CLI_V_FONT_FAMILY)
+	if name.len>=15 and name.eq_at(0,b"-exact-hit-slop"):
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: CLI_V_HIT_SLOP)

@@ -1,0 +1,225 @@
+fn cli_v_idiom(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if cli_v_eq(a: name, b: b"now"): return as_u32(cli_v_copy(src: CS_NOW_REFUSED, edit dst:))
+	let n=cs_refusal(name:, edit dst:)
+	if n==CS_NONE: return 0
+	return n
+
+fn cli_v_routed(id: u32) -> bool:
+	if id==CLI_V_NONE: return false
+	let name_id=id
+	let name=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: name_id)).take(cli_v_size(t: CLI_V_STDLIB, id: name_id))
+	let params_id=id+1
+	let params=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: params_id)).take(cli_v_size(t: CLI_V_STDLIB, id: params_id))
+	let result_id=id+2
+	let result=CLI_V_STDLIB.tail(cli_v_start(t: CLI_V_STDLIB, id: result_id)).take(cli_v_size(t: CLI_V_STDLIB, id: result_id))
+	if cli_v_eq(a: name, b: b"encodeRouteSegment"): return true
+	if cli_v_has(list: b"Router\tEntry\tlist<Entry>", name: result): return true
+	return cli_v_has(list: params, name: b"Router") or cli_v_has(list: params, name: b"Entry") or cli_v_has(list: params, name: b"list<Entry>")
+
+fn cli_v_function_doc(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32, json: bool) -> unit:
+	let standard=id!=CLI_V_NONE
+	let means=cli_v_lookup(t: CLI_V_MEANS, stride: 2, name:)
+	let routed=cli_v_routed(id)
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=cli_v_idiom(name:, edit dst: buf.as_mut_slice())
+	let note=buf.as_slice().take(n)
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		if standard:
+			cli_v_str(edit dst:, edit w:, k: b"kind", s: b"standard function")
+		else:
+			cli_v_str(edit dst:, edit w:, k: b"kind", s: b"intrinsic")
+		if means!=CLI_V_NONE:
+			cli_v_member(edit dst:, edit w:, k: b"means", t: CLI_V_MEANS, id: means+1)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		if n>0:
+			cli_v_str(edit dst:, edit w:, k: b"note", s: note)
+		if routed:
+			cli_v_key(edit dst:, edit w:, k: b"routes")
+			cli_v_put(edit dst:, edit w:, s: b"true")
+		cli_v_key(edit dst:, edit w:, k: b"rules")
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		if standard:
+			cli_v_put(edit dst:, edit w:, s: b": standard function\n  signature: ")
+			cli_v_signature(edit dst:, edit w:, id:)
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+		else:
+			cli_v_put(edit dst:, edit w:, s: b": compiler intrinsic\n")
+	for i in 0..<CLI_V_ROWS_COUNT:
+		let row=i*3
+		if not cli_v_matches(row:, name:): continue
+		let call_id=row
+		let call=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: call_id)).take(cli_v_size(t: CLI_V_ROWS, id: call_id))
+		let rule_id=row+1
+		let rule=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: rule_id)).take(cli_v_size(t: CLI_V_ROWS, id: rule_id))
+		let example_id=row+2
+		let example=CLI_V_ROWS.tail(cli_v_start(t: CLI_V_ROWS, id: example_id)).take(cli_v_size(t: CLI_V_ROWS, id: example_id))
+		if json:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: b"call", s: call)
+			cli_v_str(edit dst:, edit w:, k: b"example", s: example)
+			cli_v_str(edit dst:, edit w:, k: b"rule", s: rule)
+			cli_v_stop(edit dst:, edit w:, c: 125)
+		else:
+			cli_v_put(edit dst:, edit w:, s: b"  ")
+			cli_v_put(edit dst:, edit w:, s: call)
+			cli_v_put(edit dst:, edit w:, s: b": ")
+			cli_v_put(edit dst:, edit w:, s: rule)
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+			if example.len!=0:
+				cli_v_put(edit dst:, edit w:, s: b"    example: ")
+				cli_v_put(edit dst:, edit w:, s: example)
+				cli_v_put(edit dst:, edit w:, s: b"\n")
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+		cli_v_key(edit dst:, edit w:, k: b"signature")
+		if standard:
+			cli_v_open_quote(edit dst:, edit w:)
+			cli_v_signature(edit dst:, edit w:, id:)
+			cli_v_close_quote(edit dst:, edit w:)
+		else:
+			cli_v_put(edit dst:, edit w:, s: b"null")
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		if routed:
+			cli_v_put(edit dst:, edit w:, s: b"  only in an app with a `routes` declaration\n")
+		if n>0:
+			cli_v_put(edit dst:, edit w:, s: b"  the web's `")
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b"`: ")
+			cli_v_put(edit dst:, edit w:, s: note)
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+		if means!=CLI_V_NONE:
+			cli_v_put(edit dst:, edit w:, s: b"  `")
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b"` elsewhere: ")
+			cli_v_field(edit dst:, edit w:, t: CLI_V_MEANS, id: means+1)
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+		cli_v_put(edit dst:, edit w:, s: b"  docs/contract-grammar.md#standard-functions-and-intrinsics\n")
+
+fn cli_v_concept_json(edit dst: Slice[u8], edit w: CliVWriter, id: u32) -> unit:
+	facets fuel
+	let answer_id=id+3
+	let answer=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: answer_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: answer_id))
+	let names_id=id+2
+	let names=CLI_V_CONCEPTS.tail(cli_v_start(t: CLI_V_CONCEPTS, id: names_id)).take(cli_v_size(t: CLI_V_CONCEPTS, id: names_id))
+	cli_v_start_json(edit dst:, edit w:, c: 123)
+	cli_v_str(edit dst:, edit w:, k: b"answer", s: answer)
+	cli_v_key(edit dst:, edit w:, k: b"contract")
+	cli_v_put(edit dst:, edit w:, s: b"[")
+	cli_v_blocks(edit dst:, edit w:, answer:, json: true)
+	cli_v_put(edit dst:, edit w:, s: b"]")
+	cli_v_member(edit dst:, edit w:, k: b"name", t: CLI_V_CONCEPTS, id: id)
+	cli_v_key(edit dst:, edit w:, k: b"names")
+	cli_v_start_json(edit dst:, edit w:, c: 91)
+	var pos: u32=0
+	while pos<names.len:
+		let end=cli_v_alias_end(s: names, at: pos)
+		cli_v_next(edit dst:, edit w:)
+		cli_v_quote(edit dst:, edit w:, s: names.tail(pos).take(end-pos))
+		pos=end+2
+	cli_v_stop(edit dst:, edit w:, c: 93)
+	cli_v_member(edit dst:, edit w:, k: b"title", t: CLI_V_CONCEPTS, id: id+1)
+	cli_v_stop(edit dst:, edit w:, c: 125)
+
+fn cli_v_part(edit dst: Slice[u8], edit w: CliVWriter, id: u32, json: bool) -> unit:
+	let name_id=id
+	let name=CLI_V_PARTS.tail(cli_v_start(t: CLI_V_PARTS, id: name_id)).take(cli_v_size(t: CLI_V_PARTS, id: name_id))
+	let about_id=id+1
+	let about=CLI_V_PARTS.tail(cli_v_start(t: CLI_V_PARTS, id: about_id)).take(cli_v_size(t: CLI_V_PARTS, id: about_id))
+	let call_id=id+2
+	let call=CLI_V_PARTS.tail(cli_v_start(t: CLI_V_PARTS, id: call_id)).take(cli_v_size(t: CLI_V_PARTS, id: call_id))
+	let props_id=id+3
+	let props=CLI_V_PARTS.tail(cli_v_start(t: CLI_V_PARTS, id: props_id)).take(cli_v_size(t: CLI_V_PARTS, id: props_id))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_str(edit dst:, edit w:, k: b"about", s: about)
+		cli_v_str(edit dst:, edit w:, k: b"call", s: call)
+		cli_v_str(edit dst:, edit w:, k: b"module", s: b"exact:content")
+		cli_v_key(edit dst:, edit w:, k: b"props")
+		cli_v_list(edit dst:, edit w:, s: props, sep: b"", json:)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": a part of `exact:content` (`use ")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b" from \"exact:content\"`)\n  props ")
+		cli_v_list(edit dst:, edit w:, s: props, sep: b", ", json:)
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: about)
+		cli_v_put(edit dst:, edit w:, s: b"\n  call ")
+		cli_v_put(edit dst:, edit w:, s: call)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_handler(edit dst: Slice[u8], edit w: CliVWriter, name, key, calls: Slice[u8], control, json: bool) -> unit:
+	if json:
+		cli_v_next(edit dst:, edit w:)
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_key(edit dst:, edit w:, k: b"calls")
+		cli_v_open_quote(edit dst:, edit w:)
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"  ")
+	if not control and cli_v_eq(a: key, b: b"selectionchange"):
+		cli_v_put(edit dst:, edit w:, s: b"`selectionchange=act` outside a text field hands its action the `")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"` as an optional last parameter")
+	else if cli_v_eq(a: key, b: b"resize"):
+		cli_v_put(edit dst:, edit w:, s: CLI_V_RESIZE_CALLS)
+	else if calls.len==0:
+		cli_v_put(edit dst:, edit w:, s: b"`")
+		cli_v_put(edit dst:, edit w:, s: key)
+		cli_v_put(edit dst:, edit w:, s: b"=act` hands its action the `")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"` as an optional last parameter, after what the control hands it")
+	else:
+		cli_v_put(edit dst:, edit w:, s: calls)
+	if json:
+		cli_v_close_quote(edit dst:, edit w:)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: key)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_event(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32, json: bool) -> unit:
+	let fields_id=id+1
+	let fields=CLI_V_EVENTS.tail(cli_v_start(t: CLI_V_EVENTS, id: fields_id)).take(cli_v_size(t: CLI_V_EVENTS, id: fields_id))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_key(edit dst:, edit w:, k: b"event")
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_key(edit dst:, edit w:, k: b"fields")
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": an event record, its fields ")
+	cli_v_pairs(edit dst:, edit w:, s: fields, key: b"name", val: b"type", sep: b": ", json:)
+	if json:
+		cli_v_key(edit dst:, edit w:, k: b"handlers")
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+	for i in 0..<CLI_V_ATTRS_COUNT:
+		let rec_id=i*13+8
+		let rec=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: rec_id)).take(cli_v_size(t: CLI_V_ATTRS, id: rec_id))
+		if not cli_v_eq(a: rec, b: name): continue
+		let key_id=i*13
+		let key=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: key_id)).take(cli_v_size(t: CLI_V_ATTRS, id: key_id))
+		let calls_id=i*13+6
+		let calls=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: calls_id)).take(cli_v_size(t: CLI_V_ATTRS, id: calls_id))
+		cli_v_handler(edit dst:, edit w:, name:, key:, calls:, control: false, json:)
+	for i in 0..<CLI_V_CONTROL_COUNT:
+		let rec_id=i*3
+		let rec=CLI_V_CONTROL.tail(cli_v_start(t: CLI_V_CONTROL, id: rec_id)).take(cli_v_size(t: CLI_V_CONTROL, id: rec_id))
+		if not cli_v_eq(a: rec, b: name): continue
+		let key_id=i*3+1
+		let key=CLI_V_CONTROL.tail(cli_v_start(t: CLI_V_CONTROL, id: key_id)).take(cli_v_size(t: CLI_V_CONTROL, id: key_id))
+		let calls_id=i*3+2
+		let calls=CLI_V_CONTROL.tail(cli_v_start(t: CLI_V_CONTROL, id: calls_id)).take(cli_v_size(t: CLI_V_CONTROL, id: calls_id))
+		cli_v_handler(edit dst:, edit w:, name:, key:, calls:, control: true, json:)
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		cli_v_stop(edit dst:, edit w:, c: 125)

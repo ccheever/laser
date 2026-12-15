@@ -1,0 +1,97 @@
+// A fixed-stride table stores n+1 byte offsets before its UTF-8 fields.
+// The sentinel offset ends the last field. Only private table IDs reach these helpers.
+fn cli_v_start(t: Slice[u8], id: u32) -> u32:
+	return t.read_u32_le(id*4)
+
+fn cli_v_size(t: Slice[u8], id: u32) -> u32:
+	return cli_v_start(t:, id: id+1)-cli_v_start(t:, id:)
+
+const CLI_V_NONE: u32=0xffffffff
+
+fn cli_v_lookup(t: Slice[u8], stride: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	let count=(cli_v_start(t:, id: 0)/4-1)/stride
+	for i in 0..<count:
+		let id=i*stride
+		if cli_v_size(t:, id:)==name.len and t.eq_at(cli_v_start(t:, id:),name): return id
+	return CLI_V_NONE
+
+fn cli_v_end(s: Slice[u8], at: u32, c: u8) -> u32:
+	for i in at..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+record CliVWriter:
+	n: u64
+	depth: u32
+	escape: bool
+	fresh: bool
+
+fn cli_v_writer() -> CliVWriter:
+	return CliVWriter(n: 0, depth: 0, escape: false, fresh: false)
+
+fn cli_v_done(w: CliVWriter, cap: u32) -> i64:
+	if w.n>4294967295: return -3
+	if w.n>as_u64(cap): return -1
+	return as_i64(w.n)
+
+fn cli_v_raw(edit dst: Slice[u8], edit w: CliVWriter, s: Slice[u8]) -> unit:
+	let p=w.n
+	w.n+=as_u64(s.len)
+	if w.n<=as_u64(dst.len):
+		let at=as_u32(p)
+		for i in 0..<s.len:
+			dst[at+i]=s[i]
+
+fn cli_v_byte(edit dst: Slice[u8], edit w: CliVWriter, c: u8) -> unit:
+	if w.n<as_u64(dst.len): dst[as_u32(w.n)]=c
+	w.n+=1
+
+// Escape across fragment boundaries so a constructed message needs no scratch string.
+fn cli_v_put(edit dst: Slice[u8], edit w: CliVWriter, s: Slice[u8]) -> unit:
+	if not w.escape:
+		cli_v_raw(edit dst:, edit w:, s:)
+	else:
+		let hex=b"0123456789abcdef"
+		var start: u32=0
+		for i in 0..<s.len:
+			let c=s[i]
+			if c>=32 and c!=34 and c!=92: continue
+			cli_v_raw(edit dst:, edit w:, s: s.tail(start).take(i-start))
+			start=i+1
+			cli_v_byte(edit dst:, edit w:, c: 92)
+			if c==10:
+				cli_v_byte(edit dst:, edit w:, c: 110)
+			else if c==9:
+				cli_v_byte(edit dst:, edit w:, c: 116)
+			else if c==13:
+				cli_v_byte(edit dst:, edit w:, c: 114)
+			else if c==8:
+				cli_v_byte(edit dst:, edit w:, c: 98)
+			else if c==12:
+				cli_v_byte(edit dst:, edit w:, c: 102)
+			else if c<32:
+				cli_v_raw(edit dst:, edit w:, s: b"u00")
+				cli_v_byte(edit dst:, edit w:, c: hex[as_u32(c)>>4])
+				cli_v_byte(edit dst:, edit w:, c: hex[as_u32(c)&15])
+			else:
+				cli_v_byte(edit dst:, edit w:, c:)
+		cli_v_raw(edit dst:, edit w:, s: s.tail(start))
+
+fn cli_v_field(edit dst: Slice[u8], edit w: CliVWriter, t: Slice[u8], id: u32) -> unit:
+	let val_id=id
+	let val=t.tail(cli_v_start(t: t, id: val_id)).take(cli_v_size(t: t, id: val_id))
+	cli_v_put(edit dst:, edit w:, s: val)
+
+fn cli_v_quote(edit dst: Slice[u8], edit w: CliVWriter, s: Slice[u8]) -> unit:
+	cli_v_byte(edit dst:, edit w:, c: 34)
+	w.escape=true
+	cli_v_put(edit dst:, edit w:, s: s)
+	w.escape=false
+	cli_v_byte(edit dst:, edit w:, c: 34)
+
+fn cli_v_line(edit dst: Slice[u8], edit w: CliVWriter, more: u32) -> unit:
+	cli_v_byte(edit dst:, edit w:, c: 10)
+	let n=w.depth+more
+	for i in 0..<n:
+		cli_v_raw(edit dst:, edit w:, s: b"  ")

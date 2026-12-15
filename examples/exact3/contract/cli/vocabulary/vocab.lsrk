@@ -1,0 +1,385 @@
+// IDs are offsets into private immutable declaration tables. No reference
+// into the caller's argv survives a lookup.
+record CliVEntry:
+	tag: u32
+	heading: bool
+	attr: u32
+	compiled: u32
+	value: u32
+	open_set: u32
+	command: u32
+	standard: u32
+	intrinsic: bool
+	part: u32
+	concept: u32
+	recipe: u32
+	pattern: u32
+
+record CliVShown:
+	concepts: u64
+	recipes_lo: u64
+	recipes_hi: u64
+
+fn cli_v_value_at(id: u32, name: Slice[u8]) -> bool:
+	let refs_id=id+9
+	let refs=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: refs_id)).take(cli_v_size(t: CLI_V_ATTRS, id: refs_id))
+	for i in 0..<refs.len:
+		let values_id=as_u32(refs[i])*6+3
+		let values=CLI_V_STYLES.tail(cli_v_start(t: CLI_V_STYLES, id: values_id)).take(cli_v_size(t: CLI_V_STYLES, id: values_id))
+		if cli_v_has(list: values, name:): return true
+	return false
+
+fn cli_v_entry(name: Slice[u8]) -> CliVEntry:
+	let heading=name.len==2 and name[0]==104 and name[1]>=49 and name[1]<=54
+	var tag=cli_v_lookup(t: CLI_V_TAGS, stride: 6, name:)
+	if heading: tag=cli_v_lookup(t: CLI_V_TAGS, stride: 6, name: b"text")
+	let attr=cli_v_lookup(t: CLI_V_ATTRS, stride: 13, name:)
+	let compiled=cli_v_lookup(t: CLI_V_COMPILE, stride: 4, name:)
+	var value=CLI_V_NONE
+	for i in 0..<CLI_V_ATTRS_COUNT:
+		if cli_v_value_at(id: i*13, name:):
+			value=i
+			break
+	let concept=cli_v_concept_id(name)
+	let recipe=cli_v_recipe_id(name)
+	let pattern=cli_v_lookup(t: CLI_PATTERNS, stride: 2, name:)
+	var open_set: u32=0
+	if tag==CLI_V_NONE and attr==CLI_V_NONE and compiled==CLI_V_NONE and value==CLI_V_NONE and concept==CLI_V_NONE and recipe==CLI_V_NONE and pattern==CLI_V_NONE:
+		open_set=cli_v_open(name)
+	var command: u32=0
+	if cli_v_eq(a: name, b: b"exactMIDI"):
+		command=1
+	else if cli_v_has(list: CLI_V_NOTIFY_NAMES, name:):
+		command=2
+	else if cli_v_lookup(t: CLI_V_COMMANDS, stride: 1, name:)!=CLI_V_NONE:
+		command=3
+	let standard=cli_v_lookup(t: CLI_V_STDLIB, stride: 4, name:)
+	let intrinsic=cli_v_lookup(t: CLI_V_INTRINSICS, stride: 1, name:)!=CLI_V_NONE
+	let part=cli_v_lookup(t: CLI_V_PARTS, stride: 4, name:)
+	return CliVEntry(tag:, heading:, attr:, compiled:, value:, open_set:, command:, standard:, intrinsic:, part:, concept:, recipe:, pattern:)
+
+fn cli_v_only(e: CliVEntry) -> bool:
+	return e.tag==CLI_V_NONE and e.attr==CLI_V_NONE and e.compiled==CLI_V_NONE and e.value==CLI_V_NONE and e.open_set==0 and e.command==0 and e.standard==CLI_V_NONE and not e.intrinsic and e.part==CLI_V_NONE
+
+fn cli_v_values(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], first: u32, json: bool) -> unit:
+	if json:
+		cli_v_key(edit dst:, edit w:, k: b"valueOf")
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": a value of ")
+	for i in first..<CLI_V_ATTRS_COUNT:
+		if not cli_v_value_at(id: i*13, name:): continue
+		let word_id=i*13
+		let word=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: word_id)).take(cli_v_size(t: CLI_V_ATTRS, id: word_id))
+		if json:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_quote(edit dst:, edit w:, s: word)
+		else:
+			if i!=first:
+				cli_v_put(edit dst:, edit w:, s: b", ")
+			cli_v_put(edit dst:, edit w:, s: b"`")
+			cli_v_put(edit dst:, edit w:, s: word)
+			cli_v_put(edit dst:, edit w:, s: b"`")
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+	else:
+		cli_v_put(edit dst:, edit w:, s: b" (`contract vocab ")
+		cli_v_field(edit dst:, edit w:, t: CLI_V_ATTRS, id: first*13)
+		cli_v_put(edit dst:, edit w:, s: b"` lists the others)\n")
+
+fn cli_v_command(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], code: u32) -> unit:
+	if code==1:
+		cli_v_put(edit dst:, edit w:, s: CLI_V_MIDI_SOURCE)
+	else if code==2:
+		cli_v_put(edit dst:, edit w:, s: CLI_V_NOTIFICATIONS)
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"host command, an action statement (docs/contract-grammar.md#host-commands)")
+		let id=cli_v_lookup(t: CLI_V_COMMAND_NOTES, stride: 2, name:)
+		if id!=CLI_V_NONE:
+			cli_v_field(edit dst:, edit w:, t: CLI_V_COMMAND_NOTES, id: id+1)
+		else:
+			var buf: FixedArray[u8, 1024]=fixed_new()
+			let n=cli_frame_command(name:, edit dst: buf.as_mut_slice())
+			cli_v_put(edit dst:, edit w:, s: buf.as_slice().take(as_u32(n)))
+
+fn cli_v_pattern_doc(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32, json: bool) -> unit:
+	let source_id=id+1
+	let source=CLI_PATTERNS.tail(cli_v_start(t: CLI_PATTERNS, id: source_id)).take(cli_v_size(t: CLI_PATTERNS, id: source_id))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_key(edit dst:, edit w:, k: b"about")
+		cli_v_open_quote(edit dst:, edit w:)
+		cli_v_summary(edit dst:, edit w:, source:)
+		cli_v_close_quote(edit dst:, edit w:)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		cli_v_key(edit dst:, edit w:, k: b"write")
+		cli_v_open_quote(edit dst:, edit w:)
+		cli_v_put(edit dst:, edit w:, s: b"contract/reference/docs/patterns/")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"/app.contract")
+		cli_v_close_quote(edit dst:, edit w:)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": a pattern, a tested app (`contract/reference/docs/patterns/")
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b"/app.contract`): ")
+		cli_v_summary(edit dst:, edit w:, source:)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_idiom_note(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], json: bool) -> unit:
+	var buf: FixedArray[u8,2048]=fixed_new()
+	let n=cli_v_idiom(name:, edit dst: buf.as_mut_slice())
+	if n==0: return
+	let note=buf.as_slice().take(n)
+	if json:
+		cli_v_str(edit dst:, edit w:, k: b"refusal", s: note)
+	else:
+		cli_v_put(edit dst:, edit w:, s: note)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_json_entry(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], e: CliVEntry) -> unit:
+	cli_v_start_json(edit dst:, edit w:, c: 123)
+	if e.attr!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"attribute")
+		cli_v_attr(edit dst:, edit w:, id: e.attr, json: true, listing: false)
+	else if e.compiled!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"attribute")
+		cli_v_compile_attr(edit dst:, edit w:, id: e.compiled, json: true)
+	if e.command!=0:
+		cli_v_key(edit dst:, edit w:, k: b"command")
+		cli_v_open_quote(edit dst:, edit w:)
+		cli_v_command(edit dst:, edit w:, name:, code: e.command)
+		cli_v_close_quote(edit dst:, edit w:)
+	if e.concept!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"concept")
+		cli_v_concept_json(edit dst:, edit w:, id: e.concept)
+	if e.standard!=CLI_V_NONE or e.intrinsic:
+		cli_v_key(edit dst:, edit w:, k: b"function")
+		cli_v_function_doc(edit dst:, edit w:, name:, id: e.standard, json: true)
+	cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+	if e.open_set==1:
+		cli_v_str(edit dst:, edit w:, k: b"note", s: CLI_V_DATA)
+	if e.open_set==2:
+		cli_v_str(edit dst:, edit w:, k: b"note", s: CLI_V_MODULE)
+	if e.part!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"part")
+		cli_v_part(edit dst:, edit w:, id: e.part, json: true)
+	if e.pattern!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"pattern")
+		cli_v_pattern_doc(edit dst:, edit w:, name:, id: e.pattern, json: true)
+	if e.recipe!=CLI_V_NONE:
+		let key_id=e.recipe
+		let key=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id: key_id)).take(cli_v_size(t: CLI_RECIPES, id: key_id))
+		cli_v_key(edit dst:, edit w:, k: b"recipe")
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: key)
+		cli_v_key(edit dst:, edit w:, k: b"path")
+		cli_v_open_quote(edit dst:, edit w:)
+		cli_v_put(edit dst:, edit w:, s: b"docs/recipes/")
+		cli_v_put(edit dst:, edit w:, s: key)
+		cli_v_put(edit dst:, edit w:, s: b".md")
+		cli_v_close_quote(edit dst:, edit w:)
+		cli_v_member(edit dst:, edit w:, k: b"text", t: CLI_RECIPES, id: e.recipe+1)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	if e.concept!=CLI_V_NONE and e.standard==CLI_V_NONE and not e.intrinsic:
+		cli_v_idiom_note(edit dst:, edit w:, name:, json: true)
+	if cli_v_eq(a: name, b: b"symbol"):
+		cli_v_key(edit dst:, edit w:, k: b"roles")
+		cli_v_words(edit dst:, edit w:, t: CLI_V_SYMBOLS, sep: b"", json: true)
+	if e.tag!=CLI_V_NONE:
+		cli_v_key(edit dst:, edit w:, k: b"tag")
+		cli_v_tag(edit dst:, edit w:, name:, id: e.tag, heading: e.heading, json: true, listing: false)
+	if e.value!=CLI_V_NONE:
+		cli_v_values(edit dst:, edit w:, name:, first: e.value, json: true)
+	cli_v_stop(edit dst:, edit w:, c: 125)
+
+fn cli_v_text_guides(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], e: CliVEntry, edit shown: CliVShown) -> unit:
+	let only=cli_v_only(e)
+	if e.concept!=CLI_V_NONE:
+		if only:
+			cli_v_idiom_note(edit dst:, edit w:, name:, json: false)
+		let bit=as_u64(1)<<(e.concept/4)
+		if (shown.concepts&bit)!=0:
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b": the concept `")
+			cli_v_field(edit dst:, edit w:, t: CLI_V_CONCEPTS, id: e.concept)
+			cli_v_put(edit dst:, edit w:, s: b"`, above\n")
+		else:
+			if not only:
+				cli_v_put(edit dst:, edit w:, s: b"\n")
+			cli_v_concept_text(edit dst:, edit w:, id: e.concept)
+			shown.concepts=shown.concepts|bit
+	if e.recipe!=CLI_V_NONE:
+		let key_id=e.recipe
+		let key=CLI_RECIPES.tail(cli_v_start(t: CLI_RECIPES, id: key_id)).take(cli_v_size(t: CLI_RECIPES, id: key_id))
+		let i=e.recipe/2
+		let bit=as_u64(1)<<(i&63)
+		var seen=shown.recipes_lo
+		if i>=64: seen=shown.recipes_hi
+		if (seen&bit)!=0:
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b": the recipe `")
+			cli_v_put(edit dst:, edit w:, s: key)
+			cli_v_put(edit dst:, edit w:, s: b"`, above\n")
+		else:
+			if not only or e.concept!=CLI_V_NONE:
+				cli_v_put(edit dst:, edit w:, s: b"\n")
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b": the recipe docs/recipes/")
+			cli_v_put(edit dst:, edit w:, s: key)
+			cli_v_put(edit dst:, edit w:, s: b".md\n")
+			cli_v_field(edit dst:, edit w:, t: CLI_RECIPES, id: e.recipe+1)
+			if i>=64:
+				shown.recipes_hi=seen|bit
+			else:
+				shown.recipes_lo=seen|bit
+	if e.pattern!=CLI_V_NONE:
+		cli_v_pattern_doc(edit dst:, edit w:, name:, id: e.pattern, json: false)
+
+fn cli_v_text_entry(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], e: CliVEntry, edit shown: CliVShown) -> unit:
+	if e.part!=CLI_V_NONE:
+		cli_v_part(edit dst:, edit w:, id: e.part, json: false)
+	if e.tag!=CLI_V_NONE:
+		cli_v_tag(edit dst:, edit w:, name:, id: e.tag, heading: e.heading, json: false, listing: false)
+	if e.compiled!=CLI_V_NONE:
+		cli_v_compile_attr(edit dst:, edit w:, id: e.compiled, json: false)
+	if cli_v_eq(a: name, b: b"symbol"):
+		cli_v_put(edit dst:, edit w:, s: b"symbol: an image's source `symbol:<role>` is an icon each host draws from its own set; the roles: ")
+		cli_v_words(edit dst:, edit w:, t: CLI_V_SYMBOLS, sep: b", ", json: false)
+		cli_v_put(edit dst:, edit w:, s: b"; `symbol:sf/<name>` is any SF Symbol, drawn on Apple and blank elsewhere (docs/recipes/symbols.md)\n")
+	if e.attr!=CLI_V_NONE:
+		cli_v_attr(edit dst:, edit w:, id: e.attr, json: false, listing: false)
+	if e.value!=CLI_V_NONE:
+		cli_v_values(edit dst:, edit w:, name:, first: e.value, json: false)
+	if e.open_set!=0:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": ")
+		if e.open_set==1:
+			cli_v_put(edit dst:, edit w:, s: CLI_V_DATA)
+		else:
+			cli_v_put(edit dst:, edit w:, s: b"not a built-in tag or attribute, so a built-in tag refuses an attribute of that name; ")
+			cli_v_put(edit dst:, edit w:, s: CLI_V_MODULE)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+		if cli_v_suggest(edit dst:, edit w:, name:, t: CLI_RECIPES, kind: b"  did you mean the recipe `", stride: 2):
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+	if e.command!=0:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": ")
+		cli_v_command(edit dst:, edit w:, name:, code: e.command)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+	if e.standard!=CLI_V_NONE or e.intrinsic:
+		cli_v_function_doc(edit dst:, edit w:, name:, id: e.standard, json: false)
+	cli_v_text_guides(edit dst:, edit w:, name:, e:, edit shown:)
+
+fn cli_v_one(edit dst: Slice[u8], edit w: CliVWriter, edit err: Slice[u8], edit ew: CliVWriter, name: Slice[u8], json: bool, edit shown: CliVShown) -> bool:
+	let id=cli_v_lookup(t: CLI_V_EVENTS, stride: 2, name:)
+	if id!=CLI_V_NONE:
+		cli_v_event(edit dst:, edit w:, name:, id:, json:)
+		return true
+	let e=cli_v_entry(name)
+	if cli_v_only(e) and e.concept==CLI_V_NONE and e.recipe==CLI_V_NONE and e.pattern==CLI_V_NONE:
+		if json:
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+			cli_v_key(edit dst:, edit w:, k: b"refused")
+			cli_v_open_quote(edit dst:, edit w:)
+			cli_v_refusal(edit dst:, edit w:, name:)
+			cli_v_close_quote(edit dst:, edit w:)
+			cli_v_stop(edit dst:, edit w:, c: 125)
+		else:
+			cli_v_refusal(edit dst: err, edit w: ew, name:)
+			cli_v_byte(edit dst: err, edit w: ew, c: 10)
+		return false
+	if json:
+		cli_v_json_entry(edit dst:, edit w:, name:, e:)
+	else:
+		cli_v_text_entry(edit dst:, edit w:, name:, e:, edit shown:)
+	return true
+
+fn cli_v_flag(a: Slice[u8]) -> u32:
+	if a.len==0 or a[0]!=45: return 0
+	if cli_v_eq(a:, b: b"--json"): return 1
+	if cli_v_eq(a:, b: b"--all"): return 2
+	if cli_v_eq(a:, b: b"-h") or cli_v_eq(a:, b: b"--help"): return 3
+	if a.len>2 and a[1]!=45: return 0
+	return 4
+
+// NUL termination distinguishes an empty argument from no arguments.
+// Validate and collect flags before committing any user-visible streams.
+@export_abi
+pub fn cli_vocab_run(args: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8], edit info: Slice[u32]) -> i64:
+	facets fuel
+	if info.len<3: return -1
+	if not cli_v_valid(args) or (args.len>0 and args[args.len-1]!=0): return -2
+	var w=cli_v_writer()
+	var ew=cli_v_writer()
+	var json=false
+	var all=false
+	var total: u32=0
+	var exit_code: u32=0
+	var pos: u32=0
+	var usage=false
+	while pos<args.len:
+		let end=cli_v_end(s: args, at: pos, c: 0)
+		let flag=cli_v_flag(args.tail(pos).take(end-pos))
+		pos=end+1
+		if flag==0: total+=1
+		if flag==1: json=true
+		if flag==2: all=true
+		if flag==3 or flag==4:
+			usage=true
+			if flag==3:
+				cli_v_put(edit dst:, edit w:, s: CLI_V_USAGE)
+				cli_v_put(edit dst:, edit w:, s: b"\n")
+			else:
+				cli_v_put(edit dst: err, edit w: ew, s: CLI_V_USAGE)
+				cli_v_byte(edit dst: err, edit w: ew, c: 10)
+				exit_code=2
+			break
+	// Three words suffice for separate streams. For a shared destination,
+	// the caller may also request a pair of cumulative offsets per name.
+	if info.len>3:
+		info[3]=0
+		if not usage and not json and total>(info.len-4)/2: return -1
+	if not usage and total==0:
+		if json:
+			cli_v_everything(edit dst:, edit w:)
+		else if all:
+			cli_v_listing(edit dst:, edit w:)
+		else:
+			cli_v_card(edit dst:, edit w:)
+	else if not usage:
+		var shown=CliVShown(concepts: 0, recipes_lo: 0, recipes_hi: 0)
+		if json and total>1:
+			cli_v_start_json(edit dst:, edit w:, c: 91)
+		pos=0
+		var first=true
+		while pos<args.len:
+			let end=cli_v_end(s: args, at: pos, c: 0)
+			let name=args.tail(pos).take(end-pos)
+			pos=end+1
+			if cli_v_flag(name)!=0: continue
+			if json and total>1:
+				cli_v_next(edit dst:, edit w:)
+			else if not first:
+				cli_v_put(edit dst:, edit w:, s: b"\n")
+			first=false
+			if not cli_v_one(edit dst:, edit w:, edit err:, edit ew:, name:, json:, edit shown:): exit_code=1
+			if not json and info.len>3:
+				if w.n>4294967295 or ew.n>4294967295: return -3
+				let at=4+info[3]*2
+				info[at]=as_u32(w.n)
+				info[at+1]=as_u32(ew.n)
+				info[3]+=1
+		if json and total>1:
+			cli_v_stop(edit dst:, edit w:, c: 93)
+		if json:
+			cli_v_put(edit dst:, edit w:, s: b"\n")
+	if w.n>4294967295 or ew.n>4294967295: return -3
+	info[0]=exit_code
+	info[1]=as_u32(w.n)
+	info[2]=as_u32(ew.n)
+	if w.n>as_u64(dst.len) or ew.n>as_u64(err.len): return -1
+	return as_i64(w.n)

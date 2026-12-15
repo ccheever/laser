@@ -1,0 +1,65 @@
+fn cli_v_recipe_id(name: Slice[u8]) -> u32:
+	var start: u32=0
+	for i in 0..<name.len:
+		if name[i]==47: start=i+1
+	let base=name.tail(start)
+	var n=base.len
+	if n>=3 and base.eq_at(n-3,b".md"): n=n-3
+	let stem=base.take(n)
+	let alias=cli_v_lookup(t: CLI_V_ALIASES, stride: 2, name: stem)
+	if alias!=CLI_V_NONE:
+		let canonical_id=alias+1
+		let canonical=CLI_V_ALIASES.tail(cli_v_start(t: CLI_V_ALIASES, id: canonical_id)).take(cli_v_size(t: CLI_V_ALIASES, id: canonical_id))
+		return cli_v_lookup(t: CLI_RECIPES, stride: 2, name: canonical)
+	return cli_v_lookup(t: CLI_RECIPES, stride: 2, name: stem)
+
+@export_abi
+pub fn cli_recipe(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_recipe_id(name)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	cli_v_field(edit dst:, edit w:, t: CLI_RECIPES, id:)
+	cli_v_byte(edit dst:, edit w:, c: 0)
+	cli_v_field(edit dst:, edit w:, t: CLI_RECIPES, id: id+1)
+	return cli_v_done(w:, cap: dst.len)
+
+// Read the contiguous leading comment. A line boundary contributes one space.
+fn cli_v_summary(edit dst: Slice[u8], edit w: CliVWriter, source: Slice[u8]) -> unit:
+	facets fuel
+	var pos: u32=0
+	while pos<source.len:
+		if source.len-pos<2: break
+		if not source.eq_at(pos,b"//"): break
+		let end=cli_v_end(s: source, at: pos, c: 10)
+		var a=pos+2
+		var b=end
+		while a<b and source[a]<=32: a+=1
+		while b>a and source[b-1]<=32: b=b-1
+		if pos==0 and b-a>=9 and source.eq_at(a,b"Starter: "): a+=9
+		if pos!=0:
+			cli_v_byte(edit dst:, edit w:, c: 32)
+		var cut=a
+		while cut<b:
+			if source[cut]==46 and (cut+1==b or source[cut+1]==32): break
+			cut+=1
+		var last=cut
+		while last>a and source[last-1]==46: last=last-1
+		cli_v_put(edit dst:, edit w:, s: source.tail(a).take(last-a))
+		if cut<b: break
+		if end==source.len: break
+		pos=end+1
+	cli_v_byte(edit dst:, edit w:, c: 46)
+
+@export_abi
+pub fn cli_pattern(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_v_valid(name): return -2
+	let id=cli_v_lookup(t: CLI_PATTERNS, stride: 2, name:)
+	if id==CLI_V_NONE: return 0
+	var w=cli_v_writer()
+	let source_id=id+1
+	let source=CLI_PATTERNS.tail(cli_v_start(t: CLI_PATTERNS, id: source_id)).take(cli_v_size(t: CLI_PATTERNS, id: source_id))
+	cli_v_put(edit dst:, edit w:, s: name)
+	cli_v_byte(edit dst:, edit w:, c: 0)
+	cli_v_summary(edit dst:, edit w:, source:)
+	return cli_v_done(w:, cap: dst.len)

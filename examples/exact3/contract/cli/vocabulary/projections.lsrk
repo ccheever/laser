@@ -1,0 +1,99 @@
+// Section views for readers of the private card module. Fields end in NUL.
+fn cli_v_cells(edit dst: Slice[u8], edit w: CliVWriter, t: Slice[u8], n: u32) -> unit:
+	for i in 0..<n:
+		cli_v_field(edit dst:, edit w:, t:, id: i)
+		cli_v_byte(edit dst:, edit w:, c: 0)
+
+@export_abi
+pub fn cli_vocab_section(kind: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=cli_v_writer()
+	if kind==0:
+		cli_v_put(edit dst:, edit w:, s: CLI_V_RULES)
+	else if kind==1:
+		cli_v_cells(edit dst:, edit w:, t: CLI_V_OVERRIDES, n: CLI_V_OVERRIDES_COUNT*2)
+	else if kind==2:
+		cli_function_lines(edit dst:, edit w:)
+	else if kind==3:
+		cli_v_cells(edit dst:, edit w:, t: CLI_V_TAG_LINES, n: CLI_V_TAG_LINES_COUNT*3)
+	else if kind==4:
+		cli_steps(edit dst:, edit w:)
+	else if kind==5:
+		cli_operations(edit dst:, edit w:)
+	else if kind==6:
+		for i in 0..<CLI_V_PARTS_COUNT:
+			cli_v_field(edit dst:, edit w:, t: CLI_V_PARTS, id: i*4)
+			cli_v_byte(edit dst:, edit w:, c: 0)
+			cli_v_field(edit dst:, edit w:, t: CLI_V_PARTS, id: i*4+2)
+			cli_v_byte(edit dst:, edit w:, c: 0)
+	else if kind==7:
+		cli_v_cells(edit dst:, edit w:, t: CLI_V_HOW, n: CLI_V_HOW_COUNT*4)
+	else:
+		return -2
+	return cli_v_done(w:, cap: dst.len)
+
+@export_abi
+pub fn cli_vocab_blocks(answer: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_v_valid(answer): return -2
+	var w=cli_v_writer()
+	// Unpinned test sections may use CRLF or Unicode fence padding.
+	var p: u32=0
+	var open=false
+	var saved: u64=0
+	while p<answer.len:
+		let stop=cli_v_end(s: answer, at: p, c: 10)
+		var end=stop
+		if end>p and end<answer.len and answer[end-1]==13: end=end-1
+		var start=end
+		var last=end
+		var i=p
+		while i<end:
+			let scalar=base_scalar(s: answer, at: i)
+			let next=as_u32(scalar>>32)
+			if not base_whitespace(as_u32(scalar&4294967295)):
+				if start==end: start=i
+				last=next
+			i=next
+		let fence=answer.tail(start).take(last-start)
+		if open:
+			if cli_v_eq(a: fence, b: b"```"):
+				cli_v_byte(edit dst:, edit w:, c: 0)
+				open=false
+			else:
+				cli_v_put(edit dst:, edit w:, s: answer.tail(p).take(end-p))
+				cli_v_byte(edit dst:, edit w:, c: 10)
+		else if cli_v_eq(a: fence, b: b"```contract"):
+			open=true
+			saved=w.n
+		if stop==answer.len: break
+		p=stop+1
+	if open: w.n=saved
+	return cli_v_done(w:, cap: dst.len)
+
+@export_abi
+pub fn cli_vocab_names(call: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_v_valid(call): return -2
+	var w=cli_v_writer()
+	var p: u32=0
+	while p<call.len:
+		let left=cli_v_end(s: call, at: p, c: 96)
+		if left==call.len: break
+		let end=cli_v_end(s: call, at: left+1, c: 96)
+		let span=call.tail(left+1).take(end-left-1)
+		let paren=cli_v_end(s: span, at: 0, c: 40)
+		var first: u32=0
+		for i in 0..<paren:
+			if span[i]==46: first=i+1
+		let name=span.tail(first).take(paren-first)
+		var ok=name.len>0 and (paren<span.len or (first!=0 and cli_v_eq(a: name, b: b"length")))
+		for i in 0..<name.len:
+			let c=name[i]
+			if c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): ok=false
+		if ok and not cli_v_names(call: call.take(left), name:):
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_byte(edit dst:, edit w:, c: 0)
+		if end==call.len: break
+		p=end+1
+	return cli_v_done(w:, cap: dst.len)
