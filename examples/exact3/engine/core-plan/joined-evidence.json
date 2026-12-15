@@ -38,9 +38,9 @@
         "index",
         "session"
       ],
-      "sha256": "1dca028f44ffd66d47670f09322e35bb85f0d28fb8b39a088082f14024a4e370",
-      "lean_approved": 371,
-      "lean_residual": 441
+      "sha256": "c8c8485bce66f046deceb51cd83aabb3783ff1a201d6a880f9b62f86eb6f1c82",
+      "lean_approved": 445,
+      "lean_residual": 477
     },
     {
       "step": "library",

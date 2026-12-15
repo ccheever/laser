@@ -102,3 +102,12 @@ reservation failure, check retry and probe invalid action or bounds
 requests. A further protocol test checks failed launch, missing
 capacity, empty clock loan, invalid UTF-8 and nested sampling. No
 claim for the other graph or renderer cases follows from these tests.
+
+The additional `kmutate` pass sampled four changes in each of eight
+files. Run from the crate root with `kmutate session/clock.lsrk --root . --max 4 --run 'cd session && python3 -B oracle/replay.py'`
+and repeat for the other files. The empty clock loan and the loop
+truncating a partially created root table initially survived. The private
+tests now take a zero-length mutable loan and force failure after one
+slot in a 48-byte arena, then retry with one slot. All eight mutations
+of the two affected files were refused on rerun. The final 32 results
+are in oracle/faults.tsv.

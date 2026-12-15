@@ -113,8 +113,8 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 1,607 lines and the index Rust adapter has 357. The
-session oracle has 1,069 lines and its adapter has 40 lines of Rust
+root oracle has 1,642 lines and the index Rust adapter has 357. The
+session oracle has 1,084 lines and its adapter has 40 lines of Rust
 and 104 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -821,21 +821,21 @@ earn no source coverage.
 | `Session::style_reader` | `cp_session_style_reader` | session |
 | `Session::route` | `cp_session_route` | session |
 | `Session::keeps_rows` | `cp_session_keeps_rows` | session |
-| `Session::anchor_sub_arena` | `cp_session_anchor_sub_arena` | session |
-| `Session::anchored_sub_arena` | `cp_session_anchored_sub_arena` | session |
-| `Session::unanchor_sub_arena` | `cp_session_unanchor_sub_arena` | session |
+| `Session::anchor_sub_arena` | `CpSession.send` 3 | session |
+| `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
+| `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `cp_session_slot` | session |
+| `Session::slot` | `CpSession.send` 23 for numbers | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
-| `Session::journal` | `cp_session_journal` | session |
-| `Session::open_modals` | `cp_session_open_modals` | session |
-| `Session::commands` | `cp_session_commands` | session |
-| `Session::drain_commands` | `cp_session_drain_commands` | session |
-| `Session::drain_matching_commands` | `cp_session_drain_matching_commands` | session |
-| `Session::drain_command_overloads` | `cp_session_drain_command_overloads` | session |
-| `Session::restore_commands` | `cp_session_restore_commands` | session |
-| `Session::drain_named_commands` | `cp_session_drain_named_commands` | session |
+| `Session::journal` | `CpSession.send` 10 | session |
+| `Session::open_modals` | `CpSession.send` 8 | session |
+| `Session::commands` | `CpSession.send` 13 | session |
+| `Session::drain_commands` | `CpSession.send` 12 mode 0, then 14 | session |
+| `Session::drain_matching_commands` | `CpSession.send` 12 mode 1, then 14 for a single name | session |
+| `Session::drain_command_overloads` | `CpSession.send` 12 mode 2, then 14 for one name and arity | session |
+| `Session::restore_commands` | `CpSession.send` 11 per command in reverse order | session |
+| `Session::drain_named_commands` | `CpSession.send` 12 mode 1, then 14 | session |
 | `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |
 | `Session::take_did_reset` | `cp_session_take_did_reset` | session |
 | `Session::check_guards_all_tabs` | `cp_session_check_guards_all_tabs` | session |
@@ -844,7 +844,7 @@ earn no source coverage.
 | `Session::set_intrinsic_sizes` | `cp_session_set_intrinsic_sizes` | session |
 | `Session::set_split_geometry` | `cp_session_set_split_geometry` | session |
 | `Session::set_covered_headers` | `cp_session_set_covered_headers` | session |
-| `Session::close_modal` | `cp_session_close_modal` | session |
+| `Session::close_modal` | `CpSession.send` 7 | session |
 | `Session::observed_views` | `cp_session_observed_views` | session |
 | `Session::target` | `cp_session_target` | session |
 | `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
@@ -856,17 +856,17 @@ earn no source coverage.
 | `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
 | `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
 | `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
-| `Session::now` | `cp_session_now` | session |
+| `Session::now` | `CpSession.send` 1 | session |
 | `Session::set_change_key` | `cp_session_set_change_key` | session |
 | `Session::reschedule_live_due` | `cp_session_reschedule_live_due` | session |
-| `Session::advance` | `cp_session_advance` | session |
+| `Session::advance` | `CpSession.send` 2 | session |
 | `Session::set_route` | `cp_session_set_route` | session |
 
 ### `src/state/actions.rs`
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `cp_session_action` | session |
+| `Session::action` | `CpSession.send` 24 for supported numeric bodies | session |
 
 ### `src/state/boot.rs`
 
@@ -965,16 +965,16 @@ earn no source coverage.
 | `ActionHook::markers` | `cp_action_hook_markers` | session |
 | `ActionHook::eval_marked` | `cp_action_hook_eval_marked` | session |
 | `ActionHook::commit_concluded` | `cp_action_hook_commit_concluded` | session |
-| `Session::open_modal` | `cp_session_open_modal` | session |
+| `Session::open_modal` | `CpSession.send` 6 | session |
 | `Session::set_action_hook` | `cp_session_set_action_hook` | session |
-| `Session::needs_geometry` | `cp_session_needs_geometry` | session |
+| `Session::needs_geometry` | `CpSession.send` 15 | session |
 | `Session::set_geometry_frames` | `cp_session_set_geometry_frames` | session |
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
-| `Session::write_slots` | `cp_session_write_slots` | session |
-| `Session::set_slots_direct` | `cp_session_set_slots_direct` | session |
-| `Session::push_log` | `cp_session_push_log` | session |
-| `Session::journal_lines` | `cp_session_journal_lines` | session |
+| `Session::write_slots` | `CpSession.send` 22 for numbers | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for numbers | session |
+| `Session::push_log` | `CpSession.send` 9 | session |
+| `Session::journal_lines` | `CpSession.send` 10 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
 | `Session::armed_timers` | `cp_session_armed_timers` | session |
 | `Session::is_live_slot` | `cp_session_is_live_slot` | session |
@@ -986,7 +986,7 @@ earn no source coverage.
 | `Session::resource_tail` | `cp_session_resource_tail` | session |
 | `Session::resource_snapshot` | `cp_session_resource_snapshot` | session |
 | `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
-| `Session::last_write_pc` | `cp_session_last_write_pc` | session |
+| `Session::last_write_pc` | `CpSession.send` 23 for numeric action stores | session |
 | `Session::clear_last_write_pcs` | `cp_session_clear_last_write_pcs` | session |
 | `Session::failed_resources` | `cp_session_failed_resources` | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
@@ -1151,7 +1151,7 @@ earn no source coverage.
 | `Session::set_native_button_sizing` | `cp_session_set_native_button_sizing` | session |
 | `Session::set_layout_env_revision` | `cp_session_set_layout_env_revision` | session |
 | `Session::resize_roots` | `cp_session_resize_roots` | session |
-| `Session::set_modal_container_bounds` | `cp_session_set_modal_container_bounds` | session |
+| `Session::set_modal_container_bounds` | `CpSession.send` 18 for the decision and proposed pair | session |
 | `Session::resize_session` | `cp_session_resize_session` | session |
 | `Session::resize_sample` | `cp_session_resize_sample` | session |
 | `Session::resize_sample_using` | `cp_session_resize_sample_using` | session |

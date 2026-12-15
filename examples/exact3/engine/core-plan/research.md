@@ -210,3 +210,17 @@ processes. A per-process CPU limit now contains runaway copies. The
 runner counts a nonzero exit as refusal, including traps or resource
 limits. The manual mutations in the default check require failed test
 counts as well.
+
+## Session and aggregate coverage
+
+At ff3c572c6 the two lead owners have ten partial files. Their combined
+build includes the imported core-eval instruction reader for numeric
+actions. It selects the original function and its three constants in
+scratch. All 311 vendored K files matched their published sources,
+including the base 004 snapshot. See [session/research.md](session/research.md)
+for the local Constraints conversion and the limits on supported actions.
+The second unmodified integration run installed clock, mount, sampling,
+sub-arena and geometry paths alongside the index. Both complete suites
+had the same outcomes as the original runs, including the census failure.
+Later adapters also route the action id and arity decision and modal
+bounds proposal. The root evidence records the exact commands.

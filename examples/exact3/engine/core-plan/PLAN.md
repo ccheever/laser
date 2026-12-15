@@ -164,3 +164,8 @@ land. This does not change path assignments or any shared declaration.
 
 The remaining four test groups require window, region or display
 execution through session. Their input paths stay reserved.
+
+The session helper join also selects `ce_instruction`, `CE_WIDTH`,
+`CE_SPACE` and `CE_BAD` from the vendored core-eval modules. The
+definition is in session/oracle/source.py. Reuse these symbols when
+accessing Format 7 instructions. Keep the dependency source unchanged.

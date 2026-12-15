@@ -23,6 +23,9 @@ pub fn test_cp_session_staging() -> bool:
 	var msg: FixedArray[u64,10]=fixed_new()
 	var args: FixedArray[u64,2]=fixed_new()
 	args[0]=0x3ff0000000000000
+	var small: Arena[CpSessionNumber]=arena_new(48)
+	if cp_session_roots(edit roots: small, initial: args.as_slice())!=6 or small.len!=0: return false
+	if cp_session_roots(edit roots: small, initial: args.as_slice().take(1))!=0 or small.len!=1: return false
 	if cp_session_roots(edit roots:, initial: args.as_slice())!=0: return false
 	if cp_session_roots(edit roots:, initial: args.as_slice())!=8: return false
 	msg[1]=1

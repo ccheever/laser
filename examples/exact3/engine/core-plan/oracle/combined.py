@@ -111,11 +111,39 @@ def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
         env["LASER_CACHE_DIR"] = str(Path(env["LASER_CACHE_DIR"]) / "cp_groups" / cwd.name)
+    proof = cwd / "evidence.json"
+    before = proof.stat().st_mtime_ns if proof.exists() else None
     proc = subprocess.run(command, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, errors="replace")
     output = proc.stdout
     desc = shlex.join([str(arg) for arg in command]).replace(LASER, "$LASER")
-    item = dict(step=label, command=desc, exit=proc.returncode, **details)
+    item = dict(step=label, command=desc.replace(sys.executable, "python3"), exit=proc.returncode, **details)
+    if label in ("index", "session/check.sh"):
+        # Never parse the first test count from the combined stdout.
+        # It omits other suites and can be an intentionally failed mutant.
+        log.append(item)
+        if not proof.exists() or before == proof.stat().st_mtime_ns:
+            item.update(exit=proc.returncode or 1, failure="no fresh evidence")
+        else:
+            data = json.loads(proof.read_text())
+            positive = [t for t in data["rungs"]["2"] if "seed" not in t]
+            faults = [t for t in data["rungs"]["2"] if "seed" in t]
+            item.update(
+                verified=[t for t in data["rungs"]["1"] if "lean_approved" in t],
+                replays=[t for t in positive if "tests" in t or "vectors" in t],
+                mutations=len(faults),
+                refused=sum(bool(t.get("mutation_refused")) for t in faults),
+                integration=data["rungs"]["3"],
+            )
+            if "failure" in data:
+                item["failure"] = data["failure"]
+        (Path(env["TMPDIR"]) / (label.replace("/", "_") + ".log")).write_text(output)
+        print(label, item["exit"], item.get("failure", ""), flush=True)
+        for row in item.get("integration", []):
+            print(row, flush=True)
+        if proc.returncode and not item.get("integration"):
+            print(output[-1800:], flush=True)
+        return
     match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
     if match:
         good, total = [int(x) for x in match.groups() if x]
@@ -194,6 +222,13 @@ def main():
     finally:
         output = "joined-evidence.json" if args else "combined-evidence.json"
         Path(output).write_text(json.dumps(report, indent=2) + "\n")
+        if not args and checks and "integration" in checks[0]:
+            # Preserve the original index evidence and its failures. Include
+            # the session replay and joined checks in the crate-level proof.
+            top = Path("evidence.json")
+            index = json.loads(top.read_text())
+            index["combined"] = report
+            top.write_text(json.dumps(index, indent=2) + "\n")
         if "failure" in report or any(r["exit"] for r in checks):
             print("Logs and joined sources retained at", work)
         else:
