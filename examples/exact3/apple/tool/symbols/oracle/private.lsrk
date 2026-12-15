@@ -97,3 +97,14 @@ pub fn test_at_symbols_suffix_window() -> bool:
 	if at_symbols_ends(s: b"lib.tbX",word:): return false
 	if not at_symbols_ends(s: b".tbd",word:): return false
 	return at_symbols_ends(s: b"lib.tbd",word:) and at_symbols_ends(s: path,word: b"")
+
+@export_abi
+pub fn test_at_symbols_put_limit() -> bool:
+	facets fuel
+	var tiny: Arena[u8]=arena_new(1)
+	if not at_symbols_put(edit buf: tiny,s: b"a"): return false
+	if at_symbols_put(edit buf: tiny,s: b"b"): return false
+	if tiny.len!=1 or tiny.at(0)!=97: return false
+	tiny.clear()
+	if at_symbols_put(edit buf: tiny,s: b"ab"): return false
+	return tiny.len==1 and tiny.at(0)==97
