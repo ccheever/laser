@@ -13,6 +13,17 @@ export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 export CARGO_PROFILE_RELEASE_LTO=false
 export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export CA_PIN="${K_PIN:?}" RUST_TEST_THREADS=4
+check_pin() {
+    local reported="${LASER_PIN:-}"
+    if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
+        reported="$(cat "$KPORT/compiler-pin")"
+    fi
+    if [[ ! $CA_PIN =~ ^[0-9a-f]{40}$ || $CA_PIN != "$reported" || $CA_PIN != "${LASER_PIN:-$CA_PIN}" ]]; then
+        echo 'K_PIN must agree with the compiler pin file or LASER_PIN' >&2
+        exit 1
+    fi
+}
+check_pin
 if [[ ${1:-} == audit ]]; then
     shift
     python3 oracle/audit.py "$@"
@@ -43,6 +54,7 @@ grep '^const CA_UNICODE:' messages.lsrk | cmp - "$S/unicode.table"
 (source oracle/harvest.sh) > "$S/harvest.log"
 gzip -dc oracle/vectors.gz | cmp - "$S/vectors"
 cmp oracle/witness.lsrk "$S/witness.lsrk"
+cmp oracle/guards/source.lsrk "$S/served.lsrk"
 for script in replay packets traces large lexemes oversize pages limit retained; do
     python3 "oracle/$script.py"
 done
@@ -50,12 +62,17 @@ python3 oracle/preflight.py
 export MALLOC_MMAP_THRESHOLD_=33554432
 # Keep the host maximum on systems with a smaller hard stack limit.
 if [[ $(ulimit -Hs) == unlimited ]] || (( $(ulimit -Hs) >= 65536 )); then ulimit -s 65536
-else ulimit -s "$(ulimit -Hs)"; fi
+else
+    echo "Using host hard stack limit of $(ulimit -Hs) KiB" >&2
+    ulimit -s "$(ulimit -Hs)"
+fi
+ulimit -s > "$S/stack-kib"
 python3 oracle/suites.py "$@"
 python3 oracle/owner.py
+python3 oracle/reviewer.py
 (source oracle/check.sh) 2>&1 | tee "$S/build.log"
 PYTHONPATH=oracle python3 -c 'from suites import mutation_runs; mutation_runs()' "$@"
 python3 oracle/audit.py "$@"
 (source oracle/adapter/run.sh)
-if [[ -f "${KPORT:-}/compiler-pin" ]]; then test "$CA_PIN" = "$(cat "$KPORT/compiler-pin")"; fi
+check_pin
 python3 oracle/evidence.py

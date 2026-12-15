@@ -2,6 +2,10 @@ from index import s
 import subprocess,os
 from pathlib import Path
 src=(s/'collection.lsrk').read_text()+'\n'+Path('oracle/owner.lsrk').read_text()+'\n'+Path('oracle/audit.lsrk').read_text()+'\n'+Path('oracle/witness.lsrk').read_text()
+src+='\n'+Path('bulk.lsrk').read_text()
+for guard in sorted(Path('oracle/guards').glob('*.lsrk')):
+    assert Path(guard.name).is_file()
+    src+='\n'+guard.read_text()
 def run(stem,body):
     p=s/(stem+'.lsrk')
     p.write_text(body)
