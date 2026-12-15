@@ -232,3 +232,13 @@ pub fn oa_compact(edit m: Slice[u64],d: Slice[u8],edit dst: Slice[u8]) -> bool:
 pub fn oa_tag(raw,access: Slice[u8],edit dst: Slice[u8]) -> bool:
   facets no_gc, fuel
   return oa_hash(a: raw,b: access,identity: false,edit dst:)
+
+@export_abi
+pub fn oa_entropy(action: u32) -> u32:
+  if action==9: return 64
+  if action==12: return 16
+  return 0
+
+@export_abi
+pub fn oa_bank_room(used: u64) -> u64:
+  return used*2+1

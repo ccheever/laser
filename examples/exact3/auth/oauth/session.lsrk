@@ -224,3 +224,27 @@ fn oa_header(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
   let slot=m[50]
   let _=oa_slot(edit m:,edit d:,binding:,kind: 0,slot:)
   return oa_issue(edit m:,pc: 62,action: 5)
+
+// Public fields are a projection. A lock or load failure must not expose
+// the preserved login in the controller's recovery row.
+@export_abi
+pub fn oa_snapshot(m: Slice[u64],edit view: Slice[u64]) -> unit:
+  view[0]=m[5]
+  view[1]=m[4]
+  view[2]=m[6]
+  for i in 3..<6:
+    view[i]=0
+  if m[5]==1:
+    view[3]=m[56]
+    view[4]=m[57]
+    view[5]=m[OA_ACCOUNT]
+
+@export_abi
+pub fn oa_revision(present: bool,s: Slice[u8],edit row: Slice[u64],edit d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not present:
+    row[0]=0
+    row[1]=0
+    return 0
+  if not oa_record(s:,edit r: row,edit dst: d): return OA_CorruptSession
+  return 0

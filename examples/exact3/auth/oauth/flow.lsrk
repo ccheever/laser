@@ -134,6 +134,10 @@ pub fn oa_step(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
     m[39]=17
     m[2]=0
     return 17
+  if m[43]==0 and oa_needs_time(m):
+    m[43]=1
+    return 18
+  m[43]=0
   if pc==0: return oa_start(edit m:,d:)
   if pc<30: return oa_restore(edit m:,edit d:,edit w:)
   if pc<50: return oa_sign_out(edit m:,edit d:,edit w:)
@@ -143,3 +147,17 @@ pub fn oa_step(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
   if pc<100: return oa_install(edit m:,edit d:,edit w:)
   if pc>=300: return oa_clear_next(edit m:,edit d:)
   return oa_refresh_step(edit m:,edit d:,edit w:)
+
+// Clock requests suspend the current continuation without consuming
+// the lease or transport completion. Word 43 marks the resumed step.
+fn oa_needs_time(m: Slice[u64]) -> bool:
+  let pc=m[1]
+  if pc==77 or (pc==78 and m[2]==0): return true
+  if pc==123 and m[40]==0 and m[32]==0: return true
+  if pc==61 or pc==62: return m[52]!=0 and m[2]==0
+  if m[12]==0: return false
+  if pc==0 and m[9]==2:
+    return m[14]==4 or (m[14]==5 and m[6]!=0 and m[10]==m[15])
+  if pc==74: return m[9]==2
+  if pc==81: return true
+  return pc>=80 and pc<=87 and oa_retry_storage(as_u32(m[2]))

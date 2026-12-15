@@ -70,7 +70,9 @@ impl Frame {
         }
     }
     fn bytes(&self, k: usize) -> &[u8] {
-        let x = self.m[k];
+        self.span(self.m[k])
+    }
+    fn span(&self, x: u64) -> &[u8] {
         if x == 0 {
             return &[];
         }
@@ -88,35 +90,31 @@ impl Frame {
         assert!(ffi::oa_save(&mut self.m, &mut self.d, k, s).unwrap());
     }
     fn compact(&mut self) {
-        let mut dst = vec![0; self.m[0] as usize * 2 + 1];
+        let mut dst = vec![0; ffi::oa_bank_room(self.m[0]).unwrap() as usize];
         assert!(ffi::oa_compact(&mut self.m, &self.d, &mut dst).unwrap());
         dst.truncate(self.m[0] as usize);
         self.d = dst;
     }
     fn view(&self) -> AccountSnapshot {
+        let mut view = [0; 6];
+        ffi::oa_snapshot(&self.m, &mut view).unwrap();
         let state = [
             AccountState::SignedOut,
             AccountState::SignedIn,
             AccountState::Locked,
             AccountState::Unavailable,
-        ][self.m[5] as usize];
-        let field = |k| {
-            if state == AccountState::SignedIn {
-                self.text(k).to_owned()
-            } else {
-                String::new()
-            }
-        };
-        let error = match self.m[6] {
+        ][view[0] as usize];
+        let field = |x| String::from_utf8(self.span(x).to_vec()).unwrap();
+        let error = match view[2] {
             0 => String::new(),
             n => AuthOutcome::from(AuthError::from_tag(n as u32)).code.into(),
         };
         AccountSnapshot {
             state,
-            generation: self.m[4],
-            issuer: field(56),
-            subject: field(57),
-            account_key: field(133),
+            generation: view[1],
+            issuer: field(view[3]),
+            subject: field(view[4]),
+            account_key: field(view[5]),
             error,
         }
     }
@@ -142,7 +140,6 @@ impl Frame {
         let mut work = Vec::new();
         self.m[14] = op;
         loop {
-            (self.m[26], self.m[27]) = clock(now);
             let size = ffi::oa_room(self.m[0]).unwrap() as usize;
             work.resize(size, 0);
             self.d.resize(size, 0);
@@ -158,6 +155,7 @@ impl Frame {
             let result = (|| -> Result<(), AuthError> {
                 match action {
                     1 => {}
+                    18 => (self.m[26], self.m[27]) = clock(now),
                     2 => lease = Some(Box::new(backend.lease()?)),
                     3 => lease = Some(Box::new(backend.try_lease()?)),
                     4 => drop(lease.take()),
@@ -204,7 +202,7 @@ impl Frame {
                     }
                     8 | 17 => lease.as_ref().unwrap().confirm_durability()?,
                     9 | 12 => {
-                        let mut bytes = vec![0; if action == 9 { 64 } else { 16 }];
+                        let mut bytes = vec![0; ffi::oa_entropy(action).unwrap() as usize];
                         getrandom::fill(&mut bytes).map_err(|_| AuthError::RandomUnavailable)?;
                         self.put(123, &bytes);
                     }
@@ -340,18 +338,17 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
 }
 
 fn metadata(lease: &impl CredentialLease) -> Result<Option<Frame>, AuthError> {
-    let Some(raw) = lease
+    let raw = lease
         .read_credential(SESSION)
-        .map_err(|e| secret(e, true))?
-    else {
-        return Ok(None);
-    };
+        .map_err(|e| secret(e, true))?;
     let mut frame = Frame::empty();
-    frame.d.resize(raw.len(), 0);
-    if !ffi::oa_record(raw.as_bytes(), &mut frame.m[48..60], &mut frame.d).unwrap() {
-        return Err(AuthError::CorruptSession);
+    let bytes = raw.as_deref().unwrap_or("").as_bytes();
+    frame.d.resize(bytes.len(), 0);
+    let tag = ffi::oa_revision(raw.is_some(), bytes, &mut frame.m[48..60], &mut frame.d).unwrap();
+    if tag != 0 {
+        return Err(AuthError::from_tag(tag));
     }
-    Ok(Some(frame))
+    Ok((frame.m[48] != 0).then_some(frame))
 }
 pub fn committed_revision(lease: &impl CredentialLease) -> Result<u64, AuthError> {
     Ok(metadata(lease)?.map_or(0, |f| f.m[49]))

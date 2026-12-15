@@ -239,3 +239,36 @@ pub fn test_oa_refresh_send() -> bool:
       if oa_send(edit m: m.as_mut_slice(),error: 26)!=0 or m[40]!=26: return false
     if m[14]!=10 or m[OA_REPLY]!=0 or m[OA_FORM]!=0 or m[44]!=0: return false
   return true
+
+pub fn test_oa_session_projection() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var v: FixedArray[u64,6]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  m[4]=9
+  m[5]=1
+  m[56]=2
+  m[57]=3
+  m[OA_ACCOUNT]=4
+  let _=oa_snapshot(m: m.as_slice(),edit view: v.as_mut_slice())
+  if v[0]!=1 or v[1]!=9 or v[2]!=0 or v[3]!=2 or v[4]!=3 or v[5]!=4: return false
+  m[5]=2
+  m[6]=as_u64(OA_Locked)
+  let _=oa_snapshot(m: m.as_slice(),edit view: v.as_mut_slice())
+  if v[0]!=2 or v[1]!=9 or v[2]!=3 or v[3]!=0 or v[4]!=0 or v[5]!=0: return false
+  if oa_revision(present: true,s: b"",edit row: m.as_mut_slice(),edit d: d.as_mut_slice())!=OA_CorruptSession: return false
+  return oa_revision(present: false,s: b"",edit row: m.as_mut_slice(),edit d: d.as_mut_slice())==0 and m[1]==0
+
+pub fn test_oa_clock_resume() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var w: FixedArray[u8,256]=fixed_new()
+  var d: FixedArray[u8,256]=fixed_new()
+  if oa_entropy(9)!=64 or oa_entropy(12)!=16 or oa_entropy(10)!=0: return false
+  if oa_bank_room(42)!=85 or oa_room(42)!=2636: return false
+  m[1]=77
+  if oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=18: return false
+  if m[1]!=77 or m[43]!=1: return false
+  m[26]=47
+  if oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=10: return false
+  return m[1]==78 and m[43]==0 and m[28]==47

@@ -66,6 +66,7 @@ fn oa_trace(fault,stop,cause: u32,body,events: Slice[u8],code,generation,revisio
         m[14]=1
         continue
       return p==events.len and m[2]==code and m[4]==generation and m[49]==revision and m[51]==turn and (m[5]==1)==signed
+    if op==18: continue
     if op==1 or op==4 or op==13 or op==16: continue
     if op==9 or op==12:
       var n: u32=64
