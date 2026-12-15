@@ -25,9 +25,10 @@ pub fn g3_model_setup_verdicts() -> u64:
 		if size!=92: return 0
 		let r=g3_model_assets_new(cat: cat.as_slice(), astc: false, bc: false, omit_place: false, omit_caps: false, edit plan: plan.as_mut_slice())
 		if i==3:
-			if r.status!=0: return 0
+			if r.status==0: return hash
+			return 0
 		else:
 			if r.status!=826 and r.status!=838: return 0
 			if r.status==826: hash=gd_fnv(h: hash, data: b"E0826")
 			if r.status==838: hash=gd_fnv(h: hash, data: b"E0838")
-	return hash
+	return 0

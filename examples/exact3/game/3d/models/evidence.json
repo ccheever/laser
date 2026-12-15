@@ -1024,9 +1024,20 @@
             "test_g3_model_catalogues",
             "test_g3_model_setup"
           ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_model_setup_verdicts",
+          "mutation": [
+            "for i in 0..<4:\n\t\tentry[10]",
+            "for i in 0..<3:\n\t\tentry[10]"
+          ],
+          "cases": [
+            "test_g3_model_setup"
+          ]
         }
       ],
-      "passed": 9,
+      "passed": 10,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1060,7 +1071,7 @@
         "failures": [],
         "wasm": 7
       },
-      "mutations_refused": 72
+      "mutations_refused": 73
     }
   },
   "base_snapshots": {

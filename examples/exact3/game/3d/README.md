@@ -172,9 +172,9 @@ and the sun implementation has 348. Local lights currently add 1,088.
 Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
-Models currently adds 298.
+Models currently adds 299.
 The root, sun, cluster, effects, geometry, visibility and models oracles outside the adapters contain 5,944
-Rust, 1,817 Python, 2,720 K and 14 JavaScript lines. The adapters contain
+Rust, 1,818 Python, 2,720 K and 14 JavaScript lines. The adapters contain
 3,725 Rust and 762 Python lines including templates and observers.
 The seven shell drivers have 59 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded

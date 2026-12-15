@@ -115,3 +115,4 @@ mutations += [
  ('return total>536870912','return total>=536870912'),
  ('if layer>=layers[k]: layers[k]=layer+1','if true: layers[k]=layer+1'),
 ]
+mutations.append(('for i in 0..<4:\n\t\tentry[10]', 'for i in 0..<3:\n\t\tentry[10]'))

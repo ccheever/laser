@@ -608,3 +608,20 @@ vertex. Rust accepted equality and refused 36 bytes more. Both guards
 use the same limit check. The updated gate passed all seven batches,
 90 catalogue cases and 72 directed edits. Lean reported 353 approvals
 and 212 residuals per target.
+
+## Integration at 08:23
+
+The shared ref remains 49a000de2. No new group requests or directories
+were present, and all 320 vendored files matched their providers. The
+repository check passed in 14.66 seconds including 22 cap tests and
+1,889 references across 39,726 files and 299 LLP documents. The model
+admission overlay passed all 43 active cases. Forty entered a model K
+function. The live GPU sample, invalid normal admission and part-number
+separation tests made no such call. The full models, lifecycle, stand-in
+and compressed-model test files have no replay claim on this basis.
+
+The first setup sweep caught 32/40. One edit removed the successful
+layer-255 case without changing the digest. The export now releases
+the hash only after that row passes. The directed repeat caught all
+73 changes. The other seven edits affect unreachable failure paths or
+unused capabilities in this fixed uncompressed, single-picture example.
