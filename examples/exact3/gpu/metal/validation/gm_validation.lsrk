@@ -28,7 +28,8 @@ pub fn gm_validation_draw(indexed, wide: bool, size: u64, end, instances: u32, r
 		if wide: bytes=4
 		if as_u64(end)*bytes>size: return 1
 	var i: u32=0
-	while i<rows.len:
+	for row in 0..<rows.len/4:
+		if i==rows.len: return 0
 		let instance=rows[i]==1
 		let stride=rows[i+1]
 		let bound=rows[i+2]

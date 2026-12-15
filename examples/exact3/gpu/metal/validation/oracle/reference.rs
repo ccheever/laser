@@ -85,7 +85,7 @@ mod reference {
             max_threads: [4, 5, 6],
             max_total_threads: 60,
         };
-        for usage in [0, 8, 16, 23, 24, 25, 40, 56, u32::MAX] {
+        for usage in [0, 1, 8, 16, 23, 24, 25, 40, 56, u32::MAX] {
             for (levels, layers) in [(0, 0), (1, 0), (2, 0), (1, 1)] {
                 let d = TextureDesc {
                     usage: TextureUsage(usage),
@@ -174,6 +174,55 @@ mod reference {
             }
         }
         use VertexFormat::*;
+        for limit in [3, 4, 5] {
+            t.vertices[0] = Some(32);
+            t.vertices[1] = Some(limit);
+            let p = PipelineDesc {
+                vertices: vec![
+                    Layout {
+                        step: VertexStep::Vertex,
+                        stride: 16,
+                        attributes: vec![],
+                    },
+                    Layout {
+                        step: VertexStep::Instance,
+                        stride: 0,
+                        attributes: vec![Attr {
+                            format: Float32,
+                            offset: 0,
+                        }],
+                    },
+                ],
+            };
+            let ok = t.draw_bounds(&p, false, 3, 2).is_ok();
+            println!("gm_test_empty_layout(bound: {limit})=={ok}");
+        }
+        for limit in [3, 4, 5] {
+            t.vertices[0] = Some(4);
+            t.vertices[1] = Some(limit);
+            let p = PipelineDesc {
+                vertices: vec![
+                    Layout {
+                        step: VertexStep::Vertex,
+                        stride: 0,
+                        attributes: vec![Attr {
+                            format: Float32,
+                            offset: 0,
+                        }],
+                    },
+                    Layout {
+                        step: VertexStep::Instance,
+                        stride: 0,
+                        attributes: vec![Attr {
+                            format: Float32,
+                            offset: 0,
+                        }],
+                    },
+                ],
+            };
+            let ok = t.draw_bounds(&p, false, 3, 2).is_ok();
+            println!("gm_test_pair(bound: {limit})=={ok}");
+        }
         for tag in [Float32, Float32x2, Float32x3, Float32x4, Uint32, Unorm8x4] {
             let bound = vertex_bytes(tag) + 36;
             for (indexed, wide, size, instance, stride, offset, limit) in [

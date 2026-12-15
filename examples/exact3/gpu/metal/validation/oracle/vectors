@@ -7,6 +7,15 @@ gm_validation_texture(usage: 0, op: 1, levels: 0, layers: 0, clear: false, disca
 gm_validation_texture(usage: 0, op: 0, levels: 1, layers: 1, clear: false, discard: false)==true
 gm_validation_texture(usage: 0, op: 1, levels: 0, layers: 0, clear: true, discard: false)==true
 gm_validation_texture(usage: 0, op: 2, levels: 0, layers: 0, clear: true, discard: true)==true
+gm_validation_texture(usage: 1, op: 0, levels: 0, layers: 0, clear: false, discard: false)==true
+gm_validation_texture(usage: 1, op: 1, levels: 0, layers: 0, clear: false, discard: true)==true
+gm_validation_texture(usage: 1, op: 0, levels: 1, layers: 0, clear: false, discard: false)==true
+gm_validation_texture(usage: 1, op: 1, levels: 0, layers: 0, clear: true, discard: true)==true
+gm_validation_texture(usage: 1, op: 0, levels: 2, layers: 0, clear: false, discard: false)==true
+gm_validation_texture(usage: 1, op: 1, levels: 0, layers: 0, clear: false, discard: true)==true
+gm_validation_texture(usage: 1, op: 0, levels: 1, layers: 1, clear: false, discard: false)==true
+gm_validation_texture(usage: 1, op: 1, levels: 0, layers: 0, clear: true, discard: false)==true
+gm_validation_texture(usage: 1, op: 2, levels: 0, layers: 0, clear: true, discard: true)==true
 gm_validation_texture(usage: 8, op: 0, levels: 0, layers: 0, clear: false, discard: false)==true
 gm_validation_texture(usage: 8, op: 1, levels: 0, layers: 0, clear: false, discard: true)==true
 gm_validation_texture(usage: 8, op: 0, levels: 1, layers: 0, clear: false, discard: false)==true
@@ -128,6 +137,12 @@ gm_validation_threads(x: 64, y: 32, z: 1, a: 4294967295, b: 4294967295, c: 42949
 gm_validation_threads(x: 4, y: 1, z: 1, a: 4294967295, b: 4294967295, c: 4294967295, cap: 1024)==true
 gm_validation_threads(x: 4294967295, y: 4294967295, z: 4294967295, a: 4294967295, b: 4294967295, c: 4294967295, cap: 18446744073709551615)==true
 gm_validation_threads(x: 4294967295, y: 4294967295, z: 4294967295, a: 4294967295, b: 4294967295, c: 4294967295, cap: 18446744073709551614)==false
+gm_test_empty_layout(bound: 3)==false
+gm_test_empty_layout(bound: 4)==true
+gm_test_empty_layout(bound: 5)==true
+gm_test_pair(bound: 3)==false
+gm_test_pair(bound: 4)==true
+gm_test_pair(bound: 5)==true
 gm_test_draw(indexed: false, wide: false, size: 0, step: 0, stride: 16, bound: 40, tag: 0, offset: 4)==0
 gm_test_draw(indexed: false, wide: false, size: 0, step: 0, stride: 16, bound: 39, tag: 0, offset: 4)==2
 gm_test_draw(indexed: false, wide: false, size: 0, step: 1, stride: 16, bound: 24, tag: 0, offset: 4)==0

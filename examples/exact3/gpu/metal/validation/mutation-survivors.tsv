@@ -1,0 +1,2 @@
+line	mutation	reason
+51	offset>room to offset>=room	All formats have positive width. When offset equals room the remaining size is zero and the second condition refuses.

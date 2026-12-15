@@ -62,19 +62,19 @@
   ],
   "rung1": {
     "approved": 8,
-    "residual": 22
+    "residual": 23
   },
   "rung2": {
     "vectors": {
-      "validation": 220
+      "validation": 235
     },
     "generated": {},
     "refused": {
-      "levels==1 -> levels==2": 2,
-      "clear and discard -> clear or discard": 8,
+      "levels==1 -> levels==2": 1,
+      "clear and discard -> clear or discard": 7,
       "<=as_u64(width) -> <as_u64(width)": 1,
       "x>a -> x>=a": 4,
-      "<=cap/as_u64(z) -> <cap/as_u64(z)": 3,
+      "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
       "bytes>size -> bytes>=size": 6,
       "width>room-offset -> width>=room-offset": 6,
       "last=as_u64(instances) -> last=as_u64(end)": 6
@@ -84,7 +84,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 22,
+    "passed": 24,
     "failed": 0
   }
 }
