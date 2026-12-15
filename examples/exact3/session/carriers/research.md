@@ -105,3 +105,14 @@ to both builds and preserves the resulting failures.
 A clean invocation of ./check.sh pipe on 91ed8193 also ended with seven
 passes and the repeated-answer deadline in each build (17.47 s and
 11.65 s for all eight tests respectively). See oracle/pipe-command.txt.
+
+After adding the launch sequencing, repeat the sweeps from this
+directory with SES_STARTUP set to the absolute path of ../types.lsrk.
+For each implementation file use `kmutate FILE.lsrk --root . --run
+'python3 oracle/mutate.py' --out OUTPUT.tsv`. Set TMPDIR to private
+scratch. The check builds the modified implementation with Lean for
+wasm32 and executes the full vector suite with Node. Records ending
+in -91ed8193.tsv contain the second sample. Startup refused 40 of 40,
+wake and channel each refused 38 of 40, and none timed out. The four
+survivors in mutation-survivors.tsv remain equivalent. Forced native
+binding returns and the 14 directed source edits are separate checks.
