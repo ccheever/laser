@@ -296,3 +296,15 @@ can observe refusal immediately. A zero value remains the neutral
 response for the other scalar entries. All four selected test binaries
 must finish and report failed tests. The control restores both generated
 modules before returning.
+
+## Final verification on 2f0700f0
+
+Lean approved 1,162 portable sites and left 479 residual. The full run
+passed all 29 groups on each of the three test arms and Wasm, both
+native owner probes, the unmodified examples and the 121 targeted edits.
+Reference and integrated FX each passed 102 tests. The dependent passed
+27. The generated differential matched one million cases per text entry,
+including 3,210 short output and 15,268 invalid prefix refusals. Skipping
+the 151 generated scalar and five owner bindings produced 18 failed tests
+across the four selected binaries. All four completed. The standalone
+reading example also reproduced the original digest without a Rust tree.
