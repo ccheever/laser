@@ -283,3 +283,13 @@ pub fn test_del_sorted_digest_batches() -> bool:
   if dst[0]!=0 or dst[32]!=1 or dst[64]!=2 or dst[96]!=3: return false
   next[0]=3
   return del_keep(edit slots: dst.as_mut_slice(),count: 4,hash: next.as_slice(),add: false)==1
+
+fn del_expect_heap(input,ordered: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var state: FixedArray[u32,2]=fixed_new()
+  if del_union(edit dst: dst.as_mut_slice(),edit state: state.as_mut_slice(),src: input)!=1: return false
+  if state[0]*32!=ordered.len or state[1]!=0: return false
+  for i in 0..<ordered.len:
+    if dst[i]!=ordered[i]: return false
+  return true

@@ -84,6 +84,8 @@ def suite_tests(name,vectors):
     helpers = root / "oracle" / (name+".lsrk")
     if helpers.exists():
         tests = "\n"+helpers.read_text()+tests
+    if name in ("transfer","trust"):
+        tests="\n"+Path("oracle/sha.lsrk").read_text()+tests
     return tests
 
 

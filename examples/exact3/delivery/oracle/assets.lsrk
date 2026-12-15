@@ -141,3 +141,11 @@ pub fn test_del_cursor_and_stage_guards() -> bool:
   if del_stage_blob(edit j: j.as_mut_slice(),done: 8,failed: false,value: false)!=14: return false
   j[0]=10
   return del_stage_blob(edit j: j.as_mut_slice(),done: 10,failed: false,value: true)==12
+
+fn del_expect_prefix(names: Slice[u8],a,b: u32,key: Slice[u8],index: u32) -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,3]=fixed_new()
+  ends[0]=a
+  ends[1]=b
+  ends[2]=names.len
+  return del_asset_lookup(names:,ends: ends.as_slice(),name: key)==index
