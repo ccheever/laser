@@ -1,9 +1,9 @@
 {
   "scope": "joined Unix payload and storage overlays, payload differential",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
-  "source_sha256": "f814b0cca20511a4abec7be14dc7bf27e255a8aba8392547fd39c20aa59f6df6",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "source_sha256": "f2329795f43d9a2a12be8125ae74eaf02d8473b893dd8ed9555cbbd1000246b0",
   "rungs": {
     "1": {
       "commands": [
@@ -124,8 +124,8 @@
           "exit": 0
         }
       ],
-      "approved": 3166,
-      "residual": 1483
+      "approved": 3187,
+      "residual": 1485
     },
     "2": {
       "commands": [
@@ -433,6 +433,105 @@
           "ok": 18834,
           "refused": 981166,
           "seed": 8386654027801440305
+        },
+        {
+          "kind": 4,
+          "ok": 368338,
+          "refused": 631662,
+          "seed": 8386654027801440305
+        },
+        {
+          "decisions": [
+            5365,
+            5218,
+            5268,
+            6012,
+            1156,
+            31633,
+            60563,
+            1553,
+            58440,
+            58399,
+            709847,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            50010,
+            2407,
+            2350,
+            1779
+          ],
+          "kind": "file",
+          "ok": 943454,
+          "refused": 56546,
+          "seed": 8679671643408266344
         }
       ],
       "directories": 60,
@@ -482,6 +581,7 @@
             "xtc_cache_listed": 8,
             "xtc_cache_names": 24,
             "xtc_cache_stage_name": 27,
+            "xtc_cache_tree": 187,
             "xtc_cache_walk": 1142,
             "xtc_diagnostic": 140,
             "xtc_entered_step": 18976,
@@ -511,7 +611,7 @@
           "unreached": [
             "xtc_admit_step"
           ],
-          "controls": 35
+          "controls": 36
         },
         {
           "storage_calls": 2,
@@ -539,6 +639,7 @@
             "xtc_cache_listed",
             "xtc_cache_names",
             "xtc_cache_stage_name",
+            "xtc_cache_tree",
             "xtc_cache_walk",
             "xtc_diagnostic",
             "xtc_entered_step",
@@ -564,10 +665,10 @@
             "xtc_resolve_reason",
             "xtc_resolve_step"
           ],
-          "controls": 35,
-          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
+          "controls": 36,
+          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (20232842) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (20489504) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -588,7 +689,7 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "f814b0cca20511a4abec7be14dc7bf27e255a8aba8392547fd39c20aa59f6df6"
+    "xtc.lsrk": "f2329795f43d9a2a12be8125ae74eaf02d8473b893dd8ed9555cbbd1000246b0"
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "inventory": {
@@ -634,7 +735,7 @@
   },
   "storage": {
     "file": "storage/evidence.json",
-    "sha256": "6884aa4b578d4e551446ac2deaa3367191804de593b5147e24454d8c86f0823a",
+    "sha256": "8645c4e9d86cb0612884468c232e3c85455cbdb7976a39e7287ad080c9491f19",
     "passed": true
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
