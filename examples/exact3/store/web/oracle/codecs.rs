@@ -34,6 +34,18 @@ pub fn status(error: Refusal) -> u32 {
                     "complete log record does not follow its predecessor",
                     "complete log record has invalid entries or continuation",
                     "a surviving record proves that flushed log data is missing",
+                    "missing initial log unit",
+                    "invalid native log header",
+                    "expected native log",
+                    "log header names another file",
+                    "short log header",
+                    "an engine log header holds more than its fields",
+                    "a root names a segment frame that is not there",
+                    "a group's copy disagrees with its primary",
+                    "the group origin could not reach the named segment",
+                    "a later barrier witnesses damage before it",
+                    "a frame's logical offset breaks the log",
+                    "a frozen segment's chain ends short of the end its root names",
                 ]
                 .iter()
                 .position(|&x| x == s)

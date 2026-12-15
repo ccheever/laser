@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+report.lsrk	4	1	or	and	refused	3	return kind==1 or (all and kind==2)
+report.lsrk	4	1	==	!=	refused	3	return kind==1 or (all and kind==2)
+report.lsrk	4	1	and	or	refused	3	return kind==1 or (all and kind==2)
+report.lsrk	4	1	==	!=	refused	2	return kind==1 or (all and kind==2)
+report.lsrk	4	3	2	1	refused	4	return kind==1 or (all and kind==2)
+report.lsrk	4	3	1	0	refused	3	return kind==1 or (all and kind==2)
+report.lsrk	4	3	1	2	refused	3	return kind==1 or (all and kind==2)
+report.lsrk	4	3	2	3	refused	3	return kind==1 or (all and kind==2)

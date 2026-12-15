@@ -30,11 +30,16 @@ fn lc_replay(data: Slice[u8]) -> u32:
 	var place: u32=0
 	var column: u32=0
 	var holds: u32=1
-	while cursor<data.len:
+	while true:
+		if cursor>=data.len: break
 		let tag=data.read_u32_le(cursor)
 		let n=data.read_u32_le(cursor+4)
 		cursor+=8
-		for i in 0..<n:
+		var i_next: u32=0
+		while true:
+			if i_next>=n: break
+			let i=i_next
+			i_next+=1
 			let value=as_i32(data.read_u32_le(cursor))
 			if i<80: d[i]=value
 			if tag==9 and i>=5: bytes[i-5]=as_u8(value)
@@ -90,11 +95,16 @@ fn lc_replay(data: Slice[u8]) -> u32:
 			if code==0 and prior!=4 and frame.phase==4:
 				let ok=lc_retained(boxes:,edit frame:,old: previous,width: old_width,block: old_height)
 			if prior>0 and prior<=3:
-				while pieces.len>begin:
+				while true:
+					if pieces.len<=begin: break
 					pieces.pop()
 			else:
 				let added=pieces.len-begin
-				for i in 0..<added:
+				var i_next: u32=0
+				while true:
+					if i_next>=added: break
+					let i=i_next
+					i_next+=1
 					let p=pieces.at(begin+i)
 					if p.hold or (not p.temporary and p.kind!=0): holds+=1
 			if frame.answers!=as_u32(d[5]) or frame.placed!=as_u32(d[6]) or frame.retained!=as_u32(d[7]) or frame.tracks!=as_u32(d[8]): return 113
@@ -139,7 +149,11 @@ fn lc_replay(data: Slice[u8]) -> u32:
 				if n-3!=28+c.next.length*12: return 125
 				if not lc_encode(at: c.next,opened:,edit bytes: bytes.as_mut_slice()): return 126
 				let size=n-3
-				for i in 0..<size:
+				var i_next: u32=0
+				while true:
+					if i_next>=size: break
+					let i=i_next
+					i_next+=1
 					if as_u32(bytes[i])!=data.read_u32_le(cursor-(size-i)*4): return 127
 			column+=1
 		if tag==16:
@@ -149,7 +163,11 @@ fn lc_replay(data: Slice[u8]) -> u32:
 			if gaps[gap]!=d[7]: return 128
 			gap+=1
 		if tag==19:
-			for j in 0..<5:
+			var j_next: u32=0
+			while true:
+				if j_next>=5: break
+				let j=j_next
+				j_next+=1
 				reply[j]=d[j]
 		if tag==18:
 			if not lc_intrinsic_finish(lower: d[0],upper: d[1],edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: as_u32(d[4]),gaps: 0,edit result: sizes.as_mut_slice()): return 129

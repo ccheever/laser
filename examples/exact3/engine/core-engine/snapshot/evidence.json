@@ -1,0 +1,44 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
+  "vectors": 7,
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify snapshot_PART.lsrk --lean --target=ARCH --json",
+        "laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
+      ],
+      "index": {
+        "native64": {
+          "approved": 38,
+          "residual": 38
+        },
+        "wasm32": {
+          "approved": 38,
+          "residual": 38
+        }
+      }
+    },
+    "2": {
+      "commands": [
+        "laser test replay_PART.lsrk (also each seeded mutation)",
+        "laser build replay_PART.lsrk --lean --target=wasm32 --release",
+        "node oracle/wasm.js replay_PART.wasm",
+        "cargo test --lib --no-run --offline --locked -p exact-core-engine --features development --message-format=json",
+        "rustc --edition=2021 harvest.rs with cargo artifacts",
+        "stock/harvest"
+      ],
+      "index": {
+        "passed": 9,
+        "wasm": 9,
+        "refused": [
+          "stable ties",
+          "first each"
+        ]
+      }
+    }
+  }
+}

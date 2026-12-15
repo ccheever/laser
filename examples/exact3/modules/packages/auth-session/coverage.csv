@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/auth-session/src/lib.rs,683,src,partial,2,lib.lsrk schema.lsrk,Initial slice and immutable schema bytes
-modules/packages/auth-session/src/native.rs,209,src,untouched,0,,Rust reference
-modules/packages/auth-session/src/tests.rs,723,test,untouched,0,,Rust reference
+modules/packages/auth-session/src/lib.rs,683,src,partial,3,lib.lsrk schema.lsrk,K validates URLs and redirects and owns core transitions. Host holds typed payloads and sockets
+modules/packages/auth-session/src/native.rs,209,src,partial,3,native.lsrk schema.lsrk,K admission and publication decisions. Host invokes door and formats debug detail
+modules/packages/auth-session/src/tests.rs,723,test,replayed,3,oracle/adapter,All Linux tests plus Swift driver URL inputs replayed in K. macOS Swift test unavailable

@@ -66,7 +66,7 @@ solve_closure	requires non-empty config key	requires config key
 solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
 solve_closure	operation published-value stream view	operation published-value stream panel
 solve_closure	if dst[slice]==3:	if dst[slice]==2:
-export_declaration_json	newline: true, edit dst:	newline: false, edit dst:
+export_declaration_json	newline: not local_doc, edit dst:	newline: false, edit dst:
 export_declaration_json	androidManifestFragments	androidManifestFragment
 export_declaration_json	invalid $0: 	broken $0: X
 export_declaration_json	requiredConfigKeys	requiredConfigurationKeys
@@ -101,3 +101,52 @@ parse_read	window_ms	window_size
 parse_read	incorrect module indentation	bad indentation
 parse_read	duplicate export	duplicate symbol
 parse_read	first declared at 1:	first declared at 2:
+interface	module import cycle	module cycle
+interface	interface only	interface undefined
+interface	ambiguous type	ambiguous name
+interface	exports no type	exports no name
+interface	app.json: add	app.json: include
+source_files	select one web entry file	pick a web entry
+source_files	node_modules	modules_old
+source_files	invalid provider source	bad provider source
+source_files	b".gradle"	b".gradlex"
+child	expected a regular file	expected a file
+mac_framework_alias	invalid versioned framework alias	wrong framework alias
+mac_framework_alias	Versions/Current/	Versions/Latest/
+add_sources	needs a $1 implementation	needs a new $1 implementation
+add_sources	b"scan:"	b"read:"
+load	if ms_flag(s:, row: support, col: 1): return 0	if ms_flag(s:, row: support, col: 1) or support!=MS_NONE: return 0
+declaration	shapeOrigins	shapeSources
+declaration	\x22defaults\x22	\x22values\x22
+target_as_str	tag: 101, index: ms_ord(s:, p: 0)	tag: 101, index: 0
+distribution_profile_as_str	tag: 102, index: ms_ord(s:, p: 0)	tag: 102, index: 0
+resource_key_new	ms_value(s:, p: ms_next(s:, p: 5)	ms_value(s:, p: 5
+schema_error_display	(fix: $3)	(help: $3)
+release_for	main-executable	main-binary
+release_for	b"unit:"	b"item:"
+release_for	b"access:"	b"grant:"
+release_for	b"pins:modules/Package.resolved"	b"pins:Package.resolved"
+release_for	if not ms_scheme_used	if ms_scheme_used
+release_for	\x22purposes\x22	\x22purpose\x22
+implementation	framework-alias	framework-link
+implementation	b"/SDK"	b"/SDK2"
+implementation	bytes[7-i]	bytes[6-i]
+swift_pins	duplicate Swift pin	repeated Swift pin
+swift_pins	missing Swift package identity	no Swift identity
+swift_pins	upper: false, edit dst: dst.tail_mut(n)	upper: true, edit dst: dst.tail_mut(n)
+inspect	local modules need an app.id	local modules need an id
+release	b"local/"	b"other/"
+release_json	newline: false	newline: true
+protocol_routes	EOF while parsing a list	EOF while parsing an array
+apple_access	trailing comma	extra comma
+android_permissions	number out of range	number too large
+interface	b" at line "	b" on line "
+module_schema_from_toml	duplicate key	repeated key
+module_schema_from_toml	\x22unattended\x22	\x22attended\x22
+module_schema_from_toml	if code==119: return ms_put(edit dst:, edit n:, v: b"16")	if code==119: return ms_put(edit dst:, edit n:, v: b"17")
+module_schema_from_toml	key with no value	key is empty
+protocol_schema_from_toml	if tag==27 and protocol and index==15	if tag==27 and protocol and index==16
+protocol_schema_from_toml	missing field \x60	absent field \x60
+protocol_schema_from_toml	b"protocol"	b"schema"
+inputs	if order!=0: return order	if order!=0: return -order
+release_for	b" (fix: "	b" (help: "

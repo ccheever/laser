@@ -72,3 +72,23 @@ unicode	(first&256)!=0	(first&256)==256 and false	origin
 unicode	if bidi==3:	if bidi==5:	origin
 unicode	if offset==2: continue	if offset==2: return gr_NONE	origin
 unicode	if label[i]==8205: return false	if label[i]==8205: return true	origin
+typed	optional	optional!	typed
+typed	narrow!=(cat==3)	narrow!=(cat==1)	typed
+subsumes	if g.mask!=256:	if g.mask!=256 or g.mask==256:	rawop
+origin	b"localhost"	b"localhosx"	origin
+origin	if file and status==0	if not file and status==0	origin
+origin	if gr_empty_label(host): return 5	if false: return 5	origin
+origin	if result==10: return 16	if result==10: return 10	origin
+parse	dst[n]=gr_lower(s[i])	dst[n]=s[i]	origin
+executor	state[0]=1	state[0]=2	executor
+executor	state[3]=reported	state[3]=reported+1	executor
+executor	port=port*10	port=port*9	executor
+typed	values[i]>limits[i]	values[i]>=limits[i]	ceiling
+typed	i<3	i<4	diffhas
+sets	if cmp==1: return gr_NONE	if cmp==2: return gr_NONE	position
+sets	if cmp!=1: return cmp	if cmp!=1: return 1	position
+presence	if gr_eq(a: word,b: query): found=1	if gr_eq(a: word,b: query): found=0	publicwords
+presence	n=gr_put(edit dst:,p: n,s: word)	n=gr_put(edit dst:,p: n,s: b"")	publicwords
+paths	if count>4294967295: return gr_NONE	if count>4294967295: return 0	prefix
+paths	if p>=parts.len: return gr_NONE	if p>=parts.len: return n	prefix
+process	if is_name: return gr_starts	if not is_name: return gr_starts	target

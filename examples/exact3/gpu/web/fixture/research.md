@@ -29,3 +29,23 @@ Rust builds and encodes it. K lost all eight pairs. Joint peak RSS was
 2,296 KiB. The shift halfway through the run and the unmeasured adapter
 decode cost preclude a shipping speed claim. The largest authoring cost
 was spelling positional wire fields and named arguments together.
+
+## Pre-audit rerun
+
+The device dependency is pinned to the unchanged files at 471fed02.
+The later coordinator merge added a stack guard to the device JavaScript
+writer. This snapshot uses the original device files with the fixed
+schema. The runner compares both generated files with their Rust versions.
+Both K coordinates use typed f64 constants before conversion to f32.
+
+An exported checkout passed 20 Rust comparisons plus three boundary
+cases on each arm and Wasm. Lean approved 431 checks with 292 residual.
+The original nine seeds failed. Both fixture tests and 104 WGPU tests
+passed, with two WGPU tests ignored. The additional adapter client runs
+every acceptance variant and checks the panic paths. A create-buffer
+mutation formerly survived because its unused upload count was always
+zero. The new nonzero case rejects it. A u64 capacity calculation and
+two boundary tests replace the old doubling guard. See
+[mutation equivalents](mutation-survivors.tsv) for the unused storage
+and redundant web validation changes. The first pass and the later
+resampling of replies used 40 seeds per file.

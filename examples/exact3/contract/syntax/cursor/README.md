@@ -49,3 +49,59 @@ after the closing parenthesis before it asks for a repair plan. Retry
 a refused plan without consuming more tokens. Only a zero status
 publishes the prefix. The private Rust oracle helpers are projections
 appended to parser.rs and migrate.rs in the capture copy only.
+
+The block frame has five words. A mark, live item count, phase,
+discard mark and child start survive a call into the item grammar.
+The parser owns the live and discarded side tables separately.
+On a discarded child cs_p_block_resume restores the parent even
+on failure. A failed child does not complete its mark. Event counts
+remain observable on failure. PLAN.md gives the call sequence.
+
+The public raw parser is the oracle for ungrouped imports, name
+aliases and error locations with a nonzero source ID. Private block
+items consume one identifier and allocate one temporary binder.
+For diagnostic ordering the capture returns the lexical and parsed
+streams before merging. The public raw parser supplies the final
+sequence. The harness resolves each expected ID by comparing all
+message and position fields. It covers the 20-error cap and the
+retired-spelling exception. The migration group owns the predicate
+supplied to the ordering stage.
+
+Timer suggestions and type annotation diagnostics use base_display on
+the token's binary64 value. Raw numeric spelling still borrows the
+source when a type suffix or wire assertion needs the original digits.
+The message writers return CS_NONE on insufficient space. The platform
+key reader publishes its name and advances across the equals sign only
+after the entire key fits. The first token and third token supply the
+start and end positions of the name.
+
+## Declaration loop
+
+Start each request with a saved start token ID. Call cs_p_declaration
+on the cursor and the current routes-presence flag. It resets in_block
+and consumes any number of slashdash prefixes. A successful request
+returns a CS_D_* tag. The requested production consumes its own keyword,
+including enum, whose child decides between a Slate enum and a vocabulary.
+Consume exactly one token for CS_D_SEPARATOR and none for CS_D_END.
+
+Save p after the request. If its position differs from start, use
+cs_p_discard_begin to save it and lend the child empty side tables and
+an empty file. A chain of prefixes needs only one such loan. The
+intermediate declarations have no side effects beyond their events.
+Pass a failed request through as the child result. An ungrouped use
+goes to cs_p_use_decl. Finish a grouped use through cs_p_use_tail before
+resuming. A timeline goes to cs_p_timeline with a loan of previous
+timeline keyword IDs. Only append a successful live timeline. The
+name span is the next token's span. On a duplicate, the result value
+identifies the earlier keyword and the diagnostic points to this head.
+
+Render a dispatch, timeline or ungrouped use error before recovery
+with cs_p_decl_message. Other productions render their own messages.
+Keep the child's recovered diagnostics before its final error.
+cs_p_decl_resume restores isolated tables, completes slashdash events
+inside out and returns the running refusal count. CS_D_MORE starts
+another request. CS_D_STOP rejects the file. CS_D_CLOSE hands it to
+the deferred method, property, error ordering and normalization passes.
+A first refused component suppresses the partial root. Capacity failure
+cancels this attempt. The caller must retain neither a root nor an event
+prefix on exhaustion.

@@ -1,0 +1,295 @@
+// Exact remainder adapted from WORKAROUNDS.md section 24.
+fn canvas_rem(x, y: f64) -> f64:
+	facets fuel
+	var ux=f64_to_bits(x)
+	var uy=f64_to_bits(y)
+	var ex=as_i32((ux>>52)&0x7ff)
+	var ey=as_i32((uy>>52)&0x7ff)
+	let sign=ux&0x8000000000000000
+	// y is zero or NaN, or x is infinite or NaN.
+	if (uy<<1)==0 or (uy<<1)>0xffe0000000000000 or ex==0x7ff: return f64_from_bits(0x7ff8000000000000)
+	if (ux<<1)<=(uy<<1):
+		if (ux<<1)==(uy<<1): return f64_from_bits(sign)
+		return x
+	if ex==0:
+		var i=ux<<12
+		while (i>>63)==0:
+			ex=ex-1
+			i=i<<1
+		ux=ux<<as_u64(1-ex)
+	else:
+		ux=(ux&0x000fffffffffffff)|0x0010000000000000
+	if ey==0:
+		var j=uy<<12
+		while (j>>63)==0:
+			ey=ey-1
+			j=j<<1
+		uy=uy<<as_u64(1-ey)
+	else:
+		uy=(uy&0x000fffffffffffff)|0x0010000000000000
+	while ex>ey:
+		let d=ux-%uy
+		if (d>>63)==0:
+			if d==0: return f64_from_bits(sign)
+			ux=d
+		ux=ux<<1
+		ex=ex-1
+	let last=ux-%uy
+	if (last>>63)==0:
+		if last==0: return f64_from_bits(sign)
+		ux=last
+	while (ux>>52)==0:
+		ux=ux<<1
+		ex=ex-1
+	if ex>0: ux=(ux-%0x0010000000000000)|(as_u64(ex)<<52)
+	else: ux=ux>>as_u64(1-ex)
+	return f64_from_bits(ux|sign)
+
+const canvas_TAU: f64=6.283185307179586
+
+@export_abi
+fn canvas_angles(start,end: f64,anticlockwise: bool,edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<2: return false
+	var s=canvas_rem(x: start,y: canvas_TAU)
+	if s<0.0: s+=canvas_TAU
+	var e=end+(s-start)
+	if not anticlockwise and e-s>=canvas_TAU: e=s+canvas_TAU
+	else if anticlockwise and s-e>=canvas_TAU: e=s-canvas_TAU
+	else if not anticlockwise and s>e: e=s+(canvas_TAU-canvas_rem(x: s-e,y: canvas_TAU))
+	else if anticlockwise and s<e: e=s-(canvas_TAU-canvas_rem(x: e-s,y: canvas_TAU))
+	dst[0]=s
+	dst[1]=e
+	return true
+
+fn canvas_sine(x: f64) -> f64:
+	facets no_gc, fuel
+	if x==0.0: return x
+	let t=canvas_sincos(x)
+	return t.s.h
+
+fn canvas_curve_point(a: Slice[f64],r,t: SvgTrig,tangent: bool) -> canvas_Point:
+	var x=a[2]*t.c.h
+	var y=a[3]*t.s.h
+	if tangent:
+		x= -a[2]*t.s.h
+		y=a[3]*t.c.h
+		return canvas_Point(x: x*r.c.h-y*r.s.h,y: x*r.s.h+y*r.c.h)
+	return canvas_Point(x: a[0]+x*r.c.h-y*r.s.h,y: a[1]+x*r.s.h+y*r.c.h)
+
+fn canvas_line(edit dst: Slice[f64],at: u32,x,y: f64) -> unit:
+	dst[at]=1.0
+	for i in 1..<5:
+		dst[at+i]=0.0
+	dst[at+5]=x
+	dst[at+6]=y
+	return
+
+fn canvas_ellipse(a: Slice[f64],edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if a.len!=8 or dst.len<30: return 0
+	let _=canvas_angles(start: a[5],end: a[6],anticlockwise: a[7]!=0.0,edit dst:)
+	let s=dst[0]
+	let e=dst[1]
+	let r=canvas_sincos(a[4])
+	var c0=canvas_sincos(s)
+	let first=canvas_curve_point(a:,r:,t: c0,tangent: false)
+	dst[0]=first.x
+	dst[1]=first.y
+	if a[2]==0.0 or a[3]==0.0:
+		let last=canvas_curve_point(a:,r:,t: canvas_sincos(e),tangent: false)
+		let _=canvas_line(edit dst:,at: 2,x: last.x,y: last.y)
+		return 9
+	let sweep=e-s
+	if sweep==0.0: return 2
+	let quarters=color_magnitude(sweep)/1.5707963267948966-1.0e-9
+	var n=1
+	if quarters>1.0: n=2
+	if quarters>2.0: n=3
+	if quarters>3.0: n=4
+	let step=sweep/u32_to_f64(n)
+	let k=4.0/3.0*svg_tan(step/4.0)
+	for i in 0..<n:
+		let c1=canvas_sincos(s+step*u32_to_f64(i+1))
+		let p0=canvas_curve_point(a:,r:,t: c0,tangent: false)
+		var finish=c1
+		if i+1==n: finish=canvas_sincos(e)
+		let p1=canvas_curve_point(a:,r:,t: finish,tangent: false)
+		let d0=canvas_curve_point(a:,r:,t: c0,tangent: true)
+		let d1=canvas_curve_point(a:,r:,t: c1,tangent: true)
+		let at=2+7*i
+		dst[at]=2.0
+		dst[at+1]=p0.x+k*d0.x
+		dst[at+2]=p0.y+k*d0.y
+		dst[at+3]=p1.x-k*d1.x
+		dst[at+4]=p1.y-k*d1.y
+		dst[at+5]=p1.x
+		dst[at+6]=p1.y
+		c0=c1
+	return 2+n*7
+
+fn canvas_hypot(x,y: f64) -> f64:
+	var a=color_magnitude(x)
+	var b=color_magnitude(y)
+	if a<b:
+		let old=a
+		a=b
+		b=old
+	if b==0.0: return a
+	if not svg_finite(a) or b<a*1.0e-18: return a
+	// Use powers of two to keep both squares and the correction normal.
+	var scale=1.0
+	if a>1.0e100: scale=f64_from_bits(0x6ff0000000000000)
+	else if a<1.0e-100: scale=f64_from_bits(0x0ff0000000000000)
+	let u=svg_dd(a/scale)
+	let v=svg_dd(b/scale)
+	let sum=svg_add(a: svg_product(a: u,b: u),b: svg_product(a: v,b: v))
+	let root=f64_sqrt(sum.h)
+	let diff=svg_add(a: sum,b: svg_neg(svg_product(a: svg_dd(root),b: svg_dd(root))))
+	return (root+diff.h/(2.0*root))*scale
+
+fn canvas_atan2(y,x: f64) -> f64:
+	facets no_gc, fuel
+	let a=color_magnitude(x)
+	let b=color_magnitude(y)
+	var angle=0.0
+	if b!=0.0:
+		if a>b: angle=svg_acos(b/canvas_hypot(x:,y:))
+		else: angle=svg_acos(a/canvas_hypot(x:,y:))
+		if a>b: angle=1.5707963267948966-angle
+		let pair=canvas_sincos(angle)
+		let correction=svg_add(a: svg_product(a: svg_dd(b),b: pair.c),b: svg_neg(svg_product(a: svg_dd(a),b: pair.s)))
+		angle+=correction.h/(a*pair.c.h+b*pair.s.h)
+	if (f64_to_bits(x)>>63)!=0: angle=SVG_PI-angle
+	if (f64_to_bits(y)>>63)!=0: angle= -angle
+	return angle
+
+fn canvas_arc_to(a: Slice[f64],edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if a.len!=7 or dst.len<30: return 0
+	let x=a[0]-a[2]
+	let y=a[1]-a[3]
+	let u=a[4]-a[2]
+	let v=a[5]-a[3]
+	let radius=a[6]
+	let l1=canvas_hypot(x:,y:)
+	let l2=canvas_hypot(x: u,y: v)
+	let cross=x*v-y*u
+	if l1==0.0 or l2==0.0 or radius==0.0 or color_magnitude(cross)<=1.0/4096.0*l1*l2: return 0
+	let ax=x/l1
+	let ay=y/l1
+	let bx=u/l2
+	let by=v/l2
+	let half=svg_acos(ax*bx+ay*by)/2.0
+	let dist=radius/svg_tan(half)
+	let px=a[2]+ax*dist
+	let py=a[3]+ay*dist
+	let qx=a[2]+bx*dist
+	let qy=a[3]+by*dist
+	let len=canvas_hypot(x: ax+bx,y: ay+by)
+	let h=radius/canvas_sine(half)
+	let cx=a[2]+(ax+bx)/len*h
+	let cy=a[3]+(ay+by)/len*h
+	var args: FixedArray[f64,8]=fixed_new()
+	args[0]=cx
+	args[1]=cy
+	args[2]=radius
+	args[3]=radius
+	args[5]=canvas_atan2(y: py-cy,x: px-cx)
+	args[6]=canvas_atan2(y: qy-cy,x: qx-cx)
+	if cross>0.0: args[7]=1.0
+	let n=canvas_ellipse(a: args.as_slice(),edit dst:)
+	dst[0]=px
+	dst[1]=py
+	return n
+
+fn canvas_corner(edit dst: Slice[f64],at: u32,x,y,u,v,rx,ry: f64,horizontal: bool) -> unit:
+	let _=canvas_line(edit dst:,at:,x: u,y: v)
+	if rx==0.0 or ry==0.0: return
+	let k=0.5522847498307934
+	dst[at]=2.0
+	dst[at+1]=x
+	dst[at+2]=y
+	dst[at+3]=u
+	dst[at+4]=v
+	if horizontal:
+		dst[at+1]=x+(u-x)*k
+		dst[at+4]=v-(v-y)*k
+	else:
+		dst[at+2]=y+(v-y)*k
+		dst[at+3]=u-(u-x)*k
+	return
+
+fn canvas_round_rect(a: Slice[f64],edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if a.len<6 or a.len%2!=0 or dst.len<58: return 0
+	let count=(a.len-4)/2
+	var x=a[0]
+	var y=a[1]
+	var w=a[2]
+	var h=a[3]
+	var mirror=0
+	if w<0.0:
+		x+=w
+		w= -w
+		mirror=1
+	if h<0.0:
+		y+=h
+		h= -h
+		mirror=mirror^3
+	var r: FixedArray[f64,8]=fixed_new()
+	for i in 0..<4:
+		var j=i^mirror
+		if count==1: j=0
+		else if count==2: j=j%2
+		else if count==3 and j==3: j=1
+		r[2*i]=a[4+2*j]
+		r[2*i+1]=a[5+2*j]
+	var scale=1.0
+	for i in 0..<4:
+		let axis=i%2
+		let sum=r[2*i+axis]+r[2*((i+1)%4)+axis]
+		var side=w
+		if axis==1: side=h
+		if sum>0.0 and side/sum<scale: scale=side/sum
+	if scale<1.0:
+		for i in 0..<8:
+			r[i]=r[i]*scale
+	let u=x+w
+	let v=y+h
+	var p: FixedArray[f64,58]=fixed_new()
+	p[0]=x+r[0]
+	p[1]=y
+	let _=canvas_line(edit dst: p.as_mut_slice(),at: 2,x: u-r[2],y:)
+	let _=canvas_corner(edit dst: p.as_mut_slice(),at: 9,x: u-r[2],y:,u:,v: y+r[3],rx: r[2],ry: r[3],horizontal: true)
+	let _=canvas_line(edit dst: p.as_mut_slice(),at: 16,x: u,y: v-r[5])
+	let _=canvas_corner(edit dst: p.as_mut_slice(),at: 23,x: u,y: v-r[5],u: u-r[4],v:,rx: r[4],ry: r[5],horizontal: false)
+	let _=canvas_line(edit dst: p.as_mut_slice(),at: 30,x: x+r[6],y: v)
+	let _=canvas_corner(edit dst: p.as_mut_slice(),at: 37,x: x+r[6],y: v,u: x,v: v-r[7],rx: r[6],ry: r[7],horizontal: true)
+	let _=canvas_line(edit dst: p.as_mut_slice(),at: 44,x:,y: y+r[1])
+	let _=canvas_corner(edit dst: p.as_mut_slice(),at: 51,x:,y: y+r[1],u: x+r[0],v: y,rx: r[0],ry: r[1],horizontal: false)
+	if mirror==1 or mirror==3:
+		dst[0]=p[56]
+		dst[1]=p[57]
+		for i in 0..<8:
+			let j=51-7*i
+			let at=2+7*i
+			dst[at]=p[j]
+			dst[at+1]=p[j+3]
+			dst[at+2]=p[j+4]
+			dst[at+3]=p[j+1]
+			dst[at+4]=p[j+2]
+			dst[at+5]=p[j-2]
+			dst[at+6]=p[j-1]
+	else:
+		for i in 0..<58:
+			dst[i]=p[i]
+	return 58
+
+@export_abi
+fn canvas_curve(op: u32,a: Slice[f64],edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if op==0: return canvas_ellipse(a:,edit dst:)
+	if op==1: return canvas_arc_to(a:,edit dst:)
+	if op==2: return canvas_round_rect(a:,edit dst:)
+	return 0

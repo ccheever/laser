@@ -50,3 +50,17 @@ pub fn oa_reduce(op: Slice[u8], epoch, now: u64, refresh, initial: bool, edit ds
   p=oa_append(edit dst:, p:, value: b"\x22,\x22expiresAtSecs\x22:")
   p=oa_number(edit dst:, p:, n: now/1000+3600)
   return oa_size(oa_append(edit dst:, p:, value: b"}]"))
+
+// An absent nonce is represented by the absence of a fifth field.
+// A present but empty nonce is a fifth field of length zero.
+@export_abi
+pub fn oa_pending(state, verifier, challenge, url, nonce: Slice[u8], present: bool, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(state)!=as_u64(state.len) or base_validate(verifier)!=as_u64(verifier.len): return -2
+  if base_validate(challenge)!=as_u64(challenge.len) or base_validate(url)!=as_u64(url.len) or base_validate(nonce)!=as_u64(nonce.len): return -2
+  var p=oa_put(edit dst:, p: 0, value: state)
+  p=oa_put(edit dst:, p:, value: verifier)
+  p=oa_put(edit dst:, p:, value: challenge)
+  p=oa_put(edit dst:, p:, value: url)
+  if present: p=oa_put(edit dst:, p:, value: nonce)
+  return oa_size(p)

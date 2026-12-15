@@ -1,0 +1,40 @@
+const GS_KEPT: u64=64
+
+// The unit of retention is a delivery, even if it has zero or many entries.
+@export_abi
+pub fn gs_first(first, next: u64, readers: Slice[u64]) -> u64:
+	var low=next
+	for i in 0..<readers.len:
+		if readers[i]<low: low=readers[i]
+	if low<first: low=first
+	if next>GS_KEPT and next-GS_KEPT>low: low=next-GS_KEPT
+	return low
+
+@export_abi
+pub fn gs_partition(numbers: Slice[u64], first: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=numbers.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if numbers[mid]<first: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn gs_unread(numbers, readers: Slice[u64], index: u32, first: u64, same, unowned, lost_only: bool) -> GsUnread:
+	facets fuel
+	if index>=readers.len or (not same and not unowned):
+		return GsUnread(lost: 0, start: 0, valid: 0)
+	let at=readers[index]
+	var lost: u64=0
+	if first>at: lost=first-at
+	var start=gs_partition(numbers:, first: at)
+	if lost>0 and lost_only: start=numbers.len
+	return GsUnread(lost:, start:, valid: 1)
+
+@export_abi
+pub fn gs_ack(edit readers: Slice[u64], index: u32, next: u64) -> bool:
+	if index>=readers.len: return false
+	readers[index]=next
+	return true

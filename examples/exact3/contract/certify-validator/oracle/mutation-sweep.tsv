@@ -1,0 +1,281 @@
+file	line	was	became	initial	after_tests	witness
+arith.lsrk	15	domain==0	false	refused	refused	-
+arith.lsrk	15	domain==0	true	refused	refused	-
+arith.lsrk	19	false	true	refused	refused	-
+arith.lsrk	22	and	or	refused	refused	-
+arith.lsrk	41	false	true	refused	refused	-
+arith.lsrk	57	j<s.at(rows+1)	false	refused	refused	-
+arith.lsrk	57	<	<=	SURVIVED	refused	failed test_cv_range_end
+arith.lsrk	60	s.at(terms+2)==1 and cv_same(s:, a: v, b: name)	true	SURVIVED	refused	difference 249
+arith.lsrk	60	s.at(terms+2)==1 and cv_same(s:, a: v, b: name)	false	refused	refused	-
+arith.lsrk	71	==	!=	refused	refused	-
+arith.lsrk	72	not	(removed)	refused	refused	-
+arith.lsrk	72	not lower or cv_less(l: lo, r: bound)	false	refused	refused	-
+arith.lsrk	75	not	(removed)	refused	refused	-
+arith.lsrk	77	or	and	refused	refused	-
+arith.lsrk	78	true	false	refused	refused	-
+arith.lsrk	80	and	or	refused	refused	-
+arith.lsrk	80	not	(removed)	refused	refused	-
+arith.lsrk	80	lower and upper and not cv_less(l: hi, r: lo)	false	refused	refused	-
+arith.lsrk	83	or	and	refused	refused	-
+arith.lsrk	83	cv_less(l: lo, r: cv_integer(s:, a: l)) or cv_less(l: cv_integer(s:, a: h), r: hi)	false	refused	refused	-
+arith.lsrk	83	cv_less(l: lo, r: cv_integer(s:, a: l)) or cv_less(l: cv_integer(s:, a: h), r: hi)	true	refused	refused	-
+arith.lsrk	97	not cv_proven(edit d:, edit w:, s:, name: cv_get(s:, a: a, key: b"lhs_var"), pair: lhs)	false	refused	refused	-
+arith.lsrk	97	false	true	refused	refused	-
+arith.lsrk	98	s.at(other)==5 and not cv_proven(edit d:, edit w:, s:, name: other, pair: rhs)	true	refused	refused	-
+arith.lsrk	98	==	!=	refused	refused	-
+arith.lsrk	98	false	true	SURVIVED	refused	difference 248
+arith.lsrk	99	not	(removed)	refused	refused	-
+arith.lsrk	99	not	(removed)	refused	refused	-
+arith.lsrk	99	not cv_range(s:, a: lhs) or not cv_range(s:, a: rhs) or not cv_range(s:, a: output)	true	refused	refused	-
+arith.lsrk	99	not	(removed)	refused	refused	-
+arith.lsrk	101	false	true	refused	refused	-
+arith.lsrk	113	cv_eq(s:, a: op, t: b"Sub")	true	refused	refused	-
+arith.lsrk	121	cv_less(l: hi, r: lo)	true	refused	refused	-
+arith.lsrk	125	lo.bad or hi.bad	false	refused	refused	-
+arith.lsrk	125	or	and	refused	refused	-
+arith.lsrk	128	not	(removed)	refused	refused	-
+arith.lsrk	128	or	and	refused	refused	-
+arith.lsrk	128	not cv_safe(lo:, hi:) or cv_less(l: lo, r: cv_integer(s:, a: ol)) or cv_less(l: cv_integer(s:, a: oh), r: hi)	false	refused	refused	-
+arith.lsrk	128	or	and	refused	refused	-
+arith.lsrk	139	true	false	refused	refused	-
+farkas.lsrk	8	<	<=	SURVIVED	refused	difference 246
+farkas.lsrk	15	not cv_fi(edit d:, edit w:, s:, name:)	false	refused	refused	-
+farkas.lsrk	15	not	(removed)	refused	refused	-
+farkas.lsrk	17	product.bad	false	refused	refused	-
+farkas.lsrk	26	false	true	refused	refused	-
+farkas.lsrk	31	true	false	refused	refused	-
+farkas.lsrk	44	j!=0	false	refused	refused	-
+farkas.lsrk	48	index>=n	false	SURVIVED	equivalent	-
+farkas.lsrk	48	>=	>	SURVIVED	equivalent	-
+farkas.lsrk	50	j!=0	false	refused	refused	-
+farkas.lsrk	52	cv_eq(s:, a: key, t: b"IntOrder")	false	refused	refused	-
+farkas.lsrk	52	cv_eq(s:, a: key, t: b"IntOrder")	true	SURVIVED	refused	difference 241
+farkas.lsrk	63	<	<=	refused	refused	-
+farkas.lsrk	67	<	<=	timeout	timeout	vector 0
+farkas.lsrk	70	not cv_zero(cv_read(s:, a: wpos, unsigned: true))	false	refused	refused	-
+farkas.lsrk	70	true	false	refused	refused	-
+farkas.lsrk	72	not positive	false	refused	refused	-
+farkas.lsrk	81	weight.hi>=cv_SIGN	false	refused	refused	-
+farkas.lsrk	81	>=	>	refused	refused	-
+farkas.lsrk	86	number<as_u64(s.at(rows+2))	true	refused	refused	-
+farkas.lsrk	94	not	(removed)	refused	refused	-
+farkas.lsrk	94	not cv_accumulate(edit d:, edit w:, edit s:, base:, name:, c:, weight:)	false	refused	refused	-
+farkas.lsrk	100	<=	<	SURVIVED	equivalent	-
+farkas.lsrk	100	number<=4294967295	false	refused	refused	-
+farkas.lsrk	109	cv_eq(s:, a: label, t: b"lt")	false	refused	refused	-
+farkas.lsrk	115	not	(removed)	refused	refused	-
+farkas.lsrk	115	false	true	SURVIVED	refused	difference 245
+farkas.lsrk	115	not cv_accumulate(edit d:, edit w:, edit s:, base:, name: l, c: cv_small(1), weight:)	true	refused	refused	-
+farkas.lsrk	116	false	true	SURVIVED	refused	difference 246
+farkas.lsrk	116	not cv_accumulate(edit d:, edit w:, edit s:, base:, name: r, c: cv_neg(cv_small(1)), weight:)	true	refused	refused	-
+farkas.lsrk	116	not	(removed)	refused	refused	-
+farkas.lsrk	119	total.bad	true	refused	refused	-
+farkas.lsrk	119	total.bad	false	refused	refused	-
+farkas.lsrk	121	false	true	refused	refused	-
+farkas.lsrk	125	!=	==	refused	refused	-
+farkas.lsrk	125	s.at(base+i)!=0	false	refused	refused	-
+farkas.lsrk	125	false	true	refused	refused	-
+farkas.lsrk	125	s.at(base+i)!=0	true	refused	refused	-
+farkas.lsrk	126	not ok	false	refused	refused	-
+farkas.lsrk	126	not ok	true	refused	refused	-
+json.lsrk	26	pos>s.at(a+2) or t.len>s.at(a+2)-pos	false	SURVIVED	refused	failed test_cv_tree_boundaries
+json.lsrk	51	==	!=	refused	refused	-
+json.lsrk	52	n==11 and cv_key(key:, name: b"claim_digest")	true	refused	refused	-
+json.lsrk	53	and	or	refused	refused	-
+json.lsrk	54	n==11 and cv_key(key:, name: b"checker_version")	true	refused	refused	-
+json.lsrk	56	and	or	refused	refused	-
+json.lsrk	57	and	or	refused	refused	-
+json.lsrk	58	n==11 and cv_key(key:, name: b"base_eqs")	true	refused	refused	-
+json.lsrk	69	and	or	refused	refused	-
+json.lsrk	71	==	!=	refused	refused	-
+json.lsrk	79	false	true	refused	refused	-
+json.lsrk	81	key.at(i)!=name.at(i)	false	refused	refused	-
+json.lsrk	82	true	false	refused	refused	-
+json.lsrk	90	<	<=	timeout	timeout	test_cv_step_failure
+json.lsrk	106	<	<=	refused	refused	-
+json.lsrk	111	false	true	refused	refused	-
+json.lsrk	113	!=	==	refused	refused	-
+json.lsrk	118	s.at(l)<6	true	SURVIVED	refused	failed test_cv_range_end
+json.lsrk	119	cv_cmp(s:, a: l, b: r)!=1	true	refused	refused	-
+json.lsrk	154	==	!=	refused	refused	-
+json.lsrk	154	unit==0	false	refused	refused	-
+json.lsrk	159	raw<55296 or raw>57343	true	refused	refused	-
+json.lsrk	172	v>=2048 and v<65536	true	refused	refused	-
+json.lsrk	209	>	>=	refused	refused	-
+json.lsrk	209	or	and	refused	refused	-
+json.lsrk	216	and	or	refused	refused	-
+json.lsrk	216	==	!=	refused	refused	-
+json.lsrk	216	==	!=	refused	refused	-
+json.lsrk	220	e==i	false	refused	refused	-
+json.lsrk	239	==	!=	refused	refused	-
+json.lsrk	246	and	or	refused	refused	-
+json.lsrk	256	c!=58	false	refused	refused	-
+json.lsrk	264	<	<=	SURVIVED	refused	failed test_cv_tree_boundaries
+json.lsrk	268	obj and not odd	true	SURVIVED	refused	failed test_cv_tree_boundaries
+json.lsrk	283	i<2	true	refused	refused	-
+json.lsrk	288	==	!=	refused	refused	-
+json.lsrk	296	and	or	refused	refused	-
+json.lsrk	301	n>s.len-(a+5)	true	refused	refused	-
+json.lsrk	308	true	false	refused	refused	-
+json.lsrk	309	parent!=0 or not done	true	refused	refused	-
+schema.lsrk	18	or	and	SURVIVED	refused	difference 251
+schema.lsrk	34	false	true	refused	refused	-
+schema.lsrk	48	cv_eq(s:, a: op, t: b"Add") or cv_eq(s:, a: op, t: b"Sub")	false	refused	refused	-
+schema.lsrk	59	and	or	SURVIVED	refused	difference 252
+schema.lsrk	64	!=	==	refused	refused	-
+schema.lsrk	64	!=	==	refused	refused	-
+schema.lsrk	64	false	true	refused	refused	-
+schema.lsrk	67	false	true	SURVIVED	refused	difference 256
+schema.lsrk	69	not (s.at(f0)==5)	true	refused	refused	-
+schema.lsrk	74	false	true	refused	refused	-
+schema.lsrk	79	false	true	refused	refused	-
+schema.lsrk	84	or	and	refused	refused	-
+schema.lsrk	87	true	false	refused	refused	-
+schema.lsrk	94	<	<=	refused	refused	-
+schema.lsrk	95	i!=a+5	true	refused	refused	-
+schema.lsrk	97	false	true	SURVIVED	refused	difference 254
+schema.lsrk	104	!=	==	refused	refused	-
+schema.lsrk	112	f1==1	true	refused	refused	-
+schema.lsrk	125	!=	==	refused	refused	-
+schema.lsrk	139	not (cv_op(s:, a: f0))	false	refused	refused	-
+schema.lsrk	139	not	(removed)	refused	refused	-
+schema.lsrk	144	not (s.at(f1)==5)	false	refused	refused	-
+schema.lsrk	149	or	and	refused	refused	-
+schema.lsrk	162	f5==1	false	SURVIVED	equivalent	-
+schema.lsrk	162	==	!=	refused	refused	-
+schema.lsrk	175	i!=a+5	false	SURVIVED	refused	difference 255
+schema.lsrk	177	not cv_check_wire(edit d:, edit w:, s:, a: i)	false	refused	refused	-
+schema.lsrk	184	!=	==	refused	refused	-
+schema.lsrk	187	false	true	SURVIVED	refused	difference 257
+schema.lsrk	201	!=	==	refused	refused	-
+schema.lsrk	214	==	!=	refused	refused	-
+schema.lsrk	216	not (s.at(f2)==5)	true	refused	refused	-
+schema.lsrk	221	not	(removed)	refused	refused	-
+schema.lsrk	226	not	(removed)	refused	refused	-
+schema.lsrk	237	f7==1	false	SURVIVED	equivalent	-
+schema.lsrk	244	not	(removed)	refused	refused	-
+schema.lsrk	252	==	!=	refused	refused	-
+schema.lsrk	262	!=	==	refused	refused	-
+schema.lsrk	280	false	true	refused	refused	-
+schema.lsrk	301	not f and not e and not b	true	refused	refused	-
+validate.lsrk	7	cv_same(s:, a: item, b: key)	false	refused	refused	-
+validate.lsrk	19	false	true	refused	refused	-
+validate.lsrk	21	j<s.at(variants+1)	false	refused	refused	-
+validate.lsrk	21	<	<=	refused	refused	-
+validate.lsrk	28	not	(removed)	refused	refused	-
+validate.lsrk	29	!=	==	refused	refused	-
+validate.lsrk	33	is_bool	true	refused	refused	-
+validate.lsrk	34	and	or	SURVIVED	refused	difference 232
+validate.lsrk	34	and	or	SURVIVED	refused	difference 232
+validate.lsrk	35	or	and	refused	refused	-
+validate.lsrk	35	and	or	SURVIVED	refused	difference 236
+validate.lsrk	51	!=	==	timeout	timeout	test_cv_work_regions
+validate.lsrk	55	and	or	SURVIVED	refused	difference 239
+validate.lsrk	56	cv_eq(s:, a: label, t: b"true")	false	refused	refused	-
+validate.lsrk	65	cv_same(s:, a: current, b: r)	false	refused	refused	-
+validate.lsrk	91	cv_eq(s:, a: key, t: b"EnumTag")	true	SURVIVED	refused	failed test_cv_branch_kind
+validate.lsrk	120	not cv_connected(edit s:, l:, r:, branch:, base:)	false	refused	refused	-
+validate.lsrk	122	false	true	refused	refused	-
+validate.lsrk	128	cv_eq(s:, a: key, t: b"Equality")	false	refused	refused	-
+validate.lsrk	129	cv_eq(s:, a: key, t: b"BoolContradiction")	false	refused	refused	-
+validate.lsrk	132	false	true	refused	refused	-
+validate.lsrk	139	false	true	refused	refused	-
+validate.lsrk	149	not	(removed)	refused	refused	-
+validate.lsrk	157	<	<=	refused	refused	-
+validate.lsrk	168	cv_num(s:, a: limit)==0 or s.at(ir+2)==0 or s.at(claim+2)==0	false	refused	refused	-
+validate.lsrk	175	s.at(bounds)==6 and not cv_range(s:, a: bounds)	true	refused	refused	-
+validate.lsrk	186	true	false	refused	refused	-
+validate.lsrk	190	false	true	SURVIVED	refused	failed test_cv_step_failure
+validate.lsrk	217	branch!=0	false	refused	refused	-
+validate.lsrk	228	not more	true	refused	refused	-
+validate.lsrk	243	s.at(i+4)>=limit	true	refused	refused	-
+validate.lsrk	243	>=	>	refused	refused	-
+validate.lsrk	252	root==0	true	refused	refused	-
+validate.lsrk	252	root==0	false	timeout	refused	failed test_cv_nested_types
+validate.lsrk	253	==	!=	refused	refused	-
+validate.lsrk	256	==	!=	refused	refused	-
+validate.lsrk	263	cv_eq(s:, a: ty, t: b"Certificate")	true	refused	refused	-
+validate.lsrk	264	cv_eq(s:, a: ty, t: b"CertNode")	false	refused	refused	-
+validate.lsrk	268	cv_eq(s:, a: ty, t: b"ArithOp") and cv_op(s:, a:)	true	refused	refused	-
+validate.lsrk	277	as_u64(s.at(root+1))*3>as_u64(s.len)	true	refused	refused	-
+wide.lsrk	8	false	true	refused	refused	-
+wide.lsrk	16	and	or	refused	refused	-
+wide.lsrk	26	x.hi>=cv_SIGN	false	refused	refused	-
+wide.lsrk	32	<	<=	SURVIVED	equivalent	-
+wide.lsrk	39	==	!=	refused	refused	-
+wide.lsrk	39	or	and	refused	refused	-
+wide.lsrk	39	<	<=	refused	refused	-
+wide.lsrk	39	<	<=	refused	refused	-
+wide.lsrk	40	signed	true	refused	refused	-
+wide.lsrk	41	or	and	refused	refused	-
+wide.lsrk	49	negative	false	refused	refused	-
+wide.lsrk	50	==	!=	refused	refused	-
+wide.lsrk	52	m.hi>=cv_SIGN	false	refused	refused	-
+wide.lsrk	52	m.hi>=cv_SIGN	true	refused	refused	-
+wide.lsrk	60	<	<=	refused	refused	-
+wide.lsrk	61	cv_zero(b)	true	refused	refused	-
+wide.lsrk	62	!=	==	refused	refused	-
+wide.lsrk	64	product.bad	false	SURVIVED	equivalent	-
+wide.lsrk	65	false	true	SURVIVED	equivalent	-
+wide.lsrk	67	>=	>	refused	refused	-
+wide.lsrk	71	!=	==	refused	refused	-
+wide.lsrk	71	s.at(a)!=4	true	refused	refused	-
+wide.lsrk	73	negative and unsigned	false	refused	refused	-
+wide.lsrk	73	and	or	refused	refused	-
+wide.lsrk	75	negative	false	refused	refused	-
+wide.lsrk	75	negative	true	refused	refused	-
+wide.lsrk	77	<	<=	refused	refused	-
+wide.lsrk	79	c<48 or c>57	false	SURVIVED	refused	difference 260
+wide.lsrk	79	c<48 or c>57	true	refused	refused	-
+wide.lsrk	79	>	>=	refused	refused	-
+wide.lsrk	87	unsigned	false	refused	refused	-
+wide.lsrk	112	false	true	SURVIVED	refused	failed test_cv_tree_boundaries
+wide.lsrk	113	or	and	refused	refused	-
+wide.lsrk	113	>=	>	refused	refused	-
+wide.lsrk	113	>	>=	refused	refused	-
+wide.lsrk	118	not cv_zero(rem)	true	SURVIVED	refused	failed test_cv_tree_boundaries
+wide.lsrk	127	a.hi==0	false	refused	refused	-
+wide.lsrk	127	a.hi==0	true	refused	refused	-
+wide.lsrk	137	false	true	SURVIVED	equivalent	-
+wide.lsrk	138	n>0	false	refused	refused	-
+writer.lsrk	11	v<10	true	refused	refused	-
+writer.lsrk	19	b<32	false	refused	refused	-
+writer.lsrk	21	b==8	false	SURVIVED	refused	difference 262
+writer.lsrk	23	==	!=	refused	refused	-
+writer.lsrk	24	b==12	true	refused	refused	-
+writer.lsrk	24	b==12	false	SURVIVED	refused	difference 262
+writer.lsrk	25	==	!=	refused	refused	-
+writer.lsrk	37	true	false	refused	refused	-
+writer.lsrk	47	true	false	SURVIVED	refused	failed test_cv_tree_boundaries
+writer.lsrk	54	true	false	SURVIVED	refused	failed test_cv_tree_boundaries
+writer.lsrk	70	==	!=	refused	refused	-
+writer.lsrk	71	==	!=	refused	refused	-
+writer.lsrk	71	==	!=	refused	refused	-
+writer.lsrk	72	k==4	false	refused	refused	-
+writer.lsrk	72	==	!=	refused	refused	-
+writer.lsrk	73	k==3	true	refused	refused	-
+writer.lsrk	74	k==2	false	refused	refused	-
+writer.lsrk	82	s.at(j)<6	false	timeout	timeout	test_cv_codec
+writer.lsrk	85	==	!=	refused	refused	-
+writer.lsrk	89	!=	==	refused	refused	-
+writer.lsrk	89	s.at(j+2)!=0	false	refused	refused	-
+writer.lsrk	92	s.at(j)==6	true	SURVIVED	refused	failed test_cv_tree_boundaries
+writer.lsrk	92	s.at(j)==6	false	refused	refused	-
+writer.lsrk	96	!=	==	timeout	timeout	test_cv_codec
+writer.lsrk	98	s.at(j+1)<s.at(parent+1)	false	refused	refused	-
+writer.lsrk	98	s.at(j+1)<s.at(parent+1)	true	timeout	timeout	test_cv_codec
+writer.lsrk	98	<	<=	timeout	timeout	test_cv_codec
+writer.lsrk	99	==	!=	refused	refused	-
+writer.lsrk	104	s.at(parent)==6	true	refused	refused	-
+writer.lsrk	104	s.at(parent)==6	false	refused	refused	-
+writer.lsrk	109	==	!=	refused	refused	-
+writer.lsrk	109	j==a	true	refused	refused	-
+writer.lsrk	115	s.at(a)!=4	true	refused	refused	-
+writer.lsrk	115	!=	==	refused	refused	-
+writer.lsrk	120	or	and	refused	refused	-
+writer.lsrk	120	>	>=	refused	refused	-
+writer.lsrk	120	false	true	refused	refused	-
+writer.lsrk	122	>	>=	refused	refused	-
+writer.lsrk	130	<	<=	refused	refused	-
+writer.lsrk	139	i!=a+5	true	SURVIVED	refused	failed test_cv_tree_boundaries

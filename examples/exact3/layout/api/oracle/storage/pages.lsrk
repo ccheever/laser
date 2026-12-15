@@ -75,6 +75,12 @@ fn la_pages_replay(edit meta: Slice[u64], edit pool: Slice[u64], data: Slice[u8]
 			for j in 0..<repeat:
 				if la_pages_pop(edit meta:, edit pool:)!=0: return i+1
 				if la_pages_len(meta)!=0: return i+1
+		if op==37 or op==38:
+			let expected=as_u64(data.read_u32_le(p+28))|(as_u64(data.read_u32_le(p+24))<<32)
+			for j in 0..<value:
+				if op==37: answer=la_pages_find(meta:, pool:, key:)
+				else: answer=la_pages_find_mut(meta:, pool:, key:)
+				if answer!=expected or la_pages_len(meta)!=data.read_u32_le(p+36): return i+1
 		if op==35:
 			let _=la_pages_default(edit meta:)
 		if op==30 or op==34:

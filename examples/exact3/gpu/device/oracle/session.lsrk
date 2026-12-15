@@ -3,7 +3,6 @@ pub fn gd_sessions(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> 
 	var p: u32=0
 	var row: u32=1
 	while p<data.len:
-		invariant p<=data.len
 		let end=p+4+data.read_u32_le(p)
 		p+=4
 		if not gd_init(edit w: w, generation: data.read_u32_le(p), caps: 0): return row
@@ -41,4 +40,5 @@ pub fn gd_sessions(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> 
 			p+=n
 		if p!=end: return row
 		row+=1
+		if p>data.len: return row
 	return 0

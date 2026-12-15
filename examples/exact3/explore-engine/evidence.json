@@ -1,33 +1,96 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "lean_checker_sha256": "687ec7527ea977e874becf9d7aa3f01c99f04f31a58405a5c9040fcfdbdb5da5",
   "rung1": {
     "commands": [
-      "$LASER verify $CARGO_TARGET_DIR/ee/ee.lsrk --lean --json",
-      "$LASER build $CARGO_TARGET_DIR/ee/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee --static-lib $CARGO_TARGET_DIR/ee/libee.a"
+      "$LASER verify $CARGO_TARGET_DIR/ee_verified/ee.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/ee_verified/ee.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ee_verified --static-lib $CARGO_TARGET_DIR/ee_verified/libee.a"
     ],
-    "approved": 51,
-    "residual": 32,
-    "source_sha256": "7e12a50c63ba069029e9778b522ce52c2e34a503372d63f016d4c4e603a44dc2"
+    "approved": 1846,
+    "residual": 1863,
+    "source_sha256": "0b487799cb621dc4e5cb2bd1bb379e690d9ac36583d764c4b41315c4394763b2"
   },
   "oracle": {
     "commands": [
       "cargo test --no-run -p exact-explore-engine --locked --offline --message-format=json",
-      "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/debug/build/exact-explore-engine/5488523f4d1cda69/out/libexact_explore_engine-5488523f4d1cda69.rlib --extern exact_explore=$CARGO_TARGET_DIR/debug/build/exact-explore/811d49caf66ae305/out/libexact_explore-811d49caf66ae305.rlib --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/4acd368353dba82f/out/libexact_model-4acd368353dba82f.rlib -o $CARGO_TARGET_DIR/ee/main",
-      "$CARGO_TARGET_DIR/ee/main"
+      "rustc --edition=2024 $CARGO_TARGET_DIR/ee_verified/private.rs @$CARGO_TARGET_DIR/ee_verified/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/debug/build/exact-explore-engine/5488523f4d1cda69/out/libexact_explore_engine-5488523f4d1cda69.rlib --extern exact_explore=$CARGO_TARGET_DIR/debug/build/exact-explore/811d49caf66ae305/out/libexact_explore-811d49caf66ae305.rlib --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/4acd368353dba82f/out/libexact_model-4acd368353dba82f.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/244a5693bb0b95a9/out/libexact_plan-244a5693bb0b95a9.rlib --extern contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/79f2f73d58202d73/out/libcontract_syntax-79f2f73d58202d73.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/914096dfa6e5eb5e/out/libcontract_lower-914096dfa6e5eb5e.rlib --extern contract_types=$CARGO_TARGET_DIR/debug/build/contract-types/1b196336c3c6b1ed/out/libcontract_types-1b196336c3c6b1ed.rlib --extern contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/b76848ae7eb7c2b3/out/libcontract_analyze-b76848ae7eb7c2b3.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/88ea48b05eaeb3f3/out/libexact_core_engine-88ea48b05eaeb3f3.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/fb54657548a29a01/out/libexact_engine_api-fb54657548a29a01.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/b5ebc296d92e6449/out/libexact_scene-b5ebc296d92e6449.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/66bc1851b517278d/out/libexact_kernel_style-66bc1851b517278d.rlib --extern toml=$CARGO_TARGET_DIR/debug/build/toml/0a308f6c64e94e0e/out/libtoml-0a308f6c64e94e0e.rlib -o $CARGO_TARGET_DIR/ee_verified/private",
+      "rustc --edition=2024 ./oracle/main.rs @$CARGO_TARGET_DIR/ee_verified/search.args --extern exact_explore_engine=$CARGO_TARGET_DIR/debug/build/exact-explore-engine/5488523f4d1cda69/out/libexact_explore_engine-5488523f4d1cda69.rlib --extern exact_explore=$CARGO_TARGET_DIR/debug/build/exact-explore/811d49caf66ae305/out/libexact_explore-811d49caf66ae305.rlib --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/4acd368353dba82f/out/libexact_model-4acd368353dba82f.rlib -o $CARGO_TARGET_DIR/ee_verified/main",
+      "$CARGO_TARGET_DIR/ee_verified/main",
+      "$CARGO_TARGET_DIR/ee_verified/private"
     ],
-    "sha256": "c23d547358ba053380b899e55f138717ca5f1553d193a7ea01f9af3e27944143"
+    "public_cases": 69,
+    "private_cases": 158,
+    "misuse": 9,
+    "sha256": "e427afb81d920a4bc892d9b45d4ff424b677afaffecb16275cacd20751488579"
   },
   "rung2": {
     "commands": [
-      "$LASER test $CARGO_TARGET_DIR/ee/vectors.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ee/mutant.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/vectors.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ee_verified/mutant.lsrk --json"
     ],
     "mutations": [
       [
@@ -41,8 +104,8 @@
         1
       ],
       [
-        "return 2",
-        "return 0",
+        "b\"keep\"): return 1\\n\\treturn 2",
+        "b\"keep\"): return 1\\n\\treturn 0",
         19
       ],
       [
@@ -56,12 +119,287 @@
         1
       ],
       [
-        "text: b\"discard\"",
-        "text: b\"discarD\"",
+        "if tag==0: return ee_copy(edit dst:, text: b\"discard\"",
+        "if tag==0: return ee_copy(edit dst:, text: b\"discarD\"",
+        1
+      ],
+      [
+        "app!=0 and app!=7: initial=5",
+        "app!=0 and app!=6: initial=5",
+        1
+      ],
+      [
+        "session: 100, press: 0",
+        "session: 101, press: 0",
+        1
+      ],
+      [
+        "text: b\"stream-skips-sequence\"",
+        "text: b\"stream-skip-sequence\"",
+        1
+      ],
+      [
+        "if row==i: return 4294967294",
+        "if row!=i: return 4294967294",
+        1
+      ],
+      [
+        "policy*16",
+        "policy*8",
+        1
+      ],
+      [
+        "Cannot take ",
+        "Cannot take!",
+        1
+      ],
+      [
+        "name[0]!=97",
+        "name[0]!=98",
+        1
+      ],
+      [
+        "s: EE_INPUTS",
+        "s: EE_INJECT",
+        1
+      ],
+      [
+        "128+completed",
+        "127+completed",
+        1
+      ],
+      [
+        "if app==5: flags=1",
+        "if app==5: flags=0",
+        1
+      ],
+      [
+        "if not has_root: return 1",
+        "if not has_root: return 2",
+        1
+      ],
+      [
+        "if second:",
+        "if not second:",
+        4
+      ],
+      [
+        "dst[0]=7\\n\\tdst[1]=4",
+        "dst[0]=6\\n\\tdst[1]=4",
+        4
+      ],
+      [
+        "seq=i64_to_f64(as_i64((sequence>>1)|(sequence&1)))",
+        "seq=i64_to_f64(as_i64(sequence>>1))",
+        4
+      ],
+      [
+        "if failed: payload=0.0",
+        "if failed: payload=1.0",
+        2
+      ],
+      [
+        "if refuse: dst[26]=1",
+        "if refuse: dst[26]=0",
+        2
+      ],
+      [
+        "clock[3]!=serial",
+        "clock[3]==serial",
+        1
+      ],
+      [
+        "if clock[0]!=0: return false",
+        "if clock[0]==0: return false",
+        1
+      ],
+      [
+        "and serial==id",
+        "and serial!=id",
+        1
+      ],
+      [
+        "pair[0]>65535",
+        "pair[0]>65536",
+        1
+      ],
+      [
+        "if i64_to_f64(value)!=x",
+        "if i64_to_f64(value)==x",
+        1
+      ],
+      [
+        "obs[p+5]>1: return false",
+        "obs[p+5]>3: return false",
+        2
+      ],
+      [
+        "if op==5 and obs[3]!=0",
+        "if op==5 and obs[3]==0",
+        1
+      ],
+      [
+        "and not lifecycle: return 1",
+        "and lifecycle: return 1",
+        1
+      ],
+      [
+        "if op==2 and refusal: return 10",
+        "if op==2 and refusal: return 0",
+        1
+      ],
+      [
+        "if change!=first:",
+        "if change==first:",
+        1
+      ],
+      [
+        "if op==2 and ee_stream",
+        "if op==3 and ee_stream",
+        1
+      ],
+      [
+        "if op==11: return 5\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]",
+        "if op==11: return 0\\n\\tif op==15: return 6\\n\\tif op==0 and cmd[2]",
+        1
+      ],
+      [
+        "if op==15: return 6\\n\\tif op==0 and cmd[2]",
+        "if op==15: return 0\\n\\tif op==0 and cmd[2]",
+        1
+      ],
+      [
+        "if i==1: return 14",
+        "if i==1: return 5",
+        1
+      ],
+      [
+        "if queued==0 and refuse",
+        "if queued!=0 and refuse",
+        1
+      ],
+      [
+        "return verdict!=2 and verdict!=7",
+        "return verdict!=2 and verdict==7",
+        1
+      ],
+      [
+        "if not current: return 38",
+        "if current: return 38",
+        1
+      ],
+      [
+        "if clock: return not held",
+        "if clock: return held",
+        1
+      ],
+      [
+        "q[1]+=refusal",
+        "q[1]+=0",
+        1
+      ],
+      [
+        "q[i]=q[i+3]",
+        "q[i]=q[i+2]",
+        1
+      ],
+      [
+        "if rows[2*middle]<key:",
+        "if rows[2*middle]>key:",
+        1
+      ],
+      [
+        "if verdict==0 and writes.len",
+        "if verdict==1 and writes.len",
+        1
+      ],
+      [
+        "return previous+turns",
+        "return previous+1",
+        1
+      ],
+      [
+        "if waiting-used>held",
+        "if waiting-used<held",
+        1
+      ],
+      [
+        "missing[pos]=ticket",
+        "missing[pos]=0",
+        1
+      ],
+      [
+        "if c==0: c=10",
+        "if c==0: c=13",
+        1
+      ],
+      [
+        "if app==3 and action==0: wanted=96",
+        "if app==3 and action==0: wanted=0",
+        1
+      ],
+      [
+        "if m[2]==0: m[11]=0",
+        "if m[2]==1: m[11]=0",
+        1
+      ],
+      [
+        "if m[p+4]!=session: return 5",
+        "if m[p+4]!=session: return 6",
+        4
+      ],
+      [
+        "if app==1 and (occupied&32)!=0",
+        "if app==1 and (occupied&32)==0",
+        5
+      ],
+      [
+        "if m[1]==2 and target==EE_PRIMARY",
+        "if m[1]==3 and target==EE_PRIMARY",
+        1
+      ],
+      [
+        "m[33]+%value",
+        "m[33]-%value",
+        1
+      ],
+      [
+        "if m[1]==4:\\n\\t\\t\\tlet digit",
+        "if m[1]==3:\\n\\t\\t\\tlet digit",
+        1
+      ],
+      [
+        "if released!=0: return 16",
+        "if released!=0: return 0",
+        2
+      ],
+      [
+        "m[12]=4607182418800017408",
+        "m[12]=4607182418800017409",
+        1
+      ],
+      [
+        "if publish: return ee_set",
+        "if not publish: return ee_set",
+        1
+      ],
+      [
+        "if dropped and v==4:",
+        "if dropped and v==3:",
+        1
+      ],
+      [
+        "report[0]+=1",
+        "report[0]+=0",
+        1
+      ],
+      [
+        "if k==0 or e[k]!=14",
+        "if k==0 or e[k]==14",
         1
       ]
     ],
-    "tests": 21,
+    "tests": 236,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -70,9 +408,9 @@
   },
   "wasm32": {
     "commands": [
-      "$LASER build $CARGO_TARGET_DIR/ee/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $CARGO_TARGET_DIR/ee/ee.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/ee/ee.wasm"
+      "$LASER build $CARGO_TARGET_DIR/ee_verified/vectors.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 -o $CARGO_TARGET_DIR/ee_verified/ee.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ee_verified/ee.wasm"
     ],
-    "passed": 21
+    "passed": 236
   }
 }

@@ -3,20 +3,36 @@ from pathlib import Path
 import hashlib,json,os,platform,re,shlex,shutil,subprocess,sys
 
 root=Path.cwd()
-lane=Path(os.environ['LANE_ROOT'])
-pins=Path(os.environ['KPORT'])
+rust_tree=Path(os.environ['RUST_TREE'])
+def pin(name,key):
+    if 'KPORT' in os.environ:
+        path=Path(os.environ['KPORT'])/name
+        if path.exists():return path.read_text().strip()
+    return os.environ[key]
 p='sv'
-d=lane/'scratch'/p
-d.mkdir(exist_ok=True)
+d=Path(os.environ['CARGO_TARGET_DIR'])/'exact3-oracles'/p
+d.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 exe=os.environ['CARGO_TARGET_DIR']+'/release/'+p+'-oracle'
 bench=sys.argv[1:]==['bench']
-report={'compiler':(pins/'compiler-pin').read_text().strip(),
-        'rust':(pins/'exact3-pin').read_text().strip(),'host':platform.platform(),
+# The CLI's generated C may say "git unknown". Query the checkout
+# containing the executable and also identify the binary itself.
+binary=Path(shutil.which(laser)).resolve()
+revision=subprocess.run(['git','-C',str(binary.parent),'rev-parse','HEAD'],
+                        capture_output=True,text=True)
+compiler=revision.stdout.strip() if revision.returncode==0 else pin('compiler-pin','K_PIN')
+report={'compiler':compiler,
+        'compiler_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
+        'rust':pin('exact3-pin','EXACT3_PIN'),'host':platform.platform(),
+        'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
         'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
 def record():
     if not bench:
-        (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        data=json.dumps(report,indent=2)
+        for path,var in [(root,'CRATE'),(rust_tree,'RUST_TREE'),(Path(laser),'LASER'),
+                         (Path(os.environ['CARGO_TARGET_DIR']),'CARGO_TARGET_DIR')]:
+            data=data.replace(str(path),'$'+var)
+        (root/'evidence.json').write_text(data+'\n')
 
 def run(level,*cmd,where=d,inp=None,out=None):
     command=shlex.join(cmd)
@@ -59,6 +75,9 @@ def run(level,*cmd,where=d,inp=None,out=None):
 
 for f in (root/'oracle').iterdir():
     if f.is_file():shutil.copy(f,d/f.name)
+# Cargo must find the real workspace manifest for inherited settings.
+manifest=d/'Cargo.toml'
+manifest.write_text(manifest.read_text().replace('reference/',json.dumps(str(rust_tree))[1:-1]+'/'))
 files='types json writer evidence names walk receipt game session'.split()
 src=p+'.lsrk'
 (d/src).write_text('\n'.join((root/(f+'.lsrk')).read_text() for f in files))
@@ -73,7 +92,7 @@ if sys.argv[1:]==['stock']:
     sys.exit(0)
 cargo=['cargo','rustc','--release','--offline','--locked']
 if not bench:
-    rust=run(2,'cargo','test','--offline','--locked','--release','-p','exact-session-verify-api',where=lane/'rust',out='rust.log')
+    rust=run(2,'cargo','test','--offline','--locked','--release','-p','exact-session-verify-api',where=rust_tree,out='rust.log')
     report['rungs']['2']['original_tests']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',rust)))
     run(2,'python3','cases.py',out='cases.jsonl')
     run(2,*cargo,'--','--cfg','harvest')
@@ -110,21 +129,26 @@ if p=='sv':
     run(2,exe,inp='extended.jsonl',out='extra-native.jsonl')
     assert (d/'extra-native.jsonl').read_bytes()==(d/'extra-answers.jsonl').read_bytes()
     report['rungs']['2']['extended_native']=len((d/'extended.jsonl').read_bytes().splitlines())
-run(1,laser,'build',src,'--release','--lean','--target=wasm32','-o',p+'.wasm')
-run(2,'node','wasm.js')
-if p=='sv':
-    run(2,'node','wasm.js','extended.jsonl','extra-answers.jsonl')
-    report['rungs']['2']['extended_wasm']=report['rungs']['2']['extended_native']
-report['rungs']['2']['wasm32']=count
+if shutil.which('wasm-ld') and shutil.which('node'):
+    run(1,laser,'build',src,'--release','--lean','--target=wasm32','-o',p+'.wasm')
+    run(2,'node','wasm.js')
+    if p=='sv':
+        run(2,'node','wasm.js','extended.jsonl','extra-answers.jsonl')
+        report['rungs']['2']['extended_wasm']=report['rungs']['2']['extended_native']
+    report['rungs']['2']['wasm32']=count
+else:
+    report['rungs']['2']['wasm_skip']='wasm-ld or node unavailable'
 record()
 run(2,'python3','replays.py',p,str(count))
 with (d/'vectors.lsrk').open('a') as dst:
     for module in 'codec_tests expect receipt_tests quadrants receipt_more scope_tests'.split():
         dst.write((root/(module+'.lsrk')).read_text())
 msg=run(2,laser,'test','vectors.lsrk','--target=native64',out='test.log')
-assert str(count+11)+'/'+str(count+11)+' passed' in msg,msg[-800:]
+private=(root/'codec_tests.lsrk').read_text().count('pub fn test_')
+total=count+private+10
+assert f'{total}/{total} passed' in msg,msg[-800:]
 report['rungs']['2']['three_arm_vectors']=count
-report['rungs']['2']['private_tests']=1
+report['rungs']['2']['private_tests']=private
 report['rungs']['2']['preexisting_k_tests']=10
 record()
 msg=run(2,'python3','mutations.py',out='mutation-results.log')

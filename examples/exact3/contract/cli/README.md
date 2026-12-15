@@ -11,7 +11,7 @@ The lead owns the render group. K implements the two source files
 `src/excerpt.rs` and `src/diff.rs`. All other production paths still
 use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
-uses only committed K sources, including [base snapshot 003](vendor/base/).
+uses only committed K sources, including [base snapshot 004](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
 
 | K entry | Input and state | Result |
@@ -41,7 +41,10 @@ cannot yet earn full input replay for those paths.
 Set `LASER`, `LASER_LEAN_CHECK`, `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`
 and `RUST_TREE` to the compiler, checker, disposable build and cache
 directories and pinned Exact3 tree. Use Linux with the pinned Rust
-toolchain, offline Cargo cache, Git, Python 3, Node, Clang and ar.
+toolchain, offline Cargo cache, Git, Python 3, Node, Clang, ar and
+`kmutate` on PATH. With KPORT set, the driver reads its exact3-pin and
+compiler-pin files at runtime. Otherwise use `EXACT3_PIN` and `LASER_PIN`
+for archive checkouts or use binaries built in the respective Git trees.
 In the lane, source its lane-env.sh first. From this directory run
 the following sequentially.
 
@@ -52,14 +55,21 @@ the following sequentially.
 
 The first command rebuilds the Rust oracle, compares its output to
 [vectors.tsv](oracle/vectors.tsv), verifies the K modules with Lean,
-runs all three test arms, a native sweep, Wasm, seeded changes, and
+runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
+40 more sampled mutations per implementation file with kmutate, and
 the original and adapted Rust suites. It records both pins, counts,
-commands and failures in [evidence.json](evidence.json). The original
+commands and failures in [evidence.json](evidence.json). Each sampled
+mutation uses the same three-arm vector check in an isolated copy.
+[Survivors](mutation-survivors.tsv) require an equivalence explanation.
+An unexpected survivor fails the command. The original
 suite has failures, so expect a nonzero exit. The second command
 prints nine paired samples for the 604-byte quoted line. Run it even
 after a failed integration. Logs stay under
 `$CARGO_TARGET_DIR/contract-check`, called `$WORK` in the evidence.
-`$CLI` denotes this directory. The harness overwrites its own scratch
+`$CLI` denotes this directory. The gallery checks treat a path containing
+`target` as a cache. Set Cargo's target directory so its parent is outside
+`target` and `node_modules`. The harness keeps integration fixtures in
+a sibling `contract-fixtures` directory. It overwrites its own scratch
 copy and leaves the reference tree intact.
 
 For a native K-only build, stage shared.lsrk, render/*.lsrk and
@@ -68,8 +78,8 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-Scaffolding excluded from coverage totals 932 lines under oracle/
-(466 Rust, 319 Python, 93 K, 54 JavaScript), 174 more under
+Scaffolding excluded from coverage totals 1,011 lines under oracle/
+(478 Rust, 383 Python, 96 K, 54 JavaScript), 174 more under
 oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
 vendored sources and generated bindings are separate. See
 [research.md](research.md) for limitations, timing and allocation counts.

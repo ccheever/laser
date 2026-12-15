@@ -51,7 +51,25 @@ fn native(j: Json) -> serde_json::Value {
     }
 }
 
+impl Clone for Object {
+    fn clone(&self) -> Self {
+        let Json::Object(v) = copied(0, &self.encoded()) else {
+            unreachable!()
+        };
+        v
+    }
+}
+impl PartialEq for Object {
+    fn eq(&self, other: &Self) -> bool {
+        k::jv_equal_tree(&self.encoded(), &other.encoded()).unwrap()
+    }
+}
 impl Object {
+    fn encoded(&self) -> Vec<u8> {
+        let mut b = vec![0; 4];
+        transfer::object_loan(&mut b, self);
+        b
+    }
     pub const fn new() -> Self {
         Self(Vec::new())
     }

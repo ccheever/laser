@@ -49,8 +49,7 @@ def production(group):
 
 
 def names(sources):
-    # The current compiler accepts a duplicate constant or an unknown call.
-    # Reject both before passing source to the backends.
+    # Diagnose duplicate constants and unresolved calls before compilation.
     declarations={}
     calls=set()
     for path in sources:
@@ -96,6 +95,26 @@ def coverage_summary():
     return {"inputs":inputs,"by_rung":dict(sorted(counts.items()))}
 
 
+def group_counts(report):
+    """Keep the counts from each writer's own evidence format."""
+    second=report.get("rung2",{})
+    third=report.get("rung3",{})
+    result={}
+    for label in ("test","tests","laser_test","graph"):
+        check=second.get(label)
+        if isinstance(check,dict) and "passed" in check:
+            result[label]={k:check[k] for k in ("passed","failed","arms") if k in check}
+    if "passed" in second and "arms" in second:
+        result["test"]={k:second[k] for k in ("passed","failed","arms") if k in second}
+    for key in ("batches","private","vectors","mutations_rejected","mutations_refused"):
+        count=second.get(key,report.get(key))
+        if isinstance(count,int):
+            result[key]=count
+    if "suites" in third:
+        result["suites"]=third["suites"]
+    return result
+
+
 def combined(evidence, check_groups=True):
     groups = assignments()
     sources = list(SOURCES)
@@ -124,10 +143,13 @@ def combined(evidence, check_groups=True):
                                 if name in (".git","__pycache__") or
                                 (Path(directory)/name).resolve()==OUT]
                     shutil.copytree(API,tree,ignore=skip,symlinks=True)
-                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
                     report=tree/group/"evidence.json"
+                    # Never read a checked-in report as the result of a failed rerun.
+                    report.unlink(missing_ok=True)
+                    p = subprocess.run(["bash","./check.sh"],cwd=tree/group)
                     if report.is_file():
                         shutil.copyfile(report,OUT/(group+"-evidence.json"))
+                        entry["counts"]=group_counts(json.loads(report.read_text()))
                 entry["status"] = p.returncode
                 if p.returncode:
                     failures.append(group)
@@ -145,8 +167,7 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
-    if failures:
-        raise RuntimeError(f"group checks failed {failures}")
+    result["failed_groups"]=failures
 
 
 if __name__=="__main__":

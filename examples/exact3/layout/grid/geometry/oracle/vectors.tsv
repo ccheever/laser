@@ -103,6 +103,455 @@ alignment	4	0	1	7	0	131313131313131313131414141414141414141413131313131313131313
 alignment	4	0	1	7	1	13131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313
 alignment	5	0	1	7	0	14141414141414141414131313131313131313131414141414141414141413131313131313131313141414141414141414141313131313131313131314141414141414141414131313131313131313131313131313131313131314141414141414141414
 alignment	5	0	1	7	1	13131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313
+as_self	0	1
+as_self	1	2
+as_self	2	3
+as_self	3	4
+as_self	4	3
+as_self	5	4
+as_self	6	7
+as_self	7	8
+as_self	8	9
+captured	0	0	0	0	0	3	1	1	1	0
+captured	0	0	0	0	1	1	0	1	0	0
+captured	0	0	0	1	0	0	0	0	0	1
+captured	0	0	0	1	0	0	0	2	0	1
+captured	0	0	0	1	0	0	1	0	0	1
+captured	0	0	0	1	0	0	1	0	1	1
+captured	0	0	0	1	1	0	0	0	0	1
+captured	0	0	0	1	1	0	1	0	0	1
+captured	0	0	0	1	1	0	1	0	1	1
+captured	0	0	0	2	1	0	0	0	0	2
+captured	0	0	0	3	0	2	0	1	0	3
+captured	0	0	0	3	1	0	0	0	0	3
+captured	0	0	0	3	1	0	0	0	1	3
+captured	0	0	0	4	0	4	0	1	0	4
+captured	0	0	0	4	1	0	0	0	0	4
+captured	0	0	0	7	0	3	1	1	0	7
+captured	0	0	0	7	1	0	0	0	0	7
+captured	0	0	0	8	1	0	0	0	0	8
+captured	0	0	0	8	1	1	0	2	1	8
+captured	0	0	0	9	1	0	0	0	0	9
+captured	0	0	0	9	1	0	0	2	0	9
+captured	0	1	0	2	0	0	0	4	1	1
+captured	0	1	0	3	1	3	1	0	1	1
+captured	0	1	0	4	0	3	1	2	1	1
+captured	0	1	0	6	1	1	1	3	1	1
+captured	0	1	0	7	0	4	0	0	1	1
+captured	0	1	0	8	0	2	1	2	1	1
+captured	0	1	0	8	1	1	0	3	0	1
+captured	0	2	0	0	0	1	0	3	1	2
+captured	0	2	0	0	1	2	0	0	1	2
+captured	0	2	0	1	0	0	0	0	0	2
+captured	0	2	0	1	0	2	0	4	1	2
+captured	0	2	0	1	1	0	0	0	0	2
+captured	0	2	0	2	1	4	1	1	1	2
+captured	0	2	0	4	1	0	0	4	1	2
+captured	0	2	0	8	0	0	1	0	0	2
+captured	0	2	0	8	1	0	0	4	1	2
+captured	0	3	0	1	0	0	0	0	0	3
+captured	0	3	0	1	0	0	0	2	0	3
+captured	0	3	0	1	0	4	1	1	0	3
+captured	0	3	0	1	1	2	0	3	1	3
+captured	0	3	0	5	0	1	0	0	1	3
+captured	0	3	0	5	0	4	0	2	0	3
+captured	0	3	0	7	0	4	1	0	0	3
+captured	0	3	0	9	1	4	1	0	1	3
+captured	0	4	0	1	0	0	0	0	0	4
+captured	0	4	0	2	0	4	0	2	0	4
+captured	0	4	0	2	1	0	1	3	1	4
+captured	0	4	0	6	0	0	1	2	1	4
+captured	0	4	0	6	0	1	1	1	0	4
+captured	0	4	0	6	1	0	1	1	1	4
+captured	0	4	0	8	0	0	1	4	1	4
+captured	0	4	0	8	0	3	0	1	1	4
+captured	0	5	0	1	0	3	1	0	1	5
+captured	0	5	0	4	0	0	1	0	1	5
+captured	0	5	0	6	1	3	1	3	1	5
+captured	0	5	0	7	1	3	0	4	0	5
+captured	0	5	0	8	1	4	1	3	0	5
+captured	0	5	0	9	0	2	0	2	0	5
+captured	0	5	0	9	1	3	1	3	1	5
+captured	0	6	0	2	0	1	1	3	1	6
+captured	0	6	0	3	0	2	0	0	0	6
+captured	0	6	0	4	1	0	1	1	1	6
+captured	0	6	0	5	1	0	1	2	0	6
+captured	0	6	0	8	1	1	0	1	0	6
+captured	0	6	0	8	1	3	0	4	1	6
+captured	0	6	0	9	1	1	1	1	0	6
+captured	0	7	0	0	1	4	1	2	0	7
+captured	0	7	0	1	0	0	0	0	0	7
+captured	0	7	0	1	0	0	1	0	1	7
+captured	0	7	0	1	1	0	0	0	0	7
+captured	0	7	0	2	0	0	0	3	1	7
+captured	0	7	0	2	1	0	1	0	0	7
+captured	0	7	0	3	0	2	1	2	1	7
+captured	0	7	0	4	1	3	0	4	1	7
+captured	0	7	0	5	1	4	1	3	0	7
+captured	0	8	0	0	1	1	0	2	1	8
+captured	0	8	0	1	1	3	0	1	0	8
+captured	0	8	0	6	1	2	0	3	1	8
+captured	0	8	0	6	1	3	0	1	0	8
+captured	0	8	0	6	1	4	0	4	1	8
+captured	0	8	0	8	0	1	1	0	0	8
+captured	0	9	0	3	0	0	1	4	0	9
+captured	0	9	0	6	1	0	0	0	0	9
+captured	0	9	0	7	1	0	0	1	1	9
+captured	0	9	0	8	0	3	0	4	0	9
+captured	0	9	0	9	1	1	1	1	0	9
+captured	0	9	0	9	1	4	0	0	0	9
+captured	1	0	1	0	0	1	1	3	0	256
+captured	1	0	1	1	0	0	0	0	0	256
+captured	1	0	1	1	1	3	0	2	0	256
+captured	1	0	1	4	1	1	0	0	0	256
+captured	1	0	1	6	1	0	1	4	1	256
+captured	1	0	1	7	0	4	0	1	0	256
+captured	1	1	1	2	0	0	1	1	1	257
+captured	1	1	1	2	0	2	0	2	1	257
+captured	1	1	1	3	0	1	1	0	0	257
+captured	1	1	1	3	1	1	1	0	0	257
+captured	1	1	1	3	1	3	1	3	1	257
+captured	1	1	1	4	0	1	0	1	1	257
+captured	1	1	1	4	0	3	1	0	0	257
+captured	1	2	1	1	1	3	0	3	1	258
+captured	1	2	1	2	1	2	0	2	1	258
+captured	1	2	1	4	0	4	1	4	1	258
+captured	1	2	1	6	0	1	0	4	1	258
+captured	1	2	1	6	0	2	0	1	1	258
+captured	1	2	1	6	1	0	1	4	1	258
+captured	1	2	1	9	0	3	0	2	0	258
+captured	1	3	1	0	1	4	1	3	0	259
+captured	1	3	1	1	0	1	0	3	0	259
+captured	1	3	1	3	0	2	1	0	0	259
+captured	1	3	1	5	0	0	1	3	0	259
+captured	1	3	1	7	0	4	1	3	0	259
+captured	1	3	1	7	1	2	1	0	1	259
+captured	1	3	1	9	0	0	1	2	0	259
+captured	1	4	1	0	1	2	0	1	0	260
+captured	1	4	1	0	1	4	1	2	0	260
+captured	1	4	1	3	1	2	1	4	1	260
+captured	1	4	1	4	0	1	0	1	1	260
+captured	1	4	1	4	0	3	0	3	1	260
+captured	1	4	1	7	1	3	1	3	1	260
+captured	1	4	1	8	0	2	0	2	1	260
+captured	1	5	1	1	0	0	1	0	0	261
+captured	1	5	1	1	0	2	0	3	0	261
+captured	1	5	1	2	0	3	1	2	0	261
+captured	1	5	1	5	1	0	1	2	0	261
+captured	1	5	1	5	1	0	1	2	1	261
+captured	1	5	1	5	1	3	1	3	1	261
+captured	1	5	1	8	0	2	1	1	1	261
+captured	1	6	1	0	1	3	1	4	1	262
+captured	1	6	1	1	1	4	1	4	1	262
+captured	1	6	1	2	1	1	1	3	0	262
+captured	1	6	1	3	0	0	1	4	1	262
+captured	1	6	1	5	0	3	0	1	0	262
+captured	1	6	1	7	1	3	0	4	1	262
+captured	1	6	1	9	0	2	0	2	1	262
+captured	1	7	1	1	0	1	0	1	0	263
+captured	1	7	1	2	0	0	0	0	1	263
+captured	1	7	1	2	0	1	0	1	0	263
+captured	1	7	1	2	1	2	1	1	0	263
+captured	1	7	1	6	0	1	1	0	0	263
+captured	1	7	1	8	0	0	1	0	0	263
+captured	1	8	1	1	0	1	0	2	1	264
+captured	1	8	1	2	0	3	1	4	0	264
+captured	1	8	1	2	1	2	1	4	1	264
+captured	1	8	1	3	0	2	1	3	0	264
+captured	1	8	1	3	0	3	0	2	1	264
+captured	1	8	1	5	0	0	1	2	1	264
+captured	1	9	1	0	0	3	0	2	1	265
+captured	1	9	1	3	0	2	1	4	0	265
+captured	1	9	1	5	1	4	1	1	1	265
+captured	1	9	1	7	0	1	1	3	1	265
+captured	1	9	1	9	0	3	1	1	0	265
+captured	1	9	1	9	1	4	1	0	0	265
+captured	2	0	0	0	0	0	1	0	1	3
+captured	2	0	0	0	0	4	1	1	1	4
+captured	2	0	0	0	1	3	1	0	1	3
+captured	2	0	0	0	1	3	1	4	1	4
+captured	2	0	0	1	0	1	1	2	1	3
+captured	2	0	0	1	0	3	0	3	0	3
+captured	2	0	0	1	1	1	1	1	0	3
+captured	2	0	0	1	1	3	1	1	0	3
+captured	2	0	0	2	0	0	0	0	0	3
+captured	2	0	0	2	0	0	0	4	1	3
+captured	2	0	0	2	0	4	1	3	0	3
+captured	2	0	0	2	0	4	1	3	1	4
+captured	2	0	0	3	0	1	0	3	1	4
+captured	2	0	0	3	1	0	0	3	1	4
+captured	2	0	0	3	1	0	1	0	1	3
+captured	2	0	0	3	1	0	1	1	1	4
+captured	2	0	0	3	1	1	1	0	1	3
+captured	2	0	0	3	1	1	1	1	1	3
+captured	2	0	0	4	0	0	0	3	1	4
+captured	2	0	0	4	0	2	1	1	0	4
+captured	2	0	0	4	0	3	0	4	1	3
+captured	2	0	0	4	0	3	1	2	1	3
+captured	2	0	0	4	1	3	0	3	0	3
+captured	2	0	0	5	0	3	0	1	1	4
+captured	2	0	0	5	1	0	0	3	0	3
+captured	2	0	0	5	1	2	1	2	0	3
+captured	2	0	0	6	0	2	1	4	1	4
+captured	2	0	0	6	0	3	0	2	1	4
+captured	2	0	0	6	1	1	0	1	0	3
+captured	2	0	0	6	1	2	0	2	0	3
+captured	2	0	0	6	1	3	1	4	1	4
+captured	2	0	0	7	0	1	1	2	1	3
+captured	2	0	0	7	1	0	0	3	1	4
+captured	2	0	0	8	0	4	1	1	1	4
+captured	2	0	0	8	1	0	1	0	1	3
+captured	2	0	0	9	0	1	0	3	1	4
+captured	2	0	0	9	0	2	1	0	0	4
+captured	2	0	0	9	1	2	1	3	0	4
+captured	2	0	0	9	1	2	1	4	1	3
+captured	2	0	1	0	0	3	0	2	0	259
+captured	2	0	1	0	1	1	1	1	0	259
+captured	2	0	1	0	1	3	1	3	1	259
+captured	2	0	1	1	0	3	1	1	1	259
+captured	2	0	1	1	1	3	1	2	1	260
+captured	2	0	1	3	0	0	0	4	0	259
+captured	2	0	1	3	0	2	1	4	1	260
+captured	2	0	1	3	1	3	0	1	0	259
+captured	2	0	1	3	1	3	0	4	1	260
+captured	2	0	1	5	0	0	1	1	0	259
+captured	2	0	1	5	0	2	1	1	1	259
+captured	2	0	1	5	1	1	0	1	1	259
+captured	2	0	1	6	0	0	0	1	0	260
+captured	2	0	1	6	0	0	1	1	0	259
+captured	2	0	1	7	0	0	0	1	1	260
+captured	2	0	1	7	0	0	1	1	1	259
+captured	2	0	1	7	0	2	0	1	1	260
+captured	2	0	1	7	1	1	0	4	0	260
+captured	2	0	1	7	1	1	1	3	0	259
+captured	2	0	1	8	0	1	1	2	0	260
+captured	2	0	1	8	0	2	0	4	0	260
+captured	2	0	1	8	0	3	0	3	1	260
+captured	2	0	1	8	0	3	1	3	1	259
+captured	2	0	1	9	0	0	0	2	0	259
+captured	2	0	1	9	0	3	0	3	0	259
+captured	2	0	1	9	1	0	1	0	1	259
+captured	2	0	1	9	1	3	1	2	1	260
+captured	2	0	1	9	1	4	0	4	0	259
+captured	3	0	0	0	0	0	0	0	0	4
+captured	3	0	0	0	0	0	1	0	1	4
+captured	3	0	0	0	0	0	1	1	0	4
+captured	3	0	0	0	0	2	0	4	1	4
+captured	3	0	0	0	1	0	1	2	1	3
+captured	3	0	0	0	1	2	1	4	0	4
+captured	3	0	0	1	0	1	1	0	0	3
+captured	3	0	0	1	0	2	0	1	1	3
+captured	3	0	0	1	0	3	0	0	0	4
+captured	3	0	0	2	0	0	0	4	1	4
+captured	3	0	0	2	0	1	1	1	1	4
+captured	3	0	0	2	0	3	0	0	1	4
+captured	3	0	0	2	1	4	0	2	1	4
+captured	3	0	0	3	0	2	1	0	0	3
+captured	3	0	0	4	0	0	0	3	0	3
+captured	3	0	0	4	0	2	0	1	1	3
+captured	3	0	0	4	0	4	0	4	1	3
+captured	3	0	0	4	1	0	1	0	1	4
+captured	3	0	0	4	1	3	0	3	0	4
+captured	3	0	0	4	1	4	0	1	1	3
+captured	3	0	0	5	0	4	0	2	1	4
+captured	3	0	0	5	0	4	1	0	0	4
+captured	3	0	0	5	1	1	1	3	1	4
+captured	3	0	0	5	1	3	0	3	1	4
+captured	3	0	0	6	0	2	1	0	1	3
+captured	3	0	0	6	1	0	1	0	0	4
+captured	3	0	0	6	1	2	1	3	1	3
+captured	3	0	0	6	1	2	1	4	1	4
+captured	3	0	0	6	1	4	1	2	1	4
+captured	3	0	0	8	1	1	0	0	0	3
+captured	3	0	0	8	1	4	1	1	0	3
+captured	3	0	0	9	0	4	1	0	1	4
+captured	3	0	0	9	0	4	1	4	1	4
+captured	3	0	0	9	1	0	0	3	0	4
+captured	3	0	0	9	1	1	0	2	1	3
+captured	3	0	0	9	1	2	1	0	0	4
+captured	3	0	0	9	1	2	1	4	0	4
+captured	3	0	0	9	1	4	0	4	1	4
+captured	3	0	1	0	0	1	0	1	1	259
+captured	3	0	1	0	0	2	1	0	0	259
+captured	3	0	1	0	1	0	1	3	1	259
+captured	3	0	1	0	1	1	0	0	1	260
+captured	3	0	1	1	0	0	1	1	0	260
+captured	3	0	1	1	0	2	1	4	0	260
+captured	3	0	1	1	0	3	0	2	0	260
+captured	3	0	1	2	1	3	0	2	1	259
+captured	3	0	1	3	0	2	1	1	0	259
+captured	3	0	1	3	1	0	0	4	1	260
+captured	3	0	1	3	1	0	1	2	0	260
+captured	3	0	1	3	1	1	0	4	0	259
+captured	3	0	1	4	0	3	0	0	1	260
+captured	3	0	1	4	1	2	0	3	1	259
+captured	3	0	1	5	0	3	0	2	1	259
+captured	3	0	1	5	0	4	1	4	0	259
+captured	3	0	1	5	1	4	0	3	0	259
+captured	3	0	1	6	0	4	0	3	0	259
+captured	3	0	1	6	0	4	0	4	1	259
+captured	3	0	1	6	1	1	1	3	1	260
+captured	3	0	1	6	1	4	1	0	0	260
+captured	3	0	1	6	1	4	1	3	1	259
+captured	3	0	1	7	0	0	0	2	1	260
+captured	3	0	1	7	0	3	1	4	0	260
+captured	3	0	1	7	1	0	0	1	1	259
+captured	3	0	1	7	1	0	0	4	0	259
+captured	3	0	1	7	1	0	1	3	1	259
+captured	3	0	1	8	0	2	1	4	0	260
+captured	4	0	0	0	0	2	0	1	1	3
+captured	4	0	0	0	0	4	0	1	0	4
+captured	4	0	0	0	1	1	1	0	1	3
+captured	4	0	0	0	1	2	1	0	1	3
+captured	4	0	0	0	1	3	0	2	0	3
+captured	4	0	0	1	0	2	0	3	1	3
+captured	4	0	0	1	0	3	0	1	1	3
+captured	4	0	0	1	1	0	1	4	0	3
+captured	4	0	0	1	1	3	0	1	0	3
+captured	4	0	0	1	1	4	1	4	1	3
+captured	4	0	0	2	0	1	0	0	1	3
+captured	4	0	0	2	0	2	0	3	1	3
+captured	4	0	0	2	0	2	1	0	0	4
+captured	4	0	0	2	0	4	1	3	0	3
+captured	4	0	0	3	0	4	0	4	0	4
+captured	4	0	0	3	1	0	0	1	1	3
+captured	4	0	0	3	1	0	0	4	0	3
+captured	4	0	0	3	1	1	1	4	1	3
+captured	4	0	0	4	0	4	0	0	1	4
+captured	4	0	0	4	1	0	1	2	1	3
+captured	4	0	0	5	0	1	0	3	1	3
+captured	4	0	0	5	0	1	0	4	1	3
+captured	4	0	0	5	1	0	1	0	0	3
+captured	4	0	0	5	1	1	0	2	0	3
+captured	4	0	0	5	1	4	0	3	1	3
+captured	4	0	0	6	0	2	0	4	1	3
+captured	4	0	0	6	0	4	1	2	0	3
+captured	4	0	0	7	0	0	0	0	0	3
+captured	4	0	0	7	0	4	0	0	1	4
+captured	4	0	0	7	0	4	1	4	1	3
+captured	4	0	0	7	1	1	0	2	1	3
+captured	4	0	0	8	0	2	0	0	1	3
+captured	4	0	0	9	1	2	0	4	0	3
+captured	4	0	0	9	1	3	0	1	0	3
+captured	4	0	0	9	1	3	1	4	0	3
+captured	4	0	1	0	0	0	0	4	1	259
+captured	4	0	1	0	0	0	1	2	1	260
+captured	4	0	1	1	0	3	0	0	1	259
+captured	4	0	1	1	0	4	0	4	1	260
+captured	4	0	1	1	1	2	1	4	1	259
+captured	4	0	1	1	1	3	1	1	0	259
+captured	4	0	1	2	0	0	0	1	1	259
+captured	4	0	1	2	0	4	0	1	0	260
+captured	4	0	1	2	1	0	0	4	0	259
+captured	4	0	1	2	1	2	0	4	0	259
+captured	4	0	1	2	1	2	1	1	1	259
+captured	4	0	1	3	0	1	0	2	1	259
+captured	4	0	1	3	0	2	0	2	0	259
+captured	4	0	1	4	0	1	0	1	1	259
+captured	4	0	1	4	1	1	1	0	1	259
+captured	4	0	1	4	1	3	1	0	1	259
+captured	4	0	1	5	0	0	1	1	1	260
+captured	4	0	1	5	0	2	1	1	0	260
+captured	4	0	1	5	1	4	0	1	0	259
+captured	4	0	1	5	1	4	1	4	1	259
+captured	4	0	1	6	0	3	0	3	0	259
+captured	4	0	1	7	0	0	1	1	1	260
+captured	4	0	1	7	0	3	1	3	1	260
+captured	4	0	1	7	1	4	1	1	0	259
+captured	4	0	1	7	1	4	1	2	1	259
+captured	4	0	1	8	1	1	0	4	0	259
+captured	4	0	1	9	0	1	0	0	1	259
+captured	4	0	1	9	1	1	0	2	1	259
+captured	4	0	1	9	1	2	1	3	0	259
+captured	4	0	1	9	1	4	0	0	0	259
+captured	4	0	1	9	1	4	0	3	0	259
+captured	5	0	0	0	0	2	1	4	0	3
+captured	5	0	0	0	0	3	0	1	1	4
+captured	5	0	0	0	1	1	1	3	0	3
+captured	5	0	0	0	1	4	1	2	1	3
+captured	5	0	0	1	1	1	1	3	1	3
+captured	5	0	0	2	0	0	1	3	1	3
+captured	5	0	0	2	0	2	1	2	0	3
+captured	5	0	0	2	1	1	0	2	0	3
+captured	5	0	0	2	1	2	0	0	1	3
+captured	5	0	0	3	1	3	0	0	0	3
+captured	5	0	0	3	1	4	0	1	1	3
+captured	5	0	0	4	0	2	1	1	1	3
+captured	5	0	0	4	0	4	1	3	1	4
+captured	5	0	0	4	1	0	0	3	1	3
+captured	5	0	0	4	1	0	1	1	1	3
+captured	5	0	0	4	1	1	0	3	0	3
+captured	5	0	0	5	0	2	0	1	1	4
+captured	5	0	0	5	1	1	0	2	0	3
+captured	5	0	0	6	1	2	0	2	1	3
+captured	5	0	0	7	0	1	0	4	0	4
+captured	5	0	0	7	0	1	1	1	1	3
+captured	5	0	0	7	0	1	1	2	0	3
+captured	5	0	0	7	0	4	0	2	1	3
+captured	5	0	0	7	1	2	1	1	1	3
+captured	5	0	0	8	0	0	0	4	1	4
+captured	5	0	0	8	0	4	1	4	1	4
+captured	5	0	0	8	1	4	1	4	0	3
+captured	5	0	0	9	0	0	1	1	1	3
+captured	5	0	0	9	0	1	0	0	1	4
+captured	5	0	0	9	1	2	1	0	1	3
+captured	5	0	1	0	0	1	0	3	1	260
+captured	5	0	1	0	0	1	1	3	0	259
+captured	5	0	1	0	0	4	1	2	1	260
+captured	5	0	1	0	1	0	0	3	1	259
+captured	5	0	1	0	1	4	0	0	1	259
+captured	5	0	1	1	0	4	1	4	1	260
+captured	5	0	1	1	1	0	1	3	0	259
+captured	5	0	1	1	1	4	1	3	0	259
+captured	5	0	1	1	1	4	1	4	1	259
+captured	5	0	1	2	0	2	0	1	1	260
+captured	5	0	1	2	0	4	0	4	0	259
+captured	5	0	1	2	1	0	0	3	1	259
+captured	5	0	1	2	1	1	1	0	1	259
+captured	5	0	1	2	1	2	1	4	1	259
+captured	5	0	1	3	0	2	0	4	0	260
+captured	5	0	1	3	1	2	1	0	1	259
+captured	5	0	1	3	1	2	1	3	0	259
+captured	5	0	1	4	0	0	1	3	1	259
+captured	5	0	1	4	0	2	0	1	1	260
+captured	5	0	1	4	0	4	0	1	0	259
+captured	5	0	1	5	0	0	0	4	0	260
+captured	5	0	1	5	1	3	1	0	1	259
+captured	5	0	1	6	0	1	0	3	0	260
+captured	5	0	1	6	0	4	0	0	1	259
+captured	5	0	1	6	1	0	0	1	1	259
+captured	5	0	1	6	1	0	0	3	0	259
+captured	5	0	1	7	0	0	0	1	1	260
+captured	5	0	1	7	0	2	1	4	1	259
+captured	5	0	1	7	1	4	0	1	0	259
+captured	5	0	1	8	0	2	1	0	0	259
+captured	5	0	1	8	0	4	1	4	1	260
+captured	5	0	1	8	1	0	0	1	0	259
+captured	5	0	1	9	0	3	0	0	1	260
+captured	5	0	1	9	1	0	1	1	0	259
+captured	5	0	1	9	1	2	1	4	1	259
+justify_content	0	6
+justify_content	1	0
+justify_content	2	1
+justify_content	3	0
+justify_content	4	1
+justify_content	5	2
+justify_content	6	3
+justify_content	7	4
+justify_content	8	5
+justify_content	9	6
+align_content	0	6
+align_content	1	6
+align_content	2	0
+align_content	3	1
+align_content	4	0
+align_content	5	1
+align_content	6	2
+align_content	7	3
+align_content	8	4
+align_content	9	5
+align_content	10	0
+align_content	11	1
 edges_bits	0	0	0	17	-31	43	59	18446743940565565499
 edges_bits	0	0	1	17	-31	43	59	184683593745
 size_bits	0	0	-37	91	395136991195
@@ -1109,3 +1558,1477 @@ fit_bits	0	7	2	2	0	31	5	303	61	741	640	-1	-1	741
 fit_bits	1	7	2	2	0	31	5	303	61	741	640	-1	-1	303
 fit_bits	0	8	2	2	1	31	5	1123	61	741	228	-1	-1	741
 fit_bits	1	8	2	2	1	31	5	1123	61	741	228	-1	-1	1123
+container_bits	0	0	0	0	0	0	0	1	0	322122547219
+container_bits	1	0	0	0	0	0	0	1	0	944892805152
+container_bits	2	0	0	0	0	0	0	1	0	2143188681453
+container_bits	3	0	0	0	0	0	0	1	0	9223372032559808512
+container_bits	4	0	0	0	0	0	0	1	0	2748779069440
+container_bits	5	0	0	0	0	0	0	1	0	4654359
+container_bits	0	0	1	0	7	0	0	1	0	322122547213
+container_bits	1	0	1	0	7	0	0	1	0	944892805152
+container_bits	2	0	1	0	7	0	0	1	0	2748779070400
+container_bits	3	0	1	0	7	0	0	1	0	9223372032559808512
+container_bits	4	0	1	0	7	0	0	1	0	2748779069440
+container_bits	5	0	1	0	7	0	0	1	0	4654351
+container_bits	0	1	0	7	0	0	0	1	0	55834574923
+container_bits	1	1	0	7	0	0	0	1	0	137438953692
+container_bits	2	1	0	7	0	0	0	1	0	2748779070080
+container_bits	3	1	0	7	0	0	0	1	0	9223372032559808512
+container_bits	4	1	0	7	0	0	0	1	0	2748779069440
+container_bits	5	1	0	7	0	0	0	1	0	4654359
+container_bits	0	1	1	4	0	0	0	0	0	55834574993
+container_bits	1	1	1	4	0	0	0	0	0	137438953692
+container_bits	2	1	1	4	0	0	0	0	0	707
+container_bits	3	1	1	4	0	0	0	0	0	9223372032559808512
+container_bits	4	1	1	4	0	0	0	0	0	2748779069440
+container_bits	5	1	1	4	0	0	0	0	0	4654337
+container_bits	0	2	0	0	0	0	0	3	0	1099511627776
+container_bits	0	2	1	0	0	0	0	4	0	1099511627778
+container_bits	0	3	0	0	0	0	0	1	3	55834574923
+container_bits	1	3	0	0	0	0	0	1	3	137438953692
+container_bits	2	3	0	0	0	0	0	1	3	2748779069945
+container_bits	3	3	0	0	0	0	0	1	3	9223372032559808512
+container_bits	4	3	0	0	0	0	0	1	3	2748779069440
+container_bits	5	3	0	0	0	0	0	1	3	4654359
+container_bits	0	3	1	0	0	0	0	1	12	55834574993
+container_bits	1	3	1	0	0	0	0	1	12	137438953692
+container_bits	2	3	1	0	0	0	0	1	12	1627792605184
+container_bits	3	3	1	0	0	0	0	1	12	9223372032559808512
+container_bits	4	3	1	0	0	0	0	1	12	2748779069440
+container_bits	5	3	1	0	0	0	0	1	12	4654406
+container_bits	0	4	0	0	0	7	0	1	16	81604378769
+container_bits	1	4	0	0	0	7	0	1	16	137438953692
+container_bits	2	4	0	0	0	7	0	1	16	2611340116388
+container_bits	3	4	0	0	0	7	0	1	16	9223372032559808932
+container_bits	4	4	0	0	0	7	0	1	16	2611340115968
+container_bits	5	4	0	0	0	7	0	1	16	4654359
+container_bits	0	4	1	0	0	0	0	1	16	81604378699
+container_bits	1	4	1	0	0	0	0	1	16	137438953692
+container_bits	2	4	1	0	0	0	0	1	16	2607045148878
+container_bits	3	4	1	0	0	0	0	1	16	9223372032559808512
+container_bits	4	4	1	0	0	0	0	1	16	2611340115968
+container_bits	5	4	1	0	0	0	0	1	16	4654359
+container_bits	0	0	0	8	4	0	0	1	0	322122547219
+container_bits	1	0	0	8	4	0	0	1	0	944892805152
+container_bits	2	0	0	8	4	0	0	1	0	493921239503
+container_bits	3	0	0	8	4	0	0	1	0	9223372032559808512
+container_bits	4	0	0	8	4	0	0	1	0	2748779069440
+container_bits	5	0	0	8	4	0	0	1	0	4654343
+container_bits	0	0	1	0	0	0	7	2	0	322122547213
+container_bits	1	0	1	0	0	0	7	2	0	944892805152
+container_bits	2	0	1	0	0	0	7	2	0	640
+container_bits	3	0	1	0	0	0	7	2	0	2748779069440
+container_bits	4	0	1	0	0	0	7	2	0	2748779069440
+container_bits	5	0	1	0	0	0	7	2	0	4654337
+container_bits	0	1	0	0	0	0	0	0	0	55834574923
+container_bits	1	1	0	0	0	0	0	0	0	137438953692
+container_bits	2	1	0	0	0	0	0	0	0	561
+container_bits	3	1	0	0	0	0	0	0	0	9223372032559808512
+container_bits	4	1	0	0	0	0	0	0	0	2748779069440
+container_bits	5	1	0	0	0	0	0	0	0	4654337
+container_bits	0	1	1	1	0	0	0	1	7	55834574993
+container_bits	1	1	1	1	0	0	0	1	7	137438953692
+container_bits	2	1	1	1	0	0	0	1	7	1627792605689
+container_bits	3	1	1	1	0	0	0	1	7	9223372032559808512
+container_bits	4	1	1	1	0	0	0	1	7	2748779069440
+container_bits	5	1	1	1	0	0	0	1	7	4654343
+container_bits	0	2	0	2	0	0	0	2	14	81604378699
+container_bits	1	2	0	2	0	0	0	2	14	137438953692
+container_bits	2	2	0	2	0	0	0	2	14	1627792605184
+container_bits	3	2	0	2	0	0	0	2	14	9223372032559808512
+container_bits	4	2	0	2	0	0	0	2	14	2748779069440
+container_bits	5	2	0	2	0	0	0	2	14	4654406
+container_bits	0	2	1	3	1	0	0	0	21	81604378769
+container_bits	1	2	1	3	1	0	0	0	21	137438953692
+container_bits	2	2	1	3	1	0	0	0	21	1627792605689
+container_bits	3	2	1	3	1	0	0	0	21	9223372032559808512
+container_bits	4	2	1	3	1	0	0	0	21	2611340115968
+container_bits	5	2	1	3	1	0	0	0	21	4654343
+container_bits	0	3	0	4	1	0	0	1	28	55834574923
+container_bits	1	3	0	4	1	0	0	1	28	137438953692
+container_bits	2	3	0	4	1	0	0	1	28	1627792605184
+container_bits	3	3	0	4	1	0	0	1	28	9223372032559808512
+container_bits	4	3	0	4	1	0	0	1	28	2611340115968
+container_bits	5	3	0	4	1	0	0	1	28	4654406
+container_bits	0	3	1	5	1	1	0	2	3	55834574993
+container_bits	1	3	1	5	1	1	0	2	3	137438953692
+container_bits	2	3	1	5	1	1	0	2	3	505
+container_bits	3	3	1	5	1	1	0	2	3	9223372032559808512
+container_bits	4	3	1	5	1	1	0	2	3	2748779069440
+container_bits	5	3	1	5	1	1	0	2	3	4654337
+container_bits	0	4	0	6	2	1	0	0	10	81604378769
+container_bits	1	4	0	6	2	1	0	0	10	137438953692
+container_bits	2	4	0	6	2	1	0	0	10	0
+container_bits	3	4	0	6	2	1	0	0	10	9223372032559808512
+container_bits	4	4	0	6	2	1	0	0	10	2748779069440
+container_bits	5	4	0	6	2	1	0	0	10	4654400
+container_bits	0	4	1	7	2	1	1	1	17	81604378699
+container_bits	1	4	1	7	2	1	1	1	17	137438953692
+container_bits	2	4	1	7	2	1	1	1	17	2611340116473
+container_bits	3	4	1	7	2	1	1	1	17	9223372032559808512
+container_bits	4	4	1	7	2	1	1	1	17	2611340115968
+container_bits	5	4	1	7	2	1	1	1	17	4654355
+container_bits	0	0	0	8	2	1	1	2	24	322122547219
+container_bits	1	0	0	8	2	1	1	2	24	944892805152
+container_bits	2	0	0	8	2	1	1	2	24	0
+container_bits	3	0	0	8	2	1	1	2	24	9223372032559808512
+container_bits	4	0	0	8	2	1	1	2	24	1803886264320
+container_bits	5	0	0	8	2	1	1	2	24	4654400
+container_bits	0	0	1	0	3	1	1	0	31	322122547213
+container_bits	1	0	1	0	3	1	1	0	31	944892805152
+container_bits	2	0	1	0	3	1	1	0	31	820338753536
+container_bits	3	0	1	0	3	1	1	0	31	9223372032559808512
+container_bits	4	0	1	0	3	1	1	0	31	1803886264320
+container_bits	5	0	1	0	3	1	1	0	31	4654406
+container_bits	0	1	0	1	3	2	1	1	6	55834574923
+container_bits	1	1	0	1	3	2	1	1	6	137438953692
+container_bits	2	1	0	1	3	2	1	1	6	1627792605184
+container_bits	3	1	0	1	3	2	1	1	6	9223372032559808512
+container_bits	4	1	0	1	3	2	1	1	6	2748779069440
+container_bits	5	1	0	1	3	2	1	1	6	4654374
+container_bits	0	1	1	2	3	2	1	2	13	55834574993
+container_bits	1	1	1	2	3	2	1	2	13	137438953692
+container_bits	2	1	1	2	3	2	1	2	13	1627792605184
+container_bits	3	1	1	2	3	2	1	2	13	9223372032559808512
+container_bits	4	1	1	2	3	2	1	2	13	2748779069440
+container_bits	5	1	1	2	3	2	1	2	13	4654406
+container_bits	0	2	0	3	4	2	1	0	20	81604378699
+container_bits	1	2	0	3	4	2	1	0	20	137438953692
+container_bits	2	2	0	3	4	2	1	0	20	1627792605184
+container_bits	3	2	0	3	4	2	1	0	20	9223372032559808512
+container_bits	4	2	0	3	4	2	1	0	20	2611340115968
+container_bits	5	2	0	3	4	2	1	0	20	4654342
+container_bits	0	2	1	4	4	2	1	1	27	81604378769
+container_bits	1	2	1	4	4	2	1	1	27	137438953692
+container_bits	2	2	1	4	4	2	1	1	27	1301375090688
+container_bits	3	2	1	4	4	2	1	1	27	9223372032559808512
+container_bits	4	2	1	4	4	2	1	1	27	2611340115968
+container_bits	5	2	1	4	4	2	1	1	27	4654406
+container_bits	0	3	0	5	4	2	2	2	2	1099511627780
+container_bits	0	3	1	6	5	3	2	0	9	1099511627780
+container_bits	0	4	0	7	5	3	2	1	16	1099511627780
+container_bits	0	4	1	8	5	3	2	2	23	81604378699
+container_bits	1	4	1	8	5	3	2	2	23	137438953692
+container_bits	2	4	1	8	5	3	2	2	23	1627792605689
+container_bits	3	4	1	8	5	3	2	2	23	9223372032559808512
+container_bits	4	4	1	8	5	3	2	2	23	2611340115968
+container_bits	5	4	1	8	5	3	2	2	23	4654343
+container_bits	0	0	0	0	6	3	2	0	30	322122547219
+container_bits	1	0	0	0	6	3	2	0	30	944892805152
+container_bits	2	0	0	0	6	3	2	0	30	820338753536
+container_bits	3	0	0	0	6	3	2	0	30	9223372032559808512
+container_bits	4	0	0	0	6	3	2	0	30	1803886264320
+container_bits	5	0	0	0	6	3	2	0	30	4654406
+container_bits	0	0	1	1	6	3	2	1	5	322122547213
+container_bits	1	0	1	1	6	3	2	1	5	944892805152
+container_bits	2	0	1	1	6	3	2	1	5	820338754229
+container_bits	3	0	1	1	6	3	2	1	5	9223372032559808512
+container_bits	4	0	1	1	6	3	2	1	5	2748779069440
+container_bits	5	0	1	1	6	3	2	1	5	4654343
+container_bits	0	1	0	2	6	4	2	2	12	55834574923
+container_bits	1	1	0	2	6	4	2	2	12	137438953692
+container_bits	2	1	0	2	6	4	2	2	12	1627792605184
+container_bits	3	1	0	2	6	4	2	2	12	9223372032559808512
+container_bits	4	1	0	2	6	4	2	2	12	2748779069440
+container_bits	5	1	0	2	6	4	2	2	12	4654406
+container_bits	0	1	1	3	7	4	3	0	19	55834574993
+container_bits	1	1	1	3	7	4	3	0	19	137438953692
+container_bits	2	1	1	3	7	4	3	0	19	2611340116675
+container_bits	3	1	1	3	7	4	3	0	19	9223372032559809219
+container_bits	4	1	1	3	7	4	3	0	19	2611340115968
+container_bits	5	1	1	3	7	4	3	0	19	4654343
+container_bits	0	2	0	4	7	4	3	1	26	81604378699
+container_bits	1	2	0	4	7	4	3	1	26	137438953692
+container_bits	2	2	0	4	7	4	3	1	26	2611340115968
+container_bits	3	2	0	4	7	4	3	1	26	9223372032559808512
+container_bits	4	2	0	4	7	4	3	1	26	2611340115968
+container_bits	5	2	0	4	7	4	3	1	26	4654406
+container_bits	0	2	1	5	7	4	3	2	1	81604378769
+container_bits	1	2	1	5	7	4	3	2	1	137438953692
+container_bits	2	2	1	5	7	4	3	2	1	2748779070147
+container_bits	3	2	1	5	7	4	3	2	1	9223372032559809219
+container_bits	4	2	1	5	7	4	3	2	1	2748779069440
+container_bits	5	2	1	5	7	4	3	2	1	4654343
+container_bits	0	3	0	6	8	4	3	0	8	55834574923
+container_bits	1	3	0	6	8	4	3	0	8	137438953692
+container_bits	2	3	0	6	8	4	3	0	8	717259538432
+container_bits	3	3	0	6	8	4	3	0	8	9223372032559808512
+container_bits	4	3	0	6	8	4	3	0	8	2748779069440
+container_bits	5	3	0	6	8	4	3	0	8	4654406
+container_bits	0	3	1	7	8	5	3	1	15	55834574993
+container_bits	1	3	1	7	8	5	3	1	15	137438953692
+container_bits	2	3	1	7	8	5	3	1	15	1627792605184
+container_bits	3	3	1	7	8	5	3	1	15	9223372032559808512
+container_bits	4	3	1	7	8	5	3	1	15	2748779069440
+container_bits	5	3	1	7	8	5	3	1	15	4654406
+container_bits	0	4	0	8	8	5	3	2	22	1099511627780
+container_bits	0	4	1	0	0	5	3	0	29	81604378699
+container_bits	1	4	1	0	0	5	3	0	29	137438953692
+container_bits	2	4	1	0	0	5	3	0	29	1627792605184
+container_bits	3	4	1	0	0	5	3	0	29	9223372032559808512
+container_bits	4	4	1	0	0	5	3	0	29	2611340115968
+container_bits	5	4	1	0	0	5	3	0	29	4654406
+container_bits	0	0	0	1	0	5	4	1	4	1099511627780
+container_bits	0	0	1	2	0	5	4	2	11	322122547213
+container_bits	1	0	1	2	0	5	4	2	11	944892805152
+container_bits	2	0	1	2	0	5	4	2	11	0
+container_bits	3	0	1	2	0	5	4	2	11	9223372032559808512
+container_bits	4	0	1	2	0	5	4	2	11	2748779069440
+container_bits	5	0	1	2	0	5	4	2	11	4654400
+container_bits	0	1	0	3	1	6	4	0	18	55834574923
+container_bits	1	1	0	3	1	6	4	0	18	137438953692
+container_bits	2	1	0	3	1	6	4	0	18	0
+container_bits	3	1	0	3	1	6	4	0	18	3036541878272
+container_bits	4	1	0	3	1	6	4	0	18	2611340115968
+container_bits	5	1	0	3	1	6	4	0	18	4654336
+container_bits	0	1	1	4	1	6	4	1	25	55834574993
+container_bits	1	1	1	4	1	6	4	1	25	137438953692
+container_bits	2	1	1	4	1	6	4	1	25	0
+container_bits	3	1	1	4	1	6	4	1	25	9223372032559808512
+container_bits	4	1	1	4	1	6	4	1	25	2611340115968
+container_bits	5	1	1	4	1	6	4	1	25	4654400
+container_bits	0	2	0	5	1	6	4	2	0	1099511627780
+container_bits	0	2	1	6	2	6	4	0	7	81604378769
+container_bits	1	2	1	6	2	6	4	0	7	137438953692
+container_bits	2	2	1	6	2	6	4	0	7	1627792605689
+container_bits	3	2	1	6	2	6	4	0	7	3036541878272
+container_bits	4	2	1	6	2	6	4	0	7	2748779069440
+container_bits	5	2	1	6	2	6	4	0	7	4654343
+container_bits	0	3	0	7	2	6	4	1	14	55834574923
+container_bits	1	3	0	7	2	6	4	1	14	137438953692
+container_bits	2	3	0	7	2	6	4	1	14	1627792605184
+container_bits	3	3	0	7	2	6	4	1	14	9223372032559808512
+container_bits	4	3	0	7	2	6	4	1	14	2748779069440
+container_bits	5	3	0	7	2	6	4	1	14	4654406
+container_bits	0	3	1	8	2	7	5	2	21	1099511627780
+container_bits	0	4	0	0	3	7	5	0	28	81604378769
+container_bits	1	4	0	0	3	7	5	0	28	137438953692
+container_bits	2	4	0	0	3	7	5	0	28	1627792605184
+container_bits	3	4	0	0	3	7	5	0	28	9223372032559808512
+container_bits	4	4	0	0	3	7	5	0	28	2611340115968
+container_bits	5	4	0	0	3	7	5	0	28	4654406
+container_bits	0	4	1	1	3	7	5	1	3	1099511627780
+container_bits	0	0	0	2	3	7	5	2	10	322122547219
+container_bits	1	0	0	2	3	7	5	2	10	944892805152
+container_bits	2	0	0	2	3	7	5	2	10	0
+container_bits	3	0	0	2	3	7	5	2	10	9223372032559808512
+container_bits	4	0	0	2	3	7	5	2	10	2748779069440
+container_bits	5	0	0	2	3	7	5	2	10	4654400
+container_bits	0	0	1	3	4	7	5	0	17	1099511627780
+container_bits	0	1	0	4	4	8	5	1	24	55834574923
+container_bits	1	1	0	4	4	8	5	1	24	137438953692
+container_bits	2	1	0	4	4	8	5	1	24	1301375090688
+container_bits	3	1	0	4	4	8	5	1	24	9223372032559808512
+container_bits	4	1	0	4	4	8	5	1	24	2611340115968
+container_bits	5	1	0	4	4	8	5	1	24	4654406
+container_bits	0	1	1	5	4	8	5	2	31	55834574993
+container_bits	1	1	1	5	4	8	5	2	31	137438953692
+container_bits	2	1	1	5	4	8	5	2	31	1627792605184
+container_bits	3	1	1	5	4	8	5	2	31	9223372032559808512
+container_bits	4	1	1	5	4	8	5	2	31	2611340115968
+container_bits	5	1	1	5	4	8	5	2	31	4654406
+container_bits	0	2	0	6	5	8	6	0	6	81604378699
+container_bits	1	2	0	6	5	8	6	0	6	137438953692
+container_bits	2	2	0	6	5	8	6	0	6	1627792605647
+container_bits	3	2	0	6	5	8	6	0	6	1988569858511
+container_bits	4	2	0	6	5	8	6	0	6	2748779069440
+container_bits	5	2	0	6	5	8	6	0	6	4654343
+container_bits	0	2	1	7	5	8	6	1	13	81604378769
+container_bits	1	2	1	7	5	8	6	1	13	137438953692
+container_bits	2	2	1	7	5	8	6	1	13	1627792605184
+container_bits	3	2	1	7	5	8	6	1	13	9223372032559808512
+container_bits	4	2	1	7	5	8	6	1	13	2748779069440
+container_bits	5	2	1	7	5	8	6	1	13	4654406
+container_bits	0	3	0	8	5	8	6	2	20	55834574923
+container_bits	1	3	0	8	5	8	6	2	20	137438953692
+container_bits	2	3	0	8	5	8	6	2	20	1627792605427
+container_bits	3	3	0	8	5	8	6	2	20	1043677053171
+container_bits	4	3	0	8	5	8	6	2	20	2611340115968
+container_bits	5	3	0	8	5	8	6	2	20	4654343
+container_bits	0	3	1	0	6	0	6	0	27	55834574993
+container_bits	1	3	1	0	6	0	6	0	27	137438953692
+container_bits	2	3	1	0	6	0	6	0	27	0
+container_bits	3	3	1	0	6	0	6	0	27	9223372032559808512
+container_bits	4	3	1	0	6	0	6	0	27	2611340115968
+container_bits	5	3	1	0	6	0	6	0	27	4654406
+container_bits	0	4	0	1	6	0	6	1	2	81604378769
+container_bits	1	4	0	1	6	0	6	1	2	137438953692
+container_bits	2	4	0	1	6	0	6	1	2	0
+container_bits	3	4	0	1	6	0	6	1	2	0
+container_bits	4	4	0	1	6	0	6	1	2	2748779069440
+container_bits	5	4	0	1	6	0	6	1	2	4654374
+container_bits	0	4	1	2	6	0	6	2	9	81604378699
+container_bits	1	4	1	2	6	0	6	2	9	137438953692
+container_bits	2	4	1	2	6	0	6	2	9	0
+container_bits	3	4	1	2	6	0	6	2	9	9223372032559808512
+container_bits	4	4	1	2	6	0	6	2	9	2748779069440
+container_bits	5	4	1	2	6	0	6	2	9	4654406
+container_bits	0	0	0	3	7	0	6	0	16	322122547219
+container_bits	1	0	0	3	7	0	6	0	16	944892805152
+container_bits	2	0	0	3	7	0	6	0	16	1803886264320
+container_bits	3	0	0	3	7	0	6	0	16	0
+container_bits	4	0	0	3	7	0	6	0	16	1803886264320
+container_bits	5	0	0	3	7	0	6	0	16	4654342
+container_bits	0	0	1	4	7	0	7	1	23	322122547213
+container_bits	1	0	1	4	7	0	7	1	23	944892805152
+container_bits	2	0	1	4	7	0	7	1	23	820338754144
+container_bits	3	0	1	4	7	0	7	1	23	2611340115968
+container_bits	4	0	1	4	7	0	7	1	23	1803886264320
+container_bits	5	0	1	4	7	0	7	1	23	4654343
+container_bits	0	1	0	5	7	1	7	2	30	55834574923
+container_bits	1	1	0	5	7	1	7	2	30	137438953692
+container_bits	2	1	0	5	7	1	7	2	30	1627792605184
+container_bits	3	1	0	5	7	1	7	2	30	9223372032559808512
+container_bits	4	1	0	5	7	1	7	2	30	2611340115968
+container_bits	5	1	0	5	7	1	7	2	30	4654406
+container_bits	0	1	1	6	8	1	7	0	5	55834574993
+container_bits	1	1	1	6	8	1	7	0	5	137438953692
+container_bits	2	1	1	6	8	1	7	0	5	1627792605689
+container_bits	3	1	1	6	8	1	7	0	5	2748779069440
+container_bits	4	1	1	6	8	1	7	0	5	2748779069440
+container_bits	5	1	1	6	8	1	7	0	5	4654343
+container_bits	0	2	0	7	8	1	7	1	12	81604378699
+container_bits	1	2	0	7	8	1	7	1	12	137438953692
+container_bits	2	2	0	7	8	1	7	1	12	1627792605184
+container_bits	3	2	0	7	8	1	7	1	12	9223372032559808512
+container_bits	4	2	0	7	8	1	7	1	12	2748779069440
+container_bits	5	2	0	7	8	1	7	1	12	4654406
+container_bits	0	2	1	8	8	1	7	2	19	81604378769
+container_bits	1	2	1	8	8	1	7	2	19	137438953692
+container_bits	2	2	1	8	8	1	7	2	19	579820585380
+container_bits	3	2	1	8	8	1	7	2	19	1803886264320
+container_bits	4	2	1	8	8	1	7	2	19	2611340115968
+container_bits	5	2	1	8	8	1	7	2	19	4654343
+stretch_bits	0	0	2147483583
+stretch_bits	0	1	2147483583
+stretch_bits	1	0	2147483583
+stretch_bits	1	1	2147483583
+stretch_bits	2	0	2147483583
+stretch_bits	2	1	2147483583
+stretch_bits	3	0	2147483583
+stretch_bits	3	1	2147483583
+stretch_bits	4	0	2147483583
+stretch_bits	4	1	2147483583
+child_bits	0	0	0	0	1	1	0	0	0	0	0	1284195222221
+child_bits	1	0	0	0	1	1	0	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	0	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	0	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	0	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	0	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	0	0	0	0	0	5312431
+child_bits	0	0	0	0	2	2	0	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	0	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	0	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	0	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	0	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	0	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	0	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	0	0	0	0	0	1284195221504
+child_bits	1	0	0	0	3	1	0	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	0	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	0	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	0	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	0	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	0	0	0	0	0	5312319
+child_bits	0	0	0	0	1	1	1	0	0	0	0	1284195222221
+child_bits	1	0	0	0	1	1	1	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	1	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	1	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	1	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	1	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	1	0	0	0	0	5312431
+child_bits	0	0	0	0	2	2	1	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	1	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	1	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	1	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	1	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	1	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	1	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	1	0	0	0	0	1284195221504
+child_bits	1	0	0	0	3	1	1	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	1	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	1	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	1	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	1	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	1	0	0	0	0	5312319
+child_bits	0	0	0	0	1	1	2	0	0	0	0	717
+child_bits	1	0	0	0	1	1	2	0	0	0	0	717
+child_bits	2	0	0	0	1	1	2	0	0	0	0	719
+child_bits	3	0	0	0	1	1	2	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	2	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	2	0	0	0	0	0
+child_bits	6	0	0	0	1	1	2	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	2	0	0	0	0	717
+child_bits	1	0	0	0	2	2	2	0	0	0	0	717
+child_bits	2	0	0	0	2	2	2	0	0	0	0	719
+child_bits	3	0	0	0	2	2	2	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	2	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	2	0	0	0	0	0
+child_bits	6	0	0	0	2	2	2	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	2	0	0	0	0	0
+child_bits	1	0	0	0	3	1	2	0	0	0	0	717
+child_bits	2	0	0	0	3	1	2	0	0	0	0	719
+child_bits	3	0	0	0	3	1	2	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	2	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	2	0	0	0	0	0
+child_bits	6	0	0	0	3	1	2	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	3	0	0	0	0	717
+child_bits	1	0	0	0	1	1	3	0	0	0	0	717
+child_bits	2	0	0	0	1	1	3	0	0	0	0	719
+child_bits	3	0	0	0	1	1	3	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	3	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	3	0	0	0	0	0
+child_bits	6	0	0	0	1	1	3	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	3	0	0	0	0	717
+child_bits	1	0	0	0	2	2	3	0	0	0	0	717
+child_bits	2	0	0	0	2	2	3	0	0	0	0	719
+child_bits	3	0	0	0	2	2	3	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	3	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	3	0	0	0	0	0
+child_bits	6	0	0	0	2	2	3	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	3	0	0	0	0	0
+child_bits	1	0	0	0	3	1	3	0	0	0	0	717
+child_bits	2	0	0	0	3	1	3	0	0	0	0	719
+child_bits	3	0	0	0	3	1	3	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	3	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	3	0	0	0	0	0
+child_bits	6	0	0	0	3	1	3	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	4	0	0	0	0	0
+child_bits	1	0	0	0	1	1	4	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	4	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	4	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	4	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	4	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	4	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	4	0	0	0	0	0
+child_bits	1	0	0	0	2	2	4	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	4	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	4	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	4	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	4	0	0	0	0	0
+child_bits	6	0	0	0	2	2	4	0	0	0	0	5312047
+child_bits	0	0	0	0	3	1	4	0	0	0	0	0
+child_bits	1	0	0	0	3	1	4	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	4	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	4	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	4	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	4	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	4	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	5	0	0	0	0	0
+child_bits	1	0	0	0	1	1	5	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	5	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	5	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	5	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	5	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	5	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	5	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	5	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	5	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	5	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	5	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	5	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	5	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	5	0	0	0	0	0
+child_bits	1	0	0	0	3	1	5	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	5	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	5	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	5	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	5	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	5	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	6	0	0	0	0	0
+child_bits	1	0	0	0	1	1	6	0	0	0	0	717
+child_bits	2	0	0	0	1	1	6	0	0	0	0	719
+child_bits	3	0	0	0	1	1	6	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	6	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	6	0	0	0	0	0
+child_bits	6	0	0	0	1	1	6	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	6	0	0	0	0	0
+child_bits	1	0	0	0	2	2	6	0	0	0	0	717
+child_bits	2	0	0	0	2	2	6	0	0	0	0	719
+child_bits	3	0	0	0	2	2	6	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	6	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	6	0	0	0	0	0
+child_bits	6	0	0	0	2	2	6	0	0	0	0	5343791
+child_bits	0	0	0	0	3	1	6	0	0	0	0	0
+child_bits	1	0	0	0	3	1	6	0	0	0	0	717
+child_bits	2	0	0	0	3	1	6	0	0	0	0	719
+child_bits	3	0	0	0	3	1	6	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	6	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	6	0	0	0	0	0
+child_bits	6	0	0	0	3	1	6	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	7	0	0	0	0	0
+child_bits	1	0	0	0	1	1	7	0	0	0	0	717
+child_bits	2	0	0	0	1	1	7	0	0	0	0	719
+child_bits	3	0	0	0	1	1	7	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	7	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	7	0	0	0	0	0
+child_bits	6	0	0	0	1	1	7	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	7	0	0	0	0	717
+child_bits	1	0	0	0	2	2	7	0	0	0	0	717
+child_bits	2	0	0	0	2	2	7	0	0	0	0	719
+child_bits	3	0	0	0	2	2	7	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	7	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	7	0	0	0	0	0
+child_bits	6	0	0	0	2	2	7	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	7	0	0	0	0	0
+child_bits	1	0	0	0	3	1	7	0	0	0	0	717
+child_bits	2	0	0	0	3	1	7	0	0	0	0	719
+child_bits	3	0	0	0	3	1	7	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	7	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	7	0	0	0	0	0
+child_bits	6	0	0	0	3	1	7	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	8	0	0	0	0	0
+child_bits	1	0	0	0	1	1	8	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	8	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	8	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	8	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	8	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	8	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	8	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	8	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	8	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	8	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	8	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	8	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	8	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	8	0	0	0	0	433
+child_bits	1	0	0	0	3	1	8	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	8	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	8	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	8	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	8	0	0	0	0	0
+child_bits	6	0	0	0	3	1	8	0	0	0	0	5312175
+child_bits	0	0	0	0	1	1	9	0	0	0	0	717
+child_bits	1	0	0	0	1	1	9	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	9	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	9	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	9	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	9	0	0	0	0	0
+child_bits	6	0	0	0	1	1	9	0	0	0	0	5312175
+child_bits	0	0	0	0	2	2	9	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	9	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	9	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	9	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	9	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	9	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	9	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	9	0	0	0	0	433
+child_bits	1	0	0	0	3	1	9	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	9	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	9	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	9	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	9	0	0	0	0	0
+child_bits	6	0	0	0	3	1	9	0	0	0	0	5312175
+child_bits	0	0	0	0	1	1	10	0	0	0	0	0
+child_bits	1	0	0	0	1	1	10	0	0	0	0	717
+child_bits	2	0	0	0	1	1	10	0	0	0	0	719
+child_bits	3	0	0	0	1	1	10	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	10	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	10	0	0	0	0	0
+child_bits	6	0	0	0	1	1	10	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	10	0	0	0	0	717
+child_bits	1	0	0	0	2	2	10	0	0	0	0	717
+child_bits	2	0	0	0	2	2	10	0	0	0	0	719
+child_bits	3	0	0	0	2	2	10	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	10	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	10	0	0	0	0	0
+child_bits	6	0	0	0	2	2	10	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	10	0	0	0	0	0
+child_bits	1	0	0	0	3	1	10	0	0	0	0	717
+child_bits	2	0	0	0	3	1	10	0	0	0	0	719
+child_bits	3	0	0	0	3	1	10	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	10	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	10	0	0	0	0	0
+child_bits	6	0	0	0	3	1	10	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	11	0	0	0	0	717
+child_bits	1	0	0	0	1	1	11	0	0	0	0	717
+child_bits	2	0	0	0	1	1	11	0	0	0	0	719
+child_bits	3	0	0	0	1	1	11	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	11	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	11	0	0	0	0	0
+child_bits	6	0	0	0	1	1	11	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	11	0	0	0	0	717
+child_bits	1	0	0	0	2	2	11	0	0	0	0	717
+child_bits	2	0	0	0	2	2	11	0	0	0	0	719
+child_bits	3	0	0	0	2	2	11	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	11	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	11	0	0	0	0	0
+child_bits	6	0	0	0	2	2	11	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	11	0	0	0	0	0
+child_bits	1	0	0	0	3	1	11	0	0	0	0	717
+child_bits	2	0	0	0	3	1	11	0	0	0	0	719
+child_bits	3	0	0	0	3	1	11	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	11	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	11	0	0	0	0	0
+child_bits	6	0	0	0	3	1	11	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	12	0	0	0	0	0
+child_bits	1	0	0	0	1	1	12	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	12	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	12	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	12	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	12	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	12	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	12	0	0	0	0	0
+child_bits	1	0	0	0	2	2	12	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	12	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	12	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	12	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	12	0	0	0	0	0
+child_bits	6	0	0	0	2	2	12	0	0	0	0	5312047
+child_bits	0	0	0	0	3	1	12	0	0	0	0	0
+child_bits	1	0	0	0	3	1	12	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	12	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	12	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	12	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	12	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	12	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	13	0	0	0	0	0
+child_bits	1	0	0	0	1	1	13	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	13	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	13	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	13	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	13	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	13	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	13	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	13	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	13	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	13	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	13	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	13	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	13	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	13	0	0	0	0	0
+child_bits	1	0	0	0	3	1	13	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	13	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	13	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	13	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	13	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	13	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	14	0	0	0	0	0
+child_bits	1	0	0	0	1	1	14	0	0	0	0	717
+child_bits	2	0	0	0	1	1	14	0	0	0	0	719
+child_bits	3	0	0	0	1	1	14	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	14	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	14	0	0	0	0	0
+child_bits	6	0	0	0	1	1	14	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	14	0	0	0	0	0
+child_bits	1	0	0	0	2	2	14	0	0	0	0	717
+child_bits	2	0	0	0	2	2	14	0	0	0	0	719
+child_bits	3	0	0	0	2	2	14	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	14	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	14	0	0	0	0	0
+child_bits	6	0	0	0	2	2	14	0	0	0	0	5343791
+child_bits	0	0	0	0	3	1	14	0	0	0	0	0
+child_bits	1	0	0	0	3	1	14	0	0	0	0	717
+child_bits	2	0	0	0	3	1	14	0	0	0	0	719
+child_bits	3	0	0	0	3	1	14	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	14	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	14	0	0	0	0	0
+child_bits	6	0	0	0	3	1	14	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	15	0	0	0	0	0
+child_bits	1	0	0	0	1	1	15	0	0	0	0	717
+child_bits	2	0	0	0	1	1	15	0	0	0	0	719
+child_bits	3	0	0	0	1	1	15	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	15	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	15	0	0	0	0	0
+child_bits	6	0	0	0	1	1	15	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	15	0	0	0	0	717
+child_bits	1	0	0	0	2	2	15	0	0	0	0	717
+child_bits	2	0	0	0	2	2	15	0	0	0	0	719
+child_bits	3	0	0	0	2	2	15	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	15	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	15	0	0	0	0	0
+child_bits	6	0	0	0	2	2	15	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	15	0	0	0	0	0
+child_bits	1	0	0	0	3	1	15	0	0	0	0	717
+child_bits	2	0	0	0	3	1	15	0	0	0	0	719
+child_bits	3	0	0	0	3	1	15	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	15	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	15	0	0	0	0	0
+child_bits	6	0	0	0	3	1	15	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	16	0	0	0	0	1284195222221
+child_bits	1	0	0	0	1	1	16	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	16	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	16	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	16	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	16	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	16	0	0	0	0	5312431
+child_bits	0	0	0	0	2	2	16	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	16	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	16	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	16	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	16	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	16	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	16	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	16	0	0	0	0	1284195221504
+child_bits	1	0	0	0	3	1	16	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	16	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	16	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	16	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	16	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	16	0	0	0	0	5312319
+child_bits	0	0	0	0	1	1	17	0	0	0	0	1284195222221
+child_bits	1	0	0	0	1	1	17	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	17	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	17	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	17	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	17	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	17	0	0	0	0	5312431
+child_bits	0	0	0	0	2	2	17	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	17	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	17	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	17	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	17	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	17	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	17	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	17	0	0	0	0	1284195221504
+child_bits	1	0	0	0	3	1	17	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	17	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	17	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	17	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	17	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	17	0	0	0	0	5312319
+child_bits	0	0	0	0	1	1	18	0	0	0	0	717
+child_bits	1	0	0	0	1	1	18	0	0	0	0	717
+child_bits	2	0	0	0	1	1	18	0	0	0	0	719
+child_bits	3	0	0	0	1	1	18	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	18	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	18	0	0	0	0	0
+child_bits	6	0	0	0	1	1	18	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	18	0	0	0	0	717
+child_bits	1	0	0	0	2	2	18	0	0	0	0	717
+child_bits	2	0	0	0	2	2	18	0	0	0	0	719
+child_bits	3	0	0	0	2	2	18	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	18	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	18	0	0	0	0	0
+child_bits	6	0	0	0	2	2	18	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	18	0	0	0	0	0
+child_bits	1	0	0	0	3	1	18	0	0	0	0	717
+child_bits	2	0	0	0	3	1	18	0	0	0	0	719
+child_bits	3	0	0	0	3	1	18	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	18	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	18	0	0	0	0	0
+child_bits	6	0	0	0	3	1	18	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	19	0	0	0	0	717
+child_bits	1	0	0	0	1	1	19	0	0	0	0	717
+child_bits	2	0	0	0	1	1	19	0	0	0	0	719
+child_bits	3	0	0	0	1	1	19	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	19	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	19	0	0	0	0	0
+child_bits	6	0	0	0	1	1	19	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	19	0	0	0	0	717
+child_bits	1	0	0	0	2	2	19	0	0	0	0	717
+child_bits	2	0	0	0	2	2	19	0	0	0	0	719
+child_bits	3	0	0	0	2	2	19	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	19	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	19	0	0	0	0	0
+child_bits	6	0	0	0	2	2	19	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	19	0	0	0	0	0
+child_bits	1	0	0	0	3	1	19	0	0	0	0	717
+child_bits	2	0	0	0	3	1	19	0	0	0	0	719
+child_bits	3	0	0	0	3	1	19	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	19	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	19	0	0	0	0	0
+child_bits	6	0	0	0	3	1	19	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	20	0	0	0	0	0
+child_bits	1	0	0	0	1	1	20	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	20	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	20	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	20	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	20	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	20	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	20	0	0	0	0	0
+child_bits	1	0	0	0	2	2	20	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	20	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	20	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	20	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	20	0	0	0	0	0
+child_bits	6	0	0	0	2	2	20	0	0	0	0	5312047
+child_bits	0	0	0	0	3	1	20	0	0	0	0	0
+child_bits	1	0	0	0	3	1	20	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	20	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	20	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	20	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	20	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	20	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	21	0	0	0	0	0
+child_bits	1	0	0	0	1	1	21	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	21	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	21	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	21	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	21	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	21	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	21	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	21	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	21	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	21	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	21	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	21	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	21	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	21	0	0	0	0	0
+child_bits	1	0	0	0	3	1	21	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	21	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	21	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	21	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	21	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	21	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	22	0	0	0	0	0
+child_bits	1	0	0	0	1	1	22	0	0	0	0	717
+child_bits	2	0	0	0	1	1	22	0	0	0	0	719
+child_bits	3	0	0	0	1	1	22	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	22	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	22	0	0	0	0	0
+child_bits	6	0	0	0	1	1	22	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	22	0	0	0	0	0
+child_bits	1	0	0	0	2	2	22	0	0	0	0	717
+child_bits	2	0	0	0	2	2	22	0	0	0	0	719
+child_bits	3	0	0	0	2	2	22	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	22	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	22	0	0	0	0	0
+child_bits	6	0	0	0	2	2	22	0	0	0	0	5343791
+child_bits	0	0	0	0	3	1	22	0	0	0	0	0
+child_bits	1	0	0	0	3	1	22	0	0	0	0	717
+child_bits	2	0	0	0	3	1	22	0	0	0	0	719
+child_bits	3	0	0	0	3	1	22	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	22	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	22	0	0	0	0	0
+child_bits	6	0	0	0	3	1	22	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	23	0	0	0	0	0
+child_bits	1	0	0	0	1	1	23	0	0	0	0	717
+child_bits	2	0	0	0	1	1	23	0	0	0	0	719
+child_bits	3	0	0	0	1	1	23	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	23	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	23	0	0	0	0	0
+child_bits	6	0	0	0	1	1	23	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	23	0	0	0	0	717
+child_bits	1	0	0	0	2	2	23	0	0	0	0	717
+child_bits	2	0	0	0	2	2	23	0	0	0	0	719
+child_bits	3	0	0	0	2	2	23	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	23	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	23	0	0	0	0	0
+child_bits	6	0	0	0	2	2	23	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	23	0	0	0	0	0
+child_bits	1	0	0	0	3	1	23	0	0	0	0	717
+child_bits	2	0	0	0	3	1	23	0	0	0	0	719
+child_bits	3	0	0	0	3	1	23	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	23	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	23	0	0	0	0	0
+child_bits	6	0	0	0	3	1	23	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	24	0	0	0	0	0
+child_bits	1	0	0	0	1	1	24	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	24	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	24	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	24	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	24	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	24	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	24	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	24	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	24	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	24	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	24	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	24	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	24	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	24	0	0	0	0	448
+child_bits	1	0	0	0	3	1	24	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	24	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	24	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	24	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	24	0	0	0	0	0
+child_bits	6	0	0	0	3	1	24	0	0	0	0	5312175
+child_bits	0	0	0	0	1	1	25	0	0	0	0	717
+child_bits	1	0	0	0	1	1	25	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	25	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	25	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	25	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	25	0	0	0	0	0
+child_bits	6	0	0	0	1	1	25	0	0	0	0	5312175
+child_bits	0	0	0	0	2	2	25	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	25	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	25	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	25	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	25	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	25	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	25	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	25	0	0	0	0	448
+child_bits	1	0	0	0	3	1	25	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	25	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	25	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	25	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	25	0	0	0	0	0
+child_bits	6	0	0	0	3	1	25	0	0	0	0	5312175
+child_bits	0	0	0	0	1	1	26	0	0	0	0	0
+child_bits	1	0	0	0	1	1	26	0	0	0	0	717
+child_bits	2	0	0	0	1	1	26	0	0	0	0	719
+child_bits	3	0	0	0	1	1	26	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	26	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	26	0	0	0	0	0
+child_bits	6	0	0	0	1	1	26	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	26	0	0	0	0	717
+child_bits	1	0	0	0	2	2	26	0	0	0	0	717
+child_bits	2	0	0	0	2	2	26	0	0	0	0	719
+child_bits	3	0	0	0	2	2	26	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	26	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	26	0	0	0	0	0
+child_bits	6	0	0	0	2	2	26	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	26	0	0	0	0	0
+child_bits	1	0	0	0	3	1	26	0	0	0	0	717
+child_bits	2	0	0	0	3	1	26	0	0	0	0	719
+child_bits	3	0	0	0	3	1	26	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	26	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	26	0	0	0	0	0
+child_bits	6	0	0	0	3	1	26	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	27	0	0	0	0	717
+child_bits	1	0	0	0	1	1	27	0	0	0	0	717
+child_bits	2	0	0	0	1	1	27	0	0	0	0	719
+child_bits	3	0	0	0	1	1	27	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	27	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	27	0	0	0	0	0
+child_bits	6	0	0	0	1	1	27	0	0	0	0	5343919
+child_bits	0	0	0	0	2	2	27	0	0	0	0	717
+child_bits	1	0	0	0	2	2	27	0	0	0	0	717
+child_bits	2	0	0	0	2	2	27	0	0	0	0	719
+child_bits	3	0	0	0	2	2	27	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	27	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	27	0	0	0	0	0
+child_bits	6	0	0	0	2	2	27	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	27	0	0	0	0	0
+child_bits	1	0	0	0	3	1	27	0	0	0	0	717
+child_bits	2	0	0	0	3	1	27	0	0	0	0	719
+child_bits	3	0	0	0	3	1	27	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	27	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	27	0	0	0	0	0
+child_bits	6	0	0	0	3	1	27	0	0	0	0	5343807
+child_bits	0	0	0	0	1	1	28	0	0	0	0	0
+child_bits	1	0	0	0	1	1	28	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	28	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	28	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	28	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	28	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	28	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	28	0	0	0	0	0
+child_bits	1	0	0	0	2	2	28	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	28	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	28	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	28	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	28	0	0	0	0	0
+child_bits	6	0	0	0	2	2	28	0	0	0	0	5312047
+child_bits	0	0	0	0	3	1	28	0	0	0	0	0
+child_bits	1	0	0	0	3	1	28	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	28	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	28	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	28	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	28	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	28	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	29	0	0	0	0	0
+child_bits	1	0	0	0	1	1	29	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	29	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	29	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	29	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	29	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	29	0	0	0	0	5312047
+child_bits	0	0	0	0	2	2	29	0	0	0	0	1284195222221
+child_bits	1	0	0	0	2	2	29	0	0	0	0	1284195222221
+child_bits	2	0	0	0	2	2	29	0	0	0	0	1344324764367
+child_bits	3	0	0	0	2	2	29	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	29	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	29	0	0	0	0	4294967595
+child_bits	6	0	0	0	2	2	29	0	0	0	0	5312431
+child_bits	0	0	0	0	3	1	29	0	0	0	0	0
+child_bits	1	0	0	0	3	1	29	0	0	0	0	1284195222221
+child_bits	2	0	0	0	3	1	29	0	0	0	0	1344324764367
+child_bits	3	0	0	0	3	1	29	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	29	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	29	0	0	0	0	4294967595
+child_bits	6	0	0	0	3	1	29	0	0	0	0	5312047
+child_bits	0	0	0	0	1	1	30	0	0	0	0	0
+child_bits	1	0	0	0	1	1	30	0	0	0	0	717
+child_bits	2	0	0	0	1	1	30	0	0	0	0	719
+child_bits	3	0	0	0	1	1	30	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	30	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	30	0	0	0	0	0
+child_bits	6	0	0	0	1	1	30	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	30	0	0	0	0	0
+child_bits	1	0	0	0	2	2	30	0	0	0	0	717
+child_bits	2	0	0	0	2	2	30	0	0	0	0	719
+child_bits	3	0	0	0	2	2	30	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	30	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	30	0	0	0	0	0
+child_bits	6	0	0	0	2	2	30	0	0	0	0	5343791
+child_bits	0	0	0	0	3	1	30	0	0	0	0	0
+child_bits	1	0	0	0	3	1	30	0	0	0	0	717
+child_bits	2	0	0	0	3	1	30	0	0	0	0	719
+child_bits	3	0	0	0	3	1	30	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	30	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	30	0	0	0	0	0
+child_bits	6	0	0	0	3	1	30	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	31	0	0	0	0	0
+child_bits	1	0	0	0	1	1	31	0	0	0	0	717
+child_bits	2	0	0	0	1	1	31	0	0	0	0	719
+child_bits	3	0	0	0	1	1	31	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	31	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	31	0	0	0	0	0
+child_bits	6	0	0	0	1	1	31	0	0	0	0	5343791
+child_bits	0	0	0	0	2	2	31	0	0	0	0	717
+child_bits	1	0	0	0	2	2	31	0	0	0	0	717
+child_bits	2	0	0	0	2	2	31	0	0	0	0	719
+child_bits	3	0	0	0	2	2	31	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	2	2	31	0	0	0	0	12884901899
+child_bits	5	0	0	0	2	2	31	0	0	0	0	0
+child_bits	6	0	0	0	2	2	31	0	0	0	0	5343919
+child_bits	0	0	0	0	3	1	31	0	0	0	0	0
+child_bits	1	0	0	0	3	1	31	0	0	0	0	717
+child_bits	2	0	0	0	3	1	31	0	0	0	0	719
+child_bits	3	0	0	0	3	1	31	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	3	1	31	0	0	0	0	12884901899
+child_bits	5	0	0	0	3	1	31	0	0	0	0	0
+child_bits	6	0	0	0	3	1	31	0	0	0	0	5343791
+child_bits	0	0	0	0	1	1	0	0	0	0	0	1284195222221
+child_bits	1	0	0	0	1	1	0	0	0	0	0	1284195222221
+child_bits	2	0	0	0	1	1	0	0	0	0	0	1344324764367
+child_bits	3	0	0	0	1	1	0	0	0	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	0	0	0	0	0	12884901899
+child_bits	5	0	0	0	1	1	0	0	0	0	0	4294967595
+child_bits	6	0	0	0	1	1	0	0	0	0	0	5312431
+child_bits	0	1	1	0	2	1	1	1	0	0	1	0
+child_bits	1	1	1	0	2	1	1	1	0	0	1	3027951943998
+child_bits	2	1	1	0	2	1	1	1	0	0	1	3088081486137
+child_bits	3	1	1	0	2	1	1	1	0	0	1	47244640259
+child_bits	4	1	1	0	2	1	1	1	0	0	1	4294967291
+child_bits	5	1	1	0	2	1	1	1	0	0	1	0
+child_bits	6	1	1	0	2	1	1	1	0	0	1	5312055
+child_bits	0	2	0	0	3	1	2	2	0	1	2	0
+child_bits	1	2	0	0	3	1	2	2	0	1	2	3040836845568
+child_bits	2	2	0	0	3	1	2	2	0	1	2	3088081485824
+child_bits	3	2	0	0	3	1	2	2	0	1	2	11
+child_bits	4	2	0	0	3	1	2	2	0	1	2	18446744052234715143
+child_bits	5	2	0	0	3	1	2	2	0	1	2	4294968004
+child_bits	6	2	0	0	3	1	2	2	0	1	2	5319725
+child_bits	0	3	1	0	1	2	3	3	0	1	3	0
+child_bits	1	3	1	0	1	2	3	3	0	1	3	3040836845568
+child_bits	2	3	1	0	1	2	3	3	0	1	3	3088081485824
+child_bits	3	3	1	0	1	2	3	3	0	1	3	47244640256
+child_bits	4	3	1	0	1	2	3	3	0	1	3	4294967291
+child_bits	5	3	1	0	1	2	3	3	0	1	3	0
+child_bits	6	3	1	0	1	2	3	3	0	1	3	5319718
+child_bits	0	4	0	0	2	2	4	0	0	2	4	0
+child_bits	1	4	0	0	2	2	4	0	0	2	4	3027951943991
+child_bits	2	4	0	0	2	2	4	0	0	2	4	3088081486137
+child_bits	3	4	0	0	2	2	4	0	0	2	4	47244640259
+child_bits	4	4	0	0	2	2	4	0	0	2	4	18446744052234715143
+child_bits	5	4	0	0	2	2	4	0	0	2	4	0
+child_bits	6	4	0	0	2	2	4	0	0	2	4	5312047
+child_bits	0	0	1	1	3	2	5	1	0	2	5	299
+child_bits	1	0	1	1	3	2	5	1	0	2	5	3109556322603
+child_bits	2	0	1	1	3	2	5	1	0	2	5	3088081486137
+child_bits	3	0	1	1	3	2	5	1	0	2	5	4294967291
+child_bits	4	0	1	1	3	2	5	1	0	2	5	12884901899
+child_bits	5	0	1	1	3	2	5	1	0	2	5	1099511627780
+child_bits	6	0	1	1	3	2	5	1	0	2	5	5312173
+child_bits	0	1	0	1	1	3	6	2	0	3	6	0
+child_bits	1	1	0	1	1	3	6	2	0	3	6	708
+child_bits	2	1	0	1	1	3	6	2	0	3	6	719
+child_bits	3	1	0	1	1	3	6	2	0	3	6	11
+child_bits	4	1	0	1	1	3	6	2	0	3	6	34359738363
+child_bits	5	1	0	1	1	3	6	2	0	3	6	4294967326
+child_bits	6	1	0	1	1	3	6	2	0	3	6	5343789
+child_bits	0	2	1	1	2	3	7	3	1	3	7	0
+child_bits	1	2	1	1	2	3	7	3	1	3	7	708
+child_bits	2	2	1	1	2	3	7	3	1	3	7	719
+child_bits	3	2	1	1	2	3	7	3	1	3	7	47244640256
+child_bits	4	2	1	1	2	3	7	3	1	3	7	18446744052234715136
+child_bits	5	2	1	1	2	3	7	3	1	3	7	4294967966
+child_bits	6	2	1	1	2	3	7	3	1	3	7	5343786
+child_bits	0	3	0	1	3	3	8	0	1	4	8	0
+child_bits	1	3	0	1	3	3	8	0	1	4	8	1335734829761
+child_bits	2	3	0	1	3	3	8	0	1	4	8	1344324764367
+child_bits	3	3	0	1	3	3	8	0	1	4	8	12884901899
+child_bits	4	3	0	1	3	3	8	0	1	4	8	34359738363
+child_bits	5	3	0	1	3	3	8	0	1	4	8	4294967482
+child_bits	6	3	0	1	3	3	8	0	1	4	8	5312063
+child_bits	0	4	1	1	1	1	9	1	1	4	0	705
+child_bits	1	4	1	1	1	1	9	1	1	4	0	1365799600833
+child_bits	2	4	1	1	1	1	9	1	1	4	0	1344324764367
+child_bits	3	4	1	1	1	1	9	1	1	4	0	12884901899
+child_bits	4	4	1	1	1	1	9	1	1	4	0	18446744052234715136
+child_bits	5	4	1	1	1	1	9	1	1	4	0	0
+child_bits	6	4	1	1	1	1	9	1	1	4	0	5312171
+child_bits	0	0	0	2	2	1	10	2	1	5	1	0
+child_bits	1	0	0	2	2	1	10	2	1	5	1	3079491551232
+child_bits	2	0	0	2	2	1	10	2	1	5	1	3088081485824
+child_bits	3	0	0	2	2	1	10	2	1	5	1	18446744052234715143
+child_bits	4	0	0	2	2	1	10	2	1	5	1	11
+child_bits	5	0	0	2	2	1	10	2	1	5	1	0
+child_bits	6	0	0	2	2	1	10	2	1	5	1	5319719
+child_bits	0	1	1	2	3	1	11	3	1	5	2	0
+child_bits	1	1	1	2	3	1	11	3	1	5	2	708
+child_bits	2	1	1	2	3	1	11	3	1	5	2	719
+child_bits	3	1	1	2	3	1	11	3	1	5	2	47244640256
+child_bits	4	1	1	2	3	1	11	3	1	5	2	4294967291
+child_bits	5	1	1	2	3	1	11	3	1	5	2	0
+child_bits	6	1	1	2	3	1	11	3	1	5	2	5343798
+child_bits	0	2	0	2	1	2	12	0	1	6	3	0
+child_bits	1	2	0	2	1	2	12	0	1	6	3	1335734829761
+child_bits	2	2	0	2	1	2	12	0	1	6	3	1344324764367
+child_bits	3	2	0	2	1	2	12	0	1	6	3	12884901899
+child_bits	4	2	0	2	1	2	12	0	1	6	3	18446744052234715143
+child_bits	5	2	0	2	1	2	12	0	1	6	3	0
+child_bits	6	2	0	2	1	2	12	0	1	6	3	5312047
+child_bits	0	3	1	2	2	2	13	1	1	6	4	705
+child_bits	1	3	1	2	2	2	13	1	1	6	4	1365799600833
+child_bits	2	3	1	2	2	2	13	1	1	6	4	1344324764367
+child_bits	3	3	1	2	2	2	13	1	1	6	4	47244640259
+child_bits	4	3	1	2	2	2	13	1	1	6	4	4294967291
+child_bits	5	3	1	2	2	2	13	1	1	6	4	0
+child_bits	6	3	1	2	2	2	13	1	1	6	4	5312167
+child_bits	0	4	0	2	3	2	14	2	2	7	5	0
+child_bits	1	4	0	2	3	2	14	2	2	7	5	708
+child_bits	2	4	0	2	3	2	14	2	2	7	5	719
+child_bits	3	4	0	2	3	2	14	2	2	7	5	47244640256
+child_bits	4	4	0	2	3	2	14	2	2	7	5	18446744052234715143
+child_bits	5	4	0	2	3	2	14	2	2	7	5	1099511627780
+child_bits	6	4	0	2	3	2	14	2	2	7	5	5343790
+child_bits	0	0	1	3	1	3	15	3	2	7	6	0
+child_bits	1	0	1	3	1	3	15	3	2	7	6	3109556322304
+child_bits	2	0	1	3	1	3	15	3	2	7	6	3088081485824
+child_bits	3	0	1	3	1	3	15	3	2	7	6	4294967291
+child_bits	4	0	1	3	1	3	15	3	2	7	6	11
+child_bits	5	0	1	3	1	3	15	3	2	7	6	4294967326
+child_bits	6	0	1	3	1	3	15	3	2	7	6	5319717
+child_bits	0	1	0	3	2	3	16	0	2	8	7	705
+child_bits	1	1	0	3	2	3	16	0	2	8	7	1335734829761
+child_bits	2	1	0	3	2	3	16	0	2	8	7	1344324764367
+child_bits	3	1	0	3	2	3	16	0	2	8	7	12884901899
+child_bits	4	1	0	3	2	3	16	0	2	8	7	34359738363
+child_bits	5	1	0	3	2	3	16	0	2	8	7	4294967452
+child_bits	6	1	0	3	2	3	16	0	2	8	7	5312175
+child_bits	0	2	1	3	3	3	17	1	2	8	8	0
+child_bits	1	2	1	3	3	3	17	1	2	8	8	1365799600833
+child_bits	2	2	1	3	3	3	17	1	2	8	8	1344324764367
+child_bits	3	2	1	3	3	3	17	1	2	8	8	47244640259
+child_bits	4	2	1	3	3	3	17	1	2	8	8	18446744052234715136
+child_bits	5	2	1	3	3	3	17	1	2	8	8	4294967452
+child_bits	6	2	1	3	3	3	17	1	2	8	8	5312059
+child_bits	0	3	0	3	1	1	18	2	2	0	0	0
+child_bits	1	3	0	3	1	1	18	2	2	0	0	708
+child_bits	2	3	0	3	1	1	18	2	2	0	0	719
+child_bits	3	3	0	3	1	1	18	2	2	0	0	11
+child_bits	4	3	0	3	1	1	18	2	2	0	0	34359738363
+child_bits	5	3	0	3	1	1	18	2	2	0	0	0
+child_bits	6	3	0	3	1	1	18	2	2	0	0	5343805
+child_bits	0	4	1	3	2	1	19	3	2	0	1	0
+child_bits	1	4	1	3	2	1	19	3	2	0	1	708
+child_bits	2	4	1	3	2	1	19	3	2	0	1	719
+child_bits	3	4	1	3	2	1	19	3	2	0	1	11
+child_bits	4	4	1	3	2	1	19	3	2	0	1	18446744052234715136
+child_bits	5	4	1	3	2	1	19	3	2	0	1	0
+child_bits	6	4	1	3	2	1	19	3	2	0	1	5343801
+child_bits	0	0	0	4	3	1	20	0	2	1	2	0
+child_bits	1	0	0	4	3	1	20	0	2	1	2	3079491551531
+child_bits	2	0	0	4	3	1	20	0	2	1	2	3088081486137
+child_bits	3	0	0	4	3	1	20	0	2	1	2	18446744052234715143
+child_bits	4	0	0	4	3	1	20	0	2	1	2	12884901899
+child_bits	5	0	0	4	3	1	20	0	2	1	2	4294968013
+child_bits	6	0	0	4	3	1	20	0	2	1	2	5312047
+child_bits	0	1	1	4	1	2	21	1	3	1	3	0
+child_bits	1	1	1	4	1	2	21	1	3	1	3	1365799600833
+child_bits	2	1	1	4	1	2	21	1	3	1	3	1344324764367
+child_bits	3	1	1	4	1	2	21	1	3	1	3	47244640259
+child_bits	4	1	1	4	1	2	21	1	3	1	3	4294967291
+child_bits	5	1	1	4	1	2	21	1	3	1	3	0
+child_bits	6	1	1	4	1	2	21	1	3	1	3	5312039
+child_bits	0	2	0	4	2	2	22	2	3	2	4	0
+child_bits	1	2	0	4	2	2	22	2	3	2	4	708
+child_bits	2	2	0	4	2	2	22	2	3	2	4	719
+child_bits	3	2	0	4	2	2	22	2	3	2	4	11
+child_bits	4	2	0	4	2	2	22	2	3	2	4	18446744052234715143
+child_bits	5	2	0	4	2	2	22	2	3	2	4	0
+child_bits	6	2	0	4	2	2	22	2	3	2	4	5343789
+child_bits	0	3	1	4	3	2	23	3	3	2	5	0
+child_bits	1	3	1	4	3	2	23	3	3	2	5	708
+child_bits	2	3	1	4	3	2	23	3	3	2	5	719
+child_bits	3	3	1	4	3	2	23	3	3	2	5	47244640256
+child_bits	4	3	1	4	3	2	23	3	3	2	5	4294967291
+child_bits	5	3	1	4	3	2	23	3	3	2	5	1099511627780
+child_bits	6	3	1	4	3	2	23	3	3	2	5	5343782
+child_bits	0	4	0	4	1	3	24	0	3	3	6	0
+child_bits	1	4	0	4	1	3	24	0	3	3	6	1335734829761
+child_bits	2	4	0	4	1	3	24	0	3	3	6	1344324764367
+child_bits	3	4	0	4	1	3	24	0	3	3	6	47244640259
+child_bits	4	4	0	4	1	3	24	0	3	3	6	18446744052234715143
+child_bits	5	4	0	4	1	3	24	0	3	3	6	4294967326
+child_bits	6	4	0	4	1	3	24	0	3	3	6	5312047
+child_bits	0	0	1	0	2	3	25	1	3	3	7	0
+child_bits	1	0	1	0	2	3	25	1	3	3	7	1284195222228
+child_bits	2	0	1	0	2	3	25	1	3	3	7	1344324764367
+child_bits	3	0	1	0	2	3	25	1	3	3	7	4294967291
+child_bits	4	0	1	0	2	3	25	1	3	3	7	12884901899
+child_bits	5	0	1	0	2	3	25	1	3	3	7	4294967936
+child_bits	6	0	1	0	2	3	25	1	3	3	7	5312045
+child_bits	0	1	0	0	3	3	26	2	3	4	8	0
+child_bits	1	1	0	0	3	3	26	2	3	4	8	3040836845568
+child_bits	2	1	0	0	3	3	26	2	3	4	8	3088081485824
+child_bits	3	1	0	0	3	3	26	2	3	4	8	11
+child_bits	4	1	0	0	3	3	26	2	3	4	8	34359738363
+child_bits	5	1	0	0	3	3	26	2	3	4	8	4294967655
+child_bits	6	1	0	0	3	3	26	2	3	4	8	5319725
+child_bits	0	2	1	0	1	1	27	3	3	4	0	0
+child_bits	1	2	1	0	1	1	27	3	3	4	0	3040836845568
+child_bits	2	2	1	0	1	1	27	3	3	4	0	3088081485824
+child_bits	3	2	1	0	1	1	27	3	3	4	0	47244640256
+child_bits	4	2	1	0	1	1	27	3	3	4	0	18446744052234715136
+child_bits	5	2	1	0	1	1	27	3	3	4	0	0
+child_bits	6	2	1	0	1	1	27	3	3	4	0	5319722
+child_bits	0	3	0	0	2	1	28	0	4	5	1	0
+child_bits	1	3	0	0	2	1	28	0	4	5	1	3027951943991
+child_bits	2	3	0	0	2	1	28	0	4	5	1	3088081486137
+child_bits	3	3	0	0	2	1	28	0	4	5	1	12884901899
+child_bits	4	3	0	0	2	1	28	0	4	5	1	34359738363
+child_bits	5	3	0	0	2	1	28	0	4	5	1	1099511627780
+child_bits	6	3	0	0	2	1	28	0	4	5	1	5312047
+child_bits	0	4	1	0	3	1	29	1	4	5	2	0
+child_bits	1	4	1	0	3	1	29	1	4	5	2	3027951943998
+child_bits	2	4	1	0	3	1	29	1	4	5	2	3088081486137
+child_bits	3	4	1	0	3	1	29	1	4	5	2	12884901899
+child_bits	4	4	1	0	3	1	29	1	4	5	2	18446744052234715136
+child_bits	5	4	1	0	3	1	29	1	4	5	2	0
+child_bits	6	4	1	0	3	1	29	1	4	5	2	5312043
+child_bits	0	0	0	1	1	2	30	2	4	6	3	0
+child_bits	1	0	0	1	1	2	30	2	4	6	3	3079491551232
+child_bits	2	0	0	1	1	2	30	2	4	6	3	3088081485824
+child_bits	3	0	0	1	1	2	30	2	4	6	3	18446744052234715143
+child_bits	4	0	0	1	1	2	30	2	4	6	3	11
+child_bits	5	0	0	1	1	2	30	2	4	6	3	0
+child_bits	6	0	0	1	1	2	30	2	4	6	3	5319719
+child_bits	0	1	1	1	2	2	31	3	4	6	4	0
+child_bits	1	1	1	1	2	2	31	3	4	6	4	708
+child_bits	2	1	1	1	2	2	31	3	4	6	4	719
+child_bits	3	1	1	1	2	2	31	3	4	6	4	47244640256
+child_bits	4	1	1	1	2	2	31	3	4	6	4	4294967291
+child_bits	5	1	1	1	2	2	31	3	4	6	4	0
+child_bits	6	1	1	1	2	2	31	3	4	6	4	5343782
+child_bits	0	2	0	1	3	2	0	0	4	7	5	0
+child_bits	1	2	0	1	3	2	0	0	4	7	5	1335734829761
+child_bits	2	2	0	1	3	2	0	0	4	7	5	1344324764367
+child_bits	3	2	0	1	3	2	0	0	4	7	5	12884901899
+child_bits	4	2	0	1	3	2	0	0	4	7	5	18446744052234715143
+child_bits	5	2	0	1	3	2	0	0	4	7	5	1099511627780
+child_bits	6	2	0	1	3	2	0	0	4	7	5	5312063
+child_bits	0	3	1	1	1	3	1	1	4	7	6	705
+child_bits	1	3	1	1	1	3	1	1	4	7	6	1365799600833
+child_bits	2	3	1	1	1	3	1	1	4	7	6	1344324764367
+child_bits	3	3	1	1	1	3	1	1	4	7	6	47244640259
+child_bits	4	3	1	1	1	3	1	1	4	7	6	4294967291
+child_bits	5	3	1	1	1	3	1	1	4	7	6	4294967326
+child_bits	6	3	1	1	1	3	1	1	4	7	6	5312167
+child_bits	0	4	0	1	2	3	2	2	4	8	7	0
+child_bits	1	4	0	1	2	3	2	2	4	8	7	708
+child_bits	2	4	0	1	2	3	2	2	4	8	7	719
+child_bits	3	4	0	1	2	3	2	2	4	8	7	47244640256
+child_bits	4	4	0	1	2	3	2	2	4	8	7	18446744052234715143
+child_bits	5	4	0	1	2	3	2	2	4	8	7	4294967966
+child_bits	6	4	0	1	2	3	2	2	4	8	7	5343806
+child_bits	0	0	1	2	3	3	3	3	5	8	8	0
+child_bits	1	0	1	2	3	3	3	3	5	8	8	3109556322304
+child_bits	2	0	1	2	3	3	3	3	5	8	8	3088081485824
+child_bits	3	0	1	2	3	3	3	3	5	8	8	4294967291
+child_bits	4	0	1	2	3	3	3	3	5	8	8	11
+child_bits	5	0	1	2	3	3	3	3	5	8	8	1099511627780
+child_bits	6	0	1	2	3	3	3	3	5	8	8	5319717
+child_bits	0	1	0	2	1	1	4	0	5	0	0	0
+child_bits	1	1	0	2	1	1	4	0	5	0	0	1335734829761
+child_bits	2	1	0	2	1	1	4	0	5	0	0	1344324764367
+child_bits	3	1	0	2	1	1	4	0	5	0	0	12884901899
+child_bits	4	1	0	2	1	1	4	0	5	0	0	34359738363
+child_bits	5	1	0	2	1	1	4	0	5	0	0	1099511627780
+child_bits	6	1	0	2	1	1	4	0	5	0	0	5312047
+child_bits	0	2	1	2	2	1	5	1	5	0	1	705
+child_bits	1	2	1	2	2	1	5	1	5	0	1	1365799600833
+child_bits	2	2	1	2	2	1	5	1	5	0	1	1344324764367
+child_bits	3	2	1	2	2	1	5	1	5	0	1	47244640259
+child_bits	4	2	1	2	2	1	5	1	5	0	1	18446744052234715136
+child_bits	5	2	1	2	2	1	5	1	5	0	1	0
+child_bits	6	2	1	2	2	1	5	1	5	0	1	5312171
+child_bits	0	3	0	2	3	1	6	2	5	1	2	0
+child_bits	1	3	0	2	3	1	6	2	5	1	2	708
+child_bits	2	3	0	2	3	1	6	2	5	1	2	719
+child_bits	3	3	0	2	3	1	6	2	5	1	2	11
+child_bits	4	3	0	2	3	1	6	2	5	1	2	34359738363
+child_bits	5	3	0	2	3	1	6	2	5	1	2	0
+child_bits	6	3	0	2	3	1	6	2	5	1	2	5343789
+child_bits	0	4	1	2	1	2	7	3	5	1	3	0
+child_bits	1	4	1	2	1	2	7	3	5	1	3	708
+child_bits	2	4	1	2	1	2	7	3	5	1	3	719
+child_bits	3	4	1	2	1	2	7	3	5	1	3	11
+child_bits	4	4	1	2	1	2	7	3	5	1	3	18446744052234715136
+child_bits	5	4	1	2	1	2	7	3	5	1	3	0
+child_bits	6	4	1	2	1	2	7	3	5	1	3	5343785
+child_bits	0	0	0	3	2	2	8	0	5	2	4	299
+child_bits	1	0	0	3	2	2	8	0	5	2	4	3079491551531
+child_bits	2	0	0	3	2	2	8	0	5	2	4	3088081486137
+child_bits	3	0	0	3	2	2	8	0	5	2	4	18446744052234715143
+child_bits	4	0	0	3	2	2	8	0	5	2	4	12884901899
+child_bits	5	0	0	3	2	2	8	0	5	2	4	0
+child_bits	6	0	0	3	2	2	8	0	5	2	4	5312175
+child_bits	0	1	1	3	3	2	9	1	5	2	5	0
+child_bits	1	1	1	3	3	2	9	1	5	2	5	1365799600833
+child_bits	2	1	1	3	3	2	9	1	5	2	5	1344324764367
+child_bits	3	1	1	3	3	2	9	1	5	2	5	47244640259
+child_bits	4	1	1	3	3	2	9	1	5	2	5	4294967291
+child_bits	5	1	1	3	3	2	9	1	5	2	5	1099511627780
+child_bits	6	1	1	3	3	2	9	1	5	2	5	5312055
+child_bits	0	2	0	3	1	3	10	2	6	3	6	0
+child_bits	1	2	0	3	1	3	10	2	6	3	6	708
+child_bits	2	2	0	3	1	3	10	2	6	3	6	719
+child_bits	3	2	0	3	1	3	10	2	6	3	6	11
+child_bits	4	2	0	3	1	3	10	2	6	3	6	18446744052234715143
+child_bits	5	2	0	3	1	3	10	2	6	3	6	4294967326
+child_bits	6	2	0	3	1	3	10	2	6	3	6	5343789
+child_bits	0	3	1	3	2	3	11	3	6	3	7	0
+child_bits	1	3	1	3	2	3	11	3	6	3	7	708
+child_bits	2	3	1	3	2	3	11	3	6	3	7	719
+child_bits	3	3	1	3	2	3	11	3	6	3	7	47244640256
+child_bits	4	3	1	3	2	3	11	3	6	3	7	4294967291
+child_bits	5	3	1	3	2	3	11	3	6	3	7	4294967966
+child_bits	6	3	1	3	2	3	11	3	6	3	7	5343782
+child_bits	0	4	0	3	3	3	12	0	6	4	8	0
+child_bits	1	4	0	3	3	3	12	0	6	4	8	1335734829761
+child_bits	2	4	0	3	3	3	12	0	6	4	8	1344324764367
+child_bits	3	4	0	3	3	3	12	0	6	4	8	47244640259
+child_bits	4	4	0	3	3	3	12	0	6	4	8	18446744052234715143
+child_bits	5	4	0	3	3	3	12	0	6	4	8	4294967482
+child_bits	6	4	0	3	3	3	12	0	6	4	8	5312047
+child_bits	0	0	1	4	1	1	13	1	6	4	0	0
+child_bits	1	0	1	4	1	1	13	1	6	4	0	3109556322603
+child_bits	2	0	1	4	1	1	13	1	6	4	0	3088081486137
+child_bits	3	0	1	4	1	1	13	1	6	4	0	4294967291
+child_bits	4	0	1	4	1	1	13	1	6	4	0	12884901899
+child_bits	5	0	1	4	1	1	13	1	6	4	0	4294968020
+child_bits	6	0	1	4	1	1	13	1	6	4	0	5312045
+child_bits	0	1	0	4	2	1	14	2	6	5	1	0
+child_bits	1	1	0	4	2	1	14	2	6	5	1	708
+child_bits	2	1	0	4	2	1	14	2	6	5	1	719
+child_bits	3	1	0	4	2	1	14	2	6	5	1	11
+child_bits	4	1	0	4	2	1	14	2	6	5	1	34359738363
+child_bits	5	1	0	4	2	1	14	2	6	5	1	0
+child_bits	6	1	0	4	2	1	14	2	6	5	1	5343789
+child_bits	0	2	1	4	3	1	15	3	6	5	2	0
+child_bits	1	2	1	4	3	1	15	3	6	5	2	708
+child_bits	2	2	1	4	3	1	15	3	6	5	2	719
+child_bits	3	2	1	4	3	1	15	3	6	5	2	47244640256
+child_bits	4	2	1	4	3	1	15	3	6	5	2	18446744052234715136
+child_bits	5	2	1	4	3	1	15	3	6	5	2	0
+child_bits	6	2	1	4	3	1	15	3	6	5	2	5343786
+child_bits	0	3	0	4	1	2	16	0	6	6	3	705
+child_bits	1	3	0	4	1	2	16	0	6	6	3	1335734829761
+child_bits	2	3	0	4	1	2	16	0	6	6	3	1344324764367
+child_bits	3	3	0	4	1	2	16	0	6	6	3	12884901899
+child_bits	4	3	0	4	1	2	16	0	6	6	3	34359738363
+child_bits	5	3	0	4	1	2	16	0	6	6	3	0
+child_bits	6	3	0	4	1	2	16	0	6	6	3	5312175
+child_bits	0	4	1	4	2	2	17	1	7	6	4	705
+child_bits	1	4	1	4	2	2	17	1	7	6	4	1365799600833
+child_bits	2	4	1	4	2	2	17	1	7	6	4	1344324764367
+child_bits	3	4	1	4	2	2	17	1	7	6	4	12884901899
+child_bits	4	4	1	4	2	2	17	1	7	6	4	18446744052234715136
+child_bits	5	4	1	4	2	2	17	1	7	6	4	0
+child_bits	6	4	1	4	2	2	17	1	7	6	4	5312171
+child_bits	0	0	0	0	3	2	18	2	7	7	5	0
+child_bits	1	0	0	0	3	2	18	2	7	7	5	717
+child_bits	2	0	0	0	3	2	18	2	7	7	5	719
+child_bits	3	0	0	0	3	2	18	2	7	7	5	18446744052234715143
+child_bits	4	0	0	0	3	2	18	2	7	7	5	11
+child_bits	5	0	0	0	3	2	18	2	7	7	5	1099511627780
+child_bits	6	0	0	0	3	2	18	2	7	7	5	5343799
+child_bits	0	1	1	0	1	3	19	3	7	7	6	0
+child_bits	1	1	1	0	1	3	19	3	7	7	6	3040836845568
+child_bits	2	1	1	0	1	3	19	3	7	7	6	3088081485824
+child_bits	3	1	1	0	1	3	19	3	7	7	6	47244640256
+child_bits	4	1	1	0	1	3	19	3	7	7	6	4294967291
+child_bits	5	1	1	0	1	3	19	3	7	7	6	4294967936
+child_bits	6	1	1	0	1	3	19	3	7	7	6	5319718
+child_bits	0	2	0	0	2	3	20	0	7	8	7	0
+child_bits	1	2	0	0	2	3	20	0	7	8	7	3027951943991
+child_bits	2	2	0	0	2	3	20	0	7	8	7	3088081486137
+child_bits	3	2	0	0	2	3	20	0	7	8	7	12884901899
+child_bits	4	2	0	0	2	3	20	0	7	8	7	18446744052234715143
+child_bits	5	2	0	0	2	3	20	0	7	8	7	4294967936
+child_bits	6	2	0	0	2	3	20	0	7	8	7	5312047
+child_bits	0	3	1	0	3	3	21	1	7	8	8	0
+child_bits	1	3	1	0	3	3	21	1	7	8	8	3027951943998
+child_bits	2	3	1	0	3	3	21	1	7	8	8	3088081486137
+child_bits	3	3	1	0	3	3	21	1	7	8	8	47244640259
+child_bits	4	3	1	0	3	3	21	1	7	8	8	4294967291
+child_bits	5	3	1	0	3	3	21	1	7	8	8	4294967936
+child_bits	6	3	1	0	3	3	21	1	7	8	8	5312039
+child_bits	0	4	0	0	1	1	22	2	7	0	0	0
+child_bits	1	4	0	0	1	1	22	2	7	0	0	3040836845568
+child_bits	2	4	0	0	1	1	22	2	7	0	0	3088081485824
+child_bits	3	4	0	0	1	1	22	2	7	0	0	47244640256
+child_bits	4	4	0	0	1	1	22	2	7	0	0	18446744052234715143
+child_bits	5	4	0	0	1	1	22	2	7	0	0	4294968004
+child_bits	6	4	0	0	1	1	22	2	7	0	0	5319726
+child_bits	0	0	0	0	1	1	9	0	0	8	0	264
+child_bits	1	0	0	0	1	1	9	0	0	8	0	1284195222221
+child_bits	2	0	0	0	1	1	9	0	0	8	0	1344324764367
+child_bits	3	0	0	0	1	1	9	0	0	8	0	18446744052234715143
+child_bits	4	0	0	0	1	1	9	0	0	8	0	12884901899
+child_bits	5	0	0	0	1	1	9	0	0	8	0	0
+child_bits	6	0	0	0	1	1	9	0	0	8	0	5312175
+child_bits	0	0	0	0	1	1	9	0	7	0	0	990
+child_bits	1	0	0	0	1	1	9	0	7	0	0	1284195222221
+child_bits	2	0	0	0	1	1	9	0	7	0	0	1344324764367
+child_bits	3	0	0	0	1	1	9	0	7	0	0	18446744052234715143
+child_bits	4	0	0	0	1	1	9	0	7	0	0	12884901899
+child_bits	5	0	0	0	1	1	9	0	7	0	0	0
+child_bits	6	0	0	0	1	1	9	0	7	0	0	5312175
+child_bits	0	0	0	0	1	1	1	0	0	0	5	1099511627780
+child_bits	0	1	1	1	3	1	8	0	0	0	0	217
+child_bits	1	1	1	1	3	1	8	0	0	0	0	1335734829761
+child_bits	2	1	1	1	3	1	8	0	0	0	0	1344324764367
+child_bits	3	1	1	1	3	1	8	0	0	0	0	47244640259
+child_bits	4	1	1	1	3	1	8	0	0	0	0	34359738363
+child_bits	5	1	1	1	3	1	8	0	0	0	0	0
+child_bits	6	1	1	1	3	1	8	0	0	0	0	5312175
+natural	12	64	38	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000	65665
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	65663
+natural	12	64	114	020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000200000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000	65661
+natural	12	1	114	020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000200000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000	65538
+natural	12	64	304	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000070000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000	65651
+natural	12	64	2470	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000400000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000410000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004100000000000000000000000000000000000000	65537
+natural	12	64	2508	020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000004100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000420000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000	65664
+natural	12	64	38	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000	65665
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	65663
+natural	12	64	456	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000	65643
+natural	12	64	494	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d00000000000000000000000000000000000000	65641
+natural	12	64	532	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000000000000000	65640
+natural	12	64	570	0200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000001000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000100000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f00000000000000000000000000000000000000	65640
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	128
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000001000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	128
+natural	12	64	76	02000000000000000000000000000000000000000000000001000000010000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	128
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	05000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	05000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000002000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	128
+natural	12	64	76	05000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000001000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000100000001000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000001000000000000000000000000000000000000000000000001000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000100000001000000c0ffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000100000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	127
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000100000001000000000000000000000001000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000010000000000000000000000000000000200000000000000000000000000000001000000	126
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000010000000100000000000000000000000200000000000000000000000000000000000000	65663
+natural	12	64	76	02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000000000000000000010000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000	128
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000000000000000000	65537
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000100000001000000	65537
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000200000002000000	65537
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000300000003000000	65537
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000400000004000000	0
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000b000000010000000000000005000000000000000500000002000000040000000500000000000000050000000200000004000000	0
+natural	0	0	38	070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000070000000100000000000000050000000100000002000000050000000100000002000000	65537
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000601000006010000	0
+natural	0	0	38	0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000300000001000000000000000702000007020000	0

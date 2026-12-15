@@ -105,6 +105,18 @@ own:
   A survivor gets a vector or test, or a line in
   `mutation-survivors.tsv` giving the reason the changed program is
   the same program.
+- **A floating-point function Rust takes from the platform is ported
+  as the `libm` crate computes it.** `f64::sin`, `hypot`, `powf` and the
+  rest reach the platform's C library through `std`, and their last
+  bit differs between macOS and Linux (47 of 60 functions on macOS
+  arm64 against `libm` 0.2.16). K uses `examples/exact3/base/libm/`,
+  which is bit-identical to the `libm` crate on every build. The
+  differential compares K with Rust linked to the `libm` crate and
+  must agree on every bit; against Rust with the platform library it
+  records, per function and platform, how many inputs differ and by
+  how many units in the last place, and a difference there is not a K
+  defect. Where the Rust itself calls the `libm` crate, there is one
+  comparison and it is exact.
 - **The Rust reference is built with the toolchain it pins** (1.100.1
   in its `rust-toolchain.toml`). The environment selects it with
   `RUSTUP_TOOLCHAIN`, so a crate copied outside the tree builds with it

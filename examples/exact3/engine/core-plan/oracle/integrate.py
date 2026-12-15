@@ -1,4 +1,4 @@
-"""Install only the geometry adapter in a disposable copy of Exact3."""
+"""Install the geometry and session adapters in a disposable copy of Exact3."""
 from collections import Counter
 import hashlib
 import os
@@ -26,12 +26,18 @@ def overlay(rust, dest, target):
     (dest / module).write_bytes(Path("oracle/adapter/index.rs").read_bytes() + b"\n" + tests)
     for name in ["sum_tree.rs", "work.rs"]:
         (dest / module.parent / name).unlink()
+    from session.oracle.adapter.overlay import install
+    install(dest / "engine/core-plan")
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
     build.write_text(source.replace("fn main() {", '''fn main() {
     println!("cargo:rustc-link-search=native={}",env!("INDEX_ABI"));
     println!("cargo:rustc-link-lib=static=cpindex");
+    println!("cargo:rustc-link-search=native={}",env!("SESSION_ABI"));
+    println!("cargo:rustc-link-lib=static=session");
+    std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
     std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libcpindex.a", env!("INDEX_ABI"));'''))
 
@@ -43,6 +49,7 @@ def integrated(work, rust, target, records):
     totals = 0
     for mode, cwd in [("stock", rust), ("overlay", dest)]:
         env = os.environ.copy()
+        env["SESSION_ABI"] = str(work / "session_abi")
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")

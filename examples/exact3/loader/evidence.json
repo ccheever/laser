@@ -1,7 +1,8 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "ade63872c4b153fa8cbb71e1b70680e888ccc237652f9268d648f6bf4415976a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "a7d665759fefdc0892c568f8a148424bbe80347816699d603f9899db0a6bc524",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
@@ -13,26 +14,26 @@
     ],
     "loader": {
       "native64": {
-        "approved": 870,
-        "residual": 872,
-        "source_sha256": "4502208bd054dbc70468282b53cc1e43b7c9c5d0f831614c1b5526054e0b4657"
+        "approved": 930,
+        "residual": 893,
+        "source_sha256": "eb349f5303fc752ce54be0b2e051f0c1cb3e2a9e9ebc52402dd5b0507a334d88"
       },
       "wasm32": {
-        "approved": 870,
-        "residual": 872,
-        "source_sha256": "4502208bd054dbc70468282b53cc1e43b7c9c5d0f831614c1b5526054e0b4657"
+        "approved": 930,
+        "residual": 893,
+        "source_sha256": "eb349f5303fc752ce54be0b2e051f0c1cb3e2a9e9ebc52402dd5b0507a334d88"
       }
     },
     "launch": {
       "native64": {
-        "approved": 3868,
-        "residual": 790,
-        "source_sha256": "ac36579615dd4b00ecb2c7c500fd12ec7e57dc49a8b14320a5cc0bcf20af162e"
+        "approved": 3876,
+        "residual": 788,
+        "source_sha256": "87d82e2b489497d2cf3b47083d859bb6005d9ee9cc3624d0130723df3ae7d242"
       },
       "wasm32": {
-        "approved": 3868,
-        "residual": 790,
-        "source_sha256": "ac36579615dd4b00ecb2c7c500fd12ec7e57dc49a8b14320a5cc0bcf20af162e"
+        "approved": 3876,
+        "residual": 788,
+        "source_sha256": "87d82e2b489497d2cf3b47083d859bb6005d9ee9cc3624d0130723df3ae7d242"
       }
     }
   },
@@ -53,9 +54,9 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 263,
-      "generated": 263,
-      "vectors_sha256": "42615ca6cc2fe8ee6f1c5fe668d1f92851304ad7b749025534ac851bbddd2a4a",
+      "tests": 265,
+      "generated": 265,
+      "vectors_sha256": "a2c1ce22d3d4b6065eea471ca21455f7c0933add6de0cc6a530af226673de7b0",
       "refused": [
         [
           "now-at<book[p+6]",
@@ -126,9 +127,9 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 11,
-      "generated": 10,
-      "vectors_sha256": "70e9a4b91fbb69c67fbe0aeede2ea2a0445716377f25a955107c444d3496ca7b",
+      "tests": 15,
+      "generated": 13,
+      "vectors_sha256": "b80a7d15e23cb8779d25f65af2a4722db75dae6ea50d5ad086edf55369b12708",
       "refused": [
         [
           "(c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126",

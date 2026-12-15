@@ -1,0 +1,114 @@
+@export_abi
+pub fn ga_block(enc: u32) -> u32:
+	if enc==0: return 1
+	if enc==2: return 8
+	return 4
+
+@export_abi
+pub fn ga_unit(enc: u32) -> u32:
+	if enc==0: return 4
+	return 16
+
+@export_abi
+pub fn ga_level_bytes(enc, side: u32) -> u64:
+	let width=as_u64(ga_block(enc))
+	let blocks=(as_u64(side)+width-1)/width
+	return blocks*blocks*as_u64(ga_unit(enc))
+
+@export_abi
+pub fn ga_chain_bytes(enc, side: u32) -> u64:
+	var total: u64=0
+	for i in 0..<32:
+		let size=side>>i
+		if size==0: break
+		total+=ga_level_bytes(enc:, side: size)
+	return total
+
+@export_abi
+pub fn ga_class(size: u32) -> u32:
+	if size==256: return 0
+	if size==512: return 1
+	if size==1024: return 2
+	return GA_NONE
+
+@export_abi
+pub fn ga_priority(i: u32) -> u32:
+	return (i+1)&3
+
+@export_abi
+pub fn ga_encoding(tag: u32) -> u32:
+	if tag>3: return GA_NONE
+	return tag
+
+@export_abi
+pub fn ga_bit(enc: u32) -> u32:
+	return 1<<enc
+
+@export_abi
+pub fn ga_union(a, b: u32) -> u32:
+	return a|b
+
+@export_abi
+pub fn ga_contains(mask, enc: u32) -> bool:
+	return (mask&ga_bit(enc))!=0
+
+@export_abi
+pub fn ga_mips(b: Slice[u8], edit info: Slice[u32]) -> u32:
+	if b.len<16: return 820
+	if not b.eq_at(0,b"EXAR"): return 821
+	if b[4]!=6: return 822
+	if b[5]!=1 and b[5]!=2: return 823
+	let enc=as_u32(b[8])
+	if b[5]==1 and enc!=0: return 824
+	if enc>3 or not ga_zero(b:, p: 9, n: 7) or b[6]>2 or b[7]>1: return 824
+	let size: u32=256<<as_u32(b[6])
+	if as_u64(b.len)!=16+ga_chain_bytes(enc:, side: size): return 827
+	info[0]=size
+	info[1]=as_u32(b[7])
+	info[2]=enc
+	info[3]=9+as_u32(b[6])
+	return 0
+
+@export_abi
+pub fn ga_level(enc, size, mip: u32, edit span: Slice[u32]) -> bool:
+	if mip>=32 or (size>>mip)==0: return false
+	var p: u64=16
+	for i in 0..<mip:
+		p+=ga_level_bytes(enc:, side: size>>i)
+	let side=size>>mip
+	span[0]=side
+	span[1]=as_u32(p)
+	span[2]=as_u32(p+ga_level_bytes(enc:, side:))
+	return true
+
+@export_abi
+pub fn ga_write_mips(enc, size, srgb: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let cls=ga_class(size)
+	if cls==GA_NONE or enc>3 or srgb>1: return 824
+	if as_u64(src.len)!=ga_chain_bytes(enc:, side: size): return 827
+	if dst.len<src.len+16: return 838
+	let _=ga_mip_header(enc:, cls:, srgb:, edit dst:)
+	let _=ga_copy(edit dst:, p: 16, src:)
+	return 0
+
+fn ga_mip_header(enc, cls, srgb: u32, edit dst: Slice[u8]) -> u32:
+	let _=ga_copy(edit dst:, p: 0, src: b"EXAR\x06\x01")
+	if enc!=0: dst[5]=2
+	dst[6]=as_u8(cls)
+	dst[7]=as_u8(srgb)
+	dst[8]=as_u8(enc)
+	for i in 9..<16:
+		dst[i]=0
+	return 16
+
+@export_abi
+pub fn ga_levels(size: u32) -> u32:
+	var count: u32=0
+	for i in 0..<32:
+		if (size>>i)==0: break
+		count+=1
+	return count
+
+@export_abi
+pub fn ga_bits(mask: u32) -> u32:
+	return mask&15
