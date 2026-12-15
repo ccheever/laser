@@ -28,7 +28,7 @@ impl FrozenSnapshot {
         &self.supplied[..gc::gc_frozen_snapshot_supplied_content(&self.desc).unwrap() as usize]
     }
     pub fn to_save_bytes(&self) -> Result<Vec<u8>, LoadError> {
-        compact_save(self.uncompressed_bytes())
+        compact::encode(self.uncompressed_bytes(), true)
     }
     pub fn open<G: Game>(&self) -> Result<Sim, LoadError> {
         self.drive::<G>(None::<fn(&[(u64, Vec<u8>)]) -> Content>)
