@@ -127,6 +127,7 @@ fn pc_impact_test(src: Slice[u8], n: u32, valid: bool, expected: Slice[u8]) -> b
 	for i in 0..<words: xs[i]=src.read_u32_le(i*4)
 	let read=pc_impacts(src: xs.as_slice(), count:, decoding: true, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if (read==count)!=valid: return false
+	if valid and count>1 and tmp[4]!=0: return false
 	let result=pc_impacts(src: xs.as_slice(), count:, decoding: false, edit rows: ys.as_mut_slice(), edit tmp: tmp.as_mut_slice())
 	if result!=n: return false
 	let m=expected.len/4

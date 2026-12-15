@@ -304,3 +304,20 @@ fn pc_profile_private() -> bool:
 	if pc_check_pile(profile: p, data: d.as_slice(), text: text.as_slice(), manifolds: 0, points: 0, coordinates: 4)!=3: return false
 	if not pc_profile_record(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z", sub: 1, iter: 0, ns: tick, work: 1): return false
 	return d[131]==12 and d[132]==1
+
+pub fn test_extra_state() -> bool:
+	var a: FixedArray[u32, 12]=fixed_new()
+	var out_rows: FixedArray[u32, 12]=fixed_new()
+	var tmp: FixedArray[u32, 12]=fixed_new()
+	a[4]=1
+	a[11]=0x3f800000
+	if pc_impacts(src: a.as_slice(), count: 1, decoding: true, edit rows: out_rows.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=1: return false
+	if pc_impacts(src: a.as_slice(), count: 1, decoding: true, edit rows: out_rows.as_mut_slice(), edit tmp: tmp.as_mut_slice().take_mut(11))!=0xffffffff: return false
+	if pc_keep_first(count: 4, limit: 2)!=2 or pc_keep_first(count: 4, limit: 5)!=0: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	pair[1]=3
+	let all=pair.as_slice()
+	if pc_contacts(before: all.take(1), after: all, edit events: result.as_mut_slice())!=0xffffffff: return false
+	if pc_contacts(before: all.take(0), after: all, edit events: result.as_mut_slice())!=1: return false
+	return result[1]==3 and result[2]==0
