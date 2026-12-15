@@ -1,14 +1,6 @@
 const SVG_MAX: u32=32
 const SVG_FULL: u32=0xfffffffe
 
-record SvgTransform:
-	kind: u32
-	x: f32
-	y: f32
-	z: f32
-	d: f32
-	e: f32
-	f: f32
 
 fn svg_transform(k: u32,x,y,z: f32) -> SvgTransform:
 	return SvgTransform(kind: k,x:,y:,z:,d: 0.0,e: 0.0,f: 0.0)
@@ -34,7 +26,7 @@ fn svg_argument(s: Slice[u8],mode: u32) -> SvgNumber:
 
 @export_abi
 fn svg_parse_length(s: Slice[u8]) -> SvgNumber:
-	if not svg_utf8(s): return svg_invalid()
+	if not num_utf8(s): return svg_invalid()
 	return svg_argument(s:,mode: 1)
 
 fn svg_function(name,args: Slice[u8]) -> SvgTransform:
@@ -84,9 +76,9 @@ fn svg_function(name,args: Slice[u8]) -> SvgTransform:
 @export_abi
 fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
 	facets fuel
-	if not svg_utf8(s): return SVG_BAD
+	if not num_utf8(s): return SVG_BAD
 	let t=svg_trim(s:,lo: 0,hi: s.len)
-	if svg_spells(s:,lo: t.lo,hi: t.hi,word: b"none"): return 0
+	if color_spells(s:,lo: t.lo,hi: t.hi,word: b"none"): return 0
 	var p=t.lo
 	var n: u32=0
 	while p<t.hi:

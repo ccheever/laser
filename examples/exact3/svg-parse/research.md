@@ -38,3 +38,10 @@ with a short buffer check on success. NaNs are compared by category.
 An early build reported "Lean certify gate failed on svg (255 residual
 site(s))" for functions 113 through 117 starting at svg_print. Separating
 digit rendering and counting the padding from zero resolved the refusal.
+
+After the coordinated merge, the parser uses unchanged num and color
+sources in vendor/ at the commit in vendor/revision. These supersede the
+local decimal reader, formatter, UTF-8 validator, CSS component parser
+and hue reduction. The original differential sweep passed again. The
+vendor snapshots have their own prefixed types. Local shared types are
+in types.lsrk. No numbered base snapshot was present in the merge.

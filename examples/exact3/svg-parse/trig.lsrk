@@ -1,8 +1,5 @@
 // Double-double intermediates retain the small residual at multiples
 // of pi/2. Arcs can amplify that residual by a large radius.
-record SvgDD:
-	h: f64
-	l: f64
 
 fn svg_dd(x: f64) -> SvgDD:
 	return SvgDD(h: x,l: 0.0)
@@ -35,9 +32,6 @@ fn svg_divide(a,b: SvgDD) -> SvgDD:
 	let rem=svg_add(a:,b: svg_product(a: svg_dd(-q),b:))
 	return svg_sum(a: q,b: rem.h/b.h)
 
-record SvgReduced:
-	q: u32
-	x: SvgDD
 
 // 256 fractional bits of 2/pi, least significant word first.
 // The largest argument comes from f32 degrees converted to radians.
@@ -52,7 +46,7 @@ fn svg_limb(i: u32) -> u64:
 	return 0xa2f9836e
 
 fn svg_reduce(v: f64) -> SvgReduced:
-	let x=svg_magnitude(v)
+	let x=color_magnitude(v)
 	if x<=0.7853981633974483: return SvgReduced(q: 0,x: svg_dd(x))
 	let bits=f64_to_bits(x)
 	let m=(bits&0x000fffffffffffff)|0x0010000000000000
@@ -85,9 +79,6 @@ fn svg_reduce(v: f64) -> SvgReduced:
 	let frac=svg_sum(a: h,b: i64_to_f64(as_i64(lo))*scale*scale)
 	return SvgReduced(q:,x: svg_product(a: frac,b: SvgDD(h: 1.5707963267948966,l: 6.123233995736766e-17)))
 
-record SvgTrig:
-	s: SvgDD
-	c: SvgDD
 
 fn svg_sincos(v: f64) -> SvgTrig:
 	if not svg_finite(v):
@@ -127,7 +118,7 @@ const SVG_RADIANS: f64=0.017453292519943295
 // acos(x) = 2 atan(sqrt((1-x)/(1+x))) on [0,1].
 // Halve twice for a small series argument, then correct using cos.
 fn svg_acos(x: f64) -> f64:
-	let a=svg_magnitude(x)
+	let a=color_magnitude(x)
 	if a>=1.0:
 		if x<0.0: return SVG_PI
 		return 0.0
