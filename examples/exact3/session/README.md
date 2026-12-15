@@ -72,6 +72,13 @@ and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
 groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
+The carrier integration also tests exact-engine-js-carrier. Set
+`EXACT_TS_TOOLS_DIR` to an existing pinned esbuild and TypeScript
+tool directory when the default Exact cache is absent. On Linux the
+lead also checks the existing Bun cache for the two native packages
+named by the Rust tools version. It links matching executables in
+scratch. The check never downloads a package.
+
 The lead runs other writers' checks in scratch. If a report differs
 from the published bytes, the lead keeps its own copy under `oracle/runs`
 and records both SHA-256 digests in the aggregate. Use
@@ -108,7 +115,7 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 760 | 0 | 0 |
+| lead | 308 | 0 | 0 | 806 | 0 | 0 |
 | checks | 680 | 932 | 472 | 537 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
 | editing | 259 | 435 | 290 | 301 | 186 | 0 |

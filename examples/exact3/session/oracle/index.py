@@ -135,7 +135,9 @@ def execute(name,group,library,build):
     prev=path.stat().st_mtime_ns if path.exists() else None
     env=group_env(name)
     if name=="carriers":
+        from typescript import configure
         env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
+        configure(env,library)
     if name in ("archive","waits","carriers"):
         # Share an unmodified stock control with the same browser
         # dependency as the lead. Only the scratch tree gets a link.

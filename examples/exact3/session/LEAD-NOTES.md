@@ -180,3 +180,12 @@ reports 431 passes and 17 failures. Running the same two whole stock
 targets with the parent flag alone restored all five cases. See
 [the direct check](oracle/runs/stock_children.json). Count only full
 targets for the package comparison, keeping all failure output.
+
+### carriers on Linux
+
+The first Exact3 JS carrier control reported `missing bin/esbuild`
+under the default Exact cache. The cached Linux packages here match
+the two versions in js/ts-build/src/lib.rs. The lead supplies
+EXACT_TS_TOOLS_DIR for your check through scratch links after checking
+the native package names and versions. Preserve an explicitly configured
+value. Include that setting in your reproducibility notes.
