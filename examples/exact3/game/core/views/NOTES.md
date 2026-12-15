@@ -23,8 +23,8 @@ The live adapter still lends the Arc identity comparison.
 The following requests concern general game support beyond the
 closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
-* Looks needs typed Declaration and Resolved rows, an instance owner
-  key, and a LookRows loan with the producer's bake operation. The
+* Looks needs an instance owner key, a LookRows loan with the
+  producer's bake operation and storage for open values. The
   owner must retain the producer's clone, comparison and release
   semantics. A comparison can unwind after earlier rows become visible.
   Keep the committed camera across retry as observed by

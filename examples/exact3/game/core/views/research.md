@@ -175,7 +175,7 @@ thirteen-word key fixture. The integrated comparison now takes the
 generated key record and an Arc identity bit. Geometry, settings
 and revision comparisons run in K.
 
-The seven alternating pairs in bench.csv on 335a4d45 measured
+The earlier seven alternating pairs on 335a4d45 measured
 6.816 ms in Rust and 12.134 ms through the generated binding for
 two million conversions at the median. Both median peak process
 RSS readings were 12,288 KiB. Every paired checksum matched. The
@@ -222,7 +222,7 @@ binding and provides no estimate of frame time.
 
 ## Mutation evidence and run layout
 
-[The sample](oracle/sample.tsv) covers all twelve production files.
+[The sample](oracle/sample.tsv) includes the twelve joined implementations and two native owners.
 [The pin table](oracle/mutation-pins.tsv) records the source digest,
 compiler and counts for each implementation. Retain the previous
 sample when its source, K fixture and vectors are unchanged.
@@ -236,6 +236,7 @@ data. Compiler refusals can count with kmutate.
 source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk around.lsrk
 source oracle/mutate.sh policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk
 source oracle/mutate.sh live.lsrk anchors.lsrk effects.lsrk
+source oracle/mutate.sh layer.lsrk snapshot.lsrk
 ```
 
 The cursor tests observe the last flag on a refused hook, old flags at
@@ -316,7 +317,7 @@ The original Rust tests passed 887 Core cases with 19 ignored and
 from K, three through Tree alone. The Views checkout hashes matched
 before and after the check. The K-only joined source, library,
 binding and wasm each matched the clean build byte for byte.
-The following run supersedes that receipt.
+Later checks supersede that receipt.
 
 ## Compiler 335a4d45
 
@@ -385,7 +386,7 @@ files, 555 of 559 were refused. The four equivalent survivors are
 in [mutation-survivors.tsv](mutation-survivors.tsv). That file also
 explains the independent A7 change outside the sample.
 
-## Final clean check
+## Clean check on 335a4d45
 
 A Git export of c50e24f9d9 ran the full check with a fresh Cargo
 target and BUN, LANE and LANE_ROOT unset. Source hashes matched
@@ -411,3 +412,80 @@ and cross-references from replayed test rows. Regenerating the
 receipt with that ledger and the isolated outputs matched byte
 for byte. The 166-row shared ledger accepted the Views receipt
 with --groups --newlines. The repository npm run check passed.
+
+## Shared look providers on 3214567e
+
+The integrated overlay previously delegated publication and report
+construction to Looks::apply. A native GcViewsLayer now retains
+slot births, scalar values, previous claims and order across calls.
+The Rust index still projects the borrowed API and supplies stable
+identities. Its epoch advances before preparing each view key.
+Physical slot numbers alone would alias a newly inserted key after
+removal. The imported replay exercises this by failing a clone,
+retiring the old row and publishing a new key at a different birth.
+A retained scalar is compared before replacement by gc_decl_prepare.
+This calls gc_look_same and acquires the necessary claims, so a
+second independent stage would leak a redundant claim.
+
+The detached proof used to clone all the erased values in Rust. It
+now lends occupied scalar boxes in storage order to GcViewsSnapshot.
+The source projection owns one claim. gc_box_clone takes a second.
+A failed clone still leaves its source on the K cleanup stack.
+gc_box_clear retires each claim. If a destructor consumes a box and
+then fails, the cursor moves past it. Trace exhaustion leaves the
+box live. A retry can never release a consumed claim again.
+
+The public-API game uses the same Token definition with both crates.
+A 1,024-frame generated stream compares reports, serials, ordered
+instance owners, current and previous values and present_all outcomes.
+This is the closed u32 producer. Other Rust game types, including
+private tuple types without projections, still use their own equality,
+clone and drop bodies. Those calls, the open rig, the physical Rust
+index, the typed frames and the log prevent either row from becoming
+complete. See [the lead requests](NOTES.md).
+
+A first import attempt used symlinks and failed with "expected a
+unique sibling file for declaration.lsrk". The sibling tests now
+stage unchanged providers in scratch. The owner builder projects
+those same bodies with Core's shared.internal for the one-file ABI.
+The proof fixture initially gave LSR0002 on the reserved names fail
+and out. The first layer mutation sample missed three changes to the
+guard for retaining a plan. The compiler also changed during the
+sample. A successful declaration now saves the hint only after
+handling the failure exits. The replay covers slot reuse explicitly.
+A fresh layer sample refused all forty changes.
+
+The first proof sample accepted seven changes. In particular it
+did not detect a new acquisition after failed allocation, lost
+cleanup state after a failed clone, or a stack pop on a full trace.
+The revised tests check the initial latch without configuration,
+try another acquisition after a failure, and retry retirement.
+[Provider fault tests](oracle/snapshot_faults.py) build isolated
+copies of the tested owner with constrained arenas or a bad lookup
+result. They distinguish wrong claim counts from wrong look IDs.
+
+On 3214567e the final owner samples each refused 40 of 40 mutations
+without timeouts. Neither shared providers nor previously sampled K
+implementations changed in this pass. The combined sample refused
+635 of 639 mutations. [Four equivalent changes](mutation-survivors.tsv)
+remain from the earlier samples. The separate A7 analysis is outside
+this total.
+
+The 229-source Core join checked with zero diagnostics. The standalone
+build without Rust matched ten files from the clean run byte for byte,
+including the two owner archives, their bindings and the projected
+sources. The standalone library verified on native64 and wasm32 with
+475 of 812 sites approved and 337 residual. The native integration
+approved 2,500 of 4,448 sites with 1,948 residual.
+
+The four-way check passed 186 tests, including 67 named faults, on
+829 fixed vectors. Separate import graphs passed one anchor test,
+four overlay tests and eight proof tests on all four execution
+paths. The eleven generated operations each matched one million
+Rust cases with the R4 NaN rule described above.
+
+[The current baseline](bench.csv) on the shared machine measured
+12.279 ms in Rust and 17.423 ms through K at the median of seven
+pairs of two million pixel conversions. Both median peak process
+RSS readings were 12,288 KiB. All checksums agreed. The range was
+6.341–18.425 ms for Rust and 11.164–35.651 ms for K.
