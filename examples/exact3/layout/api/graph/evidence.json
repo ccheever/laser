@@ -4,14 +4,14 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "native64": {
-      "approved": 239,
-      "total": 377,
-      "residual": 138
+      "approved": 481,
+      "total": 737,
+      "residual": 256
     },
     "wasm32": {
-      "approved": 239,
-      "total": 377,
-      "residual": 138
+      "approved": 481,
+      "total": 737,
+      "residual": 256
     },
     "commands": [
       "laser verify graph.lsrk --target={native64,wasm32} --lean --json"
@@ -34,7 +34,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 1216.335
+      "elapsed_ms": 2673.01
     }
   }
 }

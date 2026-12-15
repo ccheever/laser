@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/fragment.rs,1474,src,partial,1,lifetime.lsrk,ID allocation and queued final holds. Payloads and consumers pending.
+layout/api/src/fragment.rs,1474,src,partial,1,lifetime.lsrk values.lsrk payload.lsrk drain.lsrk,Fragment slots and release protocol. Service bindings and caches pending.
 layout/api/tests/publication.rs,243,test,untouched,0,,graph group. Rust owns the file.
 layout/api/tests/reuse.rs,263,test,untouched,0,,graph group. Rust owns the file.
