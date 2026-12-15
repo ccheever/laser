@@ -273,3 +273,15 @@ the 50 declarations for ordinary consumers. A standalone owner using an
 import was refused. The same owner built after staging its declaration
 and implementation in one source. The lane's BLOCKERS.md records this
 and the refused private, floating, arena, edit and contract cases.
+
+## Retired resource observations
+
+The first memory driver observed one stable size per retired object.
+Reading the source again exposed a difference that the old vectors could
+not show. The two tuple projections in the sum evaluate the object twice.
+A recording resource now reports a different value at each call. On live
+objects the reference reads once. On a retired texture it sums the first
+size, and on a retired buffer it sums the second. The K owner issues the
+extra request before advancing to the next object. A view has no native
+size reads. The 40 snapshots and the private misuse test passed all
+three builds with these changing observations.

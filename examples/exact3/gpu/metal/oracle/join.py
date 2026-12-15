@@ -47,6 +47,13 @@ def run_groups(work, run):
         dest = root / key
         run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
         entry = {"exit":0}
+        if key=="native":
+            native = json.loads((dest/"evidence.json").read_text())
+            assert native["compiler"]==env["K_PIN"] and native["exact3"]==env["EXACT3_PIN"]
+            entry.update(rung1=native["rung1"], rung2=native["rung2"])
+            result2 = native["rung2"]
+            print(f"Native passed {result2['passed']} tests on {len(result2['arms'])} builds "
+                  f"against {sum(result2['vectors'].values())} observations", flush=True)
         evidence = dest / "evidence.json"
         if evidence.is_file():
             entry["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
