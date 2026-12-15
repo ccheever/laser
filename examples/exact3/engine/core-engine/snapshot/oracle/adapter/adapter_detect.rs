@@ -5,10 +5,6 @@
     let status=snapshot_abi::code::ce_snapshot_detect_pk_find(raw,&flags,&mut row,&mut scratch).unwrap();
     if status==5 {return None;}
     assert_eq!(status,0);
-    // Step contains an external function pointer. Reify the selected span
-    // through the evaluator until that dependency consumes K step handles.
-    let mut key=raw[row[2] as usize..row[3] as usize].to_vec();
-    key.push(Opcode::Return as u8);
-    let key_steps=exact_core_eval::lower(&key).ok()?.into();
+    let key_steps=unpack_steps(&scratch[..row[4] as usize*2]);
     Some(PkFind{list_derive_id:row[0],field_idx:row[1],key_steps})
 }

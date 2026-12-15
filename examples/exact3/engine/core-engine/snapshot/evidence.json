@@ -4,7 +4,7 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "6a236afa4e5ce195974e8ec74b9302526dfe2d8bf303b4bedb4386e6e1ce9dd7",
-  "vectors": 104,
+  "vectors": 111,
   "rungs": {
     "1": {
       "commands": [
@@ -23,12 +23,12 @@
       },
       "code": {
         "native64": {
-          "approved": 102,
-          "residual": 48
+          "approved": 120,
+          "residual": 65
         },
         "wasm32": {
-          "approved": 102,
-          "residual": 48
+          "approved": 120,
+          "residual": 65
         }
       },
       "helpers": {
@@ -73,22 +73,22 @@
       },
       "snapshot": {
         "native64": {
-          "approved": 110,
-          "residual": 54
+          "approved": 152,
+          "residual": 62
         },
         "wasm32": {
-          "approved": 110,
-          "residual": 54
+          "approved": 152,
+          "residual": 62
         }
       },
       "joined": {
         "native64": {
-          "approved": 879,
-          "residual": 529
+          "approved": 939,
+          "residual": 554
         },
         "wasm32": {
-          "approved": 879,
-          "residual": 529
+          "approved": 939,
+          "residual": 554
         }
       }
     },
@@ -110,9 +110,10 @@
         ]
       },
       "code": {
-        "passed": 39,
-        "wasm": 39,
+        "passed": 42,
+        "wasm": 42,
         "refused": [
+          "step cache",
           "constant derives",
           "find shape",
           "first hit"
@@ -154,17 +155,19 @@
         ]
       },
       "snapshot": {
-        "passed": 13,
-        "wasm": 13,
+        "passed": 20,
+        "wasm": 20,
         "refused": [
+          "lexical depth",
+          "plan identity",
           "tracking",
           "modes",
           "pairing"
         ]
       },
-      "total": 121,
-      "wasm_total": 121,
-      "mutations_refused": 19
+      "total": 131,
+      "wasm_total": 131,
+      "mutations_refused": 22
     }
   }
 }

@@ -102,5 +102,51 @@ pub fn test_ce_snapshot_lexical_path() -> bool:
 	keys[2]=14
 	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())!=2: return false
 	if path[0]!=1 or path[1]!=3 or path[2]!=1 or path[3]!=0 or path[4]!=9 or path[5]!=14: return false
+	if ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice().take(2), leaf: 3, edit path: path.as_mut_slice())!= -2: return false
 	frames[15]=3
 	return ce_dev_style_snapshot_view_site_path(frames: frames.as_slice(), keys: keys.as_slice(), leaf: 3, edit path: path.as_mut_slice())== -2
+
+fn ce_snapshot_replay_scope(f, p, b: Slice[u8], leaf: u32, expected: Slice[u8], root_depth: u32) -> bool:
+	facets fuel
+	var frames: FixedArray[u32,28]=fixed_new()
+	var payloads: FixedArray[u32,4]=fixed_new()
+	var bindings: FixedArray[u32,16]=fixed_new()
+	let nf=ce_snapshot_load(data: f, edit dst: frames.as_mut_slice())
+	let np=ce_snapshot_load(data: p, edit dst: payloads.as_mut_slice())
+	let nb=ce_snapshot_load(data: b, edit dst: bindings.as_mut_slice())
+	let n=expected.len/4
+	for i in 0..<n:
+		let v=ce_snapshot_scope_read(frames: frames.as_slice().take(nf), payloads: payloads.as_slice().take(np), bindings: bindings.as_slice().take(nb), leaf:, query: i%7, key: i/7, rooted: false)
+		if v+1!=as_i64(expected.read_u32_le(i*4)): return false
+	return ce_snapshot_scope_read(frames: frames.as_slice(), payloads: payloads.as_slice(), bindings: bindings.as_slice(), leaf:, query: 0, key: 0, rooted: true)==as_i64(root_depth)
+
+pub fn test_ce_snapshot_derive_lifetime() -> bool:
+	var compiled: FixedArray[u32,1]=fixed_new()
+	var extra: FixedArray[u32,1]=fixed_new()
+	var constants: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var answer: FixedArray[u32,2]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: empty.as_slice().take(0), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=8: return false
+	compiled[0]=4
+	extra[0]=9
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 0, edit answer: answer.as_mut_slice())!=3 or answer[0]!=1: return false
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 17, edit answer: answer.as_mut_slice())!=1: return false
+	if constants[0]!=17 or roots[0]!=0 or answer[1]!=17: return false
+	if ce_snapshot_derive_source(same_plan: false, owned: false, constant: true, find: true, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 81, edit answer: answer.as_mut_slice())!=5: return false
+	if answer[1]!=9 or constants[0]!=17 or roots[0]!=0: return false
+	if ce_snapshot_derive_source(same_plan: true, owned: false, constant: false, find: false, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 5, edit answer: answer.as_mut_slice())!=2: return false
+	if roots[0]!=5 or constants[0]!=17: return false
+	return ce_snapshot_derive_source(same_plan: true, owned: true, constant: false, find: false, id: 0, component: 0, compiled: compiled.as_slice(), extra: extra.as_slice(), edit constants: constants.as_mut_slice(), edit roots: roots.as_mut_slice(), completed: 23, edit answer: answer.as_mut_slice())==4 and answer[1]==4 and roots[0]==5
+
+pub fn test_ce_snapshot_page_reads() -> bool:
+	var loads: FixedArray[u32,21]=fixed_new()
+	var reads: FixedArray[u32,10]=fixed_new()
+	for i in 0..<7:
+		loads[i*3]=55+i
+		loads[i*3+1]=i
+	let n=ce_dev_style_snapshot_eval_root_tracking(loads: loads.as_slice(), edit reads: reads.as_mut_slice())
+	if n!=5: return false
+	for i in 0..<5:
+		if reads[i*2]!=56+i or reads[i*2+1]!=i+1: return false
+	return true

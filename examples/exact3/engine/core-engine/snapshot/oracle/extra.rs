@@ -133,6 +133,7 @@ fn viewport_vectors() {
 
 fn code_vectors(plan: &Plan) {
     let idx = index::PlanIndex::new(Arc::new(plan.clone()));
+    step_vectors(plan, &idx);
     let mut data = vec![];
     let mut meta = vec![];
     for d in &plan.derives {
@@ -299,4 +300,30 @@ fn synthetic_codes() {
         };
         println!("{}", json!(["lookup", ids, key, pos]));
     }
+}
+
+fn step_vectors(plan: &Plan, index: &index::PlanIndex) {
+    let programs = plan.derives.iter().map(|d|d.body)
+        .chain(plan.slots.iter().map(|s|s.init))
+        .chain(plan.regions.iter().flat_map(|r|[r.subject,r.key]))
+        .chain(plan.bindings.iter().map(|b|b.expr))
+        .chain(plan.args.iter().map(|a|a.expr))
+        .collect::<Vec<_>>();
+    let mut requests = vec![];
+    let mut outputs = vec![];
+    let mut handles = std::collections::HashMap::new();
+    for code in programs.iter().chain(programs.iter().rev()) {
+        let key = (code.offset, code.len);
+        requests.extend([key.0,key.1]);
+        let Some(s) = index.steps_by_code.get(&key) else {
+            outputs.push(0);
+            continue
+        };
+        let next = handles.len() as u32 + 1;
+        outputs.extend([*handles.entry(key).or_insert(next),s.len() as u32]);
+        for step in s.iter() {
+            outputs.extend([step.pc as u32,step.operand as u32,(step.operand >> 32) as u32]);
+        }
+    }
+    println!("{}",json!(["cache",plan.code.as_ref(),requests,outputs]));
 }

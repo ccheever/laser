@@ -34,3 +34,40 @@ pub fn test_ce_snapshot_pk_capacity() -> bool:
 	keys[0]=4
 	if ce_snapshot_pk_index(list: false, keys: keys.as_slice(), edit table: table.as_mut_slice())!=5: return false
 	return ce_snapshot_pk_index(list: true, keys: keys.as_slice(), edit table: table.as_mut_slice())==1
+
+fn ce_snapshot_replay_cache(raw, requests, expected: Slice[u8]) -> bool:
+	facets fuel
+	var directory: FixedArray[u32,512]=fixed_new()
+	var steps: FixedArray[u64,4096]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	let n=requests.len/8
+	var pos: u32=0
+	for i in 0..<n:
+		let offset=requests.read_u32_le(i*8)
+		let length=requests.read_u32_le(i*8+4)
+		let result=ce_snapshot_steps(data: raw, offset:, length:, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())
+		if result<0 or as_u32(result)!=expected.read_u32_le(pos): return false
+		pos+=4
+		if result==0: continue
+		let p=(as_u32(result)-1)*4
+		let base=directory[p+2]
+		let count=directory[p+3]
+		if count!=expected.read_u32_le(pos): return false
+		pos+=4
+		for j in 0..<count:
+			let word=(base+j)*2
+			if as_u32(steps[word]>>32)!=expected.read_u32_le(pos): return false
+			if steps[word+1]!=expected.read_u64_le(pos+4): return false
+			pos+=12
+	return pos==expected.len
+
+pub fn test_ce_snapshot_steps_retry() -> bool:
+	var directory: FixedArray[u32,4]=fixed_new()
+	var steps: FixedArray[u64,2]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	let raw=b"\x04\x28"
+	if ce_snapshot_steps(data: raw, offset: 0, length: 2, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!= -1: return false
+	if cursor[0]!=0 or cursor[1]!=0: return false
+	if ce_snapshot_steps(data: raw, offset: 2, length: 1, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!= -2: return false
+	if ce_snapshot_steps(data: raw, offset: 1, length: 1, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=1: return false
+	return ce_snapshot_steps(data: raw, offset: 1, length: 1, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())==1 and cursor[1]==1

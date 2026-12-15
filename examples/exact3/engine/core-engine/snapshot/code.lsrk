@@ -126,3 +126,30 @@ pub fn ce_snapshot_try_pk_lookup(keys, table: Slice[u32], key: u32) -> u32:
 		if keys[id-1]==key: return id
 		at=(at+1)%table.len
 	return 0
+
+// Each plan retains its own program directory and step heap. The caller
+// supplies capacity. A malformed program is never interned. Return a
+// one-based directory index, zero for absent, -1 for a capacity retry.
+@export_abi
+pub fn ce_snapshot_steps(data: Slice[u8], offset, length: u32, edit directory: Slice[u32], edit steps: Slice[u64], edit cursor: Slice[u32]) -> i64:
+	facets fuel
+	if cursor.len<2: return -1
+	let count=cursor[0]
+	let used=cursor[1]
+	if count>directory.len/4 or used>steps.len/2: return -2
+	if length==0: return 0
+	if offset>data.len or length>data.len-offset: return -2
+	for i in 0..<count:
+		if directory[i*4]==offset and directory[i*4+1]==length: return as_i64(i+1)
+	if count==directory.len/4: return -1
+	let result=ce_lower(s: data.tail(offset).take(length), edit steps: steps.tail_mut(used*2))
+	if as_u32(result>>32)==CE_SPACE: return -1
+	if (result>>32)!=0: return 0
+	let p=count*4
+	directory[p]=offset
+	directory[p+1]=length
+	directory[p+2]=used
+	directory[p+3]=as_u32(result)
+	cursor[0]=count+1
+	cursor[1]=used+as_u32(result)
+	return as_i64(count+1)

@@ -46,6 +46,10 @@ path = "lib.rs"
     body=index.read_text()
     body=body[:body.index('        let mut root_items')]+Path('oracle/adapter/index.rs').read_text()+body[body.index('        let mut steps_by_code'):]
     if 'code' in parts:
+        body=body[:body.index('        let mut steps_by_code')]+Path('oracle/adapter/cache.rs').read_text()+body[body.index('        let derives:'):]
+        body=body.replace('Option<HashMap<String, Value>>','Option<SnapshotKeys>')
+        body=body[:body.index('        let mut cache = self.pk_indices')]+Path('oracle/adapter/lookup.rs').read_text()+body[body.index('fn compute_const_derive'):]
+        body=body[:body.index('fn compute_const_derive')]+Path('oracle/adapter/steps.rs').read_text()+body[body.index('fn compute_const_derive'):]
         body=body[:body.index('        let mut is_const_derive')]+Path('oracle/adapter/adapter_constants.rs').read_text()+body[body.index('        let mut pk_finds'):]
         body=body[:body.index('fn compute_const_derive')]+body[body.index('/// Detect the compiled'):]
         body=body[:body.index('    let raw = plan.code(code);')]+Path('oracle/adapter/adapter_detect.rs').read_text()+body[body.index('\n#[test]'):]
@@ -70,6 +74,9 @@ def attach(source):
     f=source/'mod.rs'
     text=splice(f.read_text(),'fn frames_to_steps','impl DevStyleSnapshot',snippet('frames'))
     text=splice(text,'fn decode_tuple_modes','impl<const DATA:',snippet('modes'))
+    text=splice(text,'    fn frames(&self)',"impl Scope for DevScope",snippet('scope'))
+    text=splice(text,'    fn cut(&self','/// Snapshot node id',snippet('locals'))
+    text=splice(text,'        for (key, core_nodes) in core_entries','        if !live_overrides.is_empty()',snippet('pairs'))
     f.write_text(text)
 
     f=source/'builder.rs'

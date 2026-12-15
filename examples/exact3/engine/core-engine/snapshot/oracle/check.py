@@ -105,10 +105,10 @@ def tests(part):
     text=Path('oracle/common.lsrk').read_text()+text
     labels = {
         'harness':{'dispatch':'live known by_name expected','landing':'live due expected'},
-        'snapshot':{'slots':'s o expected l reads','modes':'tuple data expected'},
+        'snapshot':{'scope':'f p b leaf expected root_depth','slots':'s o expected l reads','modes':'tuple data expected'},
         'builder':{'builder':'d r sub expected paths list region pairs'},
         'index':{'index':'n a data d e p'},
-        'code':{'constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
+        'code':{'cache':'raw requests expected','constants':'meta data flags','find':'raw flags expected result_steps','lookup':'data key result_id'},
         'viewport':{'candidate':'plan ty kind source names kinds vp initial default_bytes expected','viewport':'kind names kinds vp expected'},
         'helpers':{'keys':'address valid text ends','resources':'data expected flags'}
     }[part]
@@ -143,7 +143,7 @@ def build(part):
 
 
 mutations={
-    'snapshot':[('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
+    'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
     'harness':[('ended session','if session and not mounted','if not session and not mounted'),('queue stall','if state[7]==1','if state[7]==0')],
     'builder':[('view parent','sites[at+1]=parent','sites[at+1]=0'),('list cap','take>32: return 32','take>32: return 31'),('match arm','subject==3:','subject==4:')],
     'helpers':[('row keys','if prefix==47','if prefix==46'),
@@ -151,7 +151,7 @@ mutations={
                ('placeholders','if link==0: value','if link==1: value')],
     'viewport':[('initial','if initial.len!=0:', 'if initial.len==0:'),('accessibility','if kinds[i]==1','if kinds[i]==2'),
                 ('segments','dst, p:, v: 6)','dst, p:, v: 5)')],
-    'code':[('constant derives','meta[pos]!=0','meta[pos]==0'),
+    'code':[('step cache','directory[i*4]==offset','directory[i*4]!=offset'),('constant derives','meta[pos]!=0','meta[pos]==0'),
             ('find shape','raw[target+1]!=24','raw[target+1]!=25'),
             ('first hit','return id\n','return 0\n')],
     'index' :[('stable ties','+4]<=order','+4]<order'),
