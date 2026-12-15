@@ -46,7 +46,6 @@ fn main() {
     faults();
     fingerprints();
     public_limits();
-    audit_rows();
     envelope(&data);
     envelope(&old);
     envelope(&cases::cases()[0].bytes);
@@ -135,6 +134,7 @@ fn main() {
             structure(&c.bytes);
         }
     }
+    audit_rows();
 }
 // Benchmark excludes vector generation.
 #[cfg(bench)]

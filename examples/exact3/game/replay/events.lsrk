@@ -260,33 +260,47 @@ pub fn gr_named(keys: Slice[u64], id: u64, tag: u32) -> u32:
 	if low<keys.len/2 and gr_key_compare(keys:, i: low, id:, tag: as_u64(tag))==1: return low
 	return GD_NONE
 
-// Rows of (enum id, variant tag, derived fingerprint).
+// Triples sorted by enum id and variant tag, as returned by gr_name_order.
 @export_abi
 pub fn gr_print(prints: Slice[u64], id: u64, tag: u32) -> u64:
-	let n=prints.len/3
-	for i in 0..<n:
-		if prints[3*i]==id and prints[3*i+1]==as_u64(tag): return prints[3*i+2]
+	var low: u32=0
+	var high=prints.len/3
+	for step in 0..<32:
+		if low>=high: break
+		let mid=low+(high-low)/2
+		let p=mid*3
+		let key=prints[p]
+		let kind=prints[p+1]
+		if key==id and kind==as_u64(tag): return prints[p+2]
+		if key<id or (key==id and kind<as_u64(tag)): low=mid+1
+		else: high=mid
 	return 0
 
-// Select the next new enum. An already declared enum suppresses its
-// whole subtree. The host projects static labels, absent from shape bytes.
+// The caller lends six words per possible enum. The same balanced tree
+// follows the preorder cursor. A repeated id suppresses its whole subtree.
 @export_abi
-pub fn gr_enum_next(nodes, seen: Slice[u64], start: u32) -> u32:
-	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return GD_NONE
+pub fn gr_enum_next(nodes: Slice[u64], seen: GDTree, edit index: Slice[u64], start: u32) -> GDTree:
+	var t=seen
+	t.old=as_u64(GD_NONE)
+	t.found=false
+	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return t
 	let limit=nodes.len/8
 	var p=start
 	for i in 0..<limit:
 		if as_u64(p)>=nodes[4] or nodes.len-p<8: break
 		if nodes[p]==16:
-			var known=false
-			for j in 0..<seen.len:
-				if seen[j]==nodes[p+1]:
-					known=true
-					break
-			if not known: return p
+			let slot=gd_insert(edit t:, edit nodes: index, key: nodes[p+1], value: 0)
+			if slot==GD_NONE: break
+			if not t.found:
+				t.old=as_u64(p)
+				t.found=true
+				return t
+			if nodes[p+4]<=as_u64(p) or nodes[p+4]>nodes[4]: break
 			p=as_u32(nodes[p+4])
 		else: p+=8
-	return GD_NONE
+	t.old=as_u64(GD_NONE)
+	t.found=false
+	return t
 
 // InputEvent declarations at the pinned schema. Contacts add exactly
 // one InputKind and one enum. Zero denotes a declaration we do not know.

@@ -19,7 +19,9 @@ fn unescape(data: &[u8], name: bool) -> Result<Vec<u8>, Error> {
         943 => Err(refusal::half_byte()),
         944 => Err(refusal::name_escape()),
         952 => Err(refusal::text_cause(refusal::int_digit().0)),
-        954 => Err(refusal::text_cause(refusal::utf8_invalid(token.written as usize, at).0)),
+        954 => Err(refusal::text_cause(
+            refusal::utf8_invalid(token.written as usize, at).0,
+        )),
         955 => Err(refusal::text_cause(refusal::utf8_incomplete(at).0)),
         _ => unreachable!(),
     }

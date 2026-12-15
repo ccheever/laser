@@ -28,7 +28,8 @@ def integrate(s,r,run,evidence,deps):
     os.environ.pop('GR_SKIP_ENTRY',None)
     def observe(m):
         skip='if super::skip_entry("'+m[1]+'") { return Err(LaserError::Fail(731921)); }\n    '
-        return skip+m[0]+"""
+        count = {'gr_escape':'super::text_call(0);','gr_unescape':'super::text_call(1);'}.get(m[1],'')
+        return skip+m[0]+count+"""
     std::thread_local! { static OBSERVED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     if !OBSERVED.with(|v| v.replace(true)) { super::record_entry("ENTRY"); }""".replace("ENTRY",m[1])
     code,n=re.subn(r'let st = unsafe \{ laser_(gr_\w+)\([^\n]+\n    LaserError::from_status\(st\)\?;',observe,bindings.read_text())

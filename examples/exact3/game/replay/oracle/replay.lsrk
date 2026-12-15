@@ -912,23 +912,27 @@ fn gr_check_fault(row: Slice[u8]) -> bool:
 
 fn gr_check_enumdir(row: Slice[u8]) -> bool:
 	var nodes: FixedArray[u64, 768]=fixed_new()
-	var ids: FixedArray[u64, 32]=fixed_new()
+	var index: FixedArray[u64, 192]=fixed_new()
+	var seen=gd_tree(32)
 	let n=row.read_u32_le(0)
 	let r=gd_shape_decode(src: row.tail(4).take(n), edit nodes: nodes.as_mut_slice())
 	if r.code!=0 or r.pos!=n: return false
 	let count=row.read_u32_le(4+n)
 	var start: u32=0
 	for i in 0..<count:
-		let at=gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(i), start:)
+		seen=gr_enum_next(nodes: nodes.as_slice(), seen:, edit index: index.as_mut_slice(), start:)
+		if seen.code!=0 or not seen.found: return false
+		let at=as_u32(seen.old)
 		if at==GD_NONE or nodes[at+1]!=row.read_u64_le(8+n+8*i): return false
-		ids[i]=nodes[at+1]
 		start=at+8
-	return gr_enum_next(nodes: nodes.as_slice(), seen: ids.as_slice().take(count), start: 0)==GD_NONE
+	let done=gr_enum_next(nodes: nodes.as_slice(), seen:, edit index: index.as_mut_slice(), start: 0)
+	return done.code==0 and not done.found and done.len==count
 
 fn gr_check_named(row: Slice[u8]) -> bool:
 	var keys: FixedArray[u64, 128]=fixed_new()
 	var sorted: FixedArray[u64, 128]=fixed_new()
 	var prints: FixedArray[u64, 192]=fixed_new()
+	var by_id: FixedArray[u64, 192]=fixed_new()
 	var order: FixedArray[u32, 64]=fixed_new()
 	var work: FixedArray[u32, 64]=fixed_new()
 	let n=row.read_u32_le(0)
@@ -945,11 +949,12 @@ fn gr_check_named(row: Slice[u8]) -> bool:
 		if j!=row.read_u32_le(4+20*n+4*i): return false
 		sorted[2*i]=keys[2*j]
 		sorted[2*i+1]=keys[2*j+1]
+		for k in 0..<3: by_id[3*i+k]=prints[3*j+k]
 	for i in 0..<n:
 		let id=sorted[2*i]
 		let tag=as_u32(sorted[2*i+1])
 		if gr_named(keys: sorted.as_slice().take(2*n), id:, tag:)!=i: return false
-		if gr_print(prints: prints.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
+		if gr_print(prints: by_id.as_slice().take(n*3), id:, tag:)!=prints[3*order[i]+2]: return false
 	return gr_named(keys: sorted.as_slice().take(2*n), id: 0, tag: 0)==GD_NONE
 
 fn gr_archive_edges() -> bool:
@@ -1155,7 +1160,7 @@ fn gr_event_edges() -> bool:
 	if gr_name_pair(first: b"a", second: b"a", same: true)!=1: return false
 	if gr_variant_read(src: b"abcd\x01\x00\x00\x00\xff", pos: 0, printed: false).code==0: return false
 	var table: FixedArray[u64, 16]=fixed_new()
-	var seen: FixedArray[u64, 1]=fixed_new()
+	var seen: FixedArray[u64, 6]=fixed_new()
 	table[0]=17
 	table[3]=4
 	table[4]=8
@@ -1165,8 +1170,11 @@ fn gr_event_edges() -> bool:
 	table[0]=16
 	table[1]=1
 	table[4]=16
-	if gr_enum_next(nodes: table.as_slice().take(8), seen: seen.as_slice(), start: 0)!=GD_NONE: return false
-	if gr_enum_next(nodes: table.as_slice(), seen: seen.as_slice(), start: 0)!=0: return false
+	if gr_enum_next(nodes: table.as_slice().take(8), seen: gd_tree(1), edit index: seen.as_mut_slice(), start: 0).found: return false
+	let entry=gr_enum_next(nodes: table.as_slice(), seen: gd_tree(1), edit index: seen.as_mut_slice(), start: 0)
+	if not entry.found or entry.old!=0: return false
+	if gr_enum_next(nodes: table.as_slice(), seen: entry, edit index: seen.as_mut_slice(), start: 0).found: return false
+	if gr_enum_next(nodes: table.as_slice(), seen: gd_tree(0), edit index: seen.as_mut_slice(), start: 0).code!=12: return false
 	let empty=gr_walk_begin(shape: b"\x10abcdefgh\x00\x00\x00\x00", edit nodes: table.as_mut_slice())
 	if empty.kind!=16 or empty.code!=0: return false
 	if gr_walk_next(edit nodes: table.as_mut_slice(), state: empty, value: 9).code!=940: return false
