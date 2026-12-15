@@ -1,6 +1,106 @@
 # Core evaluator audit response
 
-## Round 2 on compiler 9d7587d8
+## Round 2 closed on compiler 335a4d45
+
+This section closes the round 2 report (`AUDIT.md`, auditor fable,
+laser 3b547634). Compiler updates 5 (91ed8193) and 6 (335a4d45) both
+arrived during this work. The lane merged port/exact3 three times: at
+74a884c05 in a89df2f6f, at 513a16a27 (holding 91ed8193) in 71b31ae42,
+and again for 335a4d45 in 79b58d027. No merge touched this crate. The
+vendored base equals snapshot 006, the newest, byte for byte;
+`oracle/base.py` checks all 14 files in the check. The K built
+unchanged under both compilers. Update 5 moved the Lean totals; update 6
+left them equal. `oracle/proof-baseline.json` is recorded from an
+independent build in a clean clone each time.
+
+### W1: every wide public field
+
+K carries every `usize` public field of `Step`, `Trap`, `QuestionSite`
+and `ReadSite` at full width: `Step.pc`; the `pc` of every trap variant;
+`Arity.expected`; `NonFiniteSourceArgument.pc` and `.argument`;
+`SlotValue.slot`; `QuestionSite::Argument`; `ReadSite::Resource`. The
+adapter's `narrow` panic is gone. The repair is commit c9f324344, with
+its tests in 31ebaebfb (they failed on the old facade first).
+`audit_wide_fields` covers the three reported bodies and every trap
+variant at 2^32-2, 2^32-1, 2^32, 2^32+1, usize::MAX-1 and usize::MAX.
+It records construction, Debug, both messages, refusal, constraint and a
+nested request, with caught panics. The check runs the test against the
+reference crate and the K-backed facade and requires the two 180-row
+traces to be byte-identical (`cmp reference-fields linked-fields` in
+`check.sh`). Panics in the trace occur only where Rust itself panics,
+for example on an out-of-plan resource index. A 4 GiB body was not
+lowered; the fields were set directly, as in the report.
+
+### G1 to G7
+
+| Finding | Check that now covers it |
+|---|---|
+| G1 (N2) | `test_ce_validation_limit` in K; `audit_string_limit` against Rust at 0, 2^26-1, 2^26 and 2^26+1 bytes, capture both ways. `oracle/guards.py` replays N2 in the check and requires `test_ce_validation_limit` to refuse it. |
+| G2 (N5) | `test_ce_schema_controls` refuses each raw byte 0 to 31 and accepts space. The generated `native_props` sweep includes raw U+001F. guards.py replays N5. |
+| G3 (N6) | `test_ce_iso_months` sends November 30 and 31 through the formatter; `audit_date_month_ends` compares every 30-day month with Rust. A new million-input date sweep, below, also covers this reader. guards.py replays N6. |
+| G4 (N12) | Not equivalent. `test_ce_quadratic_storage` separates CE_SPACE at the limit from CE_LONG past it. guards.py replays N12. |
+| G5 | `audit_access_guard` requires the K refusal at index 1 of 1, 2^32 and u64::MAX. The skip-K control requires that test to fail with "missing access refusal". |
+| G6 | `audit_recursive_validation` pairs every valid depth 0 to 130 with an invalid leaf; the skip-K control requires it to fail with "recursive mismatch". |
+| G7 | The Lean totals come from `oracle/proofs.py` reading the native and wasm build logs. They are compared with a baseline recorded from an independent build. Fault and guard counts come from the edit lists the check actually ran. |
+
+`oracle/adapter/control.sh` had never run end to end after the G5 and
+G6 changes. In a clean clone it stopped with `specification
+exact-core-eval is ambiguous`: the adapter workspace holds both the
+facade (0.1.1) and the reference crate (0.1.0). It now names
+`exact-core-eval@0.1.1` (9e59789a3). With all 239 bindings returning
+zero, the three named tests fail, each with its own diagnostic.
+
+### Mutation samples
+
+`kmutate` ran once on every implementation file (seed 1, 12 edits per
+file, 19 files and the route codec), with `oracle/km.py` as the
+command: join, embedded K tests and replay of the committed vectors.
+The declarations and generated escape ranges have no eligible edits.
+Bounds and callback were rerun after the compiler changed under the
+run, so every row comes from 91ed8193. Seed 1 gave 240 edits: 222
+refused and 18 survived. A second sample (seed 2) on the five files
+that had survivors gave 60 edits: 47 refused and 13 survived. All 300
+are in `mutation-results.tsv` with exact columns, rebuilt by
+`oracle/ledger.py`. Of the 31 survivors, 27 are now refused. The other
+4 are the equivalent edits argued in `mutation-survivors.tsv`.
+
+| Survivors | What now refuses them |
+|---|---|
+| callback 12, 24, 49 | `test_ce_callback_exact_words`, `test_ce_callback_exact_frame` (exact-fit word loans and the empty-stack check of opcode 37) |
+| expressions 40, 123, 124 | `test_ce_dup_bounds`, `test_ce_same_identity` (Value::same rules: identity for options, lists, records and heap strings) |
+| expressions 100, 233 | new Rust vectors: text operands for every opcode 15 to 26 (group 2) |
+| expressions 118 | `test_ce_equal_validates_both` |
+| lib 4 | `test_ce_merge_table`: the full `Demand::merge` table printed by the Rust crate |
+| lib 158, 172, 180, 192 | `test_ce_drive_finished`, `test_ce_drive_replies`, `test_ce_drive_delegated_redirect` |
+| lib 215, 230, 265, 272, 274 | `test_ce_rebase_bounds`, `test_ce_short_writers`; every comparison on line 272 tested |
+| traps 53, 56 | new Rust trap vectors: every leaf, including codes 21 to 25, under every reader site and question, as message and request (group 23) |
+| traps 4, 17, 86, 91, 155, 174, 179, 193 | `test_ce_site_and_constraint`, `test_ce_short_writers`, `test_ce_nested_binding_debug`, `test_ce_debug_short_escapes`, `test_ce_request_prefix_and_context` |
+| wire 118 | `test_ce_link_error_text` |
+
+Where a K test states an expected text or table, the value was printed
+by the pinned Rust crate (`Demand::merge`, nested Debug, constraint keys,
+RangeCount Debug). New vectors are produced by `oracle/harvest.rs` from
+the Rust crate and replayed in K. The corpus is 33,688 rows (26,944
+before).
+
+### Generated inputs (R11)
+
+The check now also compares `calendarDiff` and `formatDate` with Rust on
+a million generated date strings: boundary fields, wrong separators,
+non-ASCII digits, truncation and extra suffixes. There were 0
+differences, 662,897 refusals, 160,919 calendarDiff answers and 176,184
+formatDate answers. `evidence.py` requires the section. The other
+million-input sweeps are unchanged: angles, every scalar, wire bodies,
+parseNumber and native_props.
+
+### Coverage
+
+The four rows lowered for this report (`format/mod.rs`, `lib.rs`,
+`native_props.rs`, `strings.rs`) are complete again, each naming its
+closing check. The coordinator records `lib.rs` as partial until its
+own narrow check of W1. The lane row states what the lane observed.
+
+## Round 2 work in progress on compiler 9d7587d8
 
 The starting revision was 2877808a9. I merged port/exact3 at 49a000de2
 and lowered four rows in c2889d161. The vendored text file was refreshed

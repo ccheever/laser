@@ -86,20 +86,26 @@ scratch manifests, bindings, vectors and logs stay in the target tree.
 Expected panic-hook messages in harvest.log come from the deliberately
 unchecked string lookup. Its test catches and counts them.
 
-To repeat the independent seed sample, run `bash oracle/campaign.sh`
+To repeat the independent seed samples, run `bash oracle/campaign.sh`
 with `kmutate` on PATH. The script runs seed 1 with up to twelve faults
 per local implementation file and the modified route codec, using
-three workers. `KMUTATE_MAX` and `KMUTATE_JOBS` override these values.
-For each copy, `oracle/km.py` compiles the joined code in that copy
-and runs the embedded K tests. The evaluator also replays every
-committed reference row. The independent redirect module has its
-own embedded plan and expected URLs. See `mutation-results.tsv` for
-one-based source positions, JSON-encoded edits and results, and
-`mutation-survivors.tsv` for equivalence arguments. After sourcing
-`oracle/env.sh` from the crate root, run `python3 oracle/recheck.py`
-to repeat all initial survivors, or add `--all` for the entire sample.
-The runner rejects build errors and timeouts as evidence of test failures.
-The detailed reports are under `$CARGO_TARGET_DIR/ce-check/work/campaign`.
+three workers. `KMUTATE_SEED`, `KMUTATE_MAX`, `KMUTATE_JOBS` and
+`KMUTATE_OUT` override these values. The second sample used seed 2 on
+the five files with seed 1 survivors (`lib`, `traps`, `expressions`,
+`wire`, `callback`). For each copy, `oracle/km.py` compiles the joined
+code in that copy and runs the embedded K tests. The evaluator also
+replays every committed reference row. The independent redirect module
+has its own embedded plan and expected URLs.
+`python3 oracle/ledger.py DIR:1 DIR2:2` recomputes the exact offset of
+every reported edit from the sources, seed and maximum, rebuilds each
+initial survivor against the current suite and writes
+`mutation-results.tsv`: seed, one-based source position, JSON-encoded
+edit, initial and final result. `mutation-survivors.tsv` holds the
+equivalence arguments. After sourcing `oracle/env.sh` from the crate
+root, `python3 oracle/recheck.py` repeats all initial survivors, or
+`--all` the entire sample. The runner rejects build errors and timeouts
+as evidence of test failures. The detailed reports are under
+`$CARGO_TARGET_DIR/ce-check/work/campaign`.
 
 `./check.sh bench` runs only the named UTF-16 comparison workload after
 building the reference and K libraries. See research.md for the single

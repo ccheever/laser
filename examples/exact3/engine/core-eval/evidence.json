@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
@@ -23,22 +23,25 @@
       ],
       "commands": [
         "python3 oracle/base.py",
+        "python3 oracle/proofs.py",
         "laser verify ce.lsrk --target=native64 --lean",
         "laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a",
         "laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o ce.wasm",
         "node oracle/wasm.js ce.wasm",
         "source oracle/redirect.sh"
       ],
-      "approved": 3077,
-      "residual": 1557,
+      "approved": 3393,
+      "residual": 1571,
+      "emitted": 1474,
       "redirect": {
-        "approved": 2227,
-        "residual": 341,
-        "wasm": "built redirect (wasm32 freestanding, -O3, 158755 bytes, 7992.71 ms, elided=184, emitted=341, LEAN 2227/2568)",
+        "approved": 2230,
+        "residual": 338,
+        "emitted": 338,
+        "wasm": "built redirect (wasm32 freestanding, -O3, 158820 bytes, 17184.87 ms, elided=187, emitted=338, LEAN 2230/2568)",
         "tests": 3
       },
-      "wasm": "built ce (wasm32 freestanding, -O3, 491697 bytes, 22148.51 ms, elided=1022, emitted=1462, LEAN 3077/4634)",
-      "wasm_tests": 58
+      "wasm": "built ce (wasm32 freestanding, -O3, 498724 bytes, 26638.88 ms, elided=1185, emitted=1474, LEAN 3393/4964)",
+      "wasm_tests": 84
     },
     "2": {
       "commands": [
@@ -54,13 +57,14 @@
         "python3 -u oracle/mutate.py",
         "python3 oracle/guards.py"
       ],
-      "rust_tests": 34,
+      "rust_tests": 40,
       "direct": [
         "angles 1000000 inputs each for sin and cos against libm 0.2.16",
         "unicode 1112064 scalars each for lowercase, uppercase and Debug",
         "wire 1000000 inputs each for instruction, lower, linked_body and UTF-8, 404422 link refusals",
         "parseNumber 1000000 inputs, 626633 refusals",
-        "native_props 1000000 inputs, 645315 refusals",
+        "dates 1000000 inputs, 662897 refusals, 160919 calendarDiff and 176184 formatDate answers",
+        "native_props 1000000 inputs, 675597 refusals",
         "14252 formatter vectors, 0 differences",
         "4105 numeric inputs x 4 modes",
         "2048 search/split/slice/replace tuples and quadratic refusal",
@@ -75,10 +79,10 @@
         "record": 9238,
         "bounds": 66,
         "wire": 201,
-        "calls": 675,
+        "calls": 807,
         "routes": 82,
-        "traps": 160,
-        "link": 956,
+        "traps": 6640,
+        "link": 1088,
         "fmt-": 352,
         "fmt-ar-EG": 502,
         "fmt-ar": 448,
@@ -114,10 +118,10 @@
         "fmt-vi": 448,
         "fmt-zh": 448
       },
-      "total_vectors": 26944,
+      "total_vectors": 33688,
       "three_arm_redirect": 3,
-      "three_arm_core": 58,
-      "three_arm_tests": 461,
+      "three_arm_core": 84,
+      "three_arm_tests": 540,
       "mutations": 39,
       "refused": [
         "refused vec_fmt-en days+719468",
@@ -134,7 +138,7 @@
         "refused handles delta>=mem[row+2]",
         "refused rebase v+=shift",
         "refused rebase state[17]=1",
-        "refused context as_u64(e[9])+1",
+        "refused context e[9]+%1",
         "refused vec_calls bits: base_sin(raw)",
         "refused vec_calls or (id==47 and x-r>=0.5)",
         "refused vec_calls if x>65536.0: return CE_ITER",
@@ -166,41 +170,50 @@
         "M3 expressions test_ce_concat_limit",
         "M4 callback test_ce_callback_fuel",
         "M5 locale test_ce_wall_endpoints",
-        "M6 calls group 2 row 383",
+        "M6 calls group 2 row 515",
         "M7 lib group 45 row 121",
         "M8 strings test_ce_escape",
-        "M9 native_props group 41 row 9228",
+        "M9 native_props test_ce_schema_controls",
         "M10 wire test_ce_wire_endpoints",
         "M11 bounds test_ce_size_boundaries",
-        "M12 calls test_ce_concat_limit"
+        "M12 calls test_ce_concat_limit",
+        "N2 value test_ce_validation_limit",
+        "N5 native_props test_ce_schema_controls",
+        "N6 locale test_ce_iso_months",
+        "N12 strings test_ce_quadratic_storage"
       ],
       "generated": {
         "angles": 1000000,
         "unicode": 1112064,
         "wire": 1000000,
         "parseNumber": 1000000,
+        "dates": 1000000,
         "native_props": 1000000
       }
     },
     "3": {
       "negative_control": [
-        "209 zero-return K bindings",
-        "refused skip-K facade"
+        "239 zero-return K bindings",
+        "refused skip-K facade",
+        "refused audit_live_order",
+        "refused audit_recursive_validation",
+        "refused audit_access_guard"
       ],
       "commands": [
         "source oracle/adapter/control.sh",
         "source oracle/adapter/run.sh",
         "cargo test --workspace --offline --locked -- --test-threads=1"
       ],
-      "runtime_vectors": 26944,
-      "linked_literals": 940,
+      "public_field_rows": 180,
+      "runtime_vectors": 33688,
+      "linked_literals": 1072,
       "tests": {
         "core-data": 10,
-        "inline": 12,
+        "inline": 13,
         "format_locales": 6,
         "record": 2,
         "untrusted": 5,
-        "abi": 21
+        "abi": 27
       }
     }
   }
