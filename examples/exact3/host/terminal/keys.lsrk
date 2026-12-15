@@ -1,0 +1,281 @@
+// Named tags 1..17, BackTab 18, raw chord 19. High byte tags 1 and
+// 2 carry Char and Ctrl scalar values. A zero word represents no event.
+fn term_lower(c: u32) -> u32:
+	if c>=65 and c<=90: return c+32
+	return c
+
+@export_abi
+pub fn term_keys_key_parse(spec: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(spec)!=as_u64(spec.len): return 0xffffffff
+	if term_equal(a: spec,b: b"Enter"): return 1
+	if term_equal(a: spec,b: b"Escape") or term_equal(a: spec,b: b"Esc"): return 2
+	if term_equal(a: spec,b: b"Tab"): return 3
+	if term_equal(a: spec,b: b"Backspace"): return 4
+	if term_equal(a: spec,b: b"Delete"): return 5
+	if term_equal(a: spec,b: b"ArrowUp"): return 6
+	if term_equal(a: spec,b: b"ArrowDown"): return 7
+	if term_equal(a: spec,b: b"ArrowRight"): return 8
+	if term_equal(a: spec,b: b"ArrowLeft"): return 9
+	if term_equal(a: spec,b: b"Home"): return 10
+	if term_equal(a: spec,b: b"End"): return 11
+	if term_equal(a: spec,b: b"PageUp"): return 12
+	if term_equal(a: spec,b: b"PageDown"): return 13
+	if term_equal(a: spec,b: b"Shift+Tab") or term_equal(a: spec,b: b"BackTab"): return 18
+	if term_equal(a: spec,b: b"Space"): return 0x1000020
+	var at: u32=0
+	if spec.len>=8 and spec.eq_at(0,b"Control+"): at=8
+	if spec.len>=5 and spec.eq_at(0,b"Ctrl+"): at=5
+	if at<spec.len:
+		let s=base_scalar(s: spec,at:)
+		if as_u32(s>>32)==spec.len:
+			if at>0: return 0x2000000|term_lower(as_u32(s))
+			return 0x1000000|as_u32(s)
+	return 19
+
+fn term_copy(edit dst: Slice[u8],p: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	if p>dst.len or s.len>dst.len-p: return 0xffffffff
+	for i in 0..<s.len: dst[p+i]=s[i]
+	return p+s.len
+
+@export_abi
+pub fn term_keys_key_chord(key: u32,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if key==18: return term_copy(edit dst:,p: 0,s: b"Shift+Tab")
+	if key==0x1000020: return term_copy(edit dst:,p: 0,s: b"Space")
+	let kind=key>>24
+	if kind==0:
+		if base_validate(text)!=as_u64(text.len): return 0xffffffff
+		return term_copy(edit dst:,p: 0,s: text)
+	var c=key&0xffffff
+	var p: u32=0
+	if kind==1 and c>=65 and c<=90: p=term_copy(edit dst:,p: 0,s: b"Shift+")
+	if kind==2:
+		p=term_copy(edit dst:,p: 0,s: b"Control+")
+		c=term_lower(c)
+	let n=base_encode_scalar(x: c,at: p,edit dst:)
+	if n<0: return 0xffffffff
+	return as_u32(n)
+
+// The decoder owns a 20-word state and a paste byte arena. A call stops
+// after one event so the driver can consume the paste before reuse.
+// 0 pending ESC, 1 paste, 2 SS3, 3 expecting CPR, 4 parser state,
+// 5 parameter index, 6..8 parameters, 9 subindex, 10 subvalue,
+// 11 release, 12 intermediate, 13..15 UTF-8, 16 paste length,
+// 17 published paste length, 18..19 event coordinates.
+fn term_keys_named(b: u32,ss3: bool) -> u32:
+	if b>=65 and b<=68: return b-59
+	if b==72: return 10
+	if b==70: return 11
+	if ss3 and b>=80 and b<=83: return b-66
+	return 0
+
+fn term_keys_modified(key,mods: u32) -> u32:
+	if mods<=1 or ((mods-1)&63)==0:
+		if key==16: return 20
+		return key
+	let m=(mods-1)&7
+	if m==1 and key==3: return 18
+	if m==4 and (key>>24)==1 and (key&0xffffff)<128: return 0x2000000|term_lower(key&0xffffff)
+	return 0x80000000|(m<<25)|key
+
+fn term_keys_csi(edit st: Slice[u32],b: u32) -> u32:
+	st[2]=0
+	if st[11]!=0 or st[5]>=32: return 0
+	let p=st[6]
+	let q=st[7]
+	let bare=st[12]==0
+	if bare and b==126 and p==200:
+		st[1]=1
+		st[16]=0
+		return 0
+	if bare and b==126 and p==201:
+		st[1]=0
+		st[17]=st[16]
+		st[16]=0
+		return 30
+	if st[1]!=0: return 0
+	if st[12]==60 and (b==77 or b==109) and st[5]>=2:
+		st[18]=0
+		st[19]=0
+		if q>0: st[18]=q-1
+		if st[8]>0: st[19]=st[8]-1
+		if p==64: return 35
+		if p==65: return 36
+		if (p&32)!=0: return 34
+		if b==109: return 33
+		return 32
+	if bare and b==82 and st[5]>=1:
+		if st[3]==0 and p==1 and q>=2 and q<=16: return term_keys_modified(key: 16,mods: q)
+		st[18]=p
+		st[19]=q
+		return 31
+	if bare and (b==117 or (b==126 and p==27 and st[5]>=2)):
+		var c=p
+		if b==126: c=st[8]
+		if c>=55296 and c<=57343: return 0
+		var k=0x1000000|c
+		if c==13: k=1
+		if c==9: k=3
+		if c==27: k=2
+		if c==127: k=4
+		if c==32 and q>1 and ((q-1)&63)!=0: k=21
+		return term_keys_modified(key: k,mods: q)
+	if b==90: return 18
+	var key=term_keys_named(b:,ss3: false)
+	if b==126:
+		if p==1 or p==7: key=10
+		if p==3: key=5
+		if p==4 or p==8: key=11
+		if p==5: key=12
+		if p==6: key=13
+	if key==0: return 0
+	return term_keys_modified(key:,mods: q)
+
+fn term_keys_param(edit st: Slice[u32],b: u32) -> u32:
+	if b>=64 and b<=126:
+		st[4]=0
+		return term_keys_csi(edit st:,b:)
+	if b==59:
+		if st[5]<32: st[5]+=1
+		st[9]=0
+		st[10]=0
+	else:
+		if b==58:
+			st[9]+=1
+			st[10]=0
+		else:
+			if b>=48 and b<=57:
+				let p=st[5]
+				if p<3:
+					var i=p+6
+					if st[9]!=0: i=10
+					var v=10*st[i]+b-48
+					if v>65535: v=65535
+					st[i]=v
+					if p==1 and st[9]==1:
+						st[11]=0
+						if v==3: st[11]=1
+			else:
+				st[12]=b
+	return 0
+
+fn term_keys_print(edit st: Slice[u32],edit paste: Slice[u8],c: u32) -> u32:
+	if st[2]!=0:
+		st[2]=0
+		if st[1]!=0: return 0
+		return term_keys_named(b: c,ss3: true)
+	if st[1]==0: return 0x1000000|c
+	var width: u32=1
+	if c>127: width=2
+	if c>2047: width=3
+	if c>65535: width=4
+	if st[16]<=1048576-width:
+		let n=base_encode_scalar(x: c,at: st[16],edit dst: paste)
+		if n<0: return 0xffffffff
+		st[16]=as_u32(n)
+	return 0
+
+fn term_keys_byte(edit st: Slice[u32],edit paste: Slice[u8],b: u32) -> u32:
+	if st[0]!=0:
+		st[0]=0
+		if b==27:
+			st[0]=1
+			if st[1]==0: return 2
+			return 0
+		if b==13 or b==10:
+			if st[1]!=0: return term_keys_print(edit st:,edit paste:,c: 10)
+			return 0x84000001
+		st[4]=1
+	if b==27:
+		st[0]=1
+		return 0
+	if b==127:
+		if st[1]!=0: return 0
+		return 4
+	if st[4]==1:
+		st[4]=0
+		if b==91:
+			for j in 5..<13: st[j]=0
+			st[4]=2
+			return 0
+		if b==93 or b==80 or b==94 or b==95:
+			st[4]=3
+			return 0
+		st[2]=0
+		if b==79:
+			st[2]=1
+			return 0
+		if st[1]==0 and b>=33 and b<=126: return 0x85000000|b
+		return 0
+	if st[4]==3:
+		if b==7: st[4]=0
+		return 0
+	if st[4]==2: return term_keys_param(edit st:,b:)
+	if st[13]>0:
+		if b<128 or b>=192:
+			st[13]=0
+			return term_keys_print(edit st:,edit paste:,c: 65533)
+		st[14]=(st[14]<<6)|(b&63)
+		st[13]=st[13]-1
+		if st[13]>0: return 0
+		let scalar=st[14]
+		if scalar<st[15] or scalar>1114111 or (scalar>=55296 and scalar<=57343):
+			return term_keys_print(edit st:,edit paste:,c: 65533)
+		return term_keys_print(edit st:,edit paste:,c: scalar)
+	if b>=128:
+		if b<194 or b>244: return term_keys_print(edit st:,edit paste:,c: 65533)
+		st[13]=1
+		st[14]=b&31
+		st[15]=128
+		if b>=224:
+			st[13]=2
+			st[14]=b&15
+			st[15]=2048
+		if b>=240:
+			st[13]=3
+			st[14]=b&7
+			st[15]=65536
+		return 0
+	if b>=32: return term_keys_print(edit st:,edit paste:,c: b)
+	st[2]=0
+	if st[1]!=0:
+		if b==9 or b==10 or b==13: return term_keys_print(edit st:,edit paste:,c: b)
+		return 0
+	if b==13: return 1
+	if b==9: return 3
+	if b==8: return 4
+	if b==28: return 0x200005c
+	if b>=1 and b<=26: return 0x2000000|(96+b)
+	return 0
+
+@export_abi
+pub fn term_keys_decoder_feed(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],start: u32) -> u64:
+	facets fuel
+	if st.len<20 or start>bytes.len: return 0xffffffff
+	for i in start..<bytes.len:
+		let event=term_keys_byte(edit st:,edit paste:,b: as_u32(bytes[i]))
+		if event!=0: return (as_u64(i+1)<<32)|as_u64(event)
+	return as_u64(bytes.len)<<32
+
+@export_abi
+pub fn term_keys_decoder_flush_escape(edit st: Slice[u32]) -> u32:
+	if st.len<20: return 0xffffffff
+	if st[0]==0: return 0
+	st[0]=0
+	if st[1]!=0: return 0
+	return 2
+
+@export_abi
+pub fn term_keys_mod_chord(key: u32,base: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if (key&0x8000000)!=0: p=term_copy(edit dst:,p:,s: b"Control+")
+	if (key&0x4000000)!=0: p=term_copy(edit dst:,p:,s: b"Alt+")
+	if (key&0x2000000)!=0: p=term_copy(edit dst:,p:,s: b"Shift+")
+	if (key&0x1000000)!=0:
+		let n=base_encode_scalar(x: key&0xffffff,at: p,edit dst:)
+		if n<0: return 0xffffffff
+		return as_u32(n)
+	return term_copy(edit dst:,p:,s: base)

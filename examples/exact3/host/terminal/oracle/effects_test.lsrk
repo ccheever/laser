@@ -1,0 +1,87 @@
+fn term_check_overlay(cols,tone,n,limit: u32,head: bool,rows,bg,fg: u32) -> bool:
+	var colors: FixedArray[u32,2]=fixed_new()
+	let count=term_reload_overlay(cols:,tone:,details: n,limit:,headline: head,edit colors: colors.as_mut_slice())
+	return count==rows and colors[0]==bg and colors[1]==fg
+
+fn term_check_osc(s: Slice[u8],code,start,end: u32) -> bool:
+	facets fuel
+	var span: FixedArray[u32,2]=fixed_new()
+	let status=term_unix_osc11(buf: s,edit span: span.as_mut_slice())
+	return status==code and span[0]==start and span[1]==end
+
+fn term_check_fixture(method,url: Slice[u8]) -> u32:
+	facets fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	ends[0]=3
+	ends[1]=5
+	ends[2]=9
+	ends[3]=11
+	ends[4]=14
+	ends[5]=16
+	ends[6]=19
+	ends[7]=21
+	return term_handlers_find(method:,url:,data: b"GET/aPOST/aGET/aGET/b",ends: ends.as_slice())
+
+pub fn test_term_publication() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=3
+	ids[1]=6
+	var ages: FixedArray[u64,2]=fixed_new()
+	ages[0]=1
+	ages[1]=2
+	var shown: FixedArray[u32,3]=fixed_new()
+	shown[0]=6
+	shown[1]=7
+	shown[2]=6
+	var slots: FixedArray[u64,4]=fixed_new()
+	var next: FixedArray[u64,3]=fixed_new()
+	if not term_host_commit_presented(frame: 3,ids: ids.as_slice(),ages: ages.as_slice(),shown: shown.as_slice(),edit slots: slots.as_mut_slice(),edit next: next.as_mut_slice()): return false
+	if next[0]!=2 or next[1]!=3 or next[2]!=2: return false
+	ids[0]=6
+	if term_host_commit_presented(frame: 4,ids: ids.as_slice(),ages: ages.as_slice(),shown: shown.as_slice(),edit slots: slots.as_mut_slice(),edit next: next.as_mut_slice()): return false
+	return next[1]==3
+
+pub fn test_term_input_state() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=5
+	ids[1]=3
+	ids[2]=2
+	if term_input_focus(ids: ids.as_slice(),allowed: b"\x01\x00\x01",has: true,current: 3,back: false)!=3: return false
+	if term_input_focus(ids: ids.as_slice(),allowed: b"\x01\x00\x01",has: true,current: 5,back: true)!=3: return false
+	if term_input_focus(ids: ids.as_slice(),allowed: b"\x00\x00\x00",has: true,current: 2,back: false)!=0: return false
+	var buf: FixedArray[u8,16]=fixed_new()
+	if term_input_paste(text: b"\xff",multi: false,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if term_input_paste(text: b"a\x0d\x0ab\x1b\x09c",multi: false,edit dst: buf.as_mut_slice())!=4: return false
+	return buf.as_slice().eq_at(0,b"a bc")
+
+pub fn test_term_faults() -> bool:
+	var f: FixedArray[u64,1]=fixed_new()
+	if term_ibex_finish(edit faults: f.as_mut_slice(),status: 3,retired: false)!=3: return false
+	if term_ibex_finish(edit faults: f.as_mut_slice(),status: 0,retired: false)!=0: return false
+	if term_ibex_finish(edit faults: f.as_mut_slice(),status: 1,retired: true)!=1: return false
+	if term_ibex_finish(edit faults: f.as_mut_slice(),status: 2,retired: false)!=1: return false
+	if term_ibex_finish(edit faults: f.as_mut_slice(),status: 2,retired: true)!=2: return false
+	return f[0]==3
+
+pub fn test_term_retirement() -> bool:
+	if term_inline_prefix(b"\x02\x00\x01")!=4294967298: return false
+	if term_inline_prefix(b"\x03\x02")!=8589934592: return false
+	var view: FixedArray[u32,4]=fixed_new()
+	if not term_inline_view(total: 0,top: 0,rows: 1,overlay: 2,layer: 0,live: 0,cursor: 0,edit dst: view.as_mut_slice()): return false
+	if view[3]!=1: return false
+	if not term_inline_view(total: 30,top: 5,rows: 8,overlay: 2,layer: 1,live: 10,cursor: 6,edit dst: view.as_mut_slice()): return false
+	if view[0]!=4 or view[1]!=2 or view[2]!=26 or view[3]!=5: return false
+	if term_reload_resolve(b"\x02\x02\x01")!=3 or term_reload_resolve(b"\x00\x02\x02")!=2: return false
+	if term_vt_collect(seen: 1,total: 7,rows: 4)!=8589934596: return false
+	return term_vt_queries(b"\x1b[6nabc\x1b[6n")==2
+
+pub fn test_term_scroll_boundary() -> bool:
+	let negzero=f32_from_bits(0x80000000)
+	let poszero=f32_from_bits(0)
+	let clipped=term_host_scroll(rel: 2.0,h: 1.0,view: poszero,cur: 0.0,content: negzero,block: b"start")
+	if f32_to_bits(clipped)!=0: return false
+	let center=term_host_scroll(rel: 20.0,h: 4.0,view: 10.0,cur: 0.0,content: 100.0,block: b"center")
+	let lower=term_host_scroll(rel: 20.0,h: 4.0,view: 10.0,cur: 0.0,content: 100.0,block: b"nearest")
+	return center==17.0 and lower==14.0

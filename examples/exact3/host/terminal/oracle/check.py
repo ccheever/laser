@@ -26,6 +26,7 @@ assert evidence["rustc"].startswith("rustc 1.100.1 ")
 
 def run(*args, cwd=None, refuse=False):
     label = " ".join(map(str,args)).replace(laser,"laser").replace(str(work),"$TMPDIR")
+    label=label.replace(env["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     print(label, flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     evidence["commands"].append([label, p.returncode])
@@ -53,7 +54,7 @@ def test(code, vectors):
     assert result["ok"] and result["passed"] > 0, result
     return result["passed"]
 
-code = "\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
+code = Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
@@ -66,6 +67,8 @@ evidence["rung1"] = dict(approved=build["lean_approved"],
 env["TERM_BINDINGS"] = str(work/"terminal.rs")
 if mode=="build":
     print(evidence["rung1"])
+    if "checkpoint" in sys.argv:
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     sys.exit()
 stock()
 if mode=="bench":
@@ -78,18 +81,48 @@ if mode=="bench":
     sys.exit()
 env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
-cargo("run","--example","harvest")
+image = (crate/"src/image.rs").read_text()
+fixtures = (crate/"src/image_tests.rs").read_text()
+unix = (crate/"src/term/unix.rs").read_text()
+(crate/"examples/osc.inc").write_text(unix[unix.index("fn parse_osc11_dark"):unix.index("/// Best-effort")])
+private = image[image.index("use crate::grid::Rgb;"):]
+private += fixtures[fixtures.index("fn crc32"):fixtures.index("/// The header cases")]
+(crate/"examples/image_private.inc").write_text(private)
+cargo("run","--features","png-images","--example","harvest")
 vectors = Path(env["TERM_VECTORS"]).read_text()
 if mode=="record":
     committed.write_text(vectors)
 assert committed.read_text()==vectors, "reference drift"
 count = test(code,vectors)
 evidence["rung2"] = dict(three_arm_tests=count, vectors=Counter(l.split()[0] for l in vectors.splitlines()))
-for old,new in [("mask&63","mask&62")]:
-    assert code.count(old)==1
-    file = work/"fault.lsrk"
-    file.write_text(code.replace(old,new)+"\n"+replay(vectors))
+run(laser,"build",work/"cases.lsrk","--target=wasm32","--release","--lean","-o",work/"terminal.wasm")
+evidence["wasm"] = int(run("node","oracle/wasm.js",work/"terminal.wasm"))
+assert evidence["wasm"]==count
+from adapter import adapt
+import re
+env["TERM_LIB"] = str(work)
+(crate/"examples/harvest.rs").unlink()
+adapt(crate, work)
+evidence["integration"] = {}
+for package in ("exact-terminal","llp-terminal"):
+    log = run("cargo","test","--offline","--locked","-p",package,cwd=tree)
+    totals = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored",log)
+    passed, failed, ignored = map(sum,zip(*[map(int,row) for row in totals]))
+    assert passed and not failed
+    evidence["integration"][package] = dict(passed=passed,ignored=ignored)
+print(evidence["integration"])
+
+from mutations import seeds
+from subset import subset
+
+evidence["rung2"]["mutations_refused"]=[]
+for name,(old,new) in seeds.items():
+    target = Path(name+".lsrk").read_text()
+    assert code.count(target)==1 and target.count(old)==1, name
+    mutated = code.replace(target,target.replace(old,new))
+    file = work/("fault_"+name+".lsrk")
+    file.write_text(subset(mutated,vectors,name))
     run(laser,"test",file,refuse=True)
-evidence["rung2"]["mutations_refused"]=1
+    evidence["rung2"]["mutations_refused"].append(name)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 print(evidence["rung1"],evidence["rung2"])

@@ -1,0 +1,20 @@
+# One targeted semantic error per implementation, checked on the same vectors.
+seeds = {
+    "raster": ("mask&63", "mask&62"),
+    "color": ("x<=115", "x<115"),
+    "grid": ("c>=x", "c>x"),
+    "handlers": ("found=i+1", "found=i"),
+    "host": ("next[i]=frame", "next[i]=0"),
+    "ibex": ("status==2 and retired","status==1 and retired"),
+    "image": ("<=67108864","<67108864"),
+    "inline": ("flags[i]&2","flags[i]&1"),
+    "input": ("if multi: dst[n]=10","if not multi: dst[n]=10"),
+    "keys": ("st[11]!=0", "st[11]==0"),
+    "measure": ("adjustment: f32=0.01","adjustment: f32=0.0"),
+    "paint": ("v-0.5","v-0.4"),
+    "pointer": ("return 0x80000000","return 0"),
+    "reload": ("0x76181e","0x76181f"),
+    "surface": ("guarded and a!=slot[3]", "guarded and a==slot[3]"),
+    "unix": ("luma<threshold","luma>threshold"),
+    "vt": ("delta-rows", "delta+rows"),
+}

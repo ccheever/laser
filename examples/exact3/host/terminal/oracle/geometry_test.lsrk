@@ -1,0 +1,64 @@
+fn term_check_pointer(kind: u32,c,r: i32,hit,s,first: u32) -> bool:
+	facets fuel
+	var layers: FixedArray[i32,4]=fixed_new()
+	var hits: FixedArray[i32,8]=fixed_new()
+	var runs: FixedArray[i32,8]=fixed_new()
+	layers[1]=1
+	layers[2]=2
+	layers[3]=2
+	hits[0]=-1
+	hits[2]=4
+	hits[3]=4
+	for j in 0..<4:
+		hits[j+4]=layers[j]
+		runs[j]=layers[j]
+	runs[4]=1
+	runs[5]=2
+	runs[6]=1
+	runs[7]=1
+	var a: u32=0
+	var b: u32=0
+	var d: u32=0
+	if kind>0: a=8
+	if kind>=2: b=8
+	if kind==3: d=4
+	let layer=layers.as_slice().take(d)
+	let rects=hits.as_slice().take(a)
+	let links=runs.as_slice().take(b)
+	if term_pointer_hit_test(layer:,runs: links,hits: rects,c:,r:)!=hit: return false
+	if term_pointer_scroller_at(layer:,rects:,c:,r:)!=s: return false
+	return term_pointer_primary_scroller(a/4)==first
+
+pub fn test_term_bad_planes() -> bool:
+	var buf: FixedArray[i32,5]=fixed_new()
+	let bad=buf.as_slice()
+	let empty=bad.take(0)
+	if term_pointer_hit_test(layer: bad,runs: empty,hits: empty,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_hit_test(layer: empty,runs: bad,hits: empty,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_hit_test(layer: empty,runs: empty,hits: bad,c: 0,r: 0)!=0xffffffff: return false
+	if term_pointer_scroller_at(layer: bad,rects: empty,c: 0,r: 0)!=0xffffffff: return false
+	return term_pointer_scroller_at(layer: empty,rects: bad,c: 0,r: 0)==0xffffffff
+
+fn term_check_snap(a,b: u32,x,y,w,h: i32) -> bool:
+	var buf: FixedArray[i32,4]=fixed_new()
+	let v=f32_from_bits(a)
+	let e=f32_from_bits(b)
+	if not term_paint_snap_rect(x: v,y: v,w: e,h: e,edit dst: buf.as_mut_slice()): return false
+	return buf[0]==x and buf[1]==y and buf[2]==w and buf[3]==h
+
+pub fn test_term_snap_short() -> bool:
+	var buf: FixedArray[i32,3]=fixed_new()
+	return not term_paint_snap_rect(x: 1.0,y: 1.0,w: 1.0,h: 1.0,edit dst: buf.as_mut_slice())
+
+pub fn test_term_bad_url() -> bool:
+	return not term_grid_link_valid(b"\xff")
+fn term_check_wrap(text,offsets,widths: Slice[u8],limit: u32,wrap,pre: bool,answer: Slice[u8]) -> bool:
+	facets fuel
+	var ends: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,96]=fixed_new()
+	for i in 0..<offsets.len: ends[i]=as_u32(offsets[i])
+	let n=term_measure_rows(text:,ends: ends.as_slice().take(offsets.len),widths:,max_cols: limit,wrap:,preserve: pre,edit dst: dst.as_mut_slice())
+	if n!=answer.len/3: return false
+	for j in 0..<answer.len:
+		if dst[j]!=as_u32(answer[j]): return false
+	return true

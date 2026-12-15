@@ -1,0 +1,24 @@
+@export_abi
+pub fn term_grid_cell_rect_contains(x,y,w,h,c,r: i32) -> bool:
+	return c>=x and r>=y and c<x+w and r<y+h
+
+// High word is origin, low word is the nonnegative extent.
+@export_abi
+pub fn term_grid_intersect_axis(a,w,b,v: i32) -> u64:
+	var start=a
+	if b>start: start=b
+	var end=a+w
+	if b+v<end: end=b+v
+	if end<start: end=start
+	return (as_u64(as_u32(start))<<32)|as_u64(end-start)
+
+@export_abi
+pub fn term_grid_link_valid(url: Slice[u8]) -> bool:
+	facets fuel
+	if url.len==0: return false
+	var i: u32=0
+	while i<url.len:
+		let s=base_scalar(s: url,at: i)
+		if as_u32(s)==0xffffffff or base_control(as_u32(s)): return false
+		i=as_u32(s>>32)
+	return true

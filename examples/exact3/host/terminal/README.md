@@ -117,4 +117,16 @@ Each module below corresponds to its public namespace. Root and host re-exports 
 
 ## First slice
 
-The raster entry accepts an unsigned mask and returns a Unicode scalar. The K implementation chooses the two exceptional half blocks and adjusts the indices around them. Rust still certifies and runs the full pixel rasterizer. The Cargo example in oracle/harvest.rs is 11 lines. The timing example is 33 lines. Neither is ported code.
+The raster entry accepts an unsigned mask and returns a Unicode scalar. The K implementation chooses the two exceptional half blocks and adjusts the indices around them. Rust still certifies and runs the full pixel rasterizer. The oracle and adapter are scaffolding. See the accounting below.
+
+## Implemented boundaries
+
+See coverage.csv for the work retained in Rust per module. The K names are in files with the module's stem, except the cell scales in paint.lsrk. Public enum payloads cross the ABI as scalar tags and ordered slice offsets. The host owns backing buffers and remains responsible for projection to Rust types.
+
+* Color uses 0xRRGGBB and 0x1000000 for absence. The depth is a bit count. The parameter writer needs 17 bytes and reports an invalid destination with u32::MAX.
+* Pointer queries return one-based indices into the original paint arrays. Bit 30 denotes a run and bit 31 a click outside the active layer. Zero means no hit. Invalid array lengths return u32::MAX.
+* Surface transitions use nine u64 words. Each call executes under the store lock. The frame token instructs the adapter to keep, drop or replace the Arc. The counter delta is published atomically. Rebinding a still visible surface keeps its generation across a reload.
+* The decoder owns the streaming parser state in twenty u32 words. K returns one event and the next byte index. The adapter projects payloads and supplies bounded scratch space for paste bytes. Invalid and uncommon VTE streams need more differential testing.
+* The wrap iterator consumes validated UTF-8 and a parallel grapheme boundary and width stream. Rust still produces that stream. The output is a prefix of start, end and width triples. Discard on refusal.
+* The image reader asks for the header before requesting any body bytes. The eviction heap selects unmounted sources by tick and lexical order. Rust holds the byte buffers and projects sorted path keys.
+* The bench example is 33 lines, harvest is 752 lines, and the adapter has 470 lines including the patch driver. Generated ABI files live in scratch.

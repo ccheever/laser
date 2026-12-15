@@ -1,0 +1,83 @@
+@export_abi
+pub fn term_measure_columns(px: f32) -> u64:
+	let col: f32=TERM_COLUMN
+	let adjustment: f32=0.01
+	let n=(px/col)+adjustment
+	let v=f32_to_f64(n)
+	if not (v>0.0): return 0
+	if v>=18446744073709551616.0: return 0xffffffffffffffff
+	if v>=9223372036854775808.0: return 0x8000000000000000|as_u64(f64_to_i64_sat(v-9223372036854775808.0))
+	return as_u64(f64_to_i64_sat(v))
+
+// Widths and byte ends are supplied by the grapheme provider. LF occupies
+// its own slot even in CRLF. Publish triples (start,end,columns).
+@export_abi
+pub fn term_measure_rows(text: Slice[u8],ends: Slice[u32],widths: Slice[u8],max_cols: u32,wrap,preserve: bool,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len!=widths.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+	var last: u32=0
+	for j in 0..<ends.len:
+		if ends[j]<=last or ends[j]>text.len or widths[j]>4: return 0xffffffff
+		if ends[j]<text.len and (text[ends[j]]&192)==128: return 0xffffffff
+		last=ends[j]
+	if last!=text.len: return 0xffffffff
+	var limit=max_cols
+	if limit==0: limit=1
+	if not wrap: limit=0xffffffff
+	let trim=wrap and not preserve
+	var i: u32=0
+	var n: u32=0
+	var first=true
+	while true:
+		var start: u32=0
+		if i>0: start=ends[i-1]
+		var ink=start
+		var width: u32=0
+		var cols: u32=0
+		var next: u32=0
+		var saved_end: u32=0
+		var saved_cols: u32=0
+		var newline=false
+		var soft=false
+		while i<ends.len:
+			var pos: u32=0
+			if i>0: pos=ends[i-1]
+			let end=ends[i]
+			if text[pos]==10:
+				newline=true
+				i+=1
+				break
+			let size=as_u32(widths[i])
+			let space=end-pos==1 and text[pos]==32
+			if size==0:
+				i+=1
+				continue
+			if trim and not first and cols==0 and space:
+				start=end
+				i+=1
+				continue
+			if cols>0 and (cols>limit or size>limit-cols):
+				if next!=0:
+					i=next
+					ink=saved_end
+					width=saved_cols
+				soft=true
+				break
+			i+=1
+			cols+=size
+			if not trim or not space:
+				ink=end
+				width=cols
+			if space and (not trim or cols>1):
+				next=i
+				saved_end=ink
+				saved_cols=width
+		if first or cols!=0:
+			if dst.len-n<3: return 0xfffffffe
+			dst[n]=start
+			dst[n+1]=ink
+			dst[n+2]=width
+			n+=3
+		first=newline
+		if not soft and not newline: break
+	return n/3

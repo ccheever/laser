@@ -1,0 +1,99 @@
+fn term_be32(s: Slice[u8],i: u32) -> u32:
+	return (as_u32(s[i])<<24)|(as_u32(s[i+1])<<16)|(as_u32(s[i+2])<<8)|as_u32(s[i+3])
+
+@export_abi
+pub fn term_image_within_pixels(w,h: u32) -> bool:
+	return w>0 and h>0 and as_u64(w)*%as_u64(h)<=67108864
+
+@export_abi
+pub fn term_image_header(png: Slice[u8]) -> u64:
+	if png.len<33: return 0
+	if not png.eq_at(0,b"\x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR"): return 0
+	let w=term_be32(s: png,i: 16)
+	let h=term_be32(s: png,i: 20)
+	if not term_image_within_pixels(w:,h:): return 0
+	return (as_u64(w)<<32)|as_u64(h)
+
+// A file read is header first, followed by at most one byte over the cap.
+@export_abi
+pub fn term_image_read(len: u64,progress: u32,png: Slice[u8],eof: bool) -> u32:
+	if len<33 or len>33554432 or progress>33554432: return 0
+	if progress<33:
+		if eof: return 0
+		return 33-progress
+	if term_image_header(png)==0: return 0
+	if eof: return 0xffffffff
+	return 33554433-progress
+
+@export_abi
+pub fn term_image_decoded_at(rgba: Slice[u8],w,h,x,y: u32) -> u32:
+	if w==0 or h==0 or (as_u64(w)*%as_u64(h))>as_u64(rgba.len/4): return 0x1000000
+	var col=x
+	var row=y
+	if col>=w: col=w-1
+	if row>=h: row=h-1
+	let i=(row*w+col)*4
+	let a=as_u32(rgba[i+3])
+	let r=as_u32(rgba[i])*a/255
+	let g=as_u32(rgba[i+1])*a/255
+	let b=as_u32(rgba[i+2])*a/255
+	return (r<<16)|(g<<8)|b
+
+// Rows in source order contain byte charge, last use and flag bits
+// (1 mounted, 2 decoded). Heap entries point to unmounted rows only.
+fn term_image_older(rows: Slice[u64],a,b: u32) -> bool:
+	let x=rows[a*3+1]
+	let y=rows[b*3+1]
+	return x<y or (x==y and a<b)
+
+@export_abi
+pub fn term_image_evict(rows: Slice[u64],charge,limit: u64,cap: u32,prune: bool,edit heap: Slice[u32],edit remove: Slice[u8]) -> u32:
+	facets fuel
+	let n=rows.len/3
+	if rows.len%3!=0 or heap.len<n or remove.len<n: return 0xffffffff
+	var count=n
+	var bytes=charge
+	var used: u32=0
+	var visits: u32=0
+	if prune: visits=n
+	for i in 0..<n:
+		remove[i]=0
+		let flags=rows[i*3+2]
+		if (flags&1)!=0: continue
+		if prune and (flags&2)==0:
+			remove[i]=1
+			count=count-1
+			let cost=rows[i*3]
+			if bytes<cost: bytes=cost
+			bytes=bytes-cost
+			continue
+		var pos=used
+		used+=1
+		while pos>0:
+			let parent=(pos-1)/2
+			let prev=heap[parent]
+			if not term_image_older(rows:,a: i,b: prev): break
+			heap[pos]=prev
+			pos=parent
+		heap[pos]=i
+	if bytes<=limit and count<=cap: return visits
+	visits+=used
+	while used>0 and (bytes>limit or count>cap):
+		let victim=heap[0]
+		remove[victim]=1
+		let size=rows[victim*3]
+		if bytes<size: bytes=size
+		bytes=bytes-size
+		count=count-1
+		used=used-1
+		let last=heap[used]
+		var p: u32=0
+		while p<used/2:
+			var child=2*p+1
+			if child+1<used and term_image_older(rows:,a: heap[child+1],b: heap[child]): child+=1
+			let next=heap[child]
+			if not term_image_older(rows:,a: next,b: last): break
+			heap[p]=next
+			p=child
+		heap[p]=last
+	return visits

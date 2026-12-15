@@ -1,0 +1,26 @@
+const TERM_COLUMN: f32=8.0
+const TERM_ROW: f32=16.0
+
+// Round halves away from zero before narrowing, without rounding an
+// intermediate sum to f32 just below a half.
+fn term_snap(x: f32) -> i32:
+	let v=f32_to_f64(x)
+	if v<0.0: return f64_to_i32_sat(v-0.5)
+	return f64_to_i32_sat(v+0.5)
+
+@export_abi
+pub fn term_paint_snap_rect(x,y,w,h: f32,edit dst: Slice[i32]) -> bool:
+	if dst.len<4: return false
+	let col: f32=TERM_COLUMN
+	let row: f32=TERM_ROW
+	let x0=term_snap(x/col)
+	let y0=term_snap(y/row)
+	let x1=term_snap((x+w)/col)
+	let y1=term_snap((y+h)/row)
+	dst[0]=x0
+	dst[1]=y0
+	dst[2]=0
+	dst[3]=0
+	if x1>x0: dst[2]=x1-x0
+	if y1>y0: dst[3]=y1-y0
+	return true

@@ -1,35 +1,16 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     [
       "laser build $TMPDIR/terminal.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libterminal.a --json",
       0
-    ],
-    [
-      "cargo run --offline --locked -p exact-terminal --example harvest",
-      0
-    ],
-    [
-      "laser test $TMPDIR/cases.lsrk --json",
-      0
-    ],
-    [
-      "laser test $TMPDIR/fault.lsrk",
-      1
     ]
   ],
   "rung1": {
-    "approved": 2,
-    "residual": 2
-  },
-  "rung2": {
-    "three_arm_tests": 16,
-    "vectors": {
-      "sextant": 256
-    },
-    "mutations_refused": 1
+    "approved": 492,
+    "residual": 287
   }
 }
