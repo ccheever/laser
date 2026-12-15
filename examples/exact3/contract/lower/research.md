@@ -73,3 +73,111 @@ mask constants. Keep the table's pinned mask bytes, cross-checked through
 the Rust enum, until that interface lands. No transitive dependency is
 joined twice. Separate plan subcrates have their own Cargo manifests and
 are outside this snapshot.
+
+## Integrated test path
+
+The first scratch integration removed the four implementation bodies,
+kept their original test suffixes and passed 205 default tests and the
+three normally ignored operand_limits tests. The dependent
+exact-engine-origin passed 177 default tests, including its doctest.
+This is a dev dependency in engine/origin/Cargo.toml. The tests parse,
+check and lower collection applications through contract-lower, including
+the height and width rows in tests/support/mod.rs. No lowerer is linked
+into a shipping origin engine.
+
+The earlier exact-explore-engine run passed 20 library tests and failed
+all six census tests. The stock reference reproduced all six via
+`cargo test --offline --locked -p exact-explore-engine --test census`.
+The failed assertions in four cases include a second or unexpected
+`EnvViewport::resize_with_sample: missing step mapping or named exception`.
+The remaining two report the parser error and the unmapped method directly.
+
+```
+a_durable_input_recorded_as_a_gap_is_refused
+  census.rs:551:58 called Result::unwrap() on an Err value
+  Error { message: "unexpected content, expected nothing", ... }
+a_new_durable_input_requires_revisiting_the_gap
+  census.rs:592:5 assertion left == right failed
+a_synchronous_press_receiver_requires_revisiting_the_gap
+  census.rs:468:5 assertion left == right failed
+census_refuses_an_added_method_and_a_removed_mapping
+  census.rs:505:5 assertion left == right failed
+durable_gaps_match_the_engine_and_explorer_input_lists
+  census.rs:569:5 assertion left == right failed
+host_methods_have_exact_step_coverage
+  census.rs:457:5 no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+An additional `cargo test --offline --locked -p contract-difftest` failed
+in its library. The fixture packages are unavailable in this checkout.
+No package was installed and the tests were left intact.
+
+```
+observe_tests::a_module_read_is_a_host_fact_and_its_source_a_module
+  observe_tests.rs:351:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+observe_tests::a_polled_module_answer_that_moves_is_outside
+  observe_tests.rs:470:10 [contract-use-package] package @fixture/motion is declared in an enclosing package.json but not installed
+observe_tests::an_unanswered_module_read_is_no_fact
+  observe_tests.rs:445:10 [contract-use-package] package @fixture/location is declared in an enclosing package.json but not installed
+suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression
+  suggest_tests.rs:211:25 not suggested without existing block: caltrain: chooseScheme writes only none
+  suggest_tests.rs:222:43 called Result::unwrap() on an Err value: Any { .. }
+test result: FAILED. 91 passed; 4 failed; 10 ignored; 0 measured; 0 filtered out
+```
+
+## Timing protocol for base 003
+
+Rerun the identity workload. For the style path, warm the reference map
+and both call paths, then alternate all 292 declarations with one miss
+each, the name plus a hash sign. Run 1,024 passes per sample, 598,016
+lookups per arm. Compare every target once before timing and include its
+variant and all style IDs in each timed checksum. Use the same projection
+from K constants as the adapter. Exclude the harness trace. Alternate the
+first arm, keep all 12 pairs and repeat with Rust on both sides as a
+noise control. Report the median paired ratio and full observed range,
+combined process peak RSS and allocation scope. A range across one
+does not establish a win. Neither workload can qualify a production
+replacement by itself.
+
+[Raw samples](oracle/bench003.csv) on the shared Linux host include
+all 36 pairs and their matching checksums. The process peaked at
+1,536 KiB RSS. A mutation run was active on this host during measurement.
+
+| Workload | Median Rust ms | Median candidate ms | Median paired ratio | Observed ratio range |
+|---|---:|---:|---:|---:|
+| Identity, 1 million calls | 2.26 | 3.31 | 1.67 | 1.07–2.36 |
+| Style lookup, 598,016 calls | 24.84 | 62.80 | 2.52 | 2.01–2.76 |
+| Lookup, Rust control | 24.54 | 24.47 | 1.00 | 0.78–1.11 |
+
+K was slower throughout both workloads. The style path includes UTF-8
+validation and the generated checked ABI. Rust starts with a validated
+string. Both sides return the same typed variants and slices. The Rust
+map allocates once on first use, outside the samples. K queries an
+immutable index without allocating. The driver owns the names on both
+sides. Combined process RSS cannot isolate the map or static tables.
+No claim about whole-plan cost follows. Keep shipping Rust.
+
+## Base 003 and dependency results
+
+Stock `cargo test --offline --locked -p contract-difftest --lib`
+reproduced the four failures listed above with 91 passes and 10 ignored.
+The other stock failure, the census, also has the same six failing names
+as the adapter run. These experiments remain separate from the passing
+consumer suite.
+
+At a4758abd the lead refreshed all eleven direct dependencies and adopted
+snapshot 003. Foundation uses base_fnv64, base_padded and base_append in
+place of local loops. The cl_decimal and cl_put functions translate
+the shared failure codes and cursor representation. The static style
+index keeps its 32-bit hash and compares actual names on collision.
+The shared mutable byte map would require a separate population step.
+StyleId mask positions are still pinned in the K table. No local
+replacement dependency functions remain in foundation.
+
+The shared declarations load natively as a sibling for the operand
+build. The remaining cross-file diagnostic calls and portable target
+use one module. The portable import probe reported
+`--target requires a standalone K or Beam source file`. A whitespace
+audit of the vendor update reported `new blank line at EOF` in 11
+contract/analyze files. Those copies are byte-identical to their source.
