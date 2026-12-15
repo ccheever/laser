@@ -42,7 +42,7 @@ fn vector_float(s: Slice[u8],edit c: vector_Cursor,coord: bool) -> f32:
 	let v=f32_from_bits(vector_get(s:,edit c:,n: 4))
 	if not vector_finite(v):
 		c.err=7
-	else if coord and (v>vector_RUNTIME_MAX_COORD or v<0.0-vector_RUNTIME_MAX_COORD):
+	else if coord and (v>vector_RUNTIME_MAX_COORD or v< -vector_RUNTIME_MAX_COORD):
 		c.err=8
 	return v
 

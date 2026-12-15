@@ -5,7 +5,7 @@ fn plan_inputs(p: &Plan) {
     let mut nodes = vec![];
     let mut children = vec![vec![]; p.nodes.len()];
     let mut roots = vec![];
-    for i in u32::try_from(0..p.nodes.len()).expect("length exceeds u32") {
+    for i in 0..u32::try_from(p.nodes.len()).expect("length exceeds u32") {
         let node = p.node(NodesId(i));
         nodes.extend([node.parent.map_or(u32::MAX, |p| p.0), node.order, u32::from(node.node_type)]);
         if let Some(parent) = node.parent {

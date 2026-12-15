@@ -7,6 +7,17 @@ import sys
 
 work = Path(os.environ['work'])
 dest = work / sys.argv[1]
+# Cargo tracks source mtimes. Preserve them for exactly matching generated
+# inputs across reruns to avoid relinking the entire contract compiler.
+generated = ('Cargo.toml', 'Cargo.lock', 'port-math-oracle/Cargo.toml',
+             'port-math-oracle/lib.rs', 'vector/Cargo.toml', 'svg-parse/Cargo.toml',
+             'vector/src/record.rs', 'svg-parse/src/path.rs', 'svg-parse/src/transform.rs')
+previous = {}
+if sys.argv[1] == 'reference':
+    for rel in generated:
+        path = dest / rel
+        if path.is_file():
+            previous[path] = path.read_bytes(), path.stat().st_mtime_ns
 if dest.exists():
     shutil.rmtree(dest)
 shutil.copytree(os.environ['RUST_TREE'], dest, symlinks=True,
@@ -38,3 +49,7 @@ for rel in modules:
     text, n = re.subn(r'\.(sin_cos|sin|cos|tan|hypot|atan2|acos|sqrt)\(', r'.port_\1(', path.read_text())
     assert n, rel
     path.write_text(text+'\n#[allow(unused_imports)]\nuse port_math_oracle::{Angles as _, Measured as _};\n')
+
+for path, (data, mtime) in previous.items():
+    if path.is_file() and path.read_bytes() == data:
+        os.utime(path, ns=(path.stat().st_atime_ns, mtime))
