@@ -899,3 +899,21 @@ six words. All 35 passed on -O3, sanitizers and Pilot. The first run
 stopped before the Cargo comparison. I stopped its agent driver after
 it saved the values sample, to avoid unrelated resampling after the
 provider refresh. The next run uses verified prior agent samples.
+
+### Snapshot 007 and the combined adapter
+
+On compiler 335a4d45 the stock and adapted runs of the unmodified
+contract and exact-agent-mcp suites now agree on all failed test names.
+Each contract run passed 2,275, failed 116 and ignored four. Each
+dependent run passed all 19. All 69 explicitly tracked cases ran and
+passed in both runs. Both Cargo commands returned 101. This supersedes
+the earlier timing-sensitive difference and leaves rung 3 blocked.
+
+The four-group run recorded in lead-evidence.json also exposed a new
+survivor at kept.lsrk line 39. The new data seam no longer runs out
+of scan storage at the old limit. A malformed grant with no diagnostic
+space still has to fail as a short loan. The new vector drives that
+failure. I reproduced the old survivor by replacing the sentinel test
+with false in a scratch copy. The unmodified K passed and the modified
+copy failed test_cli_kept_capacity. The original run is retained here
+so that the failed audit and its reason can be inspected.
