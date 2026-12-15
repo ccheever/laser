@@ -372,3 +372,86 @@ pub fn test_gc_views_overlay_limits() -> bool:
 	if gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice().take_mut(1), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 	if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: b"", edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 	return view.looks.serial==3 and report.removed==0 and view.looks.free_count==2
+
+pub fn test_gc_views_rig_guards() -> bool:
+	var v=gc_views_fixture_view()
+	let w=gc_views_fixture_world()
+	var later=w
+	later.tick=1
+	var kept=gc_view_keep(v)
+	if kept.shot.cut or kept.shot.moving or kept.key.at.tick.value!=0: return false
+	kept.attached=true
+	kept.history=w.history
+	kept.key=gc_views_key(view: v, world: later, settings: gc_views_settings())
+	kept.stepped=true
+	if gc_view_put_back(edit view: v, world: w, kept:)!=3 or v.kept.attached: return false
+	kept.stepped=false
+	kept.published=true
+	kept.publication=1
+	if gc_view_put_back(edit view: v, world: w, kept:)!=3 or v.kept.attached: return false
+	kept.published=false
+	kept.configured=true
+	kept.configuration=1
+	if gc_view_put_back(edit view: v, world: w, kept:)!=3 or v.kept.attached: return false
+	kept.configured=false
+	if gc_view_put_back(edit view: v, world: w, kept:)!=0: return false
+	if not v.kept.configured or v.kept.configuration!=0 or v.kept.generation.stamp!=w.generation.stamp: return false
+	kept.published=true
+	kept.stepped=true
+	kept.showing=true
+	kept.predecessor=true
+	kept.moving=true
+	if not gc_rig_cut(edit kept:, reset: gc_views_empty_rig()): return false
+	if kept.published or kept.stepped or kept.showing or kept.predecessor or kept.moving or not kept.cut: return false
+	let a=gc_views_fixture_camera(1.0)
+	let b=gc_views_fixture_camera(2.0)
+	let previous=gc_shot_new(camera: a, cut: true, moving: true)
+	let held=gc_rig_reframe(previous:, replace: false, camera: b)
+	let changed=gc_rig_reframe(previous:, replace: true, camera: b)
+	if not gc_views_same_camera(a:, b: held.camera) or not gc_views_same_camera(a: b, b: changed.camera): return false
+	return held.cut and held.moving and changed.cut and changed.moving
+
+pub fn test_gc_views_rotation_fields() -> bool:
+	let a=gc_views_empty_camera()
+	var b=a
+	var p=a.pose
+	p.rotation=GcQuat(x: 1.0, y: 0.0, z: 0.0, w: 1.0)
+	b.pose=p
+	if gc_views_same_camera(a:, b:): return false
+	p.rotation=GcQuat(x: 0.0, y: 1.0, z: 0.0, w: 1.0)
+	b.pose=p
+	if gc_views_same_camera(a:, b:): return false
+	p.rotation=GcQuat(x: 0.0, y: 0.0, z: 1.0, w: 1.0)
+	b.pose=p
+	if gc_views_same_camera(a:, b:): return false
+	p.rotation=GcQuat(x: 0.0, y: 0.0, z: 0.0, w: -1.0)
+	b.pose=p
+	return not gc_views_same_camera(a:, b:)
+
+pub fn test_gc_views_key_geometry() -> bool:
+	let v=gc_views_fixture_view()
+	let a=gc_views_key(view: v, world: gc_views_fixture_world(), settings: gc_views_settings())
+	var b=a
+	var at=a.at
+	at.size=GcSize(width: 101.0, height: 100.0)
+	b.at=at
+	if gc_views_same_key(a:, b:): return false
+	at.size=GcSize(width: 100.0, height: 101.0)
+	b.at=at
+	if gc_views_same_key(a:, b:): return false
+	at.size=a.at.size
+	at.safe=GcRect(x: 0.0, y: 0.0, width: 99.0, height: 100.0)
+	b.at=at
+	if gc_views_same_key(a:, b:): return false
+	at.safe=GcRect(x: 0.0, y: 0.0, width: 100.0, height: 99.0)
+	b.at=at
+	if gc_views_same_key(a:, b:): return false
+	b=a
+	b.scale=2.0
+	if gc_views_same_key(a:, b:): return false
+	b=a
+	b.anchor=1
+	if gc_views_same_key(a:, b:): return false
+	b=a
+	b.revision=1
+	return not gc_views_same_key(a:, b:)
