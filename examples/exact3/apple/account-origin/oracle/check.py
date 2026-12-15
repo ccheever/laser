@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 env = os.environ
@@ -6,8 +6,11 @@ root = Path.cwd()
 mode = sys.argv[1:]
 if mode and mode not in [[name] for name in ('build','replay','record','swift','integrate','bench','bench-release','probe','large','grammar')]:
     sys.exit('unknown check mode')
+if 'RUST_TREE' not in env and 'EXACT3_BASE' in env: env['RUST_TREE']=env['EXACT3_BASE']
 if mode not in (['build'],['replay']) and 'RUST_TREE' not in env:
     sys.exit('Set RUST_TREE to the pinned Exact3 checkout')
+env.setdefault('CARGO_TARGET_DIR',str(Path(tempfile.gettempdir())/'account-origin-target'))
+env.setdefault('CARGO_PROFILE_RELEASE_LTO','false')
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'account_origin'
 if mode==['bench-release']: work=work.with_name('account_origin_release')
 work.mkdir(parents=True,exist_ok=True)
@@ -68,8 +71,13 @@ def replay(source, vectors, reject=False):
 
 from join import join
 source=join(root,mode!=['replay'])
-report['base']='006'
-if mode!=['replay']: print('Verified vendor including base snapshot 006')
+if mode!=['replay']:
+    fresh=subprocess.run([sys.executable,'-B',str(root.parent.parent/'base/refresh.py'),'vendor/base'],cwd=root,capture_output=True,text=True)
+    shown=(fresh.stdout+fresh.stderr).replace(str(root.resolve())+'/','').replace(str(root.resolve()),'.').replace(str(root)+'/','').replace(str(root),'.')
+    found=re.search(r'files match (\d+)',shown)
+    if fresh.returncode or not found: sys.exit('vendor/base is not the newest base snapshot\n'+shown)
+    report['base']=found[1]
+    print(shown.strip().splitlines()[-1].replace('./vendor/base','vendor/base'))
 fixture=root/'oracle/vectors.txt'
 if mode==['replay']:
     replay(source,fixture.read_text())
