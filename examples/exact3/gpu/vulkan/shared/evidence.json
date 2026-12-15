@@ -69,6 +69,10 @@
     "adapter": {
       "source": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
       "test": "46f503e079c35146c3c99a1080815c9e7c8ddb0499cfa5a7dc292e24447149fb"
+    },
+    "staging_belt": {
+      "source": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+      "test": "6c85135e20553e50fd645e1f6cd1a5986fc6453bd38c3118726fe42253af3b22"
     }
   },
   "commands": [
@@ -85,17 +89,17 @@
       "exit": 0
     }
   ],
-  "tests": 18,
+  "tests": 19,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 18,
-  "contracts": 21,
+  "wasm": 19,
+  "contracts": 22,
   "wasm_lean": [
-    86,
-    110
+    90,
+    115
   ],
-  "sweeps_sha256": "db36b164d849a525c3611bf175788128bc49fb387366535acdd94660507d7a2a"
+  "sweeps_sha256": "a9dca0ea3a3b46e25edfb836c90b42d78ca53326af76ce42d6a321682eedc1ca"
 }

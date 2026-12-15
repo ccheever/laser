@@ -382,6 +382,31 @@
     "refused": 23,
     "seeded": 23
   },
+  "staging_belt": {
+    "command": [
+      "kmutate",
+      "staging_belt.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build staging_belt_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs staging_belt_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "73152b2a88c603d257ddfefe084cfb16aee79e04839a4c13f02165fc60fe5466",
+    "refused": 26,
+    "seeded": 26
+  },
   "surface": {
     "command": [
       "kmutate",

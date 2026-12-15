@@ -114,3 +114,9 @@ Replace Swapchain.pending. Preserve the original slot and image on abort and con
 Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate.
 
 `GvAdapterCandidate`, `gv_adapter_find`, `gv_adapter_store`, `gv_adapter_best`
+
+## [staging_belt](shared/staging_belt.lsrk)
+
+Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame.
+
+`GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`

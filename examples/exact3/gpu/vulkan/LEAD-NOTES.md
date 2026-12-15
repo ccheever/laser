@@ -92,6 +92,8 @@ Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/legacy_barriers.r
 
 Import [shared/flight.lsrk](shared/flight.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources. Use `GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`.
 
+Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/transfer.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -152,6 +154,8 @@ Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/encode.rs`, `sr
 
 Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
+Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/encode.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -186,6 +190,8 @@ Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/present.r
 
 Import [shared/swapchain.lsrk](shared/swapchain.lsrk) for `src/present.rs`. Replace Swapchain.pending. Preserve the original slot and image on abort and consume them only on submission. Use `GvChainAcquisition`, `gv_swapchain_find`, `gv_swapchain_store`, `gv_swapchain_hold`, `gv_swapchain_submitted`.
 
+Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/present.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
+
 ### queue
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -211,6 +217,8 @@ Import [shared/prepared.lsrk](shared/prepared.lsrk) for `src/lib.rs`. Replace Pe
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
 
 Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/generation.rs`, `src/lib.rs`. Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests. Use `GvUpdateCallback`, `gv_update_source_find`, `gv_update_source_store`, `gv_update_source_post`.
+
+Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/lib.rs`. Replace the Belt idle list and staging Chunk metadata. Return only recycled chunks on an aborted frame. Use `GvStagingChunk`, `gv_staging_belt_find`, `gv_staging_belt_store`, `gv_staging_belt_return`.
 
 ### admission
 
