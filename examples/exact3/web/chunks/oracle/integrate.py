@@ -26,7 +26,8 @@ def suite(d,tree,opts,log):
     with log.open("w") as stream:
         r=sp.run(cmd,cwd=tree,env=env,stdout=stream,stderr=sp.STDOUT)
     result=log.read_text()
-    counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",result)
+    # Browser tests also print the summaries of filtered subprocesses.
+    counts=re.findall(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
     return dict(command=" ".join(cmd),code=r.returncode,suites=len(counts),
                 **{k:sum(int(x[i]) for x in counts) for i,k in enumerate(("passed","failed","ignored"))})
 
@@ -49,6 +50,9 @@ def integrated(d,tree,work):
         log=work/(package+".log")
         results[package]=suite(d,target,["-p",package],log)
         print(results[package],flush=True)
+        if package=="exact-static-web":
+            results[package]["chunk_tests"]=len(re.findall(r"^test chunk_api::tests::.* \.\.\. ok$",log.read_text(),re.M))
+        results[package]["refusals"]=excerpts(log)
         if results[package]["code"]:
             print(log.read_text()[-1600:])
     return results
@@ -82,3 +86,33 @@ def adapter_probe(d,tree,libs):
     text+=Path("oracle/adapter_probe.rs").read_text()
     binary=rust.compile_rs(d,tree,libs,"adapter_probe",text,["--extern",f"chunks={d}/libchunks.rlib"])
     return int(sp.check_output([binary]))
+
+def diagnose(tree,work,web_log):
+    """Repeat the failing tests alone in a second tree without any adapter."""
+    log=web_log.read_text()
+    tests=re.findall(r"^test (\S+) \.\.\. FAILED$",log,re.M)
+    targets=re.findall(r"error: test failed, to rerun pass .-p exact-static-web (--lib|--test [^\s`]+)",log)
+    if not tests or not targets: return {}
+    cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p","exact-static-web"]
+    for target in targets: cmd+=target.split()
+    cmd+=["--","--exact",*tests]
+    control=work/"original.log"
+    with control.open("w") as stream:
+        r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="2"),stdout=stream,stderr=sp.STDOUT)
+    text=control.read_text()
+    failed=re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)
+    return dict(code=r.returncode,selected=len(tests),failed=len(failed),
+                unmatched=sorted(set(tests)-set(failed)),command=" ".join(cmd))
+
+def excerpts(log):
+    text=log.read_text()
+    result=[]
+    for name in re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M):
+        section=text.partition("---- "+name+" stdout ----")[2].split("----",1)[0]
+        message=section.partition("panicked at ")[2].splitlines()
+        reason=" ".join(message[:2])[:240]
+        reason=re.sub(r"/(home|Users)/[^/]+", "~",reason)
+        reason=re.sub(r"/[^ ]*?/web-tree/", "<tree>/",reason)
+        reason=re.sub(r"/[^ ]*?/\.tmp[^/]+/", "<tmp>/",reason)
+        result.append([name,reason])
+    return result

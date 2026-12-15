@@ -5,7 +5,7 @@ fn emit(chunk: usize, input: &[(bool, usize)]) {
         .iter()
         .map(|&(nested, bytes)| FunctionSpan { nested, bytes })
         .collect();
-    let (rc, fields) = match check_chunk_ratchets(chunk, &spans) {
+    let (rc, fields) = match reference::check_chunk_ratchets(chunk, &spans) {
         Ok(p) => (p as i64, [0; 4]),
         Err(ChunkRatchetError::UnHoistedNestedClosure { bytes, limit }) => {
             (-4, [0, bytes, 0, limit])
@@ -31,9 +31,7 @@ fn main() {
         "{} {} {} {}",
         CONTEXT, HOIST_THRESHOLD_BYTES, MAX_BODY_SPAN_RATIO_PERCENT, MAX_SPECIALIZED_BODY_BYTES
     );
-    emit(10_000, &[(false, 8000), (true, 1500)]);
-    emit(10_000, &[(true, 4096)]);
-    emit(1000, &[(true, 1200), (true, 1200)]);
+    harvested_ratchets();
     emit(usize::MAX, &[(true, 4095)]);
     emit(1, &[(false, usize::MAX), (true, usize::MAX), (true, 4096)]);
     emit(0, &[]);
@@ -54,4 +52,10 @@ fn main() {
             .collect();
         emit(next() % 12000, &spans);
     }
+}
+
+fn check_chunk_ratchets(chunk: usize, spans: &[FunctionSpan]) -> Result<usize, ChunkRatchetError> {
+    let input: Vec<_> = spans.iter().map(|s| (s.nested, s.bytes)).collect();
+    emit(chunk, &input);
+    reference::check_chunk_ratchets(chunk, spans)
 }

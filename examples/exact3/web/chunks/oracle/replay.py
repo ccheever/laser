@@ -121,5 +121,7 @@ def closures():
                 extra="+extra" if i==1 and j==0 else ""
                 print(f"\tif ends[{j}]{extra}!={v}: return false")
         print(f"\treturn dst.as_slice().eq_at(0,{literal(text.encode())})")
+    print("pub fn test_web_chunks_reference_ceiling() -> bool:")
+    print(f"\treturn web_chunks_ceiling({literal(bytes.fromhex(Path('oracle/ceiling.txt').read_text()))})")
     print("pub fn test_web_chunks_ceiling() -> bool:")
     print(f"\treturn web_chunks_ceiling({literal(Path('chunk_api.lsrk').read_bytes())})")

@@ -50,3 +50,8 @@ def closure_cases(tree):
     session=re.search(r'close\(&templates, ("[^"]+")',counted)[1]
     return (f'#[path="{tree}/web/src/chunk_closure.rs"] mod closure;\n'+counted+
             f'const FIXTURE_SESSION:&str={session};\nfn fixture_templates()->BTreeMap<String,String>{{\n'+fixture+"templates\n}\n")
+
+def ratchet_cases(tree):
+    tests=(tree/"web/src/chunk_api_tests.rs").read_text()
+    fn=tests[tests.index("fn seeded_nested_"):tests.index("/// Closes three templates")]
+    return fn.replace(fn.split("(")[0],"fn harvested_ratchets")

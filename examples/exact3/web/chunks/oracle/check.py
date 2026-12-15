@@ -48,8 +48,10 @@ def replay(d, src):
 
 def oracle(d):
     libs=link.libraries(rust)
+    assert (rust/"web/src/chunk_api.rs").read_bytes()==bytes.fromhex(Path("oracle/ceiling.txt").read_text())
     for name in ("ratchets","vectors","closure"):
         program=link.header(rust)+Path(f"oracle/{name}.rs").read_text()
+        if name=="ratchets": program+=link.ratchet_cases(rust)
         if name=="vectors": program+=link.policy_cases(rust)
         if name=="closure": program+=link.closure_cases(rust)
         path=link.compile_rs(d,rust,libs,name,program)

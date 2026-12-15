@@ -55,3 +55,26 @@ a different result. It cannot safely replace Oxc for arbitrary modules.
 The million generated cases vary names, reads, writes and template bodies in
 this fragment. They cannot establish parser equivalence. The Rust suite
 keeps chunk_closure.rs unchanged. No closure integration credit is claimed.
+
+## Integration evidence
+
+The Cargo wrapper passes generated bindings as a separate library so
+the web crate retains its unsafe-code ban. Rustdoc needs the same flags
+through RUSTDOCFLAGS. The first run failed to import chunks there, then
+the exact compile-fail doctest passed on rerun. Two nested browser
+subprocesses emitted extra summaries. Counting unfiltered top-level
+summaries gives 1,036 passing web tests, 47 failing and 250 ignored.
+The untouched tree failed all 47 selected names on rerun. The routes
+dependent reported the same seven failures with and without the adapter.
+See [evidence.json](evidence.json) for the failing names and diagnostic
+excerpts. The web-bake dependent passed all seven tests. These controls
+do not establish a passing integrated crate.
+
+The first library-only run had one additional failure because a symlink
+in TMPDIR was observable. Resolving TMPDIR before invocation repaired it.
+The optional session-web run reported 6 library passes and 62 failures,
+including missing playwright-core, then 1 pass and 2 failures in conformance.
+Its CLI tests launch cargo without the required flags and use a temporary
+directory outside this workspace. The run was interrupted at those tests.
+The first doctest also lacked the external chunks binding. Use the routes
+and web-bake dependents for reproduction.
