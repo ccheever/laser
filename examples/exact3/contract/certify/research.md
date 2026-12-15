@@ -1,4 +1,4 @@
-The bounded regression supplies the property debug text and the Rust certificate carries its digest. Snapshot 002 supplies SHA-256 and UTF-8.
+# Contract certification findings
 
 The named primary workload is 1,000 fresh certifications of bounded
 multiplication from soundness_regressions.rs. Check every answer against
@@ -6,12 +6,15 @@ the full first result and compare that result between binaries. Seven
 alternating pairs time the release entry including projection and output
 conversion. Peak RSS includes setup and the process image.
 
-K joins snapshot 002 (digest, number, text) and contract-certify-validator
-unchanged. The syntax snapshot lacks component consumers, so the Rust
-boundary projects typed operands and view attributes and supplies the
-upstream Debug representation as UTF-8. frame.lsrk implements the missing
-contract-analyze read closure, ordered transitive footprint and allowlist
-queries. store.lsrk owns local allocation, strings and persistent lists.
+K joins snapshot 002 (digest, number, text), contract-certify-validator,
+contract-analyze and the syntax helpers. The latest merge included the
+complete analyze walk. I replaced the local footprint implementation
+with ca_read_set for scoped reads, ca_action for transitive effects,
+ca_chain for witnesses and ca_check_only_writes for the frame verdict.
+frame.lsrk projects an internal frame request from those K results.
+The source and expanded syntax projections remain distinct. The former
+carries derives and lexical bindings. The latter carries calls, tasks,
+sequences and mutation callbacks. store.lsrk owns local allocation, strings and persistent lists.
 Wide operations reuse the validator's two limbs and add unsigned division,
 gcd and multiplication. The checker uses explicit stacks for recursive
 expressions, execution blocks, caller search and footprint traversal.
@@ -33,8 +36,10 @@ the key comparisons and ordered append log. The Rust adapter converts
 published certificate JSON to upstream values. K emits the JSON and
 calls the vendored K validator before committing. The independent bogus
 certificate fixture is also replayed directly through that checker.
-contract-analyze still lists footprint.rs as untouched at the latest
-merge, so frame.lsrk supplies only the queries required here.
+The syntax lexer in analyze's dependency snapshot used an earlier
+spelling of a parameter in the number helper. Using the source syntax
+lexer unchanged resolves that mismatch. The vendored base text is used
+for UTF-8 validation. No case-conversion tables are queried.
 
 The plain-record import does not cover the validator's boolean and
 nested records and record-valued functions. A fixed source order and
@@ -58,46 +63,15 @@ capture parameters, frame failures and branch costs. The raw solver
 oracle uses the original private Rust module in the harvest example.
 It compares optional signed bounds, remaining credit and every ordered
 u128 witness, including repeated terms, a checked product overflow,
-wide division and both sides of the 128-row frontier. The adapter can
-also run all 85 public API vectors. The 14 raw solver cases and one
-independent dependency case use the K entry directly.
+wide division and both sides of the 128-row frontier. The 14 raw solver cases and one
+independent dependency case use the K entry directly. Additional
+vectors exercise shadowed reads, persistence, queued mutation replies,
+clock and missing actions, both match statements, symbolic branches
+and the entire unsupported function list.
 
 Untrusted word graphs and offsets beyond the portable u32 limit are
 outside the interface. The randomized cases sample small components.
 Long call graphs, queue and clock interactions, host allocation failure
 and Rust overflow panics on arbitrary private solver inputs have weaker
 coverage. The maximum portable counter for visits is u32. The step
-limit is u64. The sole dependent has six failing tests on the Rust pin,
-so the integration gate remains enabled and reports a failure.
-
-## Timing
-
-Seven alternating pairs gave median elapsed times of 55.718 ms in Rust
-and 115.086 ms through K. Median process peak RSS was 3,840 KiB for
-both. These samples include host conversion and were collected before
-the raw solver test entry and the short-loan changes. They describe the
-bounded workload on this shared machine only.
-
-A targeted mutation probe also found that symmetric identities could
-hide a reversal of the first comparison in an integer equality. It
-reported `AssertionError: survived equality split`. The expanded corpus
-includes x equal to 1 and x equal to negative 1 at boot with x initially
-zero. These fail in opposite halves of the proof. A two-column invariant
-also distinguishes the actual weights on the two successful obligations.
-The mutation still replaces the first less-or-equal with greater-or-equal.
-
-## Final differential results
-
-The final build matched the 100 vectors on all three laser test arms
-and Wasm. Two additional K-only tests cover unpublished cache appends
-and invalid UTF-8. Both Lean targets reported 1,883 approved sites and
-1,772 residual checks. The native run passed 1,000 short-workspace probes
-and detected all 25 source mutations, including the shared nonlinear
-message and the reversed inequality. See evidence.json for the first
-distinguishing input of each mutation.
-
-The original three crate tests and all 85 public API vectors passed via
-the adapter. The dependent and its stock control each reported 114
-passed, 6 failed and 16 ignored. All six captured panic excerpts matched
-after normalizing process IDs. The pin has no second dependent, so these
-rows remain at rung 2.
+limit is u64.
