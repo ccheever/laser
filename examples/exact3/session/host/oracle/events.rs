@@ -391,6 +391,9 @@ mod wire {
     include!(concat!(env!("EXACT_ORACLE"), "/adapter/record.rs"));
 }
 pub fn builds(mut record: BuildRecord) {
+    let dir = std::env::temp_dir().join(format!("stage-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app = dir.join("app");
     for (i, text) in [
         r#"{"name":"a\n\uD83E\uDDF0","started_at_ms":18446744073709551615}"#,
         r#"{"ignored":{"tags":[1,","]},"started_at_ms": 42 , "name" : "é"}"#,
@@ -400,6 +403,18 @@ pub fn builds(mut record: BuildRecord) {
         r#"{"name":"x"}"#,
         "[]",
         "bad",
+        r#"["tuple",123]"#,
+        r#"["t"]"#,
+        r#"{"name":"x","started_at_ms":1,"started_at_ms":2}"#,
+        r#"{"started_at_ms":42}"#,
+        "",
+        "{}",
+        r#"{"name":"x","started_at_ms":-1}"#,
+        r#"{"name":1,"started_at_ms":2}"#,
+        r#"{"name":"x","started_at_ms":null}"#,
+        r#"["",0]"#,
+        "{",
+        "{\n \"name\": \"x\"\n}",
     ]
     .iter()
     .enumerate()
@@ -408,7 +423,17 @@ pub fn builds(mut record: BuildRecord) {
             "var dst: FixedArray[u8, 256]=fixed_new()\nvar clock: FixedArray[u64, 1]=fixed_new()\nlet n=host_stage_read(s: {}, edit name: dst.as_mut_slice(), edit started: clock.as_mut_slice())\n",
             b(text)
         );
-        match serde_json::from_str::<stage::Stage>(text) {
+        std::fs::write(dir.join("app.open-stage.json"), text).unwrap();
+        let actual = stage::read(&app).map(|s| (s.name, s.started_at_ms));
+        let expected = serde_json::from_str::<stage::Stage>(text);
+        assert_eq!(
+            actual,
+            expected
+                .as_ref()
+                .map(|s| (s.name.clone(), s.started_at_ms))
+                .map_err(ToString::to_string)
+        );
+        match expected {
             Ok(v) => {
                 body += &format!(
                     "let s=dst.as_slice()\nreturn n=={} and clock[0]=={} and base_compare(a: s.take({}), b: {})==0",
@@ -418,10 +443,18 @@ pub fn builds(mut record: BuildRecord) {
                     b(v.name)
                 )
             }
-            Err(_) => body += "return n==-2",
+            Err(e) => {
+                body += "return n==-2";
+                output(
+                    &format!("stage_error_{i}"),
+                    &format!("host_stage_issue(s: {}", b(text)),
+                    &e.to_string(),
+                );
+            }
         }
         case(&format!("stage_read_{i}"), &body);
     }
+    std::fs::remove_dir_all(dir).unwrap();
     let changed = BuildInput::changed("app.contract", "a\nb", "a\nc").unwrap();
     for i in 0..5 {
         match i {

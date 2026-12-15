@@ -105,3 +105,11 @@ consumed. K owns the copy, newline, limit, retry and diagnostic bytes.
 Request headers are length-prefixed pairs. No serde_json comparison
 is involved. All 164 integrated answers and 16 package tests matched.
 The open Host trait and its wire and borrowed fix lifetimes stay Rust.
+
+[observed] K now accepts Stage sequences as well as objects. Twenty
+file reads checked successful values and exact error strings against the
+pinned derived reader, including duplicate and missing fields, bad types,
+tuples and multiline offsets. Host and dependent tests passed 2 and 14
+with 191 trace vectors. This is not general serde diagnostic parity.
+Binding the end of the numeric scan before the loop resolved a Lean
+cutpoint rejection.

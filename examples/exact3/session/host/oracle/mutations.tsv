@@ -68,3 +68,9 @@ if status==1: return 12884901888	if status==1: return 17179869184
 if count>dst.len: return 21474836480	if count>=dst.len: return 21474836480
 dst[i]=chunk[i]	dst[i]=chunk[0]
 b"Host reply exceeds 16 MiB."	b"too long"
+s[end]!=93	s[end]!=125
+b"missing field \x60name\x60"	b"missing name"
+b"duplicate field \x60"	b"duplicate \x60"
+b" at line "	b" on line "
+b", expected u64"	b", expected number"
+b"invalid length "	b"bad length "
