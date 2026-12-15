@@ -400,5 +400,62 @@ fn main() {
             (DrawImage, &[7., 0., 0., sw, sh, 2., 3., dw, dh]),
         ]);
     }
+    // Missing colors return transparent black before global alpha is applied.
+    for (op, coords, stop) in [
+        (LinearGradient, &[1., 0., 0., 4., 0.][..], false),
+        (LinearGradient, &[1., 0., 0., 0., 0.][..], true),
+        (RadialGradient, &[1., 0., 0., 0., 1., 0., 0.][..], true),
+        (LinearGradient, &[1., 0., 0., 4., 0.][..], true),
+    ] {
+        cp_trace::init([4, 2]);
+        let mut cx = Context::new([4, 2]).unwrap();
+        let mut seq = vec![(op, coords)];
+        if stop {
+            seq.push((ColorStop, &[1., 0., 1., 7., 255., 1.]));
+        }
+        seq.extend_from_slice(&[
+            (FillGradient, &[1.][..]),
+            (GlobalAlpha, &[-0.]),
+            (FillRect, &[0., 0., 4., 2.]),
+        ]);
+        draw(&mut cx, &seq);
+    }
+    // Reassociating the translation in the overflow branch changes alpha.
+    cp_trace::init([7, 9]);
+    draw(&mut Context::new([7, 9]).unwrap(), &[
+        (LinearGradient, &[1., 2.2117445191860224e16, 4.709420219744545e-29,
+                           -0., 5.55702639815597e30]),
+        (ColorStop, &[1., 0., 1., 7., 255., 0.]),
+        (ColorStop, &[1., 0.5, 1., 255., 255., 0.5]),
+        (FillGradient, &[1.]),
+        (FillRect, &[0., 0., 9., 9.]),
+    ]);
+    draw(&mut fresh(), &[(ClearRect, &[0., 3e38, 1., 3e38])]);
+    cp_trace::init([4, 2]);
+    let mut cx = Context::new([4, 2]).unwrap();
+    let image = Image { width: 1, height: 1, pixels: vec![[9, 8, 7, 255]] };
+    cp_trace::add("s", &image);
+    cp_trace::added(&cx.add_image("s", image));
+    draw(&mut cx, &[
+        (ImageOp, &[7., 115.]),
+        (DrawImage, &[7., 0., 0., 1., 1., 0.5, 0., 2., 1.]),
+    ]);
+    cp_trace::init([7, 9]);
+    draw(&mut Context::new([7, 9]).unwrap(), &[
+        (GlobalAlpha, &[0.25]),
+        (Composite, &[1.]),
+        (FillColor, &[255., -0., 215., -0.]),
+        (FillRect, &[0., 0., 9., 9.]),
+    ]);
+    for alpha in [-0., 0.] {
+        draw(&mut fresh(), &[
+            (GlobalAlpha, &[alpha]),
+            (Composite, &[2.]),
+            (LinearGradient, &[1., 0., 0., 4., 0.]),
+            (ColorStop, &[1., 0., 255., 0., 0., 1.]),
+            (FillGradient, &[1.]),
+            (FillRect, &[0., 0., 4., 2.]),
+        ]);
+    }
 }
 use Op::Image as ImageOp;

@@ -49,8 +49,23 @@ drawImage, transformed patterns and all three gradient kinds, and compares
 the ordered paths and sampled shader output. One in 32 inputs also gets a
 full 8 by 8 sample grid when it paints a shader. The drawImage regression
 checks point exhaustion in one callback with 1,100,000 draws.
-In a separate build the check bypasses each
-public adapter entry in turn and requires a comparison failure.
+The [float comparison](oracle/float.rs) goes through two consecutive
+callbacks on each of one million fresh contexts. It compares command
+fields and paths directly, plus every shader channel over the 7 by 9
+canvas and at four distant coordinates. The [input generator](oracle/float_inputs.rs)
+sweeps every operand of each fixed record and each slot of representative
+variable-length records through both signed zeros, both infinities, NaN,
+the smallest subnormal and the largest finite value of each sign.
+The [private comparison](oracle/parameters.rs) checks a further million
+gradient offsets, colors, angles and dither values. It checks final samples
+for valid color inputs. The gradient coverage row awaits the independent
+freeze check.
+
+A separate observation build counts completed K calls to size and
+compaction. It also checks the live allocation cursor, empty command chain
+and stable storage after warmup. Bypass tests include returning the right
+size from the raw header and skipping collection. The check requires
+every bypass to fail and the same probe without the bypass to pass.
 
 ## Independent fault checks
 
@@ -68,8 +83,9 @@ done
 This native check joins the implementation, loads the committed vectors
 and uses a C driver to call K. The full check also runs three-arm replay
 and requires the fixed negative tests to compile and fail as expected.
-[The first ledger](oracle/faults.tsv), [the first audit](oracle/audit-faults.tsv)
-and [the second audit](oracle/second-audit-faults.tsv)
+[The first ledger](oracle/faults.tsv), [the first audit](oracle/audit-faults.tsv),
+[the second audit](oracle/second-audit-faults.tsv) and
+[the third review](oracle/third-audit-faults.tsv)
 map each initial survivor to a test or to [the equivalence notes](mutation-survivors.tsv).
 
 ## Interface and ownership
@@ -121,8 +137,8 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,115 lines of local engine K. Scaffolding consists of 728 lines
-under oracle/adapter and 3,387 lines in check.sh, oracle/math/main.rs and the
+There are 2,127 lines of local engine K. Scaffolding consists of 728 lines
+under oracle/adapter and 4,238 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code
