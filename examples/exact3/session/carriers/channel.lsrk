@@ -1,6 +1,6 @@
 // The header and the live prefix are private. Only new accepts fresh storage.
 // Offsets address four-word cells in the same loan. The host grows the
-// backing and keeps opaque Rust payloads at the returned cell indices.
+// backing and holds queued engine replies at the returned cell indices.
 const SES_C_ROOT: u32=0
 const SES_C_FREE: u32=1
 const SES_C_END: u32=2
@@ -41,14 +41,15 @@ fn ses_c_free(edit h: Slice[u64], at: u32) -> bool:
 	return true
 
 // Adapted from directory.lsrk. Branches hold parent, bit, left, right.
-// Leaves hold parent, 64, ticket, answer offset. Bit positions decrease.
+// Leaves hold parent, 64 + saved offset, ticket, answer offset. Bit positions decrease.
 fn ses_c_path(h: Slice[u64], key: u64, stop: u32) -> u32:
 	facets fuel
 	var p=as_u32(h[SES_C_ROOT])
 	if p==0: return 0
 	for i in 0..<64:
+		if h[p+1]>=64: break
 		let bit=as_u32(h[p+1])
-		if bit==64 or bit<stop: break
+		if bit<stop: break
 		let side=as_u32((key>>bit)&1)
 		p=as_u32(h[p+2+side])
 	return p
@@ -248,3 +249,76 @@ pub fn ses_carrier_retire(edit h: Slice[u64]) -> u64:
 	h[SES_C_GENERATION]=generation
 	h[SES_C_STARTS]=starts
 	return count
+
+// The caller retains the lock between removal and taking the saved row.
+// Even after free, only the first word of that leaf has been linked.
+// Allocate the whole chain before publishing. On exhaustion put every
+// acquired cell back. The first two cells hold SesCapability and length.
+// Later cells carry 24 UTF-8 bytes each in three little-endian words.
+fn ses_c_release(edit h: Slice[u64], root: u32) -> bool:
+	facets fuel
+	var p=root
+	for i in 0..<h.len:
+		if p==0: break
+		let next=as_u32(h[p])
+		let _=ses_c_free(edit h:, at: p)
+		p=next
+	return p==0
+
+@export_abi
+pub fn ses_carrier_save(edit h: Slice[u64], slot: u32, row: Slice[u64], source: Slice[u8]) -> u32:
+	facets fuel
+	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+	if h[slot+1]!=64 or row[3]>3: return 0
+	if base_validate(source)!=as_u64(source.len): return 0
+	let c=SesCapability(session: row[0], generation: row[1], owner: row[2], kind: as_u32(row[3]), ticket: row[4])
+	var root: u32=0
+	let count=as_u32((as_u64(source.len)+23)/24)+2
+	for i in 0..<count:
+		let p=ses_c_alloc(edit h:)
+		if p==0:
+			let _=ses_c_release(edit h:, root:)
+			return 3
+		h[p]=as_u64(root)
+		root=p
+	let q=as_u32(h[root])
+	h[root+1]=c.session
+	h[root+2]=c.generation
+	h[root+3]=c.owner
+	h[q+1]=as_u64(c.kind)
+	h[q+2]=c.ticket
+	h[q+3]=as_u64(source.len)
+	var chunk=q
+	for i in 0..<source.len:
+		if i%24==0: chunk=as_u32(h[chunk])
+		let at=chunk+1+(i%24)/8
+		if i%8==0: h[at]=0
+		h[at]=h[at]|(as_u64(source[i])<<((i%8)*8))
+	h[slot+1]=as_u64(root)+64
+	return 1
+
+// 0 missing or invalid, 1 transferred, otherwise byte capacity plus
+// one. Asking for the text with a short destination transfers nothing.
+@export_abi
+pub fn ses_carrier_take(edit h: Slice[u64], slot: u32, edit row: Slice[u64], text: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if slot<16 or slot>=h.len or h.len-slot<4 or row.len!=5: return 0
+	if h[slot+1]<=64: return 0
+	let root=as_u32(h[slot+1]-64)
+	let q=as_u32(h[root])
+	let size=as_u32(h[q+3])
+	if text:
+		if dst.len<size: return as_u64(size)+1
+		var chunk=q
+		for i in 0..<size:
+			if i%24==0: chunk=as_u32(h[chunk])
+			let at=chunk+1+(i%24)/8
+			dst[i]=as_u8(as_u32((h[at]>>((i%8)*8))&255))
+	row[0]=h[root+1]
+	row[1]=h[root+2]
+	row[2]=h[root+3]
+	row[3]=h[q+1]
+	row[4]=h[q+2]
+	h[slot+1]=64
+	if not ses_c_release(edit h:, root:): return 0
+	return 1

@@ -116,3 +116,23 @@ in -91ed8193.tsv contain the second sample. Startup refused 40 of 40,
 wake and channel each refused 38 of 40, and none timed out. The four
 survivors in mutation-survivors.tsv remain equivalent. Forced native
 binding returns and the 14 directed source edits are separate checks.
+
+Compiler update 6 prompted a second look at the Rust payloads. The
+resident channel passes public metadata, while an engine capability
+itself is private. The metadata is a SesCapability and can be stored
+losslessly in K. Hostless calls project their epoch and journal ticket
+to the same storage. Neither ticket need equal the transport key.
+The projection follows the four session kind ordinals. The engine
+retains authority. No new engine capability can be minted from the row.
+
+The loan now holds the source and metadata for each live ticket.
+Two header cells and ceil(source bytes / 24) continuation cells share
+the channel free list. K allocates the whole chain before publishing
+it and rolls it back on shortage. A short read never consumes a row.
+The consumer extracts it under the mailbox lock before reusing the
+removed leaf. This removes the Rust capability vector and its source
+clone. Incoming Heard objects, including engine-owned reply data, are
+still host values. They stay in the host pool only for the lifetime of
+their K notice. The platform callbacks capture state and can be invoked
+later by other threads. The new same-module function parameters cannot
+represent those captures. No duplicate shared declaration is needed.

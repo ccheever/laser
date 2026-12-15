@@ -1,4 +1,69 @@
 use ses_bindings::*;
+// These conversions describe the ABI only. There is no Rust sent table.
+pub(crate) trait CarrierValue: Sized {
+    fn fields(&self) -> [u64; 5];
+    fn from_fields(row: [u64; 5]) -> Self;
+}
+
+impl CarrierValue for CapabilityInfo {
+    fn fields(&self) -> [u64; 5] {
+        let kind = match self.kind {
+            Kind::OneShot => 0,
+            Kind::Subscription => 1,
+            Kind::Durable(Recovery::Idempotent) => 2,
+            Kind::Durable(Recovery::Unknown) => 3,
+        };
+        [self.session, self.generation, self.owner, kind, self.ticket]
+    }
+    fn from_fields([session, generation, owner, tag, ticket]: [u64; 5]) -> Self {
+        let kind = match tag {
+            0 => Kind::OneShot,
+            1 => Kind::Subscription,
+            2 => Kind::Durable(Recovery::Idempotent),
+            3 => Kind::Durable(Recovery::Unknown),
+            _ => unreachable!(),
+        };
+        Self {
+            session,
+            generation,
+            owner,
+            kind,
+            ticket,
+        }
+    }
+}
+
+impl CarrierValue for (u64, Ticket) {
+    fn fields(&self) -> [u64; 5] {
+        [self.0, 0, 0, 0, self.1]
+    }
+    fn from_fields(row: [u64; 5]) -> Self {
+        (row[0], row[4])
+    }
+}
+
+impl Wake {
+    fn store<C: CarrierValue>(&mut self, slot: u32, cap: &C, source: &str) {
+        loop {
+            match ses_carrier_save(&mut self.h, slot, &cap.fields(), source.as_bytes()).unwrap() {
+                1 => break,
+                3 => self.grow(),
+                _ => unreachable!(),
+            }
+        }
+    }
+    fn extract<C: CarrierValue>(&mut self, slot: u32, text: bool) -> (C, String) {
+        let mut buf = Vec::new();
+        let mut row = [0; 5];
+        loop {
+            match ses_carrier_take(&mut self.h, slot, &mut row, text, &mut buf).unwrap() {
+                0 => unreachable!(),
+                1 => return (C::from_fields(row), String::from_utf8(buf).unwrap()),
+                n => buf.resize((n - 1).try_into().unwrap(), 0),
+            }
+        }
+    }
+}
 
 pub(crate) struct Carried<C> {
     starts: Result<Starts, String>,
@@ -6,7 +71,7 @@ pub(crate) struct Carried<C> {
     #[cfg(debug_assertions)]
     starts_seen: CarrierStarts,
     inbox: Arc<Inbox>,
-    capabilities: Vec<Option<(C, String)>>,
+    marker: std::marker::PhantomData<C>,
     failure: Option<String>,
     #[cfg(test)]
     work: tests::Work,
@@ -54,7 +119,7 @@ fn take<T>(pool: &mut [Option<T>], index: u32) -> T {
     pool[(index / 4) as usize].take().unwrap()
 }
 
-impl<C> Carried<C> {
+impl<C: CarrierValue> Carried<C> {
     pub fn new(starts: Result<Starts, String>, starts_seen: CarrierStarts) -> Self {
         #[cfg(not(debug_assertions))]
         let _ = starts_seen;
@@ -64,7 +129,7 @@ impl<C> Carried<C> {
             #[cfg(debug_assertions)]
             starts_seen,
             inbox: Arc::default(),
-            capabilities: Vec::new(),
+            marker: std::marker::PhantomData,
             failure: None,
             #[cfg(test)]
             work: tests::Work::default(),
@@ -116,7 +181,7 @@ impl<C> Carried<C> {
                 3 => w.grow(),
                 4..=15 => unreachable!("concurrent actor"),
                 slot => {
-                    save(&mut self.capabilities, slot, (capability, source.clone()));
+                    w.store(slot, &capability, &source);
                     drop(w);
                     #[cfg(test)]
                     {
@@ -132,16 +197,23 @@ impl<C> Carried<C> {
 
     fn heard(&mut self, heard: Heard) -> Vec<Delivery<C>> {
         let (tag, key) = kind(&heard);
-        let effect = ses_carrier_heard(&mut self.inbox.lock().h, tag, key).unwrap();
+        let mut guard = self.inbox.lock();
+        let effect = ses_carrier_heard(&mut guard.h, tag, key).unwrap();
+        let answer = if effect >= 16 {
+            Some(guard.extract::<C>(effect, false).0)
+        } else {
+            None
+        };
+        drop(guard);
         match (effect, heard) {
             (0, _) => vec![],
-            (slot, Heard::Answered(a)) => {
+            (_, Heard::Answered(a)) => {
                 #[cfg(test)]
                 {
                     self.probe.remove(&key);
                     self.work.remove();
                 }
-                vec![(take(&mut self.capabilities, slot).0, a.reply)]
+                vec![(answer.unwrap(), a.reply)]
             }
             (1 | 2, Heard::WriteFailed(why)) => {
                 self.failure = Some(why);
@@ -173,7 +245,7 @@ impl<C> Carried<C> {
                     if slot == 0 {
                         break;
                     }
-                    let (cap, source) = take(&mut self.capabilities, slot);
+                    let (cap, source) = w.extract::<C>(slot, true);
                     result.push((cap, failed(&source, &why)));
                 }
                 #[cfg(test)]

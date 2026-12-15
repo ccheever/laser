@@ -28,7 +28,11 @@ type Starts=Box<dyn Fn()->Command+Send>;
 type ModuleAsk=Box<dyn FnMut(Asked)+Send>;
 type DurableCompletion=();
 #[derive(Clone,Debug,PartialEq,Deserialize)]
-struct CapabilityInfo {session:u64,generation:u64,owner:u64,ticket:u64,kind:String}
+struct CapabilityInfo {session:u64,generation:u64,owner:u64,ticket:u64,kind:Kind}
+#[derive(Clone,Copy,Debug,PartialEq,Deserialize)]
+enum Kind {OneShot,Subscription,Durable(Recovery)}
+#[derive(Clone,Copy,Debug,PartialEq,Deserialize)]
+enum Recovery {Idempotent,Unknown}
 mod ses_bindings {include!("channel.rs");}
 '''
     pre+=api[api.index("/// How a request failed before a usable reply"):api.index("/// A durable capability's logical work item")]
