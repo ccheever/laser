@@ -29,7 +29,7 @@ fn run(op: u32, doc: &Doc) -> Vec<u8> {
 }
 fn text(bytes: &mut &[u8]) -> String {
     let end = bytes.iter().position(|b| *b == 0).unwrap();
-    let s = std::str::from_utf8(&bytes[..end]).unwrap().to_owned();
+    let s = String::from_utf8(bytes[..end].iter().map(|&b| if b==254 {0} else {b}).collect()).unwrap();
     *bytes = &bytes[end + 1..];
     s
 }

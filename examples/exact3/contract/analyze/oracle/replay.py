@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from join import join
-from decisions import private
+from private import private
 
 # Optional batch cache. Only select a compiled variant by the digest of
 # the complete joined source from this copy, including all dependencies.

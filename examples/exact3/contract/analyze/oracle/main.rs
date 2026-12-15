@@ -33,7 +33,7 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
                 .position(|&s| s == span)
                 .expect("missing span");
             out.extend(u32::try_from(index).unwrap().to_le_bytes());
-            out.extend(msg.as_bytes());
+            out.extend(msg.bytes().map(|b| if b==0 {254} else {b}));
             out.push(0);
         }
     }

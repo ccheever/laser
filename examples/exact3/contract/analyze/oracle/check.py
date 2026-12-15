@@ -2,7 +2,7 @@ from pathlib import Path
 import re,os,sys,hashlib,platform,subprocess,json,shlex,shutil
 root=Path.cwd()
 from join import join
-from decisions import private
+from private import private
 d=Path(os.environ["TMPDIR"])
 laser=os.environ["LASER"]
 mode = sys.argv[1:] or ["full"]
@@ -51,6 +51,11 @@ committed=(root/'oracle/vectors').read_text()
 if only_k:
     vectors=committed
 else:
+    run(2,'rustc','--edition=2021',root/'oracle/unicode.rs','-o','unicode')
+    with (d/'characters').open('wb') as out:
+        subprocess.run([d/'unicode'],check=True,stdout=out)
+    run(2,'python3','-B',root/'oracle/characters.py',d/'characters',cwd=root)
+    two['unicode_scalars']=1112064
     run(2,'python3',root/'oracle/setup.py','stock')
     cargo=['--offline','--locked']
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
@@ -104,7 +109,7 @@ tt=d/'tests.lsrk'
 tt.write_text(tt.read_text().expandtabs(2))
 msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
 two['private_tests']=extra_tests.count('pub fn test_')
-two['decision_tests']=len(Path('oracle/decisions.jsonl').read_text().splitlines())
+
 two['vendor_tests']=src.count('pub fn test_')
 assert f'{len(cases)+two["private_tests"]+two["vendor_tests"]}/{len(cases)+two["private_tests"]+two["vendor_tests"]} passed' in msg
 two['three_arm']=len(cases)
