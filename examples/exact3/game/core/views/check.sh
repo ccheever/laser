@@ -21,10 +21,11 @@ if [[ ${1:-check} == build ]]; then exit; fi
 if [[ ${1:-check} == adapter ]]; then source "$VIEWS/oracle/adapter/test.sh"; exit; fi
 cd "$VIEWS"
 source oracle/harvest.sh
-if [[ ${1:-check} == record ]]; then cp vectors "$VIEWS/oracle/vectors"; fi
+if [[ ${1:-check} == record ]]; then echo "Recorded $TMPDIR/vectors"; exit; fi
 cmp vectors "$VIEWS/oracle/vectors"
 source "$VIEWS/oracle/parity.sh"
 source "$VIEWS/oracle/bytes.sh"
 if [[ ${1:-check} == replay ]]; then exit; fi
 (source "$VIEWS/oracle/adapter/test.sh")
 python3 "$VIEWS/oracle/evidence.py"
+echo "Evidence written to $TMPDIR/evidence.json"

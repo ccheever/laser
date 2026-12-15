@@ -25,6 +25,12 @@ else:
     frames=Path('frames.lsrk').read_text()
     for m in re.finditer(r'^pub fn test_cs_view_op(\d+)_.*\n.*\n',frames,re.M):
         if int(m[1]) in targets:pieces.append(m[0])
+    # Check exact capacity and one short on this same copied implementation.
+    from limits import emit_limits
+    emit_limits()
+    for part in re.split(r"(?=^pub fn test_cs_view_op)",Path("tight.lsrk").read_text(),flags=re.M):
+        m=re.match(r"pub fn test_cs_view_op(\d+)_",part)
+        if m and int(m[1]) in targets:pieces.append(part)
     if file not in ops or file in ("imports","regions"):
         guards=Path("oracle/guards.lsrk").read_text()
         for part in re.split(r"(?=^pub fn test_cs_view_)",guards,flags=re.M):

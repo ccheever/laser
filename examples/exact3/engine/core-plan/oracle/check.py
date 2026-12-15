@@ -88,6 +88,8 @@ def units(data):
     run(2,LASER,'test','units_test.lsrk',counts=dict(vectors=n))
     run(1,LASER,'build','units_test.lsrk','--release','--lean','--target=wasm32','-o','units.wasm')
     run(2,'node',ROOT/'oracle/wasm.js','units.wasm','test_cp_units',counts=dict(vectors=n))
+    if sys.argv[1:] == ['replay']:
+        return
     mutations(base,suite,{
         'negative': ('n<0.0','n<=0.0'), 'finite': ('!=0x7ff0000000000000','==0x7ff0000000000000'),
         'port': ('return 2','return 1'), 'empty_left': ('left==0.0: return before','left==0.0: return after'),
@@ -108,14 +110,31 @@ def mutations(base,suite,edits):
 def index(data):
     base=join()
     tests,n=suite(data)
-    tests+=Path('oracle/private.lsrk').read_text()
+    private=Path('oracle/private.lsrk').read_text()
+    tests+=private
     (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
     (WORK/'trace.lsrk').write_text(base+tests)
     verified=run(1,LASER,'verify','trace.lsrk','--lean')
     if 'LEAN CHECKED' not in verified:
         raise ValueError('Lean verification failed')
     run(1,LASER,'build','idx.lsrk','--release','--lean','--owner','CpSizeIndex','--emit-abi','abi','--static-lib','abi/libcpindex.a')
-    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n, traces=len(set(row.split("\t")[1] for row in data.splitlines() if row.startswith("trace\t"))), private=1))
+    traces=len({row.split("\t")[1] for row in data.splitlines() if row.startswith("trace\t")})
+    extra=len(re.findall(r"^pub fn test_",private,re.M))
+    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n, traces=traces, private=extra))
+    result=evidence["rungs"]["2"][-1]
+    if result.get("passed")!=traces+extra or result.get("tests")!=traces+extra:
+        raise ValueError("missing index replay results")
+    run(2,'env',f'OUT_DIR={WORK}/abi','rustc','--cfg','test','--edition=2024',
+        '-Adead_code',ROOT/'oracle/anchor_probe.rs','-Lnative=abi','-lstatic=cpindex','-o','anchor_probe')
+    output=run(2,'./anchor_probe')
+    cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)
+    evidence['rungs']['2'][-1]['cases']=int(cases)
+    membership,=re.findall(r"^(\d+) membership operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["membership"]=int(membership)
+    previews,=re.findall(r"^(\d+) interleaved previews matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["previews"]=int(previews)
+    methods,=re.findall(r"^(\d+) measurement and geometry operations matched$",output,re.M)
+    evidence["rungs"]["2"][-1]["methods"]=int(methods)
     return base, tests
 
 
@@ -123,6 +142,8 @@ def main():
     data=harness()
     units(data)
     base, tests = index(data)
+    if sys.argv[1:] == ["replay"]:
+        return
     def seeds():
         mutations(base, tests, EDITS)
         if errors:
@@ -156,8 +177,8 @@ if __name__ == '__main__':
         from bench import bench
         bench(WORK,RUST,LASER)
         sys.exit()
-    if sys.argv[1:] not in ([], ["differential"]):
-        sys.exit("usage: ./check.sh [differential|bench]")
+    if sys.argv[1:] not in ([], ["differential"], ["replay"]):
+        sys.exit("usage: ./check.sh [differential|bench|replay]")
     try:
         main()
     except Exception as failure:
@@ -167,4 +188,8 @@ if __name__ == '__main__':
     else:
         shutil.rmtree(WORK)
     finally:
-        (ROOT/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        path="evidence.json"
+        if sys.argv[1:] == ["replay"]:
+            path="replay-evidence.json"
+            evidence["scope"]="index replay only, excludes mutations and integration"
+        (ROOT/path).write_text(json.dumps(evidence,indent=2)+'\n')

@@ -246,3 +246,16 @@ pub fn cl_sites_record_bindings(node: u32, literal_props, handlers: bool, bindin
       dst[slot+2]=id
       dst[slot+3]=span
   return used
+
+// A Plan range is checked only when Rust would dereference the Code.
+// Its exclusive end must fit both the wire offset and the backing store.
+fn cl_sites_code_fits(start, size: u32, available: u64) -> bool:
+  if size>CL_NONE-start: return false
+  return as_u64(start+size)<=available
+
+// 0 skips the literal query, 1 requests it and 2 refuses an invalid range.
+@export_abi
+pub fn cl_sites_literal_request(kind: u32, literal_props: bool, start, size: u32, available: u64) -> u32:
+  if kind!=0 or literal_props: return 0
+  if not cl_sites_code_fits(start:, size:, available:): return 2
+  return 1

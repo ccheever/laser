@@ -115,3 +115,11 @@ pub fn test_plan_schema_precedence() -> bool:
 	for i in 0..<3:
 		if plan_schema_status(input: valid, mode: i)!=-1: return false
 	return plan_schema_status(input: valid, mode: 3)==-2
+
+pub fn test_plan_unicode_18() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let text=b"\xc9\xb7"
+	if plan_schema_pascal(text:, edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if plan_schema_pascal(text:, edit dst: dst.as_mut_slice())!=3: return false
+	return base_compare(a: dst.as_slice(), b: b"\xea\x9f\x9d")==0

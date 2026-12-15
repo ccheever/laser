@@ -1,0 +1,3 @@
+// A tree visit must be able to report an unbounded stream of borrowed leaves.
+pub fn ps_leaf(visit: fn(u32) -> bool, leaf: u32) -> bool:
+	return visit(leaf)

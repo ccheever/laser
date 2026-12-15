@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/collections.rs,501,src,partial,1,decl/collections.lsrk,Collection authority order and write parsing. Full adapter retest pending.
-contract/syntax/src/parser/component.rs,473,src,partial,1,decl/component.lsrk decl/binding.lsrk,Staged sections and member recovery. Full adapter retest pending.
-contract/syntax/src/parser/decls.rs,689,src,partial,1,decl/clause.lsrk decl/types.lsrk decl/mutation.lsrk decl/resource.lsrk decl/task.lsrk,Clause and type parsing with child requests. Adapter constructs ternary expressions.
-contract/syntax/src/parser/params.rs,96,src,partial,1,decl/params.lsrk decl/store.lsrk,Parameter rows and duplicate checking. K supplies the packed spelling range.
-contract/syntax/src/parser/properties.rs,219,src,partial,1,decl/properties.lsrk,Predicates and preconditions. Adapter projects expression trees.
-contract/syntax/src/parser/sequence.rs,121,src,partial,1,decl/sequence.lsrk,Gate and play argument checks. Adapter projects calls.
-contract/syntax/src/parser/source_decl.rs,111,src,partial,1,decl/source_decl.lsrk decl/types.lsrk,Source lines and profiles. Adapter supplies ranges.
-contract/syntax/src/parser/tool.rs,127,src,partial,1,decl/tool.lsrk,Tool rows and clause ordering. Adapter attaches bindings.
-contract/syntax/src/routes.rs,449,src,partial,1,decl/routes.lsrk decl/route_path.lsrk decl/route_fields.lsrk,Iterative routes with child attribute and expression requests.
+contract/syntax/src/parser/collections.rs,501,src,complete,3,shared.lsrk decl/collections.lsrk decl/store.lsrk decl/entry.lsrk,K owns authority and order rules / implicit keys and writes / Rust supplies prior rows
+contract/syntax/src/parser/component.rs,473,src,complete,3,shared.lsrk decl/component.lsrk decl/binding.lsrk decl/store.lsrk decl/entry.lsrk,Dispatch and recovery scope / host stores child results and forwards sibling requests
+contract/syntax/src/parser/decls.rs,689,src,complete,3,shared.lsrk decl/clause.lsrk decl/types.lsrk decl/mutation.lsrk decl/resource.lsrk decl/task.lsrk decl/store.lsrk decl/entry.lsrk,Type stacks and edits / continuations / mutation schedules / paging and task bodies
+contract/syntax/src/parser/params.rs,96,src,complete,3,shared.lsrk decl/params.lsrk decl/store.lsrk decl/entry.lsrk,Kind spelling ranges / attribute values and duplicate diagnostics
+contract/syntax/src/parser/properties.rs,219,src,complete,3,shared.lsrk decl/properties.lsrk decl/store.lsrk decl/entry.lsrk,Predicates and invalid dispatch refusal / preconditions and statement order / sibling parses statements
+contract/syntax/src/parser/sequence.rs,121,src,complete,3,shared.lsrk decl/sequence.lsrk decl/store.lsrk decl/entry.lsrk,Gate runs in task and sequence / play argument validation and option order
+contract/syntax/src/parser/source_decl.rs,111,src,complete,3,shared.lsrk decl/source_decl.lsrk decl/types.lsrk decl/store.lsrk decl/entry.lsrk,Parameter and result types / profiles / source word spellings and disabled lines
+contract/syntax/src/parser/tool.rs,127,src,complete,3,shared.lsrk decl/tool.lsrk decl/store.lsrk decl/entry.lsrk,Consequences and modifiers / ordered clauses / members K derives binding names
+contract/syntax/src/routes.rs,449,src,complete,3,shared.lsrk decl/routes.lsrk decl/route_path.lsrk decl/route_fields.lsrk decl/store.lsrk decl/entry.lsrk,Typed patterns and defaults / guards and redirects / iterative parent tracking

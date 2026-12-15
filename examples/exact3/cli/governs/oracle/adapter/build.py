@@ -9,8 +9,8 @@ out=s/'overlay'
 out.mkdir(exist_ok=True)
 here=Path(__file__).parent
 manifest=src/'Cargo.toml'
-(repo/'cli/governs/Cargo.toml').write_text(manifest.read_text()+f'\n[lib]\npath = "{out}/lib.rs"\n')
-(repo/'cli/governs/build.rs').write_text(f'fn main() {{println!("cargo:rustc-link-search=native={s}");println!("cargo:rerun-if-changed={s}/liball.a");}}')
+(repo/'cli/governs/Cargo.toml').write_text(manifest.read_text().replace('[package]',f'[package]\nbuild = "{out}/build.rs"')+f'\n[lib]\npath = "{out}/lib.rs"\n')
+(out/'build.rs').write_text(f'fn main() {{println!("cargo:rustc-link-search=native={s}");println!("cargo:rerun-if-changed={s}/liball.a");}}')
 (out/'host.rs').write_text((here/'host.rs').read_text())
 lib='#![allow(unused,dead_code)]\nmod host;\n'
 for file in sorted(here.glob('*.rs')):

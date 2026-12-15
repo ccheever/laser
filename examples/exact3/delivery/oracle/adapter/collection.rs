@@ -133,7 +133,7 @@ impl Delivery {
                     1 => lock = Some(self.transaction()?),
                     2 => {
                         checkpoint = self.retention_checkpoint()?;
-                        return Ok(checkpoint.sizes.len() as u32);
+                        return Ok(crate::packet::count32(checkpoint.sizes.len())?);
                     }
                     3 => drop(lock.take()),
                     4 => root = Some(Directory::open(&self.root)?),
@@ -170,7 +170,7 @@ impl Delivery {
                     14 => retired = Some(trash.as_ref().unwrap().dir.ensure("releases")?),
                     15 => {
                         names = releases.as_ref().unwrap().names()?;
-                        return Ok(names.len().try_into().unwrap());
+                        return Ok(crate::packet::count32(names.len())?);
                     }
                     16 =>
                     {
@@ -183,7 +183,7 @@ impl Delivery {
                         return Ok(k::del_unreferenced(
                             names[index].as_encoded_bytes(),
                             &mut checkpoint.hashes,
-                            checkpoint.sizes.len() as u32,
+                            crate::packet::count32(checkpoint.sizes.len())?,
                         )
                         .unwrap() as u32)
                     }
@@ -293,7 +293,7 @@ impl Delivery {
                 match op {
                     1 => {
                         names = blobs.names()?;
-                        reply = names.len().try_into().unwrap();
+                        reply = crate::packet::count32(names.len())?;
                     }
                     2 => lock = Some(self.transaction()?),
                     3 => reply = (self.retention_checkpoint()? == *checkpoint) as u32,
@@ -331,7 +331,7 @@ impl Delivery {
             cmd = k::del_temps(
                 &mut index,
                 cmd,
-                names.len().try_into().unwrap(),
+                crate::packet::count32(names.len())?,
                 error.is_some(),
             )
             .unwrap();

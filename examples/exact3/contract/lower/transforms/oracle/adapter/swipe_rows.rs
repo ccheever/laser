@@ -1,10 +1,12 @@
+#[path = "terms.rs"]
+mod terms;
 use crate::tx_tree::{atom, render};
 use crate::{
     tx_tree::{visit_mut, Tree},
     LowerError,
 };
 use cl_ffi::*;
-use contract_syntax::{Attr, Expr, Node, Span, StyleDecl, TemplatePart, VisitSpans};
+use contract_syntax::{Attr, Expr, Node, Span, StyleDecl, TemplatePart};
 
 fn project(attrs: &[Attr]) -> Tree {
     let mut t = Tree::default();
@@ -170,15 +172,16 @@ fn cell(node: &Node, row: Option<&Style<'_>>) -> Node {
 }
 pub(crate) fn grouped(node: &Node, row: &Style<'_>) -> Node {
     let mut t = Tree::from(std::slice::from_ref(node), node.span());
-    let mut bare = vec![];
-    for (i, e) in t.exprs.iter().enumerate() {
-        let mut v = e.clone();
-        untyped(&mut v, false);
-        v.visit_spans(&mut |s| *s = Span::default());
-        let index = bare.iter().position(|x| *x == v).unwrap_or(bare.len());
-        t.attrs[i * 4 + 3] = index.try_into().unwrap();
-        bare.push(v);
+    let mut offsets = vec![0];
+    let mut exprs = vec![];
+    for e in &t.exprs {
+        terms::project(e, &mut t.data, &mut exprs);
+        offsets.push(exprs.len().try_into().unwrap());
     }
+    assert_eq!(
+        cl_swipe_rows_identity(&t.data, &t.rows, &exprs, &offsets, &mut t.attrs).unwrap(),
+        0
+    );
     let mut dst = vec![0; t.spans.len()];
     let status = cl_swipe_rows_grouped(
         &t.data,
@@ -231,20 +234,14 @@ pub(crate) fn cells(children: &[Node]) -> Option<Vec<Node>> {
     Some(dst)
 }
 
-fn drawn(attrs: &[Attr], styles: &[StyleDecl]) -> Vec<Attr> {
+fn drawn<'a>(attrs: &[Attr], style: &dyn Fn(&str) -> Option<&'a [Attr]>) -> Vec<Attr> {
     let mut attrs = attrs.to_vec();
     for a in &mut attrs {
         untyped(&mut a.value, true);
     }
     let (mut sheet, rest) = crate::grouped::split(&attrs);
     let own = rest.as_deref().unwrap_or(&attrs);
-    let style = |name: &str| {
-        styles
-            .iter()
-            .find(|s| s.name == name)
-            .map(|s| s.attrs.as_slice())
-    };
-    if let Ok(Some((_, rows))) = crate::class::rows(own, &style, &[]) {
+    if let Ok(Some((_, rows))) = crate::class::rows(own, style, &[]) {
         sheet.extend(rows);
     }
     order(sheet, own, false)
@@ -282,7 +279,31 @@ fn walk(
     warn: bool,
     errors: &mut Vec<(u32, Span)>,
 ) {
-    for node in nodes {
+    let mut data = vec![];
+    let names: Vec<_> = styles
+        .iter()
+        .map(|s| crate::projection::add(&mut data, s.name.as_bytes()))
+        .collect();
+    let lookup = |name: &str| {
+        let i = cl_swipe_rows_inputs(&data, &names, name.as_bytes(), 2).unwrap();
+        styles.get(i as usize).map(|s| s.attrs.as_slice())
+    };
+    let mut slots: Vec<_> = nodes.iter_mut().map(Some).collect();
+    let mut frames = vec![0; 4];
+    let mut first = 0;
+    let mut context = ctx;
+    loop {
+        let end = u32::try_from(slots.len()).unwrap();
+        let request = cl_swipe_rows_visit(first, end, context, &mut frames).unwrap();
+        if request == u64::MAX {
+            break;
+        }
+        if request == u64::MAX - 1 {
+            frames.resize(frames.len() * 2, 0);
+            continue;
+        }
+        let node = slots[request as u32 as usize].take().unwrap();
+        let ctx = (request >> 32) as u32;
         let kind = crate::tx_tree::kind(node);
         let mut next;
         if let Node::Element {
@@ -294,7 +315,8 @@ fn walk(
             let step =
                 cl_expand_row_deletes(&t.data, &t.attrs, tag.as_bytes(), ctx, kind, warn).unwrap();
             if warn && step & 64 != 0 {
-                errors.push((1, attrs.iter().find(|a| a.name == "delete").unwrap().span));
+                let i = cl_swipe_rows_inputs(&t.data, &t.attrs, &[], 1).unwrap();
+                errors.push((1, attrs[i as usize].span));
             }
             if step & 32 != 0 {
                 *node = grouped(node, &|n, swiped| {
@@ -303,18 +325,7 @@ fn walk(
                         false,
                         swiped,
                         crate::grouped::ClassRows {
-                            rows: &|attrs| {
-                                crate::class::rows(
-                                    attrs,
-                                    &|name| {
-                                        styles
-                                            .iter()
-                                            .find(|s| s.name == name)
-                                            .map(|s| s.attrs.as_slice())
-                                    },
-                                    &[],
-                                )
-                            },
+                            rows: &|attrs| crate::class::rows(attrs, &lookup, &[]),
                             without_inherited: &|_| None,
                             cx: None,
                         },
@@ -332,9 +343,9 @@ fn walk(
             else {
                 unreachable!()
             };
-            let list = tag == "list";
+            let list = cl_swipe_rows_inputs(&[], &[], tag.as_bytes(), 0).unwrap() == 1;
             let all = if list {
-                drawn(attrs, styles)
+                drawn(attrs, &lookup)
             } else {
                 attrs.clone()
             };
@@ -374,12 +385,11 @@ fn walk(
             }
         } else {
             next = cl_expand_row_deletes(&[], &[], &[], ctx, kind, warn).unwrap();
-            if next == 128 {
-                continue;
-            }
         }
+        first = end;
+        context = next;
         for list in node.child_lists_mut() {
-            walk(list, styles, next, warn, errors);
+            slots.extend(list.iter_mut().map(Some));
         }
     }
 }

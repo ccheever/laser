@@ -149,7 +149,8 @@ Only the file owner calls cs_tree_publish on a complete File row.
 Use four u32 words per side record. The caller owns logs, the number
 of initialized records, independently of p.names and the other
 per-kind counts. Token IDs are absolute within the current loan.
-These first entries preserve expr/store.lsrk and expr/enums.lsrk.
+The following tags apply to the cursor map log. Keep a separate
+four-word expression log with its own length in x.logs.
 
 | Kind | Word 1 | Word 2 | Word 3 | Count in p |
 | --- | --- | --- | --- | --- |
@@ -160,6 +161,13 @@ These first entries preserve expr/store.lsrk and expr/enums.lsrk.
 | 4 source | owner token | source token | 0 | names |
 | 5 extent | owner token | first token | last token inclusive | names |
 | 6 margin | owner token | first token | last token inclusive | margin_ranges |
+
+In expr, tags 0, 1 and 3 have the same meaning as above. Expression
+tag 2 identifies a method token. Tag 4 gives a free call token, an
+argument list ID and the end position. Tag 5 gives an owner token,
+a binder token and zero. Resolve it as a cursor name insertion with
+tag 2. Capture the current in_block bit before returning to the
+parent. Never concatenate these two logs without translation.
 
 Append after checking logs < side.len/4. Parentheses may widen a
 pending expression range. When building NameSpans, resolve token IDs
@@ -423,3 +431,26 @@ Join suite entry and full app, semantics and repository round trips. Check lexer
 - `tests/llp1248_slate.rs`
 - `tests/llp1254_ergonomics.rs`
 - `tests/llp1259_ergonomics.rs`
+
+## Landed parser interfaces at aa1a78cb3
+
+Follow the production manifests for lex, tree, members, walk, cursor,
+expr, decl and view, with cursor/assembly.lsrk last. The normalized
+inventory covers 93 paths. Walk and expr have delivered all their
+assigned rows with current-pin evidence. Their adapters run separately.
+
+Keep the original token count after cs_ex_expand, even with fragment
+streams past EOF. Use cs_p_expr with the same CsParser and CsEx when
+appending to a live builder. Reserve cs_ex_parse for a new generation.
+cs_ex_next uses 32 words plus one word per token for each pending
+production. Resolve child handles before cs_ex_commit.
+
+A declaration request at status 402 holds its own construction loan.
+Cache each child reply as operation, start token, end token and handle,
+then any projection. Pass that immutable prefix when replaying the
+parent. Resolve the private list and row links before publication.
+For cs_view_step keep a separate 32-word frame for each nested request,
+initialize word 10 to CS_NONE and resume at the child's first unread
+token. Drop failed frames. Keep the closing brace progress guard
+when requesting indented literal lines. Refer to the three group
+READMEs for the complete layouts and operation numbers.

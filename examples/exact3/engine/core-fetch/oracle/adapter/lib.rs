@@ -5,7 +5,7 @@ use exact_plan::{FetchesRow, Plan, TypesId, Value};
 mod k {
     include!(concat!(env!("FETCH_OUT"), "/abi/fetch.rs"));
 }
-mod wire;
+pub(crate) mod wire;
 #[cfg(test)]
 use wire::execute;
 use wire::Wire;
@@ -53,22 +53,21 @@ fn apply<'a>(
     let Ok(shape) = a.plan(p, ty, paths) else {
         return Wire::default();
     };
+    let Ok(graphql) = k::fetch_graphql(p.str(row.body).as_bytes()) else {
+        return Wire::default();
+    };
     a.w[2] = shape;
     wire::project(
         a,
         p.str(row.pointer),
         held,
-        flags
-            | if k::fetch_graphql(p.str(row.body).as_bytes()).unwrap() {
-                4
-            } else {
-                0
-            },
+        flags | if graphql { 4 } else { 0 },
         paths,
         cursor,
         s,
         budget,
     )
+    .unwrap_or_default()
 }
 fn reply(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], held: Option<&Value>) -> Option<Value> {
     decode(p, row, ty, s, held).0

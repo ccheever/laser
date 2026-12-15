@@ -16,3 +16,15 @@ pub fn test_term_digits() -> bool:
 	if term_color_digit(value: 256,edit dst: buf.as_mut_slice())!=0: return false
 	if term_color_digit(value: 255,edit dst: buf.as_mut_slice())!=3: return false
 	return buf.as_slice().eq_at(0,b"255")
+
+pub fn test_term_dynamic_bytes() -> bool:
+	facets fuel
+	var needle: FixedArray[u8,3]=fixed_new()
+	needle[0]=97
+	needle[1]=98
+	needle[2]=99
+	let word=needle.as_slice()
+	if term_equal(a: b"abd",b: word) or term_equal(a: b"ab",b: word): return false
+	if not term_equal(a: b"abc",b: word): return false
+	if term_family(term: b"abd-256",name: word) or term_family(term: b"abc!",name: word): return false
+	return term_family(term: b"abc-256",name: word) and term_family(term: b"abc",name: word)

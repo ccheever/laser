@@ -74,3 +74,23 @@ pub(super) fn record<T:LayoutTree>(job:&mut LayoutJob<T>,caller:Option<(NodeKey,
     execute(job.arena(),&ops);
     job.state.caches.cache_for(&job.state.arena,node).observed=Some(Box::new(decode(&r)));
 }
+
+fn debug(tag:u64,a:u64,b:u64,input:&str,sizes:&str)->String {
+    let mut bytes=vec![0;input.len()+sizes.len()+96];
+    let n=observe_k::la_obs_debug(tag,a,b,input.as_bytes(),sizes.as_bytes(),&mut bytes).unwrap();
+    let len=usize::try_from(n).unwrap();
+    assert!(len>0 && len<=bytes.len());
+    bytes.truncate(len);
+    String::from_utf8(bytes).unwrap()
+}
+pub(super) fn parent_text(parent:Option<NodeKey>)->String {
+    debug(3+u64::from(parent.is_some()),parent.map_or(0,key),0,"","")
+}
+pub(super) fn answer_text(answer:&ObservedAnswer)->String {
+    let q=question(Solver::Block,answer);
+    if let ObservedAnswer::Intrinsic(x)=answer {
+        debug(q[1],0,0,&format!("{:?}",x.input),&format!("{:?}",x.sizes))
+    } else {
+        debug(q[1],q[2],q[9],"","")
+    }
+}

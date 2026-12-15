@@ -12,7 +12,7 @@ pub fn p2_inertia(inverse: f32) -> f32:
 pub fn p2_mass_scale(reach: f32) -> f32:
 	let one: f32=1.0
 	if not gm_valid_length(reach): return one
-	let size=gm_floor(gm_log2(reach))
+	let size=gm_floor(f32_from_bits(base_log2f(f32_to_bits(reach))))
 	let exponent=f64_to_i32_sat(f32_to_f64(size))
 	if exponent < -60: return f32_from_bits(0x5d800000)
 	if exponent>60: return f32_from_bits(0x21800000)

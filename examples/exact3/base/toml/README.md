@@ -34,8 +34,8 @@ K can then use the imports in [oracle/imports.lsrk](oracle/imports.lsrk).
 For explicit targets concatenate text, number, position and reader in that
 order, dropping the import lines. Include each shared dependency once.
 
-Pass distinct buffers. `text` needs s.len bytes. Each event uses 13 u32
-words. A conservative reservation is 13 × (s.len + 2) words, subject
+Pass distinct buffers. `text` needs s.len bytes. Each event uses 16 u32
+words. A conservative reservation is 16 × (s.len + 2) words, subject
 to the u32 slice limit. Use checked u64 sizing in the caller or start
 smaller and retry on capacity refusal. No zeroing is needed.
 Both `base_toml` and `base_toml_sorted` return an i64.
@@ -59,8 +59,9 @@ Read each row at a word offset `n`. All ranges are half open.
 | 4 | Decoded key length in text starting at word 2's byte offset |
 | 5, 6 | Value range in s, including delimiters. A table header spans its brackets. Implicit tables span their key. The root spans the whole input |
 | 7 | String length in text starting at word 5's byte offset, or packed date |
-| 8, 9 | Low and high words of numeric bits, Boolean 0 or 1, or time fields |
+| 8, 9 | Low and high words of numeric bits, Boolean 0 or 1, or time fields. For containers word 8 is the child count and word 9 is the table index root |
 | 10, 11, 12 | First child, next sibling, last child. Zero ends a chain |
+| 13, 14, 15 | AVL left child, right child and height in the parent table |
 
 Kinds 1 through 4 are explicit or root table, implicit parent, dotted
 parent and inline table. Kinds 5 and 6 are array and array of tables.
@@ -89,12 +90,12 @@ are deferred until syntax, decoding and redefinitions have been checked.
 K then walks the sorted tree depth first, using parent links to ascend.
 For `b=0x` followed by a newline and `a=0x`, the result is −8 (byte 7).
 
-A table of k distinct keys takes O(k²) sibling comparisons to build
-because lookup scans earlier keys. Sorting has the same worst-case
-bound. Each comparison can read the common prefix. One lookup costs
-O(k) key comparisons. The audit measured 69 seconds for 100,000 keys
-through its harness. Consider this cost before using either reader
-on very wide tables. The sort and error walk use constant extra space.
+The v2 event stride is 16 words. Rebuild consumers with the matching
+reader and update hardcoded row sizes. A table of k distinct keys takes
+O(k log k) key comparisons to build. Lookup takes O(log k) comparisons,
+each bounded by the common prefix plus one byte. An in-order walk makes
+sorted links in linear time. No heap is used. A 48-entry path covers
+the maximum AVL height for a u32 slice of 16-word records.
 
 ## Mapping a derive
 

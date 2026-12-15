@@ -25,3 +25,10 @@ SEEDS.update({
     'line': ('let pos=lu_add(a: top,b: l.y)', 'let pos=lu_add(a: top,b: l.y)+1'),
     'startup': ('if state==0 and intrinsic: return 2', 'if state==0 and intrinsic: return 1'),
 })
+SEEDS.update({
+    'earlier_pushed': ('if cut.purpose!=0:\n\t\t\tlet error=lc_check_sides',
+                       'if cut.purpose!=0 and not earlier:\n\t\t\tlet error=lc_check_sides'),
+    'unspecified_width': ('var widest=large', 'var widest=lc_max(x: large,y: width)'),
+    'first_line': ('for i in 0..<line_count:\n\t\tlet l=lines.at(f.line+i)\n\t\tcut.tallest',
+                   'for i in 1..<line_count:\n\t\tlet l=lines.at(f.line+i)\n\t\tcut.tallest'),
+})

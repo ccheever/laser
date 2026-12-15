@@ -40,3 +40,18 @@ pub fn test_gi_exact_ties() -> bool:
 	a[0]=16777219
 	if base_exact(edit a:,used: 1,scale: 0,tail: false,f:)!=0x4b800002: return false
 	return base_decimal_slow(s: b"700649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625",start: 0,end: 105,k: -45,f:)==0
+
+pub fn test_gi_unicode_limits() -> bool:
+	var b: FixedArray[u8,4]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	if base_split(s: b"abc,",sep: 44,edit ends: a.as_mut_slice().take_mut(0))!=-1: return false
+	if base_row(data: b"ABC",stride: 3,x: 0)!=0: return false
+	b[0]=65
+	if base_ascii(edit s: b.as_mut_slice(),upper: false)!=4 or b[0]!=97: return false
+	if base_encode_scalar(x: 0xdfff,at: 0,edit dst: b.as_mut_slice())!=-2: return false
+	if base_encode_scalar(x: 0x10ffff,at: 0,edit dst: b.as_mut_slice())!=4: return false
+	if not base_lowercase(97) or base_lowercase(65): return false
+	if base_char_case(x: 0xdfff,upper: true,edit dst: a.as_mut_slice())!=-2: return false
+	if base_char_case(x: 0x10ffff,upper: false,edit dst: a.as_mut_slice())!=1 or a[0]!=0x10ffff: return false
+	if base_char_case(x: 97,upper: true,edit dst: a.as_mut_slice())!=1 or a[0]!=65: return false
+	return true

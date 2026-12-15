@@ -1,4 +1,4 @@
-const bytes = require('node:fs').readFileSync(process.env.S + '/replay.wasm')
+const bytes = require('node:fs').readFileSync(process.env.S + '/' + (process.argv[2] || 'replay.wasm'))
 const w = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
 const ptr = w.__heap_base.value
 w.memory.grow(1)

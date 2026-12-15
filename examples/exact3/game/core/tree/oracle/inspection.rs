@@ -11,7 +11,7 @@ fn record_signatures(source: &dyn Fn(&str) -> String) -> Check {
     };
     let mut bytes = Vec::new();
     let mut push = |s: &str| {
-        bytes.extend((s.len() as u32).to_le_bytes());
+        bytes.extend((u32::try_from(s.len()).expect("tree count exceeds u32")).to_le_bytes());
         bytes.extend(s.as_bytes());
     };
     for (name, world) in FREE_FUNCTIONS {

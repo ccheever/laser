@@ -1,0 +1,43 @@
+pub fn test_plan_builder_new() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var b=plan_builder_empty()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 13, compiler_identity: 97): return false
+	if header.kernel_schema_digest!=13 or header.compiler_identity!=97 or tables.len!=PLAN_TABLE_COUNT: return false
+	for i in 0..<8:
+		let row=plan_stacks_read(t: tables.at(PLAN_TABLE_STACKS), cells:, data: b"", id: i)
+		if row.members.start!=i or row.members.len!=1: return false
+		let member=plan_stack_members_read(t: tables.at(PLAN_TABLE_STACK_MEMBERS), cells:, data: b"", id: i)
+		if member.kind.wire!=as_u8(i+1) or member.family!=PLAN_NONE: return false
+	return cells.len==45
+
+// The distinct list identities and late optional table from list_plans.
+pub fn test_plan_builder_types() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var b=plan_builder_empty()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 1, compiler_identity: 1): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	let number=plan_builder_primitive(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 0)
+	let plain=plan_builder_list(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: number)
+	if number!=0 or plain!=1 or tables.at(PLAN_TABLE_LIST_MAXIMA).rows!=0: return false
+	let bounded=plan_builder_list_with_maximum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: number, maximum: 2)
+	if bounded!=2 or plan_builder_list_with_maximum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: number, maximum: 2)!=bounded: return false
+	let opt=plan_builder_option(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: bounded)
+	if opt!=3 or plan_list_maximum(tables:, cells:, data: b"", ty: opt)!=0: return false
+	if plan_list_maximum(tables:, cells:, data: b"", ty: bounded)!=2: return false
+	var names: Arena[PlanText]=arena_new(0)
+	if not names.push(PlanText(offset: 0, len: 3, lent: true)): return false
+	let choice=plan_builder_string_enum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, data: b"red", names:)
+	return choice==5 and tables.at(PLAN_TABLE_LIST_MAXIMA).rows==6

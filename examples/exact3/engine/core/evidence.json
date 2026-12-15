@@ -1,9 +1,9 @@
 {
   "crate": "exact-core",
   "scope": "common declarations, lead A, landed group checks and native production join",
-  "manifest_sha256": "22bb31a8c3a5effa9af26980c31bd64c1781610fa8232973320497bdd2db4c9e",
+  "manifest_sha256": "1fac1341f859a19118d41f0792d8751a5ac693f0cdd4cfb085a345b9fac66219",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": {
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
@@ -18,35 +18,8 @@
         "name": "verify-joined",
         "cwd": "$OUT",
         "command": "$LASER verify joined.lsrk --target=native64 --lean --json",
-        "exit": 0,
-        "lean_approved": 448,
-        "lean_residual": 443,
-        "lean_total": 891,
-        "join": [
-          "types",
-          "vendor/base/text",
-          "lead/table_work",
-          "lead/action_bits",
-          "lead/action",
-          "lead/column",
-          "lead/slot",
-          "lead/window2d",
-          "lead/window_storage",
-          "storage/shared",
-          "storage/directory",
-          "storage/ordered",
-          "storage/wire",
-          "storage/index",
-          "storage/table",
-          "storage/word_pool"
-        ],
-        "sha256": "74ef83143ab82662e6e7a1739457bb589e3ec048478e6008060a029f6be35f8b"
-      },
-      {
-        "name": "build-joined",
-        "cwd": "$OUT",
-        "command": "$LASER build joined.lsrk --target=native64 --release --lean --emit-abi joined",
-        "exit": 0
+        "exit": 1,
+        "diagnostic": "joined.function 233 failed Lean cutpoint check (core_named_size)"
       },
       {
         "name": "imports",
@@ -82,7 +55,10 @@
           "CoreTypographyRows",
           "CoreDriverStats",
           "CoreLayoutCounters",
-          "CoreCounters"
+          "CoreCounters",
+          "CoreStyleValue",
+          "CoreHeld",
+          "CoreNamedVisit"
         ],
         "rejected": {
           "CoreFault": "2: public record fields require a fixed-width integer",
@@ -135,7 +111,8 @@
           "CoreTextNode": "4: public record fields require a fixed-width integer",
           "CorePublishedRevision": "4: public record fields require a fixed-width integer",
           "CoreSplitSites": "2: public record fields require a fixed-width integer",
-          "CoreTimeWrite": "2: public record fields require a fixed-width integer"
+          "CoreTimeWrite": "2: public record fields require a fixed-width integer",
+          "CoreStyleEntry": "3: public record fields require a fixed-width integer"
         },
         "checks": {
           "check pair.lsrk": 0,
@@ -148,71 +125,20 @@
         "name": "group-storage",
         "cwd": "$OUT/groups/storage",
         "command": "bash check.sh",
+        "exit": 1
+      },
+      {
+        "name": "group-fonts",
+        "cwd": "$OUT/groups/fonts",
+        "command": "bash check.sh",
         "exit": 0
       },
       {
         "name": "verify-native64",
         "cwd": "$OUT",
         "command": "$LASER verify engine.lsrk --target=native64 --lean --json",
-        "exit": 0,
-        "lean_approved": 748,
-        "lean_residual": 492,
-        "lean_total": 1240,
-        "join": [
-          "types",
-          "vendor/base/text",
-          "lead/table_work",
-          "lead/action_bits",
-          "lead/action",
-          "lead/column",
-          "lead/slot",
-          "lead/window2d",
-          "lead/window_storage",
-          "lead/window2d_tests",
-          "storage/shared",
-          "storage/directory",
-          "storage/ordered",
-          "storage/wire",
-          "storage/index",
-          "storage/table",
-          "storage/word_pool",
-          "oracle/base_tests",
-          "oracle/window_trace",
-          "oracle/native",
-          "lead/types_tests",
-          "lead/slot_tests"
-        ],
-        "sha256": "d71147eb1b131e468cd4724f93a2a1f73dfff97c1c15ad6a2bf7b7b7cb187625"
-      },
-      {
-        "name": "build-native64",
-        "cwd": "$OUT",
-        "command": "$LASER build engine.lsrk --release --lean --target=native64 --emit-abi native",
-        "exit": 0
-      },
-      {
-        "name": "verify-wasm32",
-        "cwd": "$OUT",
-        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
-        "exit": 0,
-        "lean_approved": 80,
-        "lean_residual": 84,
-        "lean_total": 164,
-        "join": [
-          "types",
-          "lead/table_work",
-          "lead/action_bits",
-          "lead/window2d",
-          "oracle/window_trace",
-          "oracle/wasm"
-        ],
-        "sha256": "2c5fb8dd5760ba93c3ef903d9bb63b3a596b84250ecd8b6c19e646918a7ddc2a"
-      },
-      {
-        "name": "build-wasm32",
-        "cwd": "$OUT",
-        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o core.wasm",
-        "exit": 0
+        "exit": 1,
+        "diagnostic": "engine.function 248 failed Lean cutpoint check (core_font_start_line_height)"
       }
     ],
     "2": [
@@ -235,14 +161,14 @@
           "Rust column 2064",
           "Rust bounds 4104",
           "Rust viewport 4109 steps, 1366339 words",
-          "Rust exhaustion 72 steps",
+          "Rust exhaustion 80 steps",
           "Rust slot images 39 snapshots, 3328 rows"
         ],
         "vectors": {
           "action.bin": "701b39eba5d2fdac382352d969c9bb87a467eeb1f5b00de95582eba04345255c",
           "columns.bin": "340a9a6b55d3a9604801b5cae23434388155379c27b73d632de62426da4cb99b",
           "debug.bin": "4f8f61fb5b760ef252223ee533814d4e08675d4d563a34418878272bc61150b4",
-          "exhaustion.bin": "aa5c6adab98ecbb12b1f8bb0229cd3f699f7b97206a139d3e1289a2eea6c04fb",
+          "exhaustion.bin": "6a29cccf84f8a7bf34c42bd8ec2dd9959be8911f8a49b071c3356476ce0d5281",
           "held.bin": "db3e954ebc1a9038931cbb77fd5f01275725469fca158ef0b6228d0950e7a8d9",
           "pages.bin": "addf3b38fd739916e2e6dab6713245829564fbd67219ff5a3559e83ed5e53549",
           "release.bin": "c265fa26517e704733a7856aad576678318601360feda65e4440fdeffb489e9c",
@@ -288,359 +214,16 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 70,
+        "passed": 72,
         "failed": 0,
-        "sha256": "d5c2cb32aa8a4fdd5410bd14fdf030421e14b641137233c8946c13ae25344a1a"
+        "sha256": "7abc888faec04d16e13cc8c0e0da02d7ed115e1fce68d155c63822980c2d4aa3"
       },
       {
         "name": "clang",
         "cwd": "$OUT",
         "command": "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
-        "exit": 0
-      },
-      {
-        "name": "bindings",
-        "cwd": "$OUT",
-        "command": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -C link-arg=engine.o $CORE/oracle/native.rs -o diff",
-        "exit": 0
-      },
-      {
-        "name": "native",
-        "cwd": "$OUT",
-        "command": "./diff",
-        "exit": 0,
-        "results": [
-          "native bounds 4104",
-          "native viewport 4109 steps, 1366339 words",
-          "native held 4107"
-        ]
-      },
-      {
-        "name": "wasm",
-        "cwd": "$OUT",
-        "command": "node $CORE/oracle/wasm.mjs",
-        "exit": 0,
-        "results": [
-          "wasm bounds 4104",
-          "wasm viewport 4109 steps, 1366339 words",
-          "wasm held 4107"
-        ]
-      },
-      {
-        "name": "mutations",
-        "cwd": "$OUT",
-        "command": "python3 $CORE/oracle/mutations.py",
-        "exit": 0,
-        "command_each": "$LASER test <group>_seed.lsrk --target=native64",
-        "seeds": [
-          {
-            "group": "window",
-            "before": "r0>r1",
-            "after": "r0==r1",
-            "refused_by": "test_core_bounds_vectors"
-          },
-          {
-            "group": "window",
-            "before": "sticky_rows>total_rows",
-            "after": "sticky_rows<total_rows",
-            "refused_by": "test_core_bounds_vectors"
-          },
-          {
-            "group": "window",
-            "before": "next.next_id+=1",
-            "after": "next.next_id+=2",
-            "refused_by": "test_core_traces_0"
-          },
-          {
-            "group": "window",
-            "before": "next.version+=1",
-            "after": "next.version+=2",
-            "refused_by": "test_core_traces_0"
-          },
-          {
-            "group": "window",
-            "before": "live.at(k)",
-            "after": "live.at(k)+1",
-            "refused_by": "test_core_traces_0"
-          },
-          {
-            "group": "window",
-            "before": "\t\tw.entered=0",
-            "after": "\t\tw.entered=1",
-            "refused_by": "test_core_traces_0"
-          },
-          {
-            "group": "window",
-            "before": "need>4294967295",
-            "after": "need>=4294967295",
-            "refused_by": "test_core_window_capacity_limit"
-          },
-          {
-            "group": "window",
-            "before": "count>18446744073709551615-next_id",
-            "after": "count>=18446744073709551615-next_id",
-            "refused_by": "test_core_window_capacity_limit"
-          },
-          {
-            "group": "window",
-            "before": "if not core_window_reserve(edit words: stage, count: required):",
-            "after": "if false:",
-            "refused_by": "test_core_window_sparse_reserve"
-          },
-          {
-            "group": "window",
-            "before": "let words=2*(w.entered+w.left)",
-            "after": "let words=2*w.entered",
-            "refused_by": "test_core_window_copy_departures"
-          },
-          {
-            "group": "window",
-            "before": "if index>=state.left: return 0",
-            "after": "if index>=state.left: return 1",
-            "refused_by": "test_core_window_delta_edges"
-          },
-          {
-            "group": "window",
-            "before": "if words>capacity:",
-            "after": "if words>=capacity:",
-            "refused_by": "test_core_window_copy_limits"
-          },
-          {
-            "group": "window",
-            "before": "saved[i]=stage.at(w.count+i)",
-            "after": "saved[i]=0",
-            "refused_by": "test_core_window_independent_storage"
-          },
-          {
-            "group": "window",
-            "before": "cells[i]=live.at(i)",
-            "after": "cells[i]=0",
-            "refused_by": "test_core_window_independent_storage"
-          },
-          {
-            "group": "window",
-            "before": "if w.version==18446744073709551615",
-            "after": "if w.version==1",
-            "refused_by": "test_core_window_refusal_and_retry"
-          },
-          {
-            "group": "window",
-            "before": "w.count=used/2",
-            "after": "w.count=0",
-            "refused_by": "test_core_window_counters"
-          },
-          {
-            "group": "window",
-            "before": "w.next_id=next_id",
-            "after": "w.next_id=1",
-            "refused_by": "test_core_window_counters"
-          },
-          {
-            "group": "window",
-            "before": "next.left=0\n\t\tw=next",
-            "after": "next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next",
-            "refused_by": "test_core_window_counters"
-          },
-          {
-            "group": "column",
-            "before": "slot=(page+1)*CORE_PAGE_SIZE",
-            "after": "slot=(page+2)*CORE_PAGE_SIZE",
-            "refused_by": "test_core_page_rows"
-          },
-          {
-            "group": "column",
-            "before": "if directory.at(page+1)!=CORE_NO_SLOT: return slot",
-            "after": "if directory.at(page+1)==CORE_NO_SLOT: return slot",
-            "refused_by": "test_core_page_rows"
-          },
-          {
-            "group": "column",
-            "before": "old.generation!=id.generation",
-            "after": "old.generation==id.generation",
-            "refused_by": "test_core_column_vectors"
-          },
-          {
-            "group": "column",
-            "before": "cell.generation==id.generation",
-            "after": "cell.generation!=id.generation",
-            "refused_by": "test_core_column_vectors"
-          },
-          {
-            "group": "column",
-            "before": "cells[i]=core_paged_column_default()",
-            "after": "cells[i]=cells.at(i)",
-            "refused_by": "test_core_column_vectors"
-          },
-          {
-            "group": "column",
-            "before": "if p>=directory.len: return CORE_NO_SLOT",
-            "after": "if p>directory.len: return CORE_NO_SLOT",
-            "refused_by": "test_core_column_directory_edges"
-          },
-          {
-            "group": "column",
-            "before": "cells.len>base:",
-            "after": "cells.len>base+1:",
-            "refused_by": "test_core_column_budget"
-          },
-          {
-            "group": "column",
-            "before": "directory[0]=base",
-            "after": "directory[0]=CORE_NO_SLOT",
-            "refused_by": "test_core_discarded_page_reuse"
-          },
-          {
-            "group": "slots",
-            "before": "waiting.epoch<=state.acknowledged",
-            "after": "waiting.epoch>state.acknowledged",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "h.first==CORE_NO_SLOT: h.last=CORE_NO_SLOT",
-            "after": "h.first==CORE_NO_SLOT: h.last=h.last",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "m.generation+=1",
-            "after": "m.generation+=2",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "cell.released_mount=mount+1",
-            "after": "cell.released_mount=mount",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "h.issued+=1",
-            "after": "h.issued+=2",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "state.heads=item.heads",
-            "after": "state.heads=state.heads",
-            "refused_by": "test_core_slot_vectors"
-          },
-          {
-            "group": "slots",
-            "before": "a.watermark==b.watermark",
-            "after": "a.watermark==a.watermark",
-            "refused_by": "test_core_nested_rewind"
-          },
-          {
-            "group": "slots",
-            "before": "while undo.len>mark and completed<limit:\n\t\tundo.pop()",
-            "after": "while undo.len>mark and completed<=limit:\n\t\tundo.pop()",
-            "refused_by": "test_core_slot_undo_steps"
-          },
-          {
-            "group": "slots",
-            "before": "while undo.len>mark and completed<limit:\n\t\tlet item",
-            "after": "while undo.len>mark and completed<=limit:\n\t\tlet item",
-            "refused_by": "test_core_slot_undo_steps"
-          },
-          {
-            "group": "slots",
-            "before": "if status==0: state.heads=h",
-            "after": "if true: state.heads=h",
-            "refused_by": "test_core_slot_release_budget"
-          },
-          {
-            "group": "slots",
-            "before": "if not undo.push(page): return CORE_ALLOCATION_REFUSED",
-            "after": "if not undo.push(page): return CORE_OUT_OF_BOUNDS",
-            "refused_by": "test_core_slot_budget"
-          },
-          {
-            "group": "slots",
-            "before": "if slot!=base: return CORE_OUT_OF_BOUNDS",
-            "after": "if slot!=base: return CORE_STALE_SLOT",
-            "refused_by": "test_core_slot_invalid_heads"
-          },
-          {
-            "group": "slots",
-            "before": "epoch>state.acknowledged",
-            "after": "epoch!=state.acknowledged",
-            "refused_by": "test_core_permanent_retirement"
-          },
-          {
-            "group": "slots",
-            "before": "h.issued>=4294967295-CORE_SLOT_LIMIT",
-            "after": "h.issued>=4294967295-CORE_SLOT_LIMIT+1",
-            "refused_by": "test_core_slot_limits"
-          },
-          {
-            "group": "slots",
-            "before": "slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_ALLOCATION_REFUSED)",
-            "after": "slot>=CORE_SLOT_LIMIT: return core_slots_failed(CORE_STALE_SLOT)",
-            "refused_by": "test_core_slot_limits"
-          },
-          {
-            "group": "table",
-            "before": "work.counts=next",
-            "after": "work.counts=core_table_zero()",
-            "refused_by": "test_core_table_vectors"
-          },
-          {
-            "group": "table",
-            "before": "return debug",
-            "after": "return true",
-            "refused_by": "test_core_table_vectors"
-          },
-          {
-            "group": "table",
-            "before": "bytes_copied: 0",
-            "after": "bytes_copied: 1",
-            "refused_by": "test_core_table_vectors"
-          },
-          {
-            "group": "action",
-            "before": ">0x7ff0000000000000",
-            "after": ">=0x7ff0000000000000",
-            "refused_by": "test_core_held_vectors"
-          },
-          {
-            "group": "action",
-            "before": "if argument: return CoreActionKind.ArgumentType",
-            "after": "if argument: return CoreActionKind.SlotType",
-            "refused_by": "test_core_action_vectors"
-          },
-          {
-            "group": "action",
-            "before": "CoreValueError.NonFinite: return CoreActionKind.NonFiniteValue",
-            "after": "CoreValueError.NonFinite: return CoreActionKind.StringTooLong",
-            "refused_by": "test_core_action_vectors"
-          },
-          {
-            "group": "action",
-            "before": "names.push(bytes[i])",
-            "after": "names.push(0)",
-            "refused_by": "test_core_action_vectors"
-          },
-          {
-            "group": "action",
-            "before": "while names.len>start:",
-            "after": "while names.len>start+1:",
-            "refused_by": "test_core_action_budgets"
-          },
-          {
-            "group": "action",
-            "before": "CoreActionKind.RouterRefused: return 13",
-            "after": "CoreActionKind.RouterRefused: return 12",
-            "refused_by": "test_core_action_tags"
-          },
-          {
-            "group": "action",
-            "before": "base_validate(name)!=as_u64(name.len)",
-            "after": "false",
-            "refused_by": "test_core_action_rejected_names"
-          }
-        ],
-        "rejected": 51
+        "exit": 1,
+        "diagnostic": "clang: error: no such file or directory: 'native/engine.c'\nclang: error: no input files\n"
       }
     ],
     "3": [
@@ -667,7 +250,7 @@
           "exact-core-layout",
           "exact-core-plan"
         ],
-        "instrumentation": "clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts",
+        "instrumentation": "clang -O3 -ffp-contract=off -fprofile-instr-generate, clang -r -nostdlib -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts",
         "bypassed": [
           "src/window2d.rs",
           "src/table_work.rs",
@@ -678,14 +261,34 @@
             "BinaryCodec",
             "RecordView",
             "FieldValue width and write",
-            "wire validation and field reads"
+            "wire validation and field reads",
+            "KeyedIndex"
           ]
         },
         "mode": "debug assertions, profiled optimized K, unmodified Rust tests",
-        "lean_approved": 233,
-        "lean_residual": 199,
-        "lean_total": 432,
+        "lean_approved": 257,
+        "lean_residual": 214,
+        "lean_total": 471,
         "build": "$LASER build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge",
+        "index": {
+          "build": "$LASER build index.lsrk --release --lean --owner CoreIndexBridge --emit-abi index",
+          "verify": "$LASER verify index.lsrk --target=native64 --lean --json",
+          "test": "$LASER test index_tests.lsrk --target=native64 --json",
+          "probe": "LLVM_PROFILE_FILE=$BRIDGE/index_probe.profraw ./index_probe",
+          "probe_result": "index keys 12 operations 29748 snapshot 14874",
+          "tests": {
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 1,
+            "failed": 0
+          },
+          "lean_approved": 155,
+          "lean_residual": 156,
+          "lean_total": 311
+        },
         "exact-core": {
           "exit": 0,
           "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
@@ -694,15 +297,26 @@
           "ignored": 0,
           "generated_C_calls": {
             "laser_core_table_read": 42138,
-            "laser_core_wire_decode": 62,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 7,
             "laser_core_wire_count": 72,
             "laser_core_action_export": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 47216,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 590,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 5725,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 5135,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 2,
+            "laser_core_held_bits": 6,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 37248,
+            "laser_core_wire_decode": 62,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 7,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 0,
             "laser_core_table_publish": 42111,
             "laser_core_wire_validate": 11,
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 2367,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 13450,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 25954,
             "laser_core_wire_encode": 20,
             "laser_core_wire_field": 15,
-            "laser_core_held_bits": 6
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 6
           }
         },
         "exact-sdui-host": {
@@ -712,16 +326,27 @@
           "failed": 0,
           "ignored": 0,
           "generated_C_calls": {
-            "laser_core_table_read": 40677,
-            "laser_core_wire_decode": 0,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_table_read": 40675,
             "laser_core_wire_count": 0,
             "laser_core_action_export": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 0,
+            "laser_core_held_bits": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 0,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 0,
             "laser_core_table_publish": 40677,
             "laser_core_wire_validate": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 0,
             "laser_core_wire_encode": 0,
             "laser_core_wire_field": 0,
-            "laser_core_held_bits": 0
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 0
           }
         },
         "exact-core-eval": {
@@ -740,15 +365,26 @@
           "ignored": 0,
           "generated_C_calls": {
             "laser_core_table_read": 0,
-            "laser_core_wire_decode": 0,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
             "laser_core_wire_count": 0,
             "laser_core_action_export": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 0,
+            "laser_core_held_bits": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 0,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 0,
             "laser_core_table_publish": 0,
             "laser_core_wire_validate": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 0,
             "laser_core_wire_encode": 0,
             "laser_core_wire_field": 0,
-            "laser_core_held_bits": 0
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 0
           }
         },
         "exact-core-http": {
@@ -758,19 +394,30 @@
           "failed": 1,
           "ignored": 0,
           "output": [
-            "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (855363) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+            "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (538934) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
           ],
           "generated_C_calls": {
             "laser_core_table_read": 1450,
-            "laser_core_wire_decode": 0,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
             "laser_core_wire_count": 0,
             "laser_core_action_export": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 24607,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 582,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 1038,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 456,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 0,
+            "laser_core_held_bits": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 23280,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 1631,
             "laser_core_table_publish": 1450,
             "laser_core_wire_validate": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 1653,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 3168,
             "laser_core_wire_encode": 0,
             "laser_core_wire_field": 0,
-            "laser_core_held_bits": 0
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 0
           }
         },
         "exact-core-layout": {
@@ -780,20 +427,31 @@
           "failed": 2,
           "ignored": 1,
           "output": [
-            "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (995996) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-            "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (995990) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
+            "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (1073815) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n",
+            "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (1073820) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\n"
           ],
           "generated_C_calls": {
             "laser_core_table_read": 28397,
-            "laser_core_wire_decode": 0,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
             "laser_core_wire_count": 0,
             "laser_core_action_export": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 42218,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 5093,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 11856,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 6763,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 0,
+            "laser_core_held_bits": 3,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 41122,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 0,
             "laser_core_table_publish": 28397,
             "laser_core_wire_validate": 38,
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 548,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 0,
             "laser_core_wire_encode": 38,
             "laser_core_wire_field": 190,
-            "laser_core_held_bits": 3
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 0
           }
         },
         "exact-core-plan": {
@@ -803,19 +461,30 @@
           "failed": 1,
           "ignored": 0,
           "output": [
-            "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (1088229) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (1088228) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
+            "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (1480871) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (1480869) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
           ],
           "generated_C_calls": {
-            "laser_core_table_read": 169779,
-            "laser_core_wire_decode": 0,
-            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "laser_core_table_read": 169774,
             "laser_core_wire_count": 0,
             "laser_core_action_export": 142,
-            "laser_core_table_publish": 168478,
+            "index.c:laser___ko15_CoreIndexBridge_call_edit_key": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_open": 60233,
+            "index.c:laser___ko15_CoreIndexBridge_call_release": 64946,
+            "index.c:laser___ko15_CoreIndexBridge_call_snapshot": 4713,
+            "index.c:laser___ko15_CoreIndexBridge_call_first": 0,
+            "laser_core_held_bits": 28005,
+            "index.c:laser___ko15_CoreIndexBridge_call_insert": 0,
+            "laser_core_wire_decode": 0,
+            "bridge.c:laser___ko12_CoreWindow2D_call_scroll_step": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_operations": 0,
+            "laser_core_table_publish": 168472,
             "laser_core_wire_validate": 15404,
-            "laser_core_wire_encode": 15950,
-            "laser_core_wire_field": 77016,
-            "laser_core_held_bits": 28005
+            "index.c:laser___ko15_CoreIndexBridge_call_force": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_publish": 0,
+            "index.c:laser___ko15_CoreIndexBridge_call_lookup": 0,
+            "laser_core_wire_encode": 15949,
+            "laser_core_wire_field": 77019,
+            "index.c:laser___ko15_CoreIndexBridge_call_hash_key": 0
           }
         }
       }
@@ -840,7 +509,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- release_observation::release_sampler_storage_is_absent stdout ----\n[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]\n\nthread 'release_observation::release_sampler_storage_is_absent' (1137074) panicked at engine/core/src/../tests/release_observation/check.rs:48:9:\nCoreSession: 1552 > 1512 bytes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        "---- release_observation::release_sampler_storage_is_absent stdout ----\n[(\"CoreSession\", 1552, 1512), (\"CompletionDoor\", 104, 104), (\"LayoutSeam\", 128, 96), (\"DemandGraph\", 48, 48), (\"Scene\", 232, 232), (\"KeyedCollection\", 160, 160), (\"KeyedIndex\", 32, 32), (\"CountedOrderTree\", 40, 40)]\n\nthread 'release_observation::release_sampler_storage_is_absent' (1693455) panicked at engine/core/src/../tests/release_observation/check.rs:48:9:\nCoreSession: 1552 > 1512 bytes\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
       ]
     },
     {
@@ -852,7 +521,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (1188328) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (1188327) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
+        "---- app_and_declared_fixture_plans stdout ----\nnotebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\nnotebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine\n\nthread '<unnamed>' (1907703) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'app_and_declared_fixture_plans' (1907702) panicked at engine/core-plan/tests/census.rs:355:10:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n"
       ],
       "candidate": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
       "first_lines": [
@@ -876,7 +545,7 @@
       "failed": 1,
       "ignored": 0,
       "output": [
-        "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (1192993) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        "---- extra_linear_row_work stdout ----\n\nthread 'extra_linear_row_work' (1936194) panicked at engine/core-http/tests/cost_controls.rs:385:21:\nassertion `left == right` failed\n  left: (2, 4, 0, 1)\n right: (2, 10, 0, 1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
       ]
     },
     {
@@ -888,12 +557,19 @@
       "failed": 2,
       "ignored": 0,
       "output": [
-        "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (1195403) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-        "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (1195402) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
+        "---- census::every_public_call_has_a_place stdout ----\n\nthread 'census::every_public_call_has_a_place' (1952933) panicked at engine/core-layout/tests/turns/census.rs:311:9:\nLayoutJob::txn_set_text_style is a public call with no place in engine/core-layout/tests/turns/census.rs\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "---- a_long_ascii_run_keeps_one_grapheme_table stdout ----\n\nthread 'a_long_ascii_run_keeps_one_grapheme_table' (1952932) panicked at engine/core-layout/tests/turns.rs:576:9:\nassertion `left == right` failed: 65544-byte allocations\n  left: 2\n right: 3\n"
       ]
     }
   ],
   "failures": [
+    "verify-joined",
+    "combined: verify-joined",
+    "group-storage",
+    "verify-native64",
+    "builds: verify-native64",
+    "clang",
+    "parity: clang",
     "adapter-exact-core-http",
     "adapter-exact-core-layout",
     "adapter-exact-core-plan",
@@ -904,53 +580,123 @@
   ],
   "groups": {
     "storage": {
+      "check": 1,
+      "diagnostic": "/home/ccheever/k-port/lanes/engine-core-lead/scratch/target/core-work/storage.cfSJBgxp\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.75s\npool 2088\nretention 64\nfull_pool 524328\nshort_directory 5888\ndirectory 122016\nshort_ordered 5936\nordered 173944\ncost 96\nfull_cost 96\nindex 931\nwire 55946\ntable 37016\nfull_table 1578282\nTraceback (most recent call last):\n  File \"$OUT/groups/storage/oracle/replay.py\", line 127, in <module>\n    report = json.loads(subprocess.check_output([laser, \"verify\", \"store.lsrk\", \"--target=native64\", \"--lean\", \"--json\"]))\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 466, in check_output\n    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['$LASER', 'verify', 'store.lsrk', '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n"
+    },
+    "fonts": {
       "check": 0,
-      "evidence_sha256": "1be4cf44857b8aba31f1dd4f29f09367ee1fa32465a10a56e4ec31ded94f1d0f",
+      "evidence_sha256": "b98b0f4d4d32e51dd56ee7708812c1819c778b2d338c5f2f9da8cdcf16023a5d",
       "tests": {
-        "passed": 28,
-        "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 20,
+        "failed": 0
       },
       "lean": {
-        "lean_total_sites": 1227,
-        "lean_approved_sites": 715
-      },
-      "paged": {
-        "source_sha256": "24a3ca9f9571973d3f7431f015a1c93da09626c556efaa5e531d896cbed3cd73",
-        "verify": "$LASER verify word.lsrk --target=native64 --lean --json",
-        "build": "$LASER build word.lsrk --owner CoreWordPool --paged --release --lean --emit-abi native --static-lib libword.a",
-        "probe": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -L native=. -l static=word paged.rs -o inspect && ./inspect",
-        "input": "retention.bin",
-        "observations": [
-          "2730 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 }",
-          "2731 slots PageStats { len: 2736, blocks: 11, first_capacity: 256, directory_capacity: 16 } -> PageStats { len: 0, blocks: 0, first_capacity: 0, directory_capacity: 0 }"
-        ],
-        "lean": {
-          "lean_total_sites": 39,
-          "lean_approved_sites": 21
+        "native64": {
+          "approved": 928,
+          "residual": 454
+        },
+        "wasm32": {
+          "approved": 660,
+          "residual": 295
+        },
+        "production": {
+          "approved": 607,
+          "residual": 307
         }
       },
-      "mutations_rejected": 50,
-      "abi_vector_bytes": 2506631
+      "wasm_tests": 15,
+      "native_only": [
+        "marks",
+        "mark_budget",
+        "visit",
+        "extensions",
+        "extension_budget"
+      ],
+      "integration": {
+        "exact-core": {
+          "passed": 233,
+          "failed": 0,
+          "ignored": 0,
+          "calls": {
+            "laser_core_style_value_named_font": 15708,
+            "laser_core_set_leading": 14,
+            "laser_core_font_points": 3469142,
+            "laser_core_leading_flags": 1,
+            "laser_core_em_length": 10,
+            "laser_core_white_space": 93289,
+            "laser_core_range_font_size": 216796,
+            "laser_core_font_column_from_index": 750,
+            "laser_core_face_wire_size": 250054,
+            "laser_core_named_start": 6585,
+            "laser_core_font_start_line_height": 93310,
+            "laser_core_literal_export": 545,
+            "laser_core_face_encode": 1750,
+            "laser_core_named_size": 103186
+          }
+        },
+        "exact-sdui-host": {
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "calls": {}
+        },
+        "exact-core-plan": {
+          "passed": 186,
+          "failed": 0,
+          "ignored": 0,
+          "calls": {
+            "laser_core_accepts_fraction": 2,
+            "laser_core_basis_points": 4192,
+            "laser_core_font_points": 26258,
+            "laser_core_em_length": 7,
+            "laser_core_clears": 39,
+            "laser_core_white_space": 3545,
+            "laser_core_range_font_size": 18,
+            "laser_core_font_column_from_index": 219,
+            "laser_core_face_wire_size": 9435,
+            "laser_core_font_start_line_height": 3545,
+            "laser_core_literal_export": 85462
+          }
+        }
+      },
+      "mutations_rejected": 70,
+      "abi_vector_bytes": 142182
     }
   },
   "coverage": {
-    "sha256": "5bc002feffb118e42037f982886c0324270e67e2aa791ef0ba99b9eec45aa008",
+    "ledgers": {
+      "coverage.csv": "8d8cf3cf8620ad965448c3134238c03fd521a606fd50c8de4902efedada36323",
+      "demand/coverage.csv": "1ae09692f5c9594060500198a26e29a5b74c1427f13a9504255301673f6f0093",
+      "fields/coverage.csv": "a9ffa7133164c6ad59253278645797ffa3bd350abcb89f45be341ce58b069a0f",
+      "fonts/coverage.csv": "19f341cd66594e5c633573bd4e41fc1846d3033a634e6c6f8bf17b244e0c9666",
+      "geometry/coverage.csv": "db21164968ba246097f9e6fec976b3904ba2f2da881ed37f876a8cdd76fd1ae9",
+      "isolation/coverage.csv": "03247aed1de87aa454f74b21dbd8a12e266906caf4be1ce3ce66cd8c18bc1b65",
+      "keyed/coverage.csv": "aaf4958e5da585527618dbc559eeda0bdd097a26df0acb438e65c276b89ec842",
+      "laws/coverage.csv": "fa22348158d975d2985c97a117ac5505617af3c2a2bfdd2767a14393b606017e",
+      "layout/coverage.csv": "f1989bc153e1d9d459ae916cb1f60f896ce646d7cf9608a92a4cd046382edf08",
+      "order/coverage.csv": "2850c3055a2dcdb463a6cbe874d4fc9262d231f6484306cb495a561e1d653c63",
+      "protocol/coverage.csv": "23d199ca203a2c3e992f28e9c874ebff50ff5b2531e78bd712ca0f6540dc90ea",
+      "scene/coverage.csv": "e327be9deb1f364acdeb826dd46c17e54781b399a3d2f22154ff25d6285a0fd4",
+      "session/coverage.csv": "f9897a0096e99bd8d96d402c3895b1851bd0abbe6e107f71b962b0be5ee4ab95",
+      "storage/coverage.csv": "2f90f774a89e64f81eda8ddd2b276ac14cb96c846b1a02a154a84839f943aa70",
+      "style/coverage.csv": "5d973de164c050cb03e79cb6435478da164af927655806bf68b712263ccb6ebd"
+    },
     "rows": 94,
     "status": {
-      "untouched": 66,
-      "partial": 25,
-      "complete": 3
+      "partial": 26,
+      "complete": 5,
+      "untouched": 63
     },
     "rung": {
-      "0": 66,
-      "2": 5,
-      "1": 19,
-      "3": 4
+      "2": 9,
+      "3": 6,
+      "1": 16,
+      "0": 63
     }
   }
 }

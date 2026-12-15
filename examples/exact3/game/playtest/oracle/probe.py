@@ -8,7 +8,7 @@ os.environ["WORK"] = os.environ.get("KMUTATE_ROOT", os.environ["TMPDIR"])
 from check import focus, joined, laser, run, tests, work
 
 module = Path(sys.argv[1])
-body = joined() + Path("oracle/replay.lsrk").read_text() + Path("oracle/audit.lsrk").read_text()
+body = joined(['gd_fields']) + Path("oracle/replay.lsrk").read_text() + Path("oracle/audit.lsrk").read_text()
 groups = tests(Path("oracle/vectors.txt").read_text())
 source = body + ''.join(groups.values())
 affected = set(re.findall(r'^(?:pub )?(?:fn|const) (\w+)', module.read_text(), re.M))

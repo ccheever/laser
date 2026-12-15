@@ -111,3 +111,20 @@ fn gc_content_baked(read: GcContentRead, bytes: Slice[u8], codec: u32) -> u32:
 	let data=bytes.tail(read.first).take(read.count)
 	let code=gc_content_codec(kind: codec, bytes: data)
 	return gc_content_read_complete(code: read.code, decoded: code!=493)
+
+// A listing without a bake must never run the game's description hook.
+@export_abi
+pub fn gc_content_describe_request(present, delivery: bool) -> bool:
+	return present and not delivery
+
+// The provider and the result of the directory search select exactly one
+// external Data operation. 0 refuses without dispatch, 1 decodes the byte
+// span, 2 clones the typed slot. The completion maps both failures to 751.
+@export_abi
+pub fn gc_content_read_request(provider: u32, read: GcContentRead, bytes: Slice[u8]) -> u32:
+	if read.code!=0: return 0
+	if provider==3: return 2
+	if provider!=1 and provider!=2: return 0
+	if read.first>bytes.len: return 0
+	if read.count>bytes.len-read.first: return 0
+	return 1

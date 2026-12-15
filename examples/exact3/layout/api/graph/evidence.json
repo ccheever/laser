@@ -98,7 +98,7 @@
       "./trace, ./cases and ./extra compared to committed text vectors",
       "laser test replay.lsrk --json",
       "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576",
-      "node oracle/wasm.mjs test.wasm 68",
+      "node oracle/wasm.mjs test.wasm 74",
       "laser test mutant_N.lsrk --json for each seed in oracle/mutations.py",
       "cargo test --offline --locked -p exact-layout --test publication --test reuse -- --test-threads=1 in stock and adapted observation mirrors"
     ],
@@ -116,16 +116,16 @@
     },
     "test": {
       "ok": true,
-      "passed": 68,
+      "passed": 74,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 78137.144
+      "elapsed_ms": 46787.103
     },
-    "wasm_batches": 68,
+    "wasm_batches": 74,
     "mutations": [
       "column separator",
       "terminal poll",
@@ -186,6 +186,10 @@
       "equivalent": "mutation-survivors.tsv"
     },
     "fixture_trace": {
+      "fixture_counts": [
+        6,
+        6
+      ],
       "events": 58376,
       "sha256": "232677c1b77f161ff817d92699e9a8a5f165c5071e202cf0844f472e353c9ff4",
       "tests": [
@@ -204,6 +208,43 @@
     "mutations_rejected": 50
   },
   "rung3": {
+    "adapter_skips_rejected": [
+      "la_graph_grow_queue",
+      "la_graph_next",
+      "la_graph_chunk_next",
+      "la_graph_request",
+      "la_graph_handle",
+      "la_graph_column_step",
+      "la_graph_first_chunk",
+      "la_fragment_arena_references",
+      "la_graph_containers",
+      "la_graph_values",
+      "la_graph_slot",
+      "la_graph_publish",
+      "la_graph_copy",
+      "la_graph_previous",
+      "la_graph_queue",
+      "la_graph_dispatch",
+      "la_graph_cache",
+      "la_graph_flags",
+      "la_graph_columns",
+      "la_graph_acquire",
+      "la_graph_later",
+      "la_graph_normalize_space",
+      "la_graph_count",
+      "la_graph_live",
+      "la_graph_hold_chunk",
+      "la_graph_new_cache",
+      "la_graph_observed",
+      "la_graph_init",
+      "la_graph_poll_ready",
+      "la_graph_poll_done",
+      "la_graph_retire_lines",
+      "la_graph_payload_status",
+      "la_graph_calc",
+      "la_graph_tree_edit",
+      "la_graph_tree_view"
+    ],
     "binding": "rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib",
     "suites": [
       {
@@ -220,7 +261,9 @@
         "files": {
           "publication": 6,
           "reuse": 6
-        }
+        },
+        "refusal_observations": 40,
+        "token_offers": 1048576
       }
     ],
     "scope": "K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."

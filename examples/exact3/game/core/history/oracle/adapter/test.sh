@@ -9,6 +9,10 @@ export RUST_TEST_THREADS=2
 export RUSTFLAGS="-Lnative=$out" RUSTDOCFLAGS="-Lnative=$out"
 python3 "$(dirname "$0")/overlay.py" "$out"
 python3 "$(dirname "$0")/audit.py" "$out"
+# Run the two original suites with the exact production bindings. The
+# public API and ABI must contain no audit helpers or bypass switches.
+cp "$out/lib-before-audit.rs" "$out/integrated/game/core/src/lib.rs"
+export HISTORY_ABI="$out/abi/history.rs"
 cd "$out/integrated/game"
 for package in exact-game-core exact-game-drift; do
     cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {

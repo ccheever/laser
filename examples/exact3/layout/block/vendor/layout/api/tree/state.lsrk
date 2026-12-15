@@ -145,3 +145,71 @@ pub fn la_tree_state_step(edit cursor: Slice[u32], edit dst: Slice[u8], count, g
 		return 257
 	cursor[1]=stage+1
 	return (n<<8)|(stage+2)
+
+// A borrowed row supplies raw key words, epochs, counts and a source
+// address. The only formatting services left are Debug on nested types.
+// For lists, call once per element and once at the end with present=false.
+// Zero means the 80-byte scratch loan was short or the tag was invalid.
+fn la_tree_debug_u64(edit dst: Slice[u8], edit pos: u32, value: u64) -> void:
+	facets fuel
+	var scale: u64=1
+	while value/scale>=10:
+		scale=scale*10
+	while scale!=0:
+		dst[pos]=48+as_u8((value/scale)%10)
+		pos=pos+1
+		scale=scale/10
+
+fn la_tree_debug_key(edit dst: Slice[u8], edit pos: u32, index, generation: u32) -> void:
+	facets fuel
+	let _=la_tree_debug_bytes(edit dst:, edit pos:, text: b"NodeKey { index: ")
+	let _=la_tree_debug_decimal(edit dst:, edit pos:, value: index)
+	let _=la_tree_debug_bytes(edit dst:, edit pos:, text: b", generation: ")
+	let _=la_tree_debug_decimal(edit dst:, edit pos:, value: generation)
+	let _=la_tree_debug_bytes(edit dst:, edit pos:, text: b" }")
+
+@export_abi
+pub fn la_tree_state_value(edit dst: Slice[u8], tag: u32, first, present: bool, value: u64, generation: u32) -> u32:
+	facets fuel
+	if dst.len<80: return 0
+	var n: u32=0
+	if tag==4 or tag==10 or tag==16:
+		if first:
+			dst[n]=91
+			n=n+1
+		else:
+			if present:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+		if not present:
+			dst[n]=93
+			return n+1
+		if tag==4:
+			let _=la_tree_debug_key(edit dst:, edit pos: n, index: as_u32(value), generation:)
+		else:
+			let _=la_tree_debug_u64(edit dst:, edit pos: n, value:)
+		return n
+	if tag==5 or tag==6:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Epoch(")
+		let _=la_tree_debug_u64(edit dst:, edit pos: n, value:)
+	else:
+		if tag!=2 and tag!=3 and tag!=11 and tag!=13: return 0
+		if not present:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"None")
+			return n
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(")
+		if tag==2:
+			let _=la_tree_debug_key(edit dst:, edit pos: n, index: as_u32(value), generation:)
+		else:
+			if tag==11:
+				if value==0:
+					let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"None")
+				else:
+					let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(0x")
+					var end=as_u64(n)
+					let _=la_tree_emit_word(edit dst:, edit pos: end, value:)
+					n=as_u32(end)
+					dst[n-1]=41
+			else:
+				let _=la_tree_debug_u64(edit dst:, edit pos: n, value:)
+	dst[n]=41
+	return n+1

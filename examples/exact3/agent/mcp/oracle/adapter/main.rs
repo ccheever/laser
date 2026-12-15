@@ -1,7 +1,7 @@
 // One synchronous host effect per request. K selects the next action,
 // including the projection, failure message and process exit code.
 use contract::agent_manifest::*;
-use exact_agent_mcp::{ffi, DevPreflightSession};
+use exact_agent_mcp::{encode, message, ffi, DevPreflightSession};
 use std::{
     io::{self, Write},
     path::PathBuf,
@@ -19,7 +19,7 @@ fn main() -> ExitCode {
     let mut failure: Option<String> = None;
     loop {
         let file = path.to_string_lossy();
-        let input = format!(" {}", serde_json::json!([args, file]));
+        let input = format!(" {}", encode(&serde_json::json!([args, file])));
         let error = failure.as_deref().unwrap_or("");
         let mut buf = vec![0; input.len() + error.len() + 256];
         let result = ffi::mcp_process(
@@ -43,7 +43,7 @@ fn main() -> ExitCode {
                 return ExitCode::from(action as u8);
             }
             2 => {
-                failure = Some(serde_json::from_str(&format!("\"{msg}\"")).unwrap());
+                failure = Some(message(&buf, buf.len()));
             }
             10 => match DevPreflightSession::new(&path) {
                 Ok(s) => session = Some(s),
@@ -97,7 +97,7 @@ fn main() -> ExitCode {
             }
             20..=25 => {
                 let m = manifest.as_ref().unwrap();
-                projected = match action {
+                projected = encode(&match action {
                     20 => m.to_json(),
                     21 => public_web_manifest(m).to_json(),
                     22 => project_mcp_progressive(m),
@@ -105,8 +105,7 @@ fn main() -> ExitCode {
                     24 => project_apple_intents(m).into(),
                     25 => project_android_appfunctions(m).into(),
                     _ => unreachable!(),
-                }
-                .to_string();
+                });
             }
             _ => unreachable!(),
         }

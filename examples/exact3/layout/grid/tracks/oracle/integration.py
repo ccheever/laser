@@ -3,7 +3,7 @@ import os, re, shutil
 from pathlib import Path
 from instrument import expose
 
-def integrate(run,rust,work,abi):
+def install(rust,work,abi):
     dst=work/"overlay"
     if not dst.exists():
         shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
@@ -37,6 +37,10 @@ def integrate(run,rust,work,abi):
     replace("layout/grid/Cargo.toml","[dependencies]",'[dependencies]\ngd-tracks = { path = "gd_tracks" }')
     key='name = "exact-layout-grid"\nversion = "0.1.0"\ndependencies = ['
     replace("Cargo.lock",key,'name = "gd-tracks"\nversion = "0.0.1"\n\n[[package]]\n'+key+'\n "gd-tracks",')
+    return dst
+
+def integrate(run,rust,work,abi):
+    dst=install(rust,work,abi)
     results={"bypassed":["layout/grid/src/tracks.rs"]}
     for crate in ("exact-layout-grid","exact-layout-block"):
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []

@@ -8,3 +8,10 @@ mem.set([p+16,3]);
 assert.equal(k.laser_st_tick(0,0,4,0,0,0,1,p,p+8),0);
 assert.equal(mem[2],7);
 assert.deepEqual([...mem.slice(4,6)],[4,4]);
+for (const [at,target,stride,right,x,goal,bits] of [
+  [-2147483648,0,4,0,2147483644,0,0x4c000000],
+  [0,2147483647,1,1,-4,-160,0xbd800000]
+]) {
+  assert.equal(k.laser_st_tick_release(at,target,stride,0,0,0,right,p,p+8),0);
+  assert.deepEqual([mem[2],mem[4]|0,mem[5]|0,mem[6]],[3,x,goal,bits]);
+}

@@ -39,7 +39,7 @@ impl Dump {
             tables.map_or(0,|x|x.shape_order.len()) as u64,queued as u64];
         for (key,cache) in s.caches.nodes() {
             if let Some(o)=cache.observed.as_ref() {
-                d.rows.extend([1,obs_wire::key(key),leaf(data,format!("{:?}",o.parent)),o.parent_epoch.0,o.parent_run,
+                d.rows.extend([1,obs_wire::key(key),leaf(data,obs_wire::parent_text(o.parent)),o.parent_epoch.0,o.parent_run,
                     o.run_serial,o.ineligible as u64,o.has_patched_descendant as u64,o.standing as u64,o.lost as u64,
                     o.accepted.map_or(0,id),o.accepted.map_or(0,|i|leaf(data,format!("{:?}",arena.get(i)))),
                     d.questions.len() as u64,o.questions.len() as u64]);
@@ -48,7 +48,7 @@ impl Dump {
                         ObservedAnswer::Layout{fragment,..}|ObservedAnswer::Measure{fragment,..}=>id(*fragment),
                         ObservedAnswer::Intrinsic(_)=>0,
                     };
-                    d.questions.extend([leaf(data,format!("{solver:?}")),leaf(data,format!("{answer:?}")),fragment]);
+                    d.questions.extend([leaf(data,format!("{solver:?}")),leaf(data,obs_wire::answer_text(answer)),fragment]);
                 }
             }
         }

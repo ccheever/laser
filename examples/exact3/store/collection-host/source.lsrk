@@ -16,9 +16,27 @@ fn ch_malformed(h: Slice[u64], code: u32) -> u32:
 	if h[1]==as_u64(CA_FULL): return CH_SPACE
 	return code
 
+// Source.read admits only the two public reads, even when the bytes
+// would be valid for a different worker command.
+pub fn ch_read(op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
+	if data.len<4: return 33
+	if op!=CH_RESUME and op!=CH_LOOKUP: return 34
+	return ch_source(op:, data:, text: false, light: false, edit h:)
+
 pub fn ch_source(op: u32, data: Slice[u8], text, light: bool, edit h: Slice[u64]) -> u32:
 	let d=ch_catalog(edit h:, text:)
 	if d==0: return CH_SPACE
+	return ch_request(op:, data:, d:, light:, edit h:)
+
+// Descriptor passed by the caller of apply_with_schema. The slice is
+// the typed catalog layout, not an index into a list of test fixtures.
+pub fn ch_batch_schema(spec: Slice[u32], data: Slice[u8], light: bool, edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:): return CH_SPACE
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return ch_malformed(h:, code: CH_INVALID)
+	return ch_request(op: CH_APPLY_BATCH, data:, d:, light:, edit h:)
+
+fn ch_request(op: u32, data: Slice[u8], d: u32, light: bool, edit h: Slice[u64]) -> u32:
 	if op==CH_APPLY_BATCH:
 		let p=ca_decode_structure(edit h:, s: data, tag: 1)
 		if p==0: return ch_malformed(h:, code: CH_INVALID)
@@ -118,6 +136,15 @@ pub fn ch_reply(action: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
 pub fn ch_record_reply(tag: u32, text: bool, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
 	let d=ch_catalog(edit h:, text:)
 	if d==0: return 13
+	return ch_encode_record(tag:, d:, body:, edit dst:, edit h:)
+
+pub fn ch_record_schema(tag: u32, spec: Slice[u32], body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	if not ca_init(edit h:): return 13
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return h[1]
+	return ch_encode_record(tag:, d:, body:, edit dst:, edit h:)
+
+fn ch_encode_record(tag, d: u32, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
 	var r=CaReader(pos: 0, end: body.len)
 	var p: u64=0
 	if tag==3: p=ca_read_ticket(edit h:, s: body, edit r:)
@@ -153,9 +180,11 @@ pub fn ch_lifetime(op, phase: u32, success: bool, commit: u32) -> u32:
 // The engine passes optional row metadata and only the vector of field
 // values. K writes the option, shape, version, frame and contents. Coverage
 // is a bare two-way choice. Never publish a partial buffer on failure.
+const CH_OUTPUT: u64=61
+
 pub fn ch_bare(command: u32, present: bool, shape, version: u32, fields: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
 	if command!=CH_LOOKUP and command!=CH_COVERAGE: return 32
-	if dst.len==0: return 13
+	if dst.len==0: return CH_OUTPUT
 	dst[0]=as_u8(present)
 	if command==CH_COVERAGE or not present: return 4294967296
 	if not ca_init(edit h:): return 13
@@ -169,7 +198,7 @@ pub fn ch_bare(command: u32, present: bool, shape, version: u32, fields: Slice[u
 	h[p+1]=as_u64(version)
 	h[p+2]=key
 	var w=CaWriter(pos: 1, error: 0)
-	if not ca_write_row(h: h, edit dst:, edit w:, v: as_u64(p)): return 13
+	if not ca_write_row(h: h, edit dst:, edit w:, v: as_u64(p)): return CH_OUTPUT
 	return as_u64(w.pos)<<32
 
 // The payload accompanies a tagged commit. An oversize record is a

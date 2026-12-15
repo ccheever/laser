@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-choices.lsrk	25	1	mode==0	true	refused	19	if mode==0:
-choices.lsrk	31	1	mode==2	true	refused	20	if mode==2:
-choices.lsrk	68	1	>=	>	SURVIVED	13	if left.len>=inputs.len or right.len>=inputs.len-left.len: return 2
-choices.lsrk	97	1	==	!=	refused	20	if phase==4: return 6
-choices.lsrk	97	1	phase==4	false	refused	20	if phase==4: return 6
-choices.lsrk	135	1	same	true	refused	13	if same: return slot
-choices.lsrk	150	1	==	!=	refused	17	if index[slot]==CL_NONE: entries+=1
-choices.lsrk	157	1	key.len!=4	false	refused	16	if key.len!=4: return CL_NONE
+choices.lsrk	25	1	mode==0	true	refused	17	if mode==0:
+choices.lsrk	31	1	mode==2	true	refused	15	if mode==2:
+choices.lsrk	68	1	>=	>	SURVIVED	11	if left.len>=inputs.len or right.len>=inputs.len-left.len: return 2
+choices.lsrk	97	1	==	!=	refused	13	if phase==4: return 6
+choices.lsrk	97	1	phase==4	false	refused	8	if phase==4: return 6
+choices.lsrk	135	1	same	true	refused	11	if same: return slot
+choices.lsrk	150	1	==	!=	refused	14	if index[slot]==CL_NONE: entries+=1
+choices.lsrk	157	1	key.len!=4	false	refused	11	if key.len!=4: return CL_NONE

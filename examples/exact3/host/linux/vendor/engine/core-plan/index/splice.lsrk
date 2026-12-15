@@ -7,7 +7,10 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 	let end=as_u32(msg[1])
 	let count=moves.len/2
 	let n=s.length-(end-start)+count
-	if s.armed: s.journal_work+=cp_index_copy_cost(s)
+	if s.armed:
+		let cost=cp_index_copy_cost(s)
+		s.journal_work+=cost
+		s.entries+=cost
 	var next=s
 	if not cp_index_allocate(edit s: next, edit nodes:, n:): return 6
 	next.front=0
@@ -49,13 +52,17 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				if not cp_index_append_bytes(edit bytes:, key:): return 6
 			else:
 				row=nodes.at(s.start+s.base+s.head+old)
+				next.entries+=1
 			first=last
 		if f64_from_bits(row.bits)==0.0: next.zeros+=1
 		next.active_bytes+=row.count
 		let placed=cp_index_place(s: next, edit nodes:, at: next.base+next.head+i, value: row)
 	if first!=keys.len: return 8
 	next.text_end=bytes.len
-	next.entries+=as_u64(n)*2
+	// Both ordered slices and row slices contribute their kept
+	// length. Filling the tree reads n more rows and checks its root.
+	let kept_total=s.length-(end-start)
+	next.entries+=as_u64(kept_total)*2+as_u64(n)+1
 	if not cp_index_rebuild(edit s: next, edit nodes:): return 5
 	s=next
 	return 0
