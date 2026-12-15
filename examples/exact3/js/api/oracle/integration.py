@@ -33,6 +33,10 @@ else:
 (dest/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("K_LIB"));println!("cargo:rustc-link-lib=static='+lib+'");}\n')
 exec((adapter/'install.py').read_text())
 dep='exact-js-intl-pack' if short=='jc' else 'exact-js-ibex'
+if short=='ja':
+    examples=dest/'examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile('oracle/session.rs',examples/'session.rs')
 for package in [pkg,dep]:
     more=['--features','intl'] if package=='exact-js-ibex' else []
     print('integrating',package,flush=True)
@@ -42,9 +46,6 @@ for package in [pkg,dep]:
     e[package]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
     print(package,e[package],flush=True)
 if short=='ja':
-    examples=dest/'examples'
-    examples.mkdir(exist_ok=True)
-    shutil.copyfile('oracle/session.rs',examples/'session.rs')
     result=run('cargo','run','--offline','--locked','--release','--config','profile.release.lto=false','-p',pkg,'--example','session',cwd=dest)
     assert result.strip()=='session passed'
     e['owner_traces']=1

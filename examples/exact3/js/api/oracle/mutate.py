@@ -39,14 +39,17 @@ code = "\n".join(v for k,v in parts.items() if k in used)
 code += "\npub fn replay_all() -> u32:\n"
 code += "".join("\tif not "+name+"(): return 0\n" for name in tests)
 code += "\treturn 12345\n"
+if target=="owner":
+    code=code.replace("pub fn replay_all()", "@export_abi\npub fn replay_all()")
 Path("joined.lsrk").write_text(code)
-r = subprocess.run([os.environ["LASER"],"run","joined.lsrk","--entry","replay_all"],text=True,stdout=subprocess.PIPE,check=True)
-assert r.stdout.strip()=="12345",r.stdout
+if target!="owner":
+    r = subprocess.run([os.environ["LASER"],"run","joined.lsrk","--entry","replay_all"],text=True,stdout=subprocess.PIPE,check=True)
+    assert r.stdout.strip()=="12345",r.stdout
 
 if target == "owner":
     subprocess.run([os.environ["LASER"],"build","joined.lsrk","--release","--lean",
         "--owner","JaSession","--emit-abi",".","--static-lib","libjoined.a"], check=True)
     os.environ["K_ABI"] = str(Path("joined.rs").resolve())
-    Path("session.rs").write_text(Path("oracle/session.rs").read_text().replace("extern crate exact_js_api;", ""))
+    Path("session.rs").write_text(Path("oracle/session.rs").read_text().replace("extern crate exact_js_api;", "").replace("fn main() {","fn main() { assert_eq!(k::replay_all().unwrap(),12345);"))
     subprocess.run(["rustc","--edition","2021","session.rs","-L",".","-l","static=joined","-o","session"],check=True)
     subprocess.run(["./session"],check=True)

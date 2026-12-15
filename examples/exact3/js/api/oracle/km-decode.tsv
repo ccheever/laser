@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+decode.lsrk	6	1	!=	==	refused	4	if data.len==0 or data[0]!=6: return 0
+decode.lsrk	6	1	data.len==0 or data[0]!=6	false	refused	2	if data.len==0 or data[0]!=6: return 0
+decode.lsrk	6	1	data.len==0 or data[0]!=6	true	refused	2	if data.len==0 or data[0]!=6: return 0
+decode.lsrk	6	1	==	!=	refused	3	if data.len==0 or data[0]!=6: return 0
+decode.lsrk	12	1	true	false	refused	3	while true:
+decode.lsrk	12	1	true	false	refused	4	while true:
+decode.lsrk	13	1	left[depth]==0	true	refused	4	if left[depth]==0:
+decode.lsrk	13	1	left[depth]==0	false	refused	2	if left[depth]==0:
+decode.lsrk	13	1	==	!=	refused	3	if left[depth]==0:
+decode.lsrk	14	1	==	!=	refused	4	if depth==0: break
+decode.lsrk	14	1	depth==0	true	refused	4	if depth==0: break
+decode.lsrk	18	1	n>=nodes.len/2	false	refused	3	if n>=nodes.len/2: return 0
+decode.lsrk	18	1	n>=nodes.len/2	true	refused	3	if n>=nodes.len/2: return 0
+decode.lsrk	18	1	>=	>	refused	2	if n>=nodes.len/2: return 0
+decode.lsrk	22	1	>	>=	refused	3	if tag>7: return 0
+decode.lsrk	22	1	tag>7	true	refused	2	if tag>7: return 0
+decode.lsrk	23	1	tag==0	true	refused	3	if tag==0:
+decode.lsrk	23	1	==	!=	refused	3	if tag==0:
+decode.lsrk	25	1	((bits>>52)&2047)==2047	false	refused	2	if ((bits>>52)&2047)==2047: return 0
+decode.lsrk	26	1	==	!=	refused	2	if tag==1:
+decode.lsrk	26	1	tag==1	false	refused	3	if tag==1:
+decode.lsrk	26	1	tag==1	true	refused	3	if tag==1:
+decode.lsrk	27	1	plan_reader_u8(edit r:, data:)!=0	true	refused	3	if plan_reader_u8(edit r:, data:)!=0: bits=1
+decode.lsrk	27	1	!=	==	refused	2	if plan_reader_u8(edit r:, data:)!=0: bits=1
+decode.lsrk	28	1	tag==2	false	refused	2	if tag==2:
+decode.lsrk	28	1	tag==2	true	refused	3	if tag==2:
+decode.lsrk	28	1	==	!=	refused	3	if tag==2:
+decode.lsrk	31	1	tag==5	true	refused	2	if tag==5: children=1
+decode.lsrk	31	1	tag==5	false	refused	3	if tag==5: children=1
+decode.lsrk	32	1	>=	>	refused	3	if tag>=6:
+decode.lsrk	32	1	tag>=6	false	refused	4	if tag>=6:
+decode.lsrk	35	1	plan_sticky_failed(r)	true	refused	2	if plan_sticky_failed(r): return 0
+decode.lsrk	35	1	plan_sticky_failed(r)	false	refused	2	if plan_sticky_failed(r): return 0
+decode.lsrk	39	1	children!=0	false	refused	3	if children!=0:
+decode.lsrk	39	1	!=	==	refused	4	if children!=0:
+decode.lsrk	39	1	children!=0	true	refused	3	if children!=0:
+decode.lsrk	40	1	depth==64	true	refused	3	if depth==64: return 0
+decode.lsrk	43	1	r.pos!=data.len	true	refused	3	if r.pos!=data.len: return 0
+decode.lsrk	43	1	r.pos!=data.len	false	refused	3	if r.pos!=data.len: return 0
+decode.lsrk	43	1	!=	==	refused	3	if r.pos!=data.len: return 0
