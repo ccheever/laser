@@ -41,13 +41,25 @@ outside the port. No independent review in this lane.
 The recorder links the pinned core crate and compiles the original private
 outbox module alongside it. The small state vectors carry the admitted
 row, expected key, work, lengths, digest and both transferred lists.
-The 23 tests include private refusals and retry, invalid encoded values,
-a loaded maximal ordinal and stable ordering after a nonmonotone load.
-All passed in native -O3, forced ASan/UBSan, Pilot and freestanding Wasm.
-The production join has 403 Lean-approved sites out of 673 on each target.
-The remaining 270 retain runtime checks. The test join has 543 approvals
-and 323 residuals. The 28-source aggregate also built on both targets
-with the Rust tree unset after the integration merge.
+The current replay has 51 tests, including private refusals and retry,
+a loaded maximal ordinal, stable ordering after a nonmonotone load and
+typed error precedence. They passed native -O3, forced ASan/UBSan, Pilot
+and freestanding Wasm. Lean approved 467 of 786 sites on each production
+target. The remaining 319 retain runtime checks. The test join has 687
+approvals and 380 residuals. Both production targets built again with
+RUST_TREE unset.
+
+The base join uses the lead's committed 480 draw records and 166 small
+codec examples. The recorder adds 20 compression inputs and three sparse
+blocks that repeat a four-byte word at distances 65,534 through 65,536.
+Each expected compressed stream comes from the original private module.
+K reconstructs the long input from the distance to avoid large literals.
+Every one of the 21 base tests passed all three native arms. Wasm passed
+all 16 portable tests. The two Garden laws and three additional Arena
+tests run natively. A second copy of the law uses a test provider that
+can refuse either history, repeat a draw or change a single field. It
+checks the comparison against faults impossible in the two fixed runs.
+The production base files remain unchanged.
 
 A separate scratch harvest records calls at World and Sim boundaries
 while the original tests run. It includes the ignored cue measurement.
@@ -65,8 +77,8 @@ generation and a last admissible table growth. The payload edit caused
 LSR1003 by reading an exclusively borrowed cursor. The order edit was
 equivalent because the insertion pass repaired the merge tie. The
 revised trial adds both missing cases, drops the trailing-byte check
-and reverses the final equal-tick comparison. All 49 individual edits
-now fail a runtime test. A compiler error alone earns no credit.
+and reverses the final equal-tick comparison. Those 49 individual edits
+failed runtime tests in the earlier build. A compiler error alone earns no credit.
 
 The trial also exposed a Lean cutpoint failure in the replay's inner
 comparison loops. Moving them into a slice helper and spelling the
@@ -79,9 +91,9 @@ ten compile-fail diagnostics. Nine gave E0271 in place of E0277. One
 gave E0061 in place of E0057. The isolated adapter preserved all 74
 ordinary doctests.
 
-## Cue baseline
+## Earlier Linux cue baseline
 
-[Raw samples](oracle/bench.csv) compare eight fresh 8,000-cue histories
+The original Linux samples in commit 97826410e compare eight fresh 8,000-cue histories
 per timed sample, with one warmup, reversing the first arm each pair.
 The wrappers construct the same entities and payloads, take the confirmed
 lists, check count and compare the emitted digest and an order-sensitive
@@ -99,15 +111,14 @@ establish shipping parity. Keep the Rust engine in production. A future
 measurement should separate the cross-language call and materialization
 from table and digest costs.
 
-## Integrated result
+## Earlier Linux integrated result
 
 The unchanged core tests passed through the shared base and the delivery
 adapter. Cargo reported 887 passes, including 74 doctests, and 19 ignored.
 The Drift dependent passed all 16. The separate harvest passed 15 of 15
 in both builds, including all six cue cases and seven hash cases. The
 12 histories matched byte for byte across 149,976 cues, 852 messages
-and 316 takes. The [receipt](evidence.json) gives per-case counts and
-SHA-256 hashes. The adapter passes the two output lists back to Rust for
+and 316 takes. The original receipt is in commit 97826410e. The adapter passes the two output lists back to Rust for
 typed construction. The host still checks lifetime, confirmation, sealing
 and fork restrictions. These runs cover the delivery group in the shared
 core crate. The other groups retain their own coverage decisions.
@@ -137,3 +148,52 @@ needed. The Rust adapter still supplies T::shape and materializes T after
 admission. The declaration must describe the payload. Arbitrary custom
 Data hooks with a wire format that disagrees with their declared Shape
 are outside the shape reader's evidence.
+
+## Additional mutation checks
+
+The 55 targeted faults all failed a runtime test. The six new controls
+remove fixed sequence admission, move the string bound, reject zero-width
+fixed elements, drop declared capacities, ignore extra capacity words
+or skip string UTF-8 validation. The targeted runner requires an actual
+failing test name, so a syntax error cannot pass this check.
+
+The independent kmutate command exercises a broader sample. Its refusal
+count includes traps, compiler rejections and nontermination under the
+Wasm runner's CPU limit. It uses a fresh copy of each manifest and its
+inputs, isolating the mutated source from the real tree. The first pass
+found checks missing for released prefixes, an exact empty output, unequal
+stream lengths, source words when absent, table-free scans and policy
+ties on disordered restore. The revised tests make the reader's first
+error, zero-width work and capacity requests observable. Another test
+lends nine bytes to the encoder. A rejected match must return immediately
+even when the last literal would fit if written at zero.
+
+The [audit](oracle/sweep.json) covers eleven implementation files in
+delivery and the shared base. Of 397 edits, 383 were refused. The
+[remaining 14](mutation-survivors.tsv) leave behavior unchanged under
+the documented preconditions. The trials ran in batches. After a driver
+exited early, the audit checked each saved result against its current
+source line and compared every survivor with the explanation list.
+No trial has a kmutate timeout. The Wasm runner can reject a mutant
+earlier for exceeding five CPU seconds.
+
+## Apple silicon verification and cue baseline
+
+Laser 378c10b8 and the pinned Rust 1.100.1 workspace on Darwin arm64
+produced the [current receipt](evidence.json). The 887 core passes
+include 74 doctests, with 19 tests ignored in the default run. All 16
+Drift tests passed. A separate example compared runtime naming and
+both public value methods with the data dependency in 27 checks.
+All 15 assigned fixtures passed with ignored tests enabled on each
+side. Twelve traces matched byte for byte across 149,976 cues, 852
+messages and 316 takes. The remaining three cases have no outbox calls.
+The earlier Linux result used an older compiler.
+
+Repeating the protocol for [seven pairs](oracle/bench.csv) gives
+medians of 13.51 ms Rust and 14.91 ms K per eight histories. The
+median of the paired changes was +6.05%, with a range of −69.11% to
++96.58%. The second Rust sample varied from −56.68% to +124.71%
+against the first. Median process peak RSS was 4,656 KiB Rust and
+5,200 KiB K. All counts, digests and order checksums matched. The
+shared host was busy during sampling. The control spread precludes
+a speed conclusion.

@@ -24,3 +24,10 @@ in the delivery join. The value calls take caps after payload. Pass
 an empty slice for a wire-only shape or supply every Str and Seq cap
 as an LE32 word in declaration preorder, including u32::MAX for
 uncapped declarations. No change requested to types.lsrk.
+
+At integration d45a2a5d3 the 113-source root build stopped with LSR0105
+at joined.lsrk:11357 (tree/batch.lsrk:114). It assigns the result of
+gc_pose_compositions to r.compositions, a u64. pose/frame.lsrk:43
+returns GcPoseCount. Tree needs to consume the count and handle overflow
+before publishing the frame. This falls outside delivery. No shared
+declaration change requested.

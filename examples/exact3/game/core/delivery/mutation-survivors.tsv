@@ -10,3 +10,6 @@ base/lz.lsrk	100	<	<=	At stop the inner search never runs and the empty candidat
 base/lz.lsrk	108	<	<=	The previous table entry is either the sentinel or strictly behind ip. All probes advance and the extra insertion uses ip minus two.
 base/lz.lsrk	114	>=	>	An exact step reaches stop. The inner loop exits with the same empty candidate and emits from the unchanged anchor.
 base/lz.lsrk	131	<	<=	The extra insertion at stop reads four valid bytes from ip minus two. No later probe can observe this private table entry.
+base/roll_at.lsrk	20	late==0	false	When late is zero the only due i is now. Both explicit and implicit calls thus use now for both draws, even under the fault.
+base/roll_at.lsrk	35	false	true	Changing the fault argument for the played history cannot change a draw. With late zero the provider uses the current clock and never reads fault.
+delivery/policy.lsrk	72	<	<=	The surviving comparison is before < item. A row occurs once and different tags have different high words, so before cannot equal item. The prior < tick mutation is refused.

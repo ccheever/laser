@@ -104,6 +104,9 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
   its default 40-fault budget per implementation. It uses Lean Wasm
   for the portable tests and laser test for the Garden Arena.
   The [survivor list](mutation-survivors.tsv) records equivalent edits.
+  The runner checks those explanations against the actual fault locations
+  and writes sweep.json in the requested output directory. See the
+  [audited totals](oracle/sweep.json) for the most recent run.
   The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
@@ -114,8 +117,8 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The local K files occupy 606 lines including the two record projections. The vendored sources and lead base are excluded from that
-count. The oracle has 1,504 lines outside the adapter, the adapter 462
-and check.sh 68, excluding generated bindings, CSV data and scratch
-copies. The shared base also supplies its 74-line overlay and 88
+The local K files occupy 606 lines including the two record projections.
+The vendored sources and lead base are excluded from that count. The oracle has
+1,628 lines outside the adapter, the adapter 462 and check.sh 68,
+excluding generated bindings, CSV and JSON data and scratch copies. The shared base also supplies its 88-line overlay and 88
 lines of chance and section forwarding. No scaffolding earns coverage.
