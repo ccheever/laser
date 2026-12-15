@@ -129,3 +129,10 @@ calculation so the last legal index can be exercised without allocating
 gigabytes. A mutation that removed the only growing operation in a loop
 had to be stopped. Each sample now has a per-process CPU limit. The two
 behavior-preserving changes are explained in mutation-survivors.tsv.
+
+The [full sample](oracle/mutation-sample.tsv) records 40 faults in each
+of five files with seed 1186. Of 200 faults, 198 were rejected and none
+timed out. The two survivors change the ignored Boolean result of a
+short-circuiting helper or compute the same iterator end sentinel by a
+different branch. This is sampling. The checks do not show that every
+possible edit will be caught.
