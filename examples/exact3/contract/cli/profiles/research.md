@@ -215,3 +215,20 @@ Neither the profile adapter nor this projection supplies a replacement
 test parser. The five bad words, empty expectation among them, and
 the trailing holder clause still run through Rust. The test file
 remains partial.
+
+## Compiler refresh
+
+The adapter suite started under 9d7587d8. Update 5 landed during the
+run. I kept that suite running on its installed archive, rebuilt for
+91ed8193 with the updated Lean checker, and repeated the differential
+and Wasm checks, including the separate projection replay. The native
+archive, generated Rust binding and separately relinked cli_k Rust
+library compared byte for byte equal with cmp across the two builds.
+The installed library has SHA-256
+`691a7aeed049f2db65caca843d6fd6203d3908bc6ea09e0b6447964798d5823b`.
+Both targets retained the same approved and residual counts. The
+stock suite is independent of the K compiler.
+
+After the projection merge, the combined repository check again hit
+its 60-second limit. The four individual commands passed again. This
+checkout had 299 LLP documents, 1,978 references and 43,427 files.

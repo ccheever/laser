@@ -1,7 +1,7 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rungs": {
     "1": [
       {
@@ -563,7 +563,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "9",
+            "seconds": "21",
             "source": "while a<end and cli_pr_kind(s:, i: a)==CLI_PR_ATTR:",
             "reason": "At the exclusive end of a typed element there is only another node, a top-level row, a command or the end of input. Attributes precede children and cannot follow an element. The kind guard still stops."
           }
@@ -695,7 +695,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "11",
+            "seconds": "18",
             "source": "return cli_pr_result(cli_pr_finish(edit dst:, p: 0, end: q, unique: false))",
             "reason": "Deduplication searches the preceding diagnostic prefix. This root error is written at offset zero, so that prefix is empty."
           }

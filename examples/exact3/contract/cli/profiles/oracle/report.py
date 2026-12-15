@@ -1,5 +1,6 @@
 """Combine the completed stages of check.sh, preserving both suite failures."""
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -38,6 +39,16 @@ def mutations():
 
 def compare():
     suites = {}
+    hashes={name:hashlib.sha256((work/name).read_bytes()).hexdigest()
+            for name in ['abi/profiles.rs','libprofiles.a','libcli_k.rlib']}
+    report['adapter_sha256']=hashes
+    for name in ('watch','orientationlock','terminal','picker'):
+        installed=(work/'tree/contract/cli/src'/(name+'.rs')).read_bytes()
+        assert hashes['libcli_k.rlib'].encode() in installed
+        assert installed.startswith((root/'oracle/adapter'/(name+'.rs')).read_bytes())
+    assert (work/'tree/contract/cli/src/profile_view.rs').read_bytes()==b''.join(
+        (root/'oracle/adapter'/name).read_bytes() for name in ('view.rs','run.rs'))
+
     for mode in ['stock','adapter']:
         suite=read(mode)
         suites[mode]=suite
