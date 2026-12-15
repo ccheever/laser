@@ -160,3 +160,45 @@ Deleting the exact-unit branch (N3) fails `test_gm_fixture_audit`.
 and unchanged bytes. The others require exact output and any spare
 byte untouched. This checks the K contract directly. Removing the
 refusal (N6) traps in that test. The separate gm_typed test remains.
+
+### Implementation sweep
+
+I ran kmutate once per game/math implementation file with its default
+sample (up to 40, seed 1), two jobs and `bash oracle/accept.sh` in
+each copy. This includes the generated definitions. The unchanged
+vendor/game-data snapshot belongs to the dependency. There were no
+timeouts. The two zero rows had no candidates under the tool's rules.
+
+| File | Seeded | Initially refused | Caught by added checks | Equivalent | Added checks or gate |
+|---|---:|---:|---:|---:|---|
+| types.lsrk | 0 | 0 | 0 | 0 | Record declarations |
+| array.lsrk | 40 | 37 | 3 | 0 | Unequal lengths and quaternion row positions |
+| data.lsrk | 40 | 25 | 15 | 0 | Record sizes, invalid kinds, field tags, defaults and inline metadata |
+| shader_fns.lsrk | 40 | 35 | 3 | 2 | Unsigned split, short suffix and embedded digits |
+| shaders/expand.lsrk | 40 | 34 | 5 | 1 | Copy room, comparison boundaries, empty arguments, unknown call and final identifier |
+| power.lsrk | 40 | 31 | 5 | 4 | Split exponents near overflow and ½, reciprocal, square and 2^27 |
+| scalar.lsrk | 40 | 35 | 1 | 4 | Integral threshold at ±2^23 |
+| turn.lsrk | 40 | 29 | 10 | 1 | 2/π digits, carry, rounding, extra digits and quadrant cut |
+| vector.lsrk | 40 | 32 | 8 | 0 | Two half-turn ties, finite components and equality with one changed field |
+| mix.lsrk | 0 | 0 | 0 | 0 | Forwarding functions, exercised by the named mutations |
+| shaders/definitions.lsrk | 40 | 40 | 0 | 0 | Byte comparison with regenerated output |
+| Total | 360 | 298 | 50 | 12 | |
+
+The initial column includes build and regeneration failures. The
+acceptance command joined the K sources, checked regenerated shader
+definitions and ran the committed fixtures and Rust streams on Wasm.
+During the sweep I added guard tests and enabled release optimization
+for the copy builds. A fresh archive of the final code passed the
+unchanged control with 39 checks, four overflow refusals and five
+streams.
+
+I rechecked the 62 survivors in a three-arm batch. Each edit used a
+separate copy of the affected function and its callers up to the guard.
+For repeated operators on one line I checked every matching position.
+All 16 original guards passed. Of the 74 edited checks, 61 failed and
+13 passed, including repeated positions. Mapping back to the sampled
+edits gives the last two counts in the table. The
+[equivalence notes](mutation-survivors.tsv) give the reason for each
+remaining edit. The 16 regressions run in check.sh. This exploratory
+sample is separate from the 101 named edits, each of which must produce
+a test failure on every full run.
