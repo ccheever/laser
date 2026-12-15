@@ -47,8 +47,9 @@ fn main() {
         la_graph_first_chunk(&mut [0; 192], &mut [0; 512], 1, 1).unwrap(),
         0
     );
-    assert_eq!(la_graph_flags(&mut [0; 3], 1, 0, 9, 0, true).unwrap(), 1);
-    let mut table = [0; 5];
+    assert_eq!(la_graph_flags(&mut [0; 6], 1, 0, 9, 0, true).unwrap(), 1);
+    let mut table = [0; 8];
+    assert!(la_graph_reindex_rows(&mut table, 7).unwrap());
     assert_eq!(
         la_graph_columns(
             &mut slots,

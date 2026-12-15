@@ -60,7 +60,7 @@ pub fn test_la_graph_drain_reserve() -> bool:
 
 pub fn test_la_graph_records_flags() -> bool:
 	facets fuel
-	var flags: FixedArray[u64, 6]=fixed_new()
+	var flags: FixedArray[u64, 11]=fixed_new()
 	let node=LaNodeKey(index: 3, generation: 1)
 	if la_fragment_arena_clear_natural(edit flags: flags.as_mut_slice(), node:): return false
 	if not la_fragment_arena_set_natural_flag(edit flags: flags.as_mut_slice(), node:, generation: 9, slot: 2, value: true): return false
@@ -77,7 +77,7 @@ pub fn test_la_graph_records_reserve() -> bool:
 	facets fuel
 	var slots: FixedArray[u32, 14]=fixed_new()
 	var rows: FixedArray[u64, 52]=fixed_new()
-	var table: FixedArray[u64, 5]=fixed_new()
+	var table: FixedArray[u64, 8]=fixed_new()
 	var fifo: FixedArray[u64, 2]=fixed_new()
 	var ids: FixedArray[u32, 2]=fixed_new()
 	var fresh: FixedArray[u32, 1]=fixed_new()
@@ -105,7 +105,7 @@ pub fn test_la_graph_records_reserve() -> bool:
 	fresh[0]=1
 	value.content=1
 	if la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle:, value:, fresh: fresh.as_slice(), old: ids.as_slice().take(1)): return false
-	if slots[7]!=1 or slots[12]!=1 or table[2]!=4294967296: return false
+	if slots[7]!=1 or slots[12]!=1 or table[3]!=4294967296: return false
 	let _=la_graph_pop(edit fifo: fifo.as_mut_slice())
 	if la_graph_column_reserve(edit slots: slots.as_mut_slice(), fifo: fifo.as_slice(), ids: ids.as_slice()): return false
 	if not la_fragment_arena_set_column_record(edit slots: slots.as_mut_slice(), rows: rows.as_slice(), edit fifo: fifo.as_mut_slice(), edit table: table.as_mut_slice(), node:, handle:, value:, fresh: fresh.as_slice(), old: ids.as_slice().take(1)): return false
@@ -129,12 +129,13 @@ pub fn test_la_graph_records_walk() -> bool:
 	if la_fragment_arena_references(slots: slots.as_slice(), edit dst: pairs.as_mut_slice().take_mut(2))!=LA_GRAPH_NONE: return false
 	if la_fragment_arena_references(slots: slots.as_slice(), edit dst: pairs.as_mut_slice())!=3: return false
 	if pairs[0]!=1 or pairs[1]!=la_graph_pair(hi: 2, lo: 2) or pairs[2]!=la_graph_pair(hi: 3, lo: 1): return false
-	var table: FixedArray[u64, 10]=fixed_new()
-	table[5]=12
-	table[6]=1
+	var table: FixedArray[u64, 15]=fixed_new()
+	table[0]=1
+	table[1]=12
+	table[2]=1
 	if la_graph_containers(table: table.as_slice(), edit keys: pairs.as_mut_slice().take_mut(0))!=LA_GRAPH_NONE: return false
 	if la_graph_containers(table: table.as_slice(), edit keys: pairs.as_mut_slice())!=1 or pairs[0]!=12: return false
-	var flags: FixedArray[u64, 3]=fixed_new()
+	var flags: FixedArray[u64, 6]=fixed_new()
 	let node=LaNodeKey(index: 1, generation: 1)
 	if la_fragment_arena_set_natural_flag(edit flags: flags.as_mut_slice(), node:, generation: 1, slot: 4, value: true): return false
 	return not la_fragment_arena_retire_column_record(edit table: table.as_mut_slice().take_mut(0), edit fifo: pairs.as_mut_slice(), cursor: 9).present

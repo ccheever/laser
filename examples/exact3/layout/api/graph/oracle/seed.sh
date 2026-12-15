@@ -4,6 +4,7 @@ set -eu
 export GRAPH_API="$(cd .. && pwd)" TMPDIR="$CARGO_TARGET_DIR/graph"
 mkdir -p "$TMPDIR"
 for GRAPH_FOCUS in "$@"; do
+    GRAPH_FOCUS=${GRAPH_FOCUS%.lsrk}
     export GRAPH_FOCUS
     report="$TMPDIR/$GRAPH_FOCUS.tsv"
     rm -f "$report"

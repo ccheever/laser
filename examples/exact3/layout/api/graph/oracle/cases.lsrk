@@ -53,7 +53,7 @@ fn la_graph_test_sizes(bytes: Slice[u8]) -> bool:
 
 fn la_graph_test_flag(bytes: Slice[u8]) -> bool:
 	facets fuel
-	var flags: FixedArray[u64, 3]=fixed_new()
+	var flags: FixedArray[u64, 6]=fixed_new()
 	let node=LaNodeKey(index: 4294967295, generation: 2147483649)
 	let n=bytes.len/56
 	for i in 0..<n:

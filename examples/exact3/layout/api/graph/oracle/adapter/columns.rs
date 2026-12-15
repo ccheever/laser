@@ -1,6 +1,6 @@
 impl Graph {
     fn containers(&self) -> Vec<NodeKey> {
-        let mut keys = vec![0; self.columns.len() / 5];
+        let mut keys = vec![0; self.columns.len() / 7];
         let used = k::la_graph_containers(&self.columns, &mut keys).unwrap();
         assert_ne!(used, u32::MAX);
         keys[..used as usize]
@@ -43,7 +43,7 @@ impl Graph {
             args[5] = xy(r.column_width, r.block_size);
             args[6] = u64::from(span_len(r.columns.len()));
             if self.columns_call(&[3, key(node)], &[], &[]) == u32::MAX as u64 {
-                self.columns.resize(self.columns.len() * 2 + 5, 0);
+                Self::grow_table(&mut self.columns, 7);
             }
         }
         self.reserve(held.len() as u64);

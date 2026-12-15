@@ -90,6 +90,11 @@ impl Graph {
         );
         row
     }
+    fn grow_table(table: &mut Vec<u64>, stride: usize) {
+        let capacity = table.len().saturating_sub(1) / stride;
+        table.resize(1 + stride * (2 * capacity).max(8), 0);
+        assert!(k::la_graph_reindex_rows(table, stride as u32).unwrap());
+    }
     fn flag(&mut self, op: u32, node: NodeKey, generation: u64, slot: u8, value: bool) -> u32 {
         let mode = if op < 2 && !cfg!(debug_assertions) {
             op + 4

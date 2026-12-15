@@ -158,8 +158,7 @@ def overlay(peers=True):
         "natural_flag":"match self.store.borrow_mut().graph.flag(0,node,gen,slot,false){0=>None,1=>Some(false),3=>Some(true),_=>unreachable!()}",
         "set_natural_flag":"""let mut s=self.store.borrow_mut();
             if s.graph.flag(1,node,gen,slot,value)==0{
-                let len=s.graph.flags.len();
-                s.graph.flags.resize(len*2+3,0);
+                Graph::grow_table(&mut s.graph.flags,5);
                 assert_eq!(s.graph.flag(1,node,gen,slot,value),1);
             }""",
         "clear_natural":"self.store.borrow_mut().graph.flag(2,*node,0,0,false);",

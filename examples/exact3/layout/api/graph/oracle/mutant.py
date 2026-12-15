@@ -27,6 +27,7 @@ def replay():
     if focus:
         groups={
             "growth":"growth",
+            "links":"records_links",
             "lifetime":"[0-9]+|payload_leaf|capacity|saturation|growth|resume|chunk|reentrant",
             "values":"overflow.*|normalize.*|memo.*|child|values.*",
             "payload":"child|capacity|payload.*|[0-9]+",

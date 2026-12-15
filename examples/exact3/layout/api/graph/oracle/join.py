@@ -21,6 +21,8 @@ for group in ("lengths", "text", "lists", "tree"):
         sources.append(path)
 os.chdir(ROOT)
 paths = Path("SOURCES").read_text().split()
+from base import resolve
+base_matches=resolve(API,sources)
 files = [*(API/p for p in sources), *map(Path, paths)]
 peer_abi = ["lists/oracle/"+p+".lsrk" for p in ("probe","child_abi","lane_abi")]
 peer_abi.append("text/oracle/shape_abi.lsrk")
