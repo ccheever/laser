@@ -11,6 +11,21 @@ def table(words):
             'const CE_LINEAR: Slice[u8]=b"' + rom + '"\n')
 
 
+def source_code():
+    return '\n'.join(f.read_text() for f in [
+        *sorted(Path('vendor/base/005/libm').glob('*.lsrk')), Path('oracle/srgb/channel.lsrk')])
+
+
+def channel_cases(words):
+    tests = ''
+    for i in range(0, 256, 32):
+        tests += f'\n@export_abi\nfn test_ce_srgb_{i}() -> bool:\n'
+        for j in range(i, i + 32):
+            tests += f'\tif ce_srgb({j})!=0x{words[j]:08x}: return false\n'
+        tests += '\treturn true\n'
+    return tests
+
+
 def test(c):
     cargo = ['cargo', 'run', '--manifest-path', 'oracle/srgb/Cargo.toml',
              '--quiet', '--release', '--offline', '--locked']
@@ -20,18 +35,12 @@ def test(c):
     words = [int(r[1], 16) for r in rows]
     assert words == json.loads(Path('oracle/srgb/words.json').read_text())
     distances = [abs(int(x, 16)-int(y, 16)) for _, x, y in rows]
-    source = '\n'.join(f.read_text() for f in [
-        *sorted(Path('vendor/base/005/libm').glob('*.lsrk')), Path('oracle/srgb/channel.lsrk')])
+    source = source_code()
     c.build('srgb', source)
     actual = json.loads(c.run('node', 'oracle/srgb/table.js', c.scratch / 'srgb.wasm'))
     assert actual == words
     assert table(actual) == Path('paint/linear.lsrk').read_text()
-    tests = ''
-    for i in range(0, 256, 32):
-        tests += f'\n@export_abi\nfn test_ce_srgb_{i}() -> bool:\n'
-        for j in range(i, i + 32):
-            tests += f'\tif ce_srgb({j})!=0x{words[j]:08x}: return false\n'
-        tests += '\treturn true\n'
+    tests = channel_cases(words)
     entry = c.replay('srgb', source, tests, [
         ('transfer breakpoint', 'if v<=cut:', 'if v<=offset:'),
         ('linear slope', 'let slope: f32=12.92', 'let slope: f32=12.91'),

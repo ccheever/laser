@@ -6,6 +6,7 @@ import subprocess
 import json
 import sys
 import check
+import linear
 import join
 import stack
 import palette
@@ -24,6 +25,9 @@ class Suite:
 
 def source(group):
     case = Suite()
+    if group == 'channel':
+        words = json.loads(Path('oracle/srgb/words.json').read_text())
+        return linear.source_code() + linear.channel_cases(words)
     if group in ('inset', 'linear'):
         return join.inset + check.inset_cases(Path('oracle/inset.tsv').read_text().splitlines())
     if group == 'border':
@@ -55,7 +59,9 @@ def audit(names):
     results = {}
     for name in names:
         path = Path('paint', name + '.lsrk')
-        if not path.exists():
+        if name == 'channel':
+            path = Path('oracle/srgb/channel.lsrk')
+        elif not path.exists():
             path = Path('engine', name + '.lsrk')
         lines = path.read_text().splitlines()
         with (Path(os.environ['TMPDIR']) / (name + '.tsv')).open() as stream:
