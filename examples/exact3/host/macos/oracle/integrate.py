@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 from metadata import metadata
+from audit import audit
 import subprocess
 
 
@@ -73,6 +74,7 @@ def integration(rust, work, scratch):
                                      or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
                                      or 'The candidate failed the ' in line][:40]
             record['diagnostics']=[line[:400] for line in record['diagnostics']]
+        if package=="exact-macos": record["trace"]=audit(rust, work, log)
         print(record, flush=True)
         results[package] = record
     return results

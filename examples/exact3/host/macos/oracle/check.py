@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from replay import tests
+from vendor import policy, verify_dependencies
 from bench import bench
 from integrate import integration
 
@@ -62,7 +63,7 @@ def oracle():
     start=resources.index('fn folded(')
     helpers+=resources[start:resources.index('\n}',resources.index('fn reserve('))+2]
     (work/'stock_helpers.rs').write_text(helpers)
-    private = ['calls','reader','native_views','launch','updates']
+    private = ['plist','calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
         for m in private))
@@ -76,7 +77,7 @@ def oracle():
     run(*args)
     env.pop('EXACT_HOURLY_SWIFT_CACHE',None)
     output = run('./harvest', rust / 'host/macos')
-    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv']:
+    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv', work/'extra.tsv', work/'permissions.tsv']:
         path = Path('oracle') / file.name
         compressed=path.suffix=='.swift'
         if compressed: path=path.with_suffix('.swift.gz')
@@ -102,7 +103,7 @@ def oracle():
 
 
 def joined(paths):
-    code='\n'.join(Path(p).read_text() for p in paths)
+    code=policy()+'\n'.join(Path(p).read_text() for p in paths)
     code=re.sub(r'^from .* import .*$', '', code, flags=re.M)
     return re.sub(r'^(  )+', lambda m: '\t'*(len(m[0])//2), code, flags=re.M)
 
@@ -111,6 +112,7 @@ def source():
     paths = Path('order').read_text().split()
     if 'KMUTATE_ROOT' in env:
         return joined(paths)
+    verify_dependencies()
     latest = max(Path('../../base/snapshot').glob('[0-9]*'))
     for path in Path('vendor/base').glob('*.lsrk'):
         if path.read_bytes() != (latest / path.name).read_bytes():
@@ -181,7 +183,7 @@ def main():
         mutant=code.replace(segment,segment.replace(original,change))
         mutations[original] = replay(mutant, True)['failed']
     vectors={key:len(Path('oracle/'+key+'.tsv').read_text().splitlines())
-             for key in ['config','extra','emit','links','names']}
+             for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean,
                   rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated,
@@ -193,6 +195,7 @@ def main():
         (scratch/'differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         return
     evidence['rung3']=integrated()
+    evidence['rung2']['recorded_sweeps']=sweep_summary()
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not evidence['rung3_passed']: raise SystemExit(1)

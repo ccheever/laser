@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+prebuilt.lsrk	4	1	dst.len<64	true	refused	4	if dst.len<64: return 64
+prebuilt.lsrk	4	1	dst.len<64	false	refused	4	if dst.len<64: return 64
+prebuilt.lsrk	4	1	<	<=	refused	5	if dst.len<64: return 64
+prebuilt.lsrk	6	1	base_sha256(s:data, edit dst:hash.as_mut_slice())!=32	true	refused	4	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
+prebuilt.lsrk	6	1	!=	==	refused	5	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
+prebuilt.lsrk	6	1	base_sha256(s:data, edit dst:hash.as_mut_slice())!=32	false	refused	4	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
+prebuilt.lsrk	9	1	false	true	refused	4	dst[i*2]=base_hex_digit(n:b>>4,upper:false)
+prebuilt.lsrk	10	1	false	true	refused	4	dst[i*2+1]=base_hex_digit(n:b&15,upper:false)

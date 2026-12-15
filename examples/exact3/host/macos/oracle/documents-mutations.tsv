@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+documents.lsrk	8	1	true	false	refused	4	return true
+documents.lsrk	20	1	mac_mime(s:header,expected:b"data:text/html;charset=utf-8")	false	refused	3	if mac_mime(s:header,expected:b"data:text/html;charset=utf-8"): return -1
+documents.lsrk	26	1	>=	>	SURVIVED	4	else if src.len>=1 and src.eq_at(0,b"/"):
+documents.lsrk	28	1	and	or	refused	3	if src.len-start>=2 and src.eq_at(start,b"./"): start+=2
+documents.lsrk	32	1	==	!=	refused	4	if c==58 or c==63 or c==35 or c==92: return -2
+documents.lsrk	33	1	==	!=	refused	4	if c==47:
+documents.lsrk	35	1	len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b".."))	false	refused	4	if len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b"..")): return -2
+documents.lsrk	38	1	leaf.len>5 and mac_suffix(s:leaf,tail:b".html")	true	refused	4	if leaf.len>5 and mac_suffix(s:leaf,tail:b".html"): return as_i64(start)

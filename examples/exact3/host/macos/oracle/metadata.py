@@ -136,3 +136,49 @@ def metadata(src, replace):
             if error!=0 {
                 let description=["","pane","range input","scroll","text field"][error as usize];
 ''')
+    for n in ['select','reader','workspace','plist']:
+        p=src/(n+'.rs')
+        text=p.read_text().replace('exact_apple_tool::selection::literal_string','crate::adapter::literal_string')
+        text=text.replace('selection::literal_string(', 'crate::adapter::literal_string(')
+        p.write_text(text)
+    p=src/'meta.rs'
+    p.write_text(p.read_text().replace('serde_json::to_string(w).unwrap()', 'workspace_json(w)'))
+    p=src/'plist.rs'
+    replace(p, 'fn xml_escape(', '/// Render a well-formed', '')
+    replace(p, '    use exact_schema::PropId;', '    render(config, has_bundled_fonts, &menus)',
+            '    let menus=crate::adapter::permissions(plan,purposes,callbacks)?;\n')
+    p=src/'resources.rs'
+    p.write_text(p.read_text().replace('crate::adapter::k::mac_component(name.as_bytes()).unwrap()',
+                                       'crate::adapter::component(name)'))
+    p=src/'admit.rs'
+    replace(p,'    let motion = motion_refusals(plan);','\n}',
+        '''    let mut refresh=pull_to_refresh_refusal(plan);
+    let mut press=None;
+    let mut animations=None;
+    for refusal in motion_refusals(plan) {
+        if refusal.key.as_deref()==Some("host.macos.press-feedback"){press=Some(refusal)}
+        else{animations=Some(refusal)}
+    }
+    let size=|r:&Option<MacosAdmissionRefusal>|r.as_ref().map_or(0,|r|r.sites.len());
+    let sequence=crate::adapter::presentation(size(&refresh),size(&press),size(&animations));
+    let has_motion=sequence.iter().any(|&tag|tag>1);
+    let mut refusals=Vec::new();
+    for tag in sequence {
+        refusals.push(match tag {1=>refresh.take(),2=>press.take(),3=>animations.take(),_=>None}.unwrap());
+    }
+    (refusals,has_motion)''')
+    p=src/'workspace.rs'
+    p.write_text(p.read_text().replace('let mut names = BTreeMap::new();','let mut nodes = Vec::new();'))
+    replace(p,'                if names.insert(id, kind)', '            let tag=match kind',
+        '''                nodes.push((id,kind));
+            }
+        }
+        let ids=workspace.identifiers().collect::<Vec<_>>();
+        let names=nodes.iter().map(|pair|pair.0).collect::<Vec<_>>();
+        let found=crate::adapter::workspace_nodes(&ids,&names)
+            .map_err(|index|format!("host.macos.workspace testId {:?} occurs more than once",ids[index]))?;
+        for (index,id) in ids.into_iter().enumerate() {
+            let Some(&(_, (kind,ty)))=nodes.get(found[index] as usize) else {
+                return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
+            };
+''')

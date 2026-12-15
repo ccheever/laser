@@ -30,3 +30,11 @@ providers.lsrk
 vendor/base/pull.lsrk
 vendor/base/json.lsrk
 manifest.lsrk
+vendor/base/ascii.lsrk
+vendor/plan/types.lsrk
+vendor/plan/entry.lsrk
+vendor/plan/reader.lsrk
+vendor/plan/code/layout.lsrk
+vendor/plan/code/decode.lsrk
+vendor/plan/code/unsettled.lsrk
+vendor/apple/tool/selection/literals.lsrk

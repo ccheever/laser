@@ -14,6 +14,7 @@ fn main() {
     let dir = std::env::args().nth(1).unwrap();
     links();
     config_cases();
+    permission_cases();
     stock::collect();
     emit_cases(&mut std::fs::File::create("emit.tsv").unwrap());
     for slug in names(Path::new(&dir)) {

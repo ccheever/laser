@@ -197,3 +197,55 @@ pub fn test_mac_manifest_scalar() -> bool:
 	if mac_matches(s:b"xabc\"",offset:0,word:b"abc"): return false
 	if mac_documents_mode(s:b"\"auto\"",offset:0): return false
 	return mac_documents_mode(s:b"\"navigate-new\"",offset:0)
+
+pub fn test_mac_admit_short() -> bool:
+	facets fuel
+	var actions: FixedArray[u8,2]=fixed_new()
+	if mac_present(refresh:1,press:1,animations:1,edit dst:actions.as_mut_slice())!=3: return false
+	return actions.as_slice().eq_at(0,b"\x01\x02")
+
+pub fn test_mac_launch_order_bounds() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	if mac_launch_step(reply:1,path:b"",edit state:st.as_mut_slice())!=0: return false
+	st[1]=1
+	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice())!=0: return false
+	st[0]=6
+	if mac_launch_step(reply:0,path:b"",edit state:st.as_mut_slice())!=0: return false
+	if mac_launch_insert(previous:b"\x01",path:b"x")!=0xffffffff: return false
+	if mac_launch_insert(previous:b"\x00\x00\x00\x00",path:b"x")!=1: return false
+	if mac_launch_insert(previous:b"\x02\x00\x00\x00x",path:b"x")!=0xffffffff: return false
+	return mac_launch_insert(previous:b"\x01\x00\x00\x00x",path:b"x")==1
+
+pub fn test_mac_plist_nonliteral() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	let empty=b"\x00\x00\x00\x00"
+	if mac_menu_tag(prop:false,id:1,keys:1,remove:2)!=0: return false
+	if mac_menu_tag(prop:true,id:1,keys:1,remove:2)!=1: return false
+	if mac_menu_tag(prop:true,id:2,keys:1,remove:2)!=2: return false
+	if mac_permissions(callbacks:b"",purposes:b"",roles:b"\x81",values:empty,edit dst:buf.as_mut_slice())!=0xfffffffffffffffe: return false
+	if mac_permissions(callbacks:b"",purposes:b"",roles:b"\x82",values:empty,edit dst:buf.as_mut_slice())!=0xfffffffffffffffd: return false
+	return mac_permissions(callbacks:b"",purposes:b"",roles:b"\x02",values:empty,edit dst:buf.as_mut_slice())==0
+
+pub fn test_mac_workspace_nodes() -> bool:
+	facets fuel
+	let names=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var slots: FixedArray[u32,2]=fixed_new()
+	if mac_workspace_nodes(names:,nodes:b"",edit matches:slots.as_mut_slice())!=0: return false
+	if slots[0]!=0xffffffff or slots[1]!=0xffffffff: return false
+	if mac_workspace_nodes(names:,nodes:b"\x01\x00\x00\x00x\x01\x00\x00\x00x\x01\x00\x00\x00b\x01\x00\x00\x00a",edit matches:slots.as_mut_slice())!=0: return false
+	if slots[0]!=3 or slots[1]!=2: return false
+	if mac_workspace_nodes(names:,nodes:b"\x01\x00\x00\x00b\x01\x00\x00\x00b",edit matches:slots.as_mut_slice())!=2: return false
+	if mac_workspace_nodes(names:,nodes:b"\x00",edit matches:slots.as_mut_slice())!=0xffffffff: return false
+	if mac_workspace_nodes(names:,nodes:b"\x01\x00\x00\x00",edit matches:slots.as_mut_slice())!=0xffffffff: return false
+	if mac_workspace_nodes(names:,nodes:b"\x01\x00\x00\x00\xff",edit matches:slots.as_mut_slice())!=0xffffffff: return false
+	if mac_workspace_nodes(names:b"",nodes:names,edit matches:slots.as_mut_slice())!=0xffffffff: return false
+	if mac_workspace_nodes(names:b"\x05\x00\x00\x00",nodes:names,edit matches:slots.as_mut_slice())!=0xffffffff: return false
+	return mac_workspace_nodes(names:,nodes:names,edit matches:slots.as_mut_slice())==0
+
+pub fn test_mac_workspace_empty_node() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,1]=fixed_new()
+	let result=mac_workspace_nodes(names:b"\x01\x00\x00\x00a",nodes:b"\x00\x00\x00\x00",edit matches:slots.as_mut_slice())
+	return result==0 and slots[0]==0xffffffff

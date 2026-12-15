@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-launch.lsrk	5	1	names.len==0	true	refused	2	if names.len==0:
-launch.lsrk	5	1	names.len==0	false	refused	3	if names.len==0:
-launch.lsrk	5	1	==	!=	refused	2	if names.len==0:
-launch.lsrk	11	1	at<names.len	false	refused	2	while at<names.len:
-launch.lsrk	11	1	<	<=	refused	2	while at<names.len:
-launch.lsrk	16	1	n<as_u64(dst.len)	false	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
-launch.lsrk	16	1	<	<=	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
-launch.lsrk	16	1	n<as_u64(dst.len)	true	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
-launch.lsrk	16	2	-	+	refused	2	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
-launch.lsrk	29	1	at<names.len	false	refused	2	while at<names.len:
-launch.lsrk	29	1	<	<=	refused	4	while at<names.len:
-launch.lsrk	31	1	names.len-at<4	false	refused	2	if names.len-at<4: return false
-launch.lsrk	31	1	false	true	refused	2	if names.len-at<4: return false
-launch.lsrk	31	1	names.len-at<4	true	refused	2	if names.len-at<4: return false
-launch.lsrk	31	1	<	<=	SURVIVED	2	if names.len-at<4: return false
-launch.lsrk	34	1	==	!=	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	34	1	>	>=	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	34	1	or	and	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	34	1	false	true	refused	4	if size==0 or size>names.len-at: return false
-launch.lsrk	34	1	size==0 or size>names.len-at	true	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	34	1	size==0 or size>names.len-at	false	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	34	2	-	+	refused	2	if size==0 or size>names.len-at: return false
-launch.lsrk	36	1	<	<=	refused	0	for j in 0..<name.len:
-launch.lsrk	38	1	c>=97 and c<=122	false	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	38	1	and	or	refused	2	if c>=97 and c<=122: continue
+launch.lsrk	5	1	names.len==0	false	refused	4	if names.len==0:
+launch.lsrk	11	1	<	<=	refused	3	while at<names.len:
+launch.lsrk	11	1	at<names.len	false	refused	3	while at<names.len:
+launch.lsrk	16	1	n<as_u64(dst.len)	true	refused	3	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	16	1	<	<=	refused	3	if n<as_u64(dst.len): dst[as_u32(n)]=name[0]-32
+launch.lsrk	29	1	<	<=	refused	2	while at<names.len:
+launch.lsrk	34	1	or	and	refused	3	if size==0 or size>names.len-at: return false
+launch.lsrk	38	1	<=	<	refused	3	if c>=97 and c<=122: continue
 launch.lsrk	38	1	c>=97 and c<=122	true	refused	3	if c>=97 and c<=122: continue
-launch.lsrk	38	1	<=	<	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	38	1	>=	>	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	39	1	j==0 or c<48 or c>57	true	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	j==0 or c<48 or c>57	false	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	==	!=	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	<	<=	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	>	>=	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	false	true	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	or	and	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	39	1	or	and	refused	2	if j==0 or c<48 or c>57: return false
-launch.lsrk	40	1	false	true	refused	2	if mac_contains(names: names.take(prior), value: name): return false
-launch.lsrk	40	1	mac_contains(names: names.take(prior), value: name)	false	refused	3	if mac_contains(names: names.take(prior), value: name): return false
-launch.lsrk	40	1	mac_contains(names: names.take(prior), value: name)	true	refused	3	if mac_contains(names: names.take(prior), value: name): return false
-launch.lsrk	42	1	true	false	refused	2	return true
+launch.lsrk	38	1	>=	>	refused	3	if c>=97 and c<=122: continue
+launch.lsrk	38	1	and	or	refused	3	if c>=97 and c<=122: continue
+launch.lsrk	39	1	>	>=	refused	4	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	false	true	refused	3	if j==0 or c<48 or c>57: return false
+launch.lsrk	39	1	j==0 or c<48 or c>57	true	refused	3	if j==0 or c<48 or c>57: return false
+launch.lsrk	55	1	pending==0	false	refused	5	if pending==0:
+launch.lsrk	56	1	reply!=0 or state[1]!=0	false	refused	4	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	56	1	!=	==	refused	4	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	56	1	or	and	refused	3	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	58	1	pending<=4	true	refused	3	else if pending<=4:
+launch.lsrk	59	1	==	!=	refused	3	if reply==1:
+launch.lsrk	63	1	==	!=	refused	3	else if pending==5:
+launch.lsrk	68	1	pending==6	false	refused	3	else if pending==6:
+launch.lsrk	69	1	reply==2	true	refused	4	if reply==2:
+launch.lsrk	71	1	==	!=	refused	2	else if reply==3:
+launch.lsrk	71	1	reply==3	false	refused	3	else if reply==3:
+launch.lsrk	73	1	==	!=	refused	2	if state[1]==0: state[0]=11
+launch.lsrk	73	1	state[1]==0	true	refused	3	if state[1]==0: state[0]=11
+launch.lsrk	73	1	state[1]==0	false	refused	2	if state[1]==0: state[0]=11
+launch.lsrk	74	1	reply==1	true	refused	4	else if reply==1:
+launch.lsrk	74	1	reply==1	false	refused	3	else if reply==1:
+launch.lsrk	77	1	path[i]==47	false	refused	3	if path[i]==47: leaf=i+1
+launch.lsrk	78	1	and	or	refused	4	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
+launch.lsrk	81	1	pending==7	false	refused	3	else if pending==7:
+launch.lsrk	82	1	reply!=1 or base_validate(path)!=as_u64(path.len)	true	refused	2	if reply!=1 or base_validate(path)!=as_u64(path.len):
+launch.lsrk	104	1	at<previous.len	false	refused	3	while at<previous.len:
+launch.lsrk	104	1	<	<=	refused	3	while at<previous.len:
+launch.lsrk	105	1	previous.len-at<4	false	refused	3	if previous.len-at<4: return 0xffffffff
+launch.lsrk	105	1	<	<=	refused	3	if previous.len-at<4: return 0xffffffff
+launch.lsrk	109	1	>	>=	refused	4	if base_compare(a:previous.tail(at).take(size),b:path)>0: return index
+launch.lsrk	109	1	base_compare(a:previous.tail(at).take(size),b:path)>0	false	refused	3	if base_compare(a:previous.tail(at).take(size),b:path)>0: return index
