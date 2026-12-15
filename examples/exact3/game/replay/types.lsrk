@@ -140,3 +140,11 @@ record GrReceipt:
 	first: u32
 	second: u32
 	third: u32
+
+// Slot selectors run from low to high nibble. 1..4 select fields,
+// 5 inserts the save version, 6 wraps the requested child.
+record GrCause:
+	code: u32
+	slots: u32
+	child: u32
+	version: u32

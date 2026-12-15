@@ -253,3 +253,12 @@ vectors now include every declaration's complete delivery bytes in addition
 to code, slot signature and development sentence. Each case also checks an
 undersized store. Both seeded writer defects failed the differential tests.
 The previous native smoke check only exercised the renderer and declaration.
+
+### Causes
+
+GrCause carries row, ordered arguments, the core save version and a child
+conversion request. The host projects Rust enum fields in declaration order,
+runs the requested conversion and transports external Display text. 48 new
+stock probes distinguish field position, passthrough and nested causes across
+codec, registration, link, load and refused variants, including both resource
+classes. The non-exhaustive link fallback is unreachable at the pin.

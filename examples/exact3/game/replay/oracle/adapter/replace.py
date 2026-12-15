@@ -315,19 +315,10 @@ def apply(src):
                 _=>{}
             }
 ''')
-    # Transport payloads according to the frozen GcLoadError and GcRefused
-    # variant order. K selects the table row, including saved content class.
-    codes=[150,151,152,153,154,167,168,155,176,156,None,157,159,None,None,158]
-    literal=lambda code:f'"E{code:04d}"'
-    for kind,code in enumerate(codes,1):
-        if code: swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_load_cause({kind},false).unwrap())')
-    swap('cause','if *saved_content { "E0169" } else { "E0170" }',
-        'cause_literal(grbindings::ffi::gr_load_cause(11,*saved_content).unwrap())')
-    refused=[160,161,162,163,175,164,165,166]
-    for kind,code in enumerate(refused,1):
-        swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_refused_cause({kind}).unwrap())')
+    region('cause','/// The save format','fn nested(', '')
+    region('cause','/// What a nested fragment','/// The standard library',shim('cause'))
     with (src/'cause.rs').open('a') as f:
-        arms=''.join(f'{c}=>{literal(c)},' for c in codes+refused+[169,170] if c)
+        arms=''.join(f'{c}=>"E{c:04d}",' for c in range(120,177))
         f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
     region('events','                let n = words\n                    .next()?', '                words.fits(w, 4)?;', '''                let result=grbindings::ffi::gr_sequence(words.next()?.as_bytes(),words.left as u32,least==0).unwrap();
                 let n=result.written as usize;

@@ -50,3 +50,5 @@ attempt	a.steps=a.clock-a.begin	a.steps=0
 slots	state.need=(size+1)*3	state.need=(size+1)*2
 receipt	dst[pos]=5	dst[pos]=3
 receipt	if result.size>dst.len: return result	if result.size>=6: return result
+descriptor	if kind==13: d.slots=0x4321	if kind==13: d.slots=0x4231
+descriptor	d.code=140+kind	d.code=141+kind

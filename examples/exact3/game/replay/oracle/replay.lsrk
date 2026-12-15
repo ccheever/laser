@@ -249,3 +249,27 @@ fn gr_check_receipt(row: Slice[u8]) -> bool:
 	if ask.size!=expected.len or empty[0]!=42: return false
 	let result=gr_receipt(edit dst: dst.as_mut_slice(), name:, a:, b:, c:, x:, y:, z:)
 	return result.size==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+fn gr_check_descriptor(row: Slice[u8]) -> bool:
+	let family=row.read_u32_le(0)
+	let kind=row.read_u32_le(8)
+	var d=gr_cause(family:, kind:, saved: row[16]!=0)
+	var child: u32=0
+	if family==2:
+		child=d.code
+		d=gr_cause(family: 3, kind: 16, saved: false)
+	else if d.child==1:
+		child=926
+	else if d.child==2:
+		child=gr_cause(family: 1, kind: 5, saved: false).code
+	else if d.child==3:
+		child=gr_cause(family: 0, kind: 0, saved: false).code
+	else if d.child==4:
+		child=gr_cause(family: 2, kind: 4, saved: false).code
+	if d.code==0:
+		d.code=child
+		d.slots=0
+		if d.child!=1: d.slots=1
+		child=0
+	if d.slots==0x51 and d.version!=5: return false
+	return d.code==row.read_u32_le(24) and d.slots==row.read_u32_le(32) and child==row.read_u32_le(40)
