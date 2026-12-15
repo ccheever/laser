@@ -18,6 +18,7 @@ with (src/'lib.rs').open('a') as f:
     f.write("""
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod content_k {
+    #[cfg(not(target_arch="wasm32"))]
     #[link(name = "content",kind="static")]
     extern "C" {}
     include!(env!("CONTENT_ABI"));

@@ -42,7 +42,8 @@ skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
-assert {"*","gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=20
+scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
+assert {"*",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=23
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')
@@ -55,6 +56,9 @@ checked=Path("wasm-core.log").is_file()
 assert checked == (receipt["rung2"]["release_bake_requests"]==3)
 receipt["rung2"]["release_core_typechecked"]=checked
 if checked:
+    receipt["rung2"]["release_game_scope_calls"]=int(Path("game.count").read_text())
+    assert receipt["rung2"]["release_game_scope_calls"]==3
+    receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/game.py")
     receipt["rung2"]["additional_commands"].append(
         "cargo check --offline --locked --target wasm32-unknown-unknown --release -p exact-game-core --lib")
 
@@ -133,6 +137,7 @@ receipt["rung3"]={
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
+receipt["laser_sha256"],receipt["lean_checker_sha256"]=Path("compiler-pair").read_text().splitlines()
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()
 Path("evidence.json").write_text(json.dumps(receipt,indent=2)+'\n')
 print(totals, {p:v['reached_k'] for p,v in trace.items()})

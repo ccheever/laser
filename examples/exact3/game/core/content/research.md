@@ -616,3 +616,18 @@ the test build projects those fields through K pack and unpack before
 the same read protocol. Both unmodified tests passed. One million
 seeded LookPart inputs matched Rust through both the closed and open
 reader paths. The two runs share inputs and are counted once.
+
+[Observed] The live read path now passes the directory metadata into
+gc_content_scope with its mode, then lends only the selected static
+payload. The release game compares one typed row read in each of Out,
+GlobalOut and ViewTick against unmodified release Rust. The first
+link attempt built both games and stopped at MODULE_NOT_FOUND for
+game.mjs. The bridge now passes all twelve requests between separate
+Wasm memories, checking the provider, read offsets, final result and
+the absence of development dependencies.
+
+[Observed] Seed 19 caught seven of eight LookRows changes before the
+empty payload at the exact end of a pool had its own regression.
+After adding it all eight failed. LookRead rejected seven of eight.
+Changing the key loop to include the end runs the short-length guard
+once more and returns false. See mutation-survivors.tsv.

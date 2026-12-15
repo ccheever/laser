@@ -21,6 +21,7 @@ if [[ $(cat "$TMPDIR/bake-probe.count") != 0 ]]; then
         exit 1
     }
     echo "Release Wasm core adapter type check passed"
+    (cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/game.py")
 fi
 export CONTENT_ABI="$PWD/abi/traced.rs"
 cd integrated/game

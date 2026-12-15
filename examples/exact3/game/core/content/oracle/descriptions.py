@@ -113,3 +113,18 @@ def cursor(lines,literal):
 	part=header
 	return gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(49), ids:).action==1
 '''
+
+def scope():
+    return '''pub fn test_gc_content_scope_modes() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	a[0]=gd_fnv1a(b"Style")
+	a[1]=gd_fnv1a(b"x")
+	a[4]=4
+	let rows=a.as_slice()
+	for mode in 0..<3:
+		let r=gc_content_scope(rows:, name: b"Style", key: b"x", keys: b"\\x01\\0\\0\\0x", mode:, delivery: false)
+		if r.code!=0 or r.first!=0 or r.count!=4 or (r.dependency!=0)!=(mode!=2): return false
+		let d=gc_content_scope(rows:, name: b"Style", key: b"x", keys: b"\\x01\\0\\0\\0x", mode:, delivery: true)
+		if d.code!=0 or d.dependency!=0: return false
+	return true
+'''.replace('\\0','\\x00')

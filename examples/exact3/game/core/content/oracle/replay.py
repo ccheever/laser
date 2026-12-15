@@ -39,6 +39,8 @@ tests+=audit.replay(vectors.splitlines())
 tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/audit.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 tests+=descriptions.diagnostics(vectors.splitlines(),literal)
 tests.append(descriptions.cursor(vectors.splitlines(),literal))
+tests.append(descriptions.scope())
+tests.append((group/"oracle/row_end.lsrk").read_text())
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)

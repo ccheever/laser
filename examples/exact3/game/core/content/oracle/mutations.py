@@ -233,3 +233,7 @@ for old,new in [('part.count>entries.len/4','part.count>=entries.len/4'),
                 ('part.decoded==part.count','part.decoded!=part.count'),
                 ('if r.reader==GC_CONTENT_NONE','if false')]:
     faults.append((['gc_content_part_next'],old,new,468))
+faults.append((['gc_content_scope'],'if mode==0:', 'if mode==2:',469))
+faults.append((['gc_content_scope'],'if mode==1:', 'if false:',469))
+for expr in ['x>as_u64(data.len)','y>as_u64(previous.len)']:
+    faults.append((['gc_content_row_equal'],expr,expr.replace('>','>='),470))
