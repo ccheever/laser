@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 from host import test_environment
-from numerics import numerics
+from numerics import numerics, platform_trace
 from bench import benchmark
 from integration import run_tests, trace, abi_test, test_count, bypass
 from join import source
@@ -153,7 +153,10 @@ def replay(body):
     libs=stock()
     stage['math']=numerics(run,cargo,work,rust,env)
     tests=Path('oracle/results.lsrk').read_text()+harvest('node',libs)+harvest('codec',libs)
+    platform_rows,original,more,_=run_tests(run,cargo,rust,work,env,'platform')
     rows,stock_tests,extra,_=run_tests(run,cargo,rust,work,env,True)
+    assert (stock_tests,extra)==(original,more)
+    stage['platform_trace']=platform_trace(rows,platform_rows)
     assert stock_tests==stage['stock_tests']
     stage['extra_tests']=extra
     assert [r.rstrip() for r in rows]==Path('oracle/trace.txt').read_text().splitlines()
@@ -200,7 +203,7 @@ def integrate():
     _,original,extra,libs=run_tests(run,cargo,rust,work,env,False)
     assert original==evidence['rung2']['stock_tests'] and extra==evidence['rung2']['extra_tests']
     stage.update(adapter_tests=original,additional_tests=extra)
-    stage['skipped_adapter_failures']=bypass(run,libs,rust,work,env)
+    stage['skipped_adapter_failures'],stage['method_operations']=bypass(run,libs,rust,work,env)
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)
