@@ -800,3 +800,7 @@ eight optional-field masks, all three border style choices and nine
 width cases. It compares field presence, border bits including signed
 zero, error detail with decimal formatting and width span. The 216
 comparisons passed in 51 focused tests.
+
+The complete measured-field checkpoint passed 1,548 tests on each
+native arm and Wasm on 23,779 comparisons. All eight specified
+mutations failed named tests.

@@ -3876,7 +3876,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1548"
     ],
     "source_sha256": "846548ac0c8f5788dc9dcbbda350b10b1f82ff8fbc6fb7afdeb17cb3afff7ac1",
     "vectors_sha256": "e7d48a6e5e487291548e0bc7c04b5d7ec0fa308cef43e587a41c630abc59d17f",
@@ -3885,6 +3888,50 @@
     "tests": 51,
     "vectors": {
       "atom_finish": 216
+    },
+    "full_tests": 1548,
+    "full_vectors": 23779,
+    "wasm_tests": 1548,
+    "wasm_approved": 28175,
+    "wasm_residual": 2584,
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds[452:460], numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 8,
+      "first_seed": 452,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atom_finish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atom_finish_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atom_finish_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_atom_finish_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_atom_finish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_atom_finish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_atom_finish_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_atom_finish_16",
+          "first_input": 0
+        }
+      ]
     }
   }
 }
