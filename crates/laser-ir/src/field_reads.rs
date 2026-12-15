@@ -28,7 +28,9 @@ struct Group<'a> {
     reads: Vec<&'a mut PureExpr>,
 }
 
-struct Plan<'a> {
+struct Plan<'a, 'd> {
+    locals: &'d [LocalDecl],
+    records: &'d [RecordDef],
     groups: Vec<Group<'a>>,
     sites: usize,
     bounds: Vec<Group<'a>>,
@@ -54,7 +56,7 @@ fn projection(expr: &PureExpr) -> Option<Field> {
     ty.is_int().then_some((root, *field_idx))
 }
 
-impl<'a> Plan<'a> {
+impl<'a> Plan<'a, '_> {
     // A first read may move to immediately before the guard only when it
     // is unconditional. Never hoist the RHS of a short circuit. Later
     // occurrences may be conditional since they only read a scalar local.
@@ -150,7 +152,39 @@ impl<'a> Plan<'a> {
     }
 
     fn block(&mut self, body: &'a mut [IrStmt], live: &mut Live) {
+        // @ref LLP 0043.014#guarded-count-revision — permit only the
+        // immediately paired, checked write. This state never enters a child block.
+        let mut pending = None;
+        let mut saved_index = None;
         for stmt in body {
+            let pair = pending.take();
+            if pair.is_some() && !matches!(stmt, IrStmt::SliceStore { .. }) {
+                live.clear();
+            }
+            if let IrStmt::FixedAsSlice {
+                dst,
+                array,
+                field: Some(i),
+                writable: true,
+                ..
+            } = *stmt
+                && !live.is_empty()
+                && stmt.fixed_view_len(self.locals, self.records).is_some()
+                && self.locals[dst.0 as usize].is_temp
+                && let Ty::Record(id) = self.locals[array.0 as usize].ty
+                && self.records[id.0 as usize].natural_fixed_layout()
+            {
+                pending = Some((dst, array, i, saved_index.take()));
+                continue;
+            }
+            saved_index = match stmt {
+                IrStmt::Let { dst, value, .. }
+                    if !live.is_empty() && self.locals[dst.0 as usize].is_temp =>
+                {
+                    projection(value).map(|key| (*dst, key))
+                }
+                _ => None,
+            };
             match stmt {
                 IrStmt::If {
                     cond,
@@ -195,7 +229,39 @@ impl<'a> Plan<'a> {
                 | IrStmt::SliceTake { len: index, .. }
                 | IrStmt::CageLoad { offset: index, .. }
                 | IrStmt::ArenaGet { index, .. } => self.read(index, live, None, true),
-                IrStmt::SliceStore { index, value, .. } | IrStmt::ArenaSet { index, value, .. } => {
+                IrStmt::SliceStore {
+                    slice,
+                    index,
+                    value,
+                    unchecked,
+                    ..
+                } => {
+                    let index_local = match *index {
+                        PureExpr::Local(id, ..) => Some(id),
+                        _ => None,
+                    };
+                    self.read(index, live, None, true);
+                    self.read(value, live, None, false);
+                    if let Some((view, root, field, saved)) = pair
+                        && view == *slice
+                        && !*unchecked
+                    {
+                        live.retain(|&(r, i), _| r == root && i != field);
+                        // The index was read before taking the loan. That
+                        // read is checked even without a later increment.
+                        if let Some((id, key)) = saved
+                            && index_local == Some(id)
+                            && let Some(&slot) = live.get(&key)
+                        {
+                            let group = &mut self.groups[slot];
+                            group.checked_use = true;
+                            group.priority = group.direct;
+                        }
+                    } else {
+                        live.clear();
+                    }
+                }
+                IrStmt::ArenaSet { index, value, .. } => {
                     self.read(index, live, None, true);
                     self.read(value, live, None, false);
                     live.clear();
@@ -256,6 +322,12 @@ pub(crate) fn lower(module: &mut IrModule) {
             continue;
         }
         let mut plan = Plan {
+            locals: &f.locals,
+            records: if module.closed_calls {
+                &module.records
+            } else {
+                &[]
+            },
             groups: Vec::new(),
             sites: 0,
             bounds: Vec::new(),
@@ -424,6 +496,65 @@ pub fn dec(edit a: Counter, edit b: Counter, flag: bool, edit slots: Slice[u32])
                 panic!("missing final subtraction")
             };
             assert!(matches!(**lhs, PureExpr::FieldGet { .. }), "{write}");
+        }
+    }
+
+    #[test]
+    fn a_count_only_survives_its_own_adjacent_checked_store() {
+        let src = "record Counter:
+  buf: FixedArray[u8,16]
+  n: u32
+fn put(edit a:Counter, edit b:Counter, flag:bool, edit slots:Slice[u8]) -> u32:
+  facets no_gc
+  if flag and a.n>=16: return 0
+  a.buf[0]=1
+  return a.n+1
+";
+        let beam = laser_syntax::compact::lower(src).unwrap();
+        let mut m = crate::elaborate_k("pair", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        assert!(!transformed(&m));
+        let body = &mut m.functions[0].body;
+        let IrStmt::If { cond, .. } = &mut body[0] else {
+            panic!()
+        };
+        let PureExpr::Binary { rhs, .. } = cond else {
+            panic!()
+        };
+        *cond = rhs.as_ref().clone();
+        let at = body
+            .iter()
+            .position(|s| matches!(s, IrStmt::SliceStore { .. }))
+            .unwrap();
+        for case in [
+            "mismatch",
+            "unchecked",
+            "other root",
+            "intervening",
+            "paired",
+        ] {
+            let mut trial = m.clone();
+            let body = &mut trial.functions[0].body;
+            let IrStmt::SliceStore {
+                slice, unchecked, ..
+            } = &mut body[at]
+            else {
+                panic!()
+            };
+            match case {
+                "mismatch" => *slice = LocalId(3),
+                "unchecked" => *unchecked = true,
+                "other root" => {
+                    let IrStmt::FixedAsSlice { array, .. } = &mut body[at - 1] else {
+                        panic!()
+                    };
+                    *array = LocalId(1);
+                }
+                "intervening" => body.insert(at, body[0].clone()),
+                _ => {}
+            }
+            lower(&mut trial);
+            assert_eq!(transformed(&trial), case == "paired", "{case}");
         }
     }
 

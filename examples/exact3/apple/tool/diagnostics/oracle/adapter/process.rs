@@ -99,10 +99,17 @@ fn invoke(program: &str, args: &[String], mode: u32) -> Result<String> {
     );
     assert_eq!(job[8], 1);
     let (status, out, err, failed, ok) = capture;
-    let (rank, message): (u32, String) = diag_call(
-        mode,
-        serde_json::to_vec(&(program, args, status, out, err, failed, ok)).unwrap(),
-    );
+    let mut w = Loan::tuple(7);
+    w.string(program);
+    w.strings(args);
+    w.string(&status);
+    w.string(&out);
+    w.string(&err);
+    w.option(failed.as_ref(), |w, s| w.string(s));
+    w.row(1, ok as u64);
+    let reply = w.call(mode);
+    let rank = reply[0].as_u64().unwrap();
+    let message = word(&reply[1]);
     match rank {
         0 => Ok(message),
         3 => Err(Failure::Environment(message)),
@@ -118,8 +125,11 @@ pub fn sdk_tool(program: &str, args: &[String]) -> Result<String> {
     invoke(program, args, 41)
 }
 pub fn terminate(pid: i32) -> Result<()> {
-    let (program, mut args): (String, Vec<String>) =
-        diag_call(43, serde_json::to_vec(&[pid]).unwrap());
+    let mut w = Loan::tuple(1);
+    w.row(3, pid as u64);
+    let reply = w.call(43);
+    let program = word(&reply[0]);
+    let mut args = list(&reply[1], word);
     // The two original process-refusal cases may only probe the kernel.
     // Signal zero checks permission and existence without sending TERM.
     if std::env::var_os("DIAG_PROBE_ONLY").is_some() {
@@ -129,7 +139,9 @@ pub fn terminate(pid: i32) -> Result<()> {
     invoke(&program, &args, 42).map(drop)
 }
 pub fn strings(args: &[&str]) -> Vec<String> {
-    diag_call(44, serde_json::to_vec(&(args,)).unwrap())
+    let mut w = Loan::tuple(1);
+    w.array(args, |w, s| w.string(s));
+    list(&w.call(44), word)
 }
 pub fn swift_module_cache(out: &Path) -> PathBuf {
     let dir = out.as_os_str().as_bytes();
@@ -142,10 +154,10 @@ pub fn swift_module_cache(out: &Path) -> PathBuf {
 }
 pub fn run_swift(args: &[String], out: &Path) -> Result<String> {
     let cache = swift_module_cache(out);
-    let argv: Vec<String> = diag_call(
-        45,
-        serde_json::to_vec(&(args, lossy(cache.as_os_str().as_bytes()))).unwrap(),
-    );
+    let mut w = Loan::tuple(2);
+    w.strings(args);
+    w.string(&lossy(cache.as_os_str().as_bytes()));
+    let argv = list(&w.call(45), word);
     run("xcrun", &argv)
 }
 pub fn artifact(path: &Path) -> Result<Artifact> {

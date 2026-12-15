@@ -1,5 +1,24 @@
 # Block port findings
 
+## Results at compiler 9d7587d8
+
+The ledger covers 66 files and 26,519 lines in 12 groups. All 20 source
+files and seven examples have K implementations. The ordinary integration
+runs the original 192 block, 17 columns, 66 flex and 161 parity cases.
+The release linkage, mixed-tree insertion, instruction and corpus results
+are separate. See [products](products/README.md),
+[reuse](reuse/README.md), [bounds](bounds/observed-failures.txt) and
+[corpus output](oracle/corpus-failure.txt). The section history below
+includes failures and workarounds from earlier compiler pins.
+
+Update 4 resolves the old Wasm arena failure. The original LbBands owner
+now runs inside each Wasm batch on the same source as the native owner.
+The replay exports a byte-slice entry and keeps all handles local.
+Release and forced checks both match the two traces, reject an invalid
+tag after each batch and preserve the input. Lean approved 146 of 211
+sites. The bounded variant remains useful for exact capacity, refusal
+and atomic promotion tests.
+
 ## Free interval projection
 
 The private index in layout/block/src/bands.rs cannot be called directly

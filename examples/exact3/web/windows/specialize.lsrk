@@ -1,0 +1,53 @@
+// Group unwritten style bindings by the exact (offset, len) pair.
+// A zero result means leave the binding alone. Each nonzero handle
+// identifies its first matching binding plus one. The publication owner
+// can then append one replacement body for all of its occurrences.
+@export_abi
+pub fn web_grouped_bodies(bindings: Slice[u32], edit owners: Slice[u32]) -> i32:
+	facets fuel
+	if bindings.len%3!=0: return -2
+	let count=bindings.len/3
+	if owners.len<count: return -1
+	var slots: Arena[u32]=arena_new(0)
+	let size=count*2+1
+	for i in 0..<size:
+		if not slots.push(0): return -3
+	for i in 0..<count:
+		owners[i]=0
+		let at=i*3
+		if bindings[at]!=1: continue
+		let offset=bindings[at+1]
+		let length=bindings[at+2]
+		let hash=as_u64(offset)*2654435761+as_u64(length)*16777619
+		var slot=as_u32(hash%as_u64(size))
+		while true:
+			let prior=slots.at(slot)
+			if prior==0:
+				owners[i]=i+1
+				slots[slot]=i+1
+				break
+			let p=(prior-1)*3
+			if offset==bindings[p+1] and length==bindings[p+2]:
+				owners[i]=prior
+				break
+			slot+=1
+			if slot==size: slot=0
+	return 0
+
+// Emit (pc, opcode, first operand) triples for neutral specialization.
+// The plan reader is the authority on widths, including f64 operands.
+@export_abi
+pub fn web_grouped_decode(code: Slice[u8], edit ops: Slice[u32]) -> i64:
+	facets fuel, no_gc
+	var pc: u32=0
+	var used: u32=0
+	var fields: FixedArray[u64,6]=fixed_new()
+	while pc<code.len:
+		if ops.len-used<3: return -1
+		if plan_code_decode(data: code, pos: pc, edit dst: fields.as_mut_slice())!=0: return -2
+		ops[used]=pc
+		ops[used+1]=as_u32(fields[1])
+		ops[used+2]=as_u32(fields[2])
+		used+=3
+		pc=as_u32(fields[0])
+	return as_i64(used)

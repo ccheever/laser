@@ -2,6 +2,7 @@
 // read, finish. Completions distinguish launch from an answered operation.
 @export_abi
 pub fn pw_device(edit s: Slice[u32], completion: u32) -> u32:
+	if s[0]==0 and completion==5: return 6
 	if s[0]==0 and completion==0:
 		s[0]=1
 		return 1

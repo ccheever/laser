@@ -7,7 +7,13 @@ pub fn audit_probe() -> String {
     let mut record = template("0 0 1 1", "M0 0L1 1", true).unwrap();
     let decoded = record::decode_runtime(&record::encode(&record)).unwrap();
     assert_eq!(record::encode(&decoded), record::encode(&record));
+    let segments = [65535,65536,65537].map(|n| {
+        let mut r = record.clone();
+        let shape = r.nodes.iter_mut().find_map(|node| node.shape.as_mut()).unwrap();
+        shape.geometry = record::Geometry::Path(vec![record::Seg::Close;n]);
+        record::try_encode(&r).map(|v| v.len())
+    });
     record.label = Some("a".repeat(65536));
     let failure = record::try_encode(&record).unwrap_err();
-    format!("{lengths:?} {templates:?} {failure:?}")
+    format!("{lengths:?} {templates:?} {segments:?} {failure:?}")
 }

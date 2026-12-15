@@ -1,0 +1,180 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find
+
+fn web_css_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let start=as_u32(pos)
+	if s.len>dst.len-start: return -1
+	for i in 0..<s.len:
+		dst[start+i]=s[i]
+	return pos+as_i64(s.len)
+
+fn web_css_eq(s, key: Slice[u8]) -> bool:
+	return s.len==key.len and s.eq_at(0,key)
+
+fn web_css_order(key: Slice[u8]) -> u32:
+	facets fuel
+	if web_css_eq(s: key, key: b"padding"): return 6
+	if web_css_eq(s: key, key: b"margin"): return 10
+	if web_css_eq(s: key, key: b"border-radius"): return 49
+	if web_css_eq(s: key, key: b"gap"): return 28
+	var h: u32=0
+	for i in 0..<key.len:
+		h=(31*h+as_u32(key[i]))&511
+	let index=WEB_CSS_INDEX
+	let names=WEB_CSS_NAMES
+	while true:
+		let offset=index.read_u16_le(2*h)
+		if offset==0: break
+		let p=offset-1
+		if key.len==as_u32(names[p+1]) and names.eq_at(p+2,key): return as_u32(names[p])
+		h=(h+1)&511
+	return 256
+
+record WebCssValue:
+	start: u32
+	count: u32
+
+fn web_css_trim(s: Slice[u8], start, end: u32) -> WebCssValue:
+	facets fuel
+	var lo=end
+	var hi=end
+	var i=start
+	while i<end:
+		let ch=base_scalar(s:, at: i)
+		let next=as_u32(ch>>32)
+		if not base_whitespace(as_u32(ch)):
+			if lo==end: lo=i
+			hi=next
+		i=next
+	return WebCssValue(start: lo, count: hi-lo)
+
+record WebCssDecl:
+	key: WebCssValue
+	value: WebCssValue
+	order: u32
+	slot: u32
+
+// Alias keys sort at the group's first member but are never consumed.
+fn web_css_edge(key: Slice[u8], bit: u32) -> u32:
+	if bit>=6 and bit<=13 and key.len>7: return bit-6
+	if bit>=49 and bit<=52 and key.len>13: return bit-41
+	if bit>=28 and bit<=29 and key.len>3: return bit-16
+	return 14
+
+fn web_css_split(body: Slice[u8], edit rows: Arena[WebCssDecl]) -> bool:
+	facets fuel
+	var depth: u32=0
+	var quote: u8=0
+	var start: u32=0
+	var colon=body.len
+	var i: u32=0
+	while true:
+		var finish=i==body.len
+		if not finish:
+			let c=body[i]
+			if c==58 and colon==body.len: colon=i
+			if quote!=0:
+				if c==92 and i+1<body.len:
+					i+=1
+					if body[i]==58 and colon==body.len: colon=i
+				else:
+					if c==quote: quote=0
+			else:
+				if c==39 or c==34: quote=c
+				if c==40: depth+=1
+				if c==41 and depth>0: depth-=1
+				if c==59 and depth==0: finish=true
+		if finish:
+			if colon<i:
+				let k=web_css_trim(s: body, start:, end: colon)
+				let v=web_css_trim(s: body, start: colon+1, end: i)
+				let key=body.tail(k.start).take(k.count)
+				let order=web_css_order(key)
+				let slot=web_css_edge(key:, bit: order)
+				var j=rows.len
+				let row=WebCssDecl(key: k, value: v, order:, slot:)
+				if not rows.push(row): return false
+				while j>0:
+					let prev=rows.at(j-1)
+					if prev.order<=order: break
+					rows[j]=prev
+					j-=1
+				rows[j]=row
+			if i==body.len: break
+			start=i+1
+			colon=body.len
+		i+=1
+	return true
+
+fn web_css_same(body: Slice[u8], a, b: WebCssValue) -> bool:
+	return a.count==b.count and body.eq_at(a.start,body.tail(b.start).take(b.count))
+
+fn web_css_copy(edit dst: Slice[u8], pos: i64, body: Slice[u8], span: WebCssValue) -> i64:
+	facets fuel
+	return web_css_put(edit dst:, pos:, s: body.tail(span.start).take(span.count))
+
+fn web_css_short(body: Slice[u8], vals: Slice[WebCssValue], group: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	if group==0: n=web_css_put(edit dst:, pos: n, s: b"padding:")
+	if group==1: n=web_css_put(edit dst:, pos: n, s: b"margin:")
+	if group==2: n=web_css_put(edit dst:, pos: n, s: b"border-radius:")
+	if group==3: n=web_css_put(edit dst:, pos: n, s: b"gap:")
+	let i=group*4
+	var count: u32=1
+	if group!=3:
+		count=4
+		if web_css_same(body:, a: vals[i+1], b: vals[i+3]):
+			count=3
+			if web_css_same(body:, a: vals[i], b: vals[i+2]):
+				count=2
+				if web_css_same(body:, a: vals[i], b: vals[i+1]): count=1
+	for j in 0..<count:
+		if j!=0: n=web_css_put(edit dst:, pos: n, s: b" ")
+		n=web_css_copy(edit dst:, pos: n, body:, span: vals[i+j])
+	return web_css_put(edit dst:, pos: n, s: b";")
+
+// Low 14 bits correspond to padding TRBL, margin TRBL, corners clockwise,
+// row-gap and column-gap. Retain all duplicates outside complete groups.
+@export_abi
+pub fn web_css_normalize(prefix, body: Slice[u8], excluded: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(body)!=as_u64(body.len): return -2
+	var n=web_css_put(edit dst:, pos: 0, s: prefix)
+	if n<0 or body.len==0: return n
+	var rows: Arena[WebCssDecl]=arena_new(0)
+	if not web_css_split(body:, edit rows:): return -1
+	var vals: FixedArray[WebCssValue, 14]=fixed_new()
+	var seen: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.slot<14:
+			vals[row.slot]=row.value
+			seen=seen|(1<<row.slot)
+	let ready=seen&(~excluded)
+	var fold: FixedArray[u8, 4]=fixed_new()
+	if (ready&15)==15: fold[0]=1
+	if (ready&240)==240: fold[1]=1
+	if (ready&3840)==3840:
+		fold[2]=1
+		for i in 8..<12:
+			let v=vals[i]
+			if base_find(s: body.tail(v.start).take(v.count), needle: b"/", start: 0)>=0: fold[2]=0
+	if (ready&12288)==12288 and web_css_same(body:, a: vals[12], b: vals[13]): fold[3]=1
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		var group: u32=4
+		if row.order==6: group=0
+		if row.order==10: group=1
+		if row.order==49: group=2
+		if row.order==28: group=3
+		if group<4 and fold[group]==1:
+			n=web_css_short(body:, vals: vals.as_slice(), group:, edit dst:, pos: n)
+			fold[group]=2
+		if row.slot<14 and fold[row.slot/4]!=0: continue
+		n=web_css_copy(edit dst:, pos: n, body:, span: row.key)
+		n=web_css_put(edit dst:, pos: n, s: b":")
+		n=web_css_copy(edit dst:, pos: n, body:, span: row.value)
+		n=web_css_put(edit dst:, pos: n, s: b";")
+	return n

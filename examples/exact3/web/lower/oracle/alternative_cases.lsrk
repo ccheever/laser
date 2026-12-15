@@ -45,6 +45,9 @@ pub fn test_web_lower_alt_invalid() -> bool:
 	var result: FixedArray[u32,6]=fixed_new()
 	var dst: FixedArray[u8,8]=fixed_new()
 	if web_lower_concat(text: b"", left: spans.as_slice().take(0), right: spans.as_slice(), edit dst: dst.as_mut_slice(), edit spans: result.as_mut_slice())!=-3: return false
+	if web_lower_concat(text: b"", left: spans.as_slice().take(3), right: spans.as_slice(), edit dst: dst.as_mut_slice(), edit spans: result.as_mut_slice())!=-3: return false
+	if web_lower_concat(text: b"", left: spans.as_slice(), right: spans.as_slice().take(0), edit dst: dst.as_mut_slice(), edit spans: result.as_mut_slice())!=-3: return false
+	if web_lower_concat(text: b"", left: spans.as_slice(), right: spans.as_slice().take(3), edit dst: dst.as_mut_slice(), edit spans: result.as_mut_slice())!=-3: return false
 	if web_lower_item_js(item: b"r", text: b"", spans: spans.as_slice().take(0), bounded: false, edit dst: dst.as_mut_slice())!=-3: return false
 	if web_lower_item_js(item: b"r", text: b"", spans: spans.as_slice().take(3), bounded: false, edit dst: dst.as_mut_slice())!=-3: return false
 	spans[0]=1

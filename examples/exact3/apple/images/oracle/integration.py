@@ -184,7 +184,9 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         entry=root/'src/entries.rs'
         text=entry.read_text().rstrip()
         assert text.endswith('}')
-        entry.write_text(text[:-1]+Path('oracle/entry_probe.rs').read_text()+'}\n')
+        live=('crate::admission::live(g,wanted)' if name=='mixed' else 'g==Some(wanted)')
+        helper='fn audit_live(g:Option<u32>,wanted:u32)->bool{'+live+'}\n'
+        entry.write_text(text[:-1]+helper+Path('oracle/entry_probe.rs').read_text()+'}\n')
         os.environ['OUT_DIR']=str(work/out)
         link=['-L',work,'-lstatic=images','-lstatic=store'] if name=='mixed' else []
         exe=folder/'entries'
@@ -217,4 +219,25 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         if p.returncode:
             assert p.returncode==101 and 'audit_image_entries' in p.stderr and 'assertion' in p.stderr,p.stderr
         refused.append(key)
-    return dict(records=len(answers[0]),calls=calls,bypass_refused=refused)
+    from call_trace import replies
+    changes={}
+    for op in replies:
+        commands.append('AIM_REPLY='+op+' '+' '.join(map(str,args)).replace(str(work),'$BUILD'))
+        p=subprocess.run(args,cwd=manifest,capture_output=True,text=True,
+                         env={**os.environ,'AIM_REPLY':op})
+        if op=='aim_dialog_list':
+            assert p.returncode==101 and 'audit_image_entries' in p.stderr,p.stderr
+            assert 'left: [(6, false)]' in p.stderr and 'right: [(6, true)]' in p.stderr,p.stderr
+            changes[op]=1
+            continue
+        assert not p.returncode,(op,p.stderr[-500:],p.stdout[-250:])
+        rows=[line.split('OBS ',1)[1] for line in p.stdout.splitlines() if 'OBS ' in line]
+        assert len(rows)==len(answers[0]) and rows!=answers[0],('ignored K reply',op)
+        delta=[(a,b) for a,b in zip(answers[0],rows) if a!=b]
+        if op=='aim_read':
+            assert delta==[('read [255] Err("invalid utf-8 sequence of 1 bytes from index 0")',
+                            'read [255] Err("changed")')],delta
+        if op=='aim_live':
+            assert delta==[('live Some(5) false','live Some(5) true')],delta
+        changes[op]=len(delta)
+    return dict(records=len(answers[0]),calls=calls,bypass_refused=refused,changed_results=changes)

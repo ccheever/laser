@@ -209,3 +209,15 @@ parse_read	line=error_line	line=1
 module_schema_from_toml	and s[at]!=10 and not (s[at]==13	and not bt_line(s[at]) and not (s[at]==13
 protocol_schema_from_toml	if at==s.len and depth>0 and not header:	if at==s.len and depth>0 and header:
 module_schema_from_toml	if at<end and s[at]!=13: return ms_t_key_error	if at<end: return ms_t_key_error
+package_short_name	if base_find(s:, needle: b"/", start: 7)>=0:	if base_find(s:, needle: b"/", start: 8)>=0:
+kotlin_package	typealias typeof val	typealias val
+parse_read	if depth == 128: return ms_type_depth(edit dst:)	if depth == 129: return ms_type_depth(edit dst:)
+parse_read	if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):	if s[start]>=128:
+module_schema_from_toml	if code==79: return ms_put	if code==179: return ms_put
+protocol_schema_from_toml	if code==80: return ms_put	if code==180: return ms_put
+materialize	if tag==49:	if tag==47:
+materialize	if tag==29 and col==0:	if tag==29 and col==1:
+materialize	if tag>=50 and tag<=54:	if tag>=50 and tag<54:
+materialize	if kind==48:	if kind==47:
+materialize	single: false, edit dst: bits.as_mut_slice()	single: true, edit dst: bits.as_mut_slice()
+materialize	(tag==30 and col==4)	(tag==30 and col==3)

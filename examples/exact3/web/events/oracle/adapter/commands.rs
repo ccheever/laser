@@ -154,46 +154,33 @@ pub(crate) fn reaches_command(p: &Plan, name: &str) -> bool {
 }
 pub(crate) fn selected<'a>(plan: &'a Plan) -> &'a Selection {
     plan.facts.commands.get_or_init(|| {
-        let close = plan
+        let events = plan
             .view_handlers()
-            .any(|h| h.event == exact_plan::EventKind::Close);
-        let mut flags = k::web_commands_defer(close as u32, 0, 0).unwrap();
+            .map(|h| h.event as u8)
+            .collect::<Vec<_>>();
+        let mut deferred = vec![];
         let roots = command_roots(plan);
         if let Some(router) = plan.router {
             for &body in &roots {
-                let shows = reached(plan, vec![body]).any(|v| tag(v) == 6);
-                let stores = shows
+                let shows = reached(plan, vec![body]).any(|name| tag(name) == 6);
+                let writes = shows
                     && crate::active::access(plan, body, Opcode::StoreSlot).contains(&router.0);
-                flags |= k::web_commands_defer(0, shows as u32, stores as u32).unwrap();
+                deferred.extend([shows as u32, writes as u32]);
             }
         }
+        let mut ops = vec![];
         for op in crate::active::walk(plan, roots) {
-            if op.op == Opcode::Call
-                && matches!(
-                    exact_plan::Stdlib::from_wire(op.args[0] as u8),
-                    Some(exact_plan::Stdlib::Frame | exact_plan::Stdlib::Measure)
-                )
-            {
-                flags |= k::web_commands_select(16, 0, 0).unwrap();
-            }
-            if op.op == Opcode::Command {
+            let (key, module) = if op.op == Opcode::Command {
                 let name = plan.str(exact_plan::StrId(op.args[0] as u32));
-                flags |= k::web_commands_select(
-                    tag(name),
-                    plan.facts.worlds.enabled() as u32,
-                    plan.facts.modules.has_command(name) as u32,
-                )
-                .unwrap();
-            }
+                (tag(name), plan.facts.modules.has_command(name) as u32)
+            } else {
+                (0, 0)
+            };
+            ops.extend([op.op as u32, op.args[0] as u8 as u32, key, module]);
         }
         let sync_handler_codes: Vec<Code> = plan
             .view_handlers()
-            .filter(|h| {
-                matches!(
-                    h.event,
-                    exact_plan::EventKind::Press | exact_plan::EventKind::Submit
-                )
-            })
+            .filter(|h| k::web_commands_sync(h.event as u32).unwrap())
             .map(|h| plan.action(h.action).body)
             .chain(
                 plan.component_use_actions
@@ -202,9 +189,18 @@ pub(crate) fn selected<'a>(plan: &'a Plan) -> &'a Selection {
             )
             .collect();
 
-        let active =
-            reached(plan, sync_handler_codes).any(|v| k::web_commands_activation(tag(v)).unwrap());
-        flags |= (active as u32) << 15;
+        let sync = reached(plan, sync_handler_codes)
+            .map(tag)
+            .collect::<Vec<_>>();
+        let flags = k::web_commands_selection(
+            &events,
+            &deferred,
+            &ops,
+            &sync,
+            plan.facts.worlds.enabled() as u32,
+        )
+        .unwrap();
+        assert_ne!(flags, u32::MAX);
         Selection {
             browser: flags & (1 << 0) != 0,
             dialog: flags & (1 << 1) != 0,
@@ -347,45 +343,43 @@ pub(crate) fn lower(
         k::bytes(|dst| k::web_commands_target(arg(0).as_bytes(), dst))
             .map(|s| String::from_utf8(s).unwrap())
     };
-    match op{
-        1=>return Ok(crate::window_mode::setter(plan,arg(0),arg(1))),
-        5=>return crate::world::send(plan,args),
-        20=>return Err("setScheme needs light, dark or system".into()),
-        21=>return Err("setMode needs an axis and a value".into()),
-        22=>return Err("openWindow needs a url and optional reuse flag".into()),
-        23=>return Err("postMessage needs a command string and a surface target".into()),
-        24=>return Err("`copyText(value)` needs the `clipboard.write` grant in app.json.".into()),
-        25=>return Err(format!("browser Command {name} needs one element id")),
-        26=>return Err("browser Command blur takes at most one element id".into()),
-        27=>return Err(format!("browser Command {name} needs its declared web lowering; use a supported browser command")),
-        28=>return Err(format!("browser Command {name} needs one target id")),
-        8..=10=>if let Ok(id)=target(){crate::focus::validate(plan,handler.map(|h|h.node),&id,name)?;},
-        6|7=>{
-            let target=target().map_err(|_|format!("browser Command {name} needs a constant target id. Pass a literal id or a component prop that expands to one."))?;
-            let dialog=idref::command_target(plan,handler.map(|h|h.node),&target,"dialog",name)?;
-            scoped=dialog.scoped;
-            if scoped{
-        let handler = handler.ok_or_else(|| {
-            format!("browser Command {name} in a dialog copy needs its own handler")
-        })?;
-        if can_remove_dialog(plan, handler.body, dialog.site) {
-            let operation = if name == "close" {
-                "closing"
-            } else {
-                "opening"
-            };
-            return Err(format!("browser Command {name} target {target:?} may be removed by this handler. Keep its arm and row unchanged while {operation} it."));
+    let error = |code, target: &str| {
+        k::text(|dst| k::web_commands_error(code, name.as_bytes(), target.as_bytes(), dst))
+    };
+    match op {
+        1 => return Ok(crate::window_mode::setter(plan, arg(0), arg(1))),
+        5 => return crate::world::send(plan, args),
+        20..=28 => return Err(error(op, "")),
+        8..=10 => {
+            if let Ok(id) = target() {
+                crate::focus::validate(plan, handler.map(|h| h.node), &id, name)?;
+            }
         }
-        plan.facts.scoped_dialog.set(true);
-
-                if idref::repeated_site(plan,dialog.site){
-                    handler.captures_row.set(true);
-                    plan.facts.dialog_row_ids.borrow_mut().insert(dialog.site,target.clone());
-                    first=Some(idref::instance_id(plan,dialog.site,&target));
+        6 | 7 => {
+            let target = target().map_err(|_| error(29, ""))?;
+            let dialog =
+                idref::command_target(plan, handler.map(|h| h.node), &target, "dialog", name)?;
+            scoped = dialog.scoped;
+            if scoped {
+                let handler = handler.ok_or_else(|| error(32, ""))?;
+                if can_remove_dialog(plan, handler.body, dialog.site) {
+                    return Err(error(33, &target));
                 }
-            }else{plan.facts.unscoped_dialog.set(true);}
+                plan.facts.scoped_dialog.set(true);
+
+                if idref::repeated_site(plan, dialog.site) {
+                    handler.captures_row.set(true);
+                    plan.facts
+                        .dialog_row_ids
+                        .borrow_mut()
+                        .insert(dialog.site, target.clone());
+                    first = Some(idref::instance_id(plan, dialog.site, &target));
+                }
+            } else {
+                plan.facts.unscoped_dialog.set(true);
+            }
         }
-        _=>{}
+        _ => {}
     }
     let a = first.as_deref().unwrap_or_else(|| arg(0));
     Ok(k::text(|dst| {
@@ -418,6 +412,7 @@ pub(crate) fn share_dialog_copies(plan: &Plan, authored: Option<&Plan>) -> Resul
     Ok(())
 }
 
+#[cfg(test)]
 const TURN_MARKERS: [&str; 7] = [
     "/*turn.command-entry*/",
     "/*turn.command-begin*/",
@@ -450,20 +445,13 @@ pub(crate) fn transactional(p: &Plan) -> bool {
     k::web_commands_transactional(selected(p).bits(), p.facts.scoped_dialog.get() as u32).unwrap()
 }
 pub(crate) fn turn_template(p: &Plan, src: &str, popovers: bool) -> Result<String, String> {
-    let mut result = src.to_string();
-    for (i, hook) in TURN_MARKERS.into_iter().enumerate() {
-        let code = k::text(|dst| {
-            k::web_commands_turn(
-                selected(p).bits(),
-                p.facts.scoped_dialog.get() as u32,
-                popovers as u32,
-                i as u32,
-                dst,
-            )
-        });
-        result = crate::events::replace_once(&result, hook, &code)?;
-    }
-    Ok(result)
+    crate::events::patch(
+        1,
+        selected(p).bits(),
+        p.facts.scoped_dialog.get() as u32,
+        popovers as u32,
+        src,
+    )
 }
 pub(crate) fn wire(
     plan: &Plan,
