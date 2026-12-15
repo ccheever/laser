@@ -349,3 +349,6 @@ pub fn la_jobs_diff_effect(h: Slice[u64]) -> u64:
 pub fn la_jobs_text_frame(edit state: Slice[u64], node,size: u64, inverted: bool, status: u32, advances: Slice[f32], px: f64) -> u32:
 	facets fuel
 	return la_text_invoke(edit state:, node:, size:, inverted:, status:, advances:, px:)
+
+pub fn la_jobs_nested(edit state: Slice[u64], node: u64, kind: u32, input: u64, child,fragment,proof: u32) -> u32:
+	return la_nested_invoke(edit state:, node:, kind:, input:, child:, fragment:, proof:)

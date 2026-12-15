@@ -129,6 +129,8 @@ def test(src, mutant=False):
     scan(src)
     (out/"jobs_test.lsrk").write_text(src)
     data=json.loads(run(laser,"test","jobs_test.lsrk","--target=native64","--json",quiet=mutant))
+    assert data["test_report_version"]==2 and data["entry_errors"]==0 and data["fuel_exhausted"]==0
+    assert [(e["path"],e["status"]) for e in data["entries"]]==[("jobs_test.lsrk","complete")]
     assert data["ok"] and not data["failed"] and set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     return {k:data[k] for k in ("passed","failed","arms")}
 
@@ -295,11 +297,17 @@ pub fn test_la_jobs_text_suspension() -> bool:
         if path.is_file(): return path.read_text().strip()
         root=Path(laser).resolve().parent if name=="compiler" else rust
         return run("git","rev-parse","HEAD",cwd=root).strip()
+    origins={}
+    for case,seq in corpus["cases"].items():
+        for idx in seq:
+            label=corpus["rows"][idx].split()[0]
+            counts=origins.setdefault(label,{})
+            counts[case]=counts.get(case,0)+1
     report=dict(shared=shared,base=base,host=platform.platform(),rustc=run("rustc","--version").strip(),
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
-                rung2=dict(generated=generated,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called)),commands=commands)
+                rung2=dict(generated=generated,per_case=origins,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called)),commands=commands)
     report_path=out/"evidence.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n")
     # The lead deliberately removes the report in its disposable group copy.

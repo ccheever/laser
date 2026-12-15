@@ -4,6 +4,7 @@ def flag(n):
 
 def call(row):
     op,*a=row.split()
+    if op=="nested": return nested_call(a)
     if op=="text": return text_call(a)
     if op=="action":
         labels="checking active batch posting waiting empty diff reclaim cold".split()
@@ -77,3 +78,13 @@ def text_call(args):
             lines.append("if "+invoke(payload[4])+"!=4: return false")
             lines.append("return "+" and ".join(f"state[{i+7}]=={w}" for i,w in enumerate(payload[:4])))
     return "\n\t".join(lines)
+
+def nested_call(args):
+    stage,node,kind,value,child,fragment,proof,action,*expected=args
+    indices={"1":[1,2,3],"2":[5,6],"3":[7,8],"4":[7,8,9,6]}[action]
+    assert len(expected)==len(indices)
+    checks=" and ".join(f"state[{i}]=={w}" for i,w in zip(indices,expected))
+    return f"""var state: FixedArray[u64, 10]=fixed_new()
+	state[0]={stage}
+	if la_nested_invoke(edit state: state.as_mut_slice(), node: {node}, kind: {kind}, input: {value}, child: {child}, fragment: {fragment}, proof: {proof})!={action}: return false
+	return {checks}"""

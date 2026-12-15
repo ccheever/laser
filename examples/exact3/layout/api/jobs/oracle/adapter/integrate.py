@@ -72,6 +72,9 @@ def prepare():
         seed(name,"    Ok(out_ret)", "discard-"+label,answer)
     seed("la_jobs_text_frame","    let st =", "skip-text","0")
     seed("la_jobs_text_frame","    Ok(out_ret)", "discard-text","0")
+    for label,name in [("nested","la_jobs_nested"),("diff","la_jobs_diff")]:
+        seed(name,"    let st =", "skip-"+label,"0")
+        seed(name,"    Ok(out_ret)", "discard-"+label,"0")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -100,13 +103,15 @@ def fixtures(work,env):
             env={**env,"LA_JOBS_HITS":hits,"LA_JOBS_FIXTURES":"1"},label="providers")
         report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
         report["providers"]="K fixture solvers"
-        assert report["passed"]==19 and "la_jobs_text_frame" in report["runtime_calls"]
+        assert report["passed"]==19 and {"la_jobs_text_frame","la_jobs_nested","la_jobs_diff","la_jobs_end_call"}<=set(report["runtime_calls"])
         return report
 
 def fault_checks(work,env):
     from workspace import OUT
     checks=[]
     for label,name,test,reason in [
+        ("nested","la_jobs_nested","nested_questions_propagate_estimates_and_replay_the_final_child_proof","invalid nested continuation"),
+        ("diff","la_jobs_diff","nested_questions_propagate_estimates_and_replay_the_final_child_proof","missing receipt hold"),
         ("text","la_jobs_text_frame","failure_delivers_provisional_geometry_and_retries_the_next_layout","invalid text continuation"),
         ("view","la_jobs_overlay_view","cold_attempt_and_bookmark","ordered overlay required"),
         ("mark","la_jobs_bookmark","cold_attempt_and_bookmark","matched bookmark required"),
@@ -118,6 +123,7 @@ def fault_checks(work,env):
         for kind in ("skip","discard"):
             seed=kind+"-"+label
             cmd=["cargo","test","--offline","--locked","--release","-p","exact-layout","--lib","jobs_audit::"+test,"--","--test-threads=1"]
+            if label in ("nested","diff"): cmd[7:9]=["--test","frame_stack",test]
             if label=="text": cmd[7:9]=["--test","jobs",test]
             with tempfile.TemporaryDirectory(dir=out) as hits:
                 run=subprocess.run(cmd,cwd=work,env={**os.environ,**env,"LA_JOBS_HITS":hits,

@@ -32,5 +32,42 @@ fn fixture_step(name:&str, state:&mut [u64], c:&StepContext<'_>, kind:u32)->Opti
             _=>panic!("invalid text continuation"),
         })
     }
+    if matches!(name,"frame_stack::Parent"|"frame_stack::Child") {
+        let input=if name=="frame_stack::Parent" {
+            let leaf=c.tree.children(c.node)[0];
+            u64::from(leaf.index)|(u64::from(leaf.generation)<<32)
+        } else {c.tree.text(c.node).len() as u64};
+        let mut answer=[0;5];
+        encode_answer(&mut answer,c.child,c.child_proof);
+        let action=jobs_k::ffi::la_jobs_nested(state,node,kind,input,answer[0] as u32,
+            answer[1] as u32,answer[2] as u32).unwrap();
+        let width=LayoutUnit::from_raw(state[7] as i32);
+        let height=LayoutUnit::from_raw(state[8] as i32);
+        return Some(match action {
+            1=>{
+                let leaf=NodeKey{index:state[1] as u32,generation:(state[1]>>32) as u32};
+                let kind=match state[2] {
+                    0=>QuestionKind::Layout(Default::default()),
+                    1=>QuestionKind::Measure(Default::default()),
+                    2=>QuestionKind::Intrinsic(IntrinsicInput{epoch:c.tree.epoch(leaf),..Default::default()}),
+                    _=>unreachable!()
+                };
+                FrameStep::Ask(Question{node:leaf,solver:match state[3] {1=>Solver::Flex,_=>unreachable!()},kind})
+            }
+            2|4=>{
+                let mut f=Fragment{node:c.node,key:c.key.unwrap(),size:LayoutSize{width,height},
+                    proof:match state[6] {2=>HeightProof::Measured,_=>unreachable!()},
+                    provisional:(state[9]!=0).then_some(EstimateRevision(state[9])),..Default::default()};
+                if action==2 {
+                    let id=FragmentId(state[5] as u32);
+                    f.size=c.arena.get(id).size;
+                    f.children=vec![PlacedChild{fragment:id,offset:LayoutPoint::default()}].into();
+                }
+                FrameStep::Finish(FrameAnswer::Layout(c.arena.insert(f)))
+            },
+            3=>FrameStep::Finish(FrameAnswer::Intrinsic(MinMaxSizes{min_content:width,max_content:height})),
+            _=>panic!("invalid nested continuation"),
+        })
+    }
     None
 }
