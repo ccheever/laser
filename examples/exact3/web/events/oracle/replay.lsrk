@@ -607,6 +607,7 @@ pub fn test_web_events_missing_address() -> bool:
 	routes[0]=2
 	if web_events_press_map(data: b"", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	routes[0]=1
+	if web_events_press_map(data: b"", routes: routes.as_slice().take(4), templates: templates.as_slice().take(0), redirects: 0, edit scratch: scratch.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())!=-4: return false
 	routes[4]=1
 	routes[6]=1
 	routes[7]=1

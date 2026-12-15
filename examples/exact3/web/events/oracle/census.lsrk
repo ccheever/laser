@@ -1,0 +1,21 @@
+// The focus site receives a census admission decision, not a region ID.
+pub fn test_web_events_repeated_consumer() -> bool:
+	facets fuel
+	let edges=b"\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"
+	let repeated=web_census_repeated(edges:, parent: 1, arm: 0)
+	if repeated!=1: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=web_focus_row(enabled: 1, has_id: 1, repeated: as_u32(repeated), named: 1, alias: b"row", edit dst: dst.as_mut_slice())
+	if n!=16 or not dst.as_slice().eq_at(0,b",focus:[\x22row\x22,k]"): return false
+	let plain=web_census_repeated(edges:, parent: 0, arm: 0)
+	return plain==0 and web_focus_row(enabled: 1, has_id: 1, repeated: as_u32(plain), named: 0, alias: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_events_command_site_consumer() -> bool:
+	facets fuel
+	let bits=web_commands_select(tag: web_commands_tag(b"showModal"), worlds: 0, module_cmd: 0)
+	let body=web_census_take(ok: true, value: 7, placeholder: 0)
+	let action=web_commands_handler(bits:, kind: 0, node: 3, body:, captured: 1)
+	if web_census_expression(action: true, command: action!=0, index: 0, first_only: true)!=2: return false
+	if web_census_expression(action: false, command: action!=0, index: 0, first_only: true)!=1: return false
+	let repeated=web_census_repeated(edges: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01", parent: 0, arm: 1)
+	return action==2 and web_commands_prove(bits:, handlers: 1, repeated: as_u32(repeated), dialog: 1)

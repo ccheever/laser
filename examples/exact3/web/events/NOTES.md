@@ -10,12 +10,17 @@ directory despite CARGO_TARGET_DIR. Create that directory in the private
 test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
-The lead assembler accepts events alone and embed + facts + events in
-GROUPS.tsv order. Running it over every landed directory fails before
-checking this group. The same error occurs with events removed.
-The private records/vendor/op/json.lsrk differs from vendor/base/006/json.lsrk
-and records/vendor/base/json.lsrk. Please distinguish the op dependency in
-the join. Removing records alone also exposes a missing CtUrlRefusal from
-shared.lsrk in sanitize/vendor/contract/url.lsrk. No sibling file changed.
-The exact commands for controls, active and the eventual census consumer
-are the public signatures in events.lsrk, commands.lsrk and focus.lsrk.
+The lead assembler accepts events alone and embed + facts + events on
+both targets. The refreshed join resolves the former JSON conflict.
+Assembly over all landed directories now fails before checking this
+group. It includes dg_boundary from records/linked/private.lsrk and
+records/vendor/diag/record.lsrk. The same error occurs without events.
+See join.json for both invocations. No sibling file changed.
+
+Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
+The expression site check consumes the command decision from events.
+The next shared contract needed for handler_body is the result of
+action_expression for a given WebHandlerSite and expression scope,
+including ordered diagnostic sites, code text and whether the row was
+captured. The current census interface classifies sites and selects a
+result supplied by its caller. Keep the tables with their owners.

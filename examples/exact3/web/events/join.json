@@ -31,7 +31,7 @@
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "958144704ee603974d66c91cc26cd954a4583975dd0d2250354a5f02f3988d7a"
+      "webjoined.lsrk": "c2155cb18b760fc8275b4e3d8ff56a6e3e1b21ef9e30d07fc2f46aabcd45bd31"
     },
     "native64": {
       "approved": 702,
@@ -49,8 +49,6 @@
       "events"
     ],
     "sources": [
-      "vendor/base/006/json.lsrk",
-      "vendor/base/006/pull.lsrk",
       "embed/route_embed.lsrk",
       "embed/windows.lsrk",
       "facts/vendor/base/006/text.lsrk",
@@ -66,6 +64,10 @@
       "facts/vendor/plan/values/text.lsrk",
       "facts/vendor/plan/values/value.lsrk",
       "facts/baked_arms.lsrk",
+      "facts/plan.lsrk",
+      "facts/vendor/base/006/pull.lsrk",
+      "facts/vendor/base/006/json.lsrk",
+      "facts/list_maximum.lsrk",
       "events/arguments.lsrk",
       "events/bytes.lsrk",
       "events/commands.lsrk",
@@ -85,20 +87,21 @@
       "events/tooltip.lsrk"
     ],
     "sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "429fc95fd3cbb6aacf17b4398ea768f1d2f75aad7586ba51f925b3c92434aad5"
+      "webjoined.lsrk": "4fc2a214527f39f9ab0fd8a43e2e2597359ce37550d90cea8c7ae40dc378760f"
     },
     "native64": {
-      "approved": 1515,
-      "residual": 628
+      "approved": 1776,
+      "residual": 783
     },
     "wasm32": {
-      "approved": 1515,
-      "residual": 628
+      "approved": 1776,
+      "residual": 783
     }
   },
   "all": {
@@ -113,9 +116,38 @@
       "records",
       "modes",
       "edits",
-      "events"
+      "timers",
+      "data",
+      "census",
+      "lower",
+      "expressions",
+      "derives",
+      "routespec",
+      "history",
+      "routing",
+      "pages",
+      "events",
+      "controls",
+      "hooks",
+      "windows",
+      "viewport",
+      "bindings",
+      "shapes",
+      "css",
+      "nodes",
+      "active",
+      "resources",
+      "sources",
+      "modules",
+      "surfaces",
+      "mutation",
+      "regions",
+      "split",
+      "transaction",
+      "output",
+      "publication"
     ],
-    "error": "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk'), PosixPath('events/vendor/base/json.lsrk')]"
+    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
   },
   "without_events": {
     "groups": [
@@ -128,8 +160,37 @@
       "draw",
       "records",
       "modes",
-      "edits"
+      "edits",
+      "timers",
+      "data",
+      "census",
+      "lower",
+      "expressions",
+      "derives",
+      "routespec",
+      "history",
+      "routing",
+      "pages",
+      "controls",
+      "hooks",
+      "windows",
+      "viewport",
+      "bindings",
+      "shapes",
+      "css",
+      "nodes",
+      "active",
+      "resources",
+      "sources",
+      "modules",
+      "surfaces",
+      "mutation",
+      "regions",
+      "split",
+      "transaction",
+      "output",
+      "publication"
     ],
-    "error": "conflicting json.lsrk vendors: [PosixPath('vendor/base/006/json.lsrk'), PosixPath('images/vendor/base/006/json.lsrk'), PosixPath('draw/vendor/base/006/json.lsrk'), PosixPath('records/vendor/base/json.lsrk'), PosixPath('records/vendor/op/json.lsrk')]"
+    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
   }
 }

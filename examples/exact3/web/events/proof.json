@@ -25,7 +25,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15910.468,
+    "elapsed_ms": 15726.776,
     "vectors": 1867,
     "wasm": 1893,
     "binding_bypasses_refused": [

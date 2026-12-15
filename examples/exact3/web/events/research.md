@@ -11,15 +11,15 @@
 [observed] Exact3 plan/tables/format.json places Pancancel at 91.
 Source order in web/src/events.rs would give it 34. The experiment
 imports the lead's WebEvent declaration and indexes the disposition
-and text tables by wire ID. The first two bytes of the packed result
+and text tables by wire ID. The low two bytes of the packed result
 carry flags and the payload index. A separate destination holds the
 name or refusal. A short destination publishes nothing.
 
-[observed] The [first baseline](baseline.json) uses three warmups and
+[observed] The [baseline](baseline.json) uses three warmups and
 fifteen pairs alternating order. Both implementations compute metadata
 without allocating. Rust compiles the pinned disposition body with
-the schema enum at -O. K crosses its checked release ABI. The central
-eight ranks plus the median (order statistics 4 and 12) give a
+the schema enum at -O. K crosses its checked release ABI. The bounds
+at order statistics 4 and 12 give a
 distribution-free interval for a stationary independent median. Shared
 host scheduling and iteration order can violate that assumption.
 The first paired median was 14.7% lower for K, with substantial outliers.
@@ -120,7 +120,7 @@ simplify a future implementation.
 
 ## Publication and staging
 
-[observed] The arm count for each verification of the first expanded
+[observed] The site count for each verification of the first expanded
 group was 642 approved sites and 198 retained checks. The lead join with
 embed and facts passed on both targets with 1,453 of 2,043 sites approved.
 The all-group join found two vendor files with the same name and
@@ -148,3 +148,48 @@ owners would give two writers for the same decisions. Keep the
 experimental scratch adapters explicit until the sibling providers
 land. The missing shared implementation is a port dependency. No
 compiler change would resolve it.
+
+## Press ownership and final comparisons
+
+[observed] Press now takes the route and template tables separately.
+K supplies the name lookup, the first address associated with each
+alias, the first fallback, the source relation, both flags and the
+escaped manifest. It refuses an absent required template. Looking up
+each route independently can require quadratic work. The original
+ordered map can be faster on larger tables. The ABI converts the returned
+source indices to the caller's map. For haptics the plan and page owners
+apply the cache and emission bits. The first scan can request another
+call with all view bindings. Cue detection, lazy demand, sticky emission,
+markup and JS all reside in K.
+
+[observed] The additional 98 Rust observations cover individual binding
+sets, tag and cache transitions, attribute spelling and route maps. The
+first mutation run skipped the first fallback without detection because
+the hand-built fallback used an empty template. Removing that template
+makes the failure observable. The final 17-file sweep rejected 648 of
+656 mutations with eight equivalent changes. All 1,893 checks passed
+on the three K paths and wasm32. The two additional consumer tests use
+the merged census implementation, its record dependency and the original
+shared types. They exercise repeated ancestry, focus row emission and
+action-site classification. Full expression lowering and publication
+are still required to replace the scratch Rust integration.
+
+[observed] The new lead join on 74a884c05 resolved the earlier JSON
+conflict. It verifies 702 of 938 sites in events and 1,776 of 2,559 in
+the embed, facts and events join, with runtime checks on the remaining
+sites. The full group and the control without events both fail on a
+second definition of dg_boundary inside records.
+
+[observed] The most recent 15-pair disposition median was 20.0% lower
+for K. The order-statistic bounds were 28.1% and 12.3% lower, with
+a repeated Rust control 0.81% lower. The combined benchmark process
+peaked at 2,523,136 bytes. Its native archive was 340,728 bytes.
+Neither number isolates K's live working set. A separate
+[loaded run](baseline-shared.json) had a 17.7% control shift. The
+metadata loop alone offers no adoption evidence for publication or
+the memory of plan traversal, template lookup or script assembly.
+
+[inferred] Keep the simple slice and result protocol for now. The cost
+of compatibility conversions and the missing shared state remain open
+questions. There is no proposed language change. No independent review
+was performed under the lane's explicit review restriction.

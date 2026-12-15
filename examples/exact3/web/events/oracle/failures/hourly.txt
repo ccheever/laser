@@ -1,0 +1,87 @@
+warning: unused import: `self`
+ --> web/src/commands.rs:3:32
+  |
+3 | use crate::projection::props::{self, idref};
+  |                                ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `CHECKED` is never used
+  --> web/src/control/emission.rs:11:18
+   |
+11 | pub(crate) const CHECKED: &str = if AUDIT {
+   |                  ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `NUMBER` is never used
+  --> web/src/control/emission.rs:16:18
+   |
+16 | pub(crate) const NUMBER: &str = if AUDIT {
+   |                  ^^^^^^
+
+warning: constant `CONTROL` is never used
+  --> web/src/control/emission.rs:21:18
+   |
+21 | pub(crate) const CONTROL: &str = if AUDIT {
+   |                  ^^^^^^^
+
+warning: function `runtime` is never used
+  --> web/src/focus.rs:91:15
+   |
+91 | pub(crate) fn runtime(
+   |               ^^^^^^^
+
+warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 7.73s
+     Running tests/dialog_commands.rs ($TMPDIR/linked-build/debug/build/exact-static-web/a6063b197677c698/out/dialog_commands-a6063b197677c698)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.35s
+
+     Running tests/draft.rs ($TMPDIR/linked-build/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/dynamic_controls.rs ($TMPDIR/linked-build/debug/build/exact-static-web/b41032677d33c6de/out/dynamic_controls-b41032677d33c6de)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.34s
+
+     Running tests/events.rs ($TMPDIR/linked-build/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
+
+running 2 tests
+test control_free_apps_keep_current_main_artifacts ... FAILED
+test root_all_published_artifacts_keep_main_bytes ... FAILED
+
+failures:
+
+---- control_free_apps_keep_current_main_artifacts stdout ----
+
+thread 'control_free_apps_keep_current_main_artifacts' (1016492437) panicked at web/tests/events.rs:239:5:
+assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+---- root_all_published_artifacts_keep_main_bytes stdout ----
+
+thread 'root_all_published_artifacts_keep_main_bytes' (1016492438) panicked at web/tests/events.rs:239:5:
+assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    control_free_apps_keep_current_main_artifacts
+    root_all_published_artifacts_keep_main_bytes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.76s
+
+error: test failed, to rerun pass `-p exact-static-web --test events`
+error: 1 target failed:
+    `-p exact-static-web --test events`

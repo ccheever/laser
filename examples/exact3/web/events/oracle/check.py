@@ -10,7 +10,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='proof':
     work=work/'proof'
     work.mkdir(exist_ok=True)
-if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls'):
+if mode not in ('prepare','test','proof','bench','harvest','check','quick','linked','integration','report','mutations','differential','controls','census'):
     sys.exit('unknown check '+mode)
 
 def fingerprint():
@@ -127,7 +127,7 @@ def check():
         from integrate import compare_runs
         return compare_runs(work,root,report,clean)
     if mode in ('report','differential'):
-        parts=['proof','harvest']
+        parts=['proof','harvest','census']
         if mode=='report':parts.append('integration')
         for name in parts:
             part=json.loads(P(name+'.json').read_text())
@@ -154,6 +154,10 @@ def check():
             orig=P('vendor/location/events_location_'+part+'.lsrk').read_bytes()
             assert orig in loc
     body=stage()
+    if mode in ('check','census'):
+        from census import consumer
+        report['rung2']['census']=consumer(work,run,body)
+        if mode=='census':return
     if mode=='bench':
         from bench import bench
         src=work/'webevents.lsrk'
@@ -219,6 +223,6 @@ except Exception as e:
     report['error']=clean(str(e) or repr(e))
     raise
 finally:
-    if mode in ('proof','harvest','report','check','differential'):
-        out=mode if mode in ('proof','harvest') else 'evidence'
+    if mode in ('proof','harvest','report','check','differential','census'):
+        out=mode if mode in ('proof','harvest','census') else 'evidence'
         P(out+'.json').write_text(json.dumps(report,indent=2)+'\n')

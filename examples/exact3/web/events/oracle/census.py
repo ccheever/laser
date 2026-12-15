@@ -1,0 +1,29 @@
+"""Join the declared provider and consume its actual decisions at two sites."""
+import os,json,shutil,sys,hashlib
+from pathlib import Path
+
+def consumer(work,run,body):
+    sys.path.insert(0,str(Path('../census/oracle').resolve()))
+    from stage import stage_records
+    stage_records(work)
+    order=Path('../census/order').read_text().split()
+    provider='\n'.join((Path('../census')/part).read_text() for part in order)
+    lines=(provider+'\n'+body).splitlines()
+    imports={}
+    rest=[]
+    for line in lines:
+        if line.startswith('from "'):
+            module,names=line.split(' import ')
+            imports.setdefault(module,set()).update(s.strip() for s in names.split(','))
+        else:rest.append(line)
+    head=[module+' import '+', '.join(sorted(names)) for module,names in imports.items()]
+    src=work/'eventconsumer.lsrk'
+    src.write_text('\n'.join(head+rest)+'\n'+Path('oracle/census.lsrk').read_text())
+    laser=os.environ['LASER']
+    result=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000'))
+    assert result['ok'] and result['passed']==2
+    wasm=work/'eventconsumer.wasm'
+    run(laser,'build',src,'--lean','--release','--target=wasm32','-o',wasm)
+    n=int(run('node','oracle/wasm.mjs',wasm))
+    assert n==result['passed']
+    return dict(result,wasm=n,census_sha256=hashlib.sha256(provider.encode()).hexdigest())

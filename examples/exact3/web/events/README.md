@@ -51,7 +51,7 @@ and integrated publication would support adoption. Keep shipping Rust.
 
 ## Measured boundary
 
-The build uses the lead's WebEvent and WebHandlerSite declarations and
+The standalone build uses the lead's WebEvent and WebHandlerSite declarations and
 the JS templates committed as byte strings. It has no Rust source
 dependency. Results are private drafts until success. Index and cache
 arrays belong to one call and are rebuilt on a short output. The
@@ -111,3 +111,28 @@ evidence.json even on failure. A red integration run exits nonzero.
 * `python3 -B oracle/join_check.py` stages the lead's assembly for
   this group, the lead subset, all landed groups, and a control
   excluding events. Run with TMPDIR under scratch.
+
+
+## Scope of the recorded run
+
+The 17 production K files contain 1,749 lines. The harness contains
+741 Rust lines, 644 K test lines, 629 Python lines, 17 shell lines
+and 14 JavaScript lines, plus the check launcher and the vectors.
+The adapter has 1,467 additional Rust lines. Generated bindings,
+dependencies and all scaffolding are excluded from coverage.
+
+The full web run used the adapter at 5fc6bada2. Its original dependent
+and hourly setup errors are retained in first-integration.json.
+The isolated runs in linked.json use the current press changes. They
+include the dependent, the four assigned integration targets, all
+command tests, the ignored assigned integration subset, and the
+native_controls target. See the per-thread lists of calls. Case names
+with no K calls receive no replay credit. The complete web suite was
+not rerun after the final two press changes. This is a limitation
+of the recorded integration attempt.
+
+Use `./check.sh census` to replay the two census consumer tests.
+Use `./check.sh differential` to combine a completed proof, harvest,
+census and mutation run. `./check.sh linked` runs the isolated suites.
+The split-run control comparison reads the earlier full web transcript
+and current linked logs. The default full check needs no prior logs.

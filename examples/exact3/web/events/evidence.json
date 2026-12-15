@@ -5,17 +5,17 @@
   "rung1": {
     "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
     "native64": {
-      "approved": 642,
-      "residual": 198
+      "approved": 702,
+      "residual": 236
     },
     "wasm32": {
-      "approved": 642,
-      "residual": 198
+      "approved": 702,
+      "residual": 236
     }
   },
   "rung2": {
     "ok": true,
-    "passed": 1793,
+    "passed": 1893,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -25,9 +25,9 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 19552.936,
-    "vectors": 1769,
-    "wasm": 1793,
+    "elapsed_ms": 15726.776,
+    "vectors": 1867,
+    "wasm": 1893,
     "binding_bypasses_refused": [
       "web_commands_browser",
       "web_commands_call",
@@ -38,14 +38,18 @@
       "web_commands_transactional",
       "web_commands_turn",
       "web_events_argument",
+      "web_events_attribute",
       "web_events_click",
       "web_events_control",
+      "web_events_cues",
+      "web_events_effect",
       "web_events_extended",
       "web_events_field",
       "web_events_haptic",
       "web_events_install",
       "web_events_keyboard",
       "web_events_lower",
+      "web_events_press_map",
       "web_events_press_rows",
       "web_events_replace",
       "web_events_retirement",
@@ -67,6 +71,22 @@
       ]
     },
     "rust_reproduced": true,
+    "census": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 14661.269,
+      "wasm": 2,
+      "census_sha256": "e9187643c0e7dfa0709ce4fe4459b4370b7983f3686653dabeceab21de6428f7"
+    },
     "mutations": {
       "arguments.lsrk": {
         "seeded": 40,
@@ -117,6 +137,12 @@
         "unresolved": []
       },
       "policy.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "press.lsrk": {
         "seeded": 40,
         "refused": 40,
         "equivalent": 0,
@@ -200,9 +226,13 @@
     "env SKIP_BINDING=web_commands_ordered $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_commands_helper $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_commands_call $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_press_map $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_events_press_rows $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_events_tooltip $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_events_shortcuts $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_effect $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_cues $TMPDIR/proof/probes",
+    "env SKIP_BINDING=web_events_attribute $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_focus_emit $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_events_install $TMPDIR/proof/probes",
     "env SKIP_BINDING=web_events_haptic $TMPDIR/proof/probes",
@@ -214,8 +244,12 @@
     "env EVENT_SKIP=web_commands_path $TMPDIR/proof/generated",
     "env EVENT_SKIP=web_focus_row $TMPDIR/proof/generated",
     "rustc --version",
-    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
+    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "rustc --version",
+    "$LASER test $TMPDIR/eventconsumer.lsrk --json --pilot-fuel 200000000",
+    "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
+    "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm"
   ],
-  "source_sha256": "a00557c165cad8bbda21759dfc220999dd43ddb1f8e29b6d4a943c1eda6ffbe9",
+  "source_sha256": "97ce8409257b7be7cd194129413113c6ae1e6d61ef05956692109f4149eef444",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
