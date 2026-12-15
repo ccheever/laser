@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    names();
     uses();
     let mut blocks = vec![];
     let mut errors = vec![];
@@ -245,4 +246,71 @@ fn uses() {
     }
     std::fs::write("uses.bin", dst).unwrap();
     println!("{count} use vectors");
+}
+
+fn names() {
+    let mut dst = vec![];
+    let mut count = 0;
+    let mut add = |s: &str, mode: usize| {
+        let (msg, pos) = parser::name_capture(s, mode);
+        text(&mut dst, s);
+        put(&mut dst, mode);
+        put(&mut dst, pos);
+        text(&mut dst, &msg);
+        count += 1;
+    };
+    for s in [
+        "",
+        "t interval=1000 running=on tick=step",
+        "t every 1.50 when on then step",
+        "tick",
+        "every=0.25 every=2",
+        "run=\"s\"",
+        "ms 2 period 3 if x active y onTick z",
+        "do call",
+        "interval=0.000001 enabled 0 then 100",
+    ] {
+        add(s, 0);
+        add(s, 1);
+    }
+    for s in [
+        ": T =",
+        ": option<action(abc, num)>",
+        ": list[32] persist",
+        "as foo",
+        "as T?",
+        "as A<B, C> = x",
+        "as T[2.00]",
+        "as 5.0001",
+        "persist",
+        "as",
+        "x",
+    ] {
+        for mode in 2..8 {
+            add(s, mode);
+        }
+    }
+    for op in [
+        "?", ":", "+", "-", "*", "/", "%", "&&", "||", "==", "!=", "<", "<=", ">", ">=", "and",
+        "or", "not", "=", "x", "123", "text",
+    ] {
+        add(&format!("x\n  {op} y\n"), 8);
+    }
+    for s in ["x\n", "x 2", "x\n  y", "x + 3"] {
+        add(s, 9);
+    }
+    for s in [
+        "apple.when=x",
+        "web . w = 3",
+        "android.name=hello",
+        "windows.x.y=2",
+        "linux.y=z",
+        "x.y=z",
+        "web.x",
+        "apple.x == 1",
+    ] {
+        add(s, 10);
+    }
+    std::fs::write("names.bin", dst).unwrap();
+    println!("{count} name vectors");
 }
