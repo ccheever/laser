@@ -26,7 +26,7 @@ Source the lane environment and run from this directory.
 ```bash
 source /Users/ccheever/k-port/lanes/base/lane-env.sh
 cd "$LANE_ROOT/laser/examples/exact3/base"
-python3 oracle/run.py
+./check.sh
 ```
 
 Use a module stem as argument for one section. The runner writes to
