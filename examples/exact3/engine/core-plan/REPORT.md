@@ -55,7 +55,7 @@ and clock faults ran before both compiler changes.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 398/398 native and wasm32 | 9,384 operations in 319 traces, 78 private tests and one provider test |
 | Session portable subset | Node passed | 292 portable cases through admission |
-| Native session adapter | 9,384/9,384 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 9,892/9,892 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 30/30 | Eleven groups through op 136 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
@@ -1162,3 +1162,22 @@ stock cost run passed 25, ignored six and failed zero. The index
 coordinator remains paused during these timer checks to fit the
 four-process budget. Earlier in the lane a scheduling overlap
 briefly exceeded that budget. I corrected the scheduling.
+
+### Timer adoption
+
+The mounted run matched 9,892/9,892 calls byte for byte with hash
+fc70933f6aa2db972125705b9c2c5156286b7fa6b2d08be6b2622fc2d17ff4ea.
+K published 21 timer batches with 15 changes. Components passed
+2/2, kept order and allocation 1/1 each. Five original control
+runs passed. All 15 faults failed as expected, including both
+timer faults at the original state.timers[1].armed assertion.
+The adapter held back publication for one and replaced the K armed
+field with zero for the other. The storage seam is adopted.
+
+The first focused protocol sweep caught 121/131. The ten remaining
+changes were all caught on rerun after testing maximum widths,
+malformed headers and discarded batches. The owner dispatch check
+also exercises the mounted gate and the neighboring opcode. The
+shared table sweep is running separately. The repository check
+passed 22/22, issue format and 2,233 references in 328 LLP files
+across 54,221 files.
