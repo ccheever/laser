@@ -35,6 +35,7 @@ pub fn test_cl_wn_invalid() -> bool:
   w[12]=1
   w[13]=24
   if cl_warnings_navigation(w:w.as_slice(), t:b"\xff", op:1, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
+  if cl_warnings_navigation(w:w.as_slice(), t:b"", op:12, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
   w[13]=36
   if cl_warnings_navigation(w:w.as_slice(), t:b"", op:1, edit d:d.as_mut_slice(), edit r:r.as_mut_slice())!=CL_NONE-1: return false
   w[13]=24

@@ -2,7 +2,7 @@ import os,sys,shutil,subprocess,re,platform,hashlib,json
 from join_wn import root,library,lower,Path
 env=os.environ
 src=root/'oracle'
-work=Path(env['CARGO_TARGET_DIR']).resolve()/'wn'
+work=Path(env['CARGO_TARGET_DIR']).resolve()/('wn-mutations' if 'KMUTATE_ROOT' in env else 'wn')
 work.mkdir(exist_ok=True,parents=True)
 os.chdir(work)
 env['TMPDIR']=str(work)
@@ -10,13 +10,13 @@ tree=Path(env['RUST_TREE']).resolve()
 laser=env['LASER']
 commands=[]
 def run(tag,*cmd,cwd=work):
-    commands.append(' '.join(map(str,cmd)).replace(str(tree),'$RUST_TREE').replace(str(src),'oracle').replace(str(work),'$WORK').replace(laser,'$LASER'))
+    commands.append(' '.join(map(str,cmd)).replace(str(tree),'$RUST_TREE').replace(str(src),'oracle').replace(str(work),'$WORK').replace(laser,'$LASER').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'))
     print(tag,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     Path(tag+'.log').write_text(p.stdout)
     if p.returncode:sys.exit(p.stdout[:1300]+p.stdout[-1300:])
     return p.stdout
-def harvest():
+def dependencies():
     cargo=run('cargo','cargo','build','--offline','--locked','--message-format=json','-p','contract-lower',cwd=tree)
     deps={}
     for line in cargo.splitlines():
@@ -31,6 +31,10 @@ def harvest():
     for name in 'contract_lower contract_syntax contract_types contract_analyze exact_kernel_style exact_svg_file exact_plan exact_route exact_motion exact_num exact_color exact_forma icu_locale sha2 serde_json'.split():
         flags.extend(['--extern',name+'='+str(deps[name])])
     env['CARGO_PKG_VERSION']='0.1.0'
+    return flags
+
+def harvest():
+    flags=dependencies()
     # Expose the private visitors to the harness within their original module.
     shutil.copytree(tree/'contract/lower/cldr','cldr',dirs_exist_ok=True)
     shutil.copytree(tree/'contract/lower/src','ref',dirs_exist_ok=True)
@@ -58,11 +62,28 @@ def suite(raw):
         tests+=f'\npub fn test_cl_wn_{i}() -> bool:\n  facets fuel\n  return cl_wn_batch({literal(g.hex())})\n'
     return tests
 
+def integration():
+    from adapter import install
+    os.environ['RUST_TEST_THREADS']='2'
+    results=install.test(work,tree,run)
+    return dict(results=results,commands=commands[:],library=hashlib.sha256(Path('libnav.a').read_bytes()).hexdigest(),vectors=hashlib.sha256((src/'vectors.tsv').read_bytes()).hexdigest())
+
 mode=sys.argv[1] if len(sys.argv)>1 else ''
 shutil.copy(lower/'types.lsrk','.')
 source=library()
 Path('nav.lsrk').write_text(source)
 build=[laser,'build','nav.lsrk','--release','--lean','--static-lib','libnav.a','--emit-abi','abi']
+if mode=='integrate':
+    run('native',*build)
+    Path('integration.json').write_text(json.dumps(integration(),indent=2))
+    sys.exit()
+if mode=='bench':
+    import bench
+    run('native',*build)
+    bench.measure(tree,dependencies(),run);sys.exit()
+if mode=='mutate':
+    import mutate
+    mutate.mutations(work);sys.exit()
 if mode=='build':
     print(run('native',*build));sys.exit()
 if mode not in ('replay','k','wasm','probe'):
@@ -72,9 +93,8 @@ if mode not in ('replay','k','wasm','probe'):
     assert raw==(src/'vectors.tsv').read_text(),'Rust answers changed'
 else:raw=(src/'vectors.tsv').read_text()
 if mode=='probe':
-    import probe
-    run('mutated',laser,'build','nav.lsrk','--dev','--lean','--emit-abi','abi','--static-lib','libnav.a')
-    probe.replay(raw)
+    import mutate
+    mutate.probe(work,laser,raw,source)
     sys.exit()
 tests=suite(raw)
 Path('suite.lsrk').write_text(source+tests)
@@ -91,6 +111,12 @@ run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*[f
 run('node','node',src/'wasm.js',str(len(names)))
 report=dict(host=platform.platform(),rustc=run('rust','rustc','--version').strip(),laser=env['K_PIN'],exact3=env['EXACT3_PIN'],
  compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
- commands=commands,rung1=dict(approved=approved,residual=sites-approved),replay=dict(vectors=len(raw.splitlines()),passed=passed,wasm=len(names)))
+ vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),commands=commands,rung1=dict(approved=approved,residual=sites-approved),replay=dict(vectors=len(raw.splitlines()),passed=passed,wasm=len(names)))
 print(report)
-if not mode:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if mode=='k':Path('k.json').write_text(json.dumps(report,indent=2)+'\n')
+if not mode:
+    import mutate
+    report['rung2']=mutate.mutations(work)
+    report['rung3']=integration()['results']
+    report['commands'].extend(['kmutate FILE.lsrk --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"','WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture'])
+    (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

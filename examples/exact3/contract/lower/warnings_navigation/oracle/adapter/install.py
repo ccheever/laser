@@ -57,16 +57,57 @@ def stage(work,tree):
     (ref/'Cargo.lock').write_text(lock[:k]+'\n "wn-ffi",'+lock[k:]+'\n[[package]]\nname = "wn-ffi"\nversion = "0.1.0"\n')
     os.environ['WN_LIB']=str(work)
     return ref
+
+def instrument(ref,tree):
+    # Run the original visitors' input generator through the new call sites.
+    # Keep its trace separate so that the stock suites must reach K themselves.
+    from programs import programs
+    lower=ref/'contract/lower/src'
+    w=lower/'warnings'
+    (w/'programs.rs').write_text(json.dumps(programs(tree),ensure_ascii=False))
+    (w/'vectors.rs').write_text((here.parent/'vectors.rs').read_text().replace('"{op}\\t','"WN_{op}\\t'))
+    with (lower/'warnings.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod vectors;\n#[test] fn wn_vector_replay(){vectors::run()}\n')
+
 def test(work,tree,run):
     ref=stage(work,tree)
+    instrument(ref,tree)
     results={}
-    for package in ('contract-lower','exact-core-eval'):
+    for package in ('contract-lower','exact-core-eval','interfaces'):
         trace=work/(package+'.trace')
         trace.unlink(missing_ok=True)
         os.environ['WN_TRACE']=str(trace)
-        log=run(package,'cargo','test','--locked','--offline','-p',package,cwd=ref)
+        cmd=['cargo','test','--locked','--offline','-p']
+        if package=='interfaces':
+            cmd.extend(['contract-lower','--lib','warnings::wn_vector_replay','--','--exact','--nocapture'])
+        else:
+            cmd.append(package)
+            if package=='contract-lower':cmd.extend(['--','--skip','warnings::wn_vector_replay'])
+        log=run(package,*cmd,cwd=ref)
         count=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log)))
-        calls=trace.read_bytes()
-        assert count and calls
-        results[package]=dict(tests=count,calls=len(calls),ops=sorted(set(calls)))
+        ignored=sum(map(int,re.findall(r'(\d+) ignored;',log)))
+        calls=trace.read_bytes() if trace.exists() else b''
+        results[package]=dict(tests=count,ignored=ignored,calls=len(calls),ops=sorted(set(calls)))
+        print(package,results[package],flush=True)
+        assert count and calls,package
+        if package=='interfaces':
+            rows=sorted(set(line[3:] for line in log.splitlines() if line.startswith('WN_')))
+            assert rows==(here.parent/'vectors.tsv').read_text().splitlines()
+            assert sorted(set(calls))==list(range(1,12))
+            results[package]['vectors']=len(rows)
+    del os.environ['WN_TRACE']
+    artifacts=run('artifacts','cargo','test','-p','contract-lower','--lib','--locked','--offline','--no-run','--message-format=json',cwd=ref)
+    binary,=[j['executable'] for j in (json.loads(l) for l in artifacts.splitlines() if l.startswith('{')) if j.get('executable') and j['target']['name']=='contract_lower']
+    disabled=[]
+    for op in range(1,12):
+        p=subprocess.run([binary,'--exact','warnings::wn_vector_replay','--nocapture'],cwd=ref/'contract/lower',
+            env=dict(os.environ,WN_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        if op==11:
+            assert p.returncode==101 and 'assertion \x60left == right\x60 failed' in p.stdout,p.stdout[-500:]
+        else:
+            actual=sorted(set(l[3:] for l in p.stdout.splitlines() if l.startswith('WN_')))
+            assert not p.returncode and actual!=rows,op
+            assert all(l.startswith(str(op)+'\t') for l in set(actual)^set(rows)),op
+        disabled.append(op)
+    results['interfaces']['bypasses_refused']=disabled
     return results
