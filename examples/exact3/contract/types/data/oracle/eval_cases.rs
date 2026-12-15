@@ -483,4 +483,39 @@ pub fn run() {
         let x = format!("[{}]", vec!["1"; n].join(","));
         probe(&s, &bounded(Number, 2), &x, None, &[]);
     }
+
+    for call in [
+        Expr::Call("Other".into(), vec![], site(2)),
+        Expr::Call("Point".into(), vec![Expr::Number(0., site(3))], site(2)),
+        Expr::Call("Point".into(), vec![arg("x", 3), arg("x", 5)], site(2)),
+        Expr::Call("Point".into(), vec![arg("z", 3)], site(2)),
+        Expr::Call("Point".into(), vec![arg("x", 3)], site(2)),
+    ] {
+        probe(
+            &s,
+            &list(point()),
+            "",
+            Some(&Expr::List(vec![call], site(1))),
+            &[target("x", RefinementKind::Range { min: 0., max: 1. })],
+        )
+    }
+    let mut rule = target("x", RefinementKind::Range { min: 0., max: 1. });
+    rule.target = RefinementTarget::ShapeField {
+        shape: "Event".into(),
+        field: "x".into(),
+    };
+    probe(&s, &event(), "{\"$\":\"On\",\"x\":42}", None, &[rule]);
+    for (n, last) in [(63, 3), (64, 4), (65, 3)] {
+        let mut bytes = vec![5; n];
+        bytes.push(last);
+        let mut map = Shapes::default();
+        map.static_data.insert("a".into(), (Number, bytes.into()));
+        probe(
+            &map,
+            &Number,
+            "",
+            Some(&Expr::Ident("a".into(), site(1))),
+            &[],
+        )
+    }
 }

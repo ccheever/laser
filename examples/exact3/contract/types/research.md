@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. The first four groups cover 31 files at rung 3.
-Nine groups remain. The sections follow the work
+Keep shipping Rust. The first six groups cover 36 files at rung 3.
+Seven groups remain. The sections follow the work
 in time order. See [the latest paired measurements](#syntax-measurements),
 [mutation results](#final-mutation-audit) and [REPORT.md](REPORT.md)
 for the current results and limits.
@@ -857,3 +857,27 @@ rose from 166,300 to 270,753 bytes per check. The group-only
 collection fixture regressed 41.66% with the same application.
 This does not isolate the cost of any single provider. Retain the
 full baselines for the integrated profiling pass. Rust stays in use.
+
+## Six groups with static data
+
+The [joined run](oracle/bench-joined-data.txt) on 9d7587d8 approved
+5,004 sites on each target and retained 3,749 runtime checks. The
+Wasm exports matched 14,079 Rust observations across five groups.
+The first [data study](data/research.md) measures standalone declarations
+and a stock checker with only static data replaced. The joined checker
+adds every active adapter. Both compare with shipping Rust.
+
+| Checker input | Median change | 95% paired interval | Rust bytes / calls to allocate | Joined bytes / calls to allocate |
+|---|---:|---:|---:|---:|
+| 32 slots, 16 actions | +69.55% | +63.58 to +73.49% | 166300 / 1732 | 270753 / 2862 |
+| Collection and named add | +84.80% | +80.84 to +98.70% | 47613 / 635 | 102465 / 1123 |
+| JSON numbers | +175.08% | +162.22 to +211.08% | 35986 / 557 | 134192 / 1792 |
+| Inline numbers | +180.91% | +179.18 to +195.73% | 33820 / 522 | 136648 / 1800 |
+
+All costs are per check. All four controls had median changes under
+0.5% in magnitude. The two data workloads exercise type resolution,
+formatting and a small component. The gap between the stand-alone
+and joined results does not identify a cause. In particular the
+checker builds the rest of the file too. Profile the full graph,
+including construction of type projections and allocations for empty
+tables, before changing any representation. Keep shipping Rust.

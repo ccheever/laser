@@ -30,7 +30,7 @@ fn ct_dt_literal(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Sli
 		return 0
 	if (k==2 or k==4 or k==5) and tag==4:
 		let s=a.tail(i+5).take(ct_data_read(src: a,pos: i+1))
-		if k==2 and s.len>16777216:
+		if ct_dt_long_string(k:,size: s.len):
 			let start=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
 			return ct_ag_result(code: 12,n: ct_ag_put(edit dst:,pos: start,s: b"string exceeds maximum length (16777216 bytes)"))
 		if k==4 and ct_dt_find(p:,b:,key: s,start: p[t+6],count: p[t+5],stride: 2)==0:
@@ -63,3 +63,6 @@ fn ct_dt_array(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice
 	h[f+13]=i+9
 	h[0]=ct_dt_header(k: 6,n:,pos: h[0],edit dst:)
 	return 0
+
+fn ct_dt_long_string(k,size: u32) -> bool:
+	return k==2 and size>16777216

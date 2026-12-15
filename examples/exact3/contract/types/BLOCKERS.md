@@ -356,6 +356,19 @@ A parameter written as `out: Slice[u8]` produced LSR0002, expected
 parameter name, found `out`. I used `dst: Slice[u8]`. A diagnostic
 naming the reserved word and its role would explain the correction.
 
+### Static JSON output capacity
+
+The first implementation wrote §out§ for a local and grouped cursor
+and scratch arguments under one §edit§. The first spelling is reserved
+(LSR0002). In the second, the later argument was read-only (LSR0105,
+LSR1003 and LSR0107). In data/json_keys.lsrk, removing the second
+§edit§ on the cursor in ct_data_key and running §data/check.sh build§
+reproduces the issue. The code now uses explicit §edit§ per loan and
+a local named §pos§. I wanted the parameter list to group the mode
+as it groups the type. More importantly, a checked append returning
+a space request would eliminate manual sentinel propagation. See
+the proposed experiment in data/research.md. Neither blocks the port.
+
 ## Group integration
 
 The lead is working through the following groups in dependency
@@ -364,8 +377,6 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| collections | 4 | 2,094 | Collection bindings and both origin suites |
-| data | 1 | 1,446 | Static data checking |
 | checks | 8 | 2,220 | Expression acceptance and specialized checks |
 | calls | 5 | 1,966 | Calls, actions, tasks and sequences |
 | patterns | 6 | 2,072 | Match, pattern and injection checks |

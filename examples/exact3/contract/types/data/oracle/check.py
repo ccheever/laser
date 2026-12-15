@@ -149,6 +149,7 @@ def generated(tree):
             "--extern",f"data_ffi={work}/libdata_ffi.rlib","-o",work/"roster",cwd=ctx.rust)
     stage["per_entry"]=int(ctx.run("./roster"))
     stage["generator"]=ctx.sha(oracle/"generated.rs")
+    stage["entries"]=["ct_data_json","ct_data_eval","ct_data_start","ct_data_source"]
     assert stage["per_entry"]>=1_000_000
     print("Generated inputs",stage["per_entry"])
 
@@ -161,6 +162,7 @@ def integrated():
     stage=ctx.step("rung3")
     stage["bypassed"]=[p.name for p in sorted((oracle/"adapter").glob("*.rs")) if (ctx.src/p.name).is_file()]
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
+    stage["projection"]=ctx.sha(oracle/"schema_input.rs")
     packages=["contract-types","contract-analyze"]
     expected=baseline(ctx.run,ctx.rust,work,packages)
     actual=[]

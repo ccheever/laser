@@ -22,6 +22,10 @@ A scalar starts with its kind. A container adds its byte size and
 count as two little-endian words. Strings and object keys start with
 a byte length. Floating values retain their exact bits. Syntax loans
 add tags for names, unary operations, option constructors and calls.
+The schema, syntax and path arguments are private projections of
+Rust strings or the corresponding checked K providers. They borrow
+valid UTF-8 and in-range type, field and variant indices. The JSON
+and earlier Plan byte streams are untrusted. K checks their encoding.
 Byte positions identify existing syntax spans. JSON diagnostics use
 the path or declaration span.
 
@@ -35,7 +39,9 @@ storage. A successful call transfers only the used byte prefix.
 ## Evidence
 
 `oracle/decl_cases.rs` exercises the actual publication API as well as
-the source protocol. The suppression test requires each missing K
+the source protocol. The shape owner retains successful bindings
+and releases them with the rest of the check. All temporary schema,
+tree and scratch leases end with a declaration. The suppression test requires each missing K
 entry to change a full-API observation. The generator compares JSON,
 namespace lookup, source resolution and prior Plan value decoding
 against the original Rust implementations. The JSON reader can
@@ -47,10 +53,10 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 1232 |
+| Rust oracle and generators | 1267 |
 | Rust projections | 268 |
 | Rust adapter | 142 |
 | Rust benchmarks | 107 |
-| Python | 324 |
-| K private probes | 181 |
+| Python | 326 |
+| K private probes | 281 |
 | Shell | 24 |

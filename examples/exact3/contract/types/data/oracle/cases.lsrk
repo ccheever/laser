@@ -179,3 +179,103 @@ pub fn test_ct_data_plan_limit() -> bool:
 	if not ct_dt_bad_count(size: 67108865,available: 67108866): return false
 	if ct_dt_bad_count(size: 1,available: 1): return false
 	return ct_dt_bad_count(size: 1,available: 0)
+
+pub fn test_ct_data_source_guards() -> bool:
+	var p: FixedArray[u32,40]=fixed_new()
+	var h: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	p[1]=9
+	p[6]=37
+	p[9]=9
+	p[14]=16
+	p[16]=7
+	p[21]=23
+	p[23]=7
+	p[28]=30
+	p[37]=1
+	for j in 0..<2:
+		let r=ct_data_source(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if j==0 and (r>>32)!=3: return false
+		if j==1 and (r>>32)!=1: return false
+		p[23]=8
+	return true
+
+pub fn test_ct_data_frame_budget() -> bool:
+	var h: FixedArray[u32,31]=fixed_new()
+	for i in 17..<32:
+		h[2]=0
+		let a=ct_dt_push(t: 7,i: 4,kind: 0,index: 0,rule: 0,edit h: h.as_mut_slice().take_mut(i))
+		if a!=0 or h[2]!=3: return false
+		let b=ct_dt_push(t: 3,i: 9,kind: 1,index: 6,rule: 12,edit h: h.as_mut_slice().take_mut(i))
+		if i<31 and b!=0xffffffffffffffff: return false
+		if i==31 and (b!=0 or h[2]!=17 or h[17]!=3 or h[18]!=9 or h[19]!=1 or h[20]!=6 or h[29]!=12): return false
+	return true
+
+pub fn test_ct_data_max_string() -> bool:
+	if ct_dt_long_string(k: 2,size: 16777216): return false
+	if not ct_dt_long_string(k: 2,size: 16777217): return false
+	if ct_dt_long_string(k: 4,size: 16777217): return false
+	return not ct_dt_long_string(k: 5,size: 16777217)
+
+pub fn test_ct_data_empty_suffix() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	for i in 0..<6:
+		let n=ct_dt_finish(pos: i,code: 1,fmt: b"",x: b"",y: b"",z: b"",w: b"",edit dst: dst.as_mut_slice())
+		if i>4 and n!=0xffffffffffffffff: return false
+		if i<=4 and n!=4294967296+as_u64(i): return false
+	return true
+
+pub fn test_ct_data_nonfinite_id() -> bool:
+	var p: FixedArray[u32,16]=fixed_new()
+	var h: FixedArray[u32,17]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	p[0]=1
+	p[1]=9
+	p[9]=6
+	let n=ct_data_eval(p: p.as_slice(),a: b"\x03\x00\x00\x00\x00\x00\x00\xf0\x7f",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return (n>>32)==10
+
+// Reference a previously published action type with one parameter.
+// Comparison consumes two scratch words beyond the current frame.
+pub fn test_ct_data_action_workspace() -> bool:
+	var p: FixedArray[u32,36]=fixed_new()
+	var h: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	p[0]=1
+	p[1]=14
+	p[4]=1
+	p[10]=1
+	p[11]=14
+	p[13]=1
+	p[14]=12
+	p[19]=1
+	p[20]=21
+	p[21]=22
+	for n in 17..<20:
+		let r=ct_data_eval(p: p.as_slice(),a: b"\x07\x01\x00\x00\x00a",b: b"a",c: b"",d: b"\x03",edit h: h.as_mut_slice().take_mut(n),edit dst: dst.as_mut_slice())
+		if n<19 and r!=0xffffffffffffffff: return false
+		if n==19 and (r!=1 or dst[0]!=3): return false
+	p[1]=29
+	p[29]=8
+	p[34]=22
+	let ref_bytes=b"\x05\x0f\x00\x00\x00\x01\x00\x00\x00\x07\x01\x00\x00\x00a"
+	let r=ct_data_eval(p: p.as_slice(),a: ref_bytes,b: b"a",c: b"n",d: b"\x03",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	let msg=b"`n` at `/0`: `data a` has type ``, expected ``"
+	return (r>>32)==1 and as_u32(r)==msg.len+4 and ct_ag_eq(a: msg,b: dst.as_slice().tail(4).take(msg.len))
+
+pub fn test_ct_data_source_after_refinements() -> bool:
+	var p: FixedArray[u32,29]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	p[1]=9
+	p[5]=1
+	p[6]=16
+	p[8]=1
+	p[9]=2
+	p[16]=2
+	p[18]=1
+	p[21]=2
+	p[27]=2
+	p[28]=1
+	let r=ct_data_source(p: p.as_slice(),a: b"s",b: b"x",c: b"docs",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return r==8589934596 and ct_ag_eq(a: dst.as_slice().take(4),b: b"docs")

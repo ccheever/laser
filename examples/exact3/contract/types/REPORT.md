@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events, routes and collections passed rung 3.**
+**Lead, algebra, events, routes, collections and data passed rung 3.**
 The first three groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 32 | 17,516 |
+| 0 | 31 | 16,070 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 35 | 9,207 |
+| 3 | 36 | 10,653 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -533,3 +533,51 @@ temporary public entry. The scratch installer now documents this
 entry. The source resolver and type spelling provider remain the
 original crate's calls in the standalone data run. The combined
 build installs the algebra providers for those operations too.
+
+The first complete data overlay passed 1,326 vectors, 232 tests per
+arm and Wasm, 88 directed faults, 42 additional API observations,
+four export suppressions, one million inputs per export, all 78 type
+tests and both analyzer tests. The initial independent validator
+samples failed the survivor assertion for unclassified mutations.
+Ten changes in variant handling survived because paths in the first
+cases were at the root or the inactive variant had no nested enum.
+Three changes to record handling, three to diagnostics and three to
+the evaluation entry also needed follow-up. Nested list, empty enum,
+spelling, argument, optional and prior-value cases extend the replay.
+An inner timeout in the new binding sample is the unconditional
+wrapper transition at line 13, which loops on a scalar. It is counted
+separately from result mismatches. No timed-out run counts as parity.
+
+Independent sampling initially exited with assertion failures on
+unexpected survivors. Rerunning survivors after adding probes and
+resampling changed K files leaves 665 refusals, four inner Wasm
+timeouts and eleven equivalent edits in 680 attempts. The declaration
+loop timed out when "and" became "or". Two changes to the walk left
+the current frame in place. The extra source-selection probe refused
+the last changed refinement offset. See data/oracle/mutation-audit.tsv
+and data/mutation-survivors.tsv for counts and explanations.
+
+The paired section measurements on 9d7587d8 show +45.76% for
+JSON, +93.97% for text and +81.38% for inline data. The whole checker
+with just this adapter regressed 64.79% on JSON and 75.41% on inline
+values. Keep Rust. Raw samples and memory requests are in
+data/oracle/bench.txt. See data/research.md for uncertainty and limits.
+
+Joined data replay matched 14,079 observations across the five direct
+Wasm suites. On 9d7587d8 both targets approved 5,004 sites and kept
+3,749 runtime checks. The whole checker on JSON and inline data took
+175.08% and 180.91% longer than shipping Rust respectively. See
+oracle/bench-joined-data.txt and research.md. No adoption.
+
+## Static data at rung 3
+
+Compiler 9d7587d8 passed 1,335 Rust observations and
+241 tests on each of native release, sanitizer, Pilot and Wasm.
+It rejected all 88 directed edits. All 42 extra declaration
+checks matched the original. Each of 4 suppressed exports changed
+the application run. The generator checked 1,000,000 cases per
+entry point. The scratch overlay replaces all of static_data.rs.
+The original and adapted suites matched for 78 type tests and
+2 analyzer tests. The K-only release build passed.
+Native proof approved 861 sites and retained 831 checks.
+See [the results](data/evidence.json) and [the study](data/research.md).
