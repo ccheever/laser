@@ -3,7 +3,15 @@ extern crate alloc;
 use exact_core::{CoreFault, SlotId};
 mod stepped {
     pub async fn yield_checkpoint() {
-        unreachable!()
+        let mut yielded = false;
+        std::future::poll_fn(move |_| {
+            if std::mem::replace(&mut yielded, true) {
+                std::task::Poll::Ready(())
+            } else {
+                std::task::Poll::Pending
+            }
+        })
+        .await
     }
 }
 mod splices;
@@ -180,6 +188,7 @@ impl Replay {
 }
 mod tree;
 fn main() {
+    splices::release_trace();
     tree::collect();
     tree::contributions();
     header();

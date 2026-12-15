@@ -124,7 +124,7 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,570 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,582 lines of harness and measurement
 code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
 The storage check and its oracle contribute another 1,829 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
@@ -137,7 +137,18 @@ or `./fonts/check.sh mutate` for its source survey. See
 product callbacks and dynamic state. Its group evidence records the
 portable subset separately. The root adapter runs the lead and storage
 overlays, and the fonts adapter runs its own overlays on clean Rust.
-The production K join includes all three groups.
+The production join includes each staffed group with committed K.
+
+### Order
+
+Run `./order/check.sh` or `./order/check.sh mutate`. The [order
+notes](order/NOTES.md) describe the B+ tree, versions and release
+protocol. The driver and oracle have 1,106 lines excluding 59 lines
+of adapter setup. The Rust adapter delegates only admission,
+visibility and splice predicates. The differential harness exercises
+the K trees and ropes, including private allocation and drop tests.
+Rust keeps the original fault-injecting allocator in the integration
+tests. None of these rows claims a full replacement.
 
 ## Interface contract
 

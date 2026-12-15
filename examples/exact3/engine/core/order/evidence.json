@@ -1,0 +1,299 @@
+{
+  "group": "order",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "scope": "Checkpoint before full rerun. Main replay is the initial 108 turns. Later focused results below include the newly added tests. No integration result yet.",
+  "source": {
+    "sha256": "bef4dcc7fce42140e797015c049f7c8ebe0fb7826c976787a42cee3956d82f00",
+    "files": [
+      "types",
+      "storage/directory",
+      "order/base",
+      "order/rope",
+      "order/splices",
+      "order/storage",
+      "order/rank",
+      "order/balance",
+      "order/tree"
+    ]
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 8,
+    "failed": 0
+  },
+  "lean": {
+    "native64": {
+      "approved": 410,
+      "residual": 409
+    },
+    "wasm32": {
+      "approved": 22,
+      "residual": 8
+    }
+  },
+  "wasm_tests": 1,
+  "vectors": {
+    "base": {
+      "bytes": 528,
+      "sha256": "eae59a991dc2c8a44e6ebf74b041573f901f3902f958a553d893e38a5d195f1d"
+    },
+    "limits": {
+      "bytes": 1008,
+      "sha256": "a514c071790772f98eb3a7dc7845a20c2888eaba546aaef0619cfd2fda2f302d"
+    },
+    "moves": {
+      "bytes": 3928,
+      "sha256": "5be6f3ea0925b66a609136d277d4328331cde4b6974996a53a9c07d206454f6a"
+    },
+    "splices": {
+      "bytes": 32548,
+      "sha256": "2dccc84c670f8ce4052aa93c17a5e25d0ee7f7c7a7775d2bdeeeda7c4a57eb0b"
+    },
+    "tree": {
+      "bytes": 15480,
+      "sha256": "b2a21ddd8a79218695a91c9fc0fe6104dc4b43b92896feb1e57037b8b2e19d1f"
+    }
+  },
+  "mutations": [
+    [
+      "base",
+      "next_head>head",
+      "next_head>=head"
+    ],
+    [
+      "base",
+      "frozen and fence!=other_fence",
+      "frozen and fence==other_fence"
+    ],
+    [
+      "base",
+      "ack!=other_ack",
+      "false"
+    ],
+    [
+      "base",
+      "parent!=other_parent",
+      "false"
+    ],
+    [
+      "base",
+      "count<=size-index",
+      "count<size-index"
+    ],
+    [
+      "base",
+      "insert>as_u64",
+      "insert>=as_u64"
+    ],
+    [
+      "base",
+      "count!=0 and start!=dest",
+      "count!=0 or start!=dest"
+    ],
+    [
+      "moves",
+      "if x.tail and y.head and x.after==y.first: kept-=1",
+      "if false: kept-=1"
+    ],
+    [
+      "moves",
+      "x.after<=y.first",
+      "true"
+    ],
+    [
+      "moves",
+      "if t.kind!=CORE_ROPE_NEW: start+=pos",
+      "if false: start+=pos"
+    ],
+    [
+      "moves",
+      "if n.head and n.first==0: records-=1",
+      "if false: records-=1"
+    ],
+    [
+      "moves",
+      "if n.tail and n.after==p.base_len: records-=1",
+      "if false: records-=1"
+    ],
+    [
+      "moves",
+      "if item==0: item=split.right",
+      "if false: item=split.right"
+    ],
+    [
+      "moves",
+      "if p.moved==CORE_NO_SLOT: p.moved=p.spans",
+      "if true: p.moved=p.spans"
+    ],
+    [
+      "moves",
+      "if dest>core_rope_size",
+      "if dest>=core_rope_size"
+    ],
+    [
+      "moves",
+      "or e.remove!=0 or e.index",
+      "or true or e.index"
+    ],
+    [
+      "moves",
+      "result.compared+=1",
+      "result.compared+=2"
+    ],
+    [
+      "moves",
+      "remove: t.offset-old",
+      "remove: t.offset"
+    ],
+    [
+      "moves",
+      "base.head=turn.head",
+      "base.head=0"
+    ],
+    [
+      "moves",
+      "if not core_order_require(nodes:, ids:, order: pending.order",
+      "if core_order_require(nodes:, ids:, order: pending.order"
+    ],
+    [
+      "moves",
+      "while nodes.len>before:",
+      "while nodes.len>before+1:"
+    ],
+    [
+      "splice_budget",
+      "while ids.len>issued:",
+      "while ids.len>issued+1:"
+    ],
+    [
+      "splice_budget",
+      "while inserted.len>k:",
+      "while inserted.len>k+1:"
+    ],
+    [
+      "splice_budget",
+      "if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED",
+      "if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_OK"
+    ],
+    [
+      "rotations",
+      "r.height>nodes.at(t.left-1).height",
+      "r.height>=nodes.at(t.left-1).height"
+    ],
+    [
+      "rotations",
+      "l.height>nodes.at(t.right-1).height",
+      "false"
+    ],
+    [
+      "rotations",
+      "if l.height<=r.height+1: break",
+      "if l.height<r.height+1: break"
+    ],
+    [
+      "rotations",
+      "if cut.left==CORE_NO_SLOT or cut.right==CORE_NO_SLOT",
+      "if cut.left==CORE_NO_SLOT and cut.right==CORE_NO_SLOT"
+    ],
+    [
+      "rotations",
+      "if t.kind!=CORE_ROPE_NEW: t.offset+=pos",
+      "if true: t.offset+=pos"
+    ],
+    [
+      "limits",
+      "if placed: return CORE_STALE_BASE",
+      "if false: return CORE_STALE_BASE"
+    ],
+    [
+      "limits",
+      "width>0xffffffff-rendered",
+      "width>=0xffffffff-rendered"
+    ],
+    [
+      "limits",
+      "if dest>=t.count:",
+      "if dest>t.count:"
+    ],
+    [
+      "limits",
+      "p.handle=e.target",
+      "p.handle=0"
+    ],
+    [
+      "limits",
+      "result.width=rows.at(at+1+pos).rendered",
+      "result.width=0"
+    ],
+    [
+      "limits",
+      "if row.refs!=1: return false",
+      "if false: return false"
+    ],
+    [
+      "blocks_budget",
+      "while rows.len>at:",
+      "while rows.len>at+1:"
+    ],
+    [
+      "blocks_budget",
+      "store.live-=1",
+      "store.live-=0"
+    ]
+  ],
+  "rungs": {
+    "1": [
+      "$LASER verify replay.lsrk --target=native64 --lean --json",
+      "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+      "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm"
+    ],
+    "2": [
+      "$LASER test replay.lsrk --target=native64 --json",
+      "node $CORE/oracle/group.mjs",
+      "$LASER test focused.lsrk --target=native64 --json",
+      "$LASER test fault.lsrk --target=native64"
+    ],
+    "3": []
+  },
+  "failures": [
+    "AssertionError: ('if r.status==0:', '3-arm parity test fault.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 5076.49 ms\\n', '')",
+    "Second full replay: 8 passed, 1 failed. Incorrect turn count assertion corrected from 130 to 110."
+  ],
+  "focused": [
+    {
+      "test": "retire",
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "lean": {
+        "approved": 55,
+        "residual": 48
+      },
+      "rejected": 5
+    },
+    {
+      "test": "contributions and split_budget",
+      "passed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "lean": {
+        "approved": 189,
+        "residual": 235
+      },
+      "rejected": 5
+    }
+  ]
+}

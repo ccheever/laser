@@ -1,0 +1,45 @@
+fn core_order_retire(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=16: return false
+	var nodes: Arena[CoreRopeNode]=arena_new(0)
+	var ids: Arena[u64]=arena_new(0)
+	var refs: Arena[u64]=arena_new(0)
+	var ledger=CoreRopeLedger(live: 0)
+	var stack: FixedArray[u32, 64]=fixed_new()
+	// Construct 64 disjoint leaves and a balanced tree of 127 nodes.
+	for i in 0..<64:
+		if not ids.push(as_u64(i)+7): return false
+		let leaf=core_rope_leaf(edit nodes:, kind: CORE_ROPE_IDS, offset: i, size: 1)
+		if leaf!=i+1: return false
+	for i in 0..<63:
+		let pair=core_rope_fork(edit nodes:, a: 2*i+1, b: 2*i+2)
+		if pair!=65+i: return false
+	var p=core_pending_splices_new(edit nodes:, base: core_order_initial(), parent: core_order_parent(), order: 127)
+	p.moved=p.spans
+	var short: Arena[u64]=arena_new(513)
+	if core_pending_retain(edit ledger:, edit refs: short, nodes:, p:) or short.len!=0 or ledger.live!=0: return false
+	if not core_pending_retain(edit ledger:, edit refs:, nodes:, p:): return false
+	if refs.len!=128 or ledger.live!=128 or refs.at(127)!=2: return false
+	let held=core_rope_retain(edit ledger:, edit refs:, nodes:, root: 126)
+	if refs.at(125)!=2 or refs.at(124)!=1 or refs.at(63)!=1: return false
+	var walk=core_rope_drop_start(root: p.order, edit stack: stack.as_mut_slice())
+	if core_rope_drop_step(edit ledger:, edit refs:, nodes:, edit walk:, edit stack: stack.as_mut_slice())!=(data.read_u32_le(0)!=0): return false
+	if walk.released!=64 or walk.top!=1 or stack[0]!=126 or ledger.live!=64: return false
+	if core_rope_drop_step(edit ledger:, edit refs:, nodes:, edit walk:, edit stack: stack.as_mut_slice())!=(data.read_u32_le(4)!=0): return false
+	if refs.at(125)!=1 or walk.released!=64: return false
+	for j in 0..<2:
+		walk=core_rope_drop_start(root: p.spans, edit stack: stack.as_mut_slice())
+		if not core_rope_drop_step(edit ledger:, edit refs:, nodes:, edit walk:, edit stack: stack.as_mut_slice()): return false
+		if walk.released!=j: return false
+	if not core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:): return false
+	if refs.len!=126 or nodes.len!=126 or ids.len!=64 or ledger.live!=63: return false
+	let h=core_child_order_get(nodes:, ids:, order: 126, index: 31)
+	if not h.present or core_slot_id_bits(h.id)!=as_u64(data.read_u32_le(8)): return false
+	walk=core_rope_drop_start(root: 126, edit stack: stack.as_mut_slice())
+	if core_rope_drop_step(edit ledger:, edit refs:, nodes:, edit walk:, edit stack: stack.as_mut_slice())!=(data.read_u32_le(12)!=0): return false
+	if walk.released!=63 or ledger.live!=0: return false
+	if core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or nodes.len!=62 or refs.len!=62: return false
+	if core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or nodes.len!=0 or ids.len!=62: return false
+	if not core_rope_trim(ledger:, edit refs:, edit nodes:, edit ids:) or ids.len!=0: return false
+	walk=core_rope_drop_start(root: CORE_NO_SLOT, edit stack: stack.as_mut_slice())
+	return walk.top==0 and core_rope_drop_start(root: 0, edit stack: stack.as_mut_slice()).top==0

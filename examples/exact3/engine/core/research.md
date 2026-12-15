@@ -789,3 +789,20 @@ separately. A caller-selectable allocator could preserve that test.
 The first focused splice survey also exposed a nonterminating end
 mutation. Require a positive remainder before yielding a leaf suffix.
 The same mutant now fails at the core_rope_remainder precondition.
+
+The private storage tests distinguish live nodes, issued slots and
+the backing capacity. Saving two lengths before a turn lets the
+tree reclaim every new block and directory slot once that turn is
+discarded. Rewind checks both free lists before popping. A separate
+version that still uses the suffix refuses the rewind. Only a paged
+backend can establish whether the allocator sees the returned bytes.
+
+Published rope roots count incoming references in their own arena.
+A scratch Rust include constructs a shared 127-node tree and polls
+the original private async drop. K releases the same 64 unique nodes,
+yields and then skips the surviving half. Dropping that half releases
+63 nodes without another yield. Optimized native, sanitizer and Pilot
+passed the four-word vector. Lean approved 55 sites with 48 residual.
+All five seeded changes were refused. The session still has to call
+the three root walks and retire the arena at a safe point. Shared
+identity runs can keep the earlier allocations alive indefinitely.

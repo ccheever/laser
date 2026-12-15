@@ -49,3 +49,10 @@ splice_budget	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT:	if false:
 rewind	if returned!=rows.len-mark.rows:	if false:
 rewind	if offset<mark.rows:	if offset<=mark.rows:
 rewind	while links.len>mark.nodes*16:	while links.len>mark.nodes*16+1:
+retire	if walk.released-before==64: return false	if walk.released-before==63: return false
+retire	if count>1: continue	if count>2: continue
+retire	if before!=0: continue	if before==0: continue
+retire	while refs.len>before:	while refs.len>before+1:
+retire	if nodes.len>refs.len or refs.at(nodes.len-1)!=0: return true	if nodes.len>refs.len: return true
+split_budget	if id==0: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
+contributions	if op==0: value.insert=children	if true: value.insert=children

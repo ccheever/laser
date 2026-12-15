@@ -1,0 +1,87 @@
+// One ledger per session arena. A published order, a saved snapshot
+// and an active drop walk each own their reachable nodes. Unpublished
+// intermediates from path copies have zero inbound edges.
+record CoreRopeLedger:
+	live: u32
+
+record CoreRopeWalk:
+	top: u32
+	released: u32
+
+fn core_rope_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: Arena[CoreRopeNode], root: u32) -> unit:
+	facets no_gc, fuel
+	if root==0 or root==CORE_NO_SLOT: return
+	var stack: FixedArray[u32, 64]=fixed_new()
+	stack[0]=root
+	var top: u32=1
+	while top>0:
+		top-=1
+		let at=stack[top]-1
+		let before=refs.at(at)
+		refs[at]=before+1
+		if before!=0: continue
+		ledger.live+=1
+		let row=nodes.at(at)
+		if row.kind==CORE_ROPE_PAIR:
+			stack[top]=row.right
+			stack[top+1]=row.left
+			top+=2
+
+// Reserve all counters before acquiring the first edge. On refusal
+// the caller may still discard the candidate by truncation.
+fn core_pending_retain(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: Arena[CoreRopeNode], p: CorePendingSplices) -> bool:
+	facets no_gc, fuel
+	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT: return false
+	let before=refs.len
+	while refs.len<nodes.len:
+		if not refs.push(0):
+			while refs.len>before:
+				refs.pop()
+			return false
+	let order=core_rope_retain(edit ledger:, edit refs:, nodes:, root: p.order)
+	let spans=core_rope_retain(edit ledger:, edit refs:, nodes:, root: p.spans)
+	let origins=core_rope_retain(edit ledger:, edit refs:, nodes:, root: p.moved)
+	return true
+
+fn core_rope_drop_start(root: u32, edit stack: Slice[u32]) -> CoreRopeWalk:
+	var walk=CoreRopeWalk(top: 0, released: 0)
+	if root!=0 and root!=CORE_NO_SLOT:
+		stack[0]=root
+		walk.top=1
+	return walk
+
+// Poll once per checkpoint. A shared node consumes an incoming
+// edge but no release credit. Drop order, spans and moved in turn.
+fn core_rope_drop_step(edit ledger: CoreRopeLedger, edit refs: Arena[u64], nodes: Arena[CoreRopeNode], edit walk: CoreRopeWalk, edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let before=walk.released
+	while walk.top>0:
+		walk.top-=1
+		let at=stack[walk.top]-1
+		let count=refs.at(at)
+		refs[at]=count-1
+		if count>1: continue
+		ledger.live-=1
+		walk.released+=1
+		let row=nodes.at(at)
+		if row.kind==CORE_ROPE_PAIR:
+			stack[walk.top]=row.right
+			stack[walk.top+1]=row.left
+			walk.top+=2
+		if walk.released-before==64: return false
+	return true
+
+// Safe point between turns after publication or cancellation. Keep
+// interior holes until the last later snapshot releases its root.
+// Identity runs can be shared by disjoint slices of the same leaf.
+fn core_rope_trim(ledger: CoreRopeLedger, edit refs: Arena[u64], edit nodes: Arena[CoreRopeNode], edit ids: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<64:
+		if nodes.len>0:
+			if nodes.len>refs.len or refs.at(nodes.len-1)!=0: return true
+			nodes.pop()
+			refs.pop()
+		else:
+			if ids.len==0 or ledger.live!=0: return true
+			ids.pop()
+	return nodes.len==0 and ids.len==0

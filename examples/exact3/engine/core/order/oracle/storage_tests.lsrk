@@ -112,3 +112,35 @@ pub fn test_core_order_rewind() -> bool:
 	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: 10): return false
 	let end=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
 	return store.pool.available==nodes.len and store.live==0
+
+// Hold the old root and refuse either the first split, the new parent,
+// or the copied parent on the following merge. One block is 544 bytes.
+fn core_order_refuse_split(limit, n, op: u32) -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(limit)
+	if not core_order_append_range(edit t:, edit store:, edit nodes:, edit links:, edit rows:, end: n): return false
+	let root=t.directory.root
+	let held=store.live
+	let before=t.changes
+	var slot: u64=0
+	if op==0: slot=as_u64(n)
+	let r=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op:, index: 0, handle: slot, width: 1)
+	if r.status!=CORE_ALLOCATION_REFUSED or t.directory.root!=root or t.changes!=before: return false
+	if t.count!=n or t.rendered!=n or store.live!=held: return false
+	let first=core_order_select(t:, nodes:, links:, rows:, rank: 0, rendered: true)
+	let last=core_order_locate(t:, nodes:, links:, rows:, handle: as_u64(n-1))
+	if first.status!=0 or first.handle!=0 or last.status!=0 or last.logical!=n-1: return false
+	let done=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return store.live==0 and store.pool.available==nodes.len
+
+pub fn test_core_order_split_budget() -> bool:
+	facets no_gc, fuel
+	if not core_order_refuse_split(limit: 1088, n: 32, op: 0): return false
+	if not core_order_refuse_split(limit: 1632, n: 32, op: 0): return false
+	if not core_order_refuse_split(limit: 544, n: 1, op: 1): return false
+	if not core_order_refuse_split(limit: 2176, n: 33, op: 1): return false
+	return core_order_refuse_split(limit: 2720, n: 33, op: 1)
