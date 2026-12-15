@@ -224,6 +224,8 @@ def integration():
         local_trace_sha256=sha((work/'local.stock').read_bytes()))
     phase["all_calls"]=observe.check(trace)
     phase["negative_controls"]=observe.reject_missing(phase["all_calls"])
+    phase["coverage"]=audit.coverage(rust_tree(),overlay,observe.required_calls())
+    phase["manifest_sha256"]=sha(Path("oracle/calls.tsv").read_bytes())
 
 
 body = Path("strings.lsrk").read_text()
