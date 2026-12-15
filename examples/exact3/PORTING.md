@@ -3,70 +3,109 @@
 These rules bind every lane of the parallel port. The Rust reference is
 Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The K compiler is
 `af0e038d40604495d1dd9d5f1d0fccee0baa4487`. Both are pinned per lane.
-[LLP 0041](../../llp/0041-before-parallel-ports.research.md) gives the
-reasons. All ports are experimental. Shipping Rust stays in place.
+[LLP 0042](../../llp/0042-parallel-exact3-port.research.md) gives the
+plan and its review. All ports are experimental. Shipping Rust stays.
 
 ## What counts
 
 The goal is K that owns the work: state, allocation, algorithms, data
 structures, failure and cleanup. A K entry point in front of a Rust
-body is Rust. Each Rust file of a crate has one status in the crate's
-`coverage.csv`.
+body is Rust. Progress is counted in Rust source files, each with a
+status and the highest evidence rung it has passed.
 
 | Status | Meaning |
 |---|---|
-| `complete` | Every item in the file has a K counterpart that owns its logic and data. Its tests run in K or a differential test covers them. No handwritten Rust takes its place. |
-| `partial` | K owns some of the file's behavior. The notes column names what Rust still owns. |
+| `complete` | Every item in the source file has a K counterpart that owns its logic and data. No handwritten Rust takes its place. |
+| `partial` | K owns some of the file's behavior. The notes name what Rust or the host still owns. |
 | `adapter` | Handwritten Rust that only forwards to K. |
 | `untouched` | No K counterpart. |
+| `replayed` | A Rust test file. It stays Rust and stays the oracle. Every case's inputs run against K. |
 
-A crate is complete only when every one of its files is. Compiler
-generated bindings are build output and count as neither. An oracle
-harness in Rust is test scaffolding. List it in the crate README and
-keep it out of the coverage claim. Claim less when unsure. An
-independent reviewer rechecks every `complete` row against the source.
+| Rung | Evidence |
+|---|---|
+| 1 | The K builds and verifies with Lean. |
+| 2 | Differential: K equals the unmodified Rust crate on vectors, on all three K builds, and seeded mutations of the K are refused. |
+| 3 | Integrated: the crate's unmodified Rust tests, and the tests of one real dependent, pass with the Rust bodies bypassed through a thin adapter over K. |
+| 4 | An independent reviewer from another model family confirmed the row. Only the coordinator sets this. |
+
+Claim less when unsure. Compiler generated bindings are build output.
+The oracle harness and the adapter are scaffolding: list their line
+counts in the README and never count them as ported.
 
 ## Where things go
 
 A crate at Exact3 path `<dir>` is ported under `examples/exact3/<dir>/`.
 
 - `*.lsrk`, at most 1,500 lines each. Mirror the Rust module split
-  where it helps a reader find the counterpart.
-- `coverage.csv` with one row for every Rust file of the crate at the
-  pin: `rust_path,rust_lines,status,k_paths,evidence,notes`.
-- `README.md` with what K owns, what Rust or the host still owns, the
-  K interface with its Rust counterpart, and Bash commands that rebuild
-  and rerun every check from a clean copy.
-- `oracle/` for the differential harness and its inputs.
-- `research.md` with findings for the port study: authoring friction,
-  correctness results, raw timings and memory against equivalent
-  optimized Rust, ownership, weak evidence, misses and regressions.
+  where it helps a reader find the counterpart. Keep every shared
+  record and sum definition of the crate in one file.
+- `coverage.csv`, one row for every Rust file of the crate at the pin:
+  `rust_path,rust_lines,kind,status,rung,k_paths,notes`.
+- `check.sh`: one command that rebuilds and reruns every check from a
+  clean checkout and writes `evidence.json` with both pins, the host,
+  and for each rung the commands run and their counts. A row's rung
+  must follow from that file.
+- `README.md`: what K owns, what Rust or the host still owns, each
+  public Rust item with its K counterpart, and how to run `check.sh`.
+- `oracle/`: the differential harness, its vectors and the adapter.
+- `research.md`: findings for the port study: authoring friction,
+  correctness results, ownership, weak evidence, misses and regressions.
 
-Write only inside your own crate directory. Do not edit `crates/`,
-`lean/`, `std/`, another lane's directory or the Exact3 reference. If
-you need a shared helper, write it locally, name it in `research.md`
-and report it. One lane owns `examples/exact3/base/` and consolidates.
+Write only inside your own crate directories. Do not edit `crates/`,
+`lean/`, `std/`, another lane's directory or the Exact3 reference.
 
-## Correctness before speed
+## Proving a port
 
-1. Port the crate's own Rust tests to K tests, case for case. Run them
-   with `laser test` so the optimized build, the sanitizer build with
-   forced checks and Pilot agree.
-2. Build a differential test against the unmodified Rust crate on
-   matched inputs: the crate's fixtures, boundary values and seeded
-   random inputs. Compare every output, error, count and order. For a
-   stateful owner compare progress, remaining credit, publication,
-   refusal, cancellation and retry after failure.
-3. For each behavior claimed, keep one seeded mutation of the K source
-   that the tests refuse. A test that has never failed proves little.
-4. Verify with Lean (`--lean`). Record approved and residual sites.
-   Never pass `--tier1-only` in a result you report.
-5. Build `--target=native64` and `--target=wasm32` where the Rust crate
-   supports both, and run both.
+Work in this order and commit at each step.
 
-Then record one timing and memory baseline against equivalent
-optimized Rust on a named workload, with raw paired samples. Do not
-tune. Move on even when K is slower. Say so in `research.md`.
+1. **Differential first.** A Rust harness in `oracle/` links the
+   unmodified crate. It harvests the inputs of every case in the
+   crate's own tests and fixtures, adds boundary values and seeded
+   random inputs, and records Rust's outputs, errors, counts and order
+   as vectors. For a stateful owner the vectors carry progress,
+   remaining credit, publication, refusal, cancellation and retry.
+2. **K replays the vectors** under `laser test`, so the optimized
+   build, the sanitizer build with forced checks and Pilot must agree
+   with Rust and with each other.
+3. **K tests only for what vectors cannot show:** private state, trap
+   and refusal behavior, call order and misuse. Do not restate a Rust
+   test whose inputs the vectors already carry.
+4. **Mutations.** For each behavior claimed keep one seeded mutation of
+   the K source that the checks refuse.
+5. **Lean** (`--lean`). Record approved and residual sites. A result
+   from `--tier1-only` is never reported.
+6. **Integrated.** A thin adapter in `oracle/adapter/` presents the
+   crate's Rust interface over the K library. Run the crate's
+   unmodified Rust tests and one dependent's tests against it.
+7. Build `--target=wasm32` as well where the Rust crate supports it,
+   and run it where the machine can.
+
+Timing is not part of a lane's gate. Give `check.sh bench` one named
+workload that runs equivalent optimized Rust and K on the same inputs
+and prints raw paired samples. Run it once to see it work. The
+coordinator measures finished crates together on one machine.
+
+## Shared code
+
+A lane that needs a helper Rust gave for free writes it locally, names
+it in `research.md` and reports it. The `base` lane publishes numbered
+snapshots under `examples/exact3/base/`. Once a snapshot holds what you
+need, copy those files unchanged into `vendor/base/` with the snapshot
+number, and delete your local version.
+
+A lane that needs an Exact3 crate with no K port yet ports the part it
+uses into a local file and reports it. When that crate's own lane
+publishes, vendor its files the same way.
+
+## Crates that touch the host
+
+Port by file. Take the files that need no host call first. They can
+reach `complete`. Where the host surface is narrow (files, sockets,
+time, threads), K owns the state machine: it issues explicit requests
+and consumes completions, and a Rust shim only performs the operation.
+Compare failure and cancellation traces with the Rust original. Where
+a platform interface is the substance of the file, leave it `untouched`
+and say so.
 
 ## Interfaces
 
@@ -101,4 +140,5 @@ compiler has its own owner. A lane never changes it.
 
 Commit to your lane branch after each coherent step with a message
 that says what K now owns. Do not push. Keep `REPORT.md` in your lane
-root current: status, the coverage totals, what is next, what blocks.
+root current: status, the coverage totals by rung, what is next, what
+blocks.

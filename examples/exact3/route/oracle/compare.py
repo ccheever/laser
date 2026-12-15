@@ -1,0 +1,92 @@
+import ctypes as ct
+import json
+import os
+import random
+import subprocess
+from pathlib import Path
+
+S = Path(os.environ["S"])
+C = json.loads((Path(os.environ["R"]) / "route/tests/corpus.json").read_text())
+rng = random.Random(1038)
+cases = []
+missing = object()
+
+
+def case(q, expected=missing):
+    cases.append((q, expected))
+
+
+def urls():
+    for field, op in zip(("canonical", "location_of", "fragments", "components", "search"),
+                         ("canonical", "location", "fragment", "component", "search")):
+        for row in C[field]:
+            case(dict(op=op, arg=row.get("input", row.get("url")), name=row.get("name", "")), row["expected"])
+            if op == "canonical":
+                case(dict(op=op, arg=row["expected"]), row["expected"])
+    for a in ["%FF", "%E0%A0", "%F4%90%80%80", "%00", "🍊", "a+b", "%ef%bf%bd"]:
+        case(dict(op="fragment_id", arg=a))
+        case(dict(op="search", arg="/?a="+a, name="a"))
+    name = "exactreprox05"
+    for protocol, template in [(name, "/open?u=%s"), (name.upper(), "/open?u=%s"),
+                               ("other", "/open?u=%s"), (name, "/open"), (name, "//%s"),
+                               (name, "/%s#"), (name, "/%s%s")]:
+        case(dict(op="protocol", arg=name+"://auth/x?request=1#frag", name=protocol, template=template))
+    long = name+"://auth/x?request="+"x"*16384+"#frag"
+    case(dict(op="protocol", arg=long, name=name, template="/open?u=%s"))
+    for _ in range(250):
+        a = rng.choice(["https://x", "sc://", "x:/", "", "/?a=", "/#"])
+        a += "".join(rng.choices("aA0:;=?#&+%2e./\\ \r\t\n\x00é🕊|'\x60{}", k=rng.randrange(64)))
+        for op in ("canonical", "location", "fragment", "component", "fragment_id", "search"):
+            case(dict(op=op, arg=a, name="a"))
+    case(dict(op="params_map", arg={"z":"last", "a":"first", "🙂":"ok", "":"empty"}))
+
+
+class Loan(ct.Structure):
+    _fields_ = [("ptr", ct.c_void_p), ("length", ct.c_uint32)]
+
+
+run = ct.CDLL(str(S/"route.dylib")).laser_route_run
+run.argtypes = [Loan, Loan, Loan, ct.POINTER(ct.c_uint32)]
+dst = ct.create_string_buffer(2**21)
+heap = (ct.c_uint32 * 2**23)()
+
+
+def native(src, capacity=len(heap), limit=len(dst)):
+    buf = ct.create_string_buffer(src)
+    n = ct.c_uint32()
+    status = run(Loan(ct.addressof(buf), len(src)), Loan(ct.addressof(dst), limit),
+                 Loan(ct.addressof(heap), capacity), ct.byref(n))
+    assert status == 0, (status, src[:300])
+    return dst[:n.value]
+
+
+def compare():
+    requests = [json.dumps(q, ensure_ascii=False, separators=(",", ":")).encode() for q, _ in cases]
+    answers = subprocess.run([S/"reference"], input=b"\n".join(requests)+b"\n",
+                             capture_output=True, check=True).stdout.splitlines()
+    assert len(answers) == len(cases)
+    with (S/"pairs.jsonl").open("w") as pairs:
+        for i, ((q, fixture), src, ref) in enumerate(zip(cases, requests, answers)):
+            raw = native(src)
+            assert raw, (i, src[:200], heap[4:6])
+            k = json.loads(raw)
+            rust = json.loads(ref)
+            if fixture is not missing:
+                assert rust == fixture, (i, q, rust, fixture)
+            if k != rust:
+                print("disagreement", i, str(q)[:600], str(k)[:600], str(rust)[:600])
+                (S/"diff.json").write_text(json.dumps([q,k,rust],indent=2))
+                raise AssertionError(i)
+            pairs.write(json.dumps([src.decode(),raw.decode()])+"\n")
+    print(len(cases), "native differential requests passed")
+    for bad in [b'{"arg":"\xff"}', b'{"op":}', b'{"x":"\\ud800"}', b'{"x":18446744073709551616}']:
+        assert not native(bad)
+    assert not native(requests[0],capacity=17)
+    assert not native(requests[0],limit=1)
+    assert json.loads(native(requests[0])) == json.loads(answers[0])
+    print("invalid input, resource refusal and retry passed")
+
+
+if __name__ == "__main__":
+    urls()
+    compare()

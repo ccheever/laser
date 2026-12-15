@@ -1,0 +1,25 @@
+// @ref LLP 0040.001#canonical-data-and-chance — fold the five words in order.
+// Mix adapted from examples/game/digest.lsrk. The id hashes the version,
+// independent of the seed and of the purpose of any particular roll.
+const GC_CHANCE_ID: u64=0x14819e0325ef024d
+
+fn gc_mix(h, word: u64) -> u64:
+	facets no_gc
+	let x=(h+%0x9e3779b97f4a7c15)^word
+	let y=(x^(x>>30))*%0xbf58476d1ce4e5b9
+	let z=(y^(y>>27))*%0x94d049bb133111eb
+	return z^(z>>31)
+
+fn gc_roll_key_words_u64(value: u64) -> GcRollKey:
+	facets no_gc
+	return GcRollKey(kind: 2, value:)
+
+// Purpose has already passed UTF-8 admission at the call boundary.
+fn gc_roll(seed: u64, purpose: Slice[u8], key: GcRollKey, tick: u64, index: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let p=gc_mix(h: seed, word: gc_fnv1a(purpose))
+	let k=gc_mix(h: p, word: key.kind)
+	let v=gc_mix(h: k, word: key.value)
+	let t=gc_mix(h: v, word: tick)
+	return gc_mix(h: t, word: as_u64(index))
