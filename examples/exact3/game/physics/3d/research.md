@@ -72,6 +72,12 @@ division. See [mutation-survivors.tsv](mutation-survivors.tsv) for this
 and the two zero-diagonal edits. An unchanged base must pass before
 kmutate can run. A timeout or an unexplained survivor fails the check.
 
+The last sweep refused 23 of 25 friction edits, 22 of 22 spatial edits
+and 114 of 115 tumble edits. No edit timed out. When the final sphere
+case was added the friction sweep already had its copy of 633 vectors.
+That change affects only rotation. Both subsequent sweeps used 634.
+There were no unexplained survivors.
+
 The first Wasm build failed when clang requested wasm-ld-21. The check
 now links the pinned Rust toolchain's rust-lld in scratch when needed.
 Rustdoc originally lacked the external bridge paths. Setting its flags
