@@ -760,3 +760,24 @@ for(let level=1;level<=64;level++) {
   isolated++
 }
 console.log(isolated,"Wasm discard frames and depth restorations matched")
+let modes=0
+for(const word of ["","optio","option","optional","Option","αoption","option<text>","opt ion","x Option?","xoption"]) {
+  const b=Buffer.from(word)
+  mem.set(b,source)
+  assert.equal(api.laser_cs_p_optional_pass(pair(0,source,b.length),out),0)
+  assert.equal(mem[out],+word.includes("option"))
+}
+for(const lexed of [0,1,7]) for(const file of [0,4,0xffffffff]) for(const margins of [0,1,13]) {
+  assert.equal(api.laser_cs_p_recovery_result(lexed,file,margins,out),0)
+  assert.deepEqual([words[24],words[25]],[+(lexed!==0),file===0xffffffff?0:margins])
+  modes++
+}
+let boundaries=0
+for(let n=0;n<10;n++) for(let start=0;start<=n;start++) for(let after=-1;after<=n;after++) {
+  const expected=start+2>=n ? 0xffffffff : after===-1 ? start+2 :
+    after<=start+2 || after>=n ? 0xffffffff : after-1
+  assert.equal(api.laser_cs_p_attribute_boundary(start,n,after,out),0)
+  assert.equal(words[24],expected)
+  boundaries++
+}
+console.log(modes,"Wasm recovery outcomes,",boundaries,"attribute boundaries matched")
