@@ -201,3 +201,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_features_new(math_argument: u32) -> LcFeatures`
 * `pub fn lc_feature_read(edit state: LcFeatures, edit slots: Slice[u64], key: u64, clamp: u32, button, fits, aligned: bool) -> bool`
 * `pub fn lc_feature_flags(edit slots: Slice[u64], key: u64) -> u32`
+
+## Outcome, Replay and Summary counters
+
+[shared/summaries.lsrk](shared/summaries.lsrk) Use one LcCounts row per family, scenario or stratum. LcOutcome tags follow Rust declaration order. K derives the six report columns, tracks differing documents with unpublished boxes, and checks the admission floor separately per family.
+
+* `from "shared.lsrk" import LcOutcome`
+* `pub record LcCounts`
+* `pub fn lc_counts_new() -> LcCounts`
+* `pub fn lc_counts_add(edit rows: Arena[LcCounts], index: u32, outcome: LcOutcome, recovered: bool) -> bool`
+* `pub fn lc_counts_admit(row: LcCounts, total, minimum: u64) -> bool`

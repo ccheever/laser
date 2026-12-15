@@ -299,6 +299,7 @@
       "shared/readers.lsrk": "60cf7e2f429a57fdaa76d293672a046c2ae954ca5552eb3cb682c963d4819ae7",
       "shared/readings.lsrk": "72fce9938fa4166dfdfa8f8d8887321ec94b8a922fba7802e2022c1b7dbe4ed9",
       "shared/session.lsrk": "662c7bb2a2dd7100fb4681b91b6acc062b7911a9bb49edc9bdac7597017ac912",
+      "shared/summaries.lsrk": "04fadd064553c94b3f28339dd6253d7afcede2ff43a4fea4cd0da66a9bf77f01",
       "shared/visitors.lsrk": "246fbda44af6cb7faadb721ce085162824baedac4b0512cc4395429bdd0bd9fb",
       "engine/engine.lsrk": "51563b2818fb4341568101d2072ae8f50de35661808e4aaacc0b9708d917862b",
       "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
@@ -315,20 +316,20 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 36,
+      "passed": 38,
       "failed": 0
     },
     "native": {
-      "approved": 324,
-      "total": 486,
-      "residual": 162
+      "approved": 327,
+      "total": 506,
+      "residual": 179
     },
     "wasm32": {
-      "approved": 324,
-      "total": 486,
-      "residual": 162
+      "approved": 327,
+      "total": 506,
+      "residual": 179
     },
-    "wasm_tests": 36
+    "wasm_tests": 38
   },
   "shared_modules": [
     "shared/properties.lsrk",
@@ -351,10 +352,11 @@
     "shared/readers.lsrk",
     "shared/readings.lsrk",
     "shared/session.lsrk",
+    "shared/summaries.lsrk",
     "shared/visitors.lsrk"
   ],
-  "joined_sources": 146,
-  "sha256": "5c259fc57a4a84a20622479a801011c1d0c46abeb6d8b3f315ece24ace42d502",
+  "joined_sources": 147,
+  "sha256": "e7d87bff194dc9efc2d93a424f71c8f3591e023ed637c5ba9b4a256d3ecb1bc2",
   "shared": {
     "records": [
       "LcSpan",
@@ -400,14 +402,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8540,
-    "total": 11290,
-    "residual": 2750
+    "approved": 8543,
+    "total": 11308,
+    "residual": 2765
   },
   "wasm32": {
-    "approved": 8540,
-    "total": 11290,
-    "residual": 2750
+    "approved": 8543,
+    "total": 11308,
+    "residual": 2765
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
