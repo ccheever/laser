@@ -451,6 +451,7 @@ pub(crate) fn declare<'a>(
     let (mut text, mut ends, mut lines, mut names) =
         (String::new(), vec![], vec![], Vec::<&str>::new());
     let (mut result, mut errors) = (vec![], vec![]);
+    let mut slots = vec![0; 2 * icons.len() + 1];
     for icon in icons {
         let at = span(icon.line, icon.col);
         let house = home(icon);
@@ -490,6 +491,7 @@ pub(crate) fn declare<'a>(
             icon.line,
             icon.written,
             form.as_bytes(),
+            &mut slots,
         )
         .unwrap();
         if i == u32::MAX - 1 {
@@ -578,7 +580,8 @@ pub(crate) fn declare<'a>(
             &exported,
             &mut refused,
             &mut kept,
-            &mut h
+            &mut h,
+            &mut slots
         )
         .unwrap()
     );

@@ -142,6 +142,7 @@ pub(crate) fn check(
 ) -> (Vec<LowerError>, Vec<LowerError>) {
     let (mut errors, mut warnings) = (vec![], vec![]);
     let (text, visits, positions) = sources(view);
+    let mut slots = vec![0; 2 * positions.len() + 1];
     for (i, span) in positions.into_iter().enumerate() {
         let row = &visits[7 * i..];
         let s = &text[row[1] as usize..row[2] as usize];
@@ -151,6 +152,7 @@ pub(crate) fn check(
             &visits,
             u32::try_from(i).expect("asset offset exceeds u32"),
             &mut dst,
+            &mut slots,
         )
         .unwrap();
         let skip = u32::try_from(result >> 32).unwrap();

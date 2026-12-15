@@ -25,8 +25,10 @@ impl Lowerer<'_> {
         let (mut error, mut data) = (String::new(), Vec::new());
         let (mut phase, mut index) = (0, 0u32);
         let mut info = [0; 4];
+        let mut slots = vec![0; 2 * ends.len() + 1];
+        let mut dst = Vec::new();
         loop {
-            let mut dst = vec![0; text.len() + root.as_os_str().len() * 3 + error.len() + 512];
+            dst.resize(text.len() + root.as_os_str().len() * 3 + error.len() + 512, 0);
             let display = root.to_string_lossy();
             let root_bytes = if phase == 1 {
                 display.as_bytes()
@@ -45,6 +47,7 @@ impl Lowerer<'_> {
                 &data,
                 &mut info,
                 &mut dst,
+                &mut slots,
             )
             .unwrap();
             if rc == 9 {

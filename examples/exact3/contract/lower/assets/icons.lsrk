@@ -112,10 +112,11 @@ pub fn cl_assets_resolve(template,odd: bool, path: Slice[u8], edit dst: Slice[u8
 // The first independent declaration keeps the source. Aliases do not
 // enter the table and a repeat at the same written line is not an error.
 @export_abi
-pub fn cl_icons_declare(text: Slice[u8], ends,written: Slice[u32], line,source: u32, form: Slice[u8]) -> u32:
+pub fn cl_icons_declare(text: Slice[u8], ends,written: Slice[u32], line,source: u32, form: Slice[u8], edit slots: Slice[u32]) -> u32:
   facets no_gc, fuel
   if line!=source: return CL_NONE
-  let found=cl_assets_find(text:,ends:,key: form,fold: false)
+  let found=cl_assets_probe(text:,ends:,key: form,insert: ends.len,edit slots:)
+  if found==CL_NONE-1: return CL_NONE-2
   if found>=written.len: return CL_NONE-1
   if written[found]==source: return CL_NONE
   return found

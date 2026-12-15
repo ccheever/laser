@@ -56,17 +56,18 @@ pub fn test_cl_assets_sources() -> bool:
 @export_abi
 pub fn test_cl_assets_visits() -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   var v: FixedArray[u32,14]=fixed_new()
   var dst: FixedArray[u8,320]=fixed_new()
   v[0]=1
   v[2]=12
   v[7]=1
   v[9]=12
-  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice())!=8589934592: return false
-  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice())!=cl_assets_span(a: CL_NONE,b: 0): return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8589934592: return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=cl_assets_span(a: CL_NONE,b: 0): return false
   v[13]=1
-  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice())!=8589934592: return false
-  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 2,edit dst: dst.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8589934592: return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 2,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=CL_ASSETS_ABSENT: return false
   let warning=cl_bundled_check(s: b"x",native: false,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())
   if not dst.as_slice().eq_at(0,b"image source `x` on native hosts: the SVG parser refuses this file: bad."): return false
   if cl_bundled_check(s: b"x",native: true,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())!=warning+2147483648: return false
@@ -75,16 +76,19 @@ pub fn test_cl_assets_visits() -> bool:
 @export_abi
 pub fn test_cl_assets_icon_names() -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   var ends: FixedArray[u32,2]=fixed_new()
   var ranges: FixedArray[u32,4]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
   ends[0]=1
   ends[1]=2
   let e=ends.as_slice()
-  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 1,form: b"b")!=CL_NONE: return false
-  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 2,form: b"b")!=CL_NONE: return false
-  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"b")!=1: return false
-  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"c")!=CL_NONE-1: return false
+  if not cl_icons_mark_refused(resolved: b"ab",ends: e,name: b"c"): return false
+  if cl_icons_declare(text: b"ab",ends: e.take(1),written: e,line: 2,source: 2,form: b"b",edit slots: slots.as_mut_slice())!=CL_NONE-1: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 1,form: b"b",edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 2,form: b"b",edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"b",edit slots: slots.as_mut_slice())!=1: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"c",edit slots: slots.as_mut_slice())!=CL_NONE-1: return false
   if cl_assets_duplicate(first: b"a",name: b"b",edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"`a` and `b` have identical icon sources: alias one to the other (`b = a`)"): return false
   if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/y")!=1 or cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/")!=CL_NONE: return false
   if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"a")!=0: return false
@@ -139,6 +143,7 @@ pub fn test_cl_assets_icon_homes() -> bool:
 @export_abi
 pub fn test_cl_assets_priorities() -> bool:
   facets no_gc, fuel
+  var slots: FixedArray[u32,8]=fixed_new()
   if cl_font_use(present: false,literal: false,style: b"italic")!=0: return false
   if cl_font_use(present: true,literal: false,style: b"italic")!=2: return false
   if cl_font_use(present: true,literal: true,style: b"italic")!=1 or cl_font_use(present: true,literal: true,style: b"normal")!=0: return false
@@ -148,12 +153,13 @@ pub fn test_cl_assets_priorities() -> bool:
   ends[1]=2
   var dst: FixedArray[u8,512]=fixed_new()
   let e=ends.as_slice()
-  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"no",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound asset root `/x` is unreadable: no"): return false
-  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
-  if cl_assets_sound_step(phase: 2,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: it resolves outside the app directory"): return false
-  if cl_assets_sound_step(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
-  if cl_assets_sound_step(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
-  return cl_assets_sound_step(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"no",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound asset root `/x` is unreadable: no"): return false
+  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 0,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=1: return false
+  if cl_assets_sound_step(phase: 1,root: b"/x",real: b"",text: b"aa",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8: return false
+  if cl_assets_sound_step(phase: 2,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: it resolves outside the app directory"): return false
+  if cl_assets_sound_step(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
+  if cl_assets_sound_step(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=9: return false
+  return cl_assets_sound_step(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_assets_image_ranges() -> bool:
@@ -282,3 +288,17 @@ pub fn test_cl_assets_clears_duration() -> bool:
   if cl_assets_long(v.as_slice()): return false
   v[0]=80001
   return cl_assets_long(v.as_slice())
+
+@export_abi
+pub fn test_cl_assets_collisions() -> bool:
+  facets no_gc, fuel
+  var slots: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  // Both hashes start in bucket one. The second entry wraps around.
+  if cl_assets_probe(text: b"bd",ends: ends.as_slice(),key: b"b",insert: 0,edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_probe(text: b"bd",ends: ends.as_slice(),key: b"d",insert: 1,edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  if slots[1]!=1 or slots[0]!=2: return false
+  if cl_assets_probe(text: b"bd",ends: ends.as_slice(),key: b"d",insert: CL_NONE,edit slots: slots.as_mut_slice())!=1: return false
+  return cl_assets_probe(text: b"bd",ends: ends.as_slice(),key: b"f",insert: CL_NONE,edit slots: slots.as_mut_slice())==CL_NONE-1

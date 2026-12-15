@@ -230,7 +230,7 @@ pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit stack: S
 // Each observation has a source kind, byte start/end, and four span
 // coordinates. A repeated use of the same inlined source emits nothing.
 @export_abi
-pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst: Slice[u8]) -> u64:
+pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst: Slice[u8], edit slots: Slice[u32]) -> u64:
   facets no_gc, fuel
   if visits.len%7!=0 or index>=visits.len/7: return CL_ASSETS_ABSENT
   let row=index*7
@@ -239,8 +239,22 @@ pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst
   let b=visits[row+2]
   if kind<1 or kind>4 or b<a or b>text.len: return CL_ASSETS_ABSENT
   let source=text.take(b).tail(a)
-  for i in 0..<index:
-    let prev=i*7
+  if slots.len==0: return CL_ASSETS_ABSENT
+  var hash=base_fnv64(prior: 0xcbf29ce484222325^as_u64(kind),s: source)
+  for k in 3..<7:
+    hash=(hash^as_u64(visits[row+k]))*%0x100000001b3
+  var pos=as_u32(hash%as_u64(slots.len))
+  var stored=false
+  for step in 0..<slots.len:
+    let slot=slots[pos]
+    if slot==0:
+      slots[pos]=index+1
+      stored=true
+      break
+    if slot>index: return CL_ASSETS_ABSENT
+    pos+=1
+    if pos==slots.len: pos=0
+    let prev=(slot-1)*7
     if visits[prev]!=kind: continue
     let start=visits[prev+1]
     let end=visits[prev+2]
@@ -251,6 +265,7 @@ pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst
       if visits[prev+k]!=visits[row+k]: same=false
     if same: return cl_assets_span(a: CL_NONE,b: 0)
   var n: u32=0
+  if not stored: return CL_ASSETS_ABSENT
   var skip=CL_NONE
   if kind==1:
     skip=cl_bundled_svg_path(source)
