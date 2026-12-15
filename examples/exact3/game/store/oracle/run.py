@@ -111,10 +111,11 @@ def check(bench):
     work.mkdir()
     src = work / 'store.lsrk'
     production = join(["vendor/data/text.lsrk", "vendor/data/digest.lsrk",
-                       "vendor/data/codec.lsrk", "types.lsrk",
+                       "vendor/data/codec.lsrk", "vendor/data/refusal.lsrk", "types.lsrk",
                        *sorted(Path("base").glob("*.lsrk")),
-                       "store/allocator.lsrk", "save/staged.lsrk", "marks/words.lsrk",
-                       "query/mask.lsrk", "query/dense.lsrk"])
+                       "holds/refusal.lsrk", "store/allocator.lsrk", "save/staged.lsrk", "marks/words.lsrk",
+                       "save/column_codec.lsrk", "query/mask.lsrk", "query/dense.lsrk",
+                       "paged/directory.lsrk", "paged/cursor.lsrk"])
     src.write_text(production)
     if bench:
         phase = 'bench'
@@ -130,7 +131,8 @@ def check(bench):
     (work/'vectors.csv').write_text(raw)
     assert raw == (oracle/'vectors.csv').read_text(), 'Rust answers differ from stored vectors'
     tests, counts = generate(raw)
-    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk'])
+    replay = join([oracle/'replay.lsrk', 'oracle/life/replay.lsrk', 'oracle/query/replay.lsrk', 'oracle/holds/advice.lsrk',
+                   'oracle/save/replay.lsrk', 'oracle/paged/replay.lsrk'])
     suite = work / 'replay.lsrk'
     suite.write_text(production + '\n' + replay + '\n' + '\n'.join(tests.values()))
     phase = 'rung2'
@@ -143,14 +145,19 @@ def check(bench):
         key, name, old, new = line.split('\t')
         assert production.count(old) == 1, old
         mutant = work / (name+'.lsrk')
-        mutant.write_text(production.replace(old, new) + '\n' + replay + '\n' + tests[key])
+        # Keep the entire production join. Recompile just the replay entry
+        # under mutation plus the shared test helpers.
+        entries = re.split(r'(?=^fn )', replay, flags=re.M)
+        selected = ''.join(e for e in entries if not e.startswith('fn gs_replay_')
+                           or e.startswith('fn gs_replay_' + key + '('))
+        mutant.write_text(production.replace(old, new) + '\n' + selected + '\n' + tests[key])
         verdict = json.loads(run(laser, 'test', mutant, '--json', reject=True))
         assert verdict['failed'] == 1 and not verdict['ok'], verdict
         r2['rejected'].append(name)
     phase = 'rung1'
     report['rung1'] = dict(native64=verify(src, 'native64'), wasm32=verify(src, 'wasm32'))
     joined = work/'joined.lsrk'
-    joined.write_text(production + '\n' + join(['page/slab.lsrk', 'holds/stack.lsrk']))
+    joined.write_text(production + '\n' + join(['base/page/slab.lsrk', 'holds/stack.lsrk']))
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined.read_text(), re.M)
     assert len(names) == len(set(names)), 'duplicate K declaration'
     report['joined'] = dict(declarations=len(names), source_sha256=digest(joined.read_text()),
@@ -168,7 +175,13 @@ def check(bench):
     phase = 'rung3'
     report['rung3'] = integrated(lane, work, run)
     print(report['rung3'])
-    print('Wasm', len(tests), 'mutations rejected', len(r2['rejected']))
+    groups = [report['page'], report['holds']]
+    report['totals'] = dict(portable_rows=sum(counts.values()),
+                            three_arm_tests=len(tests) + sum(g['tests'] for g in groups),
+                            bounded_three_arm_tests=sum(g['bounded']['tests'] for g in groups),
+                            wasm_tests=report['wasm_tests'] + sum(g['bounded']['wasm_tests'] for g in groups),
+                            rejected=len(r2['rejected']) + sum(len(g['rejected']) for g in groups))
+    print(report['totals'])
 
 
 if __name__ == '__main__':
