@@ -113,3 +113,53 @@ pub fn web_world_bundle_emit(dir, manifest, names: Slice[u8], ends: Slice[u32], 
 	bounds[2]=pos
 	return as_i64(pos)
 
+
+// Fold constant facts in declaration order. Number bytes come from the
+// constant evaluator, strings are unquoted, booleans are true or false.
+// Last writer wins in the literal map. Scale is a separate 1-based argument.
+@export_abi
+pub fn web_world_options(names: Slice[u8], ends: Slice[u32], kinds, values: Slice[u8], offsets: Slice[u32], edit order, edit scale: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len!=kinds.len or offsets.len!=ends.len: return -3
+	if order.len<ends.len or scale.len==0: return -1
+	if not web_modules_table(data: names, ends:) or not web_modules_table(data: values, ends: offsets): return -2
+	var count: u32=0
+	var selected: u32=0
+	for i in 0..<ends.len:
+		let key=web_modules_span(ends:, index: i)
+		let action=web_world_option(name: names.tail(key.start).take(key.count), kind: kinds[i])
+		if action==2:
+			selected=i+1
+			continue
+		if action<0: return -5-as_i64(i)
+		let span=web_modules_span(ends: offsets, index: i)
+		let raw=values.tail(span.start).take(span.count)
+		if kinds[i]==1:
+			if raw.len==0 or (raw[0]!=45 and (raw[0]<48 or raw[0]>57)) or not base_accept(raw): return -3
+		if kinds[i]==2 and not web_modules_eq(x: raw, y: b"true") and not web_modules_eq(x: raw, y: b"false"): return -3
+		var at: u32=0
+		while at<count and web_modules_cmp(data: names, ends:, left: order[at], right: i)<0: at+=1
+		if at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0:
+			var j=count
+			while j>at:
+				order[j]=order[j-1]
+				j-=1
+			count+=1
+		order[at]=i
+	var pos: u32=0
+	if ends.len>0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"{"): return -1
+		for k in 0..<count:
+			let i=order[k]
+			let key=web_modules_span(ends:, index: i)
+			let span=web_modules_span(ends: offsets, index: i)
+			let raw=values.tail(span.start).take(span.count)
+			if k!=0 and not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+			if not web_modules_json(edit dst:, edit pos:, s: names.tail(key.start).take(key.count)): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b":"): return -1
+			if kinds[i]==3:
+				if not web_modules_json(edit dst:, edit pos:, s: raw): return -1
+			else if not web_modules_put(edit dst:, edit pos:, s: raw): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"}"): return -1
+	scale[0]=selected
+	return as_i64(pos)
