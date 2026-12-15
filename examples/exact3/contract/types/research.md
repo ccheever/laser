@@ -89,3 +89,29 @@ check every answer. Warm both indexes and append a key before timing.
 Use the same rule and Rust repeat control as for URL admission. Trace
 allocation for construction plus first lookup and for warm calls
 separately. No claim about integrated checker speed follows.
+
+## Integrated measurement plan
+
+Measure checker-actions-32 as a separate integrated workload. Parse once.
+Check a component with 32 numeric state declarations and 16 actions,
+each reading a parameter and a slot. Compare the pinned check_all against
+the same Rust checker with all three lead bodies swapped for the adapter.
+Build both with the same dependencies and release settings. Validate the
+inferred component before timing and compare every slot and parameter
+on each invocation. Include destruction. Time 64 complete checks per
+arm with the same three warmup rounds, 21 rotating triples, control and
+interval rule. Count allocator requests separately. This measures the
+scope path. URL handling is a separate consumer path.
+
+[observed] The [integrated run](oracle/bench-integrated.txt) took
+21.41% longer with the K adapter [20.85, 21.76]. The Rust repeat
+changed −0.24% [−0.43, +0.26]. Rust requested 166,300 bytes in 1,732
+allocations per check. The adapter path requested 203,124 in 1,850.
+The measured path is check_all through inference, scopes, publication
+and drop. Parsing was common setup. The generated component exercises
+repeated lookup and parameter frames. It makes no URL calls. The same
+release libraries and parser feed both implementations. Rustc builds
+the overlay with one codegen unit, abort on panic and optimization level
+3. Thin LTO links the executable. The reference uses the shipping Cargo
+release profile. Code placement, the FFI and the extra host payloads
+remain confounders.

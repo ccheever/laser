@@ -43,10 +43,13 @@ def run(*args, cwd=work, reject=False):
         raise RuntimeError(f"unexpected exit {p.returncode}")
     return p.stdout
 
-def compile_rust(name, *link):
+def dependencies():
     paths = [target/"deps", *sorted(target.glob("build/*/*/out"))]
+    return ["-Ldependency="+str(d) for d in paths if d.exists()]
+
+def compile_rust(name, *link):
     run("rustc", "--edition=2021", "-O", "-Clto=thin", "-Cpanic=abort", root/f"oracle/{name}.rs",
-        *["-Ldependency="+str(d) for d in paths if d.exists()],
+        *dependencies(),
         "--extern", f"contract_types={target}/libcontract_types.rlib",
         *link, "-o", work/name, cwd=rust)
 
@@ -199,10 +202,31 @@ def bench():
     print(run("./bench"),end="")
     print(run("./bench","frame"),end="")
 
-def summarize(name,samples):
+    integrated_bench()
+
+def integrated_bench():
+    from integrate import overlay
+    shadow = overlay(run, rust, root, work)
+    crates = ["contract-syntax","exact-num","exact-route","exact-plan","exact-stdlib"]
+    run("cargo","build","--release","--offline","--locked","-p","contract-types",
+        *[arg for c in crates for arg in ("-p",c)],cwd=rust)
+    libs = [c.replace("-","_") for c in crates]
+    external = [arg for c in libs for arg in ("--extern",f"{c}={target}/lib{c}.rlib")]
+    lib=work/"libadapted_types.rlib"
+    run("rustc","--edition=2021","--crate-type=rlib","--crate-name","adapted_types",
+        "-O","-Ccodegen-units=1","-Cpanic=abort","-Cembed-bitcode=yes","-Cdebug-assertions=no",
+        shadow/"contract/types/src/lib.rs",*dependencies(),*external,
+        "--extern",f"ct_ffi={work}/libct_ffi.rlib","-o",lib,cwd=rust)
+    args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*external[:2]]
+    compile_rust("checker",*args)
+    summarize("checker-actions-32",run("./checker"),64)
+    compile_rust("checker",*args,"--cfg","trace")
+    print(run("./checker"),end="")
+
+def summarize(name,samples,count=65536):
     from random import Random
     from statistics import median
-    print(name,"ns / 65536 calls. Rust, Rust control, K adapter")
+    print(name,f"ns / {count} calls. Rust, Rust control, K adapter")
     print(samples,end="")
     pairs = [list(map(int,line.split())) for line in samples.splitlines()]
     assert len(pairs)==21
