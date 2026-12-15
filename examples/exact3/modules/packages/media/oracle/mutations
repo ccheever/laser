@@ -40,3 +40,6 @@ fragment_ends:med_field	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
 input_order	not med_valid(durable)	false
 input_order	base_validate(target)!=as_u64(target.len)	false
 unrecognized	base_compare(a: name, b: b"takePhoto")==0	true
+drain_storage	if s.len<13 or s[6]==0:	if s.len<=13 or s[6]==0:
+drain_storage	if slot>=as_u64((s.len-13)/6): return 4294967295	if false: return 4294967295
+drain_storage	slot>=as_u64((s.len-13)/6): return 4294967295	slot>as_u64((s.len-13)/6): return 4294967295
