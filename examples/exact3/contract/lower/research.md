@@ -334,3 +334,17 @@ Direct base imports are from 005. Nested vendor snapshots stay as their
 producers supplied them and are omitted from this join. Group checks
 run on a scratch copy to avoid writing another owner's evidence and
 to prevent a passing run from recycling a stale evidence file.
+
+## Joining the first seven group implementations
+
+On the d45a2a5d3 merge, the independent locales, term, assets,
+sources, params, sites and transforms drivers passed 20, 62, 80,
+8, 33, 2 and 10 three-arm tests on the base 004 snapshot. The base
+005 join includes the syntax state operations. Its 70 files built
+with 2,524 of 4,404 sites approved. The overlay passed all 205 and
+177 default cases, all three width cases, both session cases with seed
+1245 and the spelling probe. The trace includes style field checks
+and longhands in both default suites. This covers helpers only.
+The root evidence keeps that library digest and those invocation
+records under base005_helper_integration, separate from the earlier
+full base 004 run and its own source digest.
