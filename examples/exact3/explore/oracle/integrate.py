@@ -35,6 +35,10 @@ for pkg in [package,dependent]+(['exact-session-verify'] if actor else []):
         if not record['failures']: record['output']=output[-1500:]
     stats[pkg]=record
     print(pkg,record,flush=True)
+if actor:
+    sys.path.insert(0,str(root/'oracle'))
+    from consumer import verify_consumer
+    stats['s4_protocol_validate_scene']=verify_consumer(work,copy)
 if not actor:
     cmd=[sys.executable,root/'oracle/model_tests.py']
     res=sp.run(cmd,text=True,capture_output=True)
