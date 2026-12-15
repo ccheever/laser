@@ -1,7 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
 from stage import prepare
-import vectors
+import vectors, link
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -45,17 +45,8 @@ def harvest():
     if mode not in ['slice','capture','bench']:
         log=run('cargo','build','--offline','--locked','--manifest-path',
                 root/'Cargo.toml','-p','exact-static-web','--message-format=json')
-        paths=set()
-        for row in map(json.loads,log.splitlines()):
-            for f in row.get('filenames',[]):
-                if f.endswith(('.rlib','.dylib','.so')):
-                    paths.add(Path(f).parent)
-                    if row['target']['name']=='exact_static_web':
-                        libs+=['--extern','exact_static_web='+f]
-        assert libs
-        libs+=['--cfg','link_web']
-        for path in sorted(paths):
-            libs+=['-L',path]
+        libs=link.libraries(log,work)
+        vectors.modules(work,run,libs,False)
         stage['linked_web']=True
     run('rustc','oracle/harvest.rs','--edition=2021','-Cpanic=abort','-O',*libs,'-o',work/'harvest')
     rows=run(work/'harvest')
@@ -94,7 +85,7 @@ def main():
     body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests()+vectors.tests(stage))
+        replay(body+tests()+vectors.tests(stage)+vectors.bundle_tests(stage))
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -110,19 +101,33 @@ def main():
     if mode!='k':
         env['BINDINGS']=str(work/'publication.rs')
         run('rustc','oracle/compare.rs','--edition=2021','-O','-L',work,'-lstatic=publication','-o',work/'compare')
+        for name,path in [('strings','strings.rs'),('mcompare','adapter/modules.rs')]:
+            run('rustc','oracle/'+path,'--edition=2021','-O','-Awarnings','-L',work,'-lstatic=publication','-o',work/name)
+        stage['module_bytes_compared']=int(run(work/'mcompare'))
+        assert stage['module_bytes_compared']==3
         if mode=='bench':
-            import resource
-            samples=[list(map(int,line.split())) for line in run(work/'compare','bench').splitlines()]
-            bench=dict(workload='tag validation 2000 batches', columns=['accepted','rust_ns','k_ns','rust_repeat_ns'],
-                       samples=samples,maxrss_children_platform_units=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+            import statistics, resource
+            bench={}
+            for program,workload in [('compare','tags_2000_batches'),('strings','memory_script_1000_calls')]:
+                samples=[list(map(int,line.split())) for line in run(work/program,'bench').splitlines()]
+                changes=[100*(k/r-1) for _,r,k,c in samples]
+                noise=[100*(c/r-1) for _,r,k,c in samples]
+                bench[workload]=dict(columns=['result','rust_ns','k_ns','rust_repeat_ns'],samples=samples,
+                    paired_change_pct_quartiles=statistics.quantiles(changes,n=4,method='inclusive'),
+                    rust_repeat_pct_quartiles=statistics.quantiles(noise,n=4,method='inclusive'))
+            bench['peak_all_children_platform_units']=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+            bench['compiler_pin']=env['K_PIN']
+            bench['rustc']=report['rustc']
             print(bench)
             Path('baseline.json').write_text(json.dumps(bench,indent=2)+'\n')
             return
+        stage['generated_script_fragment_pairs']=int(run(work/'strings'))
+        assert stage['generated_script_fragment_pairs']==1000000
         stage['generated_tags']=int(run(work/'compare'))
         assert stage['generated_tags']==1000000
-    cases=tests()+vectors.tests(stage)
+    cases=tests()+vectors.tests(stage)+vectors.bundle_tests(stage)
     replay(body+cases)
-    for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz')]:
+    for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz'),('b"__activeEl()"','b"__noop()"'),(' data-exact-mode-sheet',' data-exact-Mode-sheet'),('let __exactInstSeq=0','let __exactInstSeq=1')]:
         assert body.count(good)==1
         replay(body.replace(good,bad)+cases,True)
         stage.setdefault('refused',[]).append(good)

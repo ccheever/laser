@@ -24,3 +24,21 @@ and the script path can hold two whole copies plus an inlined shape. The
 prior tag timing in baseline.json is noisy and its process maximum includes
 compiler processes. It cannot justify adoption. Measure a separate release
 script batch and repeat the Rust sample, using the same output checks.
+
+[observed] Private Rust bundle_module with borrowed page fields and a fixed
+deployment hash produced three module vectors. The first replay returned
+zero successes out of three. The native comparison reported offset 543 and
+length 6360 instead of 6050 for document mode. Rust continuation lines
+strip leading spaces. The corrected template matches all three native
+outputs. The freestanding wasm also passed 169 byte and tag cases. The
+native script and fragment loop matched 1,000,000 generated pairs.
+The Rust helper supplies a fixed hash only in these vectors.
+
+[observed] In baseline.json, the paired tag median is within one percent
+of Rust, with signs on either side of zero. The 1,000-call memory mode
+script median was about 55 percent faster than Rust. These are separate
+optimized helper loops. The script sample covers only one shrinking
+input. It charges K for a caller Vec and both temporary arenas, and Rust
+for all replacement Strings. It measures lengths after materialization.
+This omits the host plan, adapter integration, and most page contents.
+Neither result clears the adoption bar.

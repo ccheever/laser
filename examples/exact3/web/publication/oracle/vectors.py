@@ -35,3 +35,34 @@ pub fn test_web_publication_body_{i}() -> bool:
 	return size=={n} and d.as_slice().eq_at(0,{want})
 ''')
     return ''.join(cases)+Path('oracle/misuse.lsrk').read_text()
+
+def modules(work,run,libs,capture):
+    src=Path(os.environ['RUST_TREE'])/'web/src'
+    s=(src/'embed_build.rs').read_text()
+    r=(src/'route_embed.rs').read_text()
+    (work/'history.rs').write_text(r[r.index('#[derive'):])
+    (work/'bundle.rs').write_text(s[s.index('fn unwrap_script'):s.index('/// Format a')]+s[s.index('/// Bundle'):])
+    os.environ.update(PRIVATE_HISTORY=str(work/'history.rs'),PRIVATE_BUNDLE=str(work/'bundle.rs'),
+                      HAPTIC_JS=str(src/'press-haptic.js'))
+    run('rustc','oracle/modules.rs','--edition=2021',*libs,'-o',work/'modules')
+    rows=run(work/'modules')
+    if capture:
+        Path('oracle/modules.tsv').write_text(rows)
+    assert rows==Path('oracle/modules.tsv').read_text()
+
+def bundle_tests(stage):
+    cases=[]
+    for row in Path('oracle/modules.tsv').read_text().splitlines():
+        mode,*pieces=row.split('\t')
+        html,shape,activation,css,app_hash,tag,want=map(literal,pieces)
+        n=len(pieces[-1])//2
+        args=f'html: {html}, shape: {shape}, activation: {activation}, css: {css}, app_hash: {app_hash}, tag: {tag}, mode: {mode}, router: {str(mode!="0").lower()}, press: {str(mode=="2").lower()}'
+        cases.append(f'''
+pub fn test_web_publication_module_{mode}() -> bool:
+	var d: FixedArray[u8, {n}]=fixed_new()
+	if web_bundle_module({args}, edit dst: d.as_mut_slice().take_mut({n-1}))!= -1: return false
+	let size=web_bundle_module({args}, edit dst: d.as_mut_slice())
+	return size=={n} and d.as_slice().eq_at(0,{want})
+''')
+    stage['modules']=len(cases)
+    return ''.join(cases)
