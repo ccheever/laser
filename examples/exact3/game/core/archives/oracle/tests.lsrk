@@ -571,3 +571,85 @@ pub fn test_gc_archives_limits() -> bool:
 	if ok.request!=2 or ok.used!=4 or entries[4]!=1: return false
 	let past=gc_archives_page(s: ok, page: 1, start: 2, size: 3, present: true, edit entries: entries.as_mut_slice(), edit pages: short.as_mut_slice())
 	return past.request==5 and past.used==4 and entries[4]==1
+
+// The two older pages of a 140-entity column were swapped before editing
+// entity 130. Both a replacement and a deletion must sort surviving spans.
+pub fn test_gc_archives_unsorted() -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	for erase in 0..<2:
+		for i in 0..<3:
+			dst[i*32]=as_u8(i*64)
+			dst[i*32+4]=64
+			dst[i*32+8]=as_u8(i+1)
+		dst[0]=64
+		dst[32]=0
+		let used=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: 96, first: 128, rows: 64, attempt: 4, offset: 1, end: 6-5*erase, hash: 7)
+		if used!=96-32*erase: return false
+		if dst[0]!=0 or dst[8]!=2 or dst[32]!=64 or dst[40]!=1: return false
+		if erase==0 and (dst[64]!=128 or dst[72]!=4): return false
+	return true
+
+pub fn test_gc_archives_equal_start() -> bool:
+	var dst: FixedArray[u8, 192]=fixed_new()
+	// Empty prior spans at the new start survive and precede the new span.
+	dst[0]=64
+	dst[8]=2
+	dst[32]=64
+	dst[40]=1
+	let used=gc_archives_splice(edit dst: dst.as_mut_slice(), start: 0, used: 64, first: 64, rows: 64, attempt: 3, offset: 1, end: 6, hash: 7)
+	return used==96 and dst[8]==2 and dst[40]==1 and dst[72]==3
+
+pub fn test_gc_archives_saturation() -> bool:
+	let max: u64=18446744073709551615
+	let t=gc_archives_observe(t: gc_autosave_tracker_new(), key: max)
+	let base=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let one=gc_archives_ack(t:, d: base, stats: gc_archives_begin(t:, d: base), success: true)
+	let d=gc_autosave_tracker_capture_delta(t: one, revision: 2, page_rows: 64)
+	if d.full!=0 or d.attempt!=max or gc_autosave_tracker_commit(t: one, d:)!=0: return false
+	let two=gc_archives_ack(t: one, d:, stats: gc_archives_begin(t: one, d:), success: true)
+	if two.generation!=2 or two.attempt!=max: return false
+	if gc_autosave_tracker_commit(t: two, d:)!=GC_AR_STALE: return false
+	var other=d
+	other.attempt=max-1
+	return gc_autosave_tracker_commit(t: one, d: other)==GC_AR_STALE
+
+// 67 empty Bool columns take 871 bytes. Their 57-byte trailer leaves
+// room for 71 minimum-sized columns, but only 66 at 14 bytes per column.
+pub fn test_gc_archives_min_columns() -> bool:
+	var root: FixedArray[u8, 1033]=fixed_new()
+	let n=gd_copy(edit dst: root.as_mut_slice(), at: 0, src: GC_AR_TEST_ROOT.take(60))
+	root[77]=64
+	root[101]=67
+	for i in 0..<67: root[105+13*i]=as_u8(i+1)
+	root[980]=24
+	var index: FixedArray[u32, 284]=fixed_new()
+	var refs: FixedArray[u32, 1]=fixed_new()
+	var live: FixedArray[u64, 2]=fixed_new()
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	if not gc_archives_seal(edit dst: root.as_mut_slice(), end: 1033): return false
+	let result=gc_archives_decode(src: root.as_slice(), edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if result!=0 or index[1]!=67 or index[3]!=980: return false
+	var r=gd_reader()
+	let exact=gc_archives_count(edit r:, src: root.as_slice().tail(101).take(875), least: 13)
+	if r.code!=0 or exact!=67: return false
+	r.pos=0
+	let short=gc_archives_count(edit r:, src: root.as_slice().tail(101).take(874), least: 13)
+	return short==0 and r.code==2
+
+pub fn test_gc_archives_radix() -> bool:
+	var dst: FixedArray[u8, 321]=fixed_new()
+	// Nonzero base, ties, high bytes, and exact scratch boundary.
+	dst[4]=1
+	dst[35]=1
+	dst[66]=1
+	dst[97]=1
+	dst[130]=1
+	for i in 0..<5:
+		for j in 5..<33: dst[i*32+j]=as_u8(33*i+j)
+	if gc_archives_order(edit dst: dst.as_mut_slice().take_mut(320), start: 1, count: 5): return false
+	if not gc_archives_order(edit dst: dst.as_mut_slice(), start: 1, count: 5): return false
+	let order=b"\x03\x02\x04\x01\x00"
+	for i in 0..<5:
+		for j in 5..<33:
+			if dst[i*32+j]!=as_u8(33*as_u32(order[i])+j): return false
+	return dst[1]==1 and dst[34]==1 and dst[66]==1 and dst[99]==1 and dst[132]==1

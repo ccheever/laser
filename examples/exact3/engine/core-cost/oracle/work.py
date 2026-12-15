@@ -23,6 +23,7 @@ for name in ["engine/cost","engine/core-cost"]:
         else: install(p,dst)
 crate=work/"engine/core-cost"
 install(Path("oracle/vectors.rs"),crate/"examples/cc_vectors.rs")
+install(Path("oracle/edges.rs"),crate/"examples/cc_edges.rs")
 if sys.argv[1]=="adapter":
     for p in Path("oracle/adapter").rglob("*.rs"):
         install(p,crate/p.relative_to("oracle/adapter"))

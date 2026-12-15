@@ -128,7 +128,7 @@ reproduces the stock failure when Lake is unavailable. Every failed
 gate exits nonzero. The shared engine build uses [join.list](join.list)
 and reuses the lead's copy of the text primitives.
 
-The Rust oracle and probes have 637 lines across seven files.
+The Rust oracle and probes have 736 lines across nine files.
 It also reads the original host helper and app literals from the assigned
 test file. The Rust adapter has 1,289 lines across seven files including
 85 lines of field conversion shared with the oracle. Generated bindings
@@ -170,3 +170,9 @@ that gate. A 16-byte threshold forces segmented fields on the same
 fixtures. The generated corpus compares two million decodes with the
 stock Rust implementation and encodes every successful result through
 both transfer formats.
+
+After the integration phase, run `python3 -B oracle/probes/run.py`
+with the same CE_WINDOWS_TMP or CARGO_TARGET_DIR to compare stock
+and adapter registry churn. Linux x86-64 also checks sparse input
+lengths on the 4 GiB boundary. These supplementary probes use the
+two Cargo artifact lists saved by the check.

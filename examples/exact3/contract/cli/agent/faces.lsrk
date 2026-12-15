@@ -76,7 +76,7 @@ pub fn cli_type_text(plan: Slice[u32], text: Slice[u8], ty: u32, edit frames: Sl
 	if pos==CLI_ABSENT: return -1
 	return as_i64(pos)
 
-fn cli_name_value(plan: Slice[u32], text: Slice[u8], id: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+pub fn cli_name_value(plan: Slice[u32], text: Slice[u8], id: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let at=plan[0]+2*id
 	return cli_value(tag: 6, key:, s: text.tail(plan[at]).take(plan[at+1]-plan[at]), edit used:, edit rows:, edit buf:)

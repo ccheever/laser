@@ -106,7 +106,7 @@ impl Projection {
             let at = 4 + 9 * i;
             let name = p.span(plan.str(r.name));
             let pat = p.span(plan.str(r.pattern));
-            let pages = plan.route_static_pages(r);
+            let pages = pages(plan, r);
             let start = u32::try_from(p.v.len()).expect("length exceeds K slice width");
             p.v[at..at + 9].copy_from_slice(&[
                 name[0],
@@ -139,7 +139,7 @@ impl Projection {
                 u32::try_from(g.route.0).expect("K index out of range"),
                 u32::MAX,
             ]);
-            for r in plan.route_guard_resources(g) {
+            for r in resources(plan, g) {
                 p.guards
                     .extend([u32::try_from(g.route.0).expect("K index out of range"), r]);
             }
@@ -152,4 +152,37 @@ impl Projection {
         p.args = p.fields(&row.args, "");
         p
     }
+}
+
+use crate::provider_k::plan_semantics_lookup;
+pub(crate) fn pages(plan: &Plan, r: &exact_plan::RoutesRow) -> Option<Vec<String>> {
+    let name = plan.str(r.pages).as_bytes();
+    let data = plan.bytes(r.pages_args);
+    // Each list item requires at least its type tag and four length bytes.
+    let mut spans = vec![0; data.len() / 5];
+    let mut storage = vec![0; data.len()];
+    let n =
+        plan_semantics_lookup(b"", b"", name, data, 9, 0, 0, 0, &mut spans, &mut storage).unwrap();
+    if n == u32::MAX {
+        return None;
+    }
+    Some(
+        spans[..n as usize]
+            .iter()
+            .map(|&word| {
+                let start = word as u32 as usize;
+                let size = (word >> 32) as usize;
+                String::from_utf8(storage[start..start + size].to_vec()).unwrap()
+            })
+            .collect(),
+    )
+}
+pub(crate) fn resources(plan: &Plan, g: &exact_plan::RouteGuardsRow) -> Vec<u32> {
+    let name = plan.str(g.resources).as_bytes();
+    let mut ids = vec![0; name.len() / 2 + 1];
+    let n = plan_semantics_lookup(b"", b"", name, b"", 8, 0, 0, 0, &mut ids, &mut []).unwrap();
+    ids[..n as usize]
+        .iter()
+        .map(|&id| u32::try_from(id).unwrap())
+        .collect()
 }

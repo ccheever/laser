@@ -136,6 +136,14 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
             hash_pure_canonical(len, out);
             out.push_str(");");
         }
+        IrStmt::ArenaAsSlice {
+            dst,
+            arena,
+            writable,
+            ..
+        } => {
+            let _ = write!(out, "aas(l{},l{},w={writable});", dst.0, arena.0);
+        }
         IrStmt::FixedAsSlice {
             dst,
             array,
@@ -216,11 +224,15 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
         IrStmt::FieldAssign {
             base,
             record,
+            nested,
             field_idx,
             value,
             ..
         } => {
             let _ = write!(out, "fset(l{},r{}.{},", base.0, record.0, field_idx);
+            for (parent, i) in nested {
+                let _ = write!(out, "r{}.{},", parent.0, i);
+            }
             hash_pure_canonical(value, out);
             out.push_str(");");
         }

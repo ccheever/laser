@@ -29,6 +29,14 @@ assert count == sum(len(bytes.fromhex(line.split(' ')[2]))*5 for line in look)
 negative = Path('negative.log').read_text().splitlines()
 assert negative and all('refused by' in line for line in negative)
 
+audit, = numbers('audit', r'(\d+) audit comparisons')
+assert audit == len((g/'oracle/audit.txt').read_text().splitlines()) > 0
+mixed, refused = numbers('audit',r'(\d+) mixed inputs, (\d+) refusals')
+assert mixed >= 1_200_000 and 0 < refused < mixed
+snapshot = re.search(r'files match (\d+), copied 0',Path('base.log').read_text())[1]
+base_files = {p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in Path('syntax/vendor/base').glob('*.lsrk')}
+assert base_files
 generated = {}
 for line in Path('generated.log').read_text().splitlines():
     if line.startswith('bytes '):
@@ -55,7 +63,7 @@ commands = [line.replace('"$LASER"','laser').replace('"$here/','"').split(' >')[
             for line in (g/'check.sh').read_text().splitlines() if line.startswith('"$LASER"')][:3]
 data = dict(compiler_pin=pin('K_PIN','compiler-pin'), exact3_pin=pin('EXACT3_PIN','exact3-pin'),
     rustc=subprocess.check_output(['rustc','--version'],text=True).strip(), host=platform.platform(),
-    hashes=hashes, command='./check.sh', rungs={
+    hashes=hashes, base_snapshot=snapshot, base_sha256=base_files, command='./check.sh', rungs={
       '1':dict(commands=commands, approved=approved, sites=sites, residual=residual),
       '2':dict(commands=['cargo build --offline --locked --release --message-format=json -p contract-syntax',
           './grammar < oracle/grammar.txt','./grammar < oracle/surface.txt',
@@ -64,8 +72,9 @@ data = dict(compiler_pin=pin('K_PIN','compiler-pin'), exact3_pin=pin('EXACT3_PIN
           tests=passed, lookahead_inputs=len(look), unique_streams=len(set(look)),
           wasm_observations=count, wasm_extra=seeded, grammar=grammar, surface=surface,
           private_tests=passed-grammar-surface-len(set(look)), batched_faults=negative),
-      '3':dict(commands=['python3 oracle/adapter/install.py', './generated 1000000 0','./generated 1000000 1',
+      '3':dict(commands=['python3 oracle/adapter/install.py', './audit', './generated 1000000 0','./generated 1000000 1',
           'cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate'],
-          passed=results, generated_per_entry=dict(sorted(generated.items())),
+          passed=results, audit_regressions=audit, mixed_inputs=mixed, mixed_refusals=refused,
+          generated_per_entry=dict(sorted(generated.items())),
           skipped_calls_detected=len(generated), byte_inputs=byte_cases)})
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

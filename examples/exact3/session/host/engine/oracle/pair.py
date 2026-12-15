@@ -8,6 +8,7 @@ import re
 import shlex
 import shutil
 import subprocess
+from basecheck import check_base
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
 work = target / "session-pair"
@@ -67,17 +68,33 @@ def install(root, rel, name):
         (crate / "examples" / (prefix + crate.name + ".rs")).unlink(missing_ok=True)
 
 
+report["base_snapshot"]={root.name:check_base(root) for root in (api,engine)}
 build(api, "sa")
 build(engine, "she")
 tree = Path(os.environ["RUST_TREE"]).absolute()
+if tree.resolve() == workspace.resolve():
+    raise ValueError("the reference tree must be separate from the scratch copy")
 if not workspace.exists():
     shutil.copytree(tree, workspace, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
-install(api, "session/api", "sa")
-install(engine, "session/host/engine", "she")
-for package in ["exact-session-api", "exact-session-host-engine", "exact-session-host-conformance"]:
-    result = run(workspace, "cargo", "test", "--offline", "--locked", "-p", package)
-    count = sum(map(int, re.findall(r"test result: ok\. (\d+) passed;", result)))
-    assert count > 0
-    report["passed"][package] = count
-    print(package, count, flush=True)
+try:
+    install(api, "session/api", "sa")
+    install(engine, "session/host/engine", "she")
+    for package in ["exact-session-api", "exact-session-host-engine", "exact-session-host-conformance"]:
+        result = run(workspace, "cargo", "test", "--offline", "--locked", "-p", package)
+        count = sum(map(int, re.findall(r"test result: ok\. (\d+) passed;", result)))
+        assert count > 0
+        report["passed"][package] = count
+        print(package, count, flush=True)
+finally:
+    for rel in ("session/api", "session/host/engine"):
+        for original in (tree / rel / "src").glob("*.rs"):
+            destination = workspace / rel / "src" / original.name
+            shutil.copyfile(original, destination)
+            assert original.read_bytes() == destination.read_bytes()
+        script = workspace / rel / "build.rs"
+        if (tree / rel / "build.rs").exists():
+            shutil.copyfile(tree / rel / "build.rs", script)
+        else:
+            script.unlink(missing_ok=True)
+report["restored_reference"] = True
 (work/"paired.json").write_text(json.dumps(report,indent=2)+"\n")

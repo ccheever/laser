@@ -201,3 +201,34 @@ For the new sample set, 30 focused mutations failed tests after adding
 the missing cases. The remaining polyline refusal has the same published
 result and is documented in mutation-survivors.tsv. The counts in
 oracle/kmutate.tsv describe the sampled runs before follow-up.
+
+## Independent audit follow-up on 2f0700f0
+
+The reference plan generator used a release build of the lowering
+test to locate libraries. Its dev dependencies included the core engine.
+Requesting the three libraries directly and reading Cargo messages
+reduced the reference dev build to 1 min 32 s in an empty Linux target
+directory. The original lowering and engine-dependent tests still run
+in the separate overlay. The test-profile build of exact-vector took
+1 min 36 s. These are observations on a shared machine.
+
+The dynamic row count is wider than a row index. A check at 65,535
+cannot distinguish a masked comparison. Exercising 65,536 checks both
+the first failure and its repeated form and guards against publishing a
+slot on either one. Width and miter neighbors are now in the Rust
+harvest, so the rejection tests run in K before the native generator.
+Swift guard searches compare bounded slices. Shared base and libm files
+match snapshot 006 in both build modes.
+
+The generated wire run compared one million inputs and produced 474,900
+canonical re-encodings. Seven grammar readers each ran another million
+cases. The original module supplies private reference readers and the
+SVG parser supplies matrix and path results. A supplemental comparison
+runs in the overlay at the private string-length entry, at template
+successes and failures and through record decoding. Requiring separate
+witnesses for the two vector_length call sites prevents the shape caller
+from concealing a skipped string conversion. The 22 locations are
+pinned to the scratch overlay of this Rust revision.
+
+A single sample of 100,000 dashed-path validations took 14,042,721 ns in
+Rust and 11,202,119 ns in K. The process peaks were 11,896 and 11,920 KiB.

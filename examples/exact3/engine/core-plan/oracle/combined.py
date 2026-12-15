@@ -110,6 +110,9 @@ def joined(landed):
         sys.path.insert(0, str(Path.cwd()))
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
+    if "session" in landed:
+        from session.oracle.source import region_handler
+        fragments.append(("vendor/engine/core-regions/mounted.lsrk", region_handler()))
     if "clocks" in landed:
         for rel in ("base/005/libm/integral", "base/005/libm/remainder",
                     "num/records", "num/writer", "num/date"):
@@ -250,7 +253,7 @@ def execute(log, label, command, cwd, **details):
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
         return
-    match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:
         good, total = [int(x) for x in match.groups() if x]
         item.update(lean_approved=good, lean_residual=total-good)
@@ -280,6 +283,13 @@ def build(records, work, landed):
             groups=landed, sha256=hashlib.sha256(body.encode()).hexdigest())
     execute(records, "library", [LASER, "build", "joined.lsrk", "--release", "--lean",
             "--emit-abi", "lib", "--static-lib", "lib/libplan.a"], work)
+    # Compile the actual static-site provider separately. Its public gen
+    # arguments are accepted by the standalone Rust 2021 adapter.
+    import regions
+    (work / "regions.lsrk").write_text(regions.source())
+    execute(records, "regions", [LASER, "build", "regions.lsrk", "--release", "--lean",
+            "--symbol-prefix", "cpr_", "--emit-abi", "regions_abi", "--static-lib",
+            "regions_abi/libregions.a"], work)
     for i, (path, name, text) in enumerate(owners):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
         (work / src).write_text(body + "\n" + text)
@@ -288,9 +298,9 @@ def build(records, work, landed):
                 work, source=path)
     # Force every object into a single link. Archive builds alone cannot
     # detect duplicate symbols between two standalone native owners.
-    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] == "library"):
+    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] in ("library", "regions")):
         (work / "link.c").write_text("int main(void) { return 0; }\n")
-        libs = ["lib/libplan.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
+        libs = ["lib/libplan.a", "regions_abi/libregions.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
         if sys.platform == "darwin":
             link = ["-Wl,-all_load", *libs]
         else:

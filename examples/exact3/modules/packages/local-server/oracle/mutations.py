@@ -22,6 +22,7 @@ def slice_program(program,filename):
     tests={n for n in names if n.startswith('test_ls_') and reach([n])&affected}
     assert tests,filename
     keep=reach(tests)
+    assert affected<=keep,('no vector calls',sorted(affected-keep))
     return '\n'.join(body for name,body in items.items() if name in keep)
 
 def wasm(program):
@@ -49,9 +50,9 @@ def scan(names,collect=False):
         report=work/(file+'.tsv')
         size='40' if file in ('wake.lsrk','ffi.lsrk') else '5'
         selected=slice_program(joined,file)
-        identity=hashlib.sha256((env['K_PIN']+size+selected).encode()).hexdigest()
+        identity=hashlib.sha256((env['K_PIN']+size+selected+Path(root/'oracle/mutations.py').read_text()+(root/'oracle/wasm.cjs').read_text()).encode()).hexdigest()
         stamp=report.with_suffix('.sha256')
-        cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh probe '+file
+        cmd='./check.sh probe '+file
         args=['kmutate',file,'--root','.','--seed','1','--max',size,'--timeout','300','--run',cmd,'--out',str(report)]
         commands.append(' '.join(args).replace(str(work),'$WORK'))
         if not collect:
@@ -75,3 +76,25 @@ def scan(names,collect=False):
         reports[file]={'program_sha256':hashlib.sha256(selected.encode()).hexdigest(),'seeded':len(rows),'equivalent':len(other),'refused':sum(row['result']=='refused' for row in rows)}
     assert not equivalents,equivalents
     return reports
+
+
+def sample_all(files):
+    from concurrent.futures import ThreadPoolExecutor
+    # Bound independent processes on shared builders. Start the longest
+    # two first, and still finish the other reports if one file fails.
+    order=sorted(files,key=lambda f:f not in ('wake.lsrk','ffi.lsrk'))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs=[pool.submit(scan,[name]) for name in order]
+        for job in jobs:
+            print(job.result(),flush=True)
+
+def write_samples(files):
+    import csv
+    with (work/'mutations.tsv').open('w') as output:
+        writer=csv.DictWriter(output,fieldnames='file line class was became result source'.split(),
+                              delimiter='\t',lineterminator='\n',extrasaction='ignore',
+                              quoting=csv.QUOTE_NONE,quotechar=None)
+        writer.writeheader()
+        for name in files:
+            with (work/(name+'.tsv')).open() as f:
+                writer.writerows(csv.DictReader(f,delimiter='\t'))
