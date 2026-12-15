@@ -488,6 +488,7 @@ pub fn test_forma_exchange_link_limit() -> bool:
 	if forma_test_visits(s: s.as_slice(),slot: order[0],edit tab: tab.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
 	if forma_test_visits(s: s.as_slice(),slot: order[1],edit tab: tab.as_mut_slice(),edit w: w.as_mut_slice())!=257: return false
 	if w[2]!=256 or w[0]!=258: return false
+	if not forma_test_chain_result(s: s.as_slice(),tab: tab.as_slice(),order: order.as_slice()): return false
 	if forma_test_visits(s: s.as_slice(),slot: order[257],edit tab: tab.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
 	return w[0]==258 and w[2]==0
 
@@ -521,7 +522,7 @@ fn forma_test_reconcile(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var tmp: FixedArray[u8,8192]=fixed_new()
 	if forma_import_reconcile(s:,edit tab: lines.as_mut_slice().take_mut(2),edit tmp: tmp.as_mut_slice(),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
 	if forma_count(s:,field: 12)==3:
-		if forma_import_reconcile(s:,edit tab: lines.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
+		if not forma_test_rec_buffers(s:): return FORMA_SHORT-2
 	return forma_import_reconcile(s:,edit tab: lines.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
 
 fn forma_test_thin(s,x: Slice[u8]) -> u32:
@@ -674,3 +675,119 @@ pub fn test_forma_exchange_chain_publication() -> bool:
 	w[530]=FORMA_SHORT
 	if forma_import_seen(s: s.as_slice(),slot:,first: false,literal: false,edit tab: tab.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
 	return w[2]==FORMA_SHORT and tab[slot+5]==FORMA_SHORT and tab[slot+3]==0
+
+fn forma_test_chain_result(s: Slice[u8],tab,order: Slice[u32]) -> bool:
+	var g: FixedArray[u32,3106]=fixed_new()
+	var links: FixedArray[u32,258]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if forma_xfate(s:,tab:,g: g.as_slice(),i: 0,edit dst: dst.as_mut_slice(),pos: 0)!=4 or dst[0]!=5: return false
+	if forma_xfate(s:,tab:,g: g.as_slice(),i: 1,edit dst: dst.as_mut_slice(),pos: 0)!=4 or dst[0]!=0: return false
+	if forma_xside(s:,tab:,id: 1,side: 0)!=0 or forma_xside(s:,tab:,id: 2,side: 0)==0: return false
+	return forma_xgraph(tab:,order:,edit g: g.as_mut_slice(),edit links: links.as_mut_slice())==1
+
+fn forma_test_rec_buffers(s: Slice[u8]) -> bool:
+	var tab: FixedArray[u32,21]=fixed_new()
+	var tmp: FixedArray[u8,6]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if forma_import_reconcile(s:,edit tab: tab.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	let old=forma_entry(s:,field: 12,i: 0)
+	let row=forma_entry(s:,field: 48,i: 0)
+	if forma_count(s:,field: 48)!=2 or forma_count(s:,field: row+28)!=1: return true
+	if forma_count(s:,field: row+12)!=3: return true
+	let w=forma_entry(s:,field: row+28,i: 0)
+	if forma_xwhen(s:,row: old,key: w+20,both: true)==0: return true
+	return forma_xtoken(s:,row:,old:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),pos: 0)==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_exchange_branch_owner() -> bool:
+	// One token at 24, with separate name, value and when lines.
+	var s: FixedArray[u8,92]=fixed_new()
+	s[12]=16
+	s[16]=1
+	s[20]=24
+	s[28]=3
+	s[40]=4
+	s[52]=60
+	s[60]=1
+	s[64]=68
+	s[80]=5
+	if forma_lowner(s: s.as_slice(),line: 3)!=24 or forma_lowner(s: s.as_slice(),line: 4)!=24: return false
+	if forma_lowner(s: s.as_slice(),line: 5)!=(as_u64(24)|(as_u64(68)<<32)): return false
+	return forma_lowner(s: s.as_slice(),line: 6)==0
+
+
+@export_abi
+pub fn test_forma_exchange_empty_landing() -> bool:
+	var s: FixedArray[u8,96]=fixed_new()
+	var tab: FixedArray[u32,58]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var buf: FixedArray[u32,1]=fixed_new()
+	let b=s.as_slice()
+	if forma_import_initial(s: b,q: b,edit tab: tab.as_mut_slice().take_mut(57))!=FORMA_SHORT: return false
+	if forma_import_initial(s: b,q: b,edit tab: tab.as_mut_slice())!=0: return false
+	if tab[1]!=8 or tab[14]!=1: return false
+	if forma_import_lay(s: b,tab: tab.as_slice(),mode: 1,edit buf: buf.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_import_settle(s: b,refused: b.take(1),edit tab: tab.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_import_settle(s: b,refused: b.take(0),edit tab: tab.as_mut_slice().take_mut(2),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_import_settle(s: b,refused: b.take(0),edit tab: tab.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())==4
+
+@export_abi
+pub fn test_forma_exchange_mask_limit() -> bool:
+	// One token, one dial. Only the branch and the dial have errors.
+	var s: FixedArray[u8,128]=fixed_new()
+	s[12]=16
+	s[16]=1
+	s[20]=24
+	s[28]=3
+	s[40]=4
+	s[52]=60
+	s[60]=1
+	s[64]=68
+	s[80]=5
+	s[8]=92
+	s[92]=1
+	s[96]=100
+	s[104]=6
+	let q=b"\x0c\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x18\x00\x00\x00\x1c\x00\x00\x00\x05\x00\x00\x00\x06\x00\x00\x00"
+	var mask: FixedArray[u32,3]=fixed_new()
+	mask[0]=14
+	if forma_import_thin(s: s.as_slice(),q:,edit mask: mask.as_mut_slice().take_mut(2))!=FORMA_SHORT: return false
+	if forma_import_thin(s: s.as_slice(),q:,edit mask: mask.as_mut_slice())!=1: return false
+	if mask[1]!=1 or mask[2]!=1 or mask[0]!=15: return false
+	mask[1]=0
+	mask[2]=0
+	if forma_import_thin(s: s.as_slice(),q:,edit mask: mask.as_mut_slice())!=0: return false
+	return mask[1]==0 and mask[2]==0 and mask[0]==16
+
+
+@export_abi
+pub fn test_forma_exchange_note_boundary() -> bool:
+	// 299 ASCII scalars, a two-byte scalar, and one more byte.
+	var q: FixedArray[u8,310]=fixed_new()
+	q[0]=4
+	q[4]=46
+	q[5]=1
+	for i in 8..<310: q[i]=65
+	q[307]=195
+	q[308]=169
+	var dst: FixedArray[u8,304]=fixed_new()
+	if forma_ltext(q: q.as_slice(),field: 0,ellipsis: true,edit dst: dst.as_mut_slice().take_mut(303),pos: 0)!=FORMA_SHORT: return false
+	if forma_ltext(q: q.as_slice(),field: 0,ellipsis: true,edit dst: dst.as_mut_slice(),pos: 0)!=304: return false
+	if not forma_equal(a: dst.as_slice().tail(299),b: b"\xc3\xa9\xe2\x80\xa6"): return false
+	if forma_ltext(q: q.as_slice(),field: 0,ellipsis: false,edit dst: dst.as_mut_slice(),pos: 0)!=301: return false
+	q[4]=45
+	return forma_ltext(q: q.as_slice(),field: 0,ellipsis: true,edit dst: dst.as_mut_slice(),pos: 0)==301
+
+@export_abi
+pub fn test_forma_exchange_read_stack() -> bool:
+	var buf: FixedArray[u32,6]=fixed_new()
+	buf[0]=2
+	if forma_lbranch(edit buf: buf.as_mut_slice().take_mut(5),row: 13,from: 2,j: 7,link: 1)!=FORMA_SHORT: return false
+	if buf[0]!=2 or buf[1]!=0: return false
+	if forma_lbranch(edit buf: buf.as_mut_slice(),row: 13,from: 2,j: 7,link: 1)!=5: return false
+	if buf[0]!=6 or buf[1]!=2 or buf[2]!=13 or buf[3]!=2 or buf[4]!=7 or buf[5]!=0: return false
+	let s=b"\x04\x00\x00\x00\x07\x00\x00\x00'x' a b"
+	if forma_lpush(s:,field: 0,min: 3,top: 6,edit buf: buf.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_lpush(s:,field: 0,min: 2,top: 6,edit buf: buf.as_mut_slice())!=2: return false
+	return buf[2]==14 and buf[3]==1 and buf[4]==12 and buf[5]==1
+

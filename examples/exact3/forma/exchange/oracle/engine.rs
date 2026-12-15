@@ -1,9 +1,10 @@
 fn engine_case(input:&[(&str,&str,u8)]){
     use import::engine::{self as e,Fate::*};
-    let themes=vec!["z".to_string(),"x".to_string(),"other".to_string()];
+    let mut themes=vec!["z".to_string(),"x".to_string(),"other".to_string()];
+    if input.iter().any(|d|d.2>=64){themes[2].clear()}
     let decls:Vec<e::Decl>=input.iter().map(|(name,value,mask)|{
         let mut targets=vec![];
-        for i in 0..6{
+        for i in 0..8{
             if mask&(1<<i)!=0{targets.push((if i<2{None}else{Some(themes[i/2-1].clone())},i%2==1))}
         }
         ("root".to_string(),format!("--{name}"),value.to_string(),targets)
@@ -52,6 +53,7 @@ fn engine_case(input:&[(&str,&str,u8)]){
 }
 fn engine_cases(){
     engine_case(&[]);
+    engine_case(&[("v","#abc",1),("v","#eee",64),("a","var(--v)",128)]);
     engine_case(&[("a","#abc",0),("b","var(--a)",1),("A","#fff",2),("_","?",0)]);
     engine_case(&[("a","#a",1),("a","#b",1),("A","#c",2),("a","#b",4),("a","#d",32),("b","#b",2),("c","#c",8)]);
     engine_case(&[("x","#abc",63),("x","#123",2),("y","#abc",12),("y","#111",48),("z","#eee",2)]);

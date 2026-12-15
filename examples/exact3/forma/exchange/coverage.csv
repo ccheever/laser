@@ -4,4 +4,4 @@ forma/src/import/kinds.rs,402,src,partial,1,bare.lsrk proposals.lsrk probe.lsrk,
 forma/src/import/landing.rs,647,src,partial,1,landing.lsrk layout.lsrk reads.lsrk reasons.lsrk refusals.lsrk narrow.lsrk settle.lsrk,Landing and settlement pass the release probe and 279 Forma tests. Audit and dependent checks pending.
 forma/src/import/mod.rs,898,src,partial,1,comments.lsrk blocks.lsrk spelling.lsrk literal.lsrk json.lsrk index.lsrk reconcile.lsrk reach.lsrk dials.lsrk,CSS and JSON readers. Bounds and color probes. Reconciliation and role analysis replayed.
 forma/src/import/reach.rs,157,src,partial,1,reach.lsrk,Forward names and paired definitions. Reverse traversal and role spellings replayed.
-forma/tests/it/import_kinds.rs,834,test,partial,1,proposals.lsrk probe.lsrk landing.lsrk narrow.lsrk,All 13 unmodified cases pass with K. Complete public call trace comparison pending.
+forma/tests/it/import_kinds.rs,834,test,partial,1,proposals.lsrk probe.lsrk landing.lsrk narrow.lsrk,All 13 unmodified cases pass with K. All 65 public call traces match Rust. Full group check pending.

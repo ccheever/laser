@@ -128,6 +128,10 @@ fn landing_cases(){
     let d=crate::parse("forma app\n\ndials\n  brand: color = #ffffff\n\ntheme\n  t.ink = brand\n").unwrap();
     landing_case(&d,&[proposal("t.ink",None,"#000000")],&[],&[],lim);
     let d=crate::parse("forma app\n\naxes\n  theme = default | ocean\n\ntheme\n  s.primary: length = 1rem\n    when theme=default: 4px\n    when theme=ocean: 8px\n  derived: length = calc(s.primary + 1px)\n").unwrap();
+    let branches=crate::parse("forma app\n\naxes\n  theme = default | ocean\n\ntheme\n  accent = #eeeeee\n  other = #aaaaaa\n  ink: color = #ffffff\n    when theme=ocean: accent\n    when theme=default: other\n").unwrap();
+    for value in ["#112233","1px","2"]{
+        landing_case(&branches,&[proposal("accent",None,value),proposal("other",None,"#445566")],&[],&[],lim);
+    }
     let mut t=proposal("s.primary",len,"1rem");
     for _ in 0..2{
         for owned in [&[][..],&["theme"][..]]{

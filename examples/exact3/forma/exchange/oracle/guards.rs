@@ -38,6 +38,14 @@ fn main(){
     println!("{:?}",k::refused(&incoming,(&[],&[]),&empty,&v));
     println!("{:?}",l::landing(&incoming,&[("bad key".into(),vec!["x".into()])],&[],&empty,&v));
     let d=parse("forma t\n\ndials\n  dial: color = #ffffff\n\ntheme\n  ink = dial\n  label = ink\n    when scheme=dark: #000000\n").unwrap();
+    let full=parse("forma app\n\naxes\n  theme = default | blue\n\ntheme\n  size: length = 1rem\n    when theme=default: 4px\n    when theme=blue: 8px\n  derived: length = calc(size + 1px)\n").unwrap();
+    let extend=[("theme".into(),vec!["red".into()])];
+    println!("{:?}",l::landing(&incoming,&extend,&["theme"],&full,&v));
+    let invalid=[t("café",None,"#ffffff"),t("has spaces",None,"red"),t("x",None,"#ffff00 # comment")];
+    println!("{:?}",k::refused(&invalid,(&[],&[]),&empty,&v));
+    println!("{:?}",l::landing(&invalid,&[],&[],&empty,&v));
+    let replace=[t("ink",None,"#000000")];
+    println!("{:?}",k::refused(&replace,(&[],&[]),&d,&v));
     let roles=vec![("label".into(),false)];
     let mut ts=vec![t("ink",None,"#112233"),t("a",None,"ink"),t("c",None,"a")];
     let reached=import::reach::names_reaching(&d,&roles,&ts,&|m,_|m.is_some_and(|t|t.name=="ink"));
