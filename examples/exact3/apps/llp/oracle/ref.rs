@@ -519,6 +519,7 @@ fn segment_blocks() {
         "# Title\n\n## Sub\n\n###### Six\n\n####### Seven\n\n#NoSpace\n\n#\n\n# \n\n  ### Indented  \n",
         "---\n***\n___\n- - -\n----\n",
         "**Type:** RFC\n**Status:**   Draft  \n**:** empty\n**abcdefghijklmnopqrst:** twenty\n**abcdefghijklmnopqrstu:** long\n**a:**\n**x** y:** z\n",
+        "abc:** not meta\n\n**:**a:** v\n\n**a:**b:** w\n",
         "para one\nline two  \n\npara three\n",
         "  ```py\n  x\n  ```\n",
         "text\n```rs\ncode\n\n",

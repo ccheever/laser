@@ -380,3 +380,22 @@ fn llp_segcase(segs,expected: Slice[u8]) -> bool:
 		used+=k-2
 	rows[used]=0
 	return llp_eq(s: rows.as_slice().take(used+1),t: expected)
+
+// llp_blocks refuses invalid UTF-8 and a table cell without its end;
+// llp_table refuses a short widths loan and a last row cut short.
+pub fn test_llp_block_refusals() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	var widths: FixedArray[u32,4]=fixed_new()
+	if llp_blocks(tag: 84,label: b"",s: b"a\xc3",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+	if llp_blocks(tag: 73,label: b"\xff",s: b"x.png",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+	if llp_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0: return false
+	if llp_blocks(tag: 65,label: b"",s: b"A\x00B",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())!=0: return false
+	var w=LlpWriter(pos: 0,failed: false)
+	if llp_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00\nC\x00",edit widths: widths.as_mut_slice()): return false
+	w.pos=0
+	if llp_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00C\x00\n",edit widths: widths.as_mut_slice().take_mut(2)): return false
+	w.pos=0
+	if not llp_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00B\x00C\x00\n",edit widths: widths.as_mut_slice().take_mut(3)): return false
+	w.pos=0
+	return llp_table(edit b: b.as_mut_slice(),edit w:,s: b"A\x00\nB\x00",edit widths: widths.as_mut_slice())
