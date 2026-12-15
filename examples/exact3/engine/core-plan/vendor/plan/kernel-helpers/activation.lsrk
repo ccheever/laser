@@ -1,0 +1,41 @@
+const KH_REPLAYED: Slice[u8]=b"\x00\x01\x25\x0d"
+const KH_WOKEN: Slice[u8]=b"\x3c"
+const KH_WAITS: Slice[u8]=b"exactViewport,exactDelivery"
+
+@export_abi
+pub fn kh_runtime_kept(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let resources=kh_count(p:,t:8)
+	for i in 0..<resources:
+		let a=kh_str(p:,id:kh_get(p:,t:8,i:i*3))
+		let source=p.tail(a+4).take(p.read_u32_le(a))
+		if gr_starts(s:source,p:b"exact") and not gr_contains_op(ops:KH_WAITS,op:source): return true
+	let nodes=kh_count(p:,t:3)
+	for i in 0..<nodes:
+		let ty=kh_get(p:,t:3,i:i*7)
+		if ty==KH_NodeType_Canvas or ty==KH_NodeType_NativeView or ty==KH_NodeType_WebView: return true
+		if kh_binding(p:,node:i,kind:0,id:KH_PropId_Virtualized)!=KH_NO: return true
+		if kh_binding(p:,node:i,kind:0,id:KH_PropId_Hatch)!=KH_NO: return true
+		if kh_binding(p:,node:i,kind:0,id:KH_PropId_Src)!=KH_NO: return true
+		if kh_binding(p:,node:i,kind:0,id:KH_PropId_Datetime)!=KH_NO: return true
+	return (kh_units(p:,t:12)&KH_LOCALE)!=0
+
+@export_abi
+pub fn kh_offers_tools(p: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=kh_count(p:,t:9)
+	for i in 0..<n:
+		let a=kh_str(p:,id:kh_get(p:,t:9,i: i))
+		let s=p.tail(a+4).take(p.read_u32_le(a))
+		if s.len>d.len or s.len+2>j.len/12: return KH_NO
+		if not base_accept(s): continue
+		var doc=gr_doc()
+		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		if root==0 or j[root]!=1: continue
+		let doors=gr_field(j:,d:,i:root,key:b"doors")
+		if j[doors]!=2: return 1
+		var door=j[doors+2]
+		while door!=0:
+			if gr_value_eq(j:,d:,i:door,s:b"web"): return 1
+			door=j[door+3]
+	return 0

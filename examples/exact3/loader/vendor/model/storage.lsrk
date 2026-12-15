@@ -27,24 +27,24 @@ fn model_last(m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
 	var p=head
 	while m[p]!=0:
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return p
 
 fn model_count(m: Slice[u64], head: u32) -> u32:
 	facets no_gc, fuel
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	var n: u32=0
 	while p!=0:
 		n+=1
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return n
 
 fn model_find(m: Slice[u64], head: u32, key: u64) -> u32:
 	facets no_gc, fuel
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	while p!=0:
 		if m[p+1]==key: return p
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return 0
 
 fn model_row(edit m: Slice[u64], head: u32, n: u32) -> u32:
@@ -63,7 +63,7 @@ fn model_append(edit m: Slice[u64], head: u32, value: u64) -> u32:
 fn model_set(edit m: Slice[u64], head: u32, key: u64, value: u64, duplicate: u32) -> u32:
 	facets no_gc, fuel
 	var link=head
-	var p=model_ptr(m:, i: link)
+	var p=as_u32(m[link])
 	while p!=0:
 		if m[p+1]==key:
 			if duplicate!=0: return model_error(edit m:, code: duplicate)
@@ -71,7 +71,7 @@ fn model_set(edit m: Slice[u64], head: u32, key: u64, value: u64, duplicate: u32
 			return p
 		if m[p+1]>key: break
 		link=p
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	let node=model_alloc(edit m:, n: 3)
 	if node==0: return 0
 	m[node]=as_u64(p)
@@ -98,11 +98,11 @@ fn model_stop(s: u64) -> u32:
 
 fn model_since(m: Slice[u64], start: u32) -> u64:
 	facets no_gc, fuel
-	return model_span(a: start, b: model_ptr(m:, i: 0))
+	return model_span(a: start, b: as_u32(m[0]))
 
 fn model_put(edit m: Slice[u64], c: u64) -> u32:
 	facets no_gc, fuel
-	let p=model_ptr(m:, i: 0)
+	let p=as_u32(m[0])
 	if p>=m.len: return model_error(edit m:, code: 1)
 	m[p]=c
 	m[0]+=1
@@ -110,15 +110,22 @@ fn model_put(edit m: Slice[u64], c: u64) -> u32:
 
 fn model_write(edit m: Slice[u64], s: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	let base=as_u32(m[0])
+	if s.len>m.len-base: return model_error(edit m:, code: 1)
 	for i in 0..<s.len:
-		let wrote83=model_put(edit m:, c: as_u64(s[i]))
+		m[base+i]=as_u64(s[i])
+	m[0]+=as_u64(s.len)
 	return 0
 
 fn model_copy(edit m: Slice[u64], s: u64) -> u32:
 	facets no_gc, fuel
 	let end=model_stop(s:)
-	for i in as_u32(s)..<end:
-		let wrote88=model_put(edit m:, c: m[i])
+	let base=as_u32(m[0])
+	let n=end-as_u32(s)
+	if n>m.len-base: return model_error(edit m:, code: 1)
+	for i in 0..<n:
+		m[base+i]=m[as_u32(s)+i]
+	m[0]+=as_u64(n)
 	return 0
 
 fn model_num(edit m: Slice[u64], v: u64) -> u32:
@@ -127,7 +134,10 @@ fn model_num(edit m: Slice[u64], v: u64) -> u32:
 	while v/d>=10:
 		d=d*10
 	while d!=0:
-		let wrote95=model_put(edit m:, c: 48+(v/d)%10)
+		let p=as_u32(m[0])
+		if p>=m.len: return model_error(edit m:, code: 1)
+		m[p]=48+(v/d)%10
+		m[0]+=1
 		d=d/10
 	return 0
 

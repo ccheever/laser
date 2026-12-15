@@ -10,27 +10,8 @@ fn op_utf8(data: Slice[u8], start, n: u32) -> bool:
 	facets no_gc, fuel
 	if start>data.len: return false
 	if n>data.len-start: return false
-	var left: u32=0
-	var lo: u8=128
-	var hi: u8=191
-	for i in 0..<n:
-		let c=data[start+i]
-		if left!=0:
-			if c<lo or c>hi: return false
-			left-=1
-			lo=128
-			hi=191
-			continue
-		if c<128: continue
-		if c<194 or c>244: return false
-		left=1
-		if c>=224: left=2
-		if c>=240: left=3
-		if c==224: lo=160
-		if c==237: hi=159
-		if c==240: lo=144
-		if c==244: hi=143
-	return left==0
+	let tail=data.tail(start)
+	return base_validate(s: tail.take(n))==as_u64(n)
 
 fn op_field(data: Slice[u8], p, i: u32) -> u32:
 	return data.read_u32_le(p+5+4*i)

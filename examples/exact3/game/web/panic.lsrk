@@ -1,0 +1,29 @@
+const GW_CUT: Slice[u8]=b"; message cut at 1,024 bytes; fix: see the console for the whole text"
+
+@export_abi
+pub fn gw_claim(taken, seeded: bool) -> bool:
+	return not taken or seeded
+
+// Lower bits are the published length, bit 16 locks further writes.
+// mode 0 UTF-8 stream, 1 typed chunk, 2 overflow reset.
+@export_abi
+pub fn gw_receipt(edit dst: Slice[u8], state, mode: u32, chunk: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<1024: return GW_BAD
+	if mode==2: return gd_copy(edit dst:, at: 0, src: b"E0002")
+	if state>=65536: return state
+	if state>1024: return GW_BAD
+	if mode==0 and not gd_utf8(chunk): return GW_BAD
+	if chunk.len<=1024-state: return gd_copy(edit dst:, at: state, src: chunk)
+	if mode==1: return GW_BAD
+	let limit=1024-GW_CUT.len
+	var n=limit
+	if state<limit:
+		var take=limit-state
+		while take>0 and (chunk[take]&192)==128:
+			take=take-1
+		n=gd_copy(edit dst:, at: state, src: chunk.take(take))
+	else:
+		while n>0 and n<state and (dst[n]&192)==128:
+			n=n-1
+	return 65536|gd_copy(edit dst:, at: n, src: GW_CUT)

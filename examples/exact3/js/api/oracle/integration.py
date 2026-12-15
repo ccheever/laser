@@ -5,7 +5,7 @@ header='mod k {include!(env!("K_ABI"));}\n'
 if Path('owner.lsrk').exists():
     owner={'ja':'JaSession','jc':'JcSession'}[short]
     src=work/'bridge.lsrk'
-    src.write_text(code+'\n'+Path('owner.lsrk').read_text())
+    src.write_text(host_code+'\n'+Path('owner.lsrk').read_text())
     e['bridge_sha256']=sha(src.read_bytes())
     run(laser,'build',src,'--lean','--release','--owner',owner,'--emit-abi',work,
         '--static-lib',work/'libbridge.a')
@@ -24,3 +24,10 @@ for package in [pkg,dep]:
     assert counts and sum(int(x) for x,_ in counts)>0
     e[package]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
     print(package,e[package],flush=True)
+if short=='ja':
+    examples=dest/'examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile('oracle/session.rs',examples/'session.rs')
+    result=run('cargo','run','--offline','--locked','--release','--config','profile.release.lto=false','-p',pkg,'--example','session',cwd=dest)
+    assert result.strip()=='session passed'
+    e['owner_traces']=1

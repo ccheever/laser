@@ -55,3 +55,83 @@ pub fn test_record_requests() -> bool:
 	if se_act(tag: 20, step: 0, result: 0, flag: true)!=72: return false
 	if se_act(tag: 25, step: 0, result: 0, flag: true)!=74: return false
 	return se_act(tag: 9, step: 30, result: 0, flag: false)==44
+
+pub fn test_se_storage() -> bool:
+	var words: FixedArray[u64, 15]=fixed_new()
+	var data: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u64, 6]=fixed_new()
+	if se_needs(rows: words.as_slice(), a: 2, b: 4, c: 1)!=0xf00000007: return false
+	if se_capacity(current: 8, required: 9)!=16: return false
+	if se_capacity(current: 0, required: 4294967295)!=SE_INVALID: return false
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 5, verdict: 99, scalar: 0, a: b"pin", b: b"secret", c: b"")!=SE_INVALID: return false
+	if words[0]!=0 or data[0]!=0: return false
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 21, verdict: 99, scalar: 1, a: b"id", b: b"width", c: b"9")!=0: return false
+	if true:
+		if not data.as_slice().eq_at(0, b"idwidth9"): return false
+	if not se_row(rows: words.as_slice(), index: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=21 or dst[1]!=99 or dst[2]!=1 or dst[3]!=2 or dst[4]!=0x200000005 or dst[5]!=0x700000001: return false
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 13, verdict: 15, scalar: 77, a: b"", b: b"", c: b"")!=1: return false
+	if not se_row(rows: words.as_slice(), index: 1, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=13 or dst[1]!=15 or dst[2]!=0: return false
+	if se_append(edit rows: words.as_mut_slice(), edit data: data.as_mut_slice(), tag: 6, verdict: 99, scalar: 0, a: b"", b: b"", c: b"")!=SE_INVALID: return false
+	if se_clear(edit rows: words.as_mut_slice())!=1: return false
+	return not se_row(rows: words.as_slice(), index: 0, edit dst: dst.as_mut_slice()) and words[1]==0 and words[2]==0
+
+pub fn test_se_message() -> bool:
+	var buffer: FixedArray[u8, 80]=fixed_new()
+	if se_note(code: 9, a: b"x", b: b"y", edit dst: buffer.as_mut_slice())<0: return false
+	if true:
+		if not buffer.as_slice().eq_at(0, b"the replayed reply answered x, expected y"): return false
+	if se_note(code: 0, a: b"", b: b"", edit dst: buffer.as_mut_slice().take_mut(1))!=-1: return false
+	return se_note(code: 99, a: b"", b: b"", edit dst: buffer.as_mut_slice())==-2
+
+pub fn test_se_capture() -> bool:
+	var words: FixedArray[u64, 8]=fixed_new()
+	var data: FixedArray[u8, 24]=fixed_new()
+	if se_capture(edit index: words.as_mut_slice(), edit data: data.as_mut_slice(), path: b"x", body: b"bad"): return false
+	if not se_capture(edit index: words.as_mut_slice(), edit data: data.as_mut_slice(), path: b"", body: b"app"): return false
+	if not se_capture(edit index: words.as_mut_slice(), edit data: data.as_mut_slice(), path: b"x.forma", body: b"x"): return false
+	if se_capture(edit index: words.as_mut_slice(), edit data: data.as_mut_slice(), path: b"y.forma", body: b"toolong"): return false
+	if words[0]!=2 or words[1]!=11: return false
+	if not se_capture(edit index: words.as_mut_slice(), edit data: data.as_mut_slice(), path: b"y.forma", body: b"y"): return false
+	if not data.as_slice().eq_at(0, b"appx.formaxy.formay"): return false
+	if se_slice(index: words.as_slice(), item: 1, path: true)!=0x300000007: return false
+	if se_slice(index: words.as_slice(), item: 2, path: false)!=0x1200000001: return false
+	if se_slice(index: words.as_slice(), item: 3, path: false)!=SE_NONE: return false
+	var action=se_spawn(index: words.as_slice(), previous: 0, exists: false)
+	if action!=1: return false
+	action=se_spawn(index: words.as_slice(), previous: action, exists: false)
+	if action!=0x100000002: return false
+	action=se_spawn(index: words.as_slice(), previous: action, exists: false)
+	if action!=0x200000002: return false
+	action=se_spawn(index: words.as_slice(), previous: action, exists: true)
+	if action!=0x200000003: return false
+	if se_spawn(index: words.as_slice(), previous: action, exists: true)!=4: return false
+	if se_token(held: true, result: 0)!=20 or se_token(held: false, result: 0)!=35: return false
+	return se_token(held: true, result: 1)==1 and se_token(held: false, result: 1)==2
+
+pub fn test_replay_progress() -> bool:
+	var words: FixedArray[u64, 21]=fixed_new()
+	words[0]=3
+	words[3]=21
+	words[9]=13
+	words[10]=15
+	words[15]=4
+	words[16]=99
+	let rows=words.as_slice()
+	let first=se_walk(rows:, previous: 0, actual: 99)
+	if first!=0x100000002: return false
+	if se_walk(rows:, previous: first, actual: 99)!=0x100000004: return false
+	let show=se_walk(rows:, previous: first, actual: 15)
+	if show!=0x100000003: return false
+	let second=se_walk(rows:, previous: show, actual: 99)
+	if second!=0x200000001: return false
+	let last=se_walk(rows:, previous: second, actual: 99)
+	if last!=0x200000003 or se_walk(rows:, previous: last, actual: 99)!=5: return false
+	if se_walk(rows:, previous: 5, actual: 99)!=SE_NONE: return false
+	if se_walk(rows: rows.take(20), previous: 0, actual: 99)!=SE_NONE: return false
+	if se_find(count: 0, previous: 0, matched: false)!=SE_INVALID: return false
+	if se_find(count: 2, previous: 0, matched: false)!=1: return false
+	if se_find(count: 2, previous: 1, matched: false)!=2: return false
+	if se_find(count: 2, previous: 2, matched: false)!=SE_INVALID: return false
+	return se_find(count: 2, previous: 2, matched: true)==0

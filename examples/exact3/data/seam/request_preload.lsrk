@@ -1,0 +1,30 @@
+// Opaque parsed origins are compared by the supplied host parser.
+@export_abi
+pub fn seam_request_preload_marker(target,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(target) or not gr_utf8(prefix) or not gr_starts(s: target,p: prefix): return SEAM_NONE
+	let p=gr_put(edit dst:,p: 0,s: prefix)
+	let q=gr_put(edit dst:,p:,s: b"exactpreloadsecret")
+	return gr_put(edit dst:,p: q,s: target.tail(prefix.len))
+
+@export_abi
+pub fn seam_request_preload_step(edit state: Slice[u32],count: u32,has_secret,ok: bool) -> u32:
+	if state.len<2: return SEAM_NONE
+	let phase=state[0]
+	if phase==0:
+		state[0]=1
+		return 1
+	if phase>=4: return SEAM_NONE
+	if not ok:
+		state[0]=5
+		if phase==3: return 5
+		return 4
+	if phase==1 and has_secret:
+		state[0]=2
+		return 2
+	if phase==3: state[1]+=1
+	if state[1]<count:
+		state[0]=3
+		return 3
+	state[0]=4
+	return 0

@@ -31,3 +31,30 @@ pub fn gs_names(data: Slice[u8], digest: u64, checked, installed: bool) -> u32:
 	if checked and data.read_u64_le(0)!=digest: return 2
 	if installed: return 3
 	return 0
+
+// Text ids outside this table are not candidates. Break distance ties
+// by the original bytes of the text, independent of sidecar order.
+@export_abi
+pub fn gs_nearest(keys: Slice[u64], labels: Slice[u8], ends: Slice[u32], wanted: Slice[u8], edit scratch: Slice[u32]) -> u32:
+	facets fuel
+	if not gd_utf8(wanted) or scratch.len<=wanted.len: return GS_NONE
+	var index=GS_NONE
+	var best: u32=3
+	var left: u32=0
+	var size: u32=0
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>labels.len: return GS_NONE
+		let name=labels.tail(at).take(end-at)
+		if not gd_utf8(name): return GS_NONE
+		let found=gs_search(keys:, key: gd_fnv1a(name), scan: false)
+		if found.index!=GS_NONE:
+			let d=gs_distance(a: name, b: wanted, edit row: scratch)
+			if d<best or (d==best and d<=2 and base_compare(a: name, b: labels.tail(left).take(size))<0):
+				index=i
+				best=d
+				left=at
+				size=end-at
+		at=end
+	return index

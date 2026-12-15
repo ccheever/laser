@@ -1,0 +1,200 @@
+// Local provider until pose's Frame is part of the production join.
+// Work in the same column order as the saved world's derived matrix.
+record GcWorldMatrix:
+	x: GcPoseMathV3
+	y: GcPoseMathV3
+	z: GcPoseMathV3
+	t: GcPoseMathV3
+
+record GcTreeFrame:
+	pose: GcPoseMathPose
+	matrix: GcWorldMatrix
+	shear: bool
+
+fn gc_tree_of(p: GcPoseMathPose) -> GcWorldMatrix:
+	let s=p.s
+	let x=gc_pose_math_v3_scale(a: gc_pose_math_q_rotate(q: p.q, v: gc_pose_math_v3_x()), k: s.x)
+	let y=gc_pose_math_v3_scale(a: gc_pose_math_q_rotate(q: p.q, v: gc_pose_math_v3_y()), k: s.y)
+	let z=gc_pose_math_v3_scale(a: gc_pose_math_q_rotate(q: p.q, v: gc_pose_math_v3_z()), k: s.z)
+	return GcWorldMatrix(x:, y:, z:, t: p.t)
+
+fn gc_tree_linear(m: GcWorldMatrix, v: GcPoseMathV3) -> GcPoseMathV3:
+	let a=gc_pose_math_v3_scale(a: m.x, k: v.x)
+	let b=gc_pose_math_v3_scale(a: m.y, k: v.y)
+	let c=gc_pose_math_v3_scale(a: m.z, k: v.z)
+	return gc_pose_math_v3_add(a: gc_pose_math_v3_add(a:, b:), b: c)
+
+fn gc_tree_mul(a, b: GcWorldMatrix) -> GcWorldMatrix:
+	let x=gc_tree_linear(m: a, v: b.x)
+	let y=gc_tree_linear(m: a, v: b.y)
+	let z=gc_tree_linear(m: a, v: b.z)
+	let t=gc_pose_math_v3_add(a: gc_tree_linear(m: a, v: b.t), b: a.t)
+	return GcWorldMatrix(x:, y:, z:, t:)
+
+fn gc_tree_max(a, b: f32) -> f32:
+	if b>a or a!=a: return b
+	return a
+
+fn gc_tree_absmax(a: GcPoseMathV3, prior: f32) -> f32:
+	let x=gc_tree_max(a: prior, b: gc_pose_math_abs(a.x))
+	let y=gc_tree_max(a: x, b: gc_pose_math_abs(a.y))
+	return gc_tree_max(a: y, b: gc_pose_math_abs(a.z))
+
+// Scale by a power of two before measuring the determinant. Unit
+// directions survive even at the ends of the normal exponent range.
+fn gc_tree_factor(m: GcWorldMatrix, faults: u64) -> f32:
+	let a=gc_tree_absmax(a: m.x, prior: 0.0)
+	let b=gc_tree_absmax(a: m.y, prior: a)
+	let x=gc_tree_absmax(a: m.z, prior: b)
+	if x==0.0 or not gc_pose_math_finite(x) or gc_tree_fault(mask: faults, bit: 23): return 1.0
+	let exp=f32_to_bits(x)>>23
+	if exp>=253: return f32_from_bits(0x00800000)
+	return f32_from_bits((254-exp)<<23)
+
+fn gc_tree_scaled(m: GcWorldMatrix, k: f32) -> GcWorldMatrix:
+	return GcWorldMatrix(x: gc_pose_math_v3_scale(a: m.x, k:), y: gc_pose_math_v3_scale(a: m.y, k:), z: gc_pose_math_v3_scale(a: m.z, k:), t: m.t)
+
+fn gc_tree_det(m: GcWorldMatrix) -> f32:
+	return gc_pose_math_v3_dot(a: m.x, b: gc_pose_math_cross(a: m.y, b: m.z))
+
+fn gc_tree_invertible(m: GcWorldMatrix, faults: u64) -> bool:
+	let n=gc_tree_scaled(m:, k: gc_tree_factor(m:, faults:))
+	let det=gc_tree_det(n)
+	let size=gc_pose_math_v3_length(n.x)*gc_pose_math_v3_length(n.y)*gc_pose_math_v3_length(n.z)
+	let eps: f32=0.000001
+	return gc_pose_math_finite(det) and gc_pose_math_abs(det)>eps*size
+
+fn gc_tree_square(a, b: GcPoseMathV3, most: f32) -> bool:
+	let eps: f32=0.00001
+	let la=gc_pose_math_v3_length(a)
+	let lb=gc_pose_math_v3_length(b)
+	if la<=eps*most or lb<=eps*most: return true
+	return gc_pose_math_abs(gc_pose_math_v3_dot(a:, b:))<=eps*la*lb
+
+fn gc_tree_shears(m: GcWorldMatrix, faults: u64) -> bool:
+	let n=gc_tree_scaled(m:, k: gc_tree_factor(m:, faults:))
+	let u=gc_tree_max(a: gc_pose_math_v3_length(n.x), b: gc_pose_math_v3_length(n.y))
+	let most=gc_tree_max(a: u, b: gc_pose_math_v3_length(n.z))
+	return not (gc_tree_square(a: n.x, b: n.y, most:) and gc_tree_square(a: n.y, b: n.z, most:) and gc_tree_square(a: n.z, b: n.x, most:))
+
+fn gc_tree_cof(m: GcWorldMatrix) -> GcWorldMatrix:
+	let d=gc_tree_det(m)
+	let x=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.y, b: m.z), k: d)
+	let y=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.z, b: m.x), k: d)
+	let z=gc_pose_math_v3_div(a: gc_pose_math_cross(a: m.x, b: m.y), k: d)
+	return GcWorldMatrix(x:, y:, z:, t: m.t)
+
+fn gc_tree_inverse(m: GcWorldMatrix, faults: u64) -> GcWorldMatrix:
+	let k=gc_tree_factor(m:, faults:)
+	let c=gc_tree_cof(gc_tree_scaled(m:, k:))
+	let a=c.x
+	let b=c.y
+	let d=c.z
+	let x=GcPoseMathV3(x: a.x*k, y: b.x*k, z: d.x*k)
+	let y=GcPoseMathV3(x: a.y*k, y: b.y*k, z: d.y*k)
+	let z=GcPoseMathV3(x: a.z*k, y: b.z*k, z: d.z*k)
+	let inv=GcWorldMatrix(x:, y:, z:, t: gc_pose_math_v3_zero())
+	return GcWorldMatrix(x:, y:, z:, t: gc_pose_math_v3_neg(gc_tree_linear(m: inv, v: m.t)))
+
+fn gc_tree_average(a, b: GcPoseMathV3) -> GcPoseMathV3:
+	return gc_pose_math_v3_scale(a: gc_pose_math_v3_add(a:, b:), k: 0.5)
+
+fn gc_tree_polar(m: GcWorldMatrix) -> GcPoseMathQuat:
+	var n=m
+	for i in 0..<24:
+		let c=gc_tree_cof(n)
+		let x=gc_tree_average(a: n.x, b: c.x)
+		let y=gc_tree_average(a: n.y, b: c.y)
+		let z=gc_tree_average(a: n.z, b: c.z)
+		if gc_pose_math_v3_eq(a: x, b: n.x) and gc_pose_math_v3_eq(a: y, b: n.y) and gc_pose_math_v3_eq(a: z, b: n.z) and gc_pose_math_v3_eq(a: n.t, b: n.t): break
+		n=GcWorldMatrix(x:, y:, z:, t: n.t)
+	return gc_pose_math_columns(x: n.x, y: n.y, z: n.z)
+
+fn gc_tree_column(m: GcWorldMatrix, i: u32) -> GcPoseMathV3:
+	if i==0: return m.x
+	if i==1: return m.y
+	return m.z
+
+fn gc_tree_longest(m: GcWorldMatrix, skip: u32) -> u32:
+	var best: u32=0
+	if skip==0: best=1
+	for i in 1..<3:
+		if i!=skip and gc_pose_math_v3_length(gc_tree_column(m:, i:))>gc_pose_math_v3_length(gc_tree_column(m:, i: best)): best=i
+	return best
+
+fn gc_tree_normal(a, v: GcPoseMathV3) -> GcPoseMathV3:
+	let by=gc_pose_math_v3_dot(a:, b: v)
+	return gc_pose_math_v3_sub(a: v, b: gc_pose_math_v3_scale(a:, k: by))
+
+fn gc_tree_squared(m: GcWorldMatrix) -> GcPoseMathQuat:
+	let i=gc_tree_longest(m:, skip: 3)
+	let col=gc_tree_column(m:, i:)
+	let size=gc_pose_math_v3_length(col)
+	if size!=size or size==0.0: return gc_pose_math_identity()
+	let a=gc_pose_math_v3_div(a: col, k: size)
+	let rest=GcWorldMatrix(x: gc_tree_normal(a:, v: m.x), y: gc_tree_normal(a:, v: m.y), z: gc_tree_normal(a:, v: m.z), t: m.t)
+	let j=gc_tree_longest(m: rest, skip: i)
+	var v=gc_tree_column(m: rest, i: j)
+	let length=gc_pose_math_v3_length(v)
+	let eps: f32=0.00001
+	if length!=length or length<=eps*size:
+		var axis=gc_pose_math_v3_x()
+		var least=gc_pose_math_abs(a.x)
+		if gc_pose_math_abs(a.y)<least:
+			axis=gc_pose_math_v3_y()
+			least=gc_pose_math_abs(a.y)
+		if gc_pose_math_abs(a.z)<least: axis=gc_pose_math_v3_z()
+		v=gc_tree_normal(a:, v: axis)
+	let b=gc_pose_math_v3_div(a: v, k: gc_pose_math_v3_length(v))
+	var c=gc_pose_math_cross(a:, b:)
+	if j!=(i+1)%3: c=gc_pose_math_cross(a: b, b: a)
+	if i==0:
+		if j==1: return gc_pose_math_columns(x: a, y: b, z: c)
+		return gc_pose_math_columns(x: a, y: c, z: b)
+	if i==1:
+		if j==0: return gc_pose_math_columns(x: b, y: a, z: c)
+		return gc_pose_math_columns(x: c, y: a, z: b)
+	if j==0: return gc_pose_math_columns(x: b, y: c, z: a)
+	return gc_pose_math_columns(x: c, y: b, z: a)
+
+fn gc_tree_nearest(m: GcWorldMatrix, faults: u64) -> GcPoseMathPose:
+	let k=gc_tree_factor(m:, faults:)
+	let n=gc_tree_scaled(m:, k:)
+	var t=m.t
+	let far: f32=1.0e-10
+	if gc_tree_fault(mask: faults, bit: 24) and k<far: t=gc_pose_math_v3_zero()
+	var flip: f32=1.0
+	if gc_tree_det(n)<0.0: flip=-1.0
+	let r=GcWorldMatrix(x: gc_pose_math_v3_scale(a: n.x, k: flip), y: n.y, z: n.z, t:)
+	if gc_tree_fault(mask: faults, bit: 12) and not gc_tree_invertible(m: r, faults:):
+		let scale=GcPoseMathV3(x: gc_pose_math_v3_length(m.x)*flip, y: gc_pose_math_v3_length(m.y), z: gc_pose_math_v3_length(m.z))
+		return GcPoseMathPose(t:, q: gc_pose_math_identity(), s: scale)
+	var q=gc_pose_math_identity()
+	if gc_tree_shears(m: r, faults:) and gc_tree_invertible(m: r, faults:): q=gc_tree_polar(r)
+	else: q=gc_tree_squared(r)
+	let x=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_x()), b: m.x)
+	let y=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_y()), b: m.y)
+	let z=gc_pose_math_v3_dot(a: gc_pose_math_q_rotate(q:, v: gc_pose_math_v3_z()), b: m.z)
+	return GcPoseMathPose(t:, q:, s: GcPoseMathV3(x:, y:, z:))
+
+fn gc_tree_plain(p: GcPoseMathPose) -> GcTreeFrame:
+	return GcTreeFrame(pose: p, matrix: gc_tree_of(p), shear: false)
+
+fn gc_tree_child(parent: GcTreeFrame, local: GcPoseMathPose, root: bool, faults: u64) -> GcTreeFrame:
+	var p=local
+	let raw=gc_tree_fault(mask: faults, bit: 13)
+	if root:
+		if raw: return gc_tree_plain(gc_pose_math_compose(a: gc_pose_math_pose_identity(), b: p))
+		return gc_tree_plain(gc_pose_math_admitted(p))
+	if not raw: p.q=gc_pose_math_q_unit(local.q)
+	let above=parent.pose
+	let scale=above.s
+	let even=scale.x==scale.y and scale.y==scale.z
+	let exact=not parent.shear and (even or gc_pose_math_q_eq(a: p.q, b: gc_pose_math_identity()))
+	if exact or gc_tree_fault(mask: faults, bit: 0):
+		return gc_tree_plain(gc_pose_math_compose(a: above, b: p))
+	let m=gc_tree_mul(a: parent.matrix, b: gc_tree_of(p))
+	let nearest=gc_tree_nearest(m:, faults:)
+	if gc_tree_shears(m:, faults:) or gc_tree_fault(mask: faults, bit: 11):
+		return GcTreeFrame(pose: nearest, matrix: m, shear: true)
+	return gc_tree_plain(nearest)

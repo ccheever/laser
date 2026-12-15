@@ -27,7 +27,8 @@ fn sc_ticks_f32(n: u64) -> f32:
 	if n<=9007199254740991: return f64_to_f32(i64_to_f64(as_i64(n)))
 	var hi=n>>12
 	if (n&4095)!=0: hi=hi|1
-	return f64_to_f32(i64_to_f64(as_i64(hi))*4096.0)
+	let factor: f64=4096.0
+	return f64_to_f32(i64_to_f64(as_i64(hi))*factor)
 
 fn sc_delta(value,goal: u32) -> f32:
 	return f32_from_bits(f32_to_bits(f32_from_bits(value)-f32_from_bits(goal))&0x7fffffff)

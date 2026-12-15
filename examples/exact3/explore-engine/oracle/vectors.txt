@@ -1,0 +1,105 @@
+pub fn test_ee_policy_0() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x69\x73\x63\x61\x72\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==0 and base_compare(a: dst.as_slice().take(n), b: b"\x64\x69\x73\x63\x61\x72\x64")==0
+pub fn test_ee_policy_1() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x65\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==1 and base_compare(a: dst.as_slice().take(n), b: b"\x6b\x65\x65\x70")==0
+pub fn test_ee_policy_2() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_3() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x4b\x65\x65\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_4() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x69\x73\x63\x61\x72\x64\x20")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_5() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x65\x70\x00")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_6() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\xf0\x9f\xa7\xad")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_7() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x69\x73\x63\x41\x72\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_8() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x70\x74")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_9() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x25\x65\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_10() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x2b\x65\x65\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_11() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x65\x72")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_12() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x45\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_13() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x25\x65\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_14() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x44\x69\x73\x63\x61\x72\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_15() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x65\x60")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_16() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x68\x73\x63\x61\x72\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_17() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x69\x73\x63\x61\x62\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_18() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x64\x69\x77\x63\x61\x72\x64")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_19() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x65\x50")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0
+pub fn test_ee_policy_20() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let tag=ee_policy(b"\x6b\x65\x45\x70")
+	let n=ee_policy_text(tag:, edit dst: dst.as_mut_slice())
+	return tag==2 and base_compare(a: dst.as_slice().take(n), b: b"\x55\x73\x65\x20\x68\x6f\x73\x74\x20\x64\x69\x73\x63\x61\x72\x64\x20\x6f\x72\x20\x6b\x65\x65\x70\x2e")==0

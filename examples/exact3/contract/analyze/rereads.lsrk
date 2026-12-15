@@ -46,18 +46,20 @@ fn ca_copied(x: Slice[u8], a,i,field: u32) -> bool:
 
 fn ca_previous(x: Slice[u8], c,a,stmt,read,key,field: u32, w: Slice[u32], depth: u32) -> u32:
 	facets no_gc, fuel
-	var i=ca_start(x:, i: a)
+	let h=w[x.len+1]
+	var entry=w[h+1]
 	var found: u32=0
-	while i<stmt:
-		if ca_tag(x:, i:)==CA_ASSIGN and ca_same(x:, a: i, b: key) and not ca_identity(x:, i:, a:):
-			if not ca_siblings(x:, a: i, b: stmt) and not ca_copied(x:, a:, i:, field:):
-				var skip=ca_exclusive(x:, c:, left: i, right: read, last: stmt, mode: 1)
-				var j: u32=0
-				while j<depth:
-					if ca_exclusive(x:, c:, left: i, right: w[j], last: stmt, mode: 1): skip=true
-					j+=4
-				if not skip: found=i
-		i=ca_start(x:, i:)
+	while entry!=0:
+		let i=w[entry]
+		if ca_same(x:, a: i, b: key) and not ca_copied(x:, a:, i:, field:):
+			let guard=w[entry+1]
+			var skip=ca_excludes(x:, w:, left: guard, right: w[h], mode: 1)
+			var j: u32=0
+			while j<depth and not skip:
+				if ca_conditional(x:, w:, guard:, node: w[j]): skip=true
+				j+=4
+			if not skip: found=i
+		entry=w[entry+2]
 	return found
 
 fn ca_frame(x: Slice[u8], i,outer: u32) -> u32:
@@ -170,7 +172,7 @@ fn ca_expr_reads(x: Slice[u8], c,a,stmt,expr: u32, edit w: Slice[u32], edit d: S
 	var entering=true
 	while i!=0:
 		if entering:
-			if depth+4>w.len: return CA_FULL
+			if depth+4>x.len: return CA_FULL
 			w[depth]=i
 			w[depth+1]=0
 			w[depth+2]=site
@@ -199,8 +201,11 @@ fn ca_expr_reads(x: Slice[u8], c,a,stmt,expr: u32, edit w: Slice[u32], edit d: S
 						k+=4
 					if not visited:
 						if site==0: site=i
-						w[depth-3]=def
-						child=ca_child(x:, i: def)
+						let cached=ca_reused(x:, edit w:, def:, site:, field:, depth:)
+						if cached==CA_FULL: return CA_FULL
+						if cached==0:
+							w[depth-3]=def
+							child=ca_child(x:, i: def)
 				else if ca_find(x:, root: c, tag: CA_STATE, key: i)!=0 or ca_find(x:, root: c, tag: CA_MUTATION, key: i)!=0:
 					let prior=ca_previous(x:, c:, a:, stmt:, read: i, key: i, field:, w:, depth:)
 					if prior!=0:
@@ -241,16 +246,23 @@ fn ca_read_after_assign(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], sta
 			while a!=0:
 				if ca_tag(x:, i: a)==CA_ACTION and ca_later_read(x:, c:, a:):
 					var stmt=ca_start(x:, i: a)
-					var prior=false
+					if not ca_begin(x:, edit w:): return CA_FULL
 					while stmt<ca_end(x:, i: a):
 						let t=ca_tag(x:, i: stmt)
-						if prior and t>=CA_LET and t<CA_CALL:
+						if not ca_branch(x:, edit w:, node: stmt, mode: 1): return CA_FULL
+						let h=w[x.len+1]
+						if w[h+1]!=0 and t>=CA_LET and t<CA_CALL:
+							let mark=w[x.len]
+							w[x.len+6]=0
 							var e=ca_child(x:, i: stmt)
 							while e!=0:
 								if ca_tag(x:, i: e)>=CA_LOCAL and ca_tag(x:, i: e)<=CA_TYPED:
 									p=ca_expr_reads(x:, c:, a:, stmt:, expr: e, edit w:, edit d:, start:, pos: p)
 								e=ca_next(x:, i: e)
-						if t==CA_ASSIGN: prior=true
+							w[x.len]=mark
+						if t==CA_ASSIGN and not ca_identity(x:, i: stmt, a:):
+							let forgotten=ca_forget(x:, edit w:, c:, target: stmt, mode: 1)
+							if not ca_append_history(x:, edit w:, h:, node: stmt, guard: w[h]): return CA_FULL
 						stmt=ca_start(x:, i: stmt)
 				a=ca_next(x:, i: a)
 		c=ca_next(x:, i: c)

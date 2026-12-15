@@ -1,0 +1,58 @@
+// Test-only projection for the store-only inputs in paged.rs and
+// paged_difference.rs. Values are four-byte canonical scalar encodings.
+fn gc_pages_vector_diff(a, b: Slice[u8]) -> u32:
+	facets fuel
+	let n=a.len/4
+	for i in 0..<n:
+		let at=i*4
+		if at>=b.len: return i
+		if a.read_u32_le(at)!=b.read_u32_le(at): return i
+	if a.len!=b.len: return n
+	return 4294967295
+
+// The fixture uses finite binary fractions exactly representable in
+// six decimal places. Refuse values outside this formatting domain.
+fn gc_pages_fraction(edit dst: Slice[u8], word: u32) -> u32:
+	facets fuel
+	let exponent=(word>>23)&255
+	if exponent<121 or exponent>146: return 0
+	let mantissa=as_u64((word&8388607)|8388608)
+	let shift: u32=150-exponent
+	let scale=as_u64(1)<<shift
+	let part=mantissa%scale
+	if (part*%1000000)%scale!=0: return 0
+	var n=gd_digits(edit dst:, magnitude: mantissa/scale, negative: (word>>31)!=0)
+	if part==0 or n==0: return n
+	if dst.len-n<7: return 0
+	dst[n]=46
+	n=n+1
+	var rest=part
+	while rest!=0:
+		rest=rest*%10
+		dst[n]=as_u8(48)+as_u8(rest/scale)
+		n=n+1
+		rest=rest%scale
+	return n
+
+fn gc_pages_shown(src, expected: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 64]=fixed_new()
+	var n: u32=0
+	if src.len==0: n=gd_copy(edit dst: text.as_mut_slice(), at: 0, src: b"absent")
+	else:
+		if src.len>4:
+			text[0]=91
+			n=1
+		let count=src.len/4
+		for i in 0..<count:
+			if i>0: n=gd_copy(edit dst: text.as_mut_slice(), at: n, src: b", ")
+			let size=gc_pages_fraction(edit dst: text.as_mut_slice().tail_mut(n), word: src.read_u32_le(4*i))
+			if size==0: return false
+			n=n+size
+		if src.len>4:
+			text[n]=93
+			n=n+1
+	if expected.len!=n: return false
+	for i in 0..<n:
+		if text[i]!=expected[i]: return false
+	return true

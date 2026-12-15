@@ -1,6 +1,7 @@
 """Raw paired process measurements for the band-index sweep."""
 import csv
 import os
+import json
 from pathlib import Path
 import re
 import statistics
@@ -24,7 +25,7 @@ def bench(run, owner, deps):
     run("rustc", "--edition=2021", "-O", "-C", "lto=thin", "-C", "codegen-units=1",
         "-C", "panic=abort", "--extern", "lb_native="+str(owner/"liblb_native.rlib"),
         "--extern", "exact_layout="+str(deps/"libexact_layout.rlib"),
-        "-L", "dependency="+str(deps/"deps"), "oracle/bench.rs", "-o", exe)
+        *["-Ldependency="+p for p in json.loads((tmp/"deps.json").read_text())], "oracle/bench.rs", "-o", exe)
     print("band-index sweep, 64 x 11 sessions")
     sample("rust")
     sample("k")

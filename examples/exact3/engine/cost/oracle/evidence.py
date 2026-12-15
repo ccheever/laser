@@ -1,0 +1,74 @@
+"""Assemble evidence only after running both bindings and the dependent."""
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+import json, os, platform, re, subprocess
+
+s = Path(os.environ['EC_DIR'])
+root = Path(os.environ['RUST_TREE'])
+def read(name):
+    return (s/name).read_text()
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+def sites(filename, pattern):
+    approved, total = map(int, re.search(pattern, read(filename)).groups())
+    return dict(approved=approved, total=total, residual=total-approved)
+
+def suite(name):
+    log = read(name+'.log')
+    counts = Counter()
+    for record in re.finditer(r'test result: .*?(\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out', log):
+        counts.update(dict(zip(('passed','failed','ignored','measured','filtered_out'), map(int,record.groups()))))
+    failures = re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
+    output = []
+    for panic in re.findall(r"^thread '.*?panicked at .*(?:\n[^\n]+){1,3}",log,re.M):
+        output.append(re.sub(r" \(\d+\) panicked", " panicked", panic))
+    if not counts:
+        output.append(log[-1500:].replace(str(root), '$RUST_TREE').replace(str(s),'$EC_DIR'))
+    return dict(command=read(name+'.command').strip(), exit=int(read(name+'.exit')),
+                counts=counts, failures=failures, output=output)
+
+build = sites('build.log',r'(\d+)/(\d+) CheckIr sites approved')
+assert 'PROVED' in read('verify.log') and 'LEAN CHECKED' in read('verify.log')
+wasm = sites('wasm.log',r'LEAN (\d+)/(\d+)')
+tests, total = map(int,re.search(r'(\d+)/(\d+) passed', read('test.log')).groups())
+assert tests == total == int(re.search(r'(\d+) wasm replays',read('wasm-test.log'))[1])
+mutations = read('mutations.log').splitlines()
+assert mutations and all(m.startswith('refused ') for m in mutations)
+vectors = Counter()
+for f in ['vectors','host']:
+    entries = Path('oracle',f+'.jsonl').read_text().splitlines()
+    vectors.update(json.loads(line)[0] for line in entries)
+    for name in (['reference','adapter'] if f=='vectors' else ['host']):
+        assert entries==read(name+'.jsonl').splitlines()
+runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-ignored','dependent']}
+sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
+evidence = dict(
+    rust_pin=os.environ.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
+    compiler_pin=os.environ.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+    host=platform.platform(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+    rust_sources_sha256=sources, joined_k_sha256=digest(s/'cost.lsrk'),
+    rungs={
+        1:dict(commands=['laser build cost.lsrk --lean --release --emit-abi abi',
+                         'laser verify cost.lsrk --lean',
+                         'laser build cost.lsrk --target=wasm32 --lean --release -o cost.wasm'],
+               native=build,wasm=wasm,wasm_bytes=(s/'cost.wasm').stat().st_size),
+        2:dict(commands=['python3 oracle/host.py', 'python3 oracle/replay.py',
+                         'laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm',
+                         'node oracle/wasm.js test.wasm', 'laser test replay.lsrk',
+                         'python3 oracle/mutate.py', 'python3 oracle/workspace.py',
+                         runs['reference']['command'], 'python3 oracle/observe.py reference',
+                         'source oracle/adapter/stage.sh',runs['adapter']['command'],
+                         'python3 oracle/observe.py adapter','cmp oracle/vectors.jsonl reference.jsonl',
+                         'cmp oracle/vectors.jsonl adapter.jsonl','cmp oracle/host.jsonl host.jsonl'],
+               vectors=vectors, native_adapter_records=len(read('adapter.jsonl').splitlines()),
+               deterministic_host_records=len(read('host.jsonl').splitlines()),
+               replay_scope='K request and result fields, private state and refusals. Full engine traces compared via native ABI only.',
+               native_O3=tests,ASan_UBSan=tests,Pilot=tests,wasm=tests,
+               mutants_refused=len(mutations),witnesses=mutations),
+        3:dict(passed=all(runs[k]['exit']==0 for k in ['reference','adapter','dependent']),
+               ordinary_failed_cases_equal=runs['reference']['failures']==runs['adapter']['failures'],
+               runs=runs)})
+Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

@@ -1,0 +1,65 @@
+// Strings arrive in phase, read, write order as u32 lengths and UTF-8
+// bytes. The first sample owns all labels and witness values.
+fn ec_quote(edit d: Slice[u8], p: u32, names: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if p>=d.len: return EC_SHORT
+	let tail=names.tail(at+4)
+	let size=names.read_u32_le(at)
+	let n=base_quote(s: tail.take(size), edit dst: d.tail_mut(p))
+	if n<0: return EC_SHORT
+	return p+as_u32(n)
+
+fn ec_statistics(edit d: Slice[u8], p: u32, stats: Slice[u64], i: u32) -> u32:
+	facets fuel
+	var pos=ec_put(edit dst: d, pos: p, s: b",\x22instructions\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: stats[i])
+	pos=ec_put(edit dst: d, pos:, s: b",\x22wall_ns_median\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: stats[i+1])
+	pos=ec_put(edit dst: d, pos:, s: b",\x22wall_ns_min\x22:")
+	return ec_uint(edit dst: d, pos:, x: stats[i+2])
+
+@export_abi
+pub fn ec_report(meta, stats, pubs: Slice[u64], names: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if meta.len!=8 or stats.len<3 or stats.len%3!=0: return EC_SHORT
+	let first=EcSample(revisions: meta[1], changed: meta[2], bytes: meta[3], reads: meta[4], writes: meta[5])
+	var pos=ec_put(edit dst: d, pos: 0, s: b"{\x22repetitions\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: meta[0])
+	pos=ec_statistics(edit d:, p: pos, stats:, i: 0)
+	pos=ec_put(edit dst: d, pos:, s: b",\x22revisions\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: first.revisions)
+	pos=ec_put(edit dst: d, pos:, s: b",\x22changed_nodes\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: first.changed)
+	pos=ec_put(edit dst: d, pos:, s: b",\x22revision_bytes\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: first.bytes)
+	pos=ec_put(edit dst: d, pos:, s: b",\x22reads\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: first.reads)
+	pos=ec_put(edit dst: d, pos:, s: b",\x22writes\x22:")
+	pos=ec_uint(edit dst: d, pos:, x: first.writes)
+	var at: u32=0
+	for kind in 0..<3:
+		var n=stats.len/3-1
+		if kind==0: pos=ec_put(edit dst: d, pos:, s: b",\x22phases\x22:[")
+		if kind==1:
+			n=as_u32(meta[6])
+			pos=ec_put(edit dst: d, pos:, s: b",\x22read_names\x22:[")
+		if kind==2:
+			n=as_u32(meta[7])
+			pos=ec_put(edit dst: d, pos:, s: b",\x22write_names\x22:[")
+		let count=n
+		for i in 0..<count:
+			if i>0: pos=ec_put(edit dst: d, pos:, s: b",")
+			if kind==0: pos=ec_put(edit dst: d, pos:, s: b"{\x22name\x22:")
+			if names.len-at<4 or names.read_u32_le(at)>names.len-at-4: return EC_SHORT
+			pos=ec_quote(edit d:, p: pos, names:, at:)
+			at+=4+names.read_u32_le(at)
+			if kind==0:
+				pos=ec_statistics(edit d:, p: pos, stats:, i: (i+1)*3)
+				pos=ec_put(edit dst: d, pos:, s: b"}")
+		pos=ec_put(edit dst: d, pos:, s: b"]")
+	if at!=names.len: return EC_SHORT
+	pos=ec_put(edit dst: d, pos:, s: b",\x22publication_changed_nodes\x22:[")
+	for i in 0..<pubs.len:
+		if i>0: pos=ec_put(edit dst: d, pos:, s: b",")
+		pos=ec_uint(edit dst: d, pos:, x: pubs[i])
+	return ec_put(edit dst: d, pos:, s: b"]}")

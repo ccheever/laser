@@ -1,0 +1,16 @@
+sink	cap	CT_MAX_REFUSALS: u32=20	CT_MAX_REFUSALS: u32=19
+sink	hole	if kind!=1:	if true:
+sink	cascade	if count!=0 and base_find	if false and base_find
+sink	prop	b"type-missing-prop"	b"wrong-prop"
+sink	component	b"type-unknown-component"	b"wrong-component"
+sink	span	and a.source_id==b.source_id	and true
+sink	keep	return as_u64(unknown)	return as_u64(ty)
+sink	unit	return ct_sink_push(edit w:, text:, entry:)	return 0
+sink	space	if count==(w.len-1)/10: return 2	if count==(w.len-1)/10: return 3
+surface_arguments	disabled	if enabled==0: return 0	if enabled==0: return 2
+surface_arguments	conflict	w[pos+5]=CT_SURFACE_NONE	w[pos+5]=id
+surface_arguments	args	.take(n), b: args)!=0:	.take(n), b: args)==0:
+surface_arguments	lookup	return w[pos+5]	return w[pos+6]
+surface_arguments	identity	for i in 0..<5:	for i in 0..<4:
+surface_arguments	equality	if left[0]!=right[0]	if false
+surface_arguments	capacity	if w.len-end<8	if w.len-end<=8
