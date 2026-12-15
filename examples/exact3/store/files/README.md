@@ -32,31 +32,42 @@ The no_std adapter retains the host trait signatures. It forwards
 refusal equality, default kept, publication and retirement to K. The
 dependent is exact-store-faults. The open_law group from exact-store-web
 also runs. The Rust test host supplies actual FileLayer and FileRequests
-methods. Tests of NativeNames call order and failures use the differential
-provider because these dependents do not call the publication helpers.
+methods. Those dependents do not call the name helpers. A separate Rust test
+replays every name trace through the public adapter, checking each
+argument, the stopping point and the original error token.
+
+## Using the K interface
+
+Join **types.lsrk**, **utf8.lsrk** and **files.lsrk** in this directory.
+For a byte-store consumer also join **../api/store.lsrk** once. The file
+provider alone has no dependency on the byte-store API. Supply a concrete
+handler of SflRequest returning SflReply, plus inventory and request lists.
+For opaque native names, handle each SflAction and return its completion.
+interface_test.lsrk contains a test provider. The four Rust trait
+declarations stay in the adapter. K has no dynamic trait implementation.
+The portable interface retains the native AccessDenied tag on Wasm.
 
 ## Reproduce
 
-Run from the lane root in Bash on the pinned macOS host.
+Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE. Use the compiler and
+Exact3 pins in [evidence.json](evidence.json). K_PIN and EXACT3_PIN
+override the recorded pin labels when supplied. Use Bash, Python 3.9+,
+Node, Clang, ar, lld and an offline Cargo cache. A Linux host without
+wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
+macOS if the default SDK is incompatible with lld.
 
-```bash
-source "$PWD/lane-env.sh"
-cd "$LANE_ROOT/laser/examples/exact3/store/files"
-./check.sh
-./check.sh bench
-```
+`./check.sh k` tests and builds the committed K with no Rust tree.
+The full check also reharvests Rust, compares both frozen vectors and
+their K encoding, rejects mutations, compares native and Wasm outputs
+and runs Cargo integration. Results go to
+`$CARGO_TARGET_DIR/exact3-sfl/evidence.json`. The checked-in copy
+records the last measured run. `./check.sh bench` adds three alternating
+pairs after a warmup. A trap invalidates unpublished work. Keep all
+editable storage disjoint.
 
-The check builds isolated scratch copies using Cargo offline and locked,
-checks the Rust vectors against the compressed input and output in
-`oracle/`, embeds them in a generated K test, runs mutations, verifies
-and builds both targets, compares the full native and Wasm traces and
-runs the adapter tests. See [evidence.json](evidence.json) for counts.
-The bench command reuses the release build. Run the check first after
-any source or pin change. A trap discards unpublished work with unknown
-charge. All editable storage loans must be disjoint.
-
-The differential harness here has 134 source lines plus 360
-shared lines in store/api/oracle. The adapter has 93 local
-lines plus 19 shared lines. Counts exclude the entry script,
-mutation data, vectors, generated bindings and original Rust declarations
-and tests copied at build time. No scaffolding counts as a port.
+The differential harness has 134 local lines and 394 shared lines
+in store/api/oracle. The adapter has 123 local lines and 19
+shared lines. Counts exclude the entry script, mutation data, generated
+vectors and bindings, and original Rust declarations and tests copied
+during the run. None count as ported source.

@@ -51,6 +51,7 @@ for config in debug release; do
     if [ "$config" = release ]; then flags=(-C debug-assertions=no); fi
     compile_oracle "$config" "${flags[@]}" -C link-arg="$id.o" -o "$id-$config"
     "./$id-$config" | tee "$id-$config.count"
+    cp "$id.out" "$id-$config.out"
     if [ "$wasm" = yes ]; then
         node "$common/wasm.js" "$id" | tee "$id-$config.wasm-count"
     fi

@@ -6,5 +6,6 @@ cat "$common/adapter/slices.rs" "$S/backing.rs" "$dir/oracle/adapter/lib.rs" >st
 sed -n '/^#\[cfg(test)\]/,$p' "$RUST_TREE/store/memory/src/lib.rs" >>store/memory/src/lib.rs
 mkdir -p store/memory/tests
 cp "$dir/oracle/adapter/growth.rs" store/memory/tests/
+source "$common/adapter/trace.sh" "$root/store/memory"
 cargo generate-lockfile --offline
 cargo test --offline --locked -p exact-store-memory -p exact-store-conformance --tests

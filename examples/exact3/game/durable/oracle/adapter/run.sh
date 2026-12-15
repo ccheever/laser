@@ -14,6 +14,7 @@ clang -std=c11 -O3 -ffp-contract=off -Igd "$dir/oracle/adapter/table.c" libgd.a 
 ./gd-table > "$dst/refusal.rs"
 cd "$root/game"
 python3 "$dir/oracle/adapter/isolate.py"
+source "$common/adapter/trace.sh" "$root/game/durable"
 cargo generate-lockfile --offline
 export RUSTFLAGS="-L native=$S"
 cargo test --offline --locked -p exact-game-durable -p exact-game-hosted --tests

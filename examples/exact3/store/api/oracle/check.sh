@@ -12,7 +12,9 @@ if [ "$mode" != k ]; then
 fi
 S="$CARGO_TARGET_DIR/exact3-$id"
 mkdir -p "$S"
-export TMPDIR="$S"
+# Each isolated workspace produces the same four rlib basenames. Keep
+# concurrent checks from replacing one another's archives during rustc.
+export CARGO_TARGET_DIR="$S/cargo" TMPDIR="$S"
 cd "$S"
 # Older ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Look for
 # a compatible installed CLT SDK through the package receipt. Explicit
