@@ -1064,3 +1064,18 @@ sample 1,000,909 instructions and one more unit of kernel time than
 the first. It has raw excess, adjusted cost exactly 1,000,000, and
 one unread crossing. The distinction disappears if only raw equality
 or only adjusted values strictly below the bound are exercised.
+
+The recorder passed 193 tests, including the added cost generator.
+Across the ten assigned ordinary cases and generator, 8,679 observations
+gave 8,631 distinct pairs. All 97 tests passed in each of the three
+K modes. Both Wasm builds matched all 8,631 pairs, with 973 approvals
+and 1,311 residual checks. The 27 named mutations failed. The third
+independent survivor failed when presented with the exact equality
+probe. The native audit made 5,773 cost checks. The ordinary block
+and parity suites passed 192 and 161 tests, and disabling metrics, frame
+or cost computation was detected in all three probes.
+
+The 15 release sequences matched byte for byte across 11,599,245 calls,
+including 132,059 shaping replies, 3,398 single releases, 33,062
+retirement steps, one cancellation, 21 rollback steps and 15 commits.
+See bounds/evidence.json for per-tree digests and event counts.
