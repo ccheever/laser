@@ -23,7 +23,7 @@ separately. This is a baseline, with no adoption decision authorized.
 [29.71,44.99] including the generated ABI. Both return a word, pass
 two doubles and allocate nothing on valid inputs. The unmodified private
 Rust function in the optimized harness has a string error branch that this
-workload never takes. The K caller still needs to render that string.
+workload never takes. The current adapter requests that string from ao_diagnostic.
 The adapter risk is larger than the work saved by spelling a range test.
 Reuse os_clock from engine/origin-state, keep explicit bit conversion
 and defer any ABI proposal. The exact negative-zero answer and 37
@@ -68,14 +68,14 @@ overhead before padding. A single dispatch now crosses the ABI.
 ## Presentation
 
 [observed] Queue storage now survives across calls in a generated owner.
-One row carries four u64 words and six u32 words plus payload bytes.
+The same owner holds eight bytes of clock calibration. One row carries four u64 words and six u32 words plus payload bytes.
 Two arenas let allocation fail before publication. The short-loan test
 preserves the front item. The native driver transfers 1,000 rows, checks
 isolation of a second owner and tests destruction and reuse. The portable
 helper also runs with a one-byte row budget. A late refusal saves the
 first error and does not cancel the tail. The Rust adapter continues
 to allocate transient Vec and String carriers on both sides of the
-queue, copy event bytes and render diagnostics. That is extra traffic.
+queue, copy event bytes and render some engine diagnostics. That is extra traffic.
 The native owner and the portable helper use the same push/pop bodies.
 No timing comparison establishes a queue win.
 
@@ -112,8 +112,7 @@ NULs and adds the C terminator. ao_remaining narrows duration nanoseconds
 with wrapping arithmetic. AoQueue uses two arenas in place of VecDeque.
 ao_bracket retains the best span and elapsed reading. For libc the only
 operation is a Unix localtime_r call. K gates the time_t conversion on
-this 64-bit host and computes minutes. SystemTime and the null result
-are still handled in the shim. No transcendentals occur in this slice.
+this 64-bit host and computes minutes. The shim lends SystemTime and reports a null result to ao_time. No transcendentals occur in this slice.
 
 [observed] The typed plan decoder, projected selection, registry pointers,
 writer and service callbacks, live Collecting engine, collection door,
@@ -121,44 +120,58 @@ shown revisions, image records and real native store are still Rust.
 Neither plan/collection nor engine/origin supplies a drop-in K owner of
 these live objects. Calling those methods to get a decision and forwarding
 it through K would add no coverage. In particular the directory vectors
-compare operation selection only. Host assertions check admission,
+compare operation selection and completion tags. Host assertions check admission,
 epochs and cleanup. No independent portable store claim follows.
 
 ## Checks and misses
 
-[observed] [Evidence](evidence.json) records 169 Rust answers and 17
-additional private and boundary tests. All 186 passed optimized native,
-ASan and UBSan with checks, Pilot and Node Wasm. The persistent owner
-runs natively. Lean approved 456 sites in the joined library with 280
-residual, 10 with 20 residual in the owner build and 202 with 83 residual
-in the origin-start provider. These are separate builds with overlapping
-definitions. Residual checks remain enabled.
+[observed] The update 4 [run](evidence.json) used K 9d7587d8 and rustc
+1.100.1 with Exact3 fa6a2bcc. The joined source audit found no duplicate
+declarations, dynamic eq_at calls or Slice[i64]. The largest sum of
+fixed numeric locals in a function was 4,224 bytes in the suite and
+1,920 in the library. This is a source count, not measured stack use.
+The f32 conversions in the provider use typed inputs. The audit found
+no affected f32 literal arithmetic. The pinned compiler resolved calls.
+Clean builds without a Rust tree succeeded for all three K archives.
 
-One million deterministic native cases compared scheme handling, C text,
-lossy paths, UTF-8 error positions and image source bounds. Of these,
-472,406 locations were rewritten and 520,270 perturbed inputs were invalid
-UTF-8. The generated stream is additional native evidence. It is not a
-million three-arm tests. All 41 named faults produced failures. A separate
-[kmutate sweep](mutation-sweep.tsv) refused 338 sampled changes in ten
-files. It sampled up to 40 per file. It is not an exhaustive search.
-Signed zero in both a span and a leeway, disabled registry settings and
-the remaining count after a partial drain initially escaped. Tests now
-cover them. Five path changes originally timed out. Capping scalar steps
-at the byte count and covering truncated suffixes made all 40 path
-mutants fail directly.
+The portable suite combines 211 observations from Rust and 23 private
+boundary tests. All 234 passed on optimized native, ASan/UBSan, Pilot
+and Node Wasm. Lean approved 479 sites with 292 residual for the main
+library, 10 with 20 residual for the owner and 202 with 83 residual for
+the provider. These builds overlap. Residual checks stay enabled. A NaN
+midpoint exercises class comparison. Finite clock values and signed zero
+use exact bits. An invalid launch is a refusal, including the public text.
 
-The [case trace](oracle/cases.tsv) lists 126 original runs on both stock
-and mixed builds across five selections, including the measured startup
-fixture and the Apple native-images flags. Every original unit test thread
-completed a K call. The original symbol doctest passed five times and the
-default adapter doctest once. Seven additional adapter probes reproduced
-126 of the 169 observations directly. The other 43 use private product
-helpers removed by the adapter and go through portable replay. A separate
-native-images probe checked all valid native tags and the first invalid
-one, malformed input, missing pointers and invalid and valid image
-sources. Bypassing the boot binding failed the original range test.
-No test launched UIKit. No reverse Cargo dependency exists at this pin.
-This mixed execution cannot certify rung 3.
+One million generated inputs per entry checked scheme selection and
+location output, both partition halves, C message encoding, lossy paths,
+UTF-8 positions and image source bounds. They included 472,406 rewritten
+locations and 520,270 invalid strings. Each invalid string also checked
+the diagnostic bytes. The test uses the original session and file-host
+dependencies and standard Rust text conversions. These are native tests.
+The scope excludes the external collection plan decoder.
+
+The 53 named changes yielded 140 test failures. The separate
+[kmutate sweep](mutation-sweep.tsv) refused 401 of 403 sampled changes
+across 11 files. Both [survivors](mutation-survivors.tsv) only request a
+signed rendering of a 32-bit quantity widened into a nonnegative u64.
+Sampling at most 40 changes per file leaves other faults possible.
+Early misses included signed zero, disabled registry actions, short
+diagnostic loans and queue counts. Bounding the lossy path walk by
+input bytes eliminated five mutation timeouts. All 40 path changes
+failed directly after the correction.
+
+The [trace](oracle/cases.tsv) records 126 original unit runs on each side
+across five feature selections. Every original test thread completed a K
+call. Five stock doctests and one adapter doctest passed. Twelve extra
+adapter probes matched all 211 observations. An additional native-images
+probe checked valid and invalid event tags and image source loans.
+The adapter must observe the attempt methods during the probes and a
+specified set of operations during the original tests. A skipped boot
+failed the unmodified launch-range test. Early success with a default
+value failed separately at 49 generated local entries and eight owner
+methods. Those controls check boundary sensitivity and add no Rust
+vectors. No UIKit application ran. The reverse dependency search listed
+only exact-apple-origin. No file qualifies for rung 3.
 
 ## Friction and design
 
@@ -185,21 +198,34 @@ longer lived wake or the cross-thread release. No compiler change here.
 No design review was run under the lane's reviewer restriction. The
 Astra 6.3, Fable and Neon seats remain open.
 
+### Draft sub-RFC for foreign layout and return lifetimes
+
+[inferred] A generated host type could carry a compiler-checked leading
+field with verified layout, plus typed operations for installing selected
+callbacks. Test offset, alignment and exclusive access against the actual
+registry before permitting external casts. For pointer results distinguish
+a one-time revision transfer from a borrowed error slice invalidated by
+the next read or destruction. Require rejection of stale access, repeated
+transfer and mismatched release. Benchmark these against the current host
+boxes. A numeric index alone cannot meet either external address contract.
+The minimal syntax failures are under [repro](repro).
+
 ## Results and decision
 
-[observed] The final [boot samples](bench.json) took median 481,042 ns
-for Rust and 697,917 ns through K per 500,000 calls. Paired overhead
-was 44.93% [39.87%, 46.96%]. The Rust control was 0.03%. Static archive
-size grew from 960 bytes for the first slice to 42,040 for the joined
-library, excluding the separate owner and startup provider. The valid
-scalar path has no heap allocation by inspection.
+[observed] On update 4 the [boot samples](bench.json) took median
+472,291 ns for Rust and 605,500 ns through K per 500,000 calls. Paired
+overhead was 28.09% [28.00%, 28.36%]. The Rust control was −0.01%
+[−0.02%, 0.00%]. The joined archive occupied 49,520 bytes excluding
+the owner and startup provider. Neither valid scalar path allocates
+on the heap by inspection.
 
 [observed] The [timer samples](integrated.json) gave a paired change of
-+9.63% [−8.87%, +32.47%]. The Rust control changed by −0.49%
-[−12.38%, +52.67%]. Median peak RSS was 47,972,352 bytes for stock,
-48,332,800 for mixed and 47,972,352 for the control. The 360,448-byte
-difference covers the process. It does not isolate the queue. These
-samples include process launch and scheduling, and do not resolve parity.
+−22.85% [−29.77%, +6.20%]. The Rust control changed by +0.66%
+[−20.09%, +9.57%]. Median peak RSS was 48,005,120 bytes for stock,
+48,054,272 for mixed and 47,988,736 for the control. The 49,152-byte
+difference covers the whole process. Scheduling and launch noise leave
+parity unresolved. The earlier comparison at 1661fe8e9 had a positive
+timer median and also crossed zero. No causal speedup follows.
 
 [inferred] Keep shipping Rust. The scalar path regressed and an optimized
 shipping application comparison is still missing. In a separate integrated

@@ -1,0 +1,34 @@
+Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b0fbedac06b899c6/out/viewport-b0fbedac06b899c6)
+
+running 13 tests
+test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_topology_comparisons has been running for over 60 seconds
+
+failures:
+
+---- viewport_bytes_and_seeded_growth stdout ----
+VIEWPORT_BYTES presence: raw=15187 brotli=4428
+VIEWPORT_BYTE_SEEDS presence: raw-only=18865 Brotli-only=15660; deleting either comparison refuses
+VIEWPORT_BYTES style: raw=14552 brotli=4271
+VIEWPORT_BYTE_SEEDS style: raw-only=18100 Brotli-only=15022; deleting either comparison refuses
+VIEWPORT_BYTES data: raw=15705 brotli=4586
+VIEWPORT_BYTE_SEEDS data: raw-only=19339 Brotli-only=16052; deleting either comparison refuses
+VIEWPORT_WIDTH_DOCUMENT raw=14417 brotli=4219
+VIEWPORT_HELPER raw=3626 brotli=1042
+VIEWPORT_BYTES pointer: raw=15427 brotli=4483
+VIEWPORT_BYTE_SEEDS pointer: raw-only=18949 Brotli-only=15729; deleting either comparison refuses
+VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
+VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
+VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
+
+thread 'viewport_bytes_and_seeded_growth' (89478) panicked at web/tests/viewport.rs:223:5:
+pointer_style: measured bytes exceed their row
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    viewport_bytes_and_seeded_growth
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 98.35s
+
+error: test failed, to rerun pass `-p exact-static-web --test viewport`

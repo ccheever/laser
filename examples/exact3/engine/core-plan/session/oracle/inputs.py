@@ -42,8 +42,27 @@ def fixtures(rust, work):
                  "fn read_chain(s:&Session,p:&Plan,id:SlotId)->Vec<u32>{"
                  "OriginalChain{core:s.core(),plan:p}.component_use_chain(id)}")
     (work / "chain.rs").write_text(chain + "\n")
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs"]:
+    # Exercise the actual guard prefix independently of the lowered
+    # evaluator. Even in the overlay, take this oracle from the pin.
+    import os
+    pinned = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/hooks.rs").read_text()
+    start = pinned.index("        if self.depth == 64", pinned.index("    fn derive(&mut self,"))
+    end = pinned.index("        let Ok(steps)", start)
+    enter = pinned.index("        self.depth += 1;", end)
+    (work / "budget.rs").write_text("""
+use exact_core_eval::Trap;
+struct Budget<'a> { plan: &'a Plan, depth: u8, remaining: u32 }
+impl Budget<'_> {
+    fn enter(&mut self, index: u32, pc: usize) -> Result<(), Trap> {
+""" + pinned[start:end] + pinned[enter:pinned.index("\n", enter)] + """
+        let _ = row;
+        Ok(())
+    }
+}
+""")
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
+    shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
 
 
 def harvest(run, rust, work):
@@ -51,7 +70,7 @@ def harvest(run, rust, work):
     return project(run, rust, work, False) + project(run, rust, work, True)
 
 
-def project(run, rust, work, appkit):
+def dependencies(run, rust, appkit):
     flags = ["--cfg", "cp_appkit"] if appkit else []
     wrapper = Path(__file__).with_name("appkit_host.py").resolve() if appkit else None
     log = run(2, "cargo", "build", "--locked", "--offline", "--message-format=json-render-diagnostics",
@@ -63,6 +82,19 @@ def project(run, rust, work, appkit):
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")
         flags.extend(["--extern", f"{name}={matches[0]}"])
-    run(2, "rustc", "--edition=2024", *flags, *sorted({f"-Ldependency={p.parent}" for p in files}),
+    return [*flags, *sorted({f"-Ldependency={p.parent}" for p in files})]
+
+
+def project(run, rust, work, appkit):
+    flags = dependencies(run, rust, appkit)
+    run(2, "rustc", "--edition=2024", *flags,
         work / "harvest.rs", "-o", work / "harvest", cwd=rust)
     return run(2, "./harvest")
+
+
+def generated(run, rust, work):
+    flags = dependencies(run, rust, False)
+    shutil.copy(Path(__file__).with_name("generate.rs"), work)
+    run(2, "rustc", "--edition=2024", "-Copt-level=2", *flags, work / "generate.rs",
+        "-L", work / "abi", "-lstatic=session", "-o", work / "generate", cwd=rust)
+    return list(map(int, run(2, "./generate").split()))

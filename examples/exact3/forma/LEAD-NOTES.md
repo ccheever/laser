@@ -86,3 +86,17 @@ on native and wasm32 and reads every field after the call. The joined
 source is still convenient for private dependencies and the exported
 library. Keep one definition per global name. For the 1 MiB replay
 stack use `--wasm-ld-arg -zstack-size=1048576` as a single argument.
+
+## Edit writer and folding
+
+The edit writer landed at 49a000de2. Its role spelling check is
+independent. Keep the existing edit ownership. The seven current
+edit coverage rows count one fewer line each than the pinned manifest
+in the brief. Please use the manifest counts on the next ledger edit.
+
+The public folding call is available through the adapter chain in
+`oracle/group.py`. Apply folding/oracle/prepare.py after check.
+The original Rust signatures and typed packets are preserved. See
+[folding](folding/NOTES.md) for the packet and continuation details.
+The combined check uses a separate Cargo target from standalone
+group checks, including in child shells which source the lane environment.

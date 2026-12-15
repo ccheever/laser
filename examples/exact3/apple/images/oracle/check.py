@@ -7,6 +7,8 @@ env = os.environ
 laser = env['LASER']
 scratch = tempfile.TemporaryDirectory(dir=env['TMPDIR'])
 work = Path(scratch.name).resolve()
+output = work.parent / 'results'
+output.mkdir(exist_ok=True)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 stage = '1'
 commands = {}
@@ -41,7 +43,8 @@ def seed(before,after):
 
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
-    tests=build.cases()+runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    tests=build.cases()
+    if mode!='generation': tests+=runtime.cases()+[Path('oracle/private.lsrk').read_text()]
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
@@ -58,6 +61,12 @@ def replay():
 ''')
     program=work/'cases.lsrk'
     program.write_text(source+'\n'.join(tests))
+    if mode in ('generation','sample'):
+        wasm=work/'generation.wasm'
+        run(laser,'build',program,'--lean','--target=wasm32','-o',wasm)
+        count=int(run('node','oracle/wasm.js',wasm))
+        assert count==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+        return
     log=run(laser,'test',program,'--pilot-fuel','200000000')
     print(log[-500:])
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
@@ -70,7 +79,9 @@ def replay():
     return dict(three_arm=passed,wasm=count)
 
 source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
-if mode=='replay':
+if mode=='generation':
+    source='\n'.join(Path(n).read_text() for n in ['vendor/base/text.lsrk','types.lsrk','export.lsrk','build.lsrk'])+'\n'
+if mode in ('replay','generation','sample'):
     replay()
     sys.exit()
 store=work/'store.lsrk'
@@ -93,17 +104,35 @@ program.write_text(source)
 proof=json.loads(run(laser,'verify',program,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
-lean['owner_smoke']=1
+lean['owner_smoke']=sum(c=='$BUILD/owner_test' for c in commands[stage])
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
 env['AIM_ABI']=str(work/'abi/images.rs')
+if mode=='k':
+    print(lean,replay())
+    sys.exit()
 tree=Path(env['RUST_TREE']).resolve()
+env['RUST_TREE']=str(tree)
 def integrate():
+    import call_trace
+    call_trace.instrument(work)
     site=integration.stage(tree,work)
     install(site)
     counts={'coverage':audit.inventory(tree,site)}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
+    trace={key:counts[key].pop('calls') for key in ('default','native_reports')}
+    lines=['configuration\tsuite\ttest\tcompleted_calls']
+    for cfg,suites in trace.items():
+        for suite,tests in suites.items():
+            for test,calls in tests.items():
+                lines.append('\t'.join((cfg,suite,test,' '.join(calls) or '-')))
+    table='\n'.join(lines)+'\n'
+    (output/'calls.tsv').write_text(table)
+    call_trace.verify(table)
+    counts['runtime_calls']={config:{suite:sum(bool(calls) for calls in tests.values())
+        for suite,tests in suites.items()} for config,suites in trace.items()}
+    counts['entry_probe']=integration.entry_probe(run,tree,work,site,output,commands[stage])
     counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
     counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
     counts['native_without_reports']=integration.native_reference(tree,commands[stage])
@@ -116,13 +145,21 @@ def integrate():
         counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
     env.pop('RUSTFLAGS',None)
     return counts
+if mode in ('entry','entry-vectors'):
+    import call_trace
+    build.compare(run,work,tree)
+    call_trace.instrument(work)
+    site=integration.stage(tree,work)
+    install(site)
+    print(integration.entry_probe(run,tree,work,site,output,commands[stage],harvest=mode=='entry-vectors'))
+    sys.exit()
 if mode=='probe':
     import native_probe
     build.compare(run,work,tree)
     site=integration.stage(tree,work)
     install(site)
     report=native_probe.probe(run,tree,work,site,commands[stage])
-    Path('oracle/compatibility.txt').write_text(report+'\n')
+    (output/'compatibility.txt').write_text(report+'\n')
     sys.exit()
 if mode=='integrate':
     build.compare(run,work,tree)
@@ -153,15 +190,16 @@ if mode=='bench':
 vectors=run(exe,'vectors')+'\n'
 saved=Path('oracle/exports.tsv')
 if mode=='harvest':
-    saved.write_text(vectors)
+    (output/saved.name).write_text(vectors)
     sys.exit()
 assert vectors==saved.read_text()
 results={}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
+results['build_refusals']=build.refusals(work,commands[stage])
 data=runtime.harvest(run,work,tree)
 samples=Path('oracle/runtime.tsv')
 if mode=='runtime':
-    samples.write_text(data)
+    (output/samples.name).write_text(data)
     sys.exit()
 assert samples.read_text()==data
 results['native_scene']=runtime.native_scene(run,work,tree,data)
@@ -171,6 +209,12 @@ if mode=='compare':
 results.update(replay())
 results['runtime']=len(data.splitlines())
 results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['refused'].extend([
+    seed('if s.len!=10: return EA_OUT_OF_ORDER','if false: return EA_OUT_OF_ORDER'),
+    seed('as_u64(lazy[i]),clear: false): return false','as_u64(lazy[i]),clear: false): return true'),
+    seed('as_u64(lazy[i]),clear: false','as_u64(lazy[i]),clear: true'),
+    seed('var found=false\n\t\tvar deferred','var found=true\n\t\tvar deferred'),
+])
 results['exports']=len(vectors.splitlines())
 results['generated'],results['source_spans'],results['entry_text']=map(int,run(exe,'fuzz').split())
 assert min(results['generated'],results['source_spans'],results['entry_text'])>=1000000
@@ -183,4 +227,5 @@ mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),
               host=platform.platform(),commands=commands,counts={'1':lean,'2':results,'3':mixed})
 print(evidence['counts'])
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('Results in',output)
+(output/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -1,0 +1,132 @@
+// The fixed rule vocabulary is part of the writer, including builds
+// without the ordered writer. All string storage here is immutable.
+const WEB_CONTROLS_WRITER_ABSENT: Slice[u8]=b"this publisher was built without the admitted control writer"
+const WEB_CONTROLS_REBUILD: Slice[u8]=b"publish with a publisher built without EXACT_CONTROL_WRITER_ABSENT."
+const WEB_CONTROLS_AWAITED: Slice[u8]=b"early-control-interference: bind each control's value or checked to its own root state, make its reader only store its argument there, read a text field at input, let nothing else about a control or a button read state a control or a press changes, and read state directly from a button or discrete control."
+const WEB_CONTROLS_ORDER: Slice[u8]=b"\x05\x16\x20\x09\x1a\x06\x17\x07\x18\x08\x19\x1f\x03\x14\x0b\x1c\x0a\x1b\x00\x11\x1e\x21\x04\x15\x01\x12\x13\x02\x0c\x1d"
+
+fn web_controls_description(rule: u32, clause: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	if clause:
+		if rule>=17: return web_controls_put(edit d:, edit p:, s: WEB_CONTROLS_WRITER_ABSENT)
+		if rule==0: return web_controls_put(edit d:, edit p:, s: b"a control's binding to state is not its value or checked loading one root state slot directly")
+		if rule==1: return web_controls_put(edit d:, edit p:, s: b"a bound control is repeated")
+		if rule==2: return web_controls_put(edit d:, edit p:, s: b"two controls bind one state slot")
+		if rule==3: return web_controls_put(edit d:, edit p:, s: b"something other than the control's own reader assigns its slot")
+		if rule==4: return web_controls_put(edit d:, edit p:, s: b"a bound control's reader does not only store its argument in the control's slot")
+		if rule==5: return web_controls_put(edit d:, edit p:, s: b"a text field's only reader is change")
+		if rule==6: return web_controls_put(edit d:, edit p:, s: b"an attribute or style of a control or gesture target reads state a control or a press changes")
+		if rule==7: return web_controls_put(edit d:, edit p:, s: b"an option or child of a control or gesture target reads state a control or a press changes")
+		if rule==8: return web_controls_put(edit d:, edit p:, s: b"a region or route around a control or gesture target reads state a control or a press changes")
+		if rule==9: return web_controls_put(edit d:, edit p:, s: b"an element around a control or gesture target reads state a control or a press changes")
+		if rule==10: return web_controls_put(edit d:, edit p:, s: b"a press is on an editor or another element, not a button or discrete control")
+		if rule==11: return web_controls_put(edit d:, edit p:, s: b"a gesture reads a control's slot through a derive")
+		if rule==12: return web_controls_put(edit d:, edit p:, s: b"a discrete control has a reader on a page with no press or submit to record beside it")
+		return true
+	let tag=rule%17
+	if tag==0: return web_controls_put(edit d:, edit p:, s: b"indirect-binding")
+	if tag==1: return web_controls_put(edit d:, edit p:, s: b"repeated-control")
+	if tag==2: return web_controls_put(edit d:, edit p:, s: b"shared-slot")
+	if tag==3: return web_controls_put(edit d:, edit p:, s: b"foreign-writer")
+	if tag==4: return web_controls_put(edit d:, edit p:, s: b"reader-form")
+	if tag==5: return web_controls_put(edit d:, edit p:, s: b"change-only-text")
+	if tag==6: return web_controls_put(edit d:, edit p:, s: b"dependent-attribute")
+	if tag==7: return web_controls_put(edit d:, edit p:, s: b"dependent-children")
+	if tag==8: return web_controls_put(edit d:, edit p:, s: b"dependent-presence")
+	if tag==9: return web_controls_put(edit d:, edit p:, s: b"dependent-ancestor")
+	if tag==10: return web_controls_put(edit d:, edit p:, s: b"gesture-target")
+	if tag==11: return web_controls_put(edit d:, edit p:, s: b"gesture-derive")
+	if tag==12: return web_controls_put(edit d:, edit p:, s: b"unrecorded-choice")
+	if tag==13: return web_controls_put(edit d:, edit p:, s: b"mixed")
+	if tag==14: return web_controls_put(edit d:, edit p:, s: b"editors")
+	if tag==15: return web_controls_put(edit d:, edit p:, s: b"choices")
+	if tag==16: return web_controls_put(edit d:, edit p:, s: b"no-reader")
+	return false
+
+@export_abi
+pub fn web_control_decision(rule, field: u32, edit d: Slice[u8]) -> i64:
+	if rule>=34 or field>2: return -3
+	var p: i64=0
+	if field==1:
+		if rule<13 or rule>=17: let _=web_controls_put(edit d:, edit p:, s: WEB_CONTROLS_AWAITED)
+	else:
+		let _=web_controls_description(rule:, clause: field==2, edit d:, edit p:)
+	return p
+
+@export_abi
+pub fn web_control_hand(document, wrapper: u32) -> u32:
+	if wrapper!=0: return 0
+	return document
+
+@export_abi
+pub fn web_control_writer(absent: u8) -> bool:
+	return absent==0
+
+@export_abi
+pub fn web_control_mark(absent: Slice[u8], field: u8, edit d: Slice[u8]) -> i64:
+	if base_validate(absent)!=as_u64(absent.len): return -2
+	if field>2: return -3
+	if field==2: return 0
+	var p: i64=0
+	if field==1: let _=web_controls_put(edit d:, edit p:, s: b"absent: ")
+	let _=web_controls_put(edit d:, edit p:, s: absent)
+	if field==0: let _=web_controls_put(edit d:, edit p:, s: b"\n")
+	return p
+
+fn web_controls_span(text: Slice[u8], at, n: u32) -> i64:
+	if at>text.len or n>text.len-at: return -3
+	if base_validate(text.tail(at).take(n))!=as_u64(n): return -2
+	return 0
+
+// Each note is [rule, file start, file length, has source, source start,
+// source length, line, column]. Rule 17..33 denotes the absent writer.
+@export_abi
+pub fn web_control_notes(rows: Slice[u32], text: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%8!=0: return -3
+	let count=rows.len/8
+	for i in 0..<count:
+		let a=i*8
+		if rows[a]>=34 or rows[a+3]>1: return -3
+		let err=web_controls_span(text:, at: rows[a+1], n: rows[a+2])
+		if err!=0: return err
+		if rows[a+3]!=0:
+			let bad=web_controls_span(text:, at: rows[a+4], n: rows[a+5])
+			if bad!=0: return bad
+	var p: i64=0
+	for rank in 0..<30:
+		let rule=as_u32(WEB_CONTROLS_ORDER[rank])
+		let _=web_controls_note(rows:, text:, rule:, edit d:, edit p:)
+	return p
+
+fn web_controls_note(rows: Slice[u32], text: Slice[u8], rule: u32, edit d: Slice[u8], edit p: i64) -> bool:
+	facets fuel
+	let count=rows.len/8
+	var seen: u32=0
+	for j in 0..<count:
+		let a=j*8
+		if rows[a]!=rule: continue
+		seen=seen+1
+		if seen>3: continue
+		if seen==1: let _=web_controls_put(edit d:, edit p:, s: b"\nnote: early-control-interference in ")
+		else: let _=web_controls_put(edit d:, edit p:, s: b", ")
+		let _=web_controls_put(edit d:, edit p:, s: text.tail(rows[a+1]).take(rows[a+2]))
+		if rows[a+3]!=0:
+			let _=web_controls_put(edit d:, edit p:, s: b" at ")
+			let _=web_controls_put(edit d:, edit p:, s: text.tail(rows[a+4]).take(rows[a+5]))
+			let _=web_controls_put(edit d:, edit p:, s: b":")
+			let _=web_controls_decimal(edit d:, edit p:, n: rows[a+6])
+			let _=web_controls_put(edit d:, edit p:, s: b":")
+			let _=web_controls_decimal(edit d:, edit p:, n: rows[a+7])
+	if seen==0: return true
+	if seen>3:
+		let _=web_controls_put(edit d:, edit p:, s: b" and ")
+		let _=web_controls_decimal(edit d:, edit p:, n: seen-3)
+		let _=web_controls_put(edit d:, edit p:, s: b" more")
+	let _=web_controls_put(edit d:, edit p:, s: b" (")
+	let _=web_controls_description(rule:, clause: false, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b": ")
+	let _=web_controls_description(rule:, clause: true, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b"): published without ordered early input; ")
+	if rule>=17: let _=web_controls_put(edit d:, edit p:, s: WEB_CONTROLS_REBUILD)
+	else: let _=web_controls_put(edit d:, edit p:, s: WEB_CONTROLS_AWAITED.tail(28))
+	return p>=0

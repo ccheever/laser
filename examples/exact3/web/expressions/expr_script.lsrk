@@ -1,0 +1,22 @@
+const WEB_SCRIPT_START: Slice[u8]=b"<script>(()=>{"
+const WEB_EXPRESSIONS_FINITE: Slice[u8]=b"function finite(value,name){if(typeof value==='number'&&!Number.isFinite(value))throw Error('NonFiniteValue { name: '+JSON.stringify(name)+' }');return value;}\n"
+
+@export_abi
+pub fn web_expr_finite_helper(enabled: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not enabled: return 0
+	return web_expressions_put(edit dst:, pos: 0, text: WEB_EXPRESSIONS_FINITE)
+
+// The providers own their plan reads. Insert their results in dependency order.
+@export_abi
+pub fn web_expr_script(script, head, helpers, encoder: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=WEB_SCRIPT_START.len
+	if script.len<n: return -3
+	if base_validate(script)!=as_u64(script.len) or base_validate(script.take(n))!=as_u64(n): return -2
+	if base_validate(head)!=as_u64(head.len) or base_validate(helpers)!=as_u64(helpers.len) or base_validate(encoder)!=as_u64(encoder.len): return -2
+	var p=web_expressions_put(edit dst:, pos: 0, text: script.take(n))
+	p=web_expressions_put(edit dst:, pos: p, text: head)
+	p=web_expressions_put(edit dst:, pos: p, text: helpers)
+	p=web_expressions_put(edit dst:, pos: p, text: encoder)
+	return web_expressions_put(edit dst:, pos: p, text: script.tail(n))

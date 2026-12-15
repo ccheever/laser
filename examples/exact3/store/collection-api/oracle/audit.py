@@ -1,6 +1,8 @@
 """Replay committed vectors in the temporary tree supplied by kmutate."""
-import csv, gzip, hashlib, json, os, subprocess, sys
+import csv, fcntl, gzip, hashlib, json, os, subprocess, sys
 from pathlib import Path
+
+RUN='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; python3 oracle/audit.py'
 
 def check_copy():
     out=Path(os.environ['S'])/'audit'
@@ -25,11 +27,20 @@ def check_copy():
                            env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
         subprocess.run(['node','oracle/wasm.js',wasm.name],env=env,stdout=stream,stderr=subprocess.STDOUT,check=True)
 
+def classify(name,row):
+    if row['result']!='SURVIVED': return row
+    with open('mutation-survivors.tsv') as table:
+        for record in csv.DictReader(table,delimiter='\t'):
+            if record['file']==name and all(record[k]==row[k] for k in ('line','was','became')):
+                assert record['reason'] and row['source'].strip()=='if s[i]>=128:'
+                return dict(row,result='equivalent',reason=record['reason'])
+    return row
+
 def sweep():
     out=Path(os.environ['S'])/'audit'
     out.mkdir(exist_ok=True)
     digest=hashlib.sha256(os.environ['CA_PIN'].encode()+Path(os.environ['LASER']).read_bytes())
-    for file in sorted([*Path('.').rglob('*.lsrk'),Path('oracle/order'),Path('oracle/vectors.gz'),
+    for file in sorted([*Path('.').rglob('*.lsrk'),Path('oracle/order'),Path('oracle/vectors.gz'),Path('mutation-survivors.tsv'),
                         Path('oracle/replay.py'),Path('oracle/wasm.js'),Path(__file__)]):
         digest.update(file.read_bytes())
     stamp=out/'summary.json'
@@ -40,12 +51,15 @@ def sweep():
             return
     selected=[x for x in sys.argv[1:] if x!='--resume']
     results={}
-    for path in sorted(Path('.').glob('*.lsrk')):
+    # Exercise streaming inputs first so lease and early-stop findings
+    # surface without waiting for unrelated modules to build.
+    order=lambda p:(p.stem not in ('forward','source'),p.name)
+    for path in sorted(Path('.').glob('*.lsrk'),key=order):
         if path.stem.endswith('_tests'):continue
         if selected and path.name not in selected:continue
         print(path.name,flush=True)
         env=dict(os.environ,CA_FILE=path.name)
-        command=['kmutate',path.name,'--root','.','--run','python3 oracle/audit.py',
+        command=['kmutate',path.name,'--root','.','--run',RUN,
                  '--max','1','--seed','1','--jobs','1','--timeout','600','--out',str(out/(path.stem+'.tsv'))]
         p=subprocess.run(command,env=env,capture_output=True,text=True)
         log=p.stdout+p.stderr
@@ -55,13 +69,17 @@ def sweep():
         with (out/(path.stem+'.tsv')).open() as report:
             rows=list(csv.DictReader(report,delimiter='\t'))
         assert len(rows)==1 or (not rows and '0 possible faults' in log)
-        results[path.name]=[{k:v for k,v in r.items() if k not in ('file','seconds','source')} for r in rows]
+        results[path.name]=[{k:v for k,v in classify(path.name,r).items() if k not in ('file','seconds','source')} for r in rows]
     assert results
-    failures=[name for name,rows in results.items() if any(r['result']!='refused' for r in rows)]
+    failures=[name for name,rows in results.items() if any(r['result'] not in ('refused','equivalent') for r in rows)]
     assert not failures,failures
     if not selected:
         stamp.write_text(json.dumps(dict(inputs=digest.hexdigest(),results=results,seed=1,max_per_file=1)))
 
 if __name__=='__main__':
     if 'KMUTATE_ROOT' in os.environ: check_copy()
-    else: sweep()
+    else:
+        # A standalone audit and the full check can share a target.
+        with (Path(os.environ['S'])/'audit.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            sweep()

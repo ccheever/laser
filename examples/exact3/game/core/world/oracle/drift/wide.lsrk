@@ -1,0 +1,76 @@
+// Feed only the closed game's own, byte-checked output here. Keep the
+// 512-row destination private until both saved columns have been read.
+fn gc_drift_expand(frame: Slice[u8], directory: Slice[u32], column: u32, edit buf: Slice[u8]) -> u32:
+	let at=directory[column*3+2]
+	let raw=frame.tail(at+4).take(frame.read_u32_le(at))
+	let storage=frame[directory[column*3]+8]
+	if storage==0: return gd_copy(edit dst: buf, at: 0, src: raw)
+	if storage!=2: return GD_NONE
+	let result=gc_lz_decompress(src: raw, edit dst: buf)
+	if result.status!=GC_BLOCK_OK: return GD_NONE
+	return result.length
+
+fn gc_drift_wide_load(frame, hashes: Slice[u8], edit data, edit phases: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var receipts: FixedArray[u32, 15]=fixed_new()
+	var shapes: FixedArray[u64, 512]=fixed_new()
+	var bytes: FixedArray[u8, 2412]=fixed_new()
+	var pages: FixedArray[u32, 12]=fixed_new()
+	let slots=receipts.as_mut_slice()
+	let buf=bytes.as_mut_slice()
+	let roots=pages.as_mut_slice()
+	let p=gc_saves_parse(src: frame, scan: true, edit rows: slots, edit nodes: shapes.as_mut_slice())
+	if p.code!=0 or p.columns!=4 or p.resources!=1: return 5101
+	if p.tick!=2 or p.hz!=60 or p.seed!=GC_DRIFT_SEED or p.digest!=0: return 5102
+	if frame.read_u32_le(p.allocator)!=628 or frame.read_u32_le(p.allocator+4)!=150: return 5103
+	let allocator=frame.tail(p.allocator+8).take(624)
+	for j in 0..<2:
+		let at=j*612
+		if allocator.read_u32_le(at)!=1 or allocator.read_u32_le(at+4)!=0 or allocator.read_u32_le(at+8)!=150: return 5104
+	for i in 0..<150:
+		if allocator.read_u32_le(12+i*4)!=0: return 5105
+		phases[i]=0
+	if frame.read_u64_le(slots[3])!=GC_DRIFT_DRIFTER or frame.read_u64_le(slots[9])!=GC_DRIFT_BODY: return 5106
+	if gc_drift_expand(frame:, directory: slots, column: 1, edit buf:)!=304: return 5107
+	if buf.read_u32_le(0)!=25: return 5108
+	for i in 0..<25:
+		let who=buf.read_u32_le(4+8*i)
+		if who!=6*i or buf.read_u32_le(8+8*i)!=1: return 5109
+		phases[who]=buf.read_u32_le(204+i*4)
+	if gc_drift_expand(frame:, directory: slots, column: 3, edit buf:)!=2412: return 5110
+	if buf.read_u32_le(0)!=1 or buf.read_u32_le(4)!=0 or buf.read_u32_le(8)!=150: return 5111
+	for i in 0..<150:
+		let dest=gc_body_at(roots:, root: 4, row: i)
+		for j in 0..<4:
+			data[dest+j]=buf.read_u32_le(12+16*i+j*4)
+	if frame.read_u64_le(slots[12])!=GC_DRIFT_WIND: return 5112
+	if gc_drift_expand(frame:, directory: slots, column: 4, edit buf:)!=13 or buf[0]!=1: return 5113
+	for i in 1..<13:
+		if buf[i]!=0: return 5114
+	if gc_drift_digest(roots:, data:, phases:, root: 4, tick: as_u32(p.tick))!=hashes.read_u64_le(0): return 5115
+	if not gc_drift_step(edit roots:, edit data:, phases:, root: 4, tick: as_u32(p.tick)): return 5116
+	if gc_drift_digest(roots:, data:, phases:, root: 4, tick: 3)!=hashes.read_u64_le(8): return 5117
+	return 0
+
+@export_abi
+pub fn gc_drift_wide_replay(expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pages: FixedArray[u32, 12]=fixed_new()
+	var rows: FixedArray[u32, 3672]=fixed_new()
+	var drift: FixedArray[u32, 150]=fixed_new()
+	var frame: FixedArray[u8, 4608]=fixed_new()
+	let roots=pages.as_mut_slice()
+	let data=rows.as_mut_slice()
+	let phases=drift.as_mut_slice()
+	let dst=frame.as_mut_slice()
+	for i in 0..<3: roots[i]=i+1
+	if not gc_drift_setup(edit data:, edit phases:): return 5201
+	for tick in 0..<2:
+		if not gc_drift_step(edit roots:, edit data:, phases:, root: 0, tick:): return 5202
+	let result=gc_drift_frame(roots:, data:, phases:, compact: true, edit dst:)
+	if result.status!=GC_BLOCK_OK or result.length+16!=expected.len: return 5203
+	for i in 0..<result.length:
+		if dst[i]!=expected[i]: return i+1
+	for i in 0..<3672: data[i]=0
+	for i in 0..<150: phases[i]=0
+	return gc_drift_wide_load(frame: dst.take(result.length), hashes: expected.tail(result.length), edit data:, edit phases:)
