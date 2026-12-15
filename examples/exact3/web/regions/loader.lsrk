@@ -1,0 +1,45 @@
+// Count markers on the untouched input, including the consumed prefix.
+// Authored values can contain any of the five markers.
+fn web_regions_hook(src, marker, value: Slice[u8], edit at: u32, edit dst: Slice[u8], edit pos: u32) -> i64:
+	facets no_gc, fuel
+	let i=web_regions_unique(s: src, needle: marker)
+	if i<as_i64(at): return -3
+	if not web_regions_put(edit dst:, edit pos:, s: src.tail(at).take(as_u32(i)-at)): return -1
+	if not web_regions_put(edit dst:, edit pos:, s: value): return -1
+	at=as_u32(i)+marker.len
+	return 0
+
+@export_abi
+pub fn web_regions_loader_from(src, kernel, data, hints, row: Slice[u8], present, redirects: bool, edit dst: Slice[u8], edit detail: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if detail.len==0: return -1
+	if not web_regions_valid(src) or not web_regions_valid(kernel) or not web_regions_valid(data) or not web_regions_valid(hints) or not web_regions_valid(row): return -2
+	var at: u32=0
+	var pos: u32=0
+	detail[0]=1
+	var rc=web_regions_hook(src:, marker: b"/*region.data*/", value: data, edit at:, edit dst:, edit pos:)
+	if rc<0: return rc
+	if redirects and present:
+		detail[0]=2
+		rc=web_regions_hook(src:, marker: b"/*region.source*/", value: row, edit at:, edit dst:, edit pos:)
+		if rc<0: return rc
+	detail[0]=3
+	rc=web_regions_hook(src:, marker: b"/*region.kernel*/", value: kernel, edit at:, edit dst:, edit pos:)
+	if rc<0: return rc
+	if not redirects and present:
+		detail[0]=2
+		rc=web_regions_hook(src:, marker: b"/*region.source*/", value: row, edit at:, edit dst:, edit pos:)
+		if rc<0: return rc
+	if redirects:
+		detail[0]=4
+		rc=web_regions_hook(src:, marker: b"/*region.redirects*/", value: hints, edit at:, edit dst:, edit pos:)
+		if rc<0: return rc
+		detail[0]=5
+		let field=b",regionHints:hints"
+		var count=field.len
+		if hints.len==0: count=0
+		rc=web_regions_hook(src:, marker: b"/*region.hints*/", value: field.take(count), edit at:, edit dst:, edit pos:)
+		if rc<0: return rc
+	if not web_regions_put(edit dst:, edit pos:, s: src.tail(at)): return -1
+	detail[0]=0
+	return as_i64(pos)

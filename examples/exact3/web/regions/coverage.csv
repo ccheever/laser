@@ -4,7 +4,7 @@ web/src/region_cold.rs,541,src,untouched,0,,pending
 web/src/region_drafts.rs,601,src,untouched,0,,pending
 web/src/regions.rs,759,src,untouched,0,,pending
 web/src/regions/eligibility.rs,306,src,untouched,0,,pending
-web/src/regions/loader.rs,126,src,untouched,0,,pending
+web/src/regions/loader.rs,126,src,partial,2,loader.lsrk bytes.lsrk,loader_from only
 web/src/regions/name_guards.rs,209,src,untouched,0,,pending
 web/src/regions_continuation_tests.rs,190,test,untouched,0,,pending
 web/src/regions_tests.rs,173,test,untouched,0,,pending

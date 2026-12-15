@@ -1,0 +1,22 @@
+from "text.lsrk" import base_validate, base_find
+
+fn web_regions_valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn web_regions_put(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len>dst.len-pos: return false
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	pos+=s.len
+	return true
+
+// Rust match_indices skips overlapping occurrences. Empty matches also
+// include the end of the string.
+fn web_regions_unique(s, needle: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let first=base_find(s:, needle:, start: 0)
+	if first<0: return -1
+	if needle.len==0 and s.len==0: return 0
+	if base_find(s:, needle:, start: as_u32(first)+needle.len)>=0: return -1
+	return first

@@ -41,3 +41,6 @@ the beginning. Publication alone commits files and census changes.
 The five Rust test files stay unchanged. Use ./check.sh with RUST_TREE set
 to the pinned source and the lane tools loaded. ./check.sh replay needs no
 Rust source. ./check.sh bench prints raw pairs.
+
+First slice scaffolding comprises 37 Rust oracle lines, 32 Rust benchmark
+lines and 130 Python and JS driver lines. No adapter at this checkpoint.

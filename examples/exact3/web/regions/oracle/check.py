@@ -1,0 +1,119 @@
+from pathlib import Path
+import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
+
+env=os.environ
+mode=sys.argv[1] if len(sys.argv)>1 else "check"
+laser=env["LASER"]
+root=Path(env.get("RUST_TREE",".")).resolve()
+web=root/"web/src"
+work=Path(env["TMPDIR"]).resolve()
+vectors=Path("oracle/vectors.tsv")
+
+def run(*cmd,**kw):
+    p=sp.run(cmd,stdout=sp.PIPE,text=True,**kw)
+    if p.returncode:
+        print(p.stdout[:3000],file=sys.stderr)
+        p.check_returncode()
+    return p.stdout
+
+def original(file, start):
+    s=(web/file).read_text()
+    i=s.index(start)
+    return s[i:s.index("\n}",i)+2].replace("pub(super) ","")+"\n"
+
+def reference():
+    return original("regions/loader.rs","pub(super) fn loader_from(")
+
+def harvest(d):
+    program=reference()+f'const TESTS:&str=include_str!("{web}/regions_continuation_tests.rs");\n'
+    (d/"oracle.rs").write_text(program+Path("oracle/vectors.rs").read_text())
+    run("rustc","--edition=2021","-O",d/"oracle.rs","-o",d/"oracle")
+    result=run(d/"oracle")
+    if mode=="harvest":
+        vectors.write_text(result)
+    assert result==vectors.read_text(),"Rust vectors changed"
+
+def literal(s):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in bytes.fromhex(s))+'"'
+
+def tests():
+    yield """pub fn test_web_regions_loader_misuse() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	if web_regions_loader_from(src: b"/*region.data*/ab/*region.kernel*/", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-1: return false
+	return web_regions_loader_from(src: b"\\xff", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())==-2
+"""
+    for n,line in enumerate(vectors.read_text().splitlines()):
+        kind,src,data,hints,row,present,redirects,detail,text=line.split("\t")
+        size=len(text)//2
+        expect=size if detail=="0" else -3
+        yield f'''pub fn test_web_regions_{kind}_{n}() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"/kernel.js", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
+	return rc=={expect} and info[0]=={detail} and dst.as_slice().eq_at(0,{literal(text)})
+'''
+
+def stage(d):
+    shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
+    for f in Path("vendor/base").glob("*.lsrk"):
+        shutil.copy(f,d)
+    return "\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+
+def replay(d,src,wasm=False):
+    f=d/"replay.lsrk"
+    code=src+"\n"+"\n".join(tests())
+    f.write_text(code)
+    r=json.loads(run(laser,"test",f,"--json"))
+    assert r["ok"] and r["passed"] and not r["fuel_exhausted"]
+    if wasm:
+        names=re.findall(r"^pub fn (test_web_regions_\w+)",code,re.M)
+        args=[item for name in names for item in ("--wasm-export","laser_"+name)]
+        run(laser,"build",f,"--lean","--release","--target=wasm32",*args,"-o",d/"tests.wasm")
+        r["wasm_passed"]=int(run("node","oracle/wasm.mjs",d/"tests.wasm"))
+        assert r["wasm_passed"]==r["passed"]==len(names)
+    return r
+
+def build(d,src):
+    f=d/"regions.lsrk"
+    f.write_text(src)
+    cmd=[laser,"build",f,"--release","--lean","--json"]
+    r=json.loads(run(*cmd,"--static-lib",d/"libregions.a","--emit-abi",d/"abi"))
+    w=json.loads(run(*cmd,"--target=wasm32","-o",d/"regions.wasm"))
+    assert r["ok"] and w["ok"]
+    return dict(command="laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
+                approved=r["lean_approved"],residual=r["lean_total"]-r["lean_approved"],wasm_bytes=w["wasm_bytes"])
+
+def main(d):
+    src=stage(d)
+    if mode=="replay":
+        print(replay(d,src))
+        return
+    print(run("python3","../../base/refresh.py","vendor/base").splitlines()[-1])
+    harvest(d)
+    if mode=="harvest": return
+    ev=dict(compiler=env["K_PIN"],exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform())
+    ev["rung1"]=build(d,src)
+    if mode=="bench":
+        (d/"bench.rs").write_text(reference()+Path("oracle/bench.rs").read_text())
+        run("rustc","--edition=2021","-O",d/"bench.rs","-L",d,"-lstatic=regions","-o",d/"bench")
+        output=run(d/"bench")
+        print(output,end="")
+        Path("baseline.csv").write_text(output)
+        return
+    result=replay(d,src,True)
+    result["refused"]=[]
+    for old,new in [("i<as_i64(at)","i<=as_i64(at)"),("needle.len)>=0","needle.len)>99999")]:
+        assert src.count(old)==1
+        f=d/"mutant.lsrk"
+        f.write_text(src.replace(old,new)+"\n"+"\n".join(tests()))
+        m=sp.run([laser,"test",f,"--json"],stdout=sp.PIPE,text=True)
+        assert m.returncode and json.loads(m.stdout)["failed"]>0
+        result["refused"].append(old+" -> "+new)
+    result.update(command="rustc -O oracle.rs && oracle + laser test replay.lsrk --json + node oracle/wasm.mjs tests.wasm",vectors=len(vectors.read_text().splitlines()))
+    ev["rung2"]=result
+    print(ev)
+    Path("evidence.json").write_text(json.dumps(ev,indent=2)+"\n")
+
+with tempfile.TemporaryDirectory(dir=work) as temp:
+    main(Path(temp))
