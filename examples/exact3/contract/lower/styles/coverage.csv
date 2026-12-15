@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/atoms.rs,265,src,partial,2,fields.lsrk,Field admission and scheme only. Rust owns declarations and bindings.
 contract/lower/src/atoms/style.rs,346,src,partial,2,words.lsrk lengths.lsrk,"Word ranges and pixel, em and line widths passed differential checks. Rust owns paint and geometry."
-contract/lower/src/class.rs,437,src,partial,2,class.lsrk class_defaults.lsrk,Default axes. Unwritten defaults and expansion decisions at rung 1. Rust owns class lookup and longhand construction.
+contract/lower/src/class.rs,437,src,partial,2,class.lsrk class_defaults.lsrk class_project.lsrk,Default axes. Unwritten defaults and longhand requests at rung 1. Rust owns class lookup and supplies components.
 contract/lower/src/decorations.rs,161,src,partial,2,fields.lsrk,Field admission only. Rust owns declarations and bindings.
 contract/lower/src/keyframes.rs,532,src,partial,2,keyframes.lsrk fold_budget.lsrk fold_math.lsrk fold_values.lsrk fold_scope.lsrk fold.lsrk,"K folds projected expression graphs, enforces limits and substitutes theme tokens. Rust provides function and expression storage. Token replacement and expression evaluation passed focused mutation checks."
 contract/lower/src/shorthands.rs,1190,src,partial,2,words.lsrk shorthands.lsrk sides.lsrk template.lsrk branches.lsrk computed.lsrk literals.lsrk text_box.lsrk timeline.lsrk trim_policy.lsrk columns.lsrk lengths.lsrk font.lsrk decoration.lsrk vertical.lsrk,"Row IDs, words, names, trim, box expressions, computed lists, literal choices, text-box, trim policy, timeline, columns, fonts and text decorations replayed. Vertical alignment at rung 1. Rust owns remaining component grammars."

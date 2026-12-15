@@ -401,3 +401,27 @@ from the previous result and the peer pool for both arms. Prefix
 each name and each array of row bytes independently with a u32
 little-endian length. Result 1 requests longhands. Result 0 keeps
 the attribute. CL_NONE rejects malformed input.
+
+### Longhand projection
+
+cl_styles_class_project takes the full name, wire IDs, a preorder
+expression stream, the tag target, the values pass's four_sided result,
+the previous reply and the completed value count. The expression tags
+are 0 opaque, 1 string, 2 number, 3 none and 4 ternary with both
+result arms. Tag targets match the descriptor bytes. Other or missing
+targets are opaque. Start with reply 0 and count 0.
+
+| High word | Meaning of low word and action |
+|---|---|
+| 0 | Decline expansion. Discard any staged values. |
+| 1 | Call sides. Use reply 1 for no list, 2 for a list, 3 for error. |
+| 2 | Request the shorthand component at the indicated index. |
+| 3 | Request the flex component at the indicated index. |
+| 4 | Repeat the original value the indicated number of times. |
+| 5 | Use the indicated prefix of completed values. |
+
+Reply 2 after appending a component or 3 for refusal. For operations
+4 and 5, call cl_styles_class_longhand once per paired row in order.
+A zero length declines the whole projection. Keep the original attribute
+span and written bit for indexed replacements. All ones on either
+surface rejects the loan or protocol.

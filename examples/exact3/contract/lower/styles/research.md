@@ -504,3 +504,19 @@ now have one match each. The new class faults still need replay.
 The adapter forwards Expr equality to the caller. It still obtains
 the projected IDs from anatomy and the expanded attributes from
 the existing longhands service.
+
+## Projecting class longhands
+
+We ran the pinned longhands function on every style spelling and
+explicit state choices, including numeric and conditional values.
+The fixture calls the original sides implementation. Stand-in component
+providers return indexed expressions and refuse the second operation
+on an identifier. The trace compares requests and order even if the
+projection ultimately returns None. The integration bridge calls the
+actual component and flex_component methods. The values group's
+four_sided result and the typed attributes are external inputs.
+
+Of 1,232 cases, 429 declined expansion, 685 used the original expression
+and 118 used projected values. All 106 focused three-arm tests passed.
+Lean approved 3,182 of 5,151 sites in the release build. Ten new
+mutations await replay. The full class arm selection remains Rust.

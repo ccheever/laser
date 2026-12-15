@@ -22,7 +22,7 @@ mod decorations {
     include!("decorations.rs");
 }
 mod tags {
-    pub use contract_lower::tags::{rows,tag};
+    pub use contract_lower::tags::{rows,tag,attr_valued,AttrTarget};
     include!("paragraph.rs");
 }
 include!("shorthands.rs");
@@ -32,6 +32,19 @@ mod anatomy {
     include!("anatomy.rs");
 }
 mod class_cases;
+use contract_lower::style_names;
+mod projection_cases;
+mod values {
+    use super::*;
+    use exact_kernel_style::style::sides as box_sides;
+    include!("four_sided.rs");
+    pub(super) use crate::projection_cases::flex as flex_component;
+}
+mod shorthands {
+    use super::*;
+    include!("pairs.rs");
+    pub(super) use crate::projection_cases::{sides,shorthand as component};
+}
 
 fn hex(s: &[u8]) -> String {
     s.iter().map(|b| format!("{b:02x}")).collect()
@@ -96,6 +109,7 @@ mod tokens;
 use tokens::theme;
 fn main() {
     class_cases::run();
+    projection_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
@@ -27,6 +28,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_projection_k;\n')
         file.write('\nmod lower_class_k;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
@@ -40,6 +42,7 @@ def install_styles(lower, tag_data):
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
             text = replace(text,'fn default_axes(','    crate::lower_style_k::axes(attrs)')
+            text = replace(text,'fn longhands(', '    crate::lower_projection_k::longhands(a)')
             text = replace(text,'fn absent(','    crate::lower_class_k::absent(a, unwritten, span)')
             text = replace(text,'fn by_row(','''    let peers = crate::lower_class_k::pool(both);
     let mut output = Vec::new();

@@ -337,3 +337,15 @@ seeds += [
     ('class_defaults','if a[i]==b[j]: return true','if a[i]!=b[j]: return true'),
     ('class_defaults','if n>peers.len-p: return CL_NONE','if n>=peers.len-p: return CL_NONE'),
 ]
+seeds += [
+    ('class_project','if kind==0: literal=false','if kind==1: literal=false'),
+    ('class_project','if literal==0: return 0','if literal==1: return 0'),
+    ('class_project','if reply==3: return 0\n  if target==0:', 'if reply==2: return 0\n  if target==0:'),
+    ('class_project','if rows.len==1: return cl_tags_failure(p: 4','if rows.len==2: return cl_tags_failure(p: 4'),
+    ('class_project','if not box_rows: return 0','if box_rows: return 0'),
+    ('class_project','if target==5 and cl_same(a: name.tail','if target==4 and cl_same(a: name.tail'),
+    ('class_project','if target==4: return cl_tags_failure(p: 3','if target==4: return cl_tags_failure(p: 2'),
+    ('class_project','if count==rows.len: return cl_tags_failure(p: 5','if count!=rows.len: return cl_tags_failure(p: 5'),
+    ('class_project','if as_u32(table[at+4])!=row: continue','if as_u32(table[at+4])==row: continue'),
+    ('class_project','let prefix=name.take(cl_tags_state_offset(name))','let prefix=name.take(0)'),
+]

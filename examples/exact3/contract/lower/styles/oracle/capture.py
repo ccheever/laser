@@ -27,6 +27,11 @@ def prepare(work):
               ('pub(crate) fn text_box_trim_refusal(', '/// A trim Exact'),
               ('fn is_symmetric_logical(', '/// Project an authored style')]
     (work/'shorthands.rs').write_text(''.join(section('shorthands',*pair) for pair in pieces))
+    (work/'class_longhands.rs').write_text(section('class','fn longhands(', "impl Lowerer<'_>"))
+    (work/'projection_input.rs').write_text((here/'adapter/class_projection.rs').read_text().split('pub(crate) fn longhands(')[0])
+    (work/'four_sided.rs').write_text(section('values','pub(crate) fn four_sided(', '/// A literal style value'))
+    (work/'pairs.rs').write_text(section('shorthands','pub(crate) const PAIRS:', 'fn is_symmetric_logical('))
+    shutil.copyfile(here/'projection_cases.rs',work/'projection_cases.rs')
     (work/'class_body.rs').write_text(section('class','fn absent(', '/// `a` as one attribute per row'))
     (work/'class_input.rs').write_text((here/'adapter/class_defaults.rs').read_text().split('pub(crate) fn absent(')[0])
     (work/'anatomy.rs').write_text(section('anatomy','pub(crate) fn rows_of(', '/// Each refusal of'))

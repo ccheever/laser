@@ -36,3 +36,54 @@ pub fn test_cl_styles_class_defaults_bounds() -> bool:
   for i in 1..<peers.len:
     if cl_styles_class_split(name: b"x", rows: b"a", peers: peers.take(i), mixed: true)!=CL_NONE: return false
   return cl_styles_class_split(name: b"x", rows: b"a", peers:, mixed: false)==1
+
+fn cl_styles_test_projection(name, input: Slice[u8], want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let target=as_u32(input[0])
+  let four=input[1]==1
+  let size=as_u32(input[2])
+  let rows=input.tail(4).take(size)
+  let kinds=input.tail(4+size).take(as_u32(input[3]))
+  var p=4+size+kinds.len
+  var reply: u32=0
+  var count: u32=0
+  var dst: FixedArray[u8,384]=fixed_new()
+  for i in 0..<size+2:
+    let code=cl_styles_class_project(name:, rows:, kinds:, target:, box_rows: four, reply:, count:)
+    let op=code>>32
+    let index=as_u32(code)
+    if op>=1 and op<=3:
+      if p+3>input.len or as_u64(input[p])!=op: return false
+      reply=as_u32(input[p+2])
+      let item=as_u32(input[p+1])
+      if op==1:
+        if index!=0: return false
+        count=item
+      else:
+        if item!=index or index!=count: return false
+        if reply==2: count+=1
+      p+=3
+    else:
+      if p!=input.len: return false
+      if op==0: return want==0 and expected.len==0
+      if op>5 or index>rows.len: return false
+      var cursor: u32=0
+      for j in 0..<index:
+        let n=cl_styles_class_longhand(name:, row: as_u32(rows[j]), edit dst: dst.as_mut_slice())
+        if n==0: return want==0 and expected.len==0
+        if n==CL_NONE: return false
+        if want!=0:
+          if cursor>=expected.len or as_u32(expected[cursor])!=n: return false
+          cursor+=1
+          if n>expected.len-cursor: return false
+          if not expected.eq_at(cursor,dst.as_slice().take(n)): return false
+          cursor+=n
+      return op==want and cursor==expected.len
+  return false
+
+pub fn test_cl_styles_class_project_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_styles_class_project(name: b"x", rows: b"", kinds: b"\x04\x00", target: 0, box_rows: true, reply: 0, count: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_class_longhand(name: b"x", row: 256, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_class_longhand(name: b":hover width", row: 0, edit dst: dst.as_mut_slice())==CL_NONE

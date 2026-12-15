@@ -12,6 +12,7 @@ families = {
     'fields': ['atoms', 'decorations', 'scheme'],
     'words': ['atom', 'short'],
     'class': ['axes'],
+    'class_project': ['class_project'],
     'class_defaults': ['class_defaults'],
     'shorthands': ['rows', 'long', 'trim'],
     'branches': ['branches'],
