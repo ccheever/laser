@@ -53,7 +53,7 @@ zero, the three named tests fail, each with its own diagnostic.
 ### Mutation samples
 
 `kmutate` ran once on every implementation file (seed 1, 12 edits per
-file, 20 files and the route codec), with `oracle/km.py` as the
+file, 19 files and the route codec), with `oracle/km.py` as the
 command: join, embedded K tests and replay of the committed vectors.
 The declarations and generated escape ranges have no eligible edits.
 Bounds and callback were rerun after the compiler changed under the
