@@ -3,7 +3,7 @@ from pathlib import Path
 
 here = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.environ["RUST_TREE"]).resolve() if "RUST_TREE" in os.environ else None
 laser = os.environ["LASER"]
 commands = []
 
@@ -17,6 +17,7 @@ def run(args, cwd=here, capture=False, ok=True, **opts):
     return result
 
 def harvest():
+    if not rust: raise ValueError("Set RUST_TREE to the pinned Rust checkout")
     tree = work/'reference'
     if tree.exists():
         shutil.rmtree(tree)

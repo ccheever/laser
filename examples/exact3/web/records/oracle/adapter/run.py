@@ -70,7 +70,7 @@ def integration(work,rust,run,full=True):
     vec.unlink(missing_ok=True)
     invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_RECORDS_TRACE=str(trace),WEB_RECORDS_SKIP='',WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage-live.json')))
     carriers=summary['carriers']
-    assert carriers['exit']==0 and carriers['passed']==4,carriers
+    assert carriers['exit']==0 and carriers['passed']==1+len(live.required),carriers
     calls=live.diagnostic_calls(trace)
     live.verify(calls)
     carriers['diagnostic_calls']=calls
@@ -81,7 +81,7 @@ def integration(work,rust,run,full=True):
         invoke(tag,test+['exact-static-web','--lib','web_records_live_diag']+flags,
                dict(env,WEB_RECORDS_TRACE=str(trace),WEB_RECORDS_SKIP=name))
         check=summary.pop(tag)
-        assert check['exit']==0 and check['passed']==3,check
+        assert check['exit']==0 and check['passed']==len(live.required),check
         try:
             live.verify(live.diagnostic_calls(trace))
         except RuntimeError as err:
@@ -105,7 +105,10 @@ def integration(work,rust,run,full=True):
             tests.add(case)
         calls[entry]+=1
     summary['provenance'].update(calls=dict(sorted(calls.items())),observed=sorted(tests))
-    assert summary['provenance']['exit']==0 and len(tests)==summary['provenance']['passed']==9
+    expected_cases={'provenance::tests::'+name for name in re.findall(
+        r'^#\[test\]\n(?:#\[.*?\]\n)*fn (\w+)\(', (rust/'web/src/provenance_tests.rs').read_text(),re.M)}
+    assert summary['provenance']['exit']==0 and len(tests)==summary['provenance']['passed']
+    assert expected_cases and tests==expected_cases,expected_cases^tests
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
     diff=summary['differential']
