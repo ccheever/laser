@@ -17,6 +17,8 @@ def check():
     args=sys.argv[1:]
     replay=args[:1]==['replay']
     sources=[Path('shared.lsrk'), *modules()]
+    # Exact sibling sources already linked into the group library.
+    sources.extend([Path('engine/engine.lsrk'), Path('generator/vendor/base/table.lsrk')])
     hashes={}
     for source in sources:
         shutil.copyfile(source,OUT/source.name)

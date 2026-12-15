@@ -1,6 +1,6 @@
 # Stable layout/corpus K exports
 
-Copy the indicated modules unchanged beside [shared.lsrk](shared.lsrk). The original 28 records remain frozen. Import every named type directly from its definition. Use zero-based row IDs and half-open spans. An arena and its borrowed rows live for one invocation. Retain no borrowed pointers after return. The sibling tests under shared/tests are executable examples.
+Copy the indicated modules unchanged beside [shared.lsrk](shared.lsrk). The original 28 records remain frozen. Import every named type directly from its definition. Use zero-based row IDs and half-open spans. An arena and its borrowed rows live for one invocation. Retain no borrowed pointers after return. The sibling tests under shared/tests are executable examples. Stage engine/engine.lsrk and generator/vendor/base/table.lsrk unchanged for modules importing these siblings.
 
 The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam. Counts overlap between seams. Published means tested with an importing consumer. Adopted means a production consumer has replaced the named Rust work. A file leaves all waiting lists when its last production body moves to K.
 
@@ -115,3 +115,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_each_command(edit req: LcRequest, action, first, n: u32) -> bool`
 * `pub fn lc_atomic_write(job: u64, first, n, bytes: u32) -> LcRequest`
 * `pub fn lc_file_complete(edit r: LcRequest, reply: LcCompletion) -> bool`
+
+## Job step and shaping delivery
+
+[shared/jobs.lsrk](shared/jobs.lsrk) Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal.
+
+* `from "shared.lsrk" import LcSpan`
+* `from "engine.lsrk" import lc_engine_solve`
+* `pub fn lc_job_start(edit state: Slice[u64], edit batch: LcSpan, slices: u64) -> u32`
+* `pub fn lc_job_poll(edit state: Slice[u64], edit batch: LcSpan, event: u32, tickets: Slice[u64]) -> u32`
+* `pub fn lc_job_reply(edit state: Slice[u64], edit batch: LcSpan, tickets: Slice[u64], ticket: u64, result: u32) -> u32`

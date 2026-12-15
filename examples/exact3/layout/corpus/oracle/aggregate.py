@@ -88,6 +88,8 @@ def main():
         if digest not in unique:
             paths.append(path)
             unique.add(digest)
+    evidence['shared_modules']=[str(p) for p in paths if p.parent==Path('shared')]
+    evidence['joined_sources']=len(paths)
     dest=OUT/'combined'
     dest.mkdir(exist_ok=True)
     target=dest/'joined.lsrk'

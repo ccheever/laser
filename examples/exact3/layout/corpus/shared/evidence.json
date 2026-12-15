@@ -12,11 +12,14 @@
     "shared/files.lsrk": "2eeb7cc9f65d6070561c5e7403460aabad0351fb27acbcd979b9dc1278355859",
     "shared/frames.lsrk": "e07607c448bdb20431a4efc0ce3b783060c3e922f53b57d42bad61c155de4e0c",
     "shared/hooks.lsrk": "654b88c670a25509c4c205826f151c25918c5b6f9c22fa9e8d1dcf0fda765f98",
+    "shared/jobs.lsrk": "1f7902549f8e545176264068ab823a55d5fa08473485cffcea0ab1fe8c177422",
     "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
     "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad",
     "shared/readings.lsrk": "72fce9938fa4166dfdfa8f8d8887321ec94b8a922fba7802e2022c1b7dbe4ed9",
     "shared/session.lsrk": "662c7bb2a2dd7100fb4681b91b6acc062b7911a9bb49edc9bdac7597017ac912",
-    "shared/visitors.lsrk": "246fbda44af6cb7faadb721ce085162824baedac4b0512cc4395429bdd0bd9fb"
+    "shared/visitors.lsrk": "246fbda44af6cb7faadb721ce085162824baedac4b0512cc4395429bdd0bd9fb",
+    "engine/engine.lsrk": "51563b2818fb4341568101d2072ae8f50de35661808e4aaacc0b9708d917862b",
+    "generator/vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
   },
   "commands": [
     "laser test $TMPDIR/replay.lsrk --json",
@@ -30,18 +33,18 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 19,
+    "passed": 23,
     "failed": 0
   },
   "native": {
-    "approved": 158,
-    "total": 239,
-    "residual": 81
+    "approved": 220,
+    "total": 311,
+    "residual": 91
   },
   "wasm32": {
-    "approved": 158,
-    "total": 239,
-    "residual": 81
+    "approved": 220,
+    "total": 311,
+    "residual": 91
   },
-  "wasm_tests": 19
+  "wasm_tests": 23
 }
