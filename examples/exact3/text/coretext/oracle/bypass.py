@@ -23,6 +23,11 @@ for trace, log in [('calls','integrated'),('measurements','measurements'),('cata
             if log=='measurements': args.append('--ignored')
             runs[symbol].append((cost,target+'/'+case,args))
 required=set((Path(os.environ['src'])/'oracle/required.txt').read_text().split())
+# Include every export the installed overlay invokes, even if a branch
+# went cold and the call log no longer contains it.
+exports=set(re.findall(r'^pub fn (ct_\w+)\(', Path('ct.rs').read_text(),re.M))
+for file in Path('tree/text/coretext/src').rglob('*.rs'):
+    required.update(exports.intersection(re.findall(r'\b(ct_\w+)\(',file.read_text())))
 tests = []
 trace = Path('bypass.tsv')
 for symbol in sorted(runs):
@@ -39,5 +44,5 @@ for symbol in sorted(runs):
 missing=sorted(required-runs.keys())
 ok=not missing and bool(tests) and all(t['refused'] for t in tests)
 print('K bypass controls',len(tests),'refused',sum(t['refused'] for t in tests),'missing',missing)
-Path('bypass.json').write_text(json.dumps(dict(passed=ok,missing=missing,cases=tests)))
+Path('bypass.json').write_text(json.dumps(dict(passed=ok,required=sorted(required),missing=missing,cases=tests)))
 raise SystemExit(int(not ok))

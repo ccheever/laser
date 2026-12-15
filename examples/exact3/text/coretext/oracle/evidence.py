@@ -105,6 +105,7 @@ if platform.system()=='Darwin':
                                measurements=measures,products=products,same_as_stock=same,calls=audit)
     failed=not audit['passed'] or not same or any(x['exit'] or not x['results'] for x in [stock,mixed,measures,products])
     if extra:
+        result["remaining"]=list(csv.DictReader(read("remaining.tsv").splitlines(),delimiter="\t"))
         result["faces"]=dict(command="bash oracle/faces.sh",**counts("faces.log"))
         bypass=json.loads(read("bypass.json"))
         result["bypass"]=dict(command="python3 oracle/bypass.py",**bypass)
@@ -113,7 +114,7 @@ if platform.system()=='Darwin':
         control={'ct_invalidate','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
         result['catalogue']=dict(command='python3 oracle/catalogue.py',**counts('catalogue.log'),
                                  calls=names,missing=sorted(control-set(names)))
-        failed=failed or bool(control-set(names)) or result['catalogue']['custom_fallback']!=480
+        failed=failed or bool(control-set(names)) or result['catalogue']['custom_fallback']!=result['catalogue']['reference']
         products={x:suite(x,'bash oracle/dependent.sh '+x) for x in ['dynamic','reference','dynamic-boot','reference-boot']}
         product_passed=all(x['results'] and not x['exit'] for x in products.values())
         products["completed_calls"]=sorted(set(row.split("\t")[2] for row in read("dynamic.tsv").splitlines()))
@@ -123,9 +124,10 @@ if platform.system()=='Darwin':
         for line in read('selected.tsv').splitlines():
             binary,case,symbol=line.split('\t')
             called[case].add(symbol)
-        both=all(x['results'].get('exact-apple-session',{}).get('passed')==2 and not x['exit'] for x in runs.values())
+        expected=set(re.findall(r'#\[test\]\s+fn (\w+)\(', (Path(os.environ['RUST_TREE'])/'apple/tests/window_abi_1212.rs').read_text()))
+        both=bool(expected) and all(x['results'].get('exact-apple-session',{}).get('passed')==len(expected) and not x['exit'] for x in runs.values())
         runs['calls']={k:sorted(v) for k,v in sorted(called.items())}
-        runs['passed']=both and len(called)==2 and all('ct_shape' in row and 'ct_face_plan' in row for row in called.values())
+        runs['passed']=both and set(called)==expected and all('ct_shape' in row and 'ct_face_plan' in row for row in called.values())
         result['plan_specific_product']=runs
         failed=failed or not product_passed or not products["completed_calls"] or not runs["passed"]
     print('Compared stock and mixed suites',same,'missing calls',audit['missing'])

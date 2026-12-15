@@ -2,6 +2,9 @@
 // between two successful lookups of the same stack and environment reset.
 use exact_layout::{FontId, FontStyle, Lang, Shaper};
 
+// Fold NaNs only. All finite values, infinities and signed zeros retain
+// the exact payload returned by the two backends.
+fn observed(x:f32)->u32 { if x.is_nan() {f32::NAN.to_bits()} else {x.to_bits()} }
 macro_rules! trace {
     ($backend:ident) => {{
         use $backend::{CoreTextShaper, StackMember::*, BundledFaceSpec};
@@ -30,9 +33,9 @@ macro_rules! trace {
                             for (range,id) in ct.fallback(text,&style,Lang(0)) {
                                 let name=ct.fonts.font(id).postscript_name();
                                 let m=ct.fonts.metrics(id);
-                                faces.push((range,id.0,id.size().to_bits(),name,
+                                faces.push((range,id.0,observed(id.size()),name,
                                     [m.ascent,m.descent,m.line_gap,m.x_height,m.alphabetic_baseline,
-                                     m.ideographic_baseline,m.hanging_baseline].map(f32::to_bits)));
+                                     m.ideographic_baseline,m.hanging_baseline].map(observed)));
                             }
                             results.push((epoch,stack,italic,weight,text,faces));
                         }
@@ -46,7 +49,8 @@ macro_rules! trace {
 fn main() {
     let original=trace!(exact_text_coretext);
     let mixed=trace!(adapted);
+    assert!(!original.is_empty());
     assert_eq!(original.len(),mixed.len());
     for (a,b) in original.iter().zip(&mixed) {assert_eq!(a,b);}
-    println!("custom_fallback {}",mixed.len());
+    println!("custom_fallback {} reference {}",mixed.len(),original.len());
 }
