@@ -1,5 +1,7 @@
 # Android tool experiment
 
+Sections follow the order of implementation. Early checkpoints record the boundary at that time. The README and coverage.csv describe the latest code.
+
 ## World names
 
 The comparison covers the private Cargo name predicate through the public world_stem entry. K trims Unicode scalars with base snapshot 006, validates every byte, strips the prefix once and returns offsets into the immutable caller input. Rust still materializes owned results and formats errors. No allocation or release crosses this call. Caller-local storage follows the reserve-before-publish pattern of directory.lsrk and layout_graph.lsrk. No example source was copied.
@@ -24,11 +26,11 @@ The scratch overlay links the generated bindings at runtime, replacing selected 
 
 The 263-case replay adds byte comparisons for the two Activity variants, their labels and manifests, Hello arguments, release hashes, resource paths, Kotlin strings and lower-case hex. SHA-256 and quoting use the unchanged base snapshot. The build joins the files and normalizes indentation and module imports only in scratch. Neither the Rust tree nor its templates are needed for the K build. SDK rust-src, delivery and Gradle requests use operation codes with explicit completions. Refusal stops the driver. Private tests check the next operation on failure and a malformed completion. These are synchronous operations. A caller can drop unpublished work between calls. There is no claim about asynchronous cancellation or recovering a published filesystem change.
 
-The ledger row ABI is three rows of seven counters. K checks multiples before measured limits and reports every excess bit in a row. TOML and diagnostic construction remain in Rust. The build sequence has an isolated K transition check. Rust still owns the live build orchestration. In particular the brief's end state for dependency ownership is not met. The collected dependency sources have not been linked into a unified plan, delivery or module owner. No substitute emulates an absent decoder or cryptographic check.
+The ledger row ABI is three rows of seven counters. K checks multiples before measured limits and reports every excess bit in a row. At this point Rust still constructed the TOML values and diagnostics and drove the live build. Later checkpoints add K table decoding and a runtime step driver. In particular the brief's end state for dependency ownership is not met. The collected dependency sources have not been linked into a unified plan, delivery or module owner. No substitute emulates an absent decoder or cryptographic check.
 
 ## DEX class definitions
 
-K validates supported versions, file and container sizes, endian, the three referenced tables, every class and descriptor index, canonical ULEB128, modified UTF-8, surrogate pairs, UTF-16 counts and descriptor grammar. A successful call publishes one dotted UTF-8 name. The Rust adapter still owns the set and checks duplicate insertion across definitions and DEX entries. It lends a full DEX-sized scratch buffer. That choice avoids a fixed limit but costs memory and is not an allocation-parity claim.
+K validates supported versions, file and container sizes, endian, the three referenced tables, every class and descriptor index, canonical ULEB128, modified UTF-8, surrogate pairs, UTF-16 counts and descriptor grammar. A successful call publishes one dotted UTF-8 name. The initial Rust adapter owned the set and checked duplicate insertion across definitions and DEX entries. The game checkpoint below moves the single-file set to K. It lends a full DEX-sized scratch buffer. That choice avoids a fixed limit but costs memory and is not an allocation-parity claim.
 
 Forty-two DEX vectors and one million deterministic single-byte mutations compared to the original collect_dex_classes. The native comparison checks errors and the resulting set. The portable vectors compare status and individual decoded bytes. Malformed-table coverage includes DEX 041. The SHA, DEX and template work has no separate speed comparison.
 
@@ -71,3 +73,9 @@ The signed APK, delivery, ledger and SDK expansion uses the following supporting
 The named benchmark includes both Rust allocation and Rust diagnostic formatting in the K arm. Median elapsed time across six paired samples of 330,000 calls was 12.65 ms for Rust and 19.82 ms for K. Maximum observed process RSS was 2,211,840 bytes for Rust and 2,228,224 bytes for K on this Mac. The machine was shared during the run.
 
 The two opt-in native resource checks exercise the Android SDK's manifest packaging and conflicting-resource refusal and relinking. They run separately from the default Cargo counts. Gradle, full release builds and an independent dependent are outside this evidence.
+
+## Last verification
+
+The final reader expansion passed 469 private and 73 public vectors plus 14 private tests across the three K arms and wasm32. Lean approved 1,753 of 2,905 sites on each target. The 1,152 residual sites retain runtime checking where required. All 32 deliberate faults were refused, as was a zero-span bypass of world_stem. The [second sampling](oracle/mutations/expanded/) adds 18 refusals over six changed files. It initially exposed missing cases for JDK input validity, short game output buffers, corrupt argv metadata and a wraparound hash collision. After extending the private boundary checks, the sampled faults were refused. The three-arm and wasm32 suites were rerun with the strengthened tests and RUST_TREE unset. Sample counts across checkpoints include repeated sites.
+
+Cargo recorded 94 passes, one failure and ten ignored tests in each tree. Both failed the same assertion at tests/fixtures/probe_schedule.rs line 215 with `expected the Android hybrid test with RUSTFLAGS`. The native command in the pinned loop adds a features argument where the fixture requires the package to end the line. The reference and overlay results remain red. The [additional SDK run](oracle/sdk.json) passed both selected tests on each binary. These results are separate from Cargo's default counts. No real dependent was available in cargo metadata. The current mixed adapter and these checks cannot establish rung 3.

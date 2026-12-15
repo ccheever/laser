@@ -5,6 +5,12 @@ pub fn test_at_bad_utf8() -> bool:
 pub fn test_at_bad_options() -> bool:
 	var slots: FixedArray[u32,10]=fixed_new()
 	var offsets: FixedArray[u32,4]=fixed_new()
+	var short: FixedArray[u32,9]=fixed_new()
+	if at_parse_args(data: b"",starts: offsets.as_slice(),edit opts: short.as_mut_slice())!=10: return false
+	offsets[0]=1
+	if at_parse_args(data: b"",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=10: return false
+	offsets[0]=0
+	if at_parse_args(data: b"x",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=10: return false
 	offsets[1]=1
 	offsets[2]=10
 	offsets[3]=11
@@ -109,7 +115,12 @@ pub fn test_at_dispatch() -> bool:
 
 pub fn test_at_capacity() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
-	var slots: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var pair: FixedArray[u32,2]=fixed_new()
+	// Sites 3 and 7 both hash to the last slot. The second must wrap.
+	let stream=b"\x02\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x07\x00\x00\x00\x01\x00\x00\x00b"
+	if at_vectors(bytes: stream,edit slots: slots.as_mut_slice(),edit detail: pair.as_mut_slice())!=0: return false
+	if slots[3]!=4 or slots[0]!=13: return false
 	var totals: FixedArray[u64,11]=fixed_new()
 	var detail: FixedArray[u32,8]=fixed_new()
 	var short: FixedArray[u32,7]=fixed_new()
