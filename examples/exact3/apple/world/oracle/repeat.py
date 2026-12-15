@@ -1,4 +1,5 @@
 """Exercise the existing stock and integrated binaries without rebuilding them."""
+from artifacts import report as artifact
 from pathlib import Path
 import os, re, json, hashlib, subprocess
 
@@ -7,7 +8,7 @@ def repeat(work):
     flags=['--exact',name,'--test-threads=1']
     import sys
     if sys.platform!='darwin':
-        Path('oracle/resume.json').write_text(json.dumps(dict(skipped=[name],reason='macOS only'))+'\n')
+        artifact('resume.json').write_text(json.dumps(dict(skipped=[name],reason='macOS only'))+'\n')
         return True
     arms={}
     for tag,number in [('stock','stock'),('integrated','exact-apple-world')]:
@@ -30,7 +31,7 @@ def repeat(work):
             print(rows[-1],flush=True)
     data=dict(test=name,flags=flags,source_sha256=hashlib.sha256((work/'world.lsrk').read_bytes()).hexdigest(),
         rust_pin=os.environ['EXACT3_PIN'],compiler_pin=os.environ['K_PIN'],results=rows)
-    Path('oracle/resume.json').write_text(json.dumps(data,indent=2)+'\n')
+    artifact('resume.json').write_text(json.dumps(data,indent=2)+'\n')
     return all(row['ok'] for row in rows)
 
 if __name__=='__main__':

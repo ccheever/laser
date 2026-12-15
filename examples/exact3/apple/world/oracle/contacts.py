@@ -1,5 +1,6 @@
 """Run the extra Rust cases hidden by the two-contact and snapshot cfg at the pin."""
 import sys, os, json, re, subprocess, hashlib
+from artifacts import report as artifact
 from pathlib import Path
 from native import prepare
 from join import join
@@ -54,7 +55,7 @@ def check_contacts():
         calls={name:sorted(fns) for name,fns in calls.items()},
         diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines()
                      if 'panicked at' in line or line.startswith(('error:','error[','assertion','  left:', ' right:', 'offscreen Metal'))])
-    Path('oracle/contacts.json').write_text(json.dumps(data,indent=2)+'\n')
+    artifact('contacts.json').write_text(json.dumps(data,indent=2)+'\n')
     print('two-contact and snapshot cfg',len(passed),'passed',failed,flush=True)
     return ok
 

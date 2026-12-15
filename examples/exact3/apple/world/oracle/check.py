@@ -1,3 +1,4 @@
+from artifacts import report as artifact
 from pathlib import Path as P
 import hashlib, json, os, re, shutil, subprocess, sys, platform, shlex
 
@@ -45,14 +46,14 @@ def oracle():
     from harvest import clock_cases
     (bins/'vectors.rs').write_text(P('oracle/vectors.rs').read_text().replace('/* HARVEST */',clock_cases(dst/'apple/world')))
     data=run('cargo','run','--offline','--locked','--quiet','-p','exact-apple-world','--bin','vectors',cwd=dst/'game')
-    if mode=='refresh': P('oracle/vectors.txt').write_text(data)
+    artifact('vectors.txt').write_text(data)
     assert data==P('oracle/vectors.txt').read_text()
     probes()
 
 def probes():
     from harvest import private_cases
     data=private_cases(tree('integrated'),run)
-    if mode in ('refresh','capture'): P('oracle/answers.txt').write_text(data)
+    artifact('answers.txt').write_text(data)
     assert data==P('oracle/answers.txt').read_text()
 
 def tests():
@@ -73,6 +74,8 @@ pub fn test_aw_events() -> bool:
 def main():
     from join import join
     if mode=='check':
+        for file in ('evidence.json','anchors.json','resume.json','contacts.json'):
+            artifact(file).unlink(missing_ok=True)
         for name in ('stock','exact-apple-world'): (work/f'{name}.log').unlink(missing_ok=True)
     if mode in ('check','refresh'): oracle()
     if mode=='capture': probes()
@@ -161,8 +164,8 @@ def write_evidence(source,sites,rows,test_count,vendor,wa,math,random,stock,inte
         differential=dict(vectors=rows,tests=test_count,arms=['optimized','sanitizers','Pilot'],
             generated=random,math=math,wasm=wa),mutations=data,unresolved=failures,
         stock=stock,integration=integration)
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print('wrote evidence.json, unresolved mutation groups',failures,flush=True)
+    artifact('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('wrote',artifact('evidence.json'),'unresolved mutation groups',failures,flush=True)
     sys.exit(int(not passed))
 
 if __name__=='__main__': main()

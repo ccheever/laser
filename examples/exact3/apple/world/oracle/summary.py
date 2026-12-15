@@ -1,4 +1,5 @@
 """Join the host repeats to this run's evidence, including failed checks."""
+from artifacts import report as artifact
 from pathlib import Path
 from collections import Counter
 import os,sys,re,hashlib,json
@@ -6,7 +7,7 @@ from join import join
 
 def summarize():
     base=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'aw'
-    output=Path('evidence.json')
+    output=artifact('evidence.json')
     def current(path):
         assert path.stat().st_mtime_ns>=(base/'suite.lsrk').stat().st_mtime_ns, f'stale {path}'
         data=json.loads(path.read_text())
@@ -30,11 +31,11 @@ def summarize():
     cases['unexpected_untraced']=lost
     if lost: print('missing direct test thread observations',lost)
     evidence['ok']=evidence['ok'] and not lost
-    extra=current(Path('oracle/contacts.json'))
+    extra=current(artifact('contacts.json'))
     evidence['conditional']={k:extra[k] for k in ('commands','rustflags','passed','failed','ok','skipped')}
     evidence['ok']=evidence['ok'] and extra['ok']
     for label in ['resume','anchors']:
-        report=current(Path('oracle')/(label+'.json'))
+        report=current(artifact(label+'.json'))
         if 'skipped' in report:
             evidence[label]=report
             continue

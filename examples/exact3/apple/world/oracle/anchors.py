@@ -1,4 +1,5 @@
 """Repeat the unmodified publisher assertion with the original run's binaries."""
+from artifacts import report as artifact
 from pathlib import Path
 import os, re, json, hashlib, subprocess
 from collections import Counter
@@ -39,7 +40,7 @@ def repeat_anchors(work):
     counts=dict(Counter(row['arm'] for row in rows if row['ok']))
     data=dict(test=name,flags=flags,source_sha256=hashlib.sha256((work/'world.lsrk').read_bytes()).hexdigest(),
         rust_pin=os.environ['EXACT3_PIN'],compiler_pin=os.environ['K_PIN'],passed=counts,results=rows)
-    Path('oracle/anchors.json').write_text(json.dumps(data,indent=2)+'\n')
+    artifact('anchors.json').write_text(json.dumps(data,indent=2)+'\n')
     print('anchor test passes out of 20 per arm',counts,flush=True)
     return all(row['ok'] for row in rows)
 
