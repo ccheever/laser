@@ -1099,3 +1099,77 @@ the source, design, fold and cache arenas.
   `cl_var_tokens_tokens_from_parsed` path. When no reusable fold is
   available, use lines 68–83 for the variable merge. A failed app
   parse may still have package names. Preserve its parsed flag.
+
+## 549c1a092f group inventory
+
+The new group ledgers have 46 partial rows with 29,077 group lines
+(29,116 in the assignment). The original map used the earlier ledgers.
+`svg.rs` has moved to complete in graphics and drops out of all
+waiting lists. The new ledgers restore seven partials in assets, so
+that group is open again. All partial paths except the two numeric
+termination rows in NEEDS occur in SEAMS. Counts overlap across seams.
+The compiler is still 335a4d45 and the frozen layout is unchanged.
+
+### assets
+
+For `bundled.rs`, `color_profile.rs`, `fonts.rs` and `images.rs`
+stage `shared/occurrences.lsrk`. Record each expression visit with
+`cl_occ_add` and use `cl_occ_find` for repeated provider responses.
+Keep distinct visits when projecting expanded expressions. For
+`fonts.rs` use `cl_theme_count` and `cl_theme_value` from
+`shared/theme.lsrk` for the tuple values in the leaf walk. Paged
+asset windows and font and icon cache ownership remain open.
+
+### anatomy
+
+For `anatomy.rs`, `anatomy/library.rs`, `anatomy/platform.rs` and
+`anatomy/slot.rs` record the original occurrence and its expansion
+parent with `cl_occ_add` from `shared/occurrences.lsrk`. Pass
+`cl_occ_resolve` the checked reference before free-read or provider
+selection. Keep diagnostic spans with the occurrence.
+
+### components
+
+For `components.rs`, `components_frames.rs` and `sharing.rs` use
+`cl_occ_add` and `cl_occ_find` from `shared/occurrences.lsrk` at each
+specialized body or shared expression visit. In `sharing.rs:289` use
+`cl_typed_emit` and `cl_typed_commit` from `shared/typed.lsrk` on
+the checked subject under the active locals. The generic checked
+visitor and region publication are still required.
+
+### design
+
+For `theme.rs`, `theme/bind.rs`, `theme/packages.rs`,
+`theme/retained.rs`, `theme/scan.rs` and `theme/scheme.rs` use
+`cl_design_note` from `shared/design.lsrk` for source identity and
+`cl_design_prepare` for the motion merge in that generation. Reuse
+the variable fold only through `cl_design_reuse`. These handles
+cannot substitute for a retained scan's own typed snapshot. In
+`theme.rs`, `theme/bind.rs` and `theme/scheme.rs` use `cl_theme_add`
+and `cl_theme_value` from `shared/theme.lsrk` to retain the default
+and ordered tuple values. In `theme.rs` and `theme/scan.rs` record
+each literal visit separately with `cl_occ_add` from
+`shared/occurrences.lsrk`.
+
+### design_rows
+
+For `theme/rows.rs` keep the `shared/design.lsrk` job live for all
+queries. Use `cl_design_cached` for its admitted token names and
+`cl_theme_value` from `shared/theme.lsrk` for tuple text. Give each
+representative and occurrence a visit with `cl_occ_add` from
+`shared/occurrences.lsrk`. Retain the separate ordered place list.
+
+### warnings_content
+
+In `warnings/counts.rs` use the occurrence handle in each preorder
+row with `cl_occ_find` from `shared/occurrences.lsrk`. Cache
+inference with `cl_occ_infer` for the active scope and drain it
+with `cl_occ_clear` on outer exit. Keep coordinate equality separate.
+
+### vocabulary
+
+For `dataset.rs`, `part_colors.rs`, `style_hosts.rs` and `vocab.rs`
+give projected expressions separate `cl_occ_add` visits from
+`shared/occurrences.lsrk`. For `dataset.rs` use `cl_bind_push` from
+the staged `shared/bindings.lsrk` after code admission. The builder
+still owns publication of the dataset.
