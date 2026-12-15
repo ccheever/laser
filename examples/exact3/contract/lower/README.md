@@ -446,8 +446,8 @@ Data, generated bindings and constant projections are excluded.
 | oracle/adapter | 212 | 175 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
-| styles/oracle | 8,017 | 1,664 | 2,037 | 13 | 27 |
-| styles/oracle/adapter | 3,766 | 403 | 0 | 0 | 0 |
+| styles/oracle | 8,038 | 1,679 | 2,075 | 13 | 27 |
+| styles/oracle/adapter | 3,830 | 403 | 0 | 0 | 0 |
 | values/oracle | 360 | 243 | 185 | 13 | 8 |
 | values/oracle/adapter | 526 | 114 | 0 | 0 | 0 |
 

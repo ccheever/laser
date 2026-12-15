@@ -268,6 +268,18 @@ A row is a tag and four little-endian u32 words. Pointers are absolute
 byte offsets. Strings use start and byte length. Lists are arrays of
 u32 row offsets. Each function has one shared body, even in a cycle.
 
+The [name index](fold_link.lsrk) uses the base byte map. Each graph
+has one append-only name buffer and a zeroed u64 slice holding a
+count followed by key and metadata pairs. Only K writes the index.
+Pass the name at the end of the buffer and the byte offset of the
+call's target word to cl_styles_fold_link. Zero reserves the first
+use. Patch that word with the body row or CL_NONE before the next
+lookup. A high word of one reuses the low word as the target and
+allows discarding the duplicate name. Two requests a larger slice.
+Call cl_styles_fold_grow with the old slice and replace it only on
+success. Three indicates malformed input. Drop the index and its
+name storage once the graph is resolved.
+
 | Tag | Row words in order |
 |---|---|
 | 0, 1, 2 | Unsupported, f64 low and high bits, or boolean word |

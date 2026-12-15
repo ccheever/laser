@@ -926,3 +926,18 @@ seeds += [
 seeds += [
     ('style_family','if CL_VALUES_FAMILIES.eq_at(i*4,rows)', 'if not CL_VALUES_FAMILIES.eq_at(i*4,rows)'),
 ]
+seeds += [
+    ('fold','if old.len%2!=1 or next.len%2!=1 or next.len<=old.len:', 'if old.len%2!=1 or next.len%2!=1 or next.len<old.len:'),
+    ('fold','if (meta>>32)!=1: return false', 'if (meta>>32)==1: return false'),
+    ('fold','op: 1, value: as_u32(meta)', 'op: 1, value: 6'),
+    ('fold','if code!=0x200000000: return false', 'if code==0x200000000: return false'),
+    ('fold','next[0]+=1','next[0]+=2'),
+    ('fold','return next[0]==old[0]','return next[0]<=old[0]'),
+    ('fold','graph[call-1]!=6', 'graph[call-1]==6'),
+    ('fold','if not cl_text(names.tail(start)):', 'if cl_text(names.tail(start)):'),
+    ('fold','let size=names.len-start','let size=names.len'),
+    ('fold','return 0x100000000|as_u64(graph.read_u32_le(first))','return 0x100000000|as_u64(graph.read_u32_le(call))'),
+    ('fold','if index[0]>=as_u64(index.len/4):', 'if index[0]>as_u64(index.len/4):'),
+    ('fold','op: 1, value: call)', 'op: 1, value: 6)'),
+    ('fold','index[0]+=1\n  return 0','index[0]+=2\n  return 0'),
+]

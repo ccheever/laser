@@ -18,6 +18,7 @@ columns.lsrk
 font.lsrk
 decoration.lsrk
 state_choices.lsrk
+fold_link.lsrk
 fold_budget.lsrk
 fold_math.lsrk
 fold_values.lsrk

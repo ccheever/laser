@@ -270,6 +270,29 @@ fn lower_adapter_limits_probe() {
     assert_eq!(call("paint").as_deref(), Some("blue"));
     assert_eq!(call("Paint"), None);
     assert_eq!(call("other"), None);
+    let file = contract_syntax::parse(concat!(
+        "fn a() -> string = \"a\"\nfn b() -> string = \"b\"\n",
+        "fn c() -> string = \"c\"\nfn d() -> string = \"d\"\n",
+        "fn e() -> string = \"e\"\nfn repeat() -> string = a() + b() + c() + d() + e() + a()\n",
+        "fn cycle() -> string = cycle()\n",
+    )).unwrap();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let lookup = |name: &str| {
+        seen.borrow_mut().push(name.to_owned());
+        file.fns.iter().find(|f| f.name == name).map(|f| (f, &f.body))
+    };
+    assert_eq!(
+        crate::keyframes::computed_string(&file.fns[5].body, &lookup).as_deref(),
+        Some("abcdea")
+    );
+    assert_eq!(&*seen.borrow(), &["a", "e", "d", "c", "b"]);
+    seen.borrow_mut().clear();
+    assert_eq!(crate::keyframes::computed_string(&file.fns[6].body, &lookup), None);
+    assert_eq!(&*seen.borrow(), &["cycle"]);
+    seen.borrow_mut().clear();
+    let missing = contract_syntax::parse("fn missed() -> string = m() + m()\n").unwrap();
+    assert_eq!(crate::keyframes::computed_string(&missing.fns[0].body, &lookup), None);
+    assert_eq!(&*seen.borrow(), &["m"]);
     for (limit, label) in [
         (Limit::Visits, "visits"),
         (Limit::Depth, "depth"),

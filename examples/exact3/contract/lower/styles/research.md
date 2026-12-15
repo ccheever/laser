@@ -1144,3 +1144,15 @@ A fresh capture using the Rust four_sided function for projection
 reproduced the 35,593 answers byte for byte. The shared role snapshot
 refused all 27 selected mutations, including the direct family
 comparison and the mutations moved into the values implementation.
+
+## Sharing folded function bodies
+
+The adapter previously indexed a graph's function calls in a Rust
+HashMap. K now records the target field of the first call and reuses
+its resolved offset, including a failed lookup. The declaration
+service still supplies syntax and the adapter still encodes nodes.
+A HashMap remains in the separate answer generator. Regenerating
+all 35,593 answers produced the same bytes. The 1,330 fold answers
+and private checks passed 142 tests. The index build approved 5,250
+of 8,260 sites. The initial parser refusal on mixed shifts and
+comparisons was resolved by grouping the shifts.

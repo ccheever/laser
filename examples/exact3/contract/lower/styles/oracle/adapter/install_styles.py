@@ -31,7 +31,7 @@ def install_styles(lower, tag_data):
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
     (lower/'lower_style_k.rs').write_text((here/'helpers.rs').read_text()+'\n'+(here/'border.rs').read_text())
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
-    shutil.copyfile(here/'fold_graph.rs',lower/'lower_fold_graph.rs')
+    (lower/'lower_fold_graph.rs').write_text((here/'fold_graph.rs').read_text()+'\n'+(here/'fold_link.rs').read_text())
     shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     lib=lower/'lib.rs'
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
