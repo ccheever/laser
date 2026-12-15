@@ -259,6 +259,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             .first()
                             .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
                             .unwrap_or(PureExpr::Hole { expected: Ty::Scalar(ScalarTy::U32), span });
+                        let idx = if self.elab.k_imports {
+                            self.check_type_at(idx, Ty::Scalar(ScalarTy::U32), || {
+                                "row index".into()
+                            })
+                        } else {
+                            idx
+                        };
                         let dst = self.fresh_tmp(Ty::Record(rid), span);
                         out.push(IrStmt::SliceLoad {
                             dst,

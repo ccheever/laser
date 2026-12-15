@@ -655,6 +655,18 @@ impl<'a> CEmitter<'a> {
         }
 
         let outer_c = std::mem::take(&mut self.c);
+        // @ref LLP 0040.002.000#trial-contract — a foreign row loan is
+        // checked once on entry, before any output initialization.
+        let ordinary_rows = self.module.closed_calls
+            && f.params.iter().any(|p| match f.locals[p.0 as usize].ty {
+                Ty::RowEdit(_) => true,
+                Ty::SlabView(id) => self.module.record(id).layout_kind != LayoutKind::SlabIbslV1,
+                _ => false,
+            });
+        if f.export_abi && (self.opts.force_all_checks || ordinary_rows) {
+            self.emit_export_disjointness_checks(f);
+        }
+
         // Zero-initialize `out` Copy pointer params at function entry so partial/trap paths
         // never expose uninitialized bits (`LLP 0017.000 §1.1`).
         for &pid in &f.params {
@@ -662,13 +674,6 @@ impl<'a> CEmitter<'a> {
             if l.mode == laser_syntax::ParamMode::Out && self.param_passing(pid, f) == ParamPassing::MutPtr {
                 let _ = writeln!(self.c, "    memset(l_{}, 0, sizeof(*l_{}));", pid.0, pid.0);
             }
-        }
-
-        // Byte-range disjointness entry guard on `@export_abi` functions under `force_all_checks`
-        // (ASan/UBSan Arm 2 — verifying Class-1 C-caller byte-range non-aliasing across all
-        // mutable pointers & slices, while keeping `-O3` bodies pure `0 LASER_TRAP_*`!).
-        if f.export_abi && self.opts.force_all_checks {
-            self.emit_export_disjointness_checks(f);
         }
 
         // @ref LLP 0035.001#closed-outcomes — reject an unrecognized

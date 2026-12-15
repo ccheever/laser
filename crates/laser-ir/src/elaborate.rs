@@ -685,6 +685,23 @@ impl<'a> Elaborator<'a> {
                             Ty::Record(id) if mode == ParamMode::InOut => {
                                 return Ty::RowEdit(id);
                             }
+                            // @ref LLP 0040.002.000#trial-contract — only ordinary K
+                            // row inputs share the existing natural-stride reader.
+                            Ty::Record(id)
+                                if self.k_imports && name == "Slice" && mode == ParamMode::In =>
+                            {
+                                if self.records[id.0 as usize].layout_kind == LayoutKind::SlabIbslV1
+                                {
+                                    self.err(
+                                        "LSR0102",
+                                        *span,
+                                        "Slice requires an ordinary row",
+                                        Some("Use SlabView for a slab declaration."),
+                                    );
+                                    return Ty::Hole;
+                                }
+                                return Ty::SlabView(id);
+                            }
                             Ty::Record(_) => {
                                 self.err("LSR0102", *span, "a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row]",
                                     Some("Use SlabView[Row] for reads or edit rows: Slice[Row] for updates.".into()));

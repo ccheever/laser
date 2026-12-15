@@ -217,6 +217,33 @@ fn record_views(m: &IrModule, public: bool, edits_only: bool) -> std::collection
         .collect()
 }
 
+// @ref LLP 0040.002.000#trial-contract — a nested family has a
+// single declaration in a C translation unit. Only the module guard
+// can deduplicate it. Reusing a per-name typedef guard would silently
+// coalesce distinct sibling records, even if a child were a flat row.
+fn nested_rows(
+    m: &IrModule,
+    views: &std::collections::HashSet<RecordId>,
+) -> std::collections::HashSet<RecordId> {
+    let mut family = std::collections::HashSet::new();
+    if m.closed_calls && !views.is_empty() {
+        for &item in m.aggregate_order.iter().rev() {
+            let Aggregate::Record(id) = item else {
+                continue;
+            };
+            if family.contains(&id) || views.contains(&id) {
+                for field in &m.record(id).fields {
+                    if let Ty::Record(child) = field.ty {
+                        family.insert(id);
+                        family.insert(child);
+                    }
+                }
+            }
+        }
+    }
+    family
+}
+
 // @ref LLP 0040.002#editable-records — independent guards let a read-only
 // header and a writer share a row declaration in either include order.
 fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef, edit: bool, m: &IrModule) {
@@ -231,6 +258,11 @@ fn emit_record_view(out: &mut String, prefix: &str, r: &RecordDef, edit: bool, m
         let _ = writeln!(out, "typedef struct {{ {row} *ptr; uint32_t len; }} LaserMutRows_{row};");
         out.push_str("#endif\n");
     }
+    assert_row_layout(out, r, m);
+}
+
+fn assert_row_layout(out: &mut String, r: &RecordDef, m: &IrModule) {
+    let row = &r.name;
     // Check even on a repeated include from another module with this prefix.
     let _ = writeln!(out, "_Static_assert(sizeof({row}) == {}u, \"{row} stride\");", r.size);
     let _ = writeln!(out, "_Static_assert(_Alignof({row}) == {}u, \"{row} alignment\");", r.align);
@@ -297,12 +329,15 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         h.push_str("/* Exclusive row loans and the out_ret slot must be byte-disjoint from every other loan. */\n");
     }
     let views = record_views(module, true, false);
+    let nested = nested_rows(module, &views);
     for r in binding_records(module) {
         // Prefix-scoped typedef guard (`LLP 0025.000 Step 10.1`): deduplicates identical records
         // across sibling headers of the SAME consumer prefix without silently shadowing
         // incompatible record layouts across DIFFERENT consumer prefixes!
         let ty_guard = format!("{pfx_upper}TY_{}", r.name);
-        let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
+        if !nested.contains(&r.id) {
+            let _ = writeln!(h, "#ifndef {ty_guard}\n#define {ty_guard}");
+        }
         let _ = writeln!(h, "typedef struct {{");
         for f in &r.fields {
             let _ = writeln!(h, "    {} {};", c_ty(f.ty, module), f.name);
@@ -318,9 +353,13 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 r.name
             );
         }
-        let _ = writeln!(h, "#endif /* {ty_guard} */\n");
+        if !nested.contains(&r.id) {
+            let _ = writeln!(h, "#endif /* {ty_guard} */\n");
+        }
         if views.contains(&r.id) {
             emit_record_view(&mut h, &pfx_upper, r, edits.contains(&r.id), module);
+        } else if nested.contains(&r.id) {
+            assert_row_layout(&mut h, r, module);
         }
     }
     outcome_aliases(&mut h, module, symbol_prefix);
@@ -427,6 +466,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         rs.push_str("#[repr(C)]\n#[derive(Copy, Clone, Debug, PartialEq, Eq)]\npub struct LaserRawTag { pub tag: u32 }\nimpl Default for LaserRawTag { fn default() -> Self { Self { tag: u32::MAX } } }\n\n");
     }
     let views = record_views(module, true, false);
+    let nested = nested_rows(module, &views);
     for r in binding_records(module) {
         let _ = writeln!(
             rs,
@@ -445,7 +485,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 r.size
             );
         }
-        if views.contains(&r.id) {
+        if views.contains(&r.id) || nested.contains(&r.id) {
             let row = &r.name;
             let _ = writeln!(rs, "const _: () = assert!(core::mem::align_of::<{row}>() == {});", r.align);
             for f in &r.fields {
@@ -716,6 +756,7 @@ pub(crate) fn emit_aggregates(
     let defs = m.type_defs();
     let edits = record_views(m, header_only, true);
     let views = record_views(m, header_only, false);
+    let nested = nested_rows(m, &views);
     let mut visible = HashSet::new();
     if header_only {
         for f in m.functions.iter().filter(|f| f.export_abi) {
@@ -756,6 +797,7 @@ pub(crate) fn emit_aggregates(
                 }
                 let r = m.record(id);
                 let ty_guard = format!("{pfx_upper}TY_{}", r.name);
+                let guard_types = guard_types && !nested.contains(&id);
                 if guard_types {
                     let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
                 }
@@ -794,6 +836,8 @@ pub(crate) fn emit_aggregates(
                 }
                 if views.contains(&id) {
                     emit_record_view(out, pfx_upper, r, edits.contains(&id), m);
+                } else if nested.contains(&id) {
+                    assert_row_layout(out, r, m);
                 }
                 out.push('\n');
             }

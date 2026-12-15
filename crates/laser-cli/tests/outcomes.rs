@@ -13,6 +13,8 @@ mod operators;
 mod pilot;
 #[path = "outcomes/reports.rs"]
 mod reports;
+#[path = "outcomes/rows.rs"]
+mod rows;
 #[path = "outcomes/targets.rs"]
 mod targets;
 #[path = "outcomes/wasm_storage.rs"]

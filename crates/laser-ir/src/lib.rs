@@ -25,6 +25,7 @@ pub mod module_graph;
 mod loop_writes;
 pub use loop_writes::visit_loop_writes;
 mod moves;
+mod row_loans;
 pub mod site_ids;
 pub mod types;
 

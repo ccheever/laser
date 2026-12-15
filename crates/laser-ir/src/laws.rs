@@ -54,6 +54,7 @@ impl ActiveLock {
 pub fn check_tier0(module: &mut IrModule) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
+    crate::row_loans::check(module, &mut diags);
 
     let fn_metas: Vec<(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)> = module
         .functions
@@ -177,42 +178,6 @@ fn check_fn_laws(
 
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
-        // @ref LLP 0038.003#row-contract — .at copies a row. A descriptor
-        // cannot transfer ownership or silently reinterpret nested data.
-        if let Ty::SlabView(id) | Ty::RowEdit(id) = l.ty {
-            let row = &defs.records[id.0 as usize];
-            let invalid = row.fields.iter().find(|field| {
-                !matches!(field.ty, Ty::Scalar(ScalarTy::U8 | ScalarTy::U32 | ScalarTy::I32 |
-                    ScalarTy::U64 | ScalarTy::I64 | ScalarTy::F32 | ScalarTy::F64))
-            });
-            let edit = matches!(l.ty, Ty::RowEdit(_));
-            let reason = if edit && (l.mode != ParamMode::InOut || row.layout_kind == LayoutKind::SlabIbslV1) {
-                Some("an editable slice requires initialized ordinary records".into())
-            } else if !edit && l.mode != ParamMode::In {
-                Some(format!("parameter `{}` must be read-only", l.name))
-            } else if row.ownership != OwnershipKind::Copy {
-                Some("a row load requires Copy ownership".into())
-            } else if row.layout_kind == LayoutKind::SlabIbslV1 {
-                None
-            } else if row.fields.is_empty() {
-                Some("an ordinary row must have at least one field".into())
-            } else {
-                invalid.map(|field| format!("field `{}` needs a fixed-width numeric type", field.name))
-            };
-            if let Some(reason) = reason {
-                diags.push(Diagnostic {
-                    code: "LSR1003",
-                    severity: Severity::Error,
-                    span: l.span,
-                    message: format!("{}[{}]: {reason}", if edit { "edit Slice" } else { "SlabView" }, row.name),
-                    hint: Some(if edit {
-                        "Use an edit parameter and a nonempty ordinary record of fixed-width numbers."
-                    } else {
-                        "Use an in parameter and a slab or a nonempty record of fixed-width numbers."
-                    }.into()),
-                });
-            }
-        }
         // `out` parameter ownership restriction (`LLP 0017.000 §1.1`):
         // forbid `out` on `AffineRaii`, `LinearProtocol`, and `Sum` (return by value/move instead!).
         if l.mode == ParamMode::Out {

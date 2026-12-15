@@ -615,3 +615,12 @@ three-arm runs under varying host load. They include compiler and
 native costs. They measure test turnaround only. Regression coverage
 includes [fuel limits and aliases](../crates/laser-cli/tests/outcomes/pilot.rs),
 a pointer identity check, postcondition refusal and traced edits.
+
+## Record slice input
+
+[observed] The [nested row trial](0040.002.000-nested-row-slices.rfc.md)
+implements the record slice part of request 18. K now accepts both
+ordinary read parameters and initialized edit parameters on nested
+numeric records. The other parts of request 18 concern fixed arrays
+and larger scratch. The layout measurement matched Rust, while small
+edits regressed. Keep the trial experimental.

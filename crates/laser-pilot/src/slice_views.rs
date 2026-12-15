@@ -130,7 +130,9 @@ impl Buffer {
 
 pub(super) fn share_inputs(args: &[(ParamMode, PureExpr)], env: &mut [Val]) {
     for (mode, arg) in args {
-        if let (ParamMode::In, PureExpr::Local(id, Ty::Slice { .. }, _)) = (mode, arg) {
+        if let (ParamMode::In, PureExpr::Local(id, Ty::Slice { .. } | Ty::SlabView(_), _)) =
+            (mode, arg)
+        {
             env[id.0 as usize].share();
         }
     }

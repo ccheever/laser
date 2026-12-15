@@ -204,6 +204,17 @@ impl<'a> CEmitter<'a> {
                         "    if (!laser_mul_size_ok((size_t)l_{}.len, sizeof({rname}), &_dsz_{tid})) return LASER_TRAP_CONTRACT;",
                         pid.0
                     );
+                    // @ref LLP 0040.002.000#trial-contract — a native or
+                    // Wasm descriptor measures elements, not bytes.
+                    if self.module.closed_calls
+                        && self.module.record(rid).layout_kind != LayoutKind::SlabIbslV1
+                    {
+                        let _ = writeln!(
+                            self.c,
+                            "    if (_dsz_{tid} > INT32_MAX || (_dsz_{tid} && ((uintptr_t)l_{0}.ptr % _Alignof({rname}) || _dsz_{tid} > UINTPTR_MAX - (uintptr_t)l_{0}.ptr))) return LASER_TRAP_CONTRACT;",
+                            pid.0
+                        );
+                    }
                     regions.push((matches!(l.ty, Ty::RowEdit(_)), format!("(const void *)l_{}.ptr", pid.0), format!("_dsz_{tid}")));
                 }
                 _ => match c_param_passing(l.ty, l.mode, &self.module.records) {
