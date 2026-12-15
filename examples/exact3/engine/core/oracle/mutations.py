@@ -29,13 +29,19 @@ def check(group, files, inputs, seeds):
         print(group,repr(before),"rejected",flush=True)
     path.unlink()
 
-check("window",["lead/window2d","lead/window_storage","oracle/window_trace","oracle/native","oracle/window_replay","lead/window2d_tests"],["bounds","traces_0","exhaustion"],[
+check("window",["lead/window2d","lead/window_storage","lead/window2d_tests","oracle/window_trace","oracle/native","oracle/window_replay"],["bounds","traces_0","exhaustion"],[
     ("bounds_vectors","r0>r1","r0==r1"),
     ("bounds_vectors","sticky_rows>total_rows","sticky_rows<total_rows"),
     ("traces_0","next.next_id+=1","next.next_id+=2"),
     ("traces_0","next.version+=1","next.version+=2"),
     ("traces_0","live.at(k)","live.at(k)+1"),
     ("traces_0","\t\tw.entered=0","\t\tw.entered=1"),
+    ("window_capacity_limit","need>4294967295", "need>=4294967295"),
+    ("window_capacity_limit","count>18446744073709551615-next_id", "count>=18446744073709551615-next_id"),
+    ("window_sparse_reserve","if not core_window_reserve(edit words: stage, count: required):","if false:"),
+    ("window_copy_departures","let words=2*(w.entered+w.left)","let words=2*w.entered"),
+    ("window_delta_edges","if index>=state.left: return 0","if index>=state.left: return 1"),
+    ("window_copy_limits","if words>capacity:","if words>=capacity:"),
     ("window_independent_storage","saved[i]=stage.at(w.count+i)","saved[i]=0"),
     ("window_independent_storage","cells[i]=live.at(i)","cells[i]=0"),
     ("window_refusal_and_retry","if w.version==18446744073709551615","if w.version==1"),
@@ -43,7 +49,9 @@ check("window",["lead/window2d","lead/window_storage","oracle/window_trace","ora
     ("window_counters","w.next_id=next_id","w.next_id=1"),
     ("window_counters","next.left=0\n\t\tw=next","next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next"),
 ])
-check("column",["lead/column","oracle/column_replay"],["columns"],[
+check("column",["lead/column","oracle/column_replay"],["columns","pages"],[
+    ("page_rows","slot=(page+1)*CORE_PAGE_SIZE","slot=(page+2)*CORE_PAGE_SIZE"),
+    ("page_rows","if directory.at(page+1)!=CORE_NO_SLOT: return slot","if directory.at(page+1)==CORE_NO_SLOT: return slot"),
     ("column_vectors","old.generation!=id.generation","old.generation==id.generation"),
     ("column_vectors","cell.generation==id.generation","cell.generation!=id.generation"),
     ("column_vectors","cells[i]=core_paged_column_default()","cells[i]=cells.at(i)"),
@@ -59,6 +67,8 @@ check("slots",["lead/slot","oracle/slot_replay","lead/slot_tests"],["slots","slo
     ("slot_vectors","h.issued+=1","h.issued+=2"),
     ("slot_vectors","state.heads=item.heads","state.heads=state.heads"),
     ("nested_rewind","a.watermark==b.watermark","a.watermark==a.watermark"),
+    ("slot_undo_steps","while undo.len>mark and completed<limit:\n\t\tundo.pop()", "while undo.len>mark and completed<=limit:\n\t\tundo.pop()"),
+    ("slot_undo_steps","while undo.len>mark and completed<limit:\n\t\tlet item", "while undo.len>mark and completed<=limit:\n\t\tlet item"),
     ("slot_release_budget","if status==0: state.heads=h","if true: state.heads=h"),
     ("slot_budget","if not undo.push(page): return CORE_ALLOCATION_REFUSED","if not undo.push(page): return CORE_OUT_OF_BOUNDS"),
     ("slot_invalid_heads","if slot!=base: return CORE_OUT_OF_BOUNDS","if slot!=base: return CORE_STALE_SLOT"),

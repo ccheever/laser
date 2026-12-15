@@ -180,3 +180,34 @@ Rust repeat quartiles were −0.65% and +0.18%. The 16-byte output,
 reported a 96-byte string frame and zero bytes for the cursor. This
 measures token decoding through the adapter. Whole-session cost
 remains open. Keep Rust and profile the per-byte calls separately.
+
+## Clean checkout audit
+
+[observed] All 43 crate files in archive 8389c110f retained their
+hashes. The gate compares Rust answers with the committed vectors
+and stores fresh evidence and captures under CARGO_TARGET_DIR. The
+host checks the representability of names, edit buffers, ranks,
+descriptor counts and storage growth before lending them to K.
+The same width conversion is tested at u32::MAX and one beyond it.
+Token budget checks are now exercised before reading a byte in the
+replay, including an initial poll with zero credit. The diagnostic
+replay entered 39 of 39 local functions. A previous trace missed
+http_string_poll, which only the integrated driver had been calling.
+
+[observed] The archive built on both targets with RUST_TREE unset.
+Testing used macOS arm64. Linux x86-64 remains unmeasured. All 361
+tests passed across three arms and wasm32. All 16 targeted mutations
+failed. The refreshed sample rejected 196 of 200 edits. The four
+equivalences are recorded. Lean approved 596 sites and retained 726
+checks on each target. Six debug tests passed and extra_linear_row_work
+still failed on both stock Rust and the adapter. The 32 dependent
+tests, seven release tests, two example runs and 58 cost comparisons
+passed. The gate exited nonzero. The supplemental comparisons do not
+resolve the unmodified assertion.
+
+[observed] The iterator benchmark gave 31.35 ns Rust and 182.85 ns K
+per token over 15 pairs. The median paired change was +492.31%, with
+inclusive quartiles +462.85% and +620.41%. Rust repeat quartiles were
+−0.77% and +0.24%. Both use a 16-byte output. K retains a 16-byte cursor,
+116 bytes of token loans and a 96-byte string frame. The cursor frame
+is zero. Keep Rust and profile batching and ABI overhead separately.

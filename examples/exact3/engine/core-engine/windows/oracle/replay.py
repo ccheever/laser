@@ -50,4 +50,6 @@ def generate():
             prefix_src=sample
     tests+=test('prefixes',[f'let src={lit(prefix_src)}',f'let errors={lit(prefixes)}',
         'for i in 0..<errors.len:', '\tif not ce_windows_decode_case(src: src.take(i), err: as_u32(errors[i]), want: b""): return false'])
+    import more
+    tests+=more.cases(test,lit)
     return tests+test('registry',registry)

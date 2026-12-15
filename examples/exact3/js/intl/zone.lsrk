@@ -1,4 +1,4 @@
-// chrono-tz's static data is projected by oracle/tzdata.py. Each zone
+// The full table lives in vendor/chrono_tz.lsrk. Each zone
 // starts with a sentinel before its first transition. No host clock.
 fn intl_transition(db, name: Slice[u8], seconds: i64) -> u32:
 	facets no_gc, fuel

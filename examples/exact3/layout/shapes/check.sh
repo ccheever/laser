@@ -9,10 +9,7 @@ d="$CARGO_TARGET_DIR/shapes-check"
 mkdir -p "$d"
 export TMPDIR="$d" PYTHONDONTWRITEBYTECODE=1
 export npm_config_cache="$d/npm" npm_config_offline=true npm_config_update_notifier=false
-norm=portable.lsrk
-if [[ $(uname -sm) == "Darwin arm64" ]]; then norm=darwin.lsrk; fi
-cat vendor/unit/lib.lsrk hypot.lsrk "$norm" model.lsrk geometry.lsrk edge.lsrk mask.lsrk spans.lsrk polygon.lsrk lib.lsrk > "$d/library.lsrk"
-cat "$d/library.lsrk" hypot_vectors.lsrk exclusions.lsrk > "$d/shapes.lsrk"
+. oracle/join.sh
 case "${1:-}" in
     "") ;;
     k)

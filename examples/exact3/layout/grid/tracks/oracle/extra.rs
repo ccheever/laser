@@ -39,6 +39,50 @@ fn gd_boundary_cases() {
             trace_spec(&G::Length(L::Calc(id)), basis, &calc);
         }
     }
+    let px = |px| {
+        CalcValue::from(CalcExpression {
+            px,
+            ..Default::default()
+        })
+    };
+    let relative = || {
+        CalcValue::from(CalcExpression {
+            fraction: 0.25,
+            ..Default::default()
+        })
+    };
+    let mut deep = relative();
+    for _ in 0..63 {
+        deep = CalcValue::compare(CalcFunction::Min, vec![deep]).unwrap();
+    }
+    let mut cases = vec![deep];
+    for op in [CalcOperator::Add, CalcOperator::Subtract] {
+        cases.push(CalcValue::binary(op, relative(), px(2.5)).unwrap());
+    }
+    for divisor in [2., 0., -0.] {
+        cases.push(
+            CalcValue::binary(CalcOperator::Divide, relative(), CalcValue::Number(divisor))
+                .unwrap(),
+        );
+    }
+    for fun in [CalcFunction::Min, CalcFunction::Max] {
+        cases.push(CalcValue::compare(fun, vec![px(5.), relative(), px(20.)]).unwrap());
+    }
+    for case in cases {
+        let mut table = CalcTable::default();
+        let id = table.insert_length(case).unwrap();
+        for basis in [0, 401, 4096, 32767] {
+            trace_spec(&G::Length(L::Calc(id)), Some(u(basis)), &table);
+        }
+    }
+    let mut table = CalcTable::default();
+    let id = table.insert(CalcExpression {
+        percent,
+        ..Default::default()
+    });
+    for basis in [None, Some(u(497))] {
+        trace_spec(&G::Length(L::Calc(id)), basis, &table);
+    }
     calc = CalcTable::default();
     let pattern = [G::Auto, G::MaxContent, G::MinContent];
     for i in [i64::MIN, -4, -1, 0, 1, 3, 7, i64::MAX] {
@@ -66,6 +110,16 @@ fn gd_boundary_cases() {
                 trace_spec(&t, basis, &calc);
             }
         }
+        let bad = L::Keyword(SizeKeyword::Content);
+        let nan = L::Percent(f32::NAN);
+        for (a, b) in [(bad, nan), (nan, bad)] {
+            trace_spec(&G::MinLength([a, b]), basis, &calc);
+            trace_spec(
+                &G::MinMax(Box::new((G::Length(a), G::Length(b)))),
+                basis,
+                &calc,
+            );
+        }
         for f in [
             f32::NAN,
             f32::INFINITY,
@@ -82,6 +136,9 @@ fn gd_boundary_cases() {
         }
         let pair = |a, b| G::MinMax(Box::new((a, b)));
         for t in [
+            pair(G::Fr(f32::INFINITY), G::Fr(f32::NAN)),
+            pair(G::Length(bad), G::Fr(f32::INFINITY)),
+            pair(G::Fr(f32::INFINITY), G::Length(bad)),
             pair(G::Length(L::Px(4.)), G::Length(L::Px(1.))),
             pair(G::Fr(f32::NAN), G::Fr(f32::INFINITY)),
             pair(G::Fr(1.), G::Fr(f32::INFINITY)),
@@ -240,14 +297,14 @@ fn gd_plan_cases() {
         }
         w.extend([
             op,
-            i as u32,
+            u32::try_from(i).unwrap(),
             v as u32,
-            plan.vals.len() as u32,
+            u32::try_from(plan.vals.len()).unwrap(),
             plan.gen,
-            plan.dirty.len() as u32,
+            u32::try_from(plan.dirty.len()).unwrap(),
             plan.is_empty() as u32,
             result.is_some() as u32,
-            result.unwrap_or_default().0 as u32,
+            u32::try_from(result.unwrap_or_default().0).unwrap(),
             result.unwrap_or_default().1 as u32,
         ]);
         for j in 0..plan.vals.len() {

@@ -7,7 +7,9 @@ for src in "$@"; do
     key="${src//\//_}"
     echo "$src"
     rm -f "$out/$key.tsv"
-    kmutate "$src" --root . --run 'bash oracle/fault-test.sh' --out "$out/$key.tsv" > "$out/$key.log" 2>&1 || {
+    run='bash oracle/fault-test.sh'
+    if [[ $src == oracle/matrix.lsrk ]]; then run+=' matrix'; fi
+    kmutate "$src" --root . --run "$run" --out "$out/$key.tsv" > "$out/$key.log" 2>&1 || {
         if [[ ! -s "$out/$key.tsv" ]] || ! grep -q '0 timed out,' "$out/$key.log"; then
             cat "$out/$key.log"
             exit 1

@@ -1,0 +1,6 @@
+file	original	changed	equivalence
+clock_arm.lsrk	if ingress==0: return old	if false: return old	When ingress is absent and old is zero either returns zero. Otherwise complemented zero decodes to NaN and old < NaN is false, also selecting old.
+state.lsrk	x>0.0	x>=0.0	Only signed zero differs. Truncating either zero plus one half gives the same unsigned zero as the early return.
+state.lsrk	distance>=as_u64(count)	distance>as_u64(count)	At equality the u32 count is exactly the narrowing of distance.
+state.lsrk	start<=forgotten	start<forgotten	At equality distance is zero, so the offset is zero either way.
+journal.lsrk	split>end	split>=end	At equal offsets the encoded value has zero bytes. The evaluator rejects a missing value with CE_BAD before writing the prefix, identical to the range check.

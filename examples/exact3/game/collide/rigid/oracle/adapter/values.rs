@@ -1,3 +1,23 @@
+fn count(n: usize) -> u64 {
+    u64::try_from(n).expect("row count does not fit u64")
+}
+fn index(n: impl Into<u64>) -> usize {
+    usize::try_from(n.into()).expect("index does not fit usize")
+}
+fn check_rows(n: usize, stride: u32) {
+    assert!(
+        k::rg_room(count(n), stride).unwrap(),
+        "packed row count exceeds the K slice limit"
+    );
+}
+fn version(since: u64, pending: u64) -> u64 {
+    let mut dst = [0];
+    assert!(
+        k::rg_version(since, pending, &mut dst).unwrap(),
+        "attempt to add with overflow"
+    );
+    dst[0]
+}
 fn raw(v: f32) -> u64 {
     v.to_bits() as u64
 }
@@ -56,18 +76,18 @@ impl Budget {
         self.used[c as usize]
     }
     fn capacity(&self, owner: Entity, n: u64, needed: u64, available: u64) -> SourceError {
-        let charge = [Charge::Visits, Charge::Retained][n as usize];
+        let charge = [Charge::Visits, Charge::Retained][index(n)];
         SourceError::Capacity {
             owner,
             charge,
-            limit: self.limit[n as usize],
+            limit: self.limit[index(n)],
             needed,
             available,
         }
     }
     fn visit(&mut self, owner: Entity) -> Result<(), SourceError> {
         let mut b = [0; 2];
-        if !k::rg_charge(
+        let status = k::rg_charge(
             self.limit[0],
             self.used[0],
             1,
@@ -75,8 +95,11 @@ impl Budget {
             self.faults.bits(),
             &mut b,
         )
-        .unwrap()
-        {
+        .unwrap();
+        if status == 2 {
+            panic!("attempt to subtract with overflow")
+        }
+        if status == 0 {
             return Err(self.capacity(owner, 0, 1, b[0]));
         }
         self.used[0] = b[1];
@@ -125,14 +148,16 @@ impl Cells {
     }
 }
 fn range_words(r: &[Cells]) -> Vec<u64> {
+    check_rows(r.len(), 2);
     r.iter().flat_map(|v| [key(v.first), key(v.last)]).collect()
 }
 fn merged(r: &[Cells], f: Faults, mut each: impl FnMut([i32; 2])) {
+    check_rows(r.len(), 2);
     let mut cursor: Vec<_> = r.iter().flat_map(|v| [key(v.first), 0]).collect();
     let words = range_words(r);
     let mut b = [0; 128];
     loop {
-        let n = k::rg_merged(&words, f.bits(), &mut cursor, &mut b).unwrap() as usize;
+        let n = index(k::rg_merged(&words, f.bits(), &mut cursor, &mut b).unwrap());
         for p in &b[..n] {
             each(cell(*p))
         }
@@ -340,6 +365,6 @@ impl std::fmt::Display for SourceError {
         };
         let mut dst = [0; 256];
         let len = k::rg_error(op, entity(e), d, l, n, a, &mut dst).unwrap();
-        f.write_str(std::str::from_utf8(&dst[..len as usize]).unwrap())
+        f.write_str(std::str::from_utf8(&dst[..index(len)]).unwrap())
     }
 }

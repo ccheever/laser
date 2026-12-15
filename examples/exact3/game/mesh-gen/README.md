@@ -24,9 +24,20 @@ The adapter supplies resizable storage, renders status messages and calls
 the 3D heightfield dependency and user closures. Imported shape loans
 must fit in a u32 count of words, with seven words per vertex.
 
+## Rendering tests
+
+The checks run unmodified Cargo tests against WGPU. On Linux they respect
+an installed Vulkan loader or a caller's ICD settings. If neither exists,
+the harness looks in the Playwright browser cache for an existing Chromium
+SwiftShader distribution. Set `SWIFTSHADER_DIR` to select a directory with
+`vk_swiftshader_icd.json`, `libvk_swiftshader.so` and `libvulkan.so.1`.
+No download is performed. The evidence records the three file hashes when
+software Vulkan is selected. Driver settings apply only to the test process
+and its children. The native K and Wasm replays require no graphics device.
+
 ## Reproduction
 
-Scaffolding has 734 harness lines (check.sh, Python, JS, Rust
+Scaffolding has 803 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 326 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
 excluded from both counts. None of the scaffolding counts as ported code.

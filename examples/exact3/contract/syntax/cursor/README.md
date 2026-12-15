@@ -105,3 +105,59 @@ the deferred method, property, error ordering and normalization passes.
 A first refused component suppresses the partial root. Capacity failure
 cancels this attempt. The caller must retain neither a root nor an event
 prefix on exhaustion.
+
+## Arguments
+
+Loan two zeroed words for count and depth and one output ID per
+argument. Call cs_p_call_next after the opening parenthesis and again
+after each comma, passing the deepest child so far. CS_P_ARGS_DONE
+consumes the closing parenthesis and sets p.last. CS_P_ARG_COLON
+leaves the cursor on the colon. On success the returned length covers
+the key bytes before the equals sign, with dots and without spaces.
+Zero requests an unnamed child. Only an unnamed argument can start
+an arrow. A short name loan leaves the cursor at its original token.
+
+After a named child, pass the text, child and first-token span IDs to
+cs_p_named_arg with a loan of three cells. The returned variant belongs
+to CsExpr. Register the new occurrence with the expression group over
+the whole argument and store its row with the tree builder. Send that
+row ID, or the unnamed child directly, to cs_p_call_resume. A zero
+status requests the next argument. Forward any failure and discard
+the unpublished list. The replay uses numeric children and local IDs
+to check this interface independently of the expression grammar.
+
+## Authored values and retired view keywords
+
+Supply cs_p_margin_value with the parser's original source and line
+index loan, the first and last value spans, a pending result span and
+a byte loan. On success the byte count covers the original value with
+LF between lines. A multiline result span ends at the first line's
+exclusive end. CS_NONE with zero status skips a malformed range.
+On capacity failure the caller may retry the same input. The line
+index may already be cached, and the output span is untouched.
+
+For cs_p_retired_view lend a slice of diagnostic keyword token IDs and
+a separate slice of edit triples. Each triple identifies a start token,
+end token and replacement text ID. Store the returned message bytes
+at the diagnostic's index. No diagnostic or edit index advances until
+both rows and the message fit.
+
+## Pending calls at file close
+
+Pass cs_p_finish_calls the declared function, shape and action names
+and the hidden names as byte-range pairs into text. Each pending call
+has five words. The name range comes first, then an in-block flag
+and a half-open range of pending edit IDs. Place the free calls first
+and methods second. The host flag means at least one component lists
+members files. The plan index identifies the call and its original
+span. Loan one plan word per call and a separate edit order with any
+pre-existing edits first.
+
+A CS_CALL_FORM plan publishes the free-call error and appends its
+edits. CS_CALL_SHADOW requests a new method diagnostic. A later
+decision preserves the call's in-block flag and either the original
+free-call error or the message from cs_p_shadow_message. Send the
+latter with if_action set. CS_CALL_SKIP discards an entry. Emit
+retired errors between the free-call and method diagnostics, then
+order the complete file errors. On insufficient space preserve the
+input counts and retry with fresh output loans.

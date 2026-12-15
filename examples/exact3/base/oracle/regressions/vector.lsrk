@@ -15,3 +15,14 @@ pub fn test_base_vector() -> bool:
 	var pairs: FixedArray[u64, 4]=fixed_new()
 	let m=base_records(src: src.as_slice(), ops: ops.as_slice(), edit dst: pairs.as_mut_slice(), edit trace: trace.as_mut_slice())
 	return m==2 and trace[1]==0x300000002 and pairs[3]==7
+
+@export_abi
+pub fn test_base_vector_short_trace() -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u64, 1]=fixed_new()
+	var trace: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var src: FixedArray[u64, 2]=fixed_new()
+	var pairs: FixedArray[u64, 2]=fixed_new()
+	if base_bytes(src: b"x", ops: ops.as_slice(), edit dst: dst.as_mut_slice(), edit trace: trace.as_mut_slice().take_mut(0))!=-1: return false
+	return base_records(src: src.as_slice(), ops: ops.as_slice(), edit dst: pairs.as_mut_slice(), edit trace: trace.as_mut_slice().take_mut(0))==-1

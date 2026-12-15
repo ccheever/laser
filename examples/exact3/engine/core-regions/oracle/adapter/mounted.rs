@@ -1,5 +1,5 @@
     pub fn new(p: &Plan, lower: fn(&[u8]) -> Result<Vec<Step>, String>) -> Result<Self, String> {
-        let arguments = crate::template::programs(p, lower, 0, p.args.len() as u32)?;
+        let arguments = crate::template::programs(p, lower, 0, u32::try_from(p.args.len()).map_err(|_| "components.unlinked")?)?;
         Ok(Self {
             arguments,
             ..Self::default()
@@ -16,7 +16,7 @@
         let request = regions_k::ffi::cr_register(0, false, n).unwrap();
         assert_eq!(request, 1);
         let shown = self.names.show(id, false);
-        let reply = regions_k::ffi::cr_register(request as u32, shown.is_ok(), n).unwrap();
+        let reply = regions_k::ffi::cr_register(u32::try_from(request).unwrap(), shown.is_ok(), n).unwrap();
         if reply == 0 { return Err(shown.unwrap_err()) }
         self.nodes.resize((reply >> 32) as usize, 0);
         let len = regions_k::ffi::cr_sites_mount(
@@ -40,7 +40,7 @@
 
     pub fn node(&self, id: SlotId) -> Option<NodesId> {
         let site = self.site(id);
-        (site != u64::MAX).then_some(NodesId(site as u32))
+        (site != u64::MAX).then_some(NodesId(u32::try_from(site & 0xffff_ffff).unwrap()))
     }
 
     pub fn handler(
@@ -60,7 +60,7 @@
         let events: Vec<_> = range.iter().map(|i| p.handler(i).event as u8).collect();
         match regions_k::ffi::cr_handler(
             row,
-            p.nodes.len() as u32,
+            u32::try_from(p.nodes.len()).map_err(|_| EventError::UnknownTarget(target))?,
             range.start,
             kind as u32,
             &events,
@@ -69,7 +69,7 @@
         {
             0 => Err(EventError::UnknownTarget(target)),
             1 => Err(EventError::MissingHandler(kind)),
-            i => Ok(p.handler(exact_plan::HandlersId((i - 2) as u32)).clone()),
+            i => Ok(p.handler(exact_plan::HandlersId(u32::try_from(i - 2).map_err(|_| EventError::MissingHandler(kind))?)).clone()),
         }
     }
 
@@ -84,7 +84,7 @@
         run: Option<fn(&[Step], &Plan, &mut dyn Scope) -> Result<Value, Trap>>,
     ) -> Result<(ActionsId, Vec<Value>), EventError> {
         let h = self.handler(p, target, occurrence, kind)?;
-        let control = (self.site(target) >> 32) as u32;
+        let control = u32::try_from(self.site(target) >> 32).unwrap();
         let takes = p
             .actions
             .get(h.action.0 as usize)
@@ -95,7 +95,7 @@
         let named = false;
         let mut params = Vec::new();
         loop {
-            let i = params.len() as u32;
+            let i = crate::count32(params.len()).map_err(EventError::Argument)?;
             match regions_k::ffi::cr_invocation(
                 kind as u32,
                 i,

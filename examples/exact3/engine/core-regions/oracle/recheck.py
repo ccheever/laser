@@ -53,10 +53,16 @@ def check(item):
 
 source=replay(join())
 samples=list(rows("mutation-samples.tsv"))
-equivalent={key(r) for r in rows("mutation-survivors.tsv")}
-survivors=[r for r in samples if r["result"]=="SURVIVED"]
+reaudit=list(rows("mutation-reaudit.tsv"))
+reasons=list(rows("mutation-survivors.tsv"))
+assert all(r["reason"].strip() for r in reasons)
+equivalent={key(r) for r in reasons}
+survivors=[r for r in samples+reaudit if r["result"]=="SURVIVED"]
 assert equivalent <= {key(r) for r in survivors}
-assert Counter(r["file"] for r in samples)=={f:40 for f in Path("order").read_text().split()}
+for campaign in (samples, reaudit):
+    assert Counter(r["file"] for r in campaign)=={f:40 for f in Path("order").read_text().split()}
+    for r in campaign:
+        assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]
 cases={}
 changed=0
 for row in survivors:
@@ -77,6 +83,8 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 print(json.dumps(dict(
     sample_sha256=hashlib.sha256(Path("mutation-samples.tsv").read_bytes()).hexdigest(),
     reasons_sha256=hashlib.sha256(Path("mutation-survivors.tsv").read_bytes()).hexdigest(),
+    reaudit_sha256=hashlib.sha256(Path("mutation-reaudit.tsv").read_bytes()).hexdigest(),
+    reaudit=Counter(r["result"] for r in reaudit),
     original=Counter(r["result"] for r in samples),
     files=len(set(r["file"] for r in samples)),
     equivalent=len(equivalent), newly_rejected=changed, token_replays=len(cases))))

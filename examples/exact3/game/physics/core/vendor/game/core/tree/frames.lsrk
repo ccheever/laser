@@ -7,11 +7,14 @@ fn gc_tree_pose(data: Slice[u32]) -> GcPoseMathPose:
 	let q=GcPoseMathQuat(x: f32_from_bits(data[3]), y: f32_from_bits(data[4]), z: f32_from_bits(data[5]), w: f32_from_bits(data[6]))
 	return GcPoseMathPose(t: gc_tree_vec(data:, at: 0), q:, s: gc_tree_vec(data:, at: 7))
 
-fn gc_tree_frame(data: Slice[u32]) -> GcTreeFrame:
+fn gc_tree_child(parent: GcPoseFrame, local: GcPoseMathPose, root: bool, faults: u64) -> GcPoseFrame:
+	return gc_pose_frame_child(parent:, local: gc_pose_value(local), present: true, root:, faults: as_u32(faults))
+
+fn gc_tree_frame(data: Slice[u32]) -> GcPoseFrame:
 	let p=gc_tree_pose(data)
-	if data[10]==0: return gc_tree_plain(p)
-	let m=GcWorldMatrix(x: gc_tree_vec(data:, at: 11), y: gc_tree_vec(data:, at: 14), z: gc_tree_vec(data:, at: 17), t: gc_tree_vec(data:, at: 20))
-	return GcTreeFrame(pose: p, matrix: m, shear: true)
+	if data[10]==0: return gc_pose_plain(gc_pose_value(p))
+	let m=GcPoseAffine(x: gc_tree_vec(data:, at: 11), y: gc_tree_vec(data:, at: 14), z: gc_tree_vec(data:, at: 17), t: gc_tree_vec(data:, at: 20))
+	return GcPoseFrame(pose: gc_pose_value(p), has_matrix: true, matrix: m)
 
 fn gc_tree_vec_write(edit data: Slice[u32], at: u32, v: GcPoseMathV3) -> bool:
 	data[at]=f32_to_bits(v.x)
@@ -28,10 +31,10 @@ fn gc_tree_pose_write(edit data: Slice[u32], p: GcPoseMathPose) -> bool:
 	data[6]=f32_to_bits(q.w)
 	return gc_tree_vec_write(edit data:, at: 7, v: p.s)
 
-fn gc_tree_frame_write(edit data: Slice[u32], frame: GcTreeFrame) -> bool:
-	let _=gc_tree_pose_write(edit data:, p: frame.pose)
+fn gc_tree_frame_write(edit data: Slice[u32], frame: GcPoseFrame) -> bool:
+	let _=gc_tree_pose_write(edit data:, p: gc_pose_math(frame.pose))
 	data[10]=0
-	if not frame.shear: return true
+	if not frame.has_matrix: return true
 	data[10]=1
 	let m=frame.matrix
 	let _=gc_tree_vec_write(edit data:, at: 11, v: m.x)
@@ -51,11 +54,9 @@ fn gc_tree_float3(edit dst: Slice[f32], at: u32, v: GcPoseMathV3) -> bool:
 pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit dst: Slice[f32]) -> u32:
 	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
 	var f=gc_tree_frame(data)
-	var charge: u32=1
-	if local.len==0:
-		if gc_tree_fault(mask: faults, bit: 27): charge=0
-	else: f=gc_tree_child(parent: f, local: gc_tree_pose(local), root:, faults:)
-	let p=f.pose
+	let charge=as_u32(gc_pose_compositions(count: 0, present: local.len!=0, faults: as_u32(faults)))
+	if local.len!=0: f=gc_tree_child(parent: f, local: gc_tree_pose(local), root:, faults:)
+	let p=gc_pose_math(f.pose)
 	let q=p.q
 	let _=gc_tree_float3(edit dst:, at: 0, v: p.t)
 	dst[3]=q.x
@@ -64,7 +65,7 @@ pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit ds
 	dst[6]=q.w
 	let _=gc_tree_float3(edit dst:, at: 7, v: p.s)
 	dst[10]=0.0
-	if f.shear:
+	if f.has_matrix:
 		dst[10]=1.0
 		let m=f.matrix
 		let _=gc_tree_float3(edit dst:, at: 11, v: m.x)
@@ -73,19 +74,18 @@ pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit ds
 		let _=gc_tree_float3(edit dst:, at: 20, v: m.t)
 	return charge
 
-fn gc_tree_finite(p: GcPoseMathPose) -> bool:
-	let q=p.q
-	return gc_pose_math_finite3(p.t) and gc_pose_math_finite3(p.s) and gc_pose_math_finite(q.x) and gc_pose_math_finite(q.y) and gc_pose_math_finite(q.z) and gc_pose_math_finite(q.w)
-
 @export_abi
 pub fn gc_tree_keep(child, parent: u64, world, above: Slice[u32], edit local: Slice[u32], faults: u64) -> u32:
 	if world.len<23 or above.len<23 or local.len<10: return 9
 	let a=gc_tree_frame(above)
 	let w=gc_tree_frame(world)
-	let inv=gc_tree_inverse(m: a.matrix, faults:)
-	let ok=gc_pose_math_finite3(inv.x) and gc_pose_math_finite3(inv.y) and gc_pose_math_finite3(inv.z) and gc_pose_math_finite3(inv.t)
-	let p=gc_tree_nearest(m: gc_tree_mul(a: inv, b: w.matrix), faults:)
-	let r=gc_world_set_parent_keep_world(child:, parent:, invertible: gc_tree_invertible(m: a.matrix, faults:), inverse_finite: ok, local_finite: gc_tree_finite(p), unchecked_root: gc_tree_fault(mask: faults, bit: 22), unchecked: gc_tree_fault(mask: faults, bit: 10))
+	let mask=as_u32(faults)
+	let m=gc_pose_frame_affine(a)
+	let invertible=gc_pose_affine_invertible(m:, faults: mask)
+	let inv=gc_pose_affine_inverse(m:, faults: mask)
+	let ok=gc_pose_affine_finite(inv)
+	let p=gc_pose_affine_nearest(m: gc_pose_affine_mul(m: inv, o: gc_pose_frame_affine(w)), faults: mask)
+	let r=gc_world_set_parent_keep_world(child:, parent:, invertible:, inverse_finite: ok, local_finite: gc_pose_finite(p), unchecked_root: gc_tree_fault(mask: faults, bit: 22), unchecked: gc_tree_fault(mask: faults, bit: 10))
 	if r.code==0:
-		let _=gc_tree_pose_write(edit data: local, p:)
+		let _=gc_tree_pose_write(edit data: local, p: gc_pose_math(p))
 	return r.code

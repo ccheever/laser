@@ -51,3 +51,34 @@ is CL_NONE on refusal. All multi-byte integers are little endian.
 
 Run `./check.sh` in this group for the differential and Wasm suites.
 The parent check additionally exercises the scratch Rust adapter.
+
+## Attribute and tree inputs
+
+Rows for list, exclusion, flex and link calls start with a kind byte and
+two little-endian u32 lengths for name and payload, then those bytes.
+Kinds 0 through 8 are computed, string, false, true, number, odd unary
+negation, even nonzero negation, call and template. Numbers carry the
+innermost f64 bits. Calls carry their name. Templates concatenate literal
+parts. A fixed row uses its schema field name. Keep source spans indexed
+by row start. List and exclusion return zero on success or all ones on
+refusal. On a diagnostic the high word identifies the row, with stream
+length selecting the element, and the low word gives the size of the ID,
+a NUL and its message. Flex and multicolumn return a byte count alone.
+384 bytes suffice for a diagnostic with a standard container name.
+
+For host transforms, pass preorder rows of 12 u32 words. Each has kind
+(element 0, each 1, region 2, use 3, children 4), parent or CL_NONE,
+half-open tag and attribute ranges in the byte pool, overflow's vertical
+scroll flag, line, column, end column, source and instance. Place class
+rows before authored attributes. K rejects nondecreasing parent links.
+Lend seven scratch words and one output word per input row. K returns
+the published number of syntax ordinals in span and instance order.
+The caller retains expression identity. Discard all scratch on exit.
+
+Link classification takes the same child topology. The result gives the
+last href offset in the high word, or stream length for the default span.
+The low word requests no change (0), a fixed LinkText expression (1) or
+an empty-href conditional (2). Pass this choice to cl_tags_link_color with
+zero for a builder request, then 1 on success or 2 on expression failure.
+A returned CL_NONE suppresses publication. Otherwise the low 16 bits
+name the style and the other 16 carry the authored flag.

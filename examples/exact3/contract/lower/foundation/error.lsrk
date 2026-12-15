@@ -6,6 +6,11 @@ pub fn cl_local_limit(edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   return cl_put(edit dst:, pos: 0, part: CL_LOCAL_LIMIT)
 
+// CL_NONE is reserved for failed appends, including an exact 4 GiB - 1 prefix.
+fn cl_error_fits(id, message: u32) -> bool:
+  facets no_gc
+  return message<CL_NONE-id
+
 // The first five coordinate words are source, line, column, end, occurrence.
 // Both the singular and plural error results borrow this one staged row.
 @export_abi
@@ -13,9 +18,9 @@ pub fn cl_err(id, message: Slice[u8], span: Slice[u32], edit data: Slice[u8], ed
   facets no_gc, fuel
   if span.len!=5 or not cl_text(id) or not cl_text(message): return 5
   if row.len<9 or id.len>data.len or message.len>data.len-id.len: return 2
+  if not cl_error_fits(id: id.len, message: message.len): return 2
   let mid=cl_put(edit dst: data, pos: 0, part: id)
   let end=cl_put(edit dst: data, pos: mid, part: message)
-  if end==CL_NONE: return 2
   row[0]=0
   row[1]=mid
   row[2]=mid

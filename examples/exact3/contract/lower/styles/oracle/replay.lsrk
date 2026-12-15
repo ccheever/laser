@@ -1,0 +1,51 @@
+fn cl_styles_test_words(atom: bool, text: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,256]=fixed_new()
+  let n=cl_styles_words(text:, atom:, edit dst: words.as_mut_slice())
+  if n!=count or expected.len!=n*8: return false
+  let size=n*2
+  for i in 0..<size:
+    if words[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+fn cl_styles_test_output(op: u32, key, input: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var n=CL_NONE
+  if op==0:
+    let status=cl_styles_atoms_check_field(tag: key, attrs: input, edit dst: dst.as_mut_slice())
+    if status!=code: return false
+    n=as_u32(status)
+  if op==1:
+    let status=cl_styles_decorations_check_field(tag: key, attrs: input, edit dst: dst.as_mut_slice())
+    if status!=code: return false
+    n=as_u32(status)
+  if op==2:
+    n=cl_styles_rows(name: key, edit dst: dst.as_mut_slice())
+    if as_u64(n)!=code: return false
+  if op==3:
+    if cl_styles_symmetric_logical(key)!=(code==1): return false
+    n=cl_styles_longhands(name: key, edit dst: dst.as_mut_slice())
+  if op==4:
+    n=cl_styles_text_box_trim_refusal(name: key, tag: input, module: code==1, edit dst: dst.as_mut_slice())
+  let bytes=dst.as_slice()
+  return n==expected.len and cl_same(a: bytes.take(n), b: expected)
+
+pub fn test_cl_styles_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  var words: FixedArray[u32,1]=fixed_new()
+  if cl_styles_words(text: b"\xff", atom: true, edit dst: words.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_words(text: b"x ", atom: true, edit dst: words.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_words(text: b"x", atom: false, edit dst: words.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_rows(name: b"unknown", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_rows(name: b"border", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_longhands(name: b"\x00", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_longhands(name: b"border-radius", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_default_axes(b"x")!=CL_NONE: return false
+  if cl_styles_atoms_check_field(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_atoms_check_field(tag: b"", attrs: b"x", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_decorations_check_field(tag: b"", attrs: b"x", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_decorations_check_field(tag: b"\xff", attrs: b"", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_text_box_trim_refusal(name: b"\xff", tag: b"", module: false, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_text_box_trim_refusal(name: b"", tag: b"\xff", module: false, edit dst: dst.as_mut_slice())==CL_NONE

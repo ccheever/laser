@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+summary.lsrk	8	1	or	and	SURVIVED	2	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	style.len<4 or a.len<26 or a.len!=b.len	false	refused	2	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	style.len<4 or a.len<26 or a.len!=b.len	true	refused	2	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	false	true	refused	2	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	<	<=	refused	2	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	8	1	or	and	refused	1	if style.len<4 or a.len<26 or a.len!=b.len: return false
+summary.lsrk	11	1	!=	==	refused	2	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+summary.lsrk	11	1	style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB)	true	refused	2	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+summary.lsrk	11	1	style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB)	false	refused	2	if style[3]!=as_u64(LA_WRITING_MODE_HORIZONTAL_TB):
+summary.lsrk	14	1	==	!=	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	and	or	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	or	and	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	!=	==	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	and	or	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	!=	==	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	14	1	==	!=	refused	2	let edges=style[0]==1 or (style[0]==2 and x==0 and y==0) or a[22]!=0 or b[22]!=0
+summary.lsrk	15	1	<	<=	refused	0	for i in 0..<a.len:
+summary.lsrk	16	1	==	!=	refused	2	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	!=	==	refused	2	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	and	or	refused	2	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	(i==3 or i==5) and x!=0	true	refused	2	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	16	1	(i==3 or i==5) and x!=0	false	refused	2	if (i==3 or i==5) and x!=0: continue
+summary.lsrk	17	1	or	and	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	(i==4 or i==6) and y!=0	false	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	and	or	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	(i==4 or i==6) and y!=0	true	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	==	!=	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	17	1	!=	==	refused	2	if (i==4 or i==6) and y!=0: continue
+summary.lsrk	18	1	>=	>	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	i>=9 and i<17 and not edges	false	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	i>=9 and i<17 and not edges	true	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	<	<=	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	not	(removed)	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	18	1	and	or	refused	2	if i>=9 and i<17 and not edges: continue
+summary.lsrk	19	1	a[i]!=b[i]	true	refused	2	if a[i]!=b[i]: return false
+summary.lsrk	19	1	!=	==	refused	2	if a[i]!=b[i]: return false
+summary.lsrk	19	1	a[i]!=b[i]	false	refused	2	if a[i]!=b[i]: return false
+summary.lsrk	20	1	true	false	refused	2	return true

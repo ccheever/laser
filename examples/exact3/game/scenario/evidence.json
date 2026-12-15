@@ -1,8 +1,10 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "cat $KPORT/compiler-pin",
+      "status": 0
+    },
     {
       "command": "$LASER verify $S/sc.lsrk --lean --target=native64 --json",
       "status": 0
@@ -21,6 +23,14 @@
     },
     {
       "command": "ar rcs $S/libsc.a $S/sc.o",
+      "status": 0
+    },
+    {
+      "command": "rustc --version",
+      "status": 0
+    },
+    {
+      "command": "cat $KPORT/exact3-pin",
       "status": 0
     },
     {
@@ -842,17 +852,65 @@
     {
       "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "cat $KPORT/compiler-pin",
+      "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1094,
-        "residual": 508
+        "approved": 1245,
+        "residual": 528
       },
       "wasm32": {
-        "approved": 1094,
-        "residual": 508
+        "approved": 1245,
+        "residual": 528
       }
     },
     "3": {
@@ -865,7 +923,7 @@
           "unittests src/lib.rs": {
             "feedback::tests::catches_seeded_silent_gameplay_event": "sc_cause",
             "feedback::tests::seeded_other_source_cannot_answer_an_overlapping_event": "sc_cause",
-            "report::tests::expect_look_without_renderer_hints_scenario_renderer": "sc_add_line",
+            "report::tests::expect_look_without_renderer_hints_scenario_renderer": "sc_freeze",
             "report::tests::report_passed_and_seeded_failures": "sc_header",
             "shrink::tests::shrinks_noisy_schedule_to_essential_inputs_and_earliest_tick": "sc_minimize",
             "sweep::tests::parallel_sweep_matches_serial": "sc_worker",
@@ -873,81 +931,81 @@
             "why::tests::why_invisible_classifies_all_seeded_faults_and_instances": "sc_why"
           },
           "tests/acceptance.rs": {
-            "a_budget_over_no_ticks_is_unverified": "sc_actions",
-            "a_camera_lost_at_the_expectation_is_a_failed_verdict_with_a_save": "sc_add_line",
-            "a_checkpoint_step_that_stops_early_restores_before_failing": "sc_add_line",
-            "a_failed_advance_and_wait_keep_output_from_ticks_that_ran": "sc_add_line",
-            "a_recorded_scenario_replays_every_checked_tick_and_reports_its_size": "sc_actions",
-            "a_recording_from_a_save_includes_pending_output": "sc_add_line",
-            "a_recording_keeps_its_original_history_across_a_load": "sc_actions",
+            "a_budget_over_no_ticks_is_unverified": "sc_freeze",
+            "a_camera_lost_at_the_expectation_is_a_failed_verdict_with_a_save": "sc_freeze",
+            "a_checkpoint_step_that_stops_early_restores_before_failing": "sc_freeze",
+            "a_failed_advance_and_wait_keep_output_from_ticks_that_ran": "sc_freeze",
+            "a_recorded_scenario_replays_every_checked_tick_and_reports_its_size": "sc_freeze",
+            "a_recording_from_a_save_includes_pending_output": "sc_freeze",
+            "a_recording_keeps_its_original_history_across_a_load": "sc_freeze",
             "a_run_that_did_not_open_is_refused_even_without_lines": "sc_origin",
-            "a_zero_tick_restore_republishes_a_paused_worlds_picture": "sc_add_line",
-            "a_zero_tick_restore_republishes_a_running_worlds_picture": "sc_add_line",
-            "capsule_message_pointer_and_release_starts_run": "sc_actions",
-            "cue_diagnostics_name_kinds_and_bound_long_lists": "sc_actions",
-            "every_expectation_kind_leaves_the_reached_tick_unchanged": "sc_actions",
-            "inherited_capsule_output_is_visible_by_its_original_tick": "sc_add_line",
-            "inherited_save_and_capsule_output_is_journaled_before_lines": "sc_add_line",
-            "invalid_view_facts_are_refused_before_size_using_game_code_runs": "sc_origin",
-            "look_uses_every_owner_record_and_the_rounded_view_pixels": "sc_actions",
-            "paused_save_cannot_pass_an_eight_tick_advance_without_moving": "sc_add_line",
-            "paused_worlds_fail_advances_and_waits_without_panicking": "sc_add_line",
-            "preflight_collects_invalid_pointer_wait_and_view_and_accepts_unsorted_actions": "sc_actions",
-            "preflight_lists_every_refusal_before_a_tick_runs": "sc_add_line",
-            "rollback_resimulation_delivers_each_cue_once": "sc_actions",
-            "rounded_pixel_size_not_raw_scaled_points_bounds_a_look": "sc_add_line",
-            "safe_rectangle_has_an_otherwise_valid_failure_and_a_matching_control": "sc_add_line",
-            "save_load_continues_in_the_loaded_world_and_names_an_unsaved_difference": "sc_add_line",
-            "seeded_cue_emitted_again_after_restore_is_refused_at_its_tick": "sc_add_line",
-            "seeded_dropped_example_line_is_refused": "sc_actions",
-            "seeded_expectation_cannot_advance_the_clock": "sc_actions",
-            "seeded_hash_only_pin_is_refused_by_emitted_digest": "sc_actions",
-            "seeded_nondeterministic_report_and_broken_continuation_are_refused": "sc_actions",
-            "seeded_recorded_replay_divergence_is_refused_at_its_tick": "sc_add_line",
-            "seeded_rollback_delivery_and_input_omissions_are_refused": "sc_actions",
-            "seeded_rolled_back_journal_entries_are_refused": "sc_actions",
-            "seeded_stale_stopping_save_is_refused": "sc_actions",
-            "seeded_unevaluable_expectation_is_never_dropped": "sc_add_line",
-            "seeded_unreadable_report_is_refused_by_goldens": "sc_actions",
-            "seeded_wait_that_polls_every_other_tick_is_refused_and_miss_stops_at_bound": "sc_actions",
-            "seeded_wrong_expectation_diagnostics_are_refused": "sc_actions"
+            "a_zero_tick_restore_republishes_a_paused_worlds_picture": "sc_freeze",
+            "a_zero_tick_restore_republishes_a_running_worlds_picture": "sc_freeze",
+            "capsule_message_pointer_and_release_starts_run": "sc_freeze",
+            "cue_diagnostics_name_kinds_and_bound_long_lists": "sc_freeze",
+            "every_expectation_kind_leaves_the_reached_tick_unchanged": "sc_freeze",
+            "inherited_capsule_output_is_visible_by_its_original_tick": "sc_freeze",
+            "inherited_save_and_capsule_output_is_journaled_before_lines": "sc_freeze",
+            "invalid_view_facts_are_refused_before_size_using_game_code_runs": "sc_view_data",
+            "look_uses_every_owner_record_and_the_rounded_view_pixels": "sc_freeze",
+            "paused_save_cannot_pass_an_eight_tick_advance_without_moving": "sc_freeze",
+            "paused_worlds_fail_advances_and_waits_without_panicking": "sc_freeze",
+            "preflight_collects_invalid_pointer_wait_and_view_and_accepts_unsorted_actions": "sc_freeze",
+            "preflight_lists_every_refusal_before_a_tick_runs": "sc_freeze",
+            "rollback_resimulation_delivers_each_cue_once": "sc_freeze",
+            "rounded_pixel_size_not_raw_scaled_points_bounds_a_look": "sc_freeze",
+            "safe_rectangle_has_an_otherwise_valid_failure_and_a_matching_control": "sc_freeze",
+            "save_load_continues_in_the_loaded_world_and_names_an_unsaved_difference": "sc_freeze",
+            "seeded_cue_emitted_again_after_restore_is_refused_at_its_tick": "sc_freeze",
+            "seeded_dropped_example_line_is_refused": "sc_freeze",
+            "seeded_expectation_cannot_advance_the_clock": "sc_freeze",
+            "seeded_hash_only_pin_is_refused_by_emitted_digest": "sc_freeze",
+            "seeded_nondeterministic_report_and_broken_continuation_are_refused": "sc_freeze",
+            "seeded_recorded_replay_divergence_is_refused_at_its_tick": "sc_freeze",
+            "seeded_rollback_delivery_and_input_omissions_are_refused": "sc_freeze",
+            "seeded_rolled_back_journal_entries_are_refused": "sc_freeze",
+            "seeded_stale_stopping_save_is_refused": "sc_freeze",
+            "seeded_unevaluable_expectation_is_never_dropped": "sc_freeze",
+            "seeded_unreadable_report_is_refused_by_goldens": "sc_freeze",
+            "seeded_wait_that_polls_every_other_tick_is_refused_and_miss_stops_at_bound": "sc_freeze",
+            "seeded_wrong_expectation_diagnostics_are_refused": "sc_freeze"
           },
           "tests/axis.rs": {
-            "an_axis_step_holds_its_value_in_the_run_and_the_drive": "sc_add_line",
-            "seeded_an_axis_step_with_another_value_is_refused": "sc_add_line"
+            "an_axis_step_holds_its_value_in_the_run_and_the_drive": "sc_freeze",
+            "seeded_an_axis_step_with_another_value_is_refused": "sc_freeze"
           },
           "tests/compositions.rs": {
-            "load_rollback_second_load_wait_and_replay_compose": "sc_actions",
-            "rollback_counts_that_cannot_be_held_return_a_report": "sc_add_line",
-            "rollback_that_meets_a_queued_pause_uses_the_exact_refusal": "sc_add_line",
-            "seeded_boundary_composition_mutations_are_refused": "sc_actions",
-            "seeded_unchecked_rollback_capacity_is_refused": "sc_add_line",
-            "seeded_vague_rollback_pause_refusal_is_refused": "sc_add_line"
+            "load_rollback_second_load_wait_and_replay_compose": "sc_freeze",
+            "rollback_counts_that_cannot_be_held_return_a_report": "sc_freeze",
+            "rollback_that_meets_a_queued_pause_uses_the_exact_refusal": "sc_freeze",
+            "seeded_boundary_composition_mutations_are_refused": "sc_freeze",
+            "seeded_unchecked_rollback_capacity_is_refused": "sc_freeze",
+            "seeded_vague_rollback_pause_refusal_is_refused": "sc_freeze"
           },
           "tests/content_start.rs": {
-            "save_start_retains_the_source_across_another_save_load": "sc_add_line",
-            "seeded_source_missing_is_refused": "sc_add_line"
+            "save_start_retains_the_source_across_another_save_load": "sc_freeze",
+            "seeded_source_missing_is_refused": "sc_freeze"
           },
           "tests/dense.rs": {
-            "both_forms_pass_the_steps_with_the_same_world_at_each_pin": "sc_add_line"
+            "both_forms_pass_the_steps_with_the_same_world_at_each_pin": "sc_freeze"
           },
           "tests/interface.rs": {
-            "drive_pins_admit_only_the_input_prefix_present_at_each_pin": "sc_actions",
-            "text_facing_interface_owns_names_targets_and_exposes_the_journal": "sc_add_line"
+            "drive_pins_admit_only_the_input_prefix_present_at_each_pin": "sc_freeze",
+            "text_facing_interface_owns_names_targets_and_exposes_the_journal": "sc_freeze"
           },
           "tests/oversized.rs": {
-            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_add_line"
+            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_freeze"
           },
           "tests/scratch.rs": {
-            "a_scenario_reports_the_leaking_scratch_and_its_first_tick": "sc_add_line"
+            "a_scenario_reports_the_leaking_scratch_and_its_first_tick": "sc_freeze"
           },
           "tests/wasm_drive.rs": {
-            "seeded_a_drive_cut_short_is_refused_with_its_reason": "sc_add_line",
-            "seeded_a_loaded_continuation_corrupted_gives_other_pins": "sc_add_line",
-            "seeded_state_outside_the_world_gives_a_restart_other_pins": "sc_add_line",
-            "the_exports_give_the_drives_own_pins": "sc_add_line",
-            "the_exports_run_the_history_named": "sc_add_line",
-            "the_three_histories_give_one_drives_pins": "sc_add_line"
+            "seeded_a_drive_cut_short_is_refused_with_its_reason": "sc_freeze",
+            "seeded_a_loaded_continuation_corrupted_gives_other_pins": "sc_freeze",
+            "seeded_state_outside_the_world_gives_a_restart_other_pins": "sc_freeze",
+            "the_exports_give_the_drives_own_pins": "sc_freeze",
+            "the_exports_run_the_history_named": "sc_freeze",
+            "the_three_histories_give_one_drives_pins": "sc_freeze"
           }
         },
         "playtest": {
@@ -985,12 +1043,16 @@
           "sc_add_line",
           "sc_advance",
           "sc_after",
+          "sc_begin_report",
+          "sc_blob",
           "sc_budget",
           "sc_budget_name",
           "sc_caption",
           "sc_cause",
           "sc_channels",
+          "sc_condition",
           "sc_count",
+          "sc_cue_name",
           "sc_decode",
           "sc_decode_error",
           "sc_digest",
@@ -998,18 +1060,23 @@
           "sc_drive",
           "sc_drive_message",
           "sc_encode",
+          "sc_enqueue",
           "sc_entries",
           "sc_entry_tick",
           "sc_error",
+          "sc_execute",
           "sc_feedback",
           "sc_format",
+          "sc_freeze",
           "sc_has_action",
           "sc_header",
           "sc_history",
           "sc_history_name",
+          "sc_initialize",
           "sc_joined",
           "sc_line_at",
           "sc_look",
+          "sc_look_edit",
           "sc_look_request",
           "sc_matches",
           "sc_minimize",
@@ -1021,6 +1088,7 @@
           "sc_pack",
           "sc_pair",
           "sc_passed",
+          "sc_payload",
           "sc_pin",
           "sc_pin_text",
           "sc_plan",
@@ -1028,6 +1096,7 @@
           "sc_policy",
           "sc_prepare",
           "sc_profile",
+          "sc_publish",
           "sc_range",
           "sc_rank",
           "sc_read_pin",
@@ -1045,7 +1114,6 @@
           "sc_settings",
           "sc_start_drive",
           "sc_step",
-          "sc_stop",
           "sc_target",
           "sc_target_matches",
           "sc_trace",
@@ -1053,6 +1121,7 @@
           "sc_triple",
           "sc_unit",
           "sc_validate",
+          "sc_view_data",
           "sc_view_index",
           "sc_view_request",
           "sc_wait",
@@ -1223,19 +1292,31 @@
         "protocol\tif tag>=12: slot=2\tif tag>12: slot=2",
         "protocol\tif line.tag>=12: store=1\tif line.tag>12: store=1",
         "protocol\tif refused: meta[0]=1\tif refused: meta[0]=0",
-        "protocol\tif tag==0: return message\tif tag==1: return message"
+        "protocol\tif tag==0: return message\tif tag==1: return message",
+        "report\tindex[1]=index[1]-1\tindex[1]=index[1]+1",
+        "frozen\tif tag==2: meta[5]=2\tif tag==2: meta[5]=3",
+        "frozen\tif n!=0: at=ends[n-1]\tif n!=0: at=0",
+        "payload\trow[9]=as_u64(mid)\trow[9]=as_u64(end)",
+        "payload\tif holds: state[0]=4\tif holds: state[0]=3",
+        "session\tif record: next=2\tif record: next=3",
+        "session\tif tag>=12: st[0]=7\tif tag>=12: st[0]=6",
+        "session\tif phase==1 and reference: return 2\tif phase==1 and reference: return 0"
       ],
-      "controls": 34,
-      "tests_per_arm": 73,
-      "wasm": "73 wasm tests passed"
+      "controls": 37,
+      "tests_per_arm": 92,
+      "wasm": "92 wasm tests passed"
     }
   },
   "passed": true,
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
   "source_audit": {
-    "declarations": 197,
+    "declarations": 211,
     "largest_local_arrays_bytes": 1920
   },
-  "source_sha256": "6e8181cbcc87d91eb205861b7f625349bb7d2aa3f14f30ce551893ed71985866",
+  "source_sha256": "53a9b135b9db21622fee778f90a025c3a7d23c564fcfcb61af79247897f3ca69",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "harvest": {
     "tests": 74,
     "reports": 93
@@ -1277,7 +1358,7 @@
     "why": 80
   },
   "suite_audit": {
-    "declarations": 308,
+    "declarations": 342,
     "largest_local_arrays_bytes": 2080
   },
   "cli_cases": [

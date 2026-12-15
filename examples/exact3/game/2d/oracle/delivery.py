@@ -15,7 +15,7 @@ def delivery(run,work,crate,flags):
         if args is None:
             args=', '.join({'u16':'65535','u32':str(512+j),'usize':'usize::MAX','i32':'-19','f32':'-0.0',"&'static str":f'"arg{j}"'}[t.split(': ')[1]] for j,t in enumerate(types.split(', ') if types else []))
         calls.append(f'capture({i},||refusal::{name}({args}));')
-    (work/'delivery.rs').write_text(Path(__file__).with_name('delivery.rs').read_text()+'\n'.join(calls)+'\n}\n')
+    (work/'delivery.rs').write_text(Path(__file__).with_name('delivery.rs').read_text().replace('// calls','\n'.join(calls)))
     args=['rustc','--edition=2021','--cfg','exact_2d_delivery_refusals',*flags]
     run(*args,'delivery.rs','-o','delivery')
     rows=run('./delivery')

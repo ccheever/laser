@@ -188,6 +188,8 @@ ev = dict(pins=pins, compiler_sha256=compiler_sha, inventory=inventory, combined
                      mutations_refused=len(mutations),
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
           rung3=dict(adapter='python3 oracle/adapter/run.py in scratch after building liblower.a',
-                     replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))],
+                     library='combined.lsrk',
+                     replaced=['contract/lower/src/'+f.name for f in sorted((oracle/'adapter').glob('*.rs'))]
+                              +['contract/lower/src/'+p for p in ('tags.rs','tags/valued.rs','spelling.rs','roles.rs')],
                      suites=integration))
 (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

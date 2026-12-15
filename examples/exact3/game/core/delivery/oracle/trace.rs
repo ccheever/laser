@@ -25,7 +25,7 @@ pub fn emit(tag: u8, previous: u64, digest: u64, steps: u64, value: &impl Data) 
             for n in [previous, digest, steps] {
                 out.write_all(&n.to_le_bytes()).unwrap();
             }
-            out.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+            out.write_all(&u32::try_from(bytes.len()).unwrap().to_le_bytes()).unwrap();
             out.write_all(&bytes).unwrap();
         }
     })

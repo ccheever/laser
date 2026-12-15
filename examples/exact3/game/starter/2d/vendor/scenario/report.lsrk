@@ -1,0 +1,174 @@
+// Report loan layout is shared with oracle/frame.rs. No pointers in the loan.
+// Output lengths are recoverable. SC_NONE rejects malformed or too large data.
+@export_abi
+pub fn sc_passed(opened: bool, failed, refused: u64) -> bool:
+	return opened and failed==0 and refused==0
+
+@export_abi
+pub fn sc_count(edit counts: Slice[u64], status: u32) -> bool:
+	if counts.len!=4 or status>=4: return false
+	if counts[status]==18446744073709551615: return false
+	counts[status]=counts[status]+1
+	return true
+
+fn sc_write(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	if src.len>=SC_NONE-pos: return SC_NONE
+	if pos+src.len<=dst.len:
+		for i in 0..<src.len:
+			dst[pos+i]=src[i]
+	return pos+src.len
+
+fn sc_number(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(),n: value)
+	let view=digits.as_slice()
+	return sc_write(edit dst:,pos:,src: view.take(n))
+
+fn sc_end(data: Slice[u8], at: u32) -> u32:
+	if at>data.len or data.len-at<4: return SC_NONE
+	let n=data.read_u32_le(at)
+	if n>data.len-at-4: return SC_NONE
+	let tail=data.tail(at+4)
+	if not gd_utf8(tail.take(n)): return SC_NONE
+	return at+4+n
+
+fn sc_part(edit dst: Slice[u8], pos: u32, data: Slice[u8], at: u32) -> u32:
+	let tail=data.tail(at+4)
+	return sc_write(edit dst:,pos:,src: tail.take(data.read_u32_le(at)))
+
+fn sc_line(edit dst: Slice[u8], pos: u32, data: Slice[u8], at: u32) -> u32:
+	let status=data[at]
+	var p=pos
+	if status==0: p=sc_write(edit dst:,pos: p,src: b"passed ")
+	if status==1: p=sc_write(edit dst:,pos: p,src: b"FAILED ")
+	if status==2: p=sc_write(edit dst:,pos: p,src: b"REFUSED ")
+	if status==3: p=sc_write(edit dst:,pos: p,src: b"unverified ")
+	let index=data.read_u64_le(at+1)
+	if index<10: p=sc_write(edit dst:,pos: p,src: b"0")
+	p=sc_number(edit dst:,pos: p,value: index)
+	p=sc_write(edit dst:,pos: p,src: b" ")
+	p=sc_part(edit dst:,pos: p,data:,at: at+9)
+	p=sc_write(edit dst:,pos: p,src: b" \xe2\x80\x94 ")
+	p=sc_part(edit dst:,pos: p,data:,at: at+13+data.read_u32_le(at+9))
+	return sc_write(edit dst:,pos: p,src: b"\n")
+
+@export_abi
+pub fn sc_format(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if data.len<57 or data[56]>1: return SC_NONE
+	let reason=sc_end(data,57)
+	let lines=sc_end(data,reason)
+	if lines>data.len or data.len-lines<4: return SC_NONE
+	let n=data.read_u32_le(lines)
+	let refused=data[56]!=0
+	var at=lines+4
+	var first=SC_NONE
+	for i in 0..<n:
+		if data.len-at<9 or data[at]>3: return SC_NONE
+		if not refused and first==SC_NONE and (data[at]==1 or data[at]==2): first=at
+		let seen=sc_end(data,at+9)
+		at=sc_end(data,seen)
+		if at==SC_NONE: return SC_NONE
+	var p: u32=0
+	if refused:
+		p=sc_write(edit dst:,pos: p,src: b"REFUSED run \xe2\x80\x94 ")
+		p=sc_part(edit dst:,pos: p,data:,at: reason)
+		p=sc_write(edit dst:,pos: p,src: b"\nrefused")
+	else:
+		if first!=SC_NONE: p=sc_line(edit dst:,pos: p,data:,at: first)
+		p=sc_write(edit dst:,pos: p,src: b"opened")
+	p=sc_write(edit dst:,pos: p,src: b" scenario `")
+	p=sc_part(edit dst:,pos: p,data:,at: 57)
+	p=sc_write(edit dst:,pos: p,src: b"` at tick ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(0))
+	p=sc_write(edit dst:,pos: p,src: b"; stopped at tick ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(8))
+	p=sc_write(edit dst:,pos: p,src: b"\n")
+	at=lines+4
+	for i in 0..<n:
+		if at!=first: p=sc_line(edit dst:,pos: p,data:,at:)
+		at=at+13+data.read_u32_le(at+9)
+		at=at+4+data.read_u32_le(at)
+	for i in 0..<data.len:
+		if at==data.len: break
+		let end=sc_end(data,at)
+		if end==SC_NONE: return SC_NONE
+		p=sc_write(edit dst:,pos: p,src: b"refusal: ")
+		p=sc_part(edit dst:,pos: p,data:,at:)
+		p=sc_write(edit dst:,pos: p,src: b"\n")
+		at=end
+	p=sc_write(edit dst:,pos: p,src: b"summary: ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(24))
+	p=sc_write(edit dst:,pos: p,src: b" passed, ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(32))
+	p=sc_write(edit dst:,pos: p,src: b" failed, ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(40))
+	p=sc_write(edit dst:,pos: p,src: b" refused, ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(48))
+	p=sc_write(edit dst:,pos: p,src: b" unverified; save ")
+	p=sc_number(edit dst:,pos: p,value: data.read_u64_le(16))
+	return sc_write(edit dst:,pos: p,src: b" bytes")
+
+// Host facts use bits for Apple, simulator, Catalyst, WASI p1, musl and
+// MSVC. Keep the architecture and the unknown-OS fallback verbatim.
+@export_abi
+pub fn sc_triple(arch,os: Slice[u8], flags: u32, edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(arch) or not gd_utf8(os): return SC_NONE
+	let a=sc_write(edit dst:,pos: 0,src: arch)
+	let p=sc_write(edit dst:,pos: a,src: b"-")
+	if base_compare(a: arch,b: b"wasm32")==0:
+		if base_compare(a: os,b: b"unknown")==0: return sc_write(edit dst:,pos: p,src: b"unknown-unknown")
+		if base_compare(a: os,b: b"wasi")==0 and (flags&8)!=0: return sc_write(edit dst:,pos: p,src: b"wasip1")
+	if (flags&1)!=0:
+		if base_compare(a: os,b: b"macos")==0: return sc_write(edit dst:,pos: p,src: b"apple-darwin")
+		let ios=base_compare(a: os,b: b"ios")==0
+		if ios or base_compare(a: os,b: b"tvos")==0 or base_compare(a: os,b: b"watchos")==0 or base_compare(a: os,b: b"visionos")==0:
+			let vendor=sc_write(edit dst:,pos: p,src: b"apple-")
+			let name=sc_write(edit dst:,pos: vendor,src: os)
+			if (flags&2)!=0: return sc_write(edit dst:,pos: name,src: b"-sim")
+			if ios and (flags&4)!=0: return sc_write(edit dst:,pos: name,src: b"-macabi")
+			return name
+	if base_compare(a: os,b: b"linux")==0:
+		if (flags&16)!=0: return sc_write(edit dst:,pos: p,src: b"unknown-linux-musl")
+		return sc_write(edit dst:,pos: p,src: b"unknown-linux-gnu")
+	if base_compare(a: os,b: b"windows")==0:
+		if (flags&32)!=0: return sc_write(edit dst:,pos: p,src: b"pc-windows-msvc")
+		return sc_write(edit dst:,pos: p,src: b"pc-windows-gnu")
+	return sc_write(edit dst:,pos: p,src: os)
+
+@export_abi
+pub fn sc_profile(debug: bool, edit dst: Slice[u8]) -> u32:
+	if debug: return sc_write(edit dst:,pos: 0,src: b"development")
+	return sc_write(edit dst:,pos: 0,src: b"release")
+
+@export_abi
+pub fn sc_joined(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	while at<data.len:
+		let end=sc_end(data,at)
+		if end==SC_NONE: return SC_NONE
+		if at!=0: n=sc_write(edit dst:,pos: n,src: b", ")
+		let text=data.tail(at+4)
+		n=sc_write(edit dst:,pos: n,src: text.take(end-at-4))
+		at=end
+	if n==0: return sc_write(edit dst:,pos: 0,src: b"none")
+	return n
+
+// Byte 1 consumes one framed field. A field is never interpreted as a
+// template, even if a user-supplied name contains the separator.
+fn sc_slots(pattern,fields: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var n: u32=0
+	for i in 0..<pattern.len:
+		if pattern[i]==1:
+			let end=sc_end(fields,at)
+			if end==SC_NONE: return SC_NONE
+			let tail=fields.tail(at+4)
+			n=sc_write(edit dst:,pos: n,src: tail.take(end-at-4))
+			at=end
+		else:
+			if n>=SC_NONE-1: return SC_NONE
+			if n<dst.len: dst[n]=pattern[i]
+			n+=1
+	if at!=fields.len: return SC_NONE
+	return n

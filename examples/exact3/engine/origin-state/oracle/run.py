@@ -161,6 +161,7 @@ def integrated():
     for name in ['time','state']:
         output = run(3,f'cargo run --offline --locked --quiet --bin adapter_{name}',integrate.I)
         assert output==(O/(name+'.txt')).read_text(),(name,output[:300])
+    run(3,'cargo run --offline --locked --quiet --bin adapter_notebook',integrate.I)
     evidence['adapter_vectors'] = ['time','state']
     os.environ['ORIGIN_MODEL_SEED']='7'
     more = run(3,'cargo test --offline --locked --test origin_model -- --ignored',integrate.I)
@@ -218,6 +219,8 @@ def main():
             evidence['wasm'][name]['passed']=count
         job.result()
     integrated()
+    coverage=run(3,'python3 oracle/km.py prepare')
+    evidence['native_k_functions_executed']=int(re.search(r'runtime (\d+) missing \[\]',coverage)[1])
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
     temp = S/'evidence.json.tmp'
     temp.write_text(json.dumps(evidence,indent=2)+'\n')

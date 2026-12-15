@@ -9,3 +9,9 @@ pub fn test_base_digest_refusal() -> bool:
 	if base_sha512(s: b"abc", edit dst: buf.as_mut_slice().take_mut(63))!=0 or buf[0]!=99: return false
 	if base_sha256(s: b"abc", edit dst: buf.as_mut_slice())!=32 or buf[0]!=186: return false
 	return base_sha512(s: b"abc", edit dst: buf.as_mut_slice())==64 and buf[0]==221
+
+@export_abi
+pub fn test_base_digest_exact() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 32]=fixed_new()
+	return crypto_digest(sha: 256, data: b"abc", edit dst: buf.as_mut_slice())==32 and buf[0]==186
