@@ -94,6 +94,9 @@ source.write_text(raw[raw.index('/// A borrowed view'):raw.index('/// Owns the f
 from ordered import replace_ordered
 replace_ordered(p,here)
 
+replace_between(origin,'impl fmt::Display for OriginRefusal','impl std::error','')
+replace_between(origin,'impl fmt::Display for StoreWhy','/// Rows at the head','')
+origin.write_text(origin.read_text().split('/// Check the origin declaration')[0].replace('use std::{collections::BTreeMap, fmt};','use std::fmt;').replace('{Epoch, MAX_BATCH_BYTES}','Epoch')+(here/'origin.rs').read_text())
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.
 import re,json

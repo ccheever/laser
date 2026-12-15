@@ -88,6 +88,16 @@ fn main() {
         map.range((std::ops::Bound::Excluded(&3), std::ops::Bound::Included(&8)))
             .collect::<Vec<_>>()
     );
+    println!(
+        "{}",
+        origin::OriginRefusal::ProductLinks {
+            name: "é\n".into()
+        }
+    );
+    println!(
+        "{:?}",
+        origin::check_catalog(&Descriptor::default(), "a", "b", false).map(|c| c.id)
+    );
     source_client::exercise();
     ports_client::exercise();
 }

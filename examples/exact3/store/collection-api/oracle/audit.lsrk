@@ -191,3 +191,10 @@ pub fn test_ca_opaque_lookup() -> bool:
 	if ca_seek(phase: 2, edit a: v)!=3 or v[5]!=1: return false
 	v[6]=1
 	return ca_seek(phase: 3, edit a: v)==4
+
+pub fn test_ca_missing_origin_session() -> bool:
+	var a: FixedArray[u32, 2]=fixed_new()
+	var words: FixedArray[u64, 64]=fixed_new()
+	let h=words.as_mut_slice()
+	let code=ca_session(op: 0, top: 36, a: 0, b: 0, limit: 0, spec: a.as_slice(), app: b"a", name: b"b", edit h:)
+	return code==303
