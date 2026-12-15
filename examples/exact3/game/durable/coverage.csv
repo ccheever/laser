@@ -1,0 +1,4 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+game/durable/src/lib.rs,227,partial,name.lsrk,oracle/names.rs,Name validation only
+game/durable/src/refusal.rs,15,untouched,,,Interface mapped
+game/durable/tests/store.rs,106,partial,names_test.lsrk,oracle/names.sh,Name fixture only
