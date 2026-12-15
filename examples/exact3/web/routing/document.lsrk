@@ -149,8 +149,7 @@ pub fn web_routing_document(flags: u32, text: Slice[u8], ends, rows: Slice[u32],
 	if first!=0: p=web_routing_origin(s: text.tail(ends[first]).take(ends[first+1]-ends[first]), start: p, edit dst:)
 	if second!=0: p=web_routing_origin(s: text.tail(ends[second]).take(ends[second+1]-ends[second]), start: p, edit dst:)
 	if p<0: return p
-	let result=WebLaunch(html:, preconnect: as_u32(p)-html, sources:)
-	meta[0]=result.html
-	meta[1]=result.preconnect
-	meta[2]=result.sources
+	meta[0]=html
+	meta[1]=as_u32(p)-html
+	meta[2]=sources
 	return p

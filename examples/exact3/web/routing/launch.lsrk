@@ -1,5 +1,4 @@
 from "text.lsrk" import base_compare
-from "types.lsrk" import WebLaunch
 
 // Variable text fields use adjacent offsets in the draft's byte store.
 fn web_routing_offsets(text: Slice[u8], offsets: Slice[u32]) -> bool:

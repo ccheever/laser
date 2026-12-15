@@ -41,10 +41,12 @@ def prepare(w,rust,run):
             start=body.index('    if !plan.nodes.iter().any(|node| entry_frame')
             end=body.index('\n}',start)+2
             body=body[:start]+Path('oracle/adapter/session.rs').read_text()+body[end:]
-            for name in 'input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
+            for name in 'literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
                 body=replace_function(body,name)
             body+=Path('oracle/adapter/facts.rs').read_text()
-            file='routing_linked' 
+            from bridge import script
+            body=script(body)+Path('oracle/adapter/publication.rs').read_text()
+            file='routing_linked'
         (out/(file+'.rs')).write_text(body)
     run('rustc','--edition=2021','--crate-name','routing_abi','--crate-type=rlib','-O',
         'oracle/adapter/lib.rs','-L',w,'-lstatic=webrouting','-o',w/'librouting_abi.rlib',
@@ -64,11 +66,11 @@ def integrate(w,rust,run,stage,clean,full):
     cmds=[('routing',['exact-static-web','--lib','--','routes::','route_tests::']),
           ('requests',['exact-static-web','--test','route_requests','--test','routed_items','--','--include-ignored']),
           ('cold',['exact-static-web','--lib','--','--ignored','cold_transport_selection']),
-          ('walk',['exact-static-web','--lib','--','--ignored','route_publication_walk']),
           ('shell',['exact-static-web','--lib','--','--ignored','route_shell_builds_one_document_per_pattern']),
           ('dependent',['exact-web-routes-check'])]
     if full:
         cmds.append(('web',['exact-static-web']))
+    cmds.append(('walk',['exact-static-web','--lib','--','--ignored','route_publication_walk']))
     bad=[]
     for key,args in cmds:
         cmd=base+args
@@ -94,6 +96,7 @@ def integrate(w,rust,run,stage,clean,full):
             calls[line.split('\t')[-2]]+=1
         stage[key]=dict(counts,exit=code,calls=dict(calls))
         print(key,stage[key],flush=True)
+        (w/'results.json').write_text(__import__('json').dumps(stage,indent=2))
         if code or not counts['passed'] or not calls:
             bad.append(key)
             d=Path('oracle/failures')
@@ -101,5 +104,8 @@ def integrate(w,rust,run,stage,clean,full):
             detail=re.sub(r'(?m)^test .*? \.\.\. (ok|ignored.*)\n','',text)
             (d/(key+'.txt')).write_text(clean(detail))
             if not counts: break
+    if 'requests' in stage:
+        from publication import control
+        control(w,rust,stage,clean)
     stage['complete']=full and not bad
     if bad: raise RuntimeError('failed integration: '+str(bad))

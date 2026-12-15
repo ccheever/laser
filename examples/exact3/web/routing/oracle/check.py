@@ -16,7 +16,7 @@ def clean(s):
     return s
 
 def run(*args, fail=False, **kw):
-    label = clean(shlex.join(list(map(str,args))))
+    label = clean(shlex.join(list(map(str,args)))).replace(sys.executable,'python3')
     stage['commands'].append(label)
     print(label[:145],flush=True)
     r = subprocess.run(args,text=True,capture_output=True,**kw)
@@ -122,10 +122,21 @@ def replay(k,seed=False):
         stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(tests)-len(cases),passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed')
 
+def mutations():
+    import csv
+    run(sys.executable,'-B','oracle/audit.py')
+    with open('mutation-sample.tsv') as f:
+        rows=list(csv.DictReader(f,delimiter='\t'))
+    assert rows and all(row['result']=='refused' for row in rows)
+    assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
+    stage['kmutate']=dict(seed=1212,files=len(set(r['file'] for r in rows)),refused=len(rows))
+    print(stage['kmutate'],flush=True)
+
 def main():
     global stage
     k=stage_k()
     if mode=='replay': return replay(k)
+    if mode=='mutations': return mutations()
     build(k)
     stage=data['rung2']={'commands':[]}
     reference()
@@ -146,7 +157,9 @@ def main():
         replay(k)
         replay(k,True)
         stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
-    if mode=='vectors': Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    if mode in ('check','vectors'):
+        mutations()
+        (w/'vectors.json').write_text(json.dumps(data,indent=2)+'\n')
     if mode in ('check','integration'):
         from integration import integrate
         stage=data['rung3']={'commands':[]}

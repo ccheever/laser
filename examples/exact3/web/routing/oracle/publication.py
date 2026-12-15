@@ -34,4 +34,3 @@ def control(w,rust,stage,clean):
     diff=sorted(k for k in stock.keys()|linked.keys() if stock.get(k)!=linked.get(k))
     stage['publication']=dict(stock=len(stock),linked=len(linked),differences=diff)
     if diff:raise ValueError(f'{len(diff)} publication differences')
-

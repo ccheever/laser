@@ -65,3 +65,26 @@ pub(crate) fn lowered_inputs(plan:&Plan,development:bool)->BTreeSet<usize>{
     let n=k::web_routing_inputs(flags,&events,&rows,&mut ids).unwrap();
     ids[..usize::try_from(n).unwrap()].iter().map(|&i|i as usize).collect()
 }
+
+pub(crate) fn admit(plan:&Plan)->Result<(),Box<exact_diag::Diagnostic>>{
+    let refresh=plan.handlers.iter().any(|h|exact_plan::bytecode::instructions(plan.code(plan.action(h.action).body))
+        .any(|i| i.is_ok_and(|i|i.op==exact_plan::Opcode::Refresh)));
+    let flags=bits(&[!plan.resource_pages.is_empty(),scalar_session(plan),refresh,stateful(plan),
+        !plan.resources.is_empty(),!plan.mutations.is_empty(),!plan.handlers.is_empty(),plan.slots.len()!=1,
+        plan.routes.iter().any(|r|!r.notfound&&r.parent.is_none())]);
+    match k::web_routing_admit(flags).unwrap(){
+        0=>Ok(()),
+        1=>Err(refusal(STATIC,"Unsupported pair: resource refresh + scalar routes. Scalar routed refresh needs transactional action lowering",
+            "Use a mutation refresh or add transactional scalar route actions").into()),
+        2=>Err(refusal(STATIC,"Routed state needs visit-owned history and retirement lowering",
+            "Add an action handler or mark the root route `tab` for multi-screen push stacks").into()),
+        3=>Err(refusal(STATIC,"URL shells need a route root","Declare a literal tab root").into()),
+        _=>unreachable!()
+    }
+}
+
+pub(crate) fn commit_call(routed:bool,_visit:bool)->&'static str {
+    static CALL:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+    if !routed {return ""}
+    CALL.get_or_init(||k::write("commit",32,|dst|k::web_routing_commit(1,dst)).unwrap())
+}
