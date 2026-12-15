@@ -17,3 +17,12 @@ allocating. K includes the native boundary on each call. The samples
 are noisy and do not support substitution on speed. Use the same
 workload after assembly. Shared records require the fixed join because
 CsParser contains booleans. No direct exact-motion calls occur here.
+
+## Patterns
+
+The pattern builder uses the landed tree schema to check row fields
+and edge lists. Pending items share a caller-supplied stack. An arm
+records its own token for the duplicate diagnostic. Name validation
+delegates to cursor, except that fields accept reserved words.
+The native and Wasm build through enums.lsrk certified 2134 of 3561
+sites. The builders still need runtime replay through the driver.

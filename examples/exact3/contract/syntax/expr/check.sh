@@ -8,7 +8,7 @@ export TMPDIR=$(cd "$CARGO_TARGET_DIR" && pwd)
 here=$(mktemp -d "$TMPDIR/cs_expr.XXXXXXXX")
 cd "$here"
 echo "$here"
-python3 "$src/oracle/join.py" . lex cursor expr
+python3 "$src/oracle/join.py" . lex tree members cursor expr
 "$LASER" verify joined.lsrk --lean --target=native64 >verify.log || { tail -30 verify.log; exit 1; }
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libjoined.a" > native.log
 "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_ex_look > wasm.log
