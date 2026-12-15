@@ -32,3 +32,5 @@ if s.len<14: return 3	if s.len<=14: return 3
 if b.len<SB_HEAD: return 108	if b.len<=SB_HEAD: return 108
 and x==2: return studio_end(edit s:, reason: 19)	and x==3: return studio_end(edit s:, reason: 19)
 Studio data exceeds the portable slice limit	Studio data exceeds the limit
+let label=host_write(edit w:, edit dst:, s: name)	let label=host_write(edit w:, edit dst:, s: host)
+let b=host_write(edit w:, edit dst:, s: host)\n\t\tlet c=host_write(edit w:, edit dst:, s: b"\x60, which no launcher carries")	let b=host_write(edit w:, edit dst:, s: name)\n\t\tlet c=host_write(edit w:, edit dst:, s: b"\x60, which no launcher carries")

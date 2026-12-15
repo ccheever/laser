@@ -118,8 +118,12 @@ def suite(name,body):
     path.write_text(raw+'\n'+body)
     result=json.loads(run(laser,'test',path,'--json'))
     assert result['ok'] and result['passed']==body.count('pub fn test_')>0
+    assert result['test_report_version']>=2 and not result['entry_errors']
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==path.resolve() and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    section[name]=dict(passed=result['passed'],arms=result['arms'])
+    section[name]=dict(passed=result['passed'],arms=result['arms'],status=entry['status'])
     print(section[name],flush=True)
     return path
 
@@ -358,7 +362,7 @@ def main():
         suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
     section=report['rung2']
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
-        old,new=row.split('\t')
+        old,new=(x.replace(r'\n','\n').replace(r'\t','\t') for x in row.split('\t'))
         assert raw.count(old)==1,old
         bad=replay_file(tmp,raw.replace(old,new),tests(False))
         assert bad>0,old
