@@ -554,7 +554,11 @@ Cargo.lock in the same temporary workspace, build exact-cli in release
 mode and set EXACT_SESSION_BINARY to that executable. The unmodified
 release test reported the identical mismatch, recorded separately
 in [stock.json](oracle/stock.json). The failed assertion prevents the
-follow-up URL request. The ledger leaves release.rs uncredited.
+original follow-up URL request. The additional release probe replays
+the same app, seed, depth, verification, wait and URL operations. It
+confirmed the false claim and a successful URL response. This covers
+the input sequence for release.rs without making the original test
+pass.
 [Release results](oracle/hourly-release.json) carry the same native
 archive and source digests as the regular integration run.
 
@@ -584,3 +588,20 @@ discarded-result adapter. Across 29 files the fresh sweep refused
 1,164 changes. The compiler refused 21 and test execution refused
 1,143. None timed out or survived. See the [audit response](AUDIT-RESPONSE.md)
 for case selection, remaining ABI limits and the host control.
+
+The ledger covers all 39 files and 12,614 physical Rust lines. Rung 2
+covers 21 implementation files and 15 replayed test files, totaling
+10,254 lines. Three test files covering 2,360 lines remain at rung 0.
+The Notes CLI and guard tests require edits using obsolete syntax.
+The original property loop aborts on its second input. Separate
+diagnostics reached the modern equivalents, without changing the
+status of those files. In exact_state.rs the scanner input after the
+inventory failure runs in the differential corpus. The Notes verdict
+in verify.rs fails after the case's only verification input.
+
+No row reaches rung 3. The audit of the earlier revision found no
+clean wrong answer and no instance of Rust deciding a claimed K
+operation, but its adapter inspection was incomplete. The earlier
+walk verdict depended on a now-refused multi-scroll change. Only
+the coordinator assigns rung 4. Keep shipping Rust until the suite,
+ownership and performance gates can all be satisfied.

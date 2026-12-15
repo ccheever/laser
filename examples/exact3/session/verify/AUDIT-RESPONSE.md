@@ -35,7 +35,9 @@ The other entry controls check bypasses only.
 ## F3. Remainder
 
 Properties now calls base_fmod from the shared libm remainder source.
-All 20 vendored base sources match snapshot 006. The Rust control
+All 20 vendored base sources are identical in snapshots 006 and 007.
+The final sync added 007. The base refresh reported 20 matches and
+zero copies. The Rust control
 uses libm 0.2.16 and native %. All 1,000,400 bit pairs agreed, counting
 NaNs by class and distinguishing signed zeros. The direct K tests
 also cover subnormal operands and special values.
@@ -120,3 +122,26 @@ The guard and property loops exercise dependencies directly. The new
 target stays separate from the pinned Rust suites. CLI, id_and_enum
 and footprints_and_certify remain at rung 0 because the original edits
 or full loop could not run.
+
+The release rerun passed all four readings. The unchanged release
+case failed at line 56 on node 28 versus 26, as it did on stock Rust.
+The separate url_after_seeded_walk target restarts the same fixture,
+uses the restored panic seed and depth two, waits for the receipt
+and requests the URL. It verified a false runtime claim, the router
+refusal text and a successful URL response. All inputs in release.rs
+therefore ran through the integrated build. Its row is replayed at
+rung 2. The failing assertion still blocks rung 3.
+
+The first supplemental target reached the URL call, then failed on
+removal of a directory the session had already deleted. The probe
+now tolerates only NotFound during directory cleanup. I reran the
+release profile with oracle/hourly.py. The pinned suite result was
+identical, the supplemental probe passed and the profile exited 101.
+The release entries in [evidence](evidence.json) and the [release
+record](oracle/hourly-release.json) come from that rerun. Both the
+joined source and native archive hashes match the full check.
+
+The final K-only replay ran outside the checkout with the Rust tree
+and both pin variables unset. All 1,010 cases passed on the three
+laser test arms. The regular run also passed those cases on Wasm.
+No status here grants adoption or coordinator review credit.

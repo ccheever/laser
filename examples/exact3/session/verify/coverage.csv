@@ -33,7 +33,7 @@ session/verify/tests/exact_state.rs,534,test,replayed,2,canonical.lsrk pages.lsr
 session/verify/tests/footprints_and_certify.rs,837,test,untouched,0,,Six passes. The stock parser stops the Q7 loop. Separate visits find seven refused strings in 23. The current-syntax loop passes.
 session/verify/tests/id_and_enum.rs,605,test,untouched,0,,Five passes. Old Notes guard spelling stops the edits. A separate engine probe passes all six with current operators. Original edits unreachable.
 session/verify/tests/readings.rs,246,test,replayed,2,lib.lsrk walk.lsrk,All four ignored release readings passed. Session timing also exercises the external session protocol.
-session/verify/tests/release.rs,96,test,untouched,0,,The release walk reports node 28. The expected node 26 stops the test before the follow-up URL input. No full replay credit.
+session/verify/tests/release.rs,96,test,replayed,2,walk.lsrk served.lsrk seed.lsrk child.lsrk,The release assertion still fails on node 28 versus 26 as on stock. The separate url_after_seeded_walk probe replayed the same sequence through the URL response.
 session/verify/tests/s4_protocol_validate_scene.rs,753,test,replayed,2,scene_checks.lsrk lib.lsrk,All four tests passed. Scene and verify inputs reach K. Protocol and validator dependencies stay Rust.
 session/verify/tests/served.rs,82,test,replayed,2,served.lsrk child.lsrk,Both tests passed with the integrated verifier.
 session/verify/tests/support/typed_failures.rs,136,test,replayed,2,requests.lsrk call_failures.lsrk failure_replay.lsrk,Both regular cases and both ignored carrier cases passed in the CLI test binary.
