@@ -14,16 +14,17 @@ compiler_commit() {
 }
 # Select the SDK's native linker on macOS. LLVM clang drives Wasm.
 if [ "$(uname)" = Darwin ]; then
-    export NATIVE_CC=$(xcrun --find clang) NATIVE_LD=$(xcrun --find ld)
+    export NATIVE_SDK=$(xcrun --show-sdk-path) NATIVE_CC=$(xcrun --find clang) NATIVE_LD=$(xcrun --find ld)
     export WASM_CC=${WASM_CC:-$(dirname "$(command -v llvm-ar)")/clang}
     cat > "$s/bin/clang" <<'END'
 #!/bin/bash
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 case "$*" in
   *wasm32*) exec "$WASM_CC" "$@" ;;
-  *) exec "$NATIVE_CC" "${@/-fuse-ld=lld/--ld-path=$NATIVE_LD}" ;;
+  *) exec "$NATIVE_CC" -isysroot "$NATIVE_SDK" "${@/-fuse-ld=lld/-fuse-ld=$NATIVE_LD}" ;;
 esac
 END
     chmod +x "$s/bin/clang"
+    ln -sf "$(command -v llvm-ar)" "$s/bin/ar"
     export PATH="$s/bin:$PATH"
 fi
