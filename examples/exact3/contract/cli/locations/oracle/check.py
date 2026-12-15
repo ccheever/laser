@@ -74,6 +74,12 @@ def join():
         shutil.copyfile(f,work/f.name)
     imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
     imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
+    lead=Path("support/lead.imports").read_text()
+    for name in re.findall(r'^from "([^"]+)"',lead,re.M):
+        cli=Path(env.get('LOC_SHARED_ROOT',here.parent))
+        directory=cli if name=='shared.lsrk' else cli/'shared'
+        shutil.copyfile(directory/name,work/name)
+    imports+=lead
     # Forma grammar and lexer share private helpers. Keep the published
     # files unchanged and hoist the imports only in the temporary join.
     forma=Path('vendor/forma')

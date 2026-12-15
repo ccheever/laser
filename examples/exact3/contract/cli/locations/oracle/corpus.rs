@@ -60,6 +60,28 @@ fn main() {
         let bytes = plan.encode();
         let root = path.parent().unwrap();
         frame(&mut out, "plan", &bytes);
+        for graph in [map.source_graph(), map.publication_graph()] {
+            frame(&mut out, "graph", format!("{graph:?}").as_bytes());
+        }
+        for local in [false, true] {
+            let published = map
+                .publication_declarations(&plan, local, false)
+                .map(|v| v.map(|p| (p.text, p.replay, p.widget_sources.map(|w| w.encode()))));
+            frame(&mut out, "publication", format!("{published:?}").as_bytes());
+        }
+        if path.ends_with("apps/hello/app.contract") {
+            let mut copy = map.clone();
+            for from in [root.join("no-such-capture"), root.to_path_buf()] {
+                let moved = copy.relocate_sources(&from, Path::new("/restored"));
+                let paths = copy.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                let original = map.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                frame(
+                    &mut out,
+                    "relocated",
+                    format!("{moved:?} {paths:?} {original:?}").as_bytes(),
+                );
+            }
+        }
         let revision =
             contract::contract_revision([("entry", path.file_name().unwrap().to_str().unwrap())]);
         frame(
