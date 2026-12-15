@@ -4,4 +4,4 @@ text/tables/src/gen_grapheme.rs,493,complete,grapheme.lsrk trie.lsrk assemble.py
 text/tables/src/gen_lb.rs,668,complete,lb.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Version and both tries
 text/tables/src/gen_script.rs,924,complete,script.lsrk trie.lsrk assemble.py,tests.lsrk and oracle/run.sh,Script and ordered extension sets
 text/tables/src/lib.rs,290,complete,trie.lsrk lb.lsrk bidi.lsrk grapheme.lsrk script.lsrk tests.lsrk,oracle/run.sh and oracle/mutate.py,All exports and five unit cases
-text/tables/tests/ucd_roundtrip.rs,328,untouched,,,Budget and ignored UCD test
+text/tables/tests/ucd_roundtrip.rs,328,complete,ucd.lsrk tests.lsrk assemble.py,oracle/ucd.sh and laser test,Budget and full roundtrip on reconstructed data only - official UCD absent

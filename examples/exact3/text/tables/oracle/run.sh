@@ -18,3 +18,4 @@ rustc -O --edition=2021 -C panic=abort -C codegen-units=1 -C lto=thin \
     -C link-arg=tables.o "$src/oracle/check.rs" -o check
 ./check
 node "$src/oracle/wasm.mjs"
+bash "$src/oracle/ucd.sh"
