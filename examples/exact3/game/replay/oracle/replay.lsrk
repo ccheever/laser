@@ -191,6 +191,15 @@ fn gr_check_cause(row: Slice[u8]) -> bool:
 	return as_u64(gr_int_cause(as_u32(row.read_u64_le(0))))==row.read_u64_le(8)
 
 fn gr_check_token(row: Slice[u8]) -> bool:
+	var out: FixedArray[u8, 64]=fixed_new()
+	let invalid=b"%gg\x80"
+	if gr_unescape(edit dst: out.as_mut_slice(), data: invalid.take(3), name: true).code!=952: return false
+	if gr_unescape(edit dst: out.as_mut_slice(), data: b"%a\xc2\x80", name: true).code!=944: return false
+	if gr_identity(b"-1 2").code!=946: return false
+	if gr_write_line(edit dst: out.as_mut_slice(), tag: 4, current: 0, data: b"abc", rendered: b"", optional_crash: false).code!=901: return false
+	let head=b"12345678\x01\x00\x00\x00"
+	if gr_write_line(edit dst: out.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"abc", optional_crash: false).code!=901: return false
+	if gr_write_line(edit dst: out.as_mut_slice(), tag: 21, current: 0, data: head, rendered: b"\x00\x00\x00\x00", optional_crash: false).code!=0: return false
 	let name=row[0]!=0
 	let src=row.tail(5)
 	let n=row.read_u32_le(1)
