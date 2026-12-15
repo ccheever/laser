@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+terminal_surface.lsrk	3	1	<	<=	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	not	(removed)	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	or	and	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed)	true	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	or	and	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed)	false	refused	2	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	not	(removed)	refused	1	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	or	and	refused	6	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	3	1	not	(removed)	refused	3	if schema.len<4 or not ce_valid(mode) or not ce_valid(images) or not ce_valid(printed): return 0
+terminal_surface.lsrk	6	1	not	(removed)	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return 0
+terminal_surface.lsrk	6	1	not cd_record(edit dst:, edit w:, fields: count)	false	refused	1	if not cd_record(edit dst:, edit w:, fields: count): return 0
+terminal_surface.lsrk	6	1	not cd_record(edit dst:, edit w:, fields: count)	true	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return 0
+terminal_surface.lsrk	8	3	4	3	refused	2	field.end=4
+terminal_surface.lsrk	9	1	<	<=	refused	0	for i in 0..<count:
+terminal_surface.lsrk	11	1	not	(removed)	refused	1	if not cd_field(schema:, at: pos, edit field:): return 0
+terminal_surface.lsrk	11	1	not cd_field(schema:, at: pos, edit field:)	true	refused	2	if not cd_field(schema:, at: pos, edit field:): return 0
+terminal_surface.lsrk	11	1	not cd_field(schema:, at: pos, edit field:)	false	refused	2	if not cd_field(schema:, at: pos, edit field:): return 0
+terminal_surface.lsrk	14	1	false	true	refused	2	var ok=false
+terminal_surface.lsrk	15	1	cd_eq(a: name, b: b"mode")	false	refused	1	if cd_eq(a: name, b: b"mode"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: mode)
+terminal_surface.lsrk	15	1	cd_eq(a: name, b: b"mode")	true	refused	2	if cd_eq(a: name, b: b"mode"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: mode)
+terminal_surface.lsrk	16	1	cd_eq(a: name, b: b"images")	true	refused	1	if cd_eq(a: name, b: b"images"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: images)
+terminal_surface.lsrk	16	1	cd_eq(a: name, b: b"images")	false	refused	2	if cd_eq(a: name, b: b"images"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: images)
+terminal_surface.lsrk	17	1	cd_eq(a: name, b: b"printed")	true	refused	1	if cd_eq(a: name, b: b"printed"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: printed)
+terminal_surface.lsrk	17	1	cd_eq(a: name, b: b"printed")	false	refused	4	if cd_eq(a: name, b: b"printed"): ok=cd_label(schema:, field:, edit dst:, edit w:, value: printed)
+terminal_surface.lsrk	18	1	cd_eq(a: name, b: b"colors")	true	refused	2	if cd_eq(a: name, b: b"colors"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(as_u64(colors)))
+terminal_surface.lsrk	18	1	cd_eq(a: name, b: b"colors")	false	refused	2	if cd_eq(a: name, b: b"colors"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(as_u64(colors)))
+terminal_surface.lsrk	19	1	cd_eq(a: name, b: b"log")	false	refused	2	if cd_eq(a: name, b: b"log"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(log))
+terminal_surface.lsrk	19	1	cd_eq(a: name, b: b"log")	true	refused	1	if cd_eq(a: name, b: b"log"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(log))
+terminal_surface.lsrk	20	1	cd_eq(a: name, b: b"seq")	true	refused	2	if cd_eq(a: name, b: b"seq"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(seq))
+terminal_surface.lsrk	20	1	cd_eq(a: name, b: b"seq")	false	refused	1	if cd_eq(a: name, b: b"seq"): ok=cd_number(edit dst:, edit w:, kind: field.kind, value: cd_unsigned(seq))
+terminal_surface.lsrk	21	1	not ok	false	refused	2	if not ok: return 0
+terminal_surface.lsrk	21	1	not ok	true	refused	1	if not ok: return 0
+terminal_surface.lsrk	21	1	not	(removed)	refused	1	if not ok: return 0
+terminal_surface.lsrk	22	1	field.end!=schema.len	true	refused	1	if field.end!=schema.len: return 0
+terminal_surface.lsrk	22	1	field.end!=schema.len	false	refused	2	if field.end!=schema.len: return 0
+terminal_surface.lsrk	22	1	!=	==	refused	2	if field.end!=schema.len: return 0
+terminal_surface.lsrk	27	3	24	25	refused	1	return cd_terminal_project(schema:, mode: b"fullscreen", images: b"blocks", printed: b"", colors: 24, log: 0, seq: 0, edit dst:)
+terminal_surface.lsrk	39	1	!=	==	refused	1	if projector!=1: return 0
+terminal_surface.lsrk	39	1	projector!=1	false	refused	1	if projector!=1: return 0
+terminal_surface.lsrk	39	1	projector!=1	true	refused	2	if projector!=1: return 0

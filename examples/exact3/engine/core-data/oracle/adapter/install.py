@@ -25,6 +25,11 @@ def install(src):
             end+=1
         p.write_text(s[:start+1]+'\n'+code+'\n'+s[end-1:])
     replace("lib.rs","extern crate alloc;","extern crate alloc;\nextern crate cd_bridge as k;")
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/shapes.rs").read_text())
+    p=src/"terminal_surface.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub fn project")]+Path("oracle/adapter/terminal.rs").read_text())
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
@@ -143,6 +148,22 @@ def integrated(run,work,crate,reference,scratch):
             counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
             calls[package]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
             assert counts[package]>0 and calls[package], (package,log[-300:])
+        # Replay public Rust inputs through the K-backed version. Keep the
+        # diagnostic trace separate from generated vectors.
+        probe=crate/"examples/core_vectors.rs"
+        shutil.copyfile("oracle/vectors.rs",probe)
+        try:
+            log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
+            calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+            assert {"cd_terminal_default","cd_terminal_dispatch"}<=set(calls["public_examples"])
+            actual=re.sub(r'CD_ENTER \w+\n','',log)
+            actual=actual[actual.index("pub fn test_cd_clock_0"):]
+            expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()
+            if actual!=expected:
+                (scratch/"adapter-vectors.txt").write_text(actual)
+                raise ValueError("public example mismatch")
+        finally:
+            probe.unlink()
         # Compare internal probes separately. They do not count toward either suite.
         for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload")]:
             with (src/file).open("a") as f:

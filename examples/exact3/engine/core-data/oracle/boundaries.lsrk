@@ -79,3 +79,18 @@ pub fn test_cd_need_roots() -> bool:
 	if not cd_need_roots(edits.as_slice()): return false
 	edits[2]=0
 	return not cd_need_roots(edits.as_slice())
+
+pub fn test_cd_terminal_failures() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if cd_terminal_default(schema: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_default(schema: b"\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_default(schema: b"\x00\x00\x00\x00x", edit dst: dst.as_mut_slice())!=0: return false
+	let zero=b"\x00\x00\x00\x00"
+	if cd_terminal_default(schema: zero, edit dst: dst.as_mut_slice())!=5: return false
+	if cd_terminal_dispatch(projector: 0, schema: zero, mode: b"", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_dispatch(projector: 1, schema: zero, mode: b"", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=5: return false
+	if cd_terminal_project(schema: zero, mode: b"\xff", images: b"", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_project(schema: zero, mode: b"", images: b"\xff", printed: b"", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cd_terminal_project(schema: zero, mode: b"", images: b"", printed: b"\xff", colors: 0, log: 0, seq: 0, edit dst: dst.as_mut_slice())!=0: return false
+	var tiny: FixedArray[u8, 4]=fixed_new()
+	return cd_terminal_default(schema: zero, edit dst: tiny.as_mut_slice())==0
