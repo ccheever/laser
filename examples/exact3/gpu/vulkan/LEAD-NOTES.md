@@ -250,6 +250,8 @@ Import [shared/generation.lsrk](shared/generation.lsrk) for `src/generation.rs`,
 
 Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/lib.rs`. Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow. Use `GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`.
 
+Import [shared/offscreen.lsrk](shared/offscreen.lsrk) for `src/host.rs`, `src/lib.rs`. Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target. Use `GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -265,6 +267,8 @@ Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/p
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
 
 Import [shared/adapter.lsrk](shared/adapter.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate. Use `GvAdapterCandidate`, `gv_adapter_find`, `gv_adapter_store`, `gv_adapter_best`.
+
+Import [shared/offscreen.lsrk](shared/offscreen.lsrk) for `src/preflight.rs`. Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target. Use `GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`.
 
 ### readings
 

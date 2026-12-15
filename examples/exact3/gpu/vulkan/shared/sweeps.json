@@ -307,6 +307,31 @@
     "refused": 22,
     "seeded": 22
   },
+  "offscreen": {
+    "command": [
+      "kmutate",
+      "offscreen.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build offscreen_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs offscreen_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "532d0f16b94f8d4fa46de5cd6d778571998823fd45cf143edcad3148853836a1",
+    "refused": 31,
+    "seeded": 31
+  },
   "pass_bindings": {
     "command": [
       "kmutate",

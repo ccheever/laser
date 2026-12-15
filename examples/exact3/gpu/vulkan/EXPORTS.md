@@ -168,3 +168,9 @@ Replace the numeric Block payload. Compute the busy fraction and the cycle estim
 Replace the timestamp free list. Reuse the first available pool that fits the rounded pair count and retain per-submission overflow.
 
 `GvQueryPoolLease`, `gv_query_pool_find`, `gv_query_pool_store`, `gv_query_pool_needed`, `gv_query_pool_take`
+
+## [offscreen](shared/offscreen.lsrk)
+
+Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target.
+
+`GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`
