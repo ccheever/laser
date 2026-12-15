@@ -278,3 +278,16 @@ fn co_depth(a,b: CoCore,seeds: u32) -> CoDepth:
 			if not any or depth<best.d: best=CoDepth(d: depth,n: axis)
 			any=true
 	return best
+
+// Facets has one implementation. Its identity never participates in triangle
+// equality. Keep the marker separate from corner comparison.
+@export_abi
+pub fn co_facet_equal(a,b: u32) -> bool:
+	return a==3 and b==3
+
+@export_abi
+pub fn co_facet_name(edit dst: MutSlice[u8]) -> u32:
+	let name=b"Facet"
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len

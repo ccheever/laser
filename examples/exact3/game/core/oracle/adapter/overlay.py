@@ -1,4 +1,4 @@
-"""Swap only the base bodies in a scratch copy. No changes to tests."""
+"""Swap only the covered bodies in a scratch copy. No changes to tests."""
 from pathlib import Path
 import os
 import re
@@ -20,7 +20,7 @@ with (src / 'lib.rs').open('a') as f:
     f.write('''
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
-    #[link(name = "gc", kind = "static")]
+    #[link(name = "joined", kind = "static")]
     extern "C" {}
     include!(env!("GC_ABI"));
 }
@@ -35,6 +35,23 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
     fault = 'self.store.work().fault(Fault::RollAtWorldTick)' if explicit else 'false'
     s = (s[:pos] + f'\n        chance::draw(self.seed, self.tick, {at}, key.words(), {index}, '
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
+for method, body in {
+    'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
+    'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',
+    'dt': 'crate::gc::gc_world_dt(self.schema.registration.hz).unwrap()',
+}.items():
+    pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
+    end = s.index('\n    }', pos)
+    s = s[:pos] + '\n        ' + body + s[end:]
+p.write_text(s)
+# The schema still selects sealed and paged entries. Ordinary encoded
+# resources use K for the complete length-prefixed SipHash.
+p = src / 'resources.rs'
+s = p.read_text()
+old = 'let mut hash = Hasher::new();\n        hash.bytes(scratch.as_bytes());'
+assert s.count(old) == 1 and s.count('hash.finish()') == 2
+s = s.replace(old, 'let digest = crate::gc::gc_resource_digest(scratch.as_bytes()).unwrap();')
+s = s.replace('hash.finish()', 'digest').replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;')
 p.write_text(s)
 for file in (root / 'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):

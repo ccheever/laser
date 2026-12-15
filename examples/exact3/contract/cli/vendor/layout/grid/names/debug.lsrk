@@ -1,0 +1,67 @@
+// BTreeMap's Debug output uses lexical key order. Sort an index for the
+// formatter without reordering the owner's entries or rebuilding a host map.
+fn gd_greater(keys: Arena[u8], entries: Arena[GdEntry], i, j: u32) -> bool:
+	facets no_gc, fuel
+	let a=entries.at(i)
+	let b=entries.at(j)
+	let length=a.length
+	for p in 0..<length:
+		if p>=b.length: return true
+		let x=keys.at(a.offset+p)
+		let y=keys.at(b.offset+p)
+		if x!=y: return x>y
+	return false
+
+fn gd_sift(keys: Arena[u8], entries: Arena[GdEntry], edit order: Arena[u32], start, end: u32) -> bool:
+	facets no_gc, fuel
+	var i=start
+	let value=order.at(i)
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and gd_greater(keys:, entries:, i: order.at(j+1), j: order.at(j)): j+=1
+		let child=order.at(j)
+		if not gd_greater(keys:, entries:, i: child, j: value): break
+		order[i]=child
+		i=j
+	order[i]=value
+	return true
+
+fn gd_debug(keys: Arena[u8], entries: Arena[GdEntry], lines: Arena[GdOccurrence], tracks: u32, edit dst: Slice[u8], edit meta: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=keys.len or meta.len==0: return false
+	var order: Arena[u32]=arena_new(0)
+	let n=entries.len
+	for i in 0..<n:
+		if not order.push(i): return false
+	var root=n/2
+	while root>0:
+		root-=1
+		let ready=gd_sift(keys:, entries:, edit order:, start: root, end: n)
+	var end=n
+	while end>1:
+		end-=1
+		let first=order.at(0)
+		order[0]=order.at(end)
+		order[end]=first
+		let ready=gd_sift(keys:, entries:, edit order:, start: 0, end:)
+	meta[0]=tracks
+	var pos: u32=1
+	var offset: u32=0
+	for i in 0..<n:
+		let e=entries.at(order.at(i))
+		if meta.len-pos<2: return false
+		let length=e.length
+		for j in 0..<length:
+			dst[offset]=keys.at(e.offset+j)
+			offset+=1
+		meta[pos]=e.length
+		meta[pos+1]=e.count
+		pos+=2
+		var p=e.head
+		while p!=0:
+			if pos>=meta.len: return false
+			let l=lines.at(p-1)
+			meta[pos]=as_u32(l.line)
+			pos+=1
+			p=l.next
+	return pos==meta.len

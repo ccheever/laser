@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/canonical.rs,92,src,complete,1,canonical.lsrk,Iterative postorder and first-use content tables
+layout/api/src/canonical_bytes.rs,352,src,complete,1,canonical_bytes.lsrk,Tree receipt and line encoders
+layout/api/src/interim.rs,195,src,complete,1,interim.lsrk walk.lsrk,Root validation planning reuse publication and absolute walk
+layout/api/src/receipt.rs,838,src,complete,1,receipt.lsrk walk.lsrk,Core pages and K receipt cursor
+layout/api/tests/fields.rs,212,test,untouched,0,,
+layout/api/tests/interim.rs,119,test,untouched,0,,
+layout/api/tests/receipts.rs,188,test,untouched,0,,

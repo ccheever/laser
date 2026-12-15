@@ -7,20 +7,20 @@
   "setup": [
     "clang -dumpversion"
   ],
-  "source_sha256": "4bcb069599ea5b22d36635d782011b316c2eb852c2199f810d8f8df79438caeb",
+  "source_sha256": "d7b5532269182cd8541695056094bdd13580c81b6be071c788559dc223e82aea",
   "rung1": [
     "$LASER verify $WORK/ja.lsrk --lean --target=native64 --json",
     "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a"
   ],
   "native64": {
-    "approved": 243,
-    "residual": 171
+    "approved": 285,
+    "residual": 197
   },
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-api --example ja_vectors",
     "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER verify $WORK/ja.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 -o $WORK/ja.wasm",
+    "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm",
     "node $RUNNER/wasm.js $WORK/ja.wasm",
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
@@ -34,6 +34,11 @@
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER test $WORK/ja_bad.lsrk --json",
+    "$LASER verify $WORK/ja_plan.lsrk --lean --target=native64 --json",
+    "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json",
     "$LASER test $WORK/ja_bad.lsrk --json"
   ],
@@ -59,18 +64,32 @@
     "if fault!=9: s.crossings=1\tif fault!=8: s.crossings=1",
     "s.replacements+=1\ts.replacements+=2",
     "s.draws=draws\ts.draws=0",
-    "args[0]!=6\targs[0]!=7"
+    "args[0]!=6\targs[0]!=7",
+    "if tag>=6:\tif tag>=7:",
+    "plan_value_tag(root)!=6\tplan_value_tag(root)!=7",
+    "bits=as_u64(span.len)\tbits=0"
   ],
   "wasm32": {
-    "approved": 243,
-    "residual": 171,
+    "approved": 285,
+    "residual": 197,
     "passed": 81
   },
-  "bridge_sha256": "489b754de99ba549810e9b5476de31dc1fa4c57168ef159d8b7dfa79619baf66",
+  "native_plan": {
+    "approved": 571,
+    "residual": 291,
+    "tests": 81,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "bridge_sha256": "62640d2c77c84aa9869de76383258d46ecf9887d64bf81b3c76e92d8effb5a89",
   "rung3": [
     "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-api",
-    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
+    "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl",
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-api --example session"
   ],
   "exact-js-api": {
     "passed": 6,
@@ -79,5 +98,6 @@
   "exact-js-ibex": {
     "passed": 170,
     "ignored": 1
-  }
+  },
+  "owner_traces": 1
 }

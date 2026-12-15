@@ -116,6 +116,14 @@ fn main() {
         vec![4, 27],
         vec![9, 1, 0],
     ];
+    for opcode in [10, 11, 31, 32, 43, 60, 61] {
+        cases.push(vec![opcode]);
+    }
+    for size in 0..10 {
+        let mut bytes = vec![41];
+        bytes.resize(size + 1, 0);
+        cases.push(bytes);
+    }
     let mut seed = 0x94a7u32;
     for _ in 0..12 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -150,6 +158,38 @@ fn main() {
         let ff = contract_syntax::parse(&src).unwrap();
         let ee = contract_syntax::expand(&ff).unwrap();
         vector(&ff, &ee, &p, true);
+    }
+    let span = e.root.actions[0].span;
+    for stmt in [
+        Stmt::Send {
+            target: "missing".into(),
+            source: "startActivity".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::Send {
+            target: "missing".into(),
+            source: "fetch".into(),
+            args: vec![],
+            span,
+        },
+        Stmt::More {
+            target: "more".into(),
+            span,
+        },
+        Stmt::Retry {
+            target: "again".into(),
+            span,
+        },
+        Stmt::Match {
+            subject: Expr::None(span),
+            some: ("s".into(), vec![]),
+            none: vec![],
+            span,
+        },
+    ] {
+        e.root.actions[0].body = vec![stmt];
+        vector(&f, &e, &p, true);
     }
     e.root.actions.clear();
     e.root.derives.clear();
@@ -215,6 +255,17 @@ fn dag_vectors(sharing: bool) {
         word(&mut d, id.0);
         count = count.max(id.0 + 1);
         emit(&arena, count, &mut d);
+    }
+    if sharing {
+        let future = NodeId(count + 1);
+        for v in [Some(future), Slot(919), Some(future)] {
+            let a = t.dag_node(&v);
+            cmds.push(t.row(&[0, a, 0, 0]));
+            let id = arena.mk(v);
+            word(&mut d, id.0);
+            count = count.max(id.0 + 1);
+            emit(&arena, count, &mut d);
+        }
     }
     for cmd in [
         [1, 0, 2, 2],
@@ -291,6 +342,17 @@ fn dag_vectors(sharing: bool) {
                 .err()
                 .unwrap_or_default(),
         );
+        emit(&arena, count, &mut d);
+    }
+    // Double the unshared subtree until both weight caps take effect.
+    let mut previous = NodeId(0);
+    for _ in 0..32 {
+        let v = Binary(2, previous, previous);
+        let a = t.dag_node(&v);
+        cmds.push(t.row(&[0, a, 0, 0]));
+        previous = arena.mk(v);
+        word(&mut d, previous.0);
+        count = count.max(previous.0 + 1);
         emit(&arena, count, &mut d);
     }
     t.cells[66] = t.list(cmds);

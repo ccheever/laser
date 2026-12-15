@@ -36,6 +36,12 @@ def harvest(s,r,run,ev):
             inline=inline.replace('assert_eq!(ranked[0].param','observe_sweep(&candidates,&ranked,target,1); assert_eq!(ranked[0].param').replace('assert_eq!(parallel.len()', 'observe_sweep(&candidates,&parallel,target,threads); assert_eq!(parallel.len()')
         extra=Path('oracle/record.rs').read_text()+Path('oracle/'+module+'.rs').read_text()
         (dest/('tests/sc_'+module+'.rs')).write_text(inline.replace('use super::*;',extra))
+    with (dest/'tests/acceptance.rs').open('a') as test:
+        test.write(Path('oracle/record.rs').read_text()+Path('oracle/geometry.rs').read_text())
+        test.write(Path('oracle/adapter/journal.rs').read_text()+Path('oracle/journal_test.rs').read_text())
+    fixture=(r/'examples/scenario_drive_wasm.rs').read_text()
+    extra=Path('oracle/record.rs').read_text()+Path('oracle/example.rs').read_text()
+    (dest/'tests/sc_counter.rs').write_text(fixture+extra)
     result=run('cargo','test','--offline','--locked','-p','exact-game-scenario','--tests',
                '--','--nocapture','--test-threads=1',cwd=dest)
     (s/'harvest.log').write_text(result)

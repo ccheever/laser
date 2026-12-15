@@ -110,3 +110,31 @@ fn extra_cuts() {
     c.step(&Write(9, 0, vec![4; 513]));
     c.images(root, |_| {});
 }
+
+#[cfg(unix)]
+#[test]
+fn paths() {
+    use std::os::unix::ffi::OsStrExt;
+    use NativeOp::*;
+    let raw = |b: &[u8]| PathBuf::from(std::ffi::OsStr::from_bytes(b));
+    let root = raw(b"/\xff");
+    let mut c = NativeCut::default();
+    c.existing(root.join("a//b/./x/."), 1, vec![1]);
+    c.existing(root.join("a/b/x"), 2, vec![2]);
+    c.existing(root.join(raw(b"bad\xff")), 3, vec![3]);
+    c.existing(root.join("a/../é"), 4, vec![4]);
+    c.folder(root.join("a"));
+    c.images(&root, |_| {});
+    c.step(&Rename(3, root.join(raw(b"bad\xff")), root.join("good")));
+    c.step(&Directory(root.join(".")));
+    c.step(&Rename(0, root.join("a/."), root.join("other")));
+    c.images(&root, |_| {});
+    let mut c = NativeCut::default();
+    c.existing("/a".into(), 6, vec![6]);
+    c.existing("a".into(), 7, vec![7]);
+    c.existing("./a".into(), 8, vec![8]);
+    c.existing("../a".into(), 9, vec![9]);
+    c.images(Path::new(""), |_| {});
+    c.images(Path::new("."), |_| {});
+    c.images(Path::new("/"), |_| {});
+}

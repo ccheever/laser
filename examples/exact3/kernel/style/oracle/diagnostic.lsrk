@@ -46,6 +46,10 @@ pub fn test_ks_diagnostic_failures() -> bool:
 		if abort.op!=4: return false
 		let cancel=ks_lib_diagnostic(text:, op: 1, offset: 0, completion: status, written: 0)
 		if cancel.op!=5: return false
+	let before=ks_lib_diagnostic(text:, op: 0, offset: 0, completion: 3, written: 0)
+	if before.op!=5: return false
+	let end=ks_lib_diagnostic(text:, op: 2, offset: 3, completion: 1, written: 0)
+	if end.op!=9: return false
 	let zero=ks_lib_diagnostic(text:, op: 2, offset: 0, completion: 0, written: 0)
 	let too_many=ks_lib_diagnostic(text:, op: 2, offset: 1, completion: 0, written: 3)
 	return zero.op==9 and too_many.op==9

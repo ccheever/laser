@@ -127,7 +127,8 @@ fn ca_capabilities(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32
 	var a=ca_child(x:, i: app)
 	while a!=0:
 		if ca_tag(x:, i: a)==CA_HTTP:
-			let code=ca_http(x:, i: a)
+			let code=ca_http(x:, i: a, edit d:, pos: p)
+			if code==CA_FULL: return CA_FULL
 			if code<=6:
 				p=ca_error(edit d:, pos: p, span: ca_span(x:, i: a), id: b"analyze-undeclared-capability")
 				p=ca_text(edit d:, p:, s: b"`http(\"")
@@ -135,7 +136,7 @@ fn ca_capabilities(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32
 				p=ca_text(edit d:, p:, s: b"\")` in `app ")
 				p=ca_name(edit d:, p:, x:, i: app)
 				p=ca_text(edit d:, p:, s: b" uses [...]` is not a valid HTTP origin: ")
-				p=ca_normal(x:, i: a, size: code, edit d:, pos: p)
+				p=ca_normal(x:, i: a, edit d:, pos: p)
 				p=ca_byte(edit d:, p:, v: 0)
 		if ca_tag(x:, i: a)==CA_CAP and not ca_in(x:, i: a, names: b"audio|camera|clipboard|files|haptics|midi|open-url|share|wakelock|window") and ca_find(x:, root: 1, tag: CA_MODULE, key: a)==0:
 			p=ca_error(edit d:, pos: p, span: ca_span(x:, i: a), id: b"analyze-unknown-capability")
@@ -153,8 +154,12 @@ fn ca_capabilities(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32
 			while line!=0:
 				let url=ca_child(x:, i: line)
 				if url!=0 and ca_is(x:, a: line, s: b"url"):
-					let n=ca_http(x:, i: url)
-					if n<=6 or not ca_permitted(x:, app:, url:, end: n):
+					let n=ca_http(x:, i: url, edit d:, pos: p)
+					if n==CA_FULL: return CA_FULL
+					var result: u32=0
+					if n>6: result=ca_permitted(x:, app:, url:, size: n, edit d:, pos: p)
+					if result==CA_FULL: return CA_FULL
+					if result==0:
 						p=ca_error(edit d:, pos: p, span: ca_span(x:, i: line), id: b"analyze-undeclared-capability")
 						p=ca_text(edit d:, p:, s: b"`source ")
 						p=ca_name(edit d:, p:, x:, i: a)
@@ -165,14 +170,14 @@ fn ca_capabilities(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32
 							p=ca_text(edit d:, p:, s: b"` has no static HTTP origin permitted by `app ")
 							p=ca_name(edit d:, p:, x:, i: app)
 							p=ca_text(edit d:, p:, s: b" uses [...]`: ")
-							p=ca_normal(x:, i: url, size: n, edit d:, pos: p)
+							p=ca_normal(x:, i: url, edit d:, pos: p)
 						else:
 							p=ca_text(edit d:, p:, s: b"reaches `")
-							p=ca_normal(x:, i: url, size: n, edit d:, pos: p)
+							p=ca_normal(x:, i: url, edit d:, pos: p)
 							p=ca_text(edit d:, p:, s: b"`, which is not permitted by `app ")
 							p=ca_name(edit d:, p:, x:, i: app)
 							p=ca_text(edit d:, p:, s: b" uses [...]`: add `http(\"")
-							p=ca_normal(x:, i: url, size: n, edit d:, pos: p)
+							p=ca_normal(x:, i: url, edit d:, pos: p)
 							p=ca_text(edit d:, p:, s: b"\")`")
 						p=ca_byte(edit d:, p:, v: 0)
 				line=ca_next(x:, i: line)

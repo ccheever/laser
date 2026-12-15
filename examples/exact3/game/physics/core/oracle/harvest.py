@@ -43,3 +43,58 @@ def cases(tests,s):
         f.write('mod sorts{'+sorts.replace('#[test]','')+'pub fn run(){'+calls+'}}')
         f.write('mod events{use super::*;use exact_game_data::{encode,decode};'+sample+impact+invalid)
         f.write('pub fn run(){impact_bytes_sort_by_absolute_time_then_manifold_and_coalesce_in_solver_order();seeded_invalid_impact_data_fails_at_build_and_load();}}')
+    # The tiers include these private functions by path. Compile the pin's
+    # bodies verbatim in the vector collector, inside an equivalent module.
+    paths=(tests.parent/"src/tier_sweep_paths.rs").read_text()
+    clamp=(tests.parent/"src/tier_sweep_paths_clamp.rs").read_text()
+    with (s/"sweep.rs").open('w') as f:
+        f.write('use exact_game_physics_core::{wide,PhysicsConfig};\n')
+        f.write(clamp[clamp.index('#[derive',clamp.index('pub(super) struct Plane')-100):clamp.index('/// A plane may be reached')])
+        f.write(clamp[clamp.index('struct Binding'):])
+        f.write(paths[paths.index('pub(super) fn can_recheck'):paths.index('/// The held placement')])
+        f.write(paths[paths.index('#[derive(Clone, Copy, PartialEq)]'):paths.index('/// Contacts on one plane')])
+        f.write(paths[paths.index('fn grant('):paths.index('/// Over a short turn')])
+        f.write(paths[paths.index('pub(super) struct ClosingFace'):paths.index('/// Rotation and recovery')])
+        f.write('mod straight {use super::*;\n'+paths[paths.index('pub(super) fn straight_advance'):paths.index('impl Drift {',paths.index('pub(super) fn straight_advance'))]+'}\n')
+        interior=clamp[clamp.index('back_substitute(&mut coefficients'):clamp.index('release(&mut active, k,')]
+        f.write('fn transfer(active:&[Binding],mut coefficients:Vec<f64>,impulses:&mut [f64],enter:usize)->Option<usize>{'+interior+'Some(k)}')
+    # Lift pure predicates without copying the oracle's answers into K.
+    inputs=(tests.parent/"src/tier_inputs.rs").read_text()
+    query=(tests.parent/"src/tier_query.rs").read_text()
+    kin=(tests.parent/"src/tier_kinematic.rs").read_text()
+    auth=(tests.parent/"src/tier_authoring.rs").read_text()
+    with (s/'predicates.rs').open('w') as f:
+        f.write('fn pose_same(p:&Proxy,now:Option<Transform>)->bool {')
+        f.write(inputs[inputs.index('let now = now.map'):inputs.index('\n}',inputs.index('let now = now.map'))])
+        f.write('fn visit(p:&Proxy,filter:QueryFilter,collider:Collider)->bool{')
+        f.write(query[query.index('if collider.on'):query.index('let mut best:')].replace('return;','return false;')+'true}')
+        f.write('fn moving(pose:Transform,target:KinematicTarget)->bool{')
+        f.write(kin[kin.index('position(pose.0)'):kin.index('\n        }) {',kin.index('position(pose.0)'))]+'}')
+        for name,start,end in [('material','def.material.friction.is_finite()',',\n        "body material"'),('coefficients','def.gravity_scale.is_finite()',',\n        "body coefficients"')]:
+            a=auth.index(start)
+            f.write('fn '+name+'(def:BodyDefinition<Vec3,Vec3,MassProps3D>)->bool{'+auth[a:auth.index(end,a)]+'}')
+    # Deterministic sample clock. The private stage and pair counters are
+    # read inside the original module, leaving arithmetic and ordering intact.
+    profile=(tests.parent/'src/profile.rs').read_text()
+    profile=profile[profile.index('    use std'):profile.index('\n}',profile.index('    use std'))]
+    profile=profile.replace('use std::{collections::BTreeMap, time::Instant};','use std::collections::BTreeMap; struct Instant(u128); impl Instant{fn elapsed(&self)->Self{Self(self.0)}fn as_nanos(&self)->u128{self.0}}')
+    (s/'profile.rs').write_text(profile)
+    with (s/'held.rs').open('w') as f:
+        f.write(paths[paths.index('pub(super) fn release_cluster'):paths.index('/// Measure the attachment')])
+        f.write(clamp[clamp.index('#[derive',clamp.index('pub(in super::super) struct Loads')-90):clamp.index('impl Loads')].split('#[cfg')[0].replace('pub(in super::super)','pub(super)'))
+        f.write(clamp[clamp.index('impl Drift {'):clamp.index('            if !planes.is_empty()')])
+        f.write('self.result.push((roots.clone(),planes.clone()));}}}\n')
+        f.write('fn fast(n:V,v:[V;2],inv:[f32;2])->(u32,[V;2]){')
+        f.write(clamp[clamp.index('    let mass = (n * inv'):clamp.index('        && ids.into_iter()')].replace('return None;', 'return (2,[V::ZERO;2]);'))
+        f.write('{(0,first)}else{(1,[V::ZERO;2])}}')
+        f.write('fn domain(coordinate:f32,support:f32,rate:f32,h:f32,radius:f32)->(u32,u64){use exact_game_physics_core::*;')
+        cut=paths[paths.index('let rate = f64::from(rate)'):paths.index('Err(StepError::SweepDomain')]
+        f.write(cut.replace('return Ok(());','return (0,0);'))
+        f.write('(match bound{SweepBound::Coordinate=>1,SweepBound::SupportCoordinate=>2,SweepBound::Rate=>3,SweepBound::SolidRadius=>4},value.to_bits())}')
+    with (s/'turning.rs').open('w') as f:
+        f.write('fn cells(clock:f32,elapsed:f32,end:f32,depth:f32,limit:f32,terminal:f64)->Result<f32,()>{let from=clock+elapsed;let initial=from;let at=|x:f32|Ok::<_,()>(x);let certify=|_:f32,z:f32,_:f32|(z<=limit,terminal,0.5f64);')
+        start=paths.index('    let mut lo = from;',paths.index('fn turning_cells'))
+        f.write(paths[start:paths.index('\n}',start)+2])
+        f.write('fn terminal(from:f32,end:f32,error:f32,limit:f32,work:&mut u64)->Result<bool,()>{let at=|x:f32|Ok::<_,()>(x);let gap=|x:f32|if x<=limit{2f64}else{0.5};let terminal=end;')
+        start=paths.index('    let mut room = gap(terminal)')
+        f.write(paths[start:paths.index('\n}',start)+2].replace('#[cfg(test)]',''))

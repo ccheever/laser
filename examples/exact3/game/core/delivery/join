@@ -5,3 +5,5 @@ kinds.lsrk
 state.lsrk
 counts.lsrk
 drain.lsrk
+values.lsrk
+policy.lsrk

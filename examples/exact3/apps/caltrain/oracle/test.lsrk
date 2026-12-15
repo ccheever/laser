@@ -1,0 +1,49 @@
+pub fn test_cal_paths() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	if cal_source(which: 0, edit dst: buf.as_mut_slice())!=12: return false
+	if base_compare(a: buf.as_slice(), b: b"app.contract")!=0: return false
+	return cal_source(which: 1, edit dst: buf.as_mut_slice())==1 and buf[0]==47 and cal_input(3)==1
+
+pub fn test_cal_batch() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if cal_start(op: 5, edit state: s.as_mut_slice())!=4: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=5: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=6: return false
+	if cal_step(result: 0, count: 2, edit state: s.as_mut_slice())!=7: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=8: return false
+	if cal_step(result: 1, count: 0, edit state: s.as_mut_slice())!=7: return false
+	if s[2]!=2 or s[3]!=1: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=8: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=9: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=6: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=10: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=11: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	return s[2]==2 and s[3]==0
+
+pub fn test_cal_stops() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	for op in 1..<6:
+		let req=cal_start(op:, edit state: s.as_mut_slice())
+		let end=cal_step(result: 2, count: 0, edit state: s.as_mut_slice())
+		if op==4:
+			if req!=10 or end!=0: return false
+		else if end!=12: return false
+	if cal_start(op: 3, edit state: s.as_mut_slice())!=6: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if cal_start(op: 1, edit state: s.as_mut_slice())!=1: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if cal_start(op: 2, edit state: s.as_mut_slice())!=1: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
+	if cal_step(result: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
+	return cal_step(result: 0, count: 0, edit state: s.as_mut_slice())==0
+
+pub fn test_cal_refuse() -> bool:
+	var m: FixedArray[u32, 3]=fixed_new()
+	if cal_measure(text: b"\xc0", offer: 0, width_bits: 0, size_bits: 0, has_run: false, edit metrics: m.as_mut_slice()): return false
+	if cal_measure(text: b"", offer: 3, width_bits: 0, size_bits: 0, has_run: false, edit metrics: m.as_mut_slice()): return false
+	var s: FixedArray[u64, 4]=fixed_new()
+	if cal_start(op: 6, edit state: s.as_mut_slice())!=12: return false
+	let _=cal_start(op: 3, edit state: s.as_mut_slice())
+	s[2]=0xffffffffffffffff
+	return cal_step(result: 0, count: 1, edit state: s.as_mut_slice())==12

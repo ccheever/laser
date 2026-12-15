@@ -1,0 +1,347 @@
+fn gr_budgeted(f: u32) -> bool:
+	facets no_gc
+	return f==1 or f==3 or f==4 or f==5 or f==9
+
+fn gr_budget_error(fam: Slice[u8],edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	return gr_format(edit dst:,p:,fmt: b"no budgeted carrier for $",a: fam,b: b"")
+
+fn gr_limit(j: Slice[u32],d: Slice[u8],i,k: u32) -> u32:
+	facets no_gc, fuel
+	if k==0: return gr_field(j:,d:,i: i,key: b"maxCalls")
+	if k==1: return gr_field(j:,d:,i: i,key: b"maxRequestBytes")
+	if k==2: return gr_field(j:,d:,i: i,key: b"maxResponseBytes")
+	if k==3: return gr_field(j:,d:,i: i,key: b"maxBytesOut")
+	return gr_field(j:,d:,i: i,key: b"maxConcurrent")
+
+fn gr_within(j: Slice[u32],d: Slice[u8],i,ceiling: u32) -> bool:
+	facets no_gc, fuel
+	for k in 0..<5:
+		let cap=gr_limit(j:,d:,i: ceiling,k:)
+		if cap==0: continue
+		let val=gr_limit(j:,d:,i:,k:)
+		var x: u64=0
+		var y: u64=0
+		if not gr_unsigned(j:,d:,i: val,edit v: x) or not gr_unsigned(j:,d:,i: cap,edit v: y) or x>y: return false
+	return true
+
+fn gr_limits(j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if i==0: return 0
+	if j[i]!=1: return gr_put(edit dst:,p: p,s: b" must be a JSON object")
+	var spec=j[i+2]
+	while spec!=0:
+		let fam=d.tail(j[spec+4]).take(j[spec+5])
+		let f=gr_family(fam)
+		var n=gr_format(edit dst:,p: p,fmt: b".$",a: fam,b: b"")
+		if j[spec]!=1: return gr_put(edit dst:,p: n,s: b" must be a JSON object")
+		let bad=gr_unknown(j:,d:,i: spec,allowed: b"maxCalls,maxRequestBytes,maxResponseBytes,maxBytesOut,maxConcurrent",edit dst:,p: n)
+		if bad!=0: return bad
+		// Rust checks maxConcurrent first, then the four u64 caps in
+		// declaration order. Error priority is observable.
+		for ord in 0..<5:
+			let field=gr_limit(j:,d:,i: spec,k: (ord+4)%5)
+			if field==0: continue
+			var v: u64=0
+			let key=d.tail(j[field+4]).take(j[field+5])
+			if not gr_unsigned(j:,d:,i: field,edit v:): return gr_format(edit dst:,p: n,fmt: b".$ must be a non-negative integer",a: key,b: b"")
+			if gr_eq(a: key,b: b"maxConcurrent") and v>4294967295: return gr_put(edit dst:,p: n,s: b".maxConcurrent exceeds u32::MAX")
+		if (f==3 or f==5) and (gr_field(j:,d:,i: spec,key: b"maxBytesOut")!=0 or gr_field(j:,d:,i: spec,key: b"maxRequestBytes")!=0): return gr_format(edit dst:,p: n,fmt: b": $ has no outbound body to meter",a: fam,b: b"")
+		if f==4 and gr_field(j:,d:,i: spec,key: b"maxResponseBytes")!=0: return gr_put(edit dst:,p: n,s: b": fs.write has no response body to meter")
+		if not gr_budgeted(f):
+			n=gr_put(edit dst:,p: n,s: b": ")
+			return gr_budget_error(fam:,edit dst:,p: n)
+		spec=j[spec+3]
+	return 0
+
+fn gr_strings(edit j: Slice[u32],d: Slice[u8],i,mode: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if i==0: return 0
+	if j[i]!=2: return gr_put(edit dst:,p: p,s: b" must be an array")
+	if mode>2 and j[i+2]==0: return gr_put(edit dst:,p: p,s: b" must not be empty")
+	var v=j[i+2]
+	var mask: u32=0
+	while v!=0:
+		if j[v]!=3: return gr_put(edit dst:,p: p,s: b" entries must be strings")
+		let s=d.tail(j[v+6]).take(j[v+7])
+		if mode==1 and not gr_eq(a: s,b: b"fetch") and not gr_eq(a: s,b: b"WebSocket"): return gr_format(edit dst:,p: p,fmt: b" refuses `$` (allowed: fetch, WebSocket)",a: s,b: b"")
+		if mode==2 and (s.len==0 or gr_control(s)): return gr_format(edit dst:,p: p,fmt: b" contains invalid entry `$`",a: s,b: b"")
+		if mode==3:
+			let method=gr_method(s)
+			if method==0: return gr_format(edit dst:,p: p,fmt: b": unsupported method `$`",a: s,b: b"")
+			mask=mask|(1<<(method-1))
+		if mode==4:
+			if s.len==0 or s.len>64: return gr_format(edit dst:,p: p,fmt: b" contains invalid op name `$`",a: s,b: b"")
+			for k in 0..<s.len:
+				let c=s[k]
+				if not gr_alpha(c) and not gr_digit(c) and c!=45 and c!=46 and c!=95: return gr_format(edit dst:,p: p,fmt: b" contains invalid op name `$`",a: s,b: b"")
+		v=j[v+3]
+	j[i+10]=mask
+	let sorted=gr_sort_values(edit j:,d:,i:)
+	return 0
+
+fn gr_json_presence(edit j: Slice[u32],d: Slice[u8],i: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if j[i]!=1: return gr_put(edit dst:,p: p,s: b" must be a JSON object")
+	let bad=gr_unknown(j:,d:,i: i,allowed: b"policy,optional,platform",edit dst:,p: p)
+	if bad!=0: return bad
+	let pol=gr_field(j:,d:,i: i,key: b"policy")
+	if j[pol]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `policy`")
+	let opt=gr_field(j:,d:,i: i,key: b"optional")
+	if opt!=0 and j[opt]!=5 and j[opt]!=6: return gr_put(edit dst:,p: p,s: b".optional must be a boolean")
+	let arr=gr_field(j:,d:,i: i,key: b"platform")
+	if arr!=0 and j[arr]!=2: return gr_put(edit dst:,p: p,s: b".platform must be an array")
+	var value: u32=0
+	let word=d.tail(j[pol+6]).take(j[pol+7])
+	let err=gr_presence_step(s: word,edit value:)
+	var v=j[arr+2]
+	while v!=0:
+		if j[v]!=3: return gr_put(edit dst:,p: p,s: b".platform entries must be strings")
+		v=j[v+3]
+	if p>=dst.len or dst.len-p<2: return gr_NONE
+	let start=gr_put(edit dst:,p: p,s: b": ")
+	if start>dst.len: return gr_NONE
+	if err!=0:
+		let n=gr_presence_error(s: word,code: err,edit dst: dst.tail_mut(start))
+		if n==gr_NONE: return gr_NONE
+		return start+n
+	if j[opt]==5: value=value|8
+	v=j[arr+2]
+	while v!=0:
+		let item=d.tail(j[v+6]).take(j[v+7])
+		let e=gr_presence_step(s: item,edit value:)
+		if e!=0:
+			let n=gr_presence_error(s: item,code: e,edit dst: dst.tail_mut(start))
+			if n==gr_NONE: return gr_NONE
+			return start+n
+		v=j[v+3]
+	j[i+10]=value
+	return 0
+
+fn gr_target(j: Slice[u32],d: Slice[u8],i: u32,edit t: Slice[u8],edit g: gr_Grant,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if j[i]!=1: return gr_put(edit dst:,p: p,s: b": target must be a JSON object")
+	let id=gr_field(j:,d:,i: i,key: b"kind")
+	if j[id]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `kind`")
+	let kind=d.tail(j[id+6]).take(j[id+7])
+	if gr_eq(a: kind,b: b"localNetwork"):
+		let bad=gr_unknown(j:,d:,i: i,allowed: b"kind,loopback",edit dst:,p: p)
+		if bad!=0: return bad
+		g.kind=4
+		let loopback=gr_field(j:,d:,i: i,key: b"loopback")
+		if loopback!=0 and j[loopback]!=5 and j[loopback]!=6: return gr_put(edit dst:,p: p,s: b".loopback must be a boolean")
+		if j[loopback]==5: g.port=1
+		return 0
+	if gr_eq(a: kind,b: b"scheme"):
+		let bad=gr_unknown(j:,d:,i: i,allowed: b"kind,scheme",edit dst:,p: p)
+		if bad!=0: return bad
+		let v=gr_field(j:,d:,i: i,key: b"scheme")
+		if j[v]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `scheme`")
+		let s=d.tail(j[v+6]).take(j[v+7])
+		var len=s.len
+		if len!=0 and s[len-1]==58: len-=1
+		g.kind=3
+		g.scheme=gr_scheme(s.take(len))
+		if gr_family_scheme(f: g.f,id: g.scheme): return 0
+		if g.f==1: return gr_put(edit dst:,p: p,s: b": `net.fetch` scheme must be `http:` or `https:`")
+		return gr_put(edit dst:,p: p,s: b": `net.websocket` scheme must be `ws:` or `wss:`")
+	let wild=gr_eq(a: kind,b: b"subdomains")
+	if not wild and not gr_eq(a: kind,b: b"origin"): return gr_format(edit dst:,p: p,fmt: b": unknown target kind `$`",a: kind,b: b"")
+	let bad=gr_unknown(j:,d:,i: i,allowed: b"kind,origin",edit dst:,p: p)
+	if bad!=0: return bad
+	let v=gr_field(j:,d:,i: i,key: b"origin")
+	if j[v]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `origin`")
+	let s=d.tail(j[v+6]).take(j[v+7])
+	if gr_find(s:,c: 64)<s.len: return gr_format(edit dst:,p: p,fmt: b": `$` must not contain userinfo",a: s,b: b"")
+	if not wild and gr_find(s:,c: 42)<s.len: return gr_put(edit dst:,p: p,s: b": `*` requires kind `subdomains`")
+	var o=gr_Origin(scheme: 0,port: 0,n: 0)
+	let code=gr_origin(s:,grant: true,wild:,edit dst: t.tail_mut(g.a),edit o:)
+	if code!=0:
+		let q=gr_format(edit dst:,p: p,fmt: b": bad $ `%`: ",a: kind,b: s)
+		return gr_origin_reason(code:,s:,edit dst:,p: q)
+	if not gr_family_scheme(f: g.f,id: o.scheme):
+		if g.f==1 and wild: return gr_put(edit dst:,p: p,s: b": `net.fetch` subdomains require `http` or `https`")
+		if g.f==1: return gr_put(edit dst:,p: p,s: b": `net.fetch` origin requires `http` or `https`")
+		if wild: return gr_put(edit dst:,p: p,s: b": `net.websocket` subdomains require `ws` or `wss`")
+		return gr_put(edit dst:,p: p,s: b": `net.websocket` origin requires `ws` or `wss`")
+	g.kind=1
+	if wild: g.kind=2
+	g.scheme=o.scheme
+	g.port=o.port
+	g.b=g.a+o.n
+	return 0
+
+fn gr_json_entry(edit j: Slice[u32],d: Slice[u8],i: u32,app: bool,edit t: Slice[u8],edit g: gr_Grant,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if j[i]!=1: return gr_put(edit dst:,p: p,s: b": grant must be a JSON object")
+	let cn=gr_field(j:,d:,i: i,key: b"cap")
+	if j[cn]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `cap`")
+	let cap=d.tail(j[cn+6]).take(j[cn+7])
+	let f=gr_family(cap)
+	g.f=f
+	var bad: u32=0
+	if f==0:
+		if not gr_starts(s: cap,p: b"device.") and not gr_starts(s: cap,p: b"runtime."): return gr_format(edit dst:,p: p,fmt: b": unknown capability `$`",a: cap,b: b"")
+		if not app: return gr_format(edit dst:,p: p,fmt: b": runner entitlement `$` cannot be granted to packages",a: cap,b: b"")
+		bad=gr_unknown(j:,d:,i: i,allowed: b"cap,target",edit dst:,p: p)
+	if f==1: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,target,methods",edit dst:,p: p)
+	if f==2: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,target",edit dst:,p: p)
+	if gr_path_family(f): bad=gr_unknown(j:,d:,i: i,allowed: b"cap,path",edit dst:,p: p)
+	if f==5: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,name",edit dst:,p: p)
+	if f==7: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,name,presence",edit dst:,p: p)
+	if f==8: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,scope",edit dst:,p: p)
+	if f==9: bad=gr_unknown(j:,d:,i: i,allowed: b"cap,module,ops",edit dst:,p: p)
+	if bad!=0: return bad
+	let target=gr_field(j:,d:,i: i,key: b"target")
+	if f==0:
+		if j[target]!=3: return gr_put(edit dst:,p: p,s: b": missing or non-string field `target`")
+		let val=d.tail(j[target+6]).take(j[target+7])
+		if val.len==0 or gr_control(val): return gr_format(edit dst:,p: p,fmt: b".target `$` is invalid",a: val,b: b"")
+		return 0
+	if f<=2:
+		if target==0: return gr_put(edit dst:,p: p,s: b": missing `target`")
+		let q=gr_put(edit dst:,p: p,s: b".target")
+		let e=gr_target(j:,d:,i: target,edit t:,edit g:,edit dst:,p: q)
+		if e!=0: return e
+		let ms=gr_field(j:,d:,i: i,key: b"methods")
+		if ms!=0:
+			let k=gr_put(edit dst:,p: p,s: b".methods")
+			let err=gr_strings(edit j:,d:,i: ms,mode: 3,edit dst:,p: k)
+			if err!=0: return err
+			g.mask=j[ms+10]
+		g.c=g.b
+		return 0
+	var v=gr_field(j:,d:,i: i,key: b"name")
+	if gr_path_family(f): v=gr_field(j:,d:,i: i,key: b"path")
+	if f==8: v=gr_field(j:,d:,i: i,key: b"scope")
+	if f==9: v=gr_field(j:,d:,i: i,key: b"module")
+	if j[v]!=3:
+		if f==9: return gr_put(edit dst:,p: p,s: b": missing or non-string field `module`")
+		if f==8: return gr_put(edit dst:,p: p,s: b": missing or non-string field `scope`")
+		if gr_path_family(f): return gr_put(edit dst:,p: p,s: b": missing or non-string field `path`")
+		return gr_put(edit dst:,p: p,s: b": missing or non-string field `name`")
+	let s=d.tail(j[v+6]).take(j[v+7])
+	if gr_path_family(f):
+		if gr_control(s): return gr_put(edit dst:,p: p,s: b".path contains control characters")
+		let n=gr_path(s:,edit dst: t.tail_mut(g.a))
+		if n==gr_NONE: return gr_format(edit dst:,p: p,fmt: b".path `$` must be an absolute, resolved path",a: s,b: b"")
+		let e=gr_namespace_refusal(s: t.tail(g.a).take(n),read: f==3)
+		if e==1: return gr_put(edit dst:,p: p,s: b".path: home-grant-whole: a line names a subtree of the home directory, such as `home:/.ssh`")
+		if e==2: return gr_format(edit dst:,p: p,fmt: b".path: the bundle is read only: `$` cannot name it",a: cap,b: b"")
+		g.b=g.a+n
+		g.c=g.b
+		return 0
+	if f==5 and (s.len==0 or gr_find(s:,c: 61)<s.len or gr_control(s)): return gr_format(edit dst:,p: p,fmt: b".name `$` is invalid",a: s,b: b"")
+	if f==7:
+		if not gr_valid_name(s): return gr_format(edit dst:,p: p,fmt: b".name `$` is not a valid secret name ([a-z0-9._-]{1,64})",a: s,b: b"")
+		if gr_starts(s:,p: gr_PRESENCE_PREFIX): return gr_format(edit dst:,p: p,fmt: b".name `$` uses reserved prefix `exact.presence.`",a: s,b: b"")
+		let presence=gr_field(j:,d:,i: i,key: b"presence")
+		if presence!=0:
+			let k=gr_put(edit dst:,p: p,s: b".presence")
+			let err=gr_json_presence(edit j:,d:,i: presence,edit dst:,p: k)
+			if err!=0: return err
+	if f==8 and not gr_valid_name(s): return gr_format(edit dst:,p: p,fmt: b".scope `$` is not a valid kv scope ([a-z0-9._-]{1,64})",a: s,b: b"")
+	if f==9 and not gr_valid_name(s): return gr_format(edit dst:,p: p,fmt: b".module `$` is not a valid module name ([a-z0-9._-]{1,64})",a: s,b: b"")
+	g.b=gr_put(edit dst: t,p: g.a,s:)
+	if g.b==gr_NONE: return gr_NONE
+	g.c=g.b
+	let ops=gr_field(j:,d:,i: i,key: b"ops")
+	if ops!=0:
+		let k=gr_put(edit dst:,p: p,s: b".ops")
+		let err=gr_strings(edit j:,d:,i: ops,mode: 4,edit dst:,p: k)
+		if err!=0: return err
+		g.mask=0
+		var op=j[ops+2]
+		while op!=0:
+			if g.c!=g.b: g.c=gr_put(edit dst: t,p: g.c,s: b",")
+			g.c=gr_put(edit dst: t,p: g.c,s: d.tail(j[op+6]).take(j[op+7]))
+			if g.c==gr_NONE: return gr_NONE
+			op=j[op+3]
+	return 0
+
+fn gr_grants(edit j: Slice[u32],d: Slice[u8],i: u32,app: bool,edit rows: Slice[u32],edit t: Slice[u8],edit doc: gr_Doc,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	if i==0: return 0
+	if j[i]!=2:
+		if app: return gr_put(edit dst:,p: 0,s: b"`app` must be a JSON array of grants")
+		return gr_put(edit dst:,p: p,s: b" must be an array")
+	let base=doc.used_rows
+	j[i+8]=base
+	var count: u32=0
+	var idx: u64=0
+	var v=j[i+2]
+	while v!=0:
+		var k=gr_put(edit dst:,p: p,s: b"[")
+		k=gr_number(edit dst:,p: k,v: idx,radix: 10)
+		k=gr_put(edit dst:,p: k,s: b"]")
+		var g=gr_blank(f: 0,a: doc.used_text)
+		let e=gr_json_entry(edit j:,d:,i: v,app:,edit t:,edit g:,edit dst:,p: k)
+		if e!=0: return e
+		if g.f!=0:
+			let next=gr_insert(edit rows: rows.tail_mut(base),t:,n: count,g:)
+			if next==gr_NONE: return gr_NONE
+			if next>count: doc.used_text=g.c
+			count=next
+		v=j[v+3]
+		idx+=1
+	j[i+9]=count
+	doc.used_rows=base+count*8
+	return 0
+
+fn gr_parse_json(edit j: Slice[u32],d: Slice[u8],root: u32,edit rows: Slice[u32],edit t: Slice[u8],edit doc: gr_Doc,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if root==0: return gr_syntax_error(doc:,edit dst:)
+	if j[root]!=1: return gr_put(edit dst:,p: 0,s: b"grants.json root must be a JSON object")
+	let prefix=gr_put(edit dst:,p: 0,s: b"root")
+	let bad=gr_unknown(j:,d:,i: root,allowed: b"version,app,packages,limits",edit dst:,p: prefix)
+	if bad!=0: return bad
+	let ver=gr_field(j:,d:,i: root,key: b"version")
+	var version: u64=0
+	if not gr_unsigned(j:,d:,i: ver,edit v: version): return gr_put(edit dst:,p: 0,s: b"grants.json requires integer `version: 1`")
+	if version!=1:
+		let v=d.tail(j[ver+6]).take(j[ver+7])
+		return gr_format(edit dst:,p: 0,fmt: b"unsupported grants.json version `$` (expected 1)",a: v,b: b"")
+	let app=gr_field(j:,d:,i: root,key: b"app")
+	let a=gr_put(edit dst:,p: 0,s: b"app")
+	let err=gr_grants(edit j:,d:,i: app,app: true,edit rows:,edit t:,edit doc:,edit dst:,p: a)
+	if err!=0: return err
+	let packages=gr_field(j:,d:,i: root,key: b"packages")
+	if packages!=0 and j[packages]!=1: return gr_put(edit dst:,p: 0,s: b"`packages` must be a JSON object")
+	var pkg=j[packages+2]
+	while pkg!=0:
+		let key=d.tail(j[pkg+4]).take(j[pkg+5])
+		if key.len==0 or gr_eq(a: key,b: b"app"): return gr_format(edit dst:,p: 0,fmt: b"invalid package principal `$` in `packages`",a: key,b: b"")
+		if gr_control(key): return gr_format(edit dst:,p: 0,fmt: b"package principal `$` contains control chars",a: key,b: b"")
+		let p=gr_format(edit dst:,p: 0,fmt: b"packages[$]",a: key,b: b"")
+		if j[pkg]!=1: return gr_put(edit dst:,p: p,s: b" must be a JSON object")
+		let unknown=gr_unknown(j:,d:,i: pkg,allowed: b"injectGlobals,allowImporters,grants,limits",edit dst:,p: p)
+		if unknown!=0: return unknown
+		let gl=gr_field(j:,d:,i: pkg,key: b"injectGlobals")
+		let imp=gr_field(j:,d:,i: pkg,key: b"allowImporters")
+		let grants=gr_field(j:,d:,i: pkg,key: b"grants")
+		let limits=gr_field(j:,d:,i: pkg,key: b"limits")
+		let q=gr_put(edit dst:,p: p,s: b".injectGlobals")
+		let e=gr_strings(edit j:,d:,i: gl,mode: 1,edit dst:,p: q)
+		if e!=0: return e
+		let u=gr_put(edit dst:,p: p,s: b".allowImporters")
+		let m=gr_strings(edit j:,d:,i: imp,mode: 2,edit dst:,p: u)
+		if m!=0: return m
+		let h=gr_put(edit dst:,p: p,s: b".grants")
+		let b=gr_grants(edit j:,d:,i: grants,app: false,edit rows:,edit t:,edit doc:,edit dst:,p: h)
+		if b!=0: return b
+		let c=gr_put(edit dst:,p: p,s: b".limits")
+		let l=gr_limits(j:,d:,i: limits,edit dst:,p: c)
+		if l!=0: return l
+		pkg=j[pkg+3]
+	let k=gr_put(edit dst:,p: 0,s: b"limits")
+	return gr_limits(j:,d:,i: gr_field(j:,d:,i: root,key: b"limits"),edit dst:,p: k)
+
+pub fn gr_policy_labels(s: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var doc=gr_doc()
+	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	let err=gr_parse_json(edit j:,d:,root:,edit rows:,edit t:,edit doc:,edit dst:)
+	if err!=0: return as_u64(err)<<32
+	let app=gr_field(j:,d:,i: root,key: b"app")
+	return as_u64(gr_labels(rows:,count: j[app+9],t:,edit dst:))
+

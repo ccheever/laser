@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-engine/build.rs,55,build,partial,2,paint/sides.lsrk,K selection and visitor - bounded catalogue image and coarser host errors
 engine/core-engine/src/app.rs,743,src,untouched,0,,windows
-engine/core-engine/src/border.rs,441,src,partial,2,paint/linear.lsrk paint/inset.lsrk,Only inset_rgba and channel helpers
+engine/core-engine/src/border.rs,441,src,partial,2,paint/linear.lsrk paint/inset.lsrk paint/border.lsrk,Paint shading vector tint and diagnostics. Rust supplies ancestor and plan lookups plus scene storage
 engine/core-engine/src/canonical.rs,121,src,untouched,0,,inspect
 engine/core-engine/src/carried.rs,1390,src,untouched,0,,fields
 engine/core-engine/src/carried/video_tests.rs,22,test,untouched,0,,fields
@@ -59,8 +59,8 @@ engine/core-engine/src/routing_tests/heading.rs,100,src,untouched,0,,routes
 engine/core-engine/src/routing_tests/local_drag.rs,183,src,untouched,0,,input
 engine/core-engine/src/seed_tests.rs,120,test,untouched,0,,publish
 engine/core-engine/src/sites.rs,192,src,untouched,0,,fields
-engine/core-engine/src/stacking.rs,240,src,untouched,0,,paint
-engine/core-engine/src/stacking_absent.rs,55,src,untouched,0,,paint
+engine/core-engine/src/stacking.rs,240,src,partial,2,paint/packing.lsrk paint/stacking.lsrk,Sorted slots and candidate projection in K. Rust supplies plan and reader facts plus storage and shared debug counter
+engine/core-engine/src/stacking_absent.rs,55,src,complete,2,paint/stacking_absent.lsrk,All ten unit operations replayed. Product admission is in sites.rs
 engine/core-engine/src/state.rs,622,src,untouched,0,,state
 engine/core-engine/src/style_snapshot/builder.rs,489,src,untouched,0,,snapshot
 engine/core-engine/src/style_snapshot/harness.rs,264,src,untouched,0,,snapshot

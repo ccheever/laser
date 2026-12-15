@@ -1,0 +1,14 @@
+@export_abi
+pub fn gc_delivery_folds(src: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<src.len:
+		let tag=as_u64(src[p])
+		let prior=src.read_u64_le(p+1)
+		let digest=src.read_u64_le(p+9)
+		let size=src.read_u32_le(p+25)
+		p+=29
+		let bytes=src.tail(p)
+		if gc_delivery_fold(previous: prior, kind: tag, data: bytes.take(size))!=digest: return false
+		p+=size
+	return p==src.len

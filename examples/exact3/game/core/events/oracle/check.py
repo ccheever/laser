@@ -1,10 +1,9 @@
-import hashlib
 import json
 import os
-import platform
 import re
 import subprocess
 from pathlib import Path
+from frames import emit, examples, harvest
 
 root = Path(os.environ["E"])
 laser = os.environ["LASER"]
@@ -25,12 +24,16 @@ def lit(x):
     return literal(bytes.fromhex(x))
 
 
-rows = re.findall(r'(SLOT|KIND|ANCHOR) (.*)', Path('topics.log').read_text())
-assert len(rows) == 27
+rows = re.findall(r'(SLOT|KIND|ANCHOR|TRIM) (.*)', Path('topics.log').read_text())
+assert len(rows) == 28
 for i, (kind, args) in enumerate(rows):
     if kind == 'KIND':
-        a,b = args.split(' ')
-        call = f'kind(src: {lit(a)}, cancel: {lit(b)})'
+        name,a,b = args.split(' ')
+        call = (f'kind(src: {lit(a)}, cancel: {lit(b)}) and '
+                f'gc_events_test_tag(src: {lit(a)}, name: {literal(name.encode())})')
+    elif kind == 'TRIM':
+        a,b = args.split()
+        call = f'trim(src: {lit(a)}, want: {lit(b)})'
     elif kind == 'SLOT':
         a,b,c,d,e,f,g,h,j,k = args.split(' ')
         call = f'slot(src: {lit(a)}, sample: {lit(b)}, player: {c}, slot: {d}, owned: {e}, seen: {f}, want: {lit(g)}, view: {h}, present: {j}, x: {k})'
@@ -38,8 +41,28 @@ for i, (kind, args) in enumerate(rows):
         a,b = args.split()
         call = f'anchor(src: {lit(a)}, ok: {b})'
     tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_test_{call}'])
+cases = re.findall(r'(CAP|DEV|PRESS) (.*)', Path('topics.log').read_text()+Path('queries.log').read_text())
+assert len(cases)==36, len(cases)
+for i,(kind, args) in enumerate(cases):
+    if kind=='CAP':
+        a,b,c=args.split()
+        call=f'dev_case(topic: {lit(a)}, tag: {b}, code: {c})'
+    elif kind=='DEV':
+        a,b,c,d,e=args.split()
+        call=f'dev_command(name: {lit(a)}, topic: {lit(b)}, payload: {lit(c)}, event: {lit(d)}, tick: {e})'
+    else:
+        a,b,c,d,e,f=args.split()
+        call=f'press_case(presses: {lit(a)}, done: {lit(b)}, player: {c}, tick: {d}, ticks: {e}, expect: {f})'
+    tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_{call}'])
+
+# Prove the mutation corpus is the current Rust result, including case order.
+assert '\n'.join(tests)+'\n' == (root/'oracle/vectors.lsrk').read_text()
+admissions=list(examples(literal))
+smoke = tests.copy()
+tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
-program = source + source_tests + '\n'.join(tests) + '\n'
+source_tests += (root/'oracle/contact_limits.lsrk').read_text()
+program = source + source_tests + (root/'oracle/large.lsrk').read_text() + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)
 cmd = [laser, 'test', 'replay.lsrk', '--target=native64']
 log = subprocess.check_output(cmd, text=True)
@@ -53,36 +76,42 @@ edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
           ('phase_check', 'src[p+25]>1', 'src[p+25]>2'),
           ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),
           ('kind', 'if tag==4: return gc_events_blob', 'if tag==8: return gc_events_blob')]
+edits += [
+    ('empty_slots', 'if m==0: return a', 'if m==4294967295: return a'),
+    ('tag_write', 'pat: b"Axis", at: 0): return 2', 'pat: b"Axis", at: 0): return 3'),
+    ('tag_read', 'return tag<=7 and gc_events_kind_write', 'return tag<7 and gc_events_kind_write'),
+    ('capsule', 'if delivery: return 760', 'if delivery: return 761'),
+    ('recording', 'return 761', 'return 760'),
+    ('command', 'dst[8]=0', 'dst[8]=1'),
+    ('topic_suffix', 'topic.len-10==name.len', 'topic.len-10!=name.len'),
+    ('window', 'now-at<=as_u64(ticks)', 'now-at<as_u64(ticks)'),
+    ('consumption', 'edges: consumed, player:, name:): return 0', 'edges: consumed, player:, name:): return 1'),
+    ('player', 'presses[p]==player', 'presses[p]!=player'),
+    ('generation', 'handle.generation!=store.generation', 'false'),
+    ('release', 'if tag!=1: v.flags=1', 'if tag!=0: v.flags=1'),
+    ('fold', 'if state.fold and state.fault!=4:', 'if state.fold and state.fault==4:'),
+    ('arguments', 'if tag==4: state.args+=1', 'if tag==4: state.args+=0'),
+    ('timing', 'src.read_u64_le(at)<=tick:', 'src.read_u64_le(at)<tick:'),
+    ('message', 'msg.aux=payload+4+', 'msg.aux=payload+3+'),
+    ('stable', 'return a.view<b.view', 'return a.view>b.view'),
+]
+# Keep unique shapes and faults, avoiding recompiling long idle runs.
+representatives = {}
+for t,f,x,q,c,a,b,d in harvest():
+    if len(b)<=500 and len(d)<=1024:
+        representatives.setdefault((f,x,len(b),len(d),q,a), (t,f,x,q,c,a,b,d))
+smoke.extend(emit(i,row,literal) for i,row in enumerate(representatives.values()))
+assert '\n'.join(smoke[len(tests)-len(admissions):]) == (root/'oracle/admissions.lsrk').read_text()
+mutation_program=source+source_tests+'\n'.join(smoke)+'\n'
 for name, original, changed in edits:
-    assert program.count(original) == 1
-    Path('mutant.lsrk').write_text(program.replace(original, changed))
+    assert mutation_program.count(original) == 1, (name,mutation_program.count(original))
+    Path('mutant.lsrk').write_text(mutation_program.replace(original, changed))
     trial = subprocess.run([laser, 'test', 'mutant.lsrk'], stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, text=True)
     Path(name+'.log').write_text(trial.stdout)
     assert trial.returncode and 'FAIL test_gc_' in trial.stdout, name
+    print('rejected',name,flush=True)
 
-
-def lean(target):
-    data = json.loads(Path(target+'.json').read_text())
-    assert data['ok'] and data['verification_mode'] == 'lean4' and data['lean_certify_ok']
-    approved = data['lean_approved_sites']
-    return dict(approved=approved, residual=data['lean_total_sites'] - approved)
-
-
-def pin(key, fallback):
-    p = Path(os.getenv('KPORT', '.')) / (key+'-pin')
-    return p.read_text().strip() if p.exists() else os.getenv(key.upper()+'_PIN', fallback)
-
-
-receipt = dict(group='events', host=platform.platform(),
-               compiler_pin=pin('compiler', hashlib.sha256(Path(laser).read_bytes()).hexdigest()),
-               exact3_pin=pin('exact3', 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-               source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-               rungs={'1': dict(commands=['laser verify events.lsrk --lean --target={native64,wasm32} --json',
-                                           'laser build events.lsrk --lean --release --target={native64,wasm32}'],
-                                native64=lean('native64'), wasm32=lean('wasm32')),
-                      '2': dict(commands=['cargo build --offline --locked --release -p exact-game-core',
-                                          'topics --nocapture --test-threads=1',
-                                          'laser test replay.lsrk --target=native64', 'laser test mutant.lsrk per edit'],
-                                topics=len(topics), kinds_and_anchors=len(rows), tests=int(count), refused=[e[0] for e in edits])})
-(root/'evidence.json').write_text(json.dumps(receipt, indent=2)+'\n')
+summary = dict(topics=len(topics),kinds_and_anchors=len(rows), query_cases=len(cases),
+               admissions_per_arm=len(admissions), tests=int(count), refused=[e[0] for e in edits])
+Path('replay.json').write_text(json.dumps(summary,indent=2)+'\n')

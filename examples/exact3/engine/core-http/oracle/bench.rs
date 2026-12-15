@@ -1,27 +1,23 @@
+extern crate alloc;
+use exact_core::{codec::WireKind, keyed::Scalar, CoreFault};
+use port as k;
+#[path = "adapter/json.rs"]
+mod candidate;
 use exact_core_http::Tokens;
 use std::{hint::black_box, time::Instant};
 fn sample(k: bool) -> u128 {
     let s = br#""\uD83D\uDE80\n\"\\""#;
     let start = Instant::now();
     for _ in 0..20000 {
-        let mut bytes = black_box(s).iter().copied().peekable();
+        let bytes = black_box(s).iter().copied();
         let mut out = String::with_capacity(16);
         if k {
-            let (mut state, mut raw, mut chunk) = ([0; 5], [0; 12], [0; 64]);
-            loop {
-                let c = bytes.peek().copied().map_or(256, u32::from);
-                let code = port::http_string(c, 100, &mut state, &mut raw, &mut chunk).unwrap();
-                if state[3] != 0 {
-                    bytes.next();
-                }
-                if state[4] != 0 {
-                    out.push_str(std::str::from_utf8(&chunk[..state[4] as usize]).unwrap());
-                }
-                if code != 0 {
-                    assert_eq!(code, 1);
-                    break;
-                }
-            }
+            candidate::Tokens::new(bytes, 100)
+                .string(|chunk| {
+                    out.push_str(chunk);
+                    Ok(())
+                })
+                .unwrap()
         } else {
             Tokens::new(bytes, 100)
                 .string(|s| {

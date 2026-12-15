@@ -1,0 +1,14 @@
+pub fn test_ch_directives() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ch_directive(flags: 3, index: 0, edit dst: dst.as_mut_slice())!=42: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"cargo::rustc-link-arg-cdylib=--strip-debug"): return false
+	if ch_directive(flags: 3, index: 1, edit dst: dst.as_mut_slice())!=51: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"cargo::rustc-link-arg-cdylib=--compress-relocations"): return false
+	if ch_directive(flags: 3, index: 2, edit dst: dst.as_mut_slice())!=37: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"cargo::rerun-if-changed=src/schema.rs"): return false
+	if ch_directive(flags: 3, index: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_directive(flags: 0, index: 0, edit dst: dst.as_mut_slice())!=37: return false
+	return ch_directive(flags: 0, index: 1, edit dst: dst.as_mut_slice())==0

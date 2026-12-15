@@ -21,9 +21,17 @@
         "command": "$LASER verify dash.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "sites": 383,
-        "approved": 299,
-        "residual": 84
+        "sites": 544,
+        "approved": 421,
+        "residual": 123
+      },
+      {
+        "command": "$LASER verify unit.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 550,
+        "approved": 425,
+        "residual": 125
       },
       {
         "command": "$LASER build unit.lsrk --owner DashUnit --lean --release --emit-abi abi --static-lib libunit.a",
@@ -67,6 +75,7 @@
       {
         "command": "$LASER test bad0.lsrk --json",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "exit": 1,
         "passed": 0,
         "failed": 1,
@@ -79,6 +88,7 @@
       {
         "command": "$LASER test bad1.lsrk --json",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "exit": 1,
         "passed": 0,
         "failed": 1,
@@ -91,6 +101,7 @@
       {
         "command": "$LASER test bad2.lsrk --json",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "exit": 1,
         "passed": 0,
         "failed": 1,
@@ -103,6 +114,7 @@
       {
         "command": "$LASER test bad3.lsrk --json",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "exit": 1,
         "passed": 0,
         "failed": 1,
@@ -121,6 +133,31 @@
         "command": "./owner",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "$LASER test canvas.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test credit.lsrk --json",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
       },
       {
         "command": "cargo build --offline --locked -p exact-canvas -p exact-canvas-painter -p exact-canvas-painter-dash -p exact-gpu-painter",
@@ -202,6 +239,7 @@
       {
         "command": "./mut0.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -218,6 +256,7 @@
       {
         "command": "./mut1.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -234,6 +273,7 @@
       {
         "command": "./mut2.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -250,6 +290,7 @@
       {
         "command": "./mut3.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -266,6 +307,7 @@
       {
         "command": "./mut4.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -282,6 +324,7 @@
       {
         "command": "./mut5.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -298,6 +341,7 @@
       {
         "command": "./mut6.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -314,6 +358,7 @@
       {
         "command": "./mut7.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -330,6 +375,7 @@
       {
         "command": "./mut8.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -346,6 +392,7 @@
       {
         "command": "./mut9.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -362,6 +409,7 @@
       {
         "command": "./mut10.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -378,6 +426,7 @@
       {
         "command": "./mut11.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -394,6 +443,7 @@
       {
         "command": "./mut12.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -410,6 +460,7 @@
       {
         "command": "./mut13.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -426,6 +477,7 @@
       {
         "command": "./mut14.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -442,6 +494,7 @@
       {
         "command": "./mut15.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -458,6 +511,7 @@
       {
         "command": "./mut16.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -474,6 +528,7 @@
       {
         "command": "./mut17.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -490,6 +545,7 @@
       {
         "command": "./mut18.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -506,6 +562,7 @@
       {
         "command": "./mut19.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -522,6 +579,7 @@
       {
         "command": "./mut20.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -538,6 +596,7 @@
       {
         "command": "./mut21.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -554,6 +613,7 @@
       {
         "command": "./mut22.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -570,6 +630,7 @@
       {
         "command": "./mut23.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -586,6 +647,7 @@
       {
         "command": "./mut24.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -602,6 +664,7 @@
       {
         "command": "./mut25.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -618,6 +681,7 @@
       {
         "command": "./mut26.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -634,6 +698,7 @@
       {
         "command": "./mut27.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -650,6 +715,7 @@
       {
         "command": "./mut28.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -666,6 +732,7 @@
       {
         "command": "./mut29.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -682,6 +749,7 @@
       {
         "command": "./mut30.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -698,6 +766,7 @@
       {
         "command": "./mut31.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -714,6 +783,7 @@
       {
         "command": "./mut32.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -730,6 +800,7 @@
       {
         "command": "./mut33.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -746,6 +817,7 @@
       {
         "command": "./mut34.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -762,6 +834,7 @@
       {
         "command": "./mut35.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -778,6 +851,7 @@
       {
         "command": "./mut36.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
       },
@@ -794,8 +868,154 @@
       {
         "command": "./mut37.test",
         "cwd": "$WORK",
+        "expected_refusal": true,
         "stdin": "vectors.bin",
         "exit": 1
+      },
+      {
+        "command": "$LASER build replay.lsrk --lean --release --emit-abi mut38 --static-lib mut38.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "clang main.o mut38.a -lm -o mut38.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./mut38.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "stdin": "vectors.bin",
+        "exit": 1
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session0 --static-lib libsession0.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session0 -o session0.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session0.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session1 --static-lib libsession1.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session1 -o session1.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session1.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session2 --static-lib libsession2.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session2 -o session2.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session2.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session3 --static-lib libsession3.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session3 -o session3.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session3.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session4 --static-lib libsession4.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session4 -o session4.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session4.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session5 --static-lib libsession5.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session5 -o session5.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session5.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session6 --static-lib libsession6.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session6 -o session6.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session6.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
+      },
+      {
+        "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session7 --static-lib libsession7.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 $CRATE/oracle/owner.rs -L $WORK -lstatic=session7 -o session7.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./session7.test",
+        "cwd": "$WORK",
+        "expected_refusal": true,
+        "exit": 101
       }
     ],
     "3": [
@@ -832,7 +1052,11 @@
   "wasm_cut": {
     "command": "$LASER build dash.lsrk --target=wasm32 --release --lean -o dash.wasm",
     "exit": 1,
-    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1536:24: error: unknown type name 'LaserArena'\n 1536 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1546:40: error: unknown type name 'LaserArena'\n 1546 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:"
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1611:24: error: unknown type name 'LaserArena'\n 1611 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1621:40: error: unknown type name 'LaserArena'\n 1621 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:"
+  },
+  "cursor_guard": {
+    "files": 6,
+    "seeds": 1
   },
   "frames": 1514,
   "three_arm_frames": 838,
@@ -908,7 +1132,7 @@
     ],
     [
       "corner size",
-      "frame 7 trap 0 mismatch 113"
+      "frame 7 trap 0 mismatch 109"
     ],
     [
       "corner kind",
@@ -924,6 +1148,10 @@
     ],
     [
       "piece cursor",
+      "frame 0 trap 2 mismatch 0"
+    ],
+    [
+      "piece arrival",
       "frame 0 trap 0 mismatch 4"
     ],
     [
@@ -991,5 +1219,15 @@
       "frame 45 trap 0 mismatch 3"
     ]
   ],
-  "mutations_rejected": 42
+  "mutations_rejected": 52,
+  "owner_mutations": [
+    "accept twice",
+    "inactive slot",
+    "verb count",
+    "trace length",
+    "stale result",
+    "short read",
+    "read twice",
+    "release result"
+  ]
 }

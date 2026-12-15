@@ -96,3 +96,191 @@ The pinned locale parser rejects en_US. Two French failures remained.
 Adding 1000 and 1200 exposed an incorrect pattern change when consecutive
 powers share a divisor (66/68). A carry now compares the next power.
 The replay passed 68/68 and the consumer traces matched byte for byte.
+
+## Dates and provider checks
+
+The chrono-tz build dependency supplies only pinned static zone rows.
+oracle/tzdata.py checks the row count for each of 597 names and
+transcribes those constants into binary columns. K finds the transition
+by UTC time, floors milliseconds, converts days on a March-based 400-year
+cycle, interprets ICU packed Gregorian skeletons, names and glue, and
+resolves BCP47 zone IDs and metazones through two ZeroTries. A missed
+trie discriminator initially forced 56 localized names to GMT offsets.
+Correcting the reader closed all 56 differences. Standalone short time
+includes seconds in this reference. Combined short time omits them.
+The date vector group replays a projected real blob, spring and fall
+transitions, 2100, negative milliseconds, unknown zone, out-of-range
+epoch, and per-call cache counters. The broader native trace now matches
+on 3,358 lines. Other calendars, extension overrides and historical
+timezone edge cases remain outside this evidence.
+
+Blob hashes use the unmodified base 002 codec. Three invalid embedded
+fallback tables now join the standalone corruption suite. Typed ULE
+values are checked before loading the optional fallbacker. Unvalidated
+lookup keys remain raw per ICU. Rust randomizes equal-byte breakdown
+ties, so vectors use distinct sizes. K retains input order for ties.
+
+## Case mapping and Gregorian checkpoint
+
+Case conversion now reads the supplied CaseMapV1 CodePointTrie directly.
+K validates the fast index and exception row bounds, reads deltas, simple
+slots and full mappings, and applies contextual Greek, Armenian, Turkic
+and Lithuanian rules. The Greek precomposed property bytes are transcribed
+from icu_casemap 2.4.0, under vendor/ICU4X-LICENSE. The consumer compares
+upper and lower outputs for every Unicode scalar in English in ascending
+1024-code-point batches. This does not exercise every ordering of combining
+marks. Twelve focused casing examples share one real provider vector.
+The checkpoint had 109 passing groups, 73 refused mutations and 4,496
+matching native consumer lines. The native probe includes the pruned
+asset's refusal of unavailable calendars. A second asset is needed for
+successful use of those calendars.
+
+## Calendar expansion
+
+With all calendar markers packed, the K Gregorian-only planner refused
+valid dates. The new planner resolves explicit calendars and region
+preferences before publication. calendars.lsrk handles solar and lunar
+conversions, Julian-based epochs, Hebrew postponements, tabular Hijri,
+Umm al-Qura, Japanese era codes, and East Asian month lengths and mean
+solar terms outside the official tables. The first 1,320 English and
+French comparisons found 64 differences in narrow eras, leap labels
+and Hebrew month numbering. Extending to ten locales exposed numeric
+override fields including Japanese first years, Han days and Hebrew
+numerals. All 6,600 date lines then agreed. These sample eleven instants
+per calendar and style, without exhaustively checking dates or locales.
+
+calendar_data.lsrk transcribes month masks, leap ordinals and civil
+new-year coordinates from icu_calendar 2.4.0 china_data, korea_data,
+qing_data and ummalqura_data. Year selection and arithmetic run in K.
+Marker IDs are the big-endian hashes from the corresponding ICU marker
+types. The Persian correction years and calendar mathematics adapt
+calendrical_calculations 0.2.4, including algorithms from Calendrical
+Calculations by Reingold and Dershowitz. See vendor/CALENDRICAL-LICENSE
+and vendor/ICU4X-LICENSE. No external Exact3 implementation is used.
+
+## Locale keys, rollback and historic years
+
+A 562-byte tag with seventy variants was valid in Rust. K rejected it
+because its canonicalization workspace was only 512 bytes. K now sorts
+subtags in place by reversing adjacent ranges. The caller lends one
+byte of workspace per input byte and can grow the persistent key buffer
+without changing any row offsets. The vectors check canonical order on
+a descending input. The consumer checks parsing and cache construction.
+
+A damaged Latin digit table returned `Ok(())` during K validation.
+Rust returned a DecimalFormatter postcard deserialization error.
+The K plan builder now checks that all ten strings are single Unicode
+scalars before publishing a row. Changing the first byte of the English
+list and cardinal rule payloads to 255 exposed the same problem in two
+more categories. The old list count was (0, 0, 0, 1, 0), and the plural
+count was (0, 0, 1, 0, 0). Rust kept all five counts at zero. K now
+checks both joiners and all rule spans before publication. The sparse
+DFA and the other ICU schemas still lack full typed validation.
+
+The missing IANA marker in a valid empty provider previously reported
+`Intl open status 1`. K distinguishes missing singleton markers from
+malformed data. The adapter can now return ICU's marker-specific error
+for that case. The native consumer checks full error messages for all
+four reproductions. A separate K vector compares error status, cache
+counts and builds after the damaged list and plural calls.
+
+Year zero and two earlier dates increased the calendar trace to 8,400
+lines. The first comparison exposed 132 uses of the wrong negative
+year sign or direction marks in Arabic, Hebrew and Persian. The K
+field renderer now reads the locale's negative prefix. A valid modified
+English date pattern requests a lowercase Roman year. The supplied ICU
+formatter produces mcmlxx, mmxxiv, mmmm and 5000 for the four test years.
+The K reader implements the override and the boundary at 5000.
+
+## Repeat timing
+
+[Repeat samples](oracle/bench-repeat.txt) used the same percent2_20000
+workload after the option and precision changes. Wall-clock medians were
+5.085 ms in K and 3.019 ms in Rust. The Rust control median was 3.022 ms.
+Ranges were 4.953–8.106 ms for K, 3.014–6.045 ms for Rust and 2.893–6.023
+ms for the control. Eight of nine pairs favored Rust. Shared process peak
+RSS was 2,480 KiB. These are two noisy runs of one conversion workload.
+They cannot predict the cost of loading a full asset, evicting cache
+entries or rendering dates. No shipping change is warranted.
+
+## What this comparison establishes
+
+The reproducible command is `./check.sh`. The Rust reference and adapter
+build in separate scratch workspaces using the same Cargo release flags.
+The adapter binds the K archive through generated wrappers. Its only
+direct dependencies are that wrapper and icu_provider for Rust types and
+response conversion. The carrier declarations and standard derives remain
+in Rust. The runner retains the original test module and the dependent
+sources. The one dependent test exercises a refusal on invalid magic. It
+offers little evidence about successful formatting.
+
+Inputs include every call from the inline tests, fixed extremes and a
+deterministic xorshift stream. Seeds are 7421 for twelve extra damaged
+blob bodies, 0x98bd12 for twenty option tuples and 13409 for nine raw
+binary64 samples. Each build replays the unmodified K program and
+generated assertions. For mutations only, the runner retains constants,
+types and the transitively reachable functions for the matching group.
+Each source edit must match once and yield a reported test failure.
+The runner rejects a compilation error without a test failure report.
+
+The native consumer checks outputs, error strings and state transitions.
+It covers twelve locale tags in the first sweep. It also compares case
+mapping for each Unicode scalar, grouped in ascending order. The second
+consumer uses a 152,877-byte asset, fifteen calendar tags, ten languages,
+four styles and fourteen timestamps. These native comparisons overlap
+the smaller cross-target vectors. The Wasm test driver instantiates the
+compiled K suites directly in Node. The Rust adapters run on native only.
+
+### Remaining limitations
+
+A complete typed ICU4X decoder for every nested table, including sparse
+DFA validation and errors in the same order as Rust, remains unfinished.
+Some failures occur during rendering after a successful warmup and can
+leave a different cache trace. A generic status may lose formatter and
+marker detail. Malformed data outside the fixtures is unverified.
+
+The K path owns all five FIFO caches, locale normalization, pattern
+lookup, rendering and refusal. Host memory supplies the backing loans.
+Decimal intermediates use up to 4,096 bytes, separate date and time
+parts use 512 bytes each and zone labels use 256 bytes. Large custom
+assets can exceed those limits. Full locale grammar, historical zone
+names and extreme calendar years require additional reference coverage.
+In particular, the GMT fallback uses whole minutes. These limitations
+keep catalogue.rs partial even with all of its public entry points in K.
+
+### Key storage growth
+
+A separate native trace, now included in oracle/probe.rs, inserts 67
+number keys of 2,886 bytes each, then revisits 66, 3, 4, 1, 3 and 1.
+Each key includes 360 variants. A full 64-entry FIFO consumes 184,704
+bytes, exceeding the initial 163,840-byte backing allocation. Rust and
+K agreed on every validation, count and build total in the 73-line trace.
+Both ended with 64 entries and 69 builds. Revisiting 3 before inserting 1
+left 3 eligible for eviction. This checks storage growth, compaction and
+FIFO order across calls in the native adapter.
+
+## Compiler change during verification
+
+Compiler update 2 changed the lane pin from dc92ac9b to 378c10b8 during
+the first expanded run. The command stopped before writing evidence.
+
+```
+  File "/home/ccheever/k-port/lanes/js-intl/laser/examples/exact3/js/intl/oracle/run.py", line 232, in <module>
+    assert evidence['compiler_pin']==(pins/'compiler-pin').read_text().strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+```
+
+All results from that invocation are excluded. The runner now records
+rustc and the compiler executable SHA-256, and checks that hash as well
+as the lane pin at the end. The variable-needle reproducer in BLOCKERS.md
+passed 1/1 on the new compiler. Provider comparisons continue to use the
+explicit bounded views. All generated eq_at needles are literals.
+Record imports still cannot remove this join because private cursor
+records pass through helper calls.
+
+The [current compiler benchmark](oracle/bench-378c10b8.txt) uses Rust
+1.100.1. For percent2_20000, median K time was 5.789 ms (5.508–6.072),
+Rust 3.544 ms (3.231–3.755) and Rust control 3.399 ms (3.305–3.491).
+K took longer in all nine pairs. Peak process RSS was 2,476 KiB.
+The earlier measurements are retained as historical results only.

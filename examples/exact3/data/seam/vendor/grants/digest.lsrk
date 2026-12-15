@@ -31,18 +31,17 @@ fn gr_hash_limits(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],i: u32) -> bool:
 
 // Compile identity includes the set of bindings, not individual methods.
 // Visit families in exact: specifier order. Native rows are module-sorted.
-fn gr_hash_grants(edit h: Slice[u32],j: Slice[u32],i: u32,rows: Slice[u32],t: Slice[u8],specs: bool) -> bool:
+fn gr_hash_grants(edit h: Slice[u32],j: Slice[u32],i: u32,rows: Slice[u32],t: Slice[u8],specs: bool,edit buf: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let count=j[i+9]
 	let set=rows.tail(j[i+8])
-	var buf: FixedArray[u8,4096]=fixed_new()
 	if not specs:
 		let hash10=gr_sha_u64(edit h:,v: as_u64(count))
 		for k in 0..<count:
 			let g=gr_get(rows: set,i: k)
-			let n=gr_label(g:,t:,edit dst: buf.as_mut_slice())
+			let n=gr_label(g:,t:,edit dst: buf)
 			if n>buf.len: return false
-			let hash11=gr_sha_str(edit h:,s: buf.as_slice().take(n))
+			let hash11=gr_sha_str(edit h:,s: buf.take(n))
 		return true
 	let order=b"\x05\x03\x01\x08\x09\x07\x06\x02"
 	var total: u64=0
@@ -62,9 +61,9 @@ fn gr_hash_grants(edit h: Slice[u32],j: Slice[u32],i: u32,rows: Slice[u32],t: Sl
 				if pass==0:
 					total+=1
 				else:
-					let n=gr_specifier(g:,t:,edit dst: buf.as_mut_slice())
+					let n=gr_specifier(g:,t:,edit dst: buf)
 					if n>buf.len: return false
-					let hash13=gr_sha_str(edit h:,s: buf.as_slice().take(n))
+					let hash13=gr_sha_str(edit h:,s: buf.take(n))
 				if f!=9: break
 	return true
 
@@ -179,7 +178,7 @@ fn gr_hash_extras(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],app: u32,rows: S
 			v=gr_ent_next(j:,d:,app:,prev: v)
 	return true
 
-fn gr_digest(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t: Slice[u8],compile: Slice[u8],edit dst: Slice[u8]) -> bool:
+fn gr_digest(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t: Slice[u8],compile: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let init=gr_sha_init(edit h:)
 	let resolved=compile.len!=0
@@ -194,7 +193,7 @@ fn gr_digest(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],root: u32,rows: Slice
 	else:
 		let hash31=gr_sha_str(edit h:,s: b"exact-grants:compile-policy:v1")
 		let hash32=gr_sha_u64(edit h:,v: 1)
-	if not gr_hash_grants(edit h:,j:,i: app,rows:,t:,specs: not resolved): return false
+	if not gr_hash_grants(edit h:,j:,i: app,rows:,t:,specs: not resolved,edit buf:): return false
 	if resolved:
 		let extra=gr_hash_extras(edit h:,j:,d:,app:,rows: rows.tail(j[app+8]),t:)
 		let limits=gr_hash_limits(edit h:,j:,d:,i: gr_field(j:,d:,i: root,key: b"limits"))
@@ -205,20 +204,20 @@ fn gr_digest(edit h: Slice[u32],j: Slice[u32],d: Slice[u8],root: u32,rows: Slice
 		if not resolved:
 			let globals=gr_hash_list(edit h:,j:,d:,i: gr_field(j:,d:,i: pkg,key: b"injectGlobals"),default_app: false)
 			let imports=gr_hash_list(edit h:,j:,d:,i: gr_field(j:,d:,i: pkg,key: b"allowImporters"),default_app: true)
-		if not gr_hash_grants(edit h:,j:,i: gr_field(j:,d:,i: pkg,key: b"grants"),rows:,t:,specs: not resolved): return false
+		if not gr_hash_grants(edit h:,j:,i: gr_field(j:,d:,i: pkg,key: b"grants"),rows:,t:,specs: not resolved,edit buf:): return false
 		if resolved:
 			let limits=gr_hash_limits(edit h:,j:,d:,i: gr_field(j:,d:,i: pkg,key: b"limits"))
 		pkg=j[pkg+3]
 	let hashed=gr_hash_graph(edit h:,j:,d:,hashes:,edges:,resolved:)
 	return gr_sha_final(edit h:,edit dst:)
 
-fn gr_digests(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> bool:
+fn gr_digests(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if dst.len<64: return false
 	var h: FixedArray[u32,26]=fixed_new()
 	var first: FixedArray[u8,32]=fixed_new()
-	if not gr_digest(edit h: h.as_mut_slice(),j:,d:,root:,rows:,t:,compile: b"",edit dst: first.as_mut_slice()): return false
-	if not gr_digest(edit h: h.as_mut_slice(),j:,d:,root:,rows:,t:,compile: first.as_slice(),edit dst: dst.tail_mut(32)): return false
+	if not gr_digest(edit h: h.as_mut_slice(),j:,d:,root:,rows:,t:,compile: b"",edit buf:,edit dst: first.as_mut_slice()): return false
+	if not gr_digest(edit h: h.as_mut_slice(),j:,d:,root:,rows:,t:,compile: first.as_slice(),edit buf:,edit dst: dst.tail_mut(32)): return false
 	let n=gr_put(edit dst:,p: 0,s: first.as_slice())
 	return n==32
 

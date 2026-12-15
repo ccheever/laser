@@ -1,0 +1,3 @@
+#[derive(Deserialize)]
+sum EaEvent:
+	Back

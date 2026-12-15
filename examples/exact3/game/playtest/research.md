@@ -59,3 +59,173 @@ examples compare the complete preorder tape, decoded text and selected
 error offsets. Rust still handles command-specific conversion and the
 outer serialization. Mutant runs use just the affected replay and its
 callee closure to keep compile time down.
+
+## Leases, advancement and observations
+
+The lease state is a compact K table in one replaceable byte loan.
+K admits a player only after checking global retirement, retains holds
+by name or view and computes sorted active rows for reset and observe.
+The adapter copies the state when saving and restoring. A release-all
+mutation survived until the trace combined an action and pointer,
+released all actions then lifted the last pointer. The first combined
+lease replay passed native tests but the Wasm Lean gate reported
+573/1153 sites certified and failed at suite.function 85 and 100.
+Splitting the transfer and observation loops fixed it.
+
+K asks the host for one tick at a time, evaluates predicates in preorder,
+selects the event slots for publish and drain, and emits fact differences.
+K selects restore versus log extension versus copy-on-write branching
+on each admission. The host retains the Rust Rc chain and borrowed
+payloads. An early adapter assumed OrderedMap implemented Clone and
+failed with E0599. The corrected copy preserves key order. Packing
+facts on each call adds unmeasured overhead. Only the successful
+integration runs appear in the evidence counts.
+
+## Framing, errors and replay control
+
+K keeps at most 65,537 bytes while scanning a stream. The host supplies
+fill buffers, consumes the exact prefix and writes and flushes each
+response. The first 65,537 bytes determine UTF-8 validity even when the
+unretained suffix would finish a character. A larger Wasm test stack
+accommodates the retained window. Mutations check blank lines, drainage
+and CR handling. The stream oracle checks reply counts and classes.
+
+K dispatches command names, computes batch mutation flags and builds
+the outer envelopes. Each of the 18 error messages is compared with
+Display and two Rust envelopes. The generated library uses private
+template placeholders. No user text is interpreted as a template.
+
+Core, replay and ID pass still supply external handles and operations.
+K decides which pending input to record, which tick to request, whether
+to include recorded digests after a failure, how to combine descriptions,
+which reload path to take and when to step an isolated candidate.
+The adapter still owns rendering some details, lookup of frame ordinals
+and invoking generic game services. Small held-save and capsule vectors
+check decisions. The integrated panic, identity, divergence, input-only
+and pixel tests exercise paths missing from isolated vectors.
+
+## Rendering
+
+K formats scalar IDs, stops, inline observations, grouped owner rows,
+audio, delta entries and screenshots from typed operands. The host
+encodes operands in declaration order and makes the optional observation
+call. Fixed precision formatting rounds the exact f32 significand times
+1000 to nearest even. Decimal doubling handles large positive exponents
+without narrowing to a machine integer. The oracle compares the output
+bytes with the private unmodified Rust encoders, including the seeded
+owner fixture. Command-specific response bodies in json.rs are separate.
+
+## Selection and runtime attribution
+
+The same K sort and deduplication serves observation, release all
+and reset. Provider projection preserves snapshot order. Extracted
+selection loops and compute_facts_delta from the original source for
+66 more comparisons. Four focused three-arm tests passed. Rust retains
+the typed callback values. Count each call site family once per test
+thread in the generated binding. The first trace build failed E0425
+because generated functions live in a submodule. Using crate::trace
+fixed it. The incremental integrated build recorded K calls for all
+19 playtest tests. Run check.sh to regenerate the complete evidence.
+
+## Typed fields
+
+The adapter previously rebuilt an OrderedMap and array tree after
+parsing. Json now borrows a tape position and uses K for object lookup,
+skipping subtrees, array enumeration, numeric conversion, masks, point
+and entity pairs, filters, inline requests and predicate nodes. Integer
+conversion rounds the exact magnitude once, including inputs near a
+halfway point above 2^53. The caller follows child indices to bind the
+public Rust StopOn tree. Some named defaults and error strings remain
+in the host. A scratch local named out failed LSR0002 and was renamed.
+Four focused three-arm tests and both integrated suites passed.
+
+## Named checkpoints
+
+pt_save publishes sorted keys, the clock and a copy of the lease
+table in a replacement byte loan. Storage scales with directory size
+and insertion is linear. Core checkpoint objects stay in an ordinal
+array. pt_open supplies the exact retained subrange. The new comparison
+traces use capacities 1, 2, 4 and 8. They replace entries, restore
+older gestures, compare all names and reject missing keys. Passing a
+view of the old table into pt_save before updating that table failed
+LSR1003. A helper now ends the shared loan at the call boundary.
+
+## Coordinator update a4758abd
+
+Refreshed vendor/core, vendor/data, vendor/replay and vendor/id-pass
+from the coordinator. Only non-test K sources are copied. The new
+base 003 JSON writer emits short backspace and form-feed escapes.
+Playtest requires lowercase four-digit Unicode escapes for both.
+Its grammar accepts leading zeros and bare decimal points in numbers
+and has its own error offsets. Keep the playtest grammar and quote
+policy, with base 002 numeric and text routines. The compiler pin
+remains dc92ac9b. The joined modules still share f32 and bool fields.
+
+## Action scheduling
+
+K specifies tick, player, action or pointer reference and lease change
+for each message, argument, axis, press, release, tap and cancel batch.
+The Rust adapter moves the caller's payload into the requested concrete
+event. A timed plan returns the post-admission lease operation. The
+original session records 40 schedule vectors on the wire. The initial
+name harvester stopped at an inner wildcard (11 names instead of 13).
+Filtering by match-arm indentation includes all 43 known labels and
+five unknowns. The 11 additional masks compare against both the public
+const methods and actual observed facts. Five focused tests and both
+integrated suites passed.
+
+## ID pass
+
+The refreshed ID code now runs in the playtest library. Validation,
+rasterization, depth, transparent coverage and pick run through the
+unchanged id-pass files. The host supplies triangles and accesses a
+producer record by ID. The 16 by 16 interop scene compares all pixels
+plus right and bottom refusals. The K ABI bounds each RGBA surface at
+u32::MAX bytes. Larger surfaces are refused before allocation. The
+focused comparison and both integrated suites passed.
+
+## Replay search
+
+The merged gr_search and gr_answer now control bisection and folding.
+The host performs requests through the pinned Replay implementation of
+Probe. pt_frames consumes canonical event fields with gr_merge_frames.
+A Rust E0308 in the initial adapter required borrowing GrSearch in the
+generated ABI. The fixed adapter passed both test suites. The 12
+search vectors replay real recorded chains at interval one. Thirteen
+more compare first changed frame ordinals and event indices. Non-unit
+intervals, internal load failures and halo cases of capsule decoding
+remain weaker evidence. Rust still owns core saves, capsule materialization,
+recorder queueing and playback, plus Debug formatting of event payloads.
+
+The first 794-vector run passed all 52 native/sanitizer/Pilot tests
+but stopped with "error: wasm32 Lean certify gate failed (1594/3014
+sites Lean-certified)". The two diagnostics were pt_check_directory
+and test_pt_directory_0. Separating the save and open loops made the
+focused Wasm verification pass.
+
+## Command protocol and traced cases
+
+The request planner uses two word arrays in a single loan for scalar
+or paired inputs and records a presence set and first failure. Fixed
+templates also handle replay results, optional pixel data, batch parts
+and all immediate command bodies. The adapter dispatches concrete
+methods and runs batch children on the host. Syntax messages and
+predicate errors now use K templates. The 25 diagnostic and 70
+name, request, rejection and reply samples compare with Rust.
+A separate scratch trace ran after uninstrumented integration. It
+compared call arguments and results at 16 API boundaries in each
+original case, including admission batches and JSONL commands. The
+first run matched 1,048 calls across 19 tests. The byte comparison
+uses full Rust Debug values and is sensitive to toolchain changes.
+
+## Observation storage
+
+pt_retain writes tick-stamped event and baseline payloads. Changes now
+include an offset into the previous immutable baseline, so the adapter
+does not rebuild a Rust map or perform key lookup on retained data.
+K determines the channels, provider sync requests, event slots and
+projections. The host retains typed callback results until returned
+or copied and performs the calls. All 1,048 traced calls still match.
+Parser grammar, readers, field selection, explicit errors and numeric
+defaults now operate on K storage. The adapter binds requested views
+and constructs the Rust public types.

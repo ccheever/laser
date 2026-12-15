@@ -1,0 +1,68 @@
+fn cp_trace_order(s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], keys: Slice[u8], ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var offsets: FixedArray[u32,32]=fixed_new()
+	if not cp_size_index_order(s:, nodes:, bytes:, edit dst: dst.as_mut_slice(), edit ends: offsets.as_mut_slice()): return false
+	for i in 0..<keys.len:
+		if dst[i]!=keys[i]: return false
+	var first: u32=0
+	for i in 0..<ends.len:
+		if offsets[i]!=ends[i]: return false
+		let count=ends[i]-first
+		var copy: FixedArray[u8,256]=fixed_new()
+		if not cp_size_index_key(s:, nodes:, bytes:, i:, edit dst: copy.as_mut_slice()): return false
+		for j in 0..<count:
+			if copy[j]!=keys[first+j]: return false
+		first=ends[i]
+	return true
+
+// Frame header: operation, byte count, end count, argument count,
+// status, answer count. The following three arrays are little endian.
+fn cp_trace(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var pos: u32=0
+	var step: u32=0
+	while pos<data.len:
+		step+=1
+		let op=as_u32(data[pos])
+		let size=as_u32(data[pos+1])
+		let count=as_u32(data[pos+2])
+		let args=as_u32(data[pos+3])
+		let status=as_u32(data[pos+4])
+		let expected=as_u32(data[pos+5])
+		pos+=6
+		let key=data.tail(pos).take(size)
+		pos+=size
+		var ends: FixedArray[u32, 32]=fixed_new()
+		for i in 0..<count:
+			ends[i]=data.read_u32_le(pos)
+			pos+=4
+		var msg: FixedArray[u64, 10]=fixed_new()
+		for i in 0..<args:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+		if op==37:
+			var output: FixedArray[u8,128]=fixed_new()
+			let limit=ends[0]
+			let text=key.tail(limit)
+			let required=cp_index_format_error(code: as_u32(msg[0]), key: key.take(limit), edit dst: output.as_mut_slice())
+			if as_u64(text.len)!=required: return step*100+80
+			for i in 0..<text.len:
+				if text[i]!=output[i]: return step*100+81
+			continue
+		if op==36:
+			if not cp_trace_order(s:, nodes:, bytes:, keys: key, ends: ends.as_slice().take(count)): return step*100+82
+		let actual=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends: ends.as_slice().take(count), edit msg: msg.as_mut_slice())
+		if actual!=status: return step*100+90+actual
+		for i in 0..<expected:
+			let want=data.read_u64_le(pos)
+			if msg[i]!=want: return step*100+i+1
+			pos+=8
+	if step==0: return 1
+	return 0

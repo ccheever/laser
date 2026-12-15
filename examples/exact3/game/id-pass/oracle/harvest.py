@@ -1,7 +1,7 @@
 """Use the original mesh builders and the setup of each geometry test."""
 import os
 from pathlib import Path
-source=Path(os.environ['LANE_ROOT'],'rust/game/id-pass/tests/geometry.rs').read_text()
+source=Path(os.environ['RUST_TREE'],'game/id-pass/tests/geometry.rs').read_text()
 setup=source[source.index('const IDENTITY'):source.index('#[test]')]
 cases=source.split('#[test]')[1:]
 assert len(cases)==4

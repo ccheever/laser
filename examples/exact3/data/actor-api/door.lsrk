@@ -138,7 +138,9 @@ fn actor_admit(edit m: Slice[u64], edit q: Slice[u64], key,payload: Slice[u8]) -
 		if q[10]!=q[2]: return 17
 		let slot=actor_slot(m:, id: q[1])
 		let p=actor_ptr(m:, p: slot)
-		if p==0 or m[p+1]!=q[8] or m[p+2]!=q[9] or m[p+3]!=q[2]: return 13
+		if p==0 or m[p+1]!=q[8] or m[p+2]!=q[9] or m[p+3]!=q[2]:
+			q[16]=q[8]
+			return 13
 		q[16]=m[p+4]
 		if q[12]!=m[p+4]: return 18
 		if m[p+6]!=0 or m[p+5]>=3: return 4
@@ -300,7 +302,9 @@ pub fn actor_door(edit m: Slice[u64], edit q: Slice[u64], account,key,payload: S
 		let index=actor_slot(m:, id: q[1])
 		m[index]=as_u64(start)
 		return actor_grant(edit m:, p: start, q:)
-	if p==0: return 13
+	if p==0:
+		q[16]=q[1]
+		return 13
 	if op==11:
 		q[16]=m[p+15]
 		q[17]=m[p+13]

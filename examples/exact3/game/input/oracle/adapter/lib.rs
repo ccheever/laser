@@ -12,14 +12,32 @@ mod validation_tests;
 #[link(name = "input", kind = "static")]
 unsafe extern "C" {}
 
-pub const POINTER_MOTION: &str = "PointerMotion";
-pub const AXIS_STEP: f32 = 1. / 256.;
+impl Device {
+    pub fn new(kind: DeviceKind, name: impl Into<String>) -> Self {
+        let s = name.into();
+        let mut dst = vec![0; s.len()];
+        let tag = k::gi_device(kind as u32, s.as_bytes(), &mut dst).unwrap();
+        Self {
+            kind: device(tag),
+            name: String::from_utf8(dst).unwrap(),
+        }
+    }
+    pub fn keyboard(name: impl Into<String>) -> Self {
+        Self::new(DeviceKind::Keyboard, name)
+    }
+    pub fn gamepad(name: impl Into<String>) -> Self {
+        Self::new(DeviceKind::Gamepad, name)
+    }
+    pub fn pointer(name: impl Into<String>) -> Self {
+        Self::new(DeviceKind::Pointer, name)
+    }
+}
 pub fn quantize(v: f32) -> f32 {
     f32::from_bits(k::gi_quantize(v.to_bits()).unwrap())
 }
 impl Composite {
-    pub const fn wasd() -> [&'static str; 4] {
-        ["KeyW", "KeyS", "KeyA", "KeyD"]
+    pub fn wasd() -> [&'static str; 4] {
+        std::array::from_fn(|i| NAMES[k::gi_wasd(i as u32).unwrap() as usize])
     }
 }
 fn device(i: u32) -> DeviceKind {
@@ -30,20 +48,23 @@ fn device(i: u32) -> DeviceKind {
     ][i as usize]
 }
 impl Control {
+    fn info(&self) -> u64 {
+        let (group, ordinal) = match self {
+            Self::Key(_) => (6, 0),
+            Self::GamepadButton(b) => (0, *b as u32),
+            Self::PointerButton(b) => (1, *b as u32),
+            Self::Wheel(b) => (4, *b as u32),
+        };
+        k::gi_control_info(group, ordinal).unwrap()
+    }
     pub fn as_str(&self) -> &str {
-        match self {
-            Self::Key(s) => s,
-            Self::GamepadButton(c) => c.as_str(),
-            Self::PointerButton(c) => c.as_str(),
-            Self::Wheel(c) => c.as_str(),
+        match (self.info() as u32, self) {
+            (u32::MAX, Self::Key(s)) => s,
+            (i, _) => NAMES[i as usize],
         }
     }
     pub fn kind(&self) -> DeviceKind {
-        match self {
-            Self::Key(_) => DeviceKind::Keyboard,
-            Self::GamepadButton(_) => DeviceKind::Gamepad,
-            _ => DeviceKind::Pointer,
-        }
+        device((self.info() >> 32) as u32)
     }
     pub fn parse(name: &str) -> Result<Self, BindingError> {
         let n = k::gi_control(name.as_bytes()).unwrap();
@@ -66,9 +87,10 @@ mod control {
 }
 impl Default for AxisConfig {
     fn default() -> Self {
+        let bits = k::gi_default_bits().unwrap();
         Self {
-            dead_zone: 0.,
-            scale: 1.,
+            dead_zone: f32::from_bits(bits as u32),
+            scale: f32::from_bits((bits >> 32) as u32),
         }
     }
 }
@@ -103,7 +125,7 @@ fn read64(w: &[u32]) -> u64 {
     w[0] as u64 | ((w[1] as u64) << 32)
 }
 fn checked(w: &[u32], code: u32) -> Result<(), BindingError> {
-    let mut args = errors::args(w, 0).into_iter();
+    let mut args = errors::args(w, k::gi_fragment(w, 0).unwrap()).into_iter();
     let mut next = || match args.next().unwrap() {
         Argument::Owned(s) => s,
         _ => unreachable!(),
@@ -114,10 +136,13 @@ fn checked(w: &[u32], code: u32) -> Result<(), BindingError> {
         402 => BindingError::UnknownControl(next()),
         403 | 404 => BindingError::InvalidAxis(code == 403, w[n]),
         405 => {
-            let mut a = errors::args(w, 0).into_iter().skip(1).map(|v| match v {
-                Argument::Owned(s) => s,
-                _ => unreachable!(),
-            });
+            let mut a = errors::args(w, k::gi_fragment(w, 0).unwrap())
+                .into_iter()
+                .skip(1)
+                .map(|v| match v {
+                    Argument::Owned(s) => s,
+                    _ => unreachable!(),
+                });
             BindingError::Ambiguous(
                 Player(w[n] as u8),
                 a.next().unwrap(),
@@ -275,7 +300,12 @@ impl Bindings {
     }
     pub fn each(&self, mut f: impl FnMut(Player, &str, &[&str], Option<AxisConfig>)) {
         let w = &self.0;
-        for r in (w[0] as usize..w[1] as usize).step_by(10) {
+        for i in 0.. {
+            let row = k::gi_each(w, i).unwrap();
+            if row == u32::MAX {
+                break;
+            }
+            let r = row as usize;
             let x = (w[1] + w[r + 8]) as usize;
             let s = string(&w[x..x + w[r + 9] as usize]);
             let names = w[r + 2..r + 6]

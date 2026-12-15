@@ -49,19 +49,9 @@ fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields:
 	return (not ordered or types.len!=0) and at==s.len
 
 fn jv_valid(s: Slice[u8], start, n: u32) -> bool:
-	var pos=start
-	let end=start+n
-	for i in start..<end:
-		if i<pos: continue
-		let x=as_u32(s[i])
-		if x<128: continue
-		if end-i<2: return false
-		let w=jv_width(x:, y: as_u32(s[i+1]))
-		if w==0 or w>end-i: return false
-		for j in 2..<w:
-			if (as_u32(s[i+j])&192)!=128: return false
-		pos=i+w
-	return true
+	if start>s.len or n>s.len-start: return false
+	let rest=s.tail(start)
+	return base_validate(rest.take(n))==as_u64(n)
 
 fn jv_frame(ty, id, field: u32) -> JvFrame:
 	return JvFrame(ty:, id:, index: 0, child: JV_END, field:)

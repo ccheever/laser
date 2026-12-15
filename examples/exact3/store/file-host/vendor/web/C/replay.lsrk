@@ -1,0 +1,306 @@
+// Validation state is private to one open. The first six words publish
+// Log and keep. 6 token, 7..13 window (base, held, capacity, carry from,
+// carry length, read position, read count), 14 extent, 15 search mode,
+// 16 phase, 17..20 candidate start, keep, cursor and bytes left.
+// 21..28 prefix fields, running sum, bad padding, body and record end.
+// 29..32 edit key length, value length, copied length, seen. 33..35
+// count copies, checksum bytes and carried bytes. 36 seed, 37 request,
+// 38 aligned or probe position, 39 partial field, 40 edit position.
+const SW_SEQUENCE: u32=131096
+const SW_BAD_ENTRIES: u32=131097
+const SW_LOST_LOG: u32=131098
+const SW_AGAIN: u32=100
+const SW_MISS: u32=101
+
+// 1 read window, 2 deliver edit, 3 acquire wide tables, 4 finish rows.
+// A request to grow includes the exact new capacity. The current record
+// stays pinned across a read unless its length exceeds the batch bound.
+fn sw_replay_hold(edit s: Slice[u64], keep, to: u64) -> u32:
+	if to>s[14]: return SW_MISS
+	let end=s[7]+s[8]
+	if keep>=s[7] and to<=end: return 0
+	let base=keep-keep%4096
+	var carried: u64=0
+	var offset: u64=0
+	if base>=s[7] and base<=end:
+		carried=end-base
+		offset=base-s[7]
+	let from=base+carried
+	var span: u64=262144
+	if s[36]==1: span=4096
+	if span>s[14]-from: span=s[14]-from
+	var target=from+span
+	if target<to: target=to
+	let held=target-base
+	if held>4294967295: return SA_FULL
+	if held>s[9]:
+		var cap=2*s[9]
+		if cap<held or cap>4294967295: cap=held
+		s[9]=cap
+	s[7]=base
+	s[8]=held
+	s[10]=offset
+	s[11]=carried
+	s[12]=from
+	s[13]=target-from
+	s[35]+=carried
+	return 1
+
+fn sw_replay_begin(edit s: Slice[u64], mode, start, keep: u64) -> u32:
+	s[15]=mode
+	s[16]=1
+	s[17]=start
+	s[18]=keep
+	s[19]=start
+	s[26]=0
+	s[39]=0
+	return SW_AGAIN
+
+fn sw_replay_next(edit s: Slice[u64]) -> u32:
+	let end=s[0]
+	let aligned=sw_boundary(end)
+	if aligned==SW_LIMIT: return SA_FULL
+	s[38]=aligned
+	if aligned!=end: return sw_replay_begin(edit s:, mode: 1, start: aligned, keep: end)
+	return sw_replay_begin(edit s:, mode: 2, start: end, keep: end)
+
+fn sw_replay_probe(edit s: Slice[u64], advance: bool) -> u32:
+	var at=s[38]
+	if advance:
+		if at>SW_LIMIT-4096: return SA_FULL
+		at+=4096
+		s[38]=at
+	if at>=s[14]: return 4
+	return sw_replay_begin(edit s:, mode: 4, start: at, keep: at)
+
+fn sw_replay_miss(edit s: Slice[u64]) -> u32:
+	let end=s[0]
+	let aligned=s[38]
+	if s[15]==1: return sw_replay_begin(edit s:, mode: 2, start: end, keep: end)
+	if s[15]==2 and end!=aligned: return sw_replay_begin(edit s:, mode: 3, start: aligned, keep: end)
+	if s[15]==4: return sw_replay_probe(edit s:, advance: true)
+	s[16]=6
+	s[5]=aligned
+	if s[5]>s[14]: s[5]=s[14]
+	return SW_AGAIN
+
+fn sw_replay_tail(edit s: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=s[0]
+	let keep=s[5]
+	if keep>end:
+		let op=sw_replay_hold(edit s:, keep: end, to: keep)
+		if op!=0: return op
+		if not sw_zero(b: data, pos: as_u32(end-s[7]), end: as_u32(keep-s[7])): s[5]=end
+	return sw_replay_probe(edit s:, advance: false)
+
+// Project a piece of a logical field. Never include a continuation in
+// the checksum or the payload. Remember nonzero padding until authentication.
+fn sw_replay_part(edit s: Slice[u64], data: Slice[u8], count: u64) -> u32:
+	facets no_gc, fuel
+	let keep=s[18]
+	var pos=s[19]
+	if pos%4096==0 and pos!=s[17]:
+		if pos>SW_LIMIT-8: return SW_MISS
+		let need=sw_replay_hold(edit s:, keep:, to: pos+8)
+		if need!=0: return need
+		let off=as_u32(pos-s[7])
+		if not sw_zero(b: data, pos: off, end: off+8): s[26]=1
+		pos+=8
+		s[19]=pos
+	var n=4096-pos%4096
+	if n>count: n=count
+	if n>SW_LIMIT-pos: return SW_MISS
+	let hold=sw_replay_hold(edit s:, keep:, to: pos+n)
+	if hold!=0: return hold
+	s[19]=pos+n
+	s[41]=pos-s[7]
+	s[42]=n
+	return 0
+
+fn sw_replay_chains(s: Slice[u64]) -> bool:
+	return s[2]!=SW_LIMIT and s[22]==s[2]+1 and s[24]==s[4]
+
+fn sw_replay_prefix(edit s: Slice[u64], fields: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=fields.read_u32_le(0)
+	if fields.read_u32_le(4)!=~n: return SW_MISS
+	s[21]=as_u64(n)
+	s[22]=sw_u64_at(b: fields, pos: 8)
+	s[23]=sw_u64_at(b: fields, pos: 16)
+	s[24]=as_u64(fields.read_u32_le(24))
+	if s[15]==1 and (not sw_replay_chains(s) or s[23]<s[2]): return SW_MISS
+	if s[15]==3 and s[24]!=s[4] and (s[2]==SW_LIMIT or s[22]!=s[2]+1): return SW_MISS
+	if s[15]==4 and (s[23]<=s[2] or s[23]>=s[22]): return SW_MISS
+	if s[21]+4>s[14]-s[19]: return SW_MISS
+	s[27]=s[19]
+	s[20]=s[21]
+	s[16]=2
+	return SW_AGAIN
+
+fn sw_replay_prefetch(edit s: Slice[u64], fields: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[21]<=SA_MAX_BATCH_BYTES:
+		let n=sw_framed_length(start: s[17], bytes: 32+s[21])
+		if n>s[14]-s[17]: return SW_MISS
+		let keep=s[18]
+		let to=s[17]+n
+		let op=sw_replay_hold(edit s:, keep:, to:)
+		if op!=0: return op
+	s[25]=as_u64(sw_checksum(prior: 0, bytes: fields.take(28)))
+	s[34]+=28
+	s[16]=3
+	return SW_AGAIN
+
+// The duplicate-work seed builds another table and sums the same part.
+fn sw_replay_duplicate(bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var t: FixedArray[u32, 4096]=fixed_new()
+	let ok=sw_wide_new(edit tables: t.as_mut_slice())
+	return as_u64(sw_wide_update(tables: t.as_slice(), prior: 0, bytes:))
+
+fn sw_replay_body(edit s: Slice[u64], data: Slice[u8], tables: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s[21]>SA_MAX_BATCH_BYTES: s[18]=s[19]
+	if s[20]==0:
+		s[16]=4
+		s[39]=0
+		return SW_AGAIN
+	if tables.len==0: return 3
+	if tables.len!=4096: return SW_NONE
+	let left=s[20]
+	let op=sw_replay_part(edit s:, data:, count: left)
+	if op!=0: return op
+	let at=as_u32(s[41])
+	let count=as_u32(s[42])
+	let bytes=data.tail(at).take(count)
+	s[25]=as_u64(sw_wide_update(tables:, prior: as_u32(s[25]), bytes:))
+	s[34]+=s[42]
+	if s[36]==4:
+		s[41]=sw_replay_duplicate(bytes)
+		s[34]+=s[42]
+	s[20]-=s[42]
+	return SW_AGAIN
+
+fn sw_replay_trailer(edit s: Slice[u64], fields: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(fields.read_u32_le(0))!=s[25] and (s[36]!=2 or s[15]==4): return SW_MISS
+	if s[15]==4:
+		if s[26]==0: return SW_LOST_LOG
+		return SW_MISS
+	if s[15]==3 or not sw_replay_chains(s) or s[23]>=s[22]: return SW_SEQUENCE
+	if s[26]!=0 or s[21]>SA_MAX_BATCH_BYTES: return SW_BAD_ENTRIES
+	s[28]=s[19]
+	s[19]=s[27]
+	s[20]=s[21]
+	s[32]=0
+	s[16]=5
+	return SW_AGAIN
+
+fn sw_replay_field(edit s: Slice[u64], data: Slice[u8], edit fields: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var total: u64=28
+	if s[16]==4: total=4
+	let filled=s[39]
+	let op=sw_replay_part(edit s:, data:, count: total-filled)
+	if op!=0: return op
+	let src=data.tail(as_u32(s[41])).take(as_u32(s[42]))
+	let n=sa_copy(edit dst: fields, pos: as_u32(filled), src:)
+	s[39]=as_u64(n)
+	s[33]+=s[42]
+	if s[39]!=total: return SW_AGAIN
+	if s[16]==1: return sw_replay_prefix(edit s:, fields:)
+	return sw_replay_trailer(edit s:, fields:)
+
+// The whole authenticated frame is in the current window. Copy directly
+// to the caller's row allocation without an intermediate record buffer.
+fn sw_replay_copy(data: Slice[u8], offset: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos=offset
+	var done: u32=0
+	while done<dst.len:
+		if pos%4096==0: pos+=8
+		var n=4096-pos%4096
+		if n>dst.len-done: n=dst.len-done
+		done=sa_copy(edit dst:, pos: done, src: data.tail(pos).take(n))
+		pos+=n
+	return pos
+
+@export_abi
+pub fn sw_log_row(s: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=43 or s[37]!=2 or s[31]!=as_u64(dst.len) or s[29]>s[31]: return false
+	if s[40]>s[19] or s[19]-s[7]>as_u64(data.len): return false
+	let end=sw_replay_copy(data:, offset: as_u32(s[40]-s[7]), edit dst:)
+	if as_u64(end)!=s[19]-s[7]: return false
+	let valid=sa_validate_key(dst.take(as_u32(s[29])))
+	return valid.status==0
+
+fn sw_replay_accept(edit s: Slice[u64]) -> u32:
+	s[0]=s[28]
+	s[1]+=32+s[21]
+	s[2]=s[22]
+	s[3]=s[23]
+	s[4]=s[25]
+	return sw_replay_next(edit s:)
+
+fn sw_replay_entries(edit s: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s[20]==0: return sw_replay_accept(edit s:)
+	if s[20]<6: return SW_BAD_ENTRIES
+	var hdr: FixedArray[u8, 6]=fixed_new()
+	let p=sw_replay_copy(data:, offset: as_u32(s[19]-s[7]), edit dst: hdr.as_mut_slice())
+	let key=hdr.as_slice().read_u16_le(0)
+	let value=hdr.as_slice().read_u32_le(2)
+	var size=as_u64(key)
+	if value!=SW_NONE: size+=as_u64(value)
+	if size>s[20]-6: return SW_BAD_ENTRIES
+	s[33]+=6
+	s[20]-=6+size
+	if s[36]==3 and s[32]!=0 and s[20]==0: return sw_replay_accept(edit s:)
+	s[32]=1
+	s[40]=s[7]+as_u64(p)
+	var start=s[40]
+	if size!=0 and start%4096==0: start+=8
+	s[19]=start+sw_framed_length(start:, bytes: size)
+	s[29]=as_u64(key)
+	s[30]=as_u64(value)
+	s[31]=size
+	s[33]+=size
+	if s[36]==4: s[33]+=size
+	return 2
+
+fn sw_replay_step(edit s: Slice[u64], data: Slice[u8], edit fields: Slice[u8], tables: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let phase=s[16]
+	if phase==1 or phase==4: return sw_replay_field(edit s:, data:, edit fields:)
+	if phase==2: return sw_replay_prefetch(edit s:, fields:)
+	if phase==3: return sw_replay_body(edit s:, data:, tables:)
+	if phase==5: return sw_replay_entries(edit s:, data:)
+	if phase==6: return sw_replay_tail(edit s:, data:)
+	return SW_NONE
+
+@export_abi
+pub fn sw_log_validate(edit s: Slice[u64], token: u64, status: u32, data: Slice[u8], edit fields: Slice[u8], tables: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.len!=43 or fields.len!=28 or token!=s[6] or s[37]>=4: return SW_NONE
+	var op=SW_AGAIN
+	if token==0:
+		if s[2]==0 or s[36]>4: return SW_NONE
+		s[0]=4096
+		s[2]-=1
+		s[3]=s[2]
+		op=sw_replay_next(edit s:)
+	else:
+		if status!=0:
+			s[37]=9
+			if status==12: return SW_BAD_ENTRIES
+			if status==13: return SA_FULL
+			return 256+sw_file_error(status)
+	if as_u64(data.len)<s[8]: return SW_NONE
+	while op==SW_AGAIN:
+		op=sw_replay_step(edit s:, data:, edit fields:, tables:)
+		if op==SW_MISS: op=sw_replay_miss(edit s:)
+	s[37]=as_u64(op)
+	s[6]+=1
+	return op

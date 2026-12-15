@@ -1,6 +1,26 @@
-# Moving a lane to base 003
+# Moving a lane to base 004
 
-Use the [snapshot index](snapshot/003/INDEX.md) for import names and SHA-256. Copy each needed file and its dependencies unchanged to vendor/base/ and record 003. Keep 002 files together if staying on 002. All 30 earlier function signatures survive, but the import graph changed. Copy fields.lsrk with number, vector, cursor or JSON. JSON also needs text, radix and number. [One tested consumer](oracle/imports.lsrk) calls all 44 exports.
+Use the [snapshot index](snapshot/004/INDEX.md) for import names and
+SHA-256. Copy needed files with their dependencies unchanged into
+vendor/base/ and record 004. All 44 earlier public function signatures
+remain. Include fields.lsrk with number, vector, cursor or json.
+The [tested consumer](oracle/imports.lsrk) calls all 51 exports.
+
+## JSON changes
+
+See [JSON.md](JSON.md) for numeric tags, byte offsets, refusal kinds and
+derive dispatch. In particular, preserve source order and duplicates
+until typed decoding finishes. Copy pull, text and radix for iteration.
+Add ignore for serde unknown fields. For json also copy fields and
+number. Start a new reader with 135 zeroed u32 words.
+
+```text
+base_pull(s: s, edit state: state)
+base_read_number(s: s, start: at, edit state: number_words)
+base_skip_field(s: s, edit state: state, edit stack: scratch)
+base_ignore(s: s, start: at, edit stack: scratch)
+base_json_pretty(s: s, edit tape: tape, edit dst: dst)
+```
 
 The directory lists are candidates. Follow each heading to the exact local functions and lines. Match the contract before deleting a copy. Keep the surrounding grammar, failure codes, storage and ordering rules. Run the lane’s vectors and mutations after substitution. No performance approval is implied.
 
@@ -283,11 +303,11 @@ base_hex_digit(n: as_u32(c)&15, upper: true)
 base_nibble(as_u32(c))
 ```
 
-Only the digit primitives are shared in 003. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
+Only the digit primitives are shared in 004. Keep location’s safe sets, percent marker, plus rules, malformed escape policy and fragment processing.
 
 ## Contracts retained by their owners
 
-No equivalent 003 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
+No equivalent 004 call for these specialized hashes. Leave the listed implementation in place. In particular, changing the algorithm can change persisted bytes or deterministic sequences.
 
 | Family | Crate and retained function |
 | --- | --- |
@@ -309,3 +329,31 @@ unchanged. At 4c2a6677 no other crate vendors both definitions. The
 codec-only copies in auth/test-idp, data/seam, game/playtest, gpu/web/fixture,
 kernel/style, modules/schema, scene and sdui/server should refresh before
 adding radix. No eq_at fixes are required in 001 through 003.
+
+## SHA-2 in 004
+
+Use digest.lsrk alone. Supply separate output and check the returned
+length before publishing. Failure returns zero without writing.
+
+```text
+base_sha256(s: data, edit dst: dst)
+base_sha384(s: data, edit dst: dst)
+base_sha512(s: data, edit dst: dst)
+crypto_digest(sha: 384, data: data, edit dst: dst)
+```
+
+The first three return 32, 48 and 64 respectively. The dispatcher
+accepts 256, 384 or 512. The following inventory is at 4c2a6677.
+
+| Crates with local work | What to replace or retain |
+| --- | --- |
+| data/crypto | The SHA-384/512 body in sha512.lsrk and dispatcher in digest.lsrk are the originals. The snapshot includes both verbatim. Use a single copy per graph. |
+| diag, filesystem, gpu/manifest, grants, kernel/schema, store/collection-api, store/operation | Local SHA-256. Use base_sha256 for a contiguous input. Keep domain prefixes, truncation, hex spelling and incremental state for segmented messages. See the [function list](DUPLICATES.md#family-16). |
+| fs, modules/subtle-crypto | Local incremental SHA-384/512 framing over vendored crypto_compress. Use one-shot calls only for complete messages. Preserve the streaming and KDF paths. |
+| trust | std SHA-256 and crypto SHA-512 callers. Keep public-key verification framing. Avoid joining a second sha256_digest definition. |
+| delivery, js/ibex, session/host, session/host/engine | Vendored data/crypto or diag copies. Preserve prefixed and incremental interfaces. |
+| auth/test-idp, contract/certify, data/seam, kernel/style, loader, modules/schema, plan, plan/observe, plan/schema, sdui/server, store/collection | Already carry base digest. Refresh for SHA-384. Check private compressor and initialization calls in joined sources, especially modules/schema. |
+
+The data/crypto source uses two-space indentation. Import digest as a
+sibling. If manually concatenating code, use one indentation convention
+throughout the assembled unit. Do not also append std/sha256.lsr.

@@ -1,0 +1,97 @@
+// The host supplies platform path components separated by NUL. Each
+// completed scan owns one ordinal. A miss returns the new slot in the
+// low word and the amount of storage needed to commit it in the high word.
+@export_abi
+pub fn llp_locate(paths,key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var p: u32=0
+	while p<paths.len:
+		if paths.len-p<4: return 0xffffffffffffffff
+		let n=paths.read_u32_le(p)
+		p+=4
+		if n>paths.len-p: return 0xffffffffffffffff
+		if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
+		i+=1
+		p+=n
+	if key.len>0xfffffffb: return 0xffffffffffffffff
+	return (as_u64(key.len+4)<<32)+as_u64(i)
+
+@export_abi
+pub fn llp_remember(key: Slice[u8], edit b: Slice[u8]) -> bool:
+	if b.len<4 or key.len>b.len-4: return false
+	for i in 0..<4:
+		b[i]=as_u8(key.len>>(i*8))
+	for i in 0..<key.len:
+		b[i+4]=key[i]
+	return true
+
+@export_abi
+pub fn llp_neighbors(i,count: u32) -> u64:
+	var prev: u32=0xffffffff
+	var next: u32=0xffffffff
+	if i<count:
+		if i>0: prev=i-1
+		if i+1<count: next=i+1
+	return (as_u64(prev)<<32)+as_u64(next)
+
+// Select the host operation. A directory can be empty, and a requested
+// file need not be a scanned member (for example a file without .md).
+@export_abi
+pub fn llp_document(file: bool, count: u32) -> u32:
+	if file: return 1
+	if count>0: return 2
+	return 0
+
+@export_abi
+pub fn llp_result(id,number,title,path,kind,status: Slice[u8],depth: u32,current: bool,rank: u64, edit b: Slice[u8]) -> u32:
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_str(edit b:, edit w:, s: id)
+	let _=llp_str(edit b:, edit w:, s: number)
+	let _=llp_str(edit b:, edit w:, s: title)
+	let _=llp_str(edit b:, edit w:, s: path)
+	let _=llp_str(edit b:, edit w:, s: kind)
+	let _=llp_str(edit b:, edit w:, s: status)
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(depth)))
+	let _=llp_boolean(edit b:, edit w:, flag: current)
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(as_u32(rank))))
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn llp_results(root: Slice[u8],total,shown: u32, rows: Slice[u8],edit b: Slice[u8]) -> u32:
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_str(edit b:, edit w:, s: root)
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(total)))
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(shown)))
+	let _=llp_tag(edit b:, edit w:, v: 4)
+	let _=llp_raw(edit b:, edit w:, s: rows)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos
+
+@export_abi
+pub fn llp_page(path,number,title,kind,status,blocks,outline,marks,links,prev,next: Slice[u8],hits: u32, edit b: Slice[u8]) -> u32:
+	var w=LlpWriter(pos: 0,failed: false)
+	let _=llp_tag(edit b:, edit w:, v: 3)
+	let _=llp_str(edit b:, edit w:, s: path)
+	let _=llp_str(edit b:, edit w:, s: number)
+	let _=llp_str(edit b:, edit w:, s: title)
+	let _=llp_str(edit b:, edit w:, s: kind)
+	let _=llp_str(edit b:, edit w:, s: status)
+	let _=llp_str(edit b:, edit w:, s: b"")
+	let _=llp_boolean(edit b:, edit w:, flag: false)
+	let _=llp_raw(edit b:, edit w:, s: blocks)
+	let _=llp_raw(edit b:, edit w:, s: outline)
+	let _=llp_num(edit b:, edit w:, n: i64_to_f64(as_i64(hits)))
+	let _=llp_raw(edit b:, edit w:, s: marks)
+	let _=llp_raw(edit b:, edit w:, s: links)
+	let _=llp_str(edit b:, edit w:, s: prev)
+	let _=llp_str(edit b:, edit w:, s: next)
+	let _=llp_tag(edit b:, edit w:, v: 0)
+	if w.failed: return 0
+	return w.pos

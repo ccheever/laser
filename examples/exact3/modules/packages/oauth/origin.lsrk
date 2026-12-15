@@ -1,0 +1,130 @@
+// Return the matching granted origin's index. -1 refuses the URL,
+// -2 reports a refused scheme and -3 denotes invalid boundary data.
+fn oa_matches(value, grants: Slice[u8], pos: u32) -> bool:
+  facets fuel
+  if pos>=grants.len or grants.read_u32_le(pos)!=value.len: return false
+  for i in 0..<value.len:
+    if oa_lower(value[i])!=grants[pos+4+i]: return false
+  return true
+
+@export_abi
+pub fn oa_validate_endpoint_origin(url, grants: Slice[u8], lan: bool) -> i64:
+  facets fuel
+  if base_validate(url)!=as_u64(url.len) or not oa_valid(grants): return -3
+  let colon=base_find(s: url, needle: b"://", start: 0)
+  if colon<0: return -1
+  let scheme=url.take(as_u32(colon))
+  let rest=url.tail(as_u32(colon)+3)
+  var n: u32=0
+  while n<rest.len and rest[n]!=47 and rest[n]!=63 and rest[n]!=35:
+    let unit_value=base_scalar(s: rest, at: n)
+    let c=as_u32(unit_value)
+    if c==64 or c<32 or (c>=127 and c<=159) or oa_ws(c): return -1
+    n=as_u32(unit_value>>32)
+  if n==0: return -1
+  let auth=rest.take(n)
+  var end=n
+  if auth[0]==91:
+    let close=base_find(s: auth, needle: b"]", start: 1)
+    if close<0: return -1
+    end=as_u32(close)+1
+    if end<n and auth[end]!=58: return -1
+  else:
+    for i in 0..<n:
+      if auth[i]==58: end=i
+  let secure=oa_eq(a: scheme, b: b"https")
+  var port: u32=80
+  if secure: port=443
+  if end<n:
+    port=oa_port(s: auth.tail(end+1), plus: true)
+    if port>65535: return -1
+  let host=auth.take(end)
+  let local=oa_eq(a: host, b: b"127.0.0.1") or oa_eq(a: host, b: b"localhost") or oa_eq(a: host, b: b"[::1]")
+  if not secure and not (oa_eq(a: scheme, b: b"http") and (lan or local)): return -2
+  var pos: u32=0
+  var index: i64=0
+  while pos<grants.len:
+    let h=oa_skip(s: grants, at: pos, count: 1)
+    let p=oa_skip(s: grants, at: h, count: 1)
+    if p>=grants.len: return -3
+    if oa_matches(value: scheme, grants:, pos:) and oa_matches(value: host, grants:, pos: h):
+      if oa_port(s: grants.tail(p+4).take(grants.read_u32_le(p)), plus: false)==port: return index
+    pos=oa_skip(s: grants, at: p, count: 1)
+    index=index+1
+  return -1
+
+fn oa_reserved(key: Slice[u8]) -> bool:
+  facets fuel
+  if oa_eq(a: key, b: b"state") or oa_eq(a: key, b: b"nonce"): return true
+  if oa_eq(a: key, b: b"client_id") or oa_eq(a: key, b: b"redirect_uri"): return true
+  if oa_eq(a: key, b: b"code_challenge") or oa_eq(a: key, b: b"code_challenge_method"): return true
+  return oa_eq(a: key, b: b"response_type")
+
+fn oa_encode(s: Slice[u8], edit dst: Slice[u8], start: u32) -> u32:
+  facets fuel
+  var p=start
+  for i in 0..<s.len:
+    let c=s[i]
+    if p>=dst.len: return OA_FULL
+    if oa_unreserved(c):
+      dst[p]=c
+      p=p+1
+    else:
+      if dst.len-p<3: return OA_FULL
+      dst[p]=37
+      dst[p+1]=base_hex_digit(n: as_u32(c)>>4, upper: true)
+      dst[p+2]=base_hex_digit(n: as_u32(c)&15, upper: true)
+      p=p+3
+  return p
+
+fn oa_param(key, value: Slice[u8], sep: u8, edit dst: Slice[u8], start: u32) -> u32:
+  facets fuel
+  if start>=dst.len: return OA_FULL
+  dst[start]=sep
+  let p=oa_encode(s: key, edit dst:, start: start+1)
+  if p>=dst.len: return OA_FULL
+  dst[p]=61
+  return oa_encode(s: value, edit dst:, start: p+1)
+
+// Return -3-index on a reserved extra parameter. The caller retains
+// the original key for the error. No pending authorization is published.
+@export_abi
+pub fn oa_query(logout: bool, endpoint, client, redirect, state, challenge, optional: Slice[u8], present: bool, extra: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if base_validate(endpoint)!=as_u64(endpoint.len) or base_validate(client)!=as_u64(client.len) or base_validate(redirect)!=as_u64(redirect.len): return -2
+  if base_validate(state)!=as_u64(state.len) or base_validate(optional)!=as_u64(optional.len) or base_validate(challenge)!=as_u64(challenge.len) or not oa_valid(extra): return -2
+  var sep: u8=63
+  var n=endpoint.len
+  for i in 0..<endpoint.len:
+    if endpoint[i]==35:
+      n=i
+      break
+    if endpoint[i]==63: sep=38
+  var p=oa_append(edit dst:, p: 0, value: endpoint.take(n))
+  if logout:
+    if present and optional.len>0:
+      p=oa_param(key: b"id_token_hint", value: optional, sep:, edit dst:, start: p)
+      sep=38
+    p=oa_param(key: b"client_id", value: client, sep:, edit dst:, start: p)
+    if redirect.len!=0: p=oa_param(key: b"post_logout_redirect_uri", value: redirect, sep: 38, edit dst:, start: p)
+    if state.len!=0: p=oa_param(key: b"state", value: state, sep: 38, edit dst:, start: p)
+  else:
+    p=oa_param(key: b"response_type", value: b"code", sep:, edit dst:, start: p)
+    p=oa_param(key: b"client_id", value: client, sep: 38, edit dst:, start: p)
+    p=oa_param(key: b"redirect_uri", value: redirect, sep: 38, edit dst:, start: p)
+    p=oa_param(key: b"state", value: state, sep: 38, edit dst:, start: p)
+    p=oa_param(key: b"code_challenge", value: challenge, sep: 38, edit dst:, start: p)
+    p=oa_param(key: b"code_challenge_method", value: b"S256", sep: 38, edit dst:, start: p)
+    if present: p=oa_param(key: b"nonce", value: optional, sep: 38, edit dst:, start: p)
+    var at: u32=0
+    var index: i64=0
+    while at<extra.len:
+      let key=extra.tail(at+4).take(extra.read_u32_le(at))
+      if oa_reserved(key): return -3-index
+      let pos=at+4+key.len
+      if pos>=extra.len: return -2
+      let value=extra.tail(pos+4).take(extra.read_u32_le(pos))
+      p=oa_param(key:, value:, sep: 38, edit dst:, start: p)
+      at=pos+4+value.len
+      index=index+1
+  return oa_size(oa_append(edit dst:, p:, value: endpoint.tail(n)))

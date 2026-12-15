@@ -1,7 +1,4 @@
 // Header columns are UTF-8 start and end for each name and value.
-fn loader_space(c: u32) -> bool:
-	return (c>=9 and c<=13) or c==32 or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
-
 fn loader_trim(s: Slice[u8], a, b: u32, ows: bool) -> LoaderSpan:
 	facets no_gc, fuel
 	var i=a
@@ -11,7 +8,7 @@ fn loader_trim(s: Slice[u8], a, b: u32, ows: bool) -> LoaderSpan:
 		let pair=base_scalar(s:, at: i)
 		let c=as_u32(pair)
 		if c==4294967295: break
-		var ws=loader_space(c)
+		var ws=base_whitespace(c)
 		if ows: ws=c==9 or c==32
 		if not ws:
 			if left==b: left=i

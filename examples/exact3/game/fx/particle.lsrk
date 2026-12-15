@@ -1,0 +1,65 @@
+fn fx_clock(g: Slice[u32], tick: u64, phase, offset, period: u32, quotient: bool) -> u32:
+	return fx_slot(tlo: as_u32(tick), thi: as_u32(tick>>32), phase:, slo: g[2], shi: g[3], start_phase: g[4], ulo: g[5], uhi: g[6], ended: g[7]!=0, offset:, period:, burst: g[1]!=0, quotient:)
+
+// A zero status means absence. Status one publishes all sixteen words.
+// The lookup for a world birth happens before the density draw.
+@export_abi
+pub fn fx_particle(e, meta, g: Slice[u32], a, b: u32, key: Slice[u8], pose, h: Slice[u32], dimensions, slot: u32, tick: u64, phase: u32, edit dst: Slice[u32]) -> u32:
+	if e.len<32 or meta.len<7 or g.len<19 or pose.len<10 or dst.len<16: return 99
+	let burst=g[1]!=0
+	if burst!=(e[0]!=0) or dimensions<2 or dimensions>3: return 19
+	let density=fx_density(f32_from_bits(g[9]))
+	if density>65536: return 17
+	if slot>=meta[2]: return 0
+	var offset: u32=0
+	if not burst: offset=fx_offset(slot:, q: meta[0], m: meta[1])
+	let steps=fx_clock(g:, tick:, phase:, offset:, period: meta[3], quotient: false)
+	if steps==0xffffffff: return 0
+	let birth=fx_clock(g:, tick:, phase:, offset:, period: meta[3], quotient: true)
+	let sub=(phase+256-(steps&255))&255
+	var time=tick-as_u64(steps>>8)
+	if phase<(steps&255): time-=1
+	let current=fx_pose_input(s: pose, p: 0)
+	let saved=fx_birth(h:, tick: time, phase: sub, pose: current, density:)
+	let seed=fx_seed(g:, a:, b:, key:)
+	let draw=fx_draw(seed:, slot:, birth:, channel: 0)
+	if not fx_admit(draw:, density: saved.density): return 0
+	let life=fx_life(life: fx_f(e:, i: 6), jitter: fx_f(e:, i: 7), word: fx_draw(seed:, slot:, birth:, channel: 1))
+	let units: f32=256.0
+	let age=gm_f32(steps)/units
+	if age>=life: return 0
+	let fraction=age/life
+	let seconds=age/gm_f32(meta[4])
+	var position: FixedArray[f32, 3]=fixed_new()
+	var velocity: FixedArray[f32, 3]=fixed_new()
+	for axis in 0..<3:
+		let initial=fx_initial(seed:, slot:, birth:, axis:, dimensions:, spread: fx_f(e:, i: 10), low: fx_f(e:, i: 8), high: fx_f(e:, i: 9))
+		let gravity=fx_f(e:, i: 11+axis)
+		let drag=fx_f(e:, i: 14)
+		position[axis]=fx_place(seed:, slot:, birth:, axis:, dimensions:, shape: e[2], x: fx_f(e:, i: 3), y: fx_f(e:, i: 4), z: fx_f(e:, i: 5), extent: fx_f(e: g, i: 10), initial:, gravity:, drag:, seconds:)
+		velocity[axis]=fx_velocity(velocity: initial, gravity:, drag:, age: seconds)
+	var frame: u32=0xffffffff
+	if e[23]!=0: frame=fx_frame(first: e[24], frames: e[25], fraction:)
+	let colour=gm_exact_track_colour(value: e[18], goal: e[19], fraction:, curve: e[20])
+	var transform=current
+	if e[27]!=0: transform=saved.pose
+	let pos=gm_transform(p: transform, point: GMV3(x: position[0], y: position[1], z: position[2]))
+	let v=GMV3(x: velocity[0], y: velocity[1], z: velocity[2])
+	let vel=gm_q_rotate(q: transform.q, v: gm_v3_mul(a: v, b: transform.s))
+	dst[0]=slot
+	dst[1]=as_u32(time)
+	dst[2]=as_u32(time>>32)
+	dst[3]=sub
+	dst[4]=birth
+	dst[5]=f32_to_bits(pos.x)
+	dst[6]=f32_to_bits(pos.y)
+	dst[7]=f32_to_bits(pos.z)
+	dst[8]=f32_to_bits(vel.x)
+	dst[9]=f32_to_bits(vel.y)
+	dst[10]=f32_to_bits(vel.z)
+	dst[11]=f32_to_bits(gm_exact_track_f32(value: fx_f(e:, i: 15), goal: fx_f(e:, i: 16), fraction:, curve: e[17])*fx_f(e: g, i: 11))
+	dst[12]=fx_tint(colour:, tint: g[12])
+	dst[13]=frame
+	dst[14]=f32_to_bits(fx_f(e:, i: 21)*seconds)
+	dst[15]=e[22]
+	return 1

@@ -1,0 +1,46 @@
+fn la_trace(op: u32, fg, activation, gesture, protect: bool, prompt, store: u32) -> u32:
+	facets no_gc, fuel
+	var phase: u32=0
+	var outcome: u32=0
+	for i in 0..<5:
+		phase=la_service(op:,phase:,foreground: fg,activated: activation,gesture:,capable: protect,outcome:)
+		if phase<10: return phase
+		if phase==11 or phase==12: outcome=prompt
+		if phase==13 or phase==14: outcome=store
+	return 99
+
+fn la_attempt(reason: Slice[u8], outcome: u32, count: u64) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1]=fixed_new()
+	var code=la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: false,reason:,outcome: 0)
+	if code==12: code=la_native(edit count: s.as_mut_slice(),phase: 2,auth: true,queued: false,reason:,outcome:)
+	if s[0]!=count: return 99
+	return code
+
+fn la_message(tag: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=la_error(tag:,edit dst: dst.as_mut_slice())
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(n),b: expected)==0
+
+pub fn test_la_protocol() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,1]=fixed_new()
+	s[0]=9
+	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: true,reason: b"",outcome: 0)!=10: return false
+	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: false,queued: false,reason: b"",outcome: 0)!=11: return false
+	if la_native(edit count: s.as_mut_slice(),phase: 3,auth: false,queued: false,reason: b"",outcome: 0)!=14 or s[0]!=0: return false
+	if la_edge(invalid: true,op: 2)!=4 or la_edge(invalid: false,op: 2)!=7: return false
+	if la_service(op: 2,phase: 13,foreground: true,activated: true,gesture: false,capable: true,outcome: 7)!=6: return false
+	if la_service(op: 2,phase: 10,foreground: true,activated: true,gesture: false,capable: true,outcome: 0)!=12: return false
+	return la_protects(b"strong-class3") and not la_protects(b"other") and la_increment(10)==11
+
+pub fn test_la_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=la_reply(input: b"\x22\x0a",flag: false,edit dst: dst.as_mut_slice())
+	if n==0: return false
+	let clipped=la_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,edit dst: dst.as_mut_slice().take_mut(48))
+	if clipped!=0: return false
+	return la_reply(input: b"\xff",flag: true,edit dst: dst.as_mut_slice())==0

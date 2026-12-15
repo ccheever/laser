@@ -61,6 +61,10 @@ fn check(s:&str,exact:bool){
             }
         }
         Err(crate::PlaytestError::InvalidJson(msg))=>{
+            let mut raw=Vec::new();
+            crate::clock::field(&mut raw,s.as_bytes());
+            raw.extend(msg.as_bytes());
+            crate::emit("diagnostic",&raw);
             let names=["trailing","JSON nesting","unexpected","invalid literal","expected string","expected ':'","expected ',' or '}'","expected ',' or ']'","unescaped","unterminated escape","missing low","invalid low","unpaired","unknown escape","unterminated string","truncated","invalid \\u","invalid hex","bad float","non-finite","bad integer"];
             let n=names.iter().position(|k|msg.starts_with(k)).unwrap();
             data.push(1+n as u8);
@@ -71,6 +75,7 @@ fn check(s:&str,exact:bool){
     super::emit("parse",&data);
 }
 pub fn run(){
+    fields::run();
     quote(&String::from_iter((0..32).map(char::from)));
     quote("line1\nline2\t\"quoted\"\\\u{0007}");
     quote("boss-🚀-ok");
@@ -82,3 +87,4 @@ pub fn run(){
     }
     for n in [32,33,34]{check(&format!("{}0{}","[".repeat(n),"]".repeat(n)),true);}
 }
+mod fields {include!("fields.rs");}

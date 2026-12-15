@@ -1,5 +1,5 @@
+pub use crate::constants::SCALED_ARC_LIMIT;
 use crate::{k, transform::encode};
-pub const SCALED_ARC_LIMIT: f64 = 16777216.;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AuthoredCommand {
     pub verb: u8,

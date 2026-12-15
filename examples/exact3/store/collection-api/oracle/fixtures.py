@@ -27,7 +27,7 @@ fixtures("origin.rs","origin",edits=[
     *[(f'#[path = "origin/{n}.rs"]\nmod {n};',f'mod {n} {{ include!(concat!(env!("S"),"/{n}.rs")); }}') for n in ["edges","seeds"]]
 ])
 fixtures("support/apart_index.rs","apart",edits=[
-    ("use super::*;", ""), 
+    ("use super::*;", ""),
     ("let own_puts = (mark.puts)(&own, &own_prefix, &batch);",
      """let own_puts = (mark.puts)(&own, &own_prefix, &batch);
         for c in [&own,&other] {

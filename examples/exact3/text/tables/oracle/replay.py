@@ -54,7 +54,9 @@ pos = 36
 fixtures = list(read(91))
 meta = f"\n@export_abi\nfn test_tt_metadata() -> bool:\n\treturn tt_metadata({blob(raw[:36])})\n"
 extras = (d / "tests.lsrk").read_text()
-(d / "fixtures.lsrk").write_text(extras + (here / "replay.lsrk").read_text() + meta + test(0, fixtures))
+recorded = meta + test(0, fixtures)
+assert recorded == (here / "vectors.lsrk").read_text(), "pinned fixture vectors changed"
+(d / "fixtures.lsrk").write_text(extras + (here / "replay.lsrk").read_text() + recorded)
 random = list(read(10000))
 (d / "random.lsrk").write_text(lib + "".join(test(i, random[i:i+128]) for i in range(0, 10000, 128)))
 for part in range(4):
