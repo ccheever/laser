@@ -603,46 +603,46 @@ place/cursors.lsrk	99	1	true	false	refused	2	if (s.coverage&(1<<axis))==0: retur
 place/cursors.lsrk	99	1	==	!=	refused	2	if (s.coverage&(1<<axis))==0: return true
 place/cursors.lsrk	102	1	false	true	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
 place/cursors.lsrk	102	1	not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0)	true	refused	2	if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false
-place/lines.lsrk	13	1	line<0	true	refused	2	if line<0: return explicit+1+line
-place/lines.lsrk	17	1	>	>=	refused	2	if tag==2 and n>0: return n
-place/lines.lsrk	17	1	tag==2 and n>0	true	refused	2	if tag==2 and n>0: return n
-place/lines.lsrk	27	1	==	!=	refused	2	if b==1:
-place/lines.lsrk	27	1	b==1	false	refused	2	if b==1:
-place/lines.lsrk	29	1	>	>=	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
-place/lines.lsrk	29	1	true	false	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
-place/lines.lsrk	29	1	x>y	false	refused	2	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
-place/lines.lsrk	33	1	true	false	refused	2	return GdResolvedAxis(start: x, stop: x+n, span: n, left: true, right: b==2)
-place/lines.lsrk	35	1	==	!=	refused	2	if b==1:
-place/lines.lsrk	35	1	b==1	true	refused	2	if b==1:
-place/lines.lsrk	35	1	b==1	false	refused	2	if b==1:
-place/lines.lsrk	37	1	true	false	refused	2	return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
-place/lines.lsrk	37	1	==	!=	refused	2	return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
-place/lines.lsrk	39	1	!=	==	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
-place/lines.lsrk	39	1	a!=2	true	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
-place/lines.lsrk	39	1	a!=2	false	refused	2	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
-place/lines.lsrk	40	1	false	true	refused	2	return GdResolvedAxis(start: 0, stop: 0, span: width, left: false, right: false)
-place/lines.lsrk	45	1	>=	>	refused	2	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	13	1	<	<=	refused	4	if line<0: return explicit+1+line
+place/lines.lsrk	13	1	line<0	true	refused	5	if line<0: return explicit+1+line
+place/lines.lsrk	13	1	line<0	false	refused	4	if line<0: return explicit+1+line
+place/lines.lsrk	25	1	a==1	false	refused	6	if a==1:
+place/lines.lsrk	27	1	==	!=	refused	3	if b==1:
+place/lines.lsrk	27	1	b==1	false	refused	5	if b==1:
+place/lines.lsrk	29	1	>	>=	refused	5	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+place/lines.lsrk	29	1	true	false	refused	5	if x>y: return GdResolvedAxis(start: y, stop: x, span: x-y, left: true, right: true)
+place/lines.lsrk	31	1	true	false	refused	3	return GdResolvedAxis(start: x, stop: y, span: width, left: true, right: x!=y)
+place/lines.lsrk	33	1	==	!=	refused	4	return GdResolvedAxis(start: x, stop: x+n, span: n, left: true, right: b==2)
+place/lines.lsrk	33	1	true	false	refused	4	return GdResolvedAxis(start: x, stop: x+n, span: n, left: true, right: b==2)
+place/lines.lsrk	35	1	b==1	false	refused	3	if b==1:
+place/lines.lsrk	35	1	==	!=	refused	3	if b==1:
+place/lines.lsrk	35	1	b==1	true	refused	4	if b==1:
+place/lines.lsrk	37	1	==	!=	refused	4	return GdResolvedAxis(start: y-n, stop: y, span: n, left: a==2, right: true)
+place/lines.lsrk	39	1	!=	==	refused	5	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+place/lines.lsrk	39	1	a!=2	true	refused	5	if a!=2: width=gd_positive_span(tag: b, n: pair.last)
+place/lines.lsrk	40	1	false	true	refused	5	return GdResolvedAxis(start: 0, stop: 0, span: width, left: false, right: false)
+place/lines.lsrk	45	1	and	or	refused	3	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	45	1	>=	>	refused	4	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	45	1	v.left and v.start>=first and v.start<=end	true	refused	4	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	45	1	v.left and v.start>=first and v.start<=end	false	refused	3	if v.left and v.start>=first and v.start<=end:
+place/lines.lsrk	48	1	<=	<	refused	5	if v.right and v.stop>=first and v.stop<=end:
 place/lines.lsrk	48	1	>=	>	refused	3	if v.right and v.stop>=first and v.stop<=end:
-place/lines.lsrk	48	1	and	or	refused	2	if v.right and v.stop>=first and v.stop<=end:
-place/lines.lsrk	48	1	and	or	refused	2	if v.right and v.stop>=first and v.stop<=end:
-place/lines.lsrk	48	1	v.right and v.stop>=first and v.stop<=end	true	refused	2	if v.right and v.stop>=first and v.stop<=end:
-place/lines.lsrk	48	1	<=	<	refused	3	if v.right and v.stop>=first and v.stop<=end:
-place/lines.lsrk	65	1	v.left or v.right	true	refused	1	if v.left or v.right: definite=1
-place/lines.lsrk	65	1	or	and	refused	3	if v.left or v.right: definite=1
-place/lines.lsrk	76	1	>	>=	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
-place/lines.lsrk	76	1	span>0 and start>GD_COORD_MAX-span	false	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
-place/lines.lsrk	76	1	and	or	refused	2	if span>0 and start>GD_COORD_MAX-span: return refusal
-place/lines.lsrk	77	1	span<0 and start<GD_COORD_MIN-span	false	refused	2	if span<0 and start<GD_COORD_MIN-span: return refusal
-place/lines.lsrk	79	1	end>high	true	refused	2	if end>high: high=end
-place/lines.lsrk	79	1	>	>=	SURVIVED	2	if end>high: high=end
-place/lines.lsrk	81	1	first<low	false	refused	2	if first<low: low=first
-place/lines.lsrk	82	1	<	<=	SURVIVED	2	if low<0 and high>GD_COORD_MAX+low: return refusal
-place/lines.lsrk	82	1	>	>=	SURVIVED	2	if low<0 and high>GD_COORD_MAX+low: return refusal
-place/lines.lsrk	82	1	and	or	refused	2	if low<0 and high>GD_COORD_MAX+low: return refusal
-place/lines.lsrk	83	1	low>0 and high<GD_COORD_MIN+low	false	SURVIVED	2	if low>0 and high<GD_COORD_MIN+low: return refusal
-place/lines.lsrk	83	1	low>0 and high<GD_COORD_MIN+low	true	refused	2	if low>0 and high<GD_COORD_MIN+low: return refusal
-place/lines.lsrk	84	1	>	>=	refused	2	if high-low>as_i64(maximum): return refusal
-place/lines.lsrk	84	1	high-low>as_i64(maximum)	true	refused	2	if high-low>as_i64(maximum): return refusal
+place/lines.lsrk	48	1	v.right and v.stop>=first and v.stop<=end	true	refused	5	if v.right and v.stop>=first and v.stop<=end:
+place/lines.lsrk	65	1	v.left or v.right	true	refused	6	if v.left or v.right: definite=1
+place/lines.lsrk	65	1	v.left or v.right	false	refused	3	if v.left or v.right: definite=1
+place/lines.lsrk	76	1	>	>=	SURVIVED	3	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	76	1	and	or	refused	4	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	76	1	span>0 and start>GD_COORD_MAX-span	false	refused	4	if span>0 and start>GD_COORD_MAX-span: return refusal
+place/lines.lsrk	77	1	and	or	refused	4	if span<0 and start<GD_COORD_MIN-span: return refusal
+place/lines.lsrk	77	1	<	<=	SURVIVED	3	if span<0 and start<GD_COORD_MIN-span: return refusal
+place/lines.lsrk	79	1	>	>=	SURVIVED	4	if end>high: high=end
+place/lines.lsrk	81	1	first<low	false	refused	3	if first<low: low=first
+place/lines.lsrk	82	1	<	<=	SURVIVED	4	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	82	1	low<0 and high>GD_COORD_MAX+low	true	refused	5	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	82	1	low<0 and high>GD_COORD_MAX+low	false	refused	3	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	82	1	>	>=	SURVIVED	4	if low<0 and high>GD_COORD_MAX+low: return refusal
+place/lines.lsrk	84	1	high-low>as_i64(maximum)	true	refused	3	if high-low>as_i64(maximum): return refusal
+place/lines.lsrk	84	1	>	>=	refused	3	if high-low>as_i64(maximum): return refusal
 place/order.lsrk	55	1	and	or	refused	2	return s.exp_i>=0 and s.exp_b>=0 and s.exp_i<=as_i64(s.maximum) and s.exp_b<=as_i64(s.maximum)
 place/order.lsrk	63	1	not heap.push(rank)	true	refused	2	if not heap.push(rank): return false
 place/order.lsrk	84	1	right<end	true	refused	3	if right<end:

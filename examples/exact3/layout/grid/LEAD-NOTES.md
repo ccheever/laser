@@ -557,3 +557,14 @@ checks the seven separately saved results against it. A rollout
 occurred while the earlier suite was running. Its measurements are
 excluded. Refresh the separate runs with the same compiler as the
 combined suite.
+
+## Placement after 513a16a27
+
+Accepted the removal of the unreachable low-bound branch and the
+additional boundary cases. The parent now uses the group's 40 Linux
+samples for place/lines.lsrk and only that file's five explanations.
+The 72-file audit found 1,081 refusals and 35 explained survivors.
+The original repeat and placement paths stay with place. No record
+change is needed. The join order stays fixed. The expanded suite
+checks the original two cancellation schedules and the other sixteen,
+including retirement and release omissions.
