@@ -685,3 +685,20 @@ and non-LTO crate identities after the params check.
 The corrected params rerun linked and rejected 46 adapter bypasses,
 then failed three cases on all arms, resolve_0, shown_0 and shown_8.
 See [the exact failure](LEAD-NOTES.md#params) in the integration log.
+
+Repeating term with CARGO_PROFILE_RELEASE_LTO=thin passed 101
+three-arm tests, 1,858 sites each in native and Wasm replay, 205
+lower, three width, 177 origin, 110 CLI library, 12 CLI termination
+and one additional adapter test. Twelve seeded edits were refused.
+The documented equivalent comparison at coverage.lsrk:11 survived.
+The branch includes the profile change and still records the original
+link failure in the aggregate history.
+
+The 209-file overlay passed 205 lower, 177 origin and all five
+normally ignored tests, then four separate runtime probes. The
+additional atom style probe used the stock output for a two-kind
+Markdown declaration with a solid red border. It reached the form,
+measurement, row and scope functions. The result includes both
+properties, ordered JSON rows and measured width. The first stock
+reference build used mismatched dependency profiles (E0308).
+Rebuilding all eight dependencies together resolved it.
