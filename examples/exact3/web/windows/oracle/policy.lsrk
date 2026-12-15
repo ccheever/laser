@@ -255,3 +255,12 @@ pub fn test_web_windows_companions() -> bool:
 	let full=web_window_runtime_fields(window: 17, mask: 0x1ffffff, margin: 6)
 	if full.window!=17 or full.page_items_indexed!=2 or full.margin!=6: return false
 	return full.proven+full.estimated+full.unpinned+full.measured_reach+full.measured_end+full.start+full.end+full.scroll+full.patch_items+full.literal_items+full.fragment_children+full.edge_margin+full.no_edge_margin+full.no_recycle==14
+
+pub fn test_web_windows_selection_flags() -> bool:
+	for mask in 0..<32:
+		let proven=(mask/4)%2==1
+		let estimated=(mask/8)%2==1
+		if web_window_selection_enabled(mask)!=(proven or estimated): return false
+		if web_window_estimated(mask)!=estimated: return false
+		if web_window_include_lazy(mask:,window: 0xffffffff)!=mask+0x300000: return false
+	return web_window_include_lazy(mask: 0x300000,window: 0)==0x300000

@@ -13,7 +13,8 @@ margin at a time and keeps pitch and port as raw f64 bits.
 The motion types copy
 is a joined dependency, distinct from the unchanged sibling types.lsrk.
 At 0b618a2e6 the join of embed, facts, sanitize and windows
-checked with five modules. Windows uses num/records.lsrk from num
+checked with five modules. The join with lower and expressions also
+checked, as two modules. Windows uses num/records.lsrk from num
 to match the NumSegment declaration in expressions. The full join of
 42 groups fails with or without windows on duplicate NumWidth in
 edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.

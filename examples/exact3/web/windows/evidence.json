@@ -76,7 +76,7 @@
     "size_probes": 6,
     "replay": {
       "ok": true,
-      "passed": 249,
+      "passed": 250,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,

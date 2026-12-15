@@ -127,7 +127,7 @@ components passed separately, including 22 caps cases and 2,028 references
 in 299 LLP documents. The instructions for this fallback are in the
 compiler notes. A shell already reading check.sh reported an unmatched
 quote when I edited the script during that run. The unchanged final
-file passed bash -n and a fresh check.sh k run including 249 test cases.
+file passed bash -n and a fresh check.sh k run including 250 test cases.
 The whole-package Cargo command was restarted in batches when linking
 the entire inventory at once would have exceeded free space. Cargo
 metadata enumerates 86 integration targets, plus library and docs.
@@ -167,7 +167,18 @@ The original fixture cost remains a Rust test.
 of 5,754 sites. The 1,313 residual sites keep their checks. The previous
 build on 9d7587d8 included fewer selection fields, so those totals are
 not a controlled compiler comparison. The mutation sample archived in
-oracle/kmutate.tsv ran under 9d7587d8. The named seeds and bypasses
+oracle/kmutate.tsv ran under 9d7587d8, except for selection on 91ed8193. The named seeds and bypasses
 ran again on 91ed8193. The unchanged motion dependency supplied the
 numeric files. The shared NumSegment declaration in num/records.lsrk
-was refreshed from num to agree with expressions after that build.
+was refreshed from num to agree with expressions. Rebuilding produced identical native
+library and wasm bytes. The six-group join including expressions and
+lower checked successfully. The earlier four missing expression helpers
+are resolved by the numeric refresh and the updated expression order.
+
+[observed] Repeating the selection mutation after the shared record
+changes reversed the enabled test. A nonzero mask probe in the native
+binding harness already observed that method, but none of the K replay
+tests called it. The new replay checks all 32 combinations of the low
+five bits and selects the two relevant bits using division. The same
+line 30 mutation failed on rerun. See oracle/failures/selection-mutant.txt
+and oracle/kmutate.tsv. No production code changed for that finding.
