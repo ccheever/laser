@@ -1191,3 +1191,20 @@ required by params/vendor.txt. The parent now copies each listed file
 from the repository's num directory. The staged audit passed and then
 rejected a one-byte change in its independent records.lsrk. No group
 file or comparison was changed.
+
+Compiler 335a4d45 passed the 143 record constructor and reader probes
+on three arms and Wasm. The 288-file assembly at d7cd6e005e certified
+15,699 of 25,145 sites. Foundation at 9feb704a47 passed 111 native
+tests, 111 Wasm tests and three ABI calls, with 1,109 harvested vectors,
+one million generated inputs per text entry and 499,968 malformed byte
+cases. All 19 bypasses and 58 mutations were detected. The previous
+compiler's 205-test lower replay was stopped during the dependent
+build to release disk and the Cargo target for the new compiler.
+See previous_91ed in evidence.json. Both the targeted adapter and
+combined group checks on the new pin are pending.
+
+The subsequent style revision moves the state shape rows, bindings,
+path and command allocation to K. At 18c8588d1c 207 focused tests
+passed and Lean certified 5,316 of 8,367 sites. The short output and
+full output cases use the same Rust oracle. The diagnostic projection
+is optional and the adapter passes no traversal work buffer.

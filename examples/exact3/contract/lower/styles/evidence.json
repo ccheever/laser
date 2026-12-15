@@ -6909,5 +6909,24 @@
         "first_input": 0
       }
     ]
+  },
+  "arena335_all": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "4a8dcdeab2e93c77439386015058c895fbbce3516c5c9187ee4f8aa806d605de",
+    "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
+    "approved": 5316,
+    "residual": 3051,
+    "tests": 207,
+    "vectors": {
+      "state_choose": 750,
+      "state_place": 204,
+      "state_fold": 1024,
+      "state_order": 180
+    }
   }
 }
