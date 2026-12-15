@@ -8,7 +8,7 @@ CommitRecord	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain
 origin::sync_fn	callback	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_install.rs,toolchain/src/trust_publish_origin.rs	3225	adopted
 Deadline	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/http.rs,toolchain/src/lib.rs,toolchain/src/update.rs	3133	adopted
 Origin	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	3082	adopted
-Archive	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs	2871	open
+Archive	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs	2871	adopted
 parts_by_name	map	toolchain/src/catalog.rs,toolchain/src/lib.rs,toolchain/src/main.rs,toolchain/src/parts.rs,toolchain/src/release.rs	2742	open
 OriginFloorState	object	toolchain/src/trust_publish.rs,toolchain/src/trust_publish_origin.rs	2698	open
 ValidatedOriginChain	object	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_origin.rs	2686	open

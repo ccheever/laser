@@ -494,3 +494,28 @@ Release the loans after callbacks have returned.
 Use object 3 for src/trust_bridge.rs metadata. Carry the same binding
 through src/update.rs. Confirmed absence is special only on optional
 requests. Keep the trust and receipt state outside the origin row.
+
+## Archive pins
+
+Import XtcArchive from types.lsrk and xtc_archive_new, xtc_archive_bind,
+xtc_archive_matches, xtc_archive_attach and xtc_archive_release from
+shared/archive/xtc_archive.lsrk.
+
+### transport
+
+In src/release.rs the record decoder uses the pin for each effective
+archive after resolving duplicate names. It checks the byte range
+and size before reading the digest. Keep the bound pin and its
+backing bytes with the archive job across the fetch and unpack.
+
+### catalog
+
+Use xtc_archive_matches to check each part in src/catalog.rs against
+the size and digest in the authenticated record. Preserve the record
+until the last part has been compared.
+
+### publish
+
+Use the same pin for the staged blob and release record in
+src/publish.rs. Keep the backed-up record and its digest alive
+across the ledger append. A failed attachment transfers nothing.

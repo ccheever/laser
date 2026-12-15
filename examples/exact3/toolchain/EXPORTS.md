@@ -150,3 +150,21 @@ permission. Neither bit grants access on its own.
 | `xtc_origin_release(edit row, location, deadline)` | Require a positive location. Reset only the matching binding. |
 
 Run `./shared/origin/check.sh` for native and Wasm.
+
+## shared/archive/xtc_archive.lsrk
+
+Import XtcArchive from types.lsrk. A pin holds the byte offset of a
+64-byte textual SHA-256 digest and a u64 size. Data and file IDs
+are zero until an unpacked archive is attached.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_archive_new()` | Create an empty pin. |
+| `xtc_archive_bind(edit row, bytes, offset, width, length)` | Reject an attached pin, a hash span outside the bytes, a width other than 64 or a size outside 1 through 536,870,912 bytes. A refusal leaves the row intact. |
+| `xtc_archive_matches(row, bytes, hash, length)` | Check the declared size and all digest bytes against the borrowed block. |
+| `xtc_archive_attach(edit row, data, files)` | Require positive IDs. Attach once to a bound pin. |
+| `xtc_archive_release(edit row, data, files)` | Require positive IDs. Clear only a matching pair and preserve the pin. |
+
+The decoder checks the lowercase hex alphabet. Pin comparison alone
+does not authenticate the record. Run `./shared/archive/check.sh` for
+both targets.

@@ -73,7 +73,7 @@ def scope(root, tree):
 # must match the same checkout, including its standalone K probe.
 def check_shared(group, data):
     import json
-    suites = {'transport': ('commit', 'deadline', 'origin'),
+    suites = {'transport': ('commit', 'deadline', 'origin', 'archive'),
               'origin': ('prepared', 'sync'),
               'publish': ('paths', 'checkpoint')}
     root = group.parent

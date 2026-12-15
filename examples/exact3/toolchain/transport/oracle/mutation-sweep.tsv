@@ -23,12 +23,12 @@ transport/head.lsrk	42	1	field<2	true	refused	4	if field<2:
 transport/head.lsrk	52	1	!=	==	refused	4	if base_pull(s:,edit state: st.as_mut_slice())!=start+1: return false
 transport/head.lsrk	73	1	and	or	refused	3	if not xtc_wire_digit(c) and not xtc_wire_alpha(c) and c!=45 and c!=95: return 1
 transport/head.lsrk	78	1	xtc_target(target)>=4	false	refused	3	if xtc_target(target)>=4: return 3
-transport/record.lsrk	18	1	n==13 and names.eq_at(0,b"archive_bytes")	true	refused	4	if n==13 and names.eq_at(0,b"archive_bytes"): return 5
-transport/record.lsrk	39	1	start!=1 and start!=3	true	refused	4	if start!=1 and start!=3: return false
-transport/record.lsrk	91	1	==	!=	refused	4	if st[1]==depth: return true
-transport/record.lsrk	104	1	==	!=	refused	4	if field==255: return false
-transport/record.lsrk	119	1	or	and	refused	4	if field==1 or field==2:
-transport/record.lsrk	138	1	meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit)	true	refused	4	if meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit): return false
+transport/record.lsrk	31	1	or	and	refused	4	if n<0 or next[0]!=st[4]: return false
+transport/record.lsrk	64	1	!=	==	refused	4	if event!=9: return false
+transport/record.lsrk	81	1	false	true	refused	4	if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false
+transport/record.lsrk	91	1	>	>=	refused	4	if event==0 or event>12: return false
+transport/record.lsrk	123	1	event!=6	true	refused	4	if event!=6: return false
+transport/record.lsrk	139	1	meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit)	true	refused	4	if meta[row.commit+1]!=as_u64(commit.len) or not buf.eq_at(as_u32(meta[row.commit]),commit): return false
 transport/deadline.lsrk	8	1	>=	>	refused	4	if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false
 transport/deadline.lsrk	20	1	job[1]!=0	true	refused	4	if job[1]!=0: return 255
 transport/deadline.lsrk	24	1	>	>=	refused	4	if op==0 or op>5 or job[3]!=as_u64(mode): return 255

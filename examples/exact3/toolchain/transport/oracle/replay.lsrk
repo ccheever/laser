@@ -65,8 +65,25 @@ fn xtc_http_fault(kind: u64) -> bool:
 	if kind==4: return j[2]==7
 	return j[2]==kind+6
 
+// Check local parser failures before the enclosing object can reject
+// the same input a second time because its cursor was left inside parts.
+fn xtc_record_rejects_bad_fields() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var meta: FixedArray[u64,70]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var scratch: FixedArray[u8,32]=fixed_new()
+	state[4]=2
+	if xtc_record_take(s: b"\"a\"",st: state.as_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),index: 0): return false
+	if meta[9]!=0: return false
+	state[4]=0
+	let parts=b"{\"browser\":{}}"
+	if base_pull(s: parts,edit state: state.as_mut_slice())!=3: return false
+	return not xtc_record_parts(s: parts,edit st: state.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice())
+
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_record_rejects_bad_fields(): return false
 	var left: FixedArray[u64,3]=fixed_new()
 	left[2]=99
 	if not xtc_transport_remaining(seconds: 0x100000001,fraction: 4,before: false,now: 0x100000000,sub: 999999999,edit left: left.as_mut_slice().take_mut(2)): return false

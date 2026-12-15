@@ -1,4 +1,5 @@
-from "types.lsrk" import XtcCommit
+from "types.lsrk" import XtcCommit, XtcArchive
+from "xtc_archive.lsrk" import xtc_archive_new, xtc_archive_bind
 from "xtc_commit.lsrk" import xtc_commit_new, xtc_commit_bind, xtc_commit_part
 from "policy.lsrk" import xtc_target, xtc_component_id
 from "pull.lsrk" import base_pull
@@ -145,7 +146,8 @@ pub fn xtc_release_parse_record(s, commit, target: Slice[u8], has_target: bool, 
 	for id in 0..<12:
 		let at=xtc_commit_part(row:,words: meta,id:)
 		if at==0xffffffff: continue
-		if meta[at+4]==0 or meta[at+4]>536870912: return false
-		let hash=buf.tail(as_u32(meta[at+2])).take(as_u32(meta[at+3]))
+		var pin=xtc_archive_new()
+		if not xtc_archive_bind(edit row: pin,bytes: buf,offset: as_u32(meta[at+2]),width: as_u32(meta[at+3]),length: meta[at+4]): return false
+		let hash=buf.tail(pin.hash).take(64)
 		if not xtc_wire_lower(s: hash,n: 64): return false
 	return true

@@ -1892,3 +1892,23 @@ then failed integration. The original 96 tests called 124 of the
 140 bindings in that build. The CLI passed 166 and failed one fixture.
 That run started before the new transport and sync checks landed.
 A new full run is required to bind these sources to fresh evidence.
+
+### Archive
+
+Each decoded archive pin borrows a 64-byte digest span. XtcArchive
+retains the declared length, with a 512 MiB inclusive upper bound,
+and may subsequently hold the data and file-set IDs. A pin in use
+cannot be rebound. The outer release decoder checks the lowercase hex
+alphabet. Catalog and publisher ownership of unpacked bytes is pending.
+
+The shared test passed three arms and Wasm, including four invalid
+contract calls. The joined build reported 6,272 approved and 3,002
+residual checks and the Wasm replay passed. The 850 transport cases
+passed and the pinned upper-bound edit failed at assertion 529.
+Two sampled edits to record.lsrk survived. The outer JSON parser could
+hide a local error at the part boundary, and well-formed string tokens
+always supplied the correct span end. A private test now passes an
+inconsistent end to the unquote step and an empty part object directly
+to the part parser. Both added targeted edits failed on assertion 1.
+The final sweep refused all six sampled edits to each of the shared
+archive and record modules.

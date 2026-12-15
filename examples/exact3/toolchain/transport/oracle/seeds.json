@@ -58,7 +58,7 @@
  ["if xtc_target(host)>=4:","if xtc_target(host)>4:"],
  ["if has_target and (target.len","if not has_target and (target.len"],
  ["if row.version!=0xffffffff:","if row.tree!=0xffffffff:"],
- ["if meta[at+4]==0 or meta[at+4]>536870912:","if meta[at+4]==0 or meta[at+4]>=536870912:"],
+ ["length: meta[at+4]): return false","length: meta[at+4]) or pin.length==536870912: return false"],
  ["if at==0xffffffff: continue","if id!=0 or meta[at+1]==0: continue"],
  ["if not xtc_wire_lower(s: hash,n: 64)","if not xtc_wire_lower(s: hash,n: 63)"],
  ["if mode==3: return xtc_http_done","if mode==1: return xtc_http_done"],
@@ -186,5 +186,7 @@
  ["if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)","if op==0 or op>6 or job[5]!=as_u64(parts) and job[6]!=as_u64(usage)"],
  ["seconds:,nanos: fraction,before:)","seconds:,nanos: fraction,before: false)"],
  ["xtc_deadline_remaining(end:,now:,sub:,edit left:)","xtc_deadline_remaining(end:,now:,sub: 0,edit left:)"],
- ["if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false","if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return true"]
+ ["if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false","if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return true"],
+ ["if n<0 or next[0]!=st[4]: return false\n\tmeta[index]","if n<0 and next[0]!=st[4]: return false\n\tmeta[index]"],
+ ["if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false","if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return true"]
 ]
