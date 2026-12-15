@@ -91,7 +91,7 @@ Rust owns their lifetime, the process and thread measurements, the
 revision objects, typed samples, scene and event diagnostics and the generic
 product factories. Retained Rust bodies are explicit gaps. Generated
 bindings and source from pinned dependencies are excluded from port
-counts. The 19 implementation files contain 1,370 lines of K. Scaffolding
-is 1,412 lines under oracle/adapter, 2,927 in the other oracle scripts,
+counts. The 19 implementation files contain 1,372 lines of K. Scaffolding
+is 1,413 lines under oracle/adapter, 2,928 in the other oracle scripts,
 helpers and test code, and 71 in check.sh. Data files, Cargo.lock and
 vendor files are excluded from these totals.

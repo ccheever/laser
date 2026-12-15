@@ -261,3 +261,12 @@ functional cell. Notes run_with requires the hardware counter. On Linux
 each invocation runs in its own child and has to fail with the original
 macOS counter diagnostic. Refusals are counted separately from samples.
 This cannot establish the calibrated or layout growth laws.
+
+At all four sizes the new comparison caught the same Notes layout
+discrepancy. The Rust notes_reply driver delivers the body and leaves
+Sample.body_bytes at zero. The adapter reused the charged Rows command
+and reported 264, 2,786, 29,788 and 317,790 bytes. A separate K request
+now prepares the uncharged reply without changing the observation or
+delivery sequence. The request trace failed on the old command on all
+three arms. The audit runner reintroduces that command as a regression
+test. The release comparison checks the recorded sample fields independently.

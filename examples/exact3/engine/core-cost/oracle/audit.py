@@ -10,6 +10,7 @@ faults={
     "M13":("pos!=r.len: return EC_SHORT", "pos>r.len: return EC_SHORT", "audit_floor"),
     "M14":("not (x>1.0): return 1.0", "x<=1.0: return 1.0", "audit_floor"),
     "M15":("not (x>4.0): return 4.0", "x<=4.0: return 4.0", "audit_floor"),
+    "notes_layout_body":("ogls1!dasz!yagbscOLPO", "ogls1!dasz!yagbstOLPO", "requests3"),
 }
 import re
 s=(w/"replay.lsrk").read_text()
