@@ -26,7 +26,7 @@ fn main() {
             expected,
             "{mode} {s:?}"
         );
-        if count < 55 || mode == 6 {
+        if count < 59 || mode == 6 {
             cases += &format!(
                 "{mode} {press} {} {:?} {:?}\n",
                 r >> 32,
@@ -37,6 +37,13 @@ fn main() {
         count += 1;
     };
     let dir = std::env::var("R").unwrap() + "/golden";
+    for header in ["100 0 1", "100 1 0", "100 1 1", "18446744073709551615 1 1"] {
+        let raw = format!(
+            "exact-durable 2 {header}\n\n\n{}\n",
+            hex(b"exact-requests 2\n")
+        );
+        check(4, &hex(raw.as_bytes()), 0);
+    }
     let mut samples = vec![];
     for f in ["mutation", "restored", "cancelled", "waited"] {
         for (i, suffix) in ["schedule", "trace", "requests"].iter().enumerate() {

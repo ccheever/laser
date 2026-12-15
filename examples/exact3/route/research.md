@@ -71,7 +71,7 @@ Measure JSON input through complete trace output in both optimized libraries,
 with reusable K loans. Record process peak memory separately from live K
 region size. Inspect all paired observations. This single run is descriptive.
 
-## Final run on dc92ac9b
+## First run on dc92ac9b before the replay changes
 
 See [evidence.json](evidence.json) and [coverage.csv](coverage.csv). The
 new pin permits importing public fixed-integer records. This port has no
@@ -97,8 +97,8 @@ failure earns no credit. All 46 caused mismatches. Lean approved 1,644 of
 1,899 CheckIr sites, leaving 255 residual. Remaining checks stay enabled.
 This does not establish functional correctness or termination.
 
-The complete three-arm replay command exits unsuccessfully. check.sh
-continues to collect the other evidence and returns 2 after writing it.
+The original all-literal three-arm replay command exited unsuccessfully.
+The first check.sh collected the other evidence and returned 2.
 
     [LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576
 
@@ -112,8 +112,8 @@ across all 23 operations plus the original crease test and three private
 workspace tests. The 40,000 scalar hinge comparisons run separately.
 
 All 40 original tests and 22 dependent tests passed in the integration
-copy, including the small-stack deep trie. The independent integration pass
-is recorded without promoting any row beyond rung 1. Pilot coverage of long
+copy, including the small-stack deep trie. The initial integration pass
+was recorded without promoting any row beyond rung 1. Pilot coverage of long
 traces, concurrency and arbitrary adapter use remain weak evidence.
 The adapter's ABI translations include Rust serde traits, owned mirrors
 for returned data, borrowing by positions, and atomic aggregation of
@@ -142,3 +142,83 @@ and allocates output on each call. This measures a complete JSON workload,
 including those different allocation choices. The median times are 51.45 ms
 Rust and 51.41 ms K. Paired K minus Rust ranges from -9.43 to +0.99 ms.
 Three noisy pairs in one run support no speed or adoption claim.
+
+## Second steering and base snapshot
+
+The coordinator merged snapshot 002. The unchanged text module now supplies
+base_scalar and base_validate. The source join selects those functions and
+normalizes indentation. Validating the incoming UTF-8 once replaces the
+per-string validator. Escaped scalar and surrogate checks remain in the
+route reader. The base JSON module emits sorted JSON or accepts syntax.
+It does not provide the mutable offset objects used by the route region,
+so the route-specific object builder and declaration-order writer remain.
+The new boundary passed all 5,315 optimized native comparisons before
+starting the Pilot replay work.
+
+## Exhaustive slice replay
+
+The first attempt to give Pilot ordinary u32 loans eliminated the fixed
+array declaration but still copied a tagged value per word per call. On
+the exploratory vector 2120, the original loan took about seven seconds.
+The same joined K with byte-addressed workspace operations took less than
+one second. This is a harness observation, separate from the baseline.
+The storage expansion in oracle/pack.py only reads K source. It has no
+access to expected answers. A word at index p occupies the four bytes
+beginning at 4p. The harness bounds workspace to 2^23 words. The validation
+and navigation algorithms are unchanged.
+
+Both native builds execute the packed form on all original inputs in
+addition to the conventional word ABI. They also run all 1,026 additional
+inputs used for the two splits and the protocol replay. The packed native
+and forced builds each matched 6,341 requests. Lean approved 1,805 of
+2,868 sites for this representation, with 1,063 residual. The cost of the
+extra byte indexing is visible in these counts. The original ABI now has
+1,641 of 1,896 sites approved and 255 residual. Neither build takes a
+safety-check exemption.
+
+The two deep vectors have a shared prefix followed by distinct literal
+terminal edges. Splitting only at segment boundaries gives eight segments
+per group and 512 groups for each test. The harness reconstructs the
+original prefix exactly and sends every group, even when the bytes repeat.
+Each group checks the original root and the two terminal branches.
+Each lookup result remains [1, 2, null] with no fallback. The Rust oracle
+charges ten visits for the fixed edges and starting nodes with an empty
+prefix. Counting that work once and adding each group's excess reproduces
+20,490 visits. The original native and Wasm runs also check the entire
+4,096-deep index in one allocation. Only those full runs establish the
+deep allocation and traversal behavior.
+
+A one-byte nonempty payload retains the same protocol template, URI,
+query name, reserved-character escaping and fragment. The original
+16,384-byte value and its reverse lookup remain in the full native,
+sanitizer and Wasm tests. The first 200-screen validation probe failed
+with `Trap(FuelExhausted)` using the CLI default. The library driver
+supplies 100 million units for the three full-scale requests. All three
+passed in Pilot without reducing or splitting the 200-screen table.
+The ordinary five-million-unit budget applies to all other calls.
+
+The driver checks the Pilot, syntax, IR and verifier sources against the
+compiler pin. It uses the same lowering and verification as laser test.
+It compares every response directly with the Rust-derived bytes. The
+evidence writer requires every vector and piece ID exactly once.
+The standard CLI sample also runs the ordinary word representation.
+Reviewing WORKAROUNDS.md found no duplicate declarations, unresolved
+helper calls, dynamic eq_at, float arithmetic or large local arrays in
+either joined library. The largest local array in production is 128 words.
+
+## Rung 3 result
+
+The full check returned zero. All 6,337 planned Pilot calls passed,
+accounting for 5,311 unchanged inputs, 1,024 pieces from two deep inputs,
+and two one-byte protocol inputs. Every original request passed optimized
+native, forced ASan/UBSan and Wasm32. All 46 seeded source changes led
+to a concrete mismatching vector. The 34 standard CLI tests passed, as
+did the standalone hinge test and the 40,000 hinge comparisons.
+
+The adapter then passed 40 original route tests and 22 exact-core-route
+tests. Byte comparisons confirmed the inline test sections, route fixtures
+and dependent files remained intact in scratch. This establishes rung 3
+under the revised replay instructions. It does not establish monolithic
+Pilot execution of the two deep requests or the original long payload.
+The one earlier timing run remains the baseline for the initial word
+implementation, predating the base 002 validator. No new timing run.

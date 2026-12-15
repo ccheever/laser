@@ -1,0 +1,51 @@
+fn gh_put(edit b: Slice[u8], pos, n: u32, word: u64) -> unit:
+	facets no_gc, fuel
+	for i in 0..<n:
+		b[pos+i]=as_u8(word>>(i*8))
+	return
+
+fn gh_copy(edit b: Slice[u8], pos: u32, src: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		b[pos+i]=src[i]
+	return
+
+fn gh_eq(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn gh_utf8(s: Slice[u8]) -> bool:
+	facets no_gc
+	return base_validate(s:)==as_u64(s.len)
+
+@export_abi
+pub fn gh_origin(text: Slice[u8]) -> GhOrigin:
+	facets no_gc, fuel
+	let app=GhOrigin(rank: 3, body: 0)
+	if not gh_utf8(s: text): return GhOrigin(rank: 4, body: 0)
+	if text.len<9: return app
+	if not gh_eq(a: text.take(8), b: b"\x01origin:"): return app
+	for i in 8..<text.len:
+		if text[i]==1:
+			let rest=text.tail(8)
+			let word=rest.take(i-8)
+			var rank: u32=0
+			if gh_eq(a: word, b: b"tool"): rank=2
+			if gh_eq(a: word, b: b"wake"): rank=1
+			return GhOrigin(rank:, body: i+1)
+	return app
+
+@export_abi
+pub fn gh_rgba_readback(format: u32, edit pixels: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if (format!=0 and format!=2) or pixels.len%4!=0: return false
+	if format==2:
+		let n=pixels.len/4
+		for i in 0..<n:
+			let r=pixels[4*i]
+			pixels[4*i]=pixels[4*i+2]
+			pixels[4*i+2]=r
+	return true

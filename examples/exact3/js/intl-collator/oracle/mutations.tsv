@@ -1,0 +1,2 @@
+blob.len<8	blob.len<=8
+blob[i]!=JC_MAGIC[i]	blob[i]==JC_MAGIC[i]

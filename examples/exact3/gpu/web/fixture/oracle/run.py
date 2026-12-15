@@ -41,6 +41,7 @@ def install(src, dest):
         shutil.copyfile(src,dest)
 
 def clean():
+    (crate/f"examples/bench_{name}.rs").unlink(missing_ok=True)
     for target in (reference/"src").rglob("*.rs"):
         install(target, crate / target.relative_to(reference))
     install(reference/"Cargo.toml",crate/"Cargo.toml")
@@ -93,6 +94,62 @@ def test():
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
 src.write_text(raw)
 report["source_sha256"]=sha(raw)
-clean()
-test()
-Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+def rust_tests(pkg):
+    result=run("cargo","test",*cargo,"-p",pkg,"--no-fail-fast","--","--test-threads=1")
+    counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",result)
+    assert counts
+    section[pkg]=dict(passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+
+def adapter():
+    install(Path("oracle/adapter/build.rs"),crate/"build.rs")
+    install(Path("oracle/adapter/lib.rs"),crate/"src/lib.rs")
+
+def bench():
+    global section
+    section={}
+    build()
+    ex="bench_"+name
+    install(Path("oracle/bench.rs"),crate/f"examples/{ex}.rs")
+    run("cargo","rustc",*cargo,"--release","--example",ex,"--","-Lnative="+str(abi),"-lstatic=port")
+    result=run("/usr/bin/time","-f","peak_RSS_KiB,%M",Path(os.environ["CARGO_TARGET_DIR"])/"release/examples"/ex)
+    print(result)
+    Path("oracle/bench.csv").write_text("workload,iterations,round,rust_ns,k_ns\n"+result)
+
+def main():
+    global section
+    clean()
+    if sys.argv[1:]==["bench"]:
+        bench()
+        return
+    if sys.argv[1:]==["integrate"]:
+        saved=json.loads(Path("evidence.json").read_text())
+        assert saved["source_sha256"]==report["source_sha256"]
+        report.update(saved)
+    else:
+        test()
+    section=report["rung3"]={}
+    try:
+        integrate()
+    except Exception as exc:
+        section["failure"]=str(exc)
+        raise
+    finally:
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+
+def integrate():
+    adapter()
+    install(Path("oracle/adapter/replies.rs"),crate/"src/bin/replies.rs")
+    for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
+        (crate.parent/f).unlink(missing_ok=True)
+    run("cargo","run",*cargo,"--bin","replies")
+    for f in ("reply-schema.mjs","tests/reply-cases.hex.txt"):
+        assert (crate.parent/f).read_bytes()==(reference.parent/f).read_bytes()
+    section["byte_identical_files"]=2
+    os.environ["GPU_WEB_RECORD"]=str(work)
+    os.environ["XDG_RUNTIME_DIR"]=str(work)
+    os.environ["MESA_SHADER_CACHE_DIR"]=str(work/"mesa")
+    rust_tests(package)
+    section["recordings"]={f:sha((work/f).read_bytes().hex()) for f in ("scene.bin","draw.bin","wrong-clear.bin")}
+    rust_tests("exact-gpu-wgpu")
+
+main()

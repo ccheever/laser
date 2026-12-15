@@ -1,0 +1,85 @@
+// Flags are independent style projections (span, positioned, floating,
+// block/flex/grid). The graph does not classify column spanners.
+fn lc_spans(flags: u32) -> bool:
+	facets no_gc
+	return (flags&15)==9
+
+@export_abi
+fn lc_register_columns() -> u32:
+	facets no_gc
+	return 5
+
+@export_abi
+fn lc_columns_factory(kind: u32) -> u32:
+	facets no_gc
+	if kind==2: return 2
+	return 1
+
+@export_abi
+fn lc_fitted_button(kind: u32, fixed,definite: bool) -> u32:
+	facets no_gc
+	if kind!=2 and not fixed and definite: return 0
+	return lc_columns_factory(kind)
+
+@export_abi
+fn lc_fit(offer,lower,upper: i32) -> i32:
+	facets no_gc
+	return lc_max(x: lower,y: lc_min(x: offer,y: upper))
+
+fn lc_same(a,b: LaNodeKey) -> bool:
+	facets no_gc
+	return a.index==b.index and a.generation==b.generation
+
+fn lc_rect(w,h: i32) -> LaLayoutRect:
+	facets no_gc
+	return LaLayoutRect(x: 0,y: 0,width: w,height: h)
+
+fn lc_union(a,b: LaLayoutRect) -> LaLayoutRect:
+	facets no_gc
+	let x=lc_min(x: a.x,y: b.x)
+	let y=lc_min(x: a.y,y: b.y)
+	let r=lc_max(x: lu_add(a: a.x,b: a.width),y: lu_add(a: b.x,b: b.width))
+	let d=lc_max(x: lu_add(a: a.y,b: a.height),y: lu_add(a: b.y,b: b.height))
+	return LaLayoutRect(x:,y:,width: lu_sub(a: r,b: x),height: lu_sub(a: d,b: y))
+
+fn lc_visible(f: LcBox, rect: LaLayoutRect, h: i32) -> LaLayoutRect:
+	facets no_gc
+	var r=rect
+	if f.clipx:
+		r.x=0
+		r.width=f.w
+	if f.clipy:
+		r.y=0
+		r.height=h
+	return r
+
+fn lc_empty_bases() -> LaBaselines:
+	facets no_gc
+	let absent=LaOptionalUnit(present: false,raw: 0)
+	return LaBaselines(first: absent,last: absent)
+
+fn lc_include(group,child: LaBaselines, y: i32) -> LaBaselines:
+	facets no_gc
+	var r=group
+	if not group.first.present and child.first.present:
+		r.first=LaOptionalUnit(present: true,raw: lu_add(a: y,b: child.first.raw))
+	if child.last.present: r.last=LaOptionalUnit(present: true,raw: lu_add(a: y,b: child.last.raw))
+	return r
+
+@export_abi
+fn lc_charge(edit credit: Slice[u32]) -> bool:
+	facets no_gc
+	var budget=LaBudget(remaining: credit[0],spent: credit[1])
+	if not la_budget_charge(edit budget:,units: 1): return false
+	credit[0]=budget.remaining
+	credit[1]=budget.spent
+	return true
+
+@export_abi
+fn lc_column_item(flags: u32) -> u32:
+	facets no_gc
+	if (flags&3)==3: return 150
+	if (flags&28)==28: return 151
+	if (flags&32)!=0: return 139
+	if (flags&192)==192: return 140
+	return 0

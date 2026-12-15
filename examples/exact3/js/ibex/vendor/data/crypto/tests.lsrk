@@ -1,0 +1,26 @@
+fn crypto_uuid_is(bytes: Slice[u8], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,36]=fixed_new()
+  if crypto_format_uuid(bytes:, edit dst: dst.as_mut_slice())!=36: return false
+  for i in 0..<36:
+    if dst[i]!=expected[i]: return false
+  return true
+
+fn crypto_bytes(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if b.len>a.len: return false
+  for i in 0..<b.len:
+    if a[i]!=b[i]: return false
+  return true
+
+pub fn test_crypto_refusal_and_progress() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,33]=fixed_new()
+  var dst: FixedArray[u8,65]=fixed_new()
+  if crypto_fill(edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if crypto_new(seed: 0,label: b"\xff",edit state: state.as_mut_slice()): return false
+  if not crypto_new(seed: 1,label: b"",edit state: state.as_mut_slice()): return false
+  if not crypto_fill(edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if state[12]!=2 or state[32]!=1: return false
+  if crypto_digest(sha: 1,data: b"",edit dst: dst.as_mut_slice())!=0: return false
+  return CRYPTO_MAX_RANDOM_BYTES==65536

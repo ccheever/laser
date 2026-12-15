@@ -1,14 +1,26 @@
 # exact-game-core parallel port
 
-Use the Exact3 and Laser pins in [PORTING](../../PORTING.md). This is an
+Use the Exact3 reference in [PORTING](../../PORTING.md) and the current
+compiler pin in the coordinator environment. This is an
 experimental design. The file map at the end covers 166 files and 55,081
 lines using the brief's counts (including the terminal empty line).
-The lead owns `types.lsrk`, the crate interface index and group `base`.
-Each other group has one writer. Writers put K in `<group>/`, test drivers
-under `oracle/<group>/`, edit only their rows in coverage.csv and keep their
-notes under their group until integration. The coordinator can dispatch
-groups in parallel once the shared declarations are available. No lane
-overwrites another's functions or adds competing definitions of shared types.
+[GROUPS.tsv](GROUPS.tsv) assigns each Rust file once, in build order.
+The lead maintains the frozen declarations, aggregate files, finished
+base implementation and the world group. Each other writer changes only
+`<group>/`, including its own check.sh, coverage.csv, oracle and NOTES.md.
+Send shared type requests under `## For the lead` in that file and read
+[LEAD-NOTES.md](LEAD-NOTES.md) after each merge.
+
+The two smaller assignments now form **delivery** (1,080 lines). Its
+chance, compact section and Garden files already passed rung 3 in the
+lead's base join. Reuse those three rows and their implementation in place.
+The remaining work is outbox, cues and hash. **Pose** owns affine math
+and root fallback, separate from the intrusive lists and traversal in
+**tree**. World has six direct consumers including integration. Every
+group can begin with the frozen values, the files below and test-only
+provider fixtures. Ready means the first slice can start. The needs
+column lists in-crate dependencies for full integration. Schema and
+saves already have the base part they need from delivery.
 
 ## Frozen interface for the first parallel join
 
@@ -23,18 +35,22 @@ the Garden fixture row. Share no new record by defining it twice.
 Each group supplies deterministic Rust vector harvesting and a K replay
 entry for the crate's check.sh. Retain the original tests in Rust. Mark
 a test file replayed only after covering every case. The two Garden tests
-already restated remain complete. Each writer updates only its assigned
-coverage rows. The lead records the four chance projections in world.rs
-until the world writer takes over its single row. Check the original
+already restated remain complete. Each writer records its assigned rows in
+its own ledger. The root ledger preserves the four chance projections in
+world.rs while the lead extends World. Check the original
 tests and a real dependent against a forwarding adapter before assigning
 rung 3. Only the coordinator sets rung 4. All other evidence and host
 boundaries follow [PORTING](../../PORTING.md).
 
 ## Link and ownership contract
 
-Join `types.lsrk` first, then the required groups in the table order,
-then test functions. Each writer lists the local source order in their
-README. Prefix types with `Gc`, constants with `GC_`, operations with
+The root check starts with [base/join](base/join) including types.lsrk
+and the vendored data files once. Append group libraries in GROUPS.tsv
+order, then test functions only in their own test builds. List production
+K source paths in `<group>/join`, one per line relative to the group.
+Exclude the shared prelude, tests, oracle files and fixture replacements.
+Each writer documents the local order and runs its own check.sh from
+its directory. Prefix types with `Gc`, constants with `GC_`, operations with
 `gc_` and test entries with `test_gc_`. Qualify internal helpers with
 their group too. Keep owner-private records private. Use named arguments,
 `edit` for one exclusive loan, and scalar/slice entry points for separate
@@ -78,6 +94,31 @@ The [interface index](README.md) fixes the corresponding K names.
   A K dependency still pending gets a local port in the consumer's group,
   identified in research.md for consolidation.
 
+## Native imports and portable builds
+
+At dc92ac9b, 17 of 49 shared record layouts passed an import and field
+access probe. Eligible names are GcTick, GcPlayer, GcEntity, GcIdentity,
+GcClock, GcRollKey, GcDraw, GcSpan, GcHandle, GcBlockResult, GcLifetime,
+GcForkBudget, GcRay, GcContentEdit, GcPhase, GcViewId and GcViewReport.
+Keep GcPhase private because its valid range is narrower than its field.
+
+For a native consumer confined to plain records, use
+`python3 "$core/oracle/imports.py" "$work" GcTick GcClock` with the names
+needed. The script projects the unchanged declarations from types.lsrk
+into a single public fields.lsrk in the work directory. Start the sibling
+consumer with `from "fields.lsrk" import GcTick, GcClock`. Omit the
+explicit target for this native graph. No writer maintains a duplicate.
+The chance replay does this with five records. Keep record parameters
+and results within one consumer. List the plain implementation bodies
+without generated imports in the group join manifest.
+
+Nested fields, sums, floats, flags, record calls between files and the
+explicit target switch still require the ordered join. The root
+`./check.sh build` builds the combined production library on both targets
+without the Rust tree. The full check also runs every landed group check,
+the lead's differential replay and adapter. The root evidence distinguishes
+group check exits from coverage claims in individual ledgers.
+
 ## Exchange vocabulary
 
 Names below omit the `Gc` prefix. These are value contracts. Only the owner
@@ -102,14 +143,14 @@ owner's private tables. Test fixtures can arrive earlier than their consumer.
 
 | Wave / writer | Needs | K interface, state and release |
 |---|---|---|
-| 0 base | shared types | `gc_roll(seed,purpose,key,tick,index)` and four clock helpers are pure. `gc_lz_compress` and `gc_lz_decompress` take input and exclusive destination, return BlockResult. Codec owns hash scratch and output selection. Save adopts successful blocks only. |
-| 1 schema | base, data, derive, store | Registration to immutable schema or SimError. Validate ids, writers, costs, engine keys, hooks and page policy before sealing. Histories and checkpoints retain the schema. |
+| 0 delivery | data | Use the finished base join for addressed chance, four World rolls and compact sections. Append Message/Cue and drain through a tick by Policy. Retain pending bytes and digest separately. Release drained payloads after transfer. |
+| 1 schema | delivery (base), data, derive, store | Registration to immutable schema or SimError. Validate ids, writers, costs, engine keys, hooks and page policy before sealing. Histories and checkpoints retain the schema. |
 | 1 pages | data, store | PagedMap and EntityMap insert, remove, range, changes and canonical stream. Own paths, retained roots and page pool. Copy on first write and poison on unwinding comparison. |
 | 1 events | data | Input apply, fold, consume and ordered messages by Player. Own held states, press limits and anchors. Separate development reservation from delivery builds. |
 | 1 motion | math | Sampling word functions, Track fraction and Keep deadline entries. Own the wake index, replace or unlink on change. Looks supplies changed rows. |
-| 1 delivery | data | Append Message/Cue and drain through a tick by Policy. Retain pending bytes and digest separately. Release drained payloads after transfer. |
 | 2 world | schema, pages, delivery, store | World spawn/get/query, resource and scratch loans, stage then commit. Own allocator, columns, capabilities, breaks and scratch epochs. Return loans on ordinary failure. Clear scratch on first use, exclude it from capture. Pass entity edits to tree. |
-| 2 tree | world, math | Parent operations, children, subtrees, validate, propagate. Own links, marks, epochs, dirty roots and fallback admission. Publish derived pose/matrix changes and breaks in order. |
+| 2 pose | world, math | Pose admission and fallback, finite checks, affine composition and polar decomposition. Borrow transforms and parent values. Return derived pose and matrix data to tree. |
+| 2 tree | world, pose, math | Parent operations, children, subtrees, validate, propagate. Own links, marks, epochs, dirty roots and fallback admission. Publish derived pose/matrix changes and breaks in order. |
 | 2 content | schema, world | Describe/export and resolve checked content, LookRows and bake declarations. Retain sealed roots by digest, release staged edits on refusal. Supply initial and replacement values to queue. |
 | 2 reads | world, tree | Read loans, before thresholds, row, page, resource and query observations. Recorder owns dependency deltas pending frame commit. Exclude capability access. |
 | 2 looks | motion, content | Looks, publications and restart log. Stage rows and name-index changes by owner. Resolve birth, deduplicate, commit then retire replaced storage with retry cursors. |
@@ -117,11 +158,10 @@ owner's private tables. Test fixtures can arrive earlier than their consumer.
 | 3 frames | reads, looks | Present closures, scope table, prepare and publish. Own scope membership, reverse dependencies, pending breaks and frame scratch. Swap rows, edges and deadlines together. Discard failed staging and retry whole. |
 | 3 history | world, tree, queue, delivery, frames | Game dispatch, Sim.new, edit, step, advance, confirm, deliver, Checkpoint.open, restore and fork. Own poison, lifetime, edit serial, credit and snapshot pins. Install complete capture before releasing previous roots. Advance calls the selected view hooks. |
 | 3 views | history, frames | Sim.present, view, advance_around and audit. Validate lenses, stage by ViewId, commit camera and overlay together. Host owns view lifetime. Pass read-only results to renderer. |
-| 4 saves | history, base | Save/hash, inspect, compact, migrate and adopt. Validate header and sections into detached capture. Restore atomically, drop scratch on rejection. |
+| 4 saves | history, delivery (base) | Save/hash, inspect, compact, migrate and adopt. Validate header and sections into detached capture. Restore atomically, drop scratch on rejection. |
 | 4 archives | saves, durable | FrozenSnapshot, BackgroundSaver and autosave delta, assemble and compact. Own frozen pins and queue, release on cancel/finish. Advance durable roots only after successful publication. |
 | 4 tools | saves, pages, frames | First difference, permuted script, warnings, watches and wake explanations. Own temporary twin histories, retained observations and paths. Keep development state out of delivery. |
 | 5 integration | all | Root re-exports, Tick and Player data contracts using shared definitions, trait refusal twins, suite discovery, games, list measurements and acceptance. Join selected functions, run full fixtures and verify release omissions. |
-
 
 ## File assignments
 
@@ -129,9 +169,12 @@ All paths are relative to `game/core/`. Inline tests and cfg arms stay with thei
 
 | Writer | File | Kind | Lines |
 |---|---|---|---:|
-| base | `src/chance.rs` | src | 52 |
-| base | `src/save/lz.rs` | src | 217 |
-| base | `tests/roll_at.rs` | test | 72 |
+| delivery | `src/chance.rs` | src | 52 |
+| delivery | `src/save/lz.rs` | src | 217 |
+| delivery | `tests/roll_at.rs` | test | 72 |
+| delivery | `src/outbox.rs` | src | 289 |
+| delivery | `tests/cues.rs` | test | 239 |
+| delivery | `tests/hash.rs` | test | 211 |
 | schema | `src/registry.rs` | src | 1048 |
 | schema | `src/engine.rs` | src | 381 |
 | schema | `tests/declarations.rs` | test | 352 |
@@ -164,9 +207,6 @@ All paths are relative to `game/core/`. Inline tests and cfg arms stay with thei
 | motion | `tests/track_deadline.rs` | test | 73 |
 | motion | `tests/track_phase.rs` | test | 635 |
 | motion | `tests/deadlines.rs` | test | 157 |
-| delivery | `src/outbox.rs` | src | 289 |
-| delivery | `tests/cues.rs` | test | 239 |
-| delivery | `tests/hash.rs` | test | 211 |
 | world | `src/world.rs` | src | 388 |
 | world | `src/resources.rs` | src | 433 |
 | world | `src/scratch.rs` | src | 173 |
@@ -181,17 +221,17 @@ All paths are relative to `game/core/`. Inline tests and cfg arms stay with thei
 | world | `tests/dense/twins.rs` | test | 173 |
 | world | `tests/cow_paging_020.rs` | test | 303 |
 | world | `examples/dense_digest.rs` | example | 12 |
-| tree | `src/pose.rs` | src | 81 |
+| pose | `src/pose.rs` | src | 81 |
+| pose | `src/hier/affine.rs` | src | 279 |
+| pose | `src/tests/old_step.rs` | test | 355 |
+| pose | `tests/fallback_contract.rs` | test | 1166 |
+| pose | `tests/hier/compose.rs` | test | 466 |
 | tree | `src/hier.rs` | src | 820 |
-| tree | `src/hier/affine.rs` | src | 279 |
 | tree | `src/hier/api.rs` | src | 241 |
 | tree | `src/hier/copy.rs` | src | 146 |
 | tree | `src/hier/validate.rs` | src | 187 |
 | tree | `src/tests/hier.rs` | test | 109 |
-| tree | `src/tests/old_step.rs` | test | 355 |
-| tree | `tests/fallback_contract.rs` | test | 1166 |
 | tree | `tests/hier/breaks.rs` | test | 302 |
-| tree | `tests/hier/compose.rs` | test | 466 |
 | tree | `tests/hier/copy.rs` | test | 179 |
 | tree | `tests/hier/follow.rs` | test | 312 |
 | tree | `tests/hier/history.rs` | test | 328 |

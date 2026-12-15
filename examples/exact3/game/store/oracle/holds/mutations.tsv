@@ -1,0 +1,10 @@
+hold_conflict	incoming.row==held.row	incoming.row!=held.row
+hold_reads	incoming.mutable!=0 or held.mutable!=0	incoming.mutable!=0 and held.mutable!=0
+hold_disjoint	if terms.at(b.terms.first+j)!=column: continue	if terms.at(b.terms.first+j)==column: continue
+hold_term	answer==((excluded>>i)&1)	answer!=((excluded>>i)&1)
+hold_fallback	return request+1	return 0
+hold_retire	if last.live!=0: break	if last.live==0: break
+hold_writer	h.live!=1 or h.mutable==0	h.live!=1 or h.mutable!=0
+hold_lending	pass==0 or gs_lends(held) or gs_lends(incoming)	pass==0 or gs_lends(held)
+hold_rollback	let rollback=gs_holds_release(edit stack:, edit terms:, slot: end)	let rollback=GS_NONE
+hold_pending	if top.live==2: return GS_HOLD_ERROR	if top.live==0: return GS_HOLD_ERROR

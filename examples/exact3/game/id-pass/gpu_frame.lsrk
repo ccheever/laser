@@ -1,0 +1,30 @@
+// Command tags 0..5 denote texture, view, pass, caller draw, end and read.
+@export_abi
+pub fn idp_build_id_readback_frame(draws: u32, edit tags: Slice[u8]) -> u32:
+	if tags.len<5 or draws>tags.len-5: return 0
+	tags[0]=0
+	tags[1]=1
+	tags[2]=2
+	for i in 0..<draws:
+		tags[i+3]=3
+	tags[draws+3]=4
+	tags[draws+4]=5
+	return draws+5
+
+const idp_byte: f32=255.0
+@export_abi
+pub fn idp_uniform(matrix: Slice[u32], id, cutoff: u32, edit dst: Slice[u32]) -> u32:
+	let v_idp_byte: f32=idp_byte
+	let v_idp_one: f32=idp_one
+	if dst.len<24 or matrix.len!=16: return 0
+	for i in 0..<16:
+		dst[i]=matrix.at(i)
+	let pixel=as_u32(idp_encode_id(id))
+	for i in 0..<4:
+		dst[16+i]=f32_to_bits(idp_float((pixel>>(i*8))&255)/v_idp_byte)
+	dst[20]=0
+	if cutoff>0: dst[20]=f32_to_bits(v_idp_one)
+	dst[21]=f32_to_bits(idp_float(cutoff)/v_idp_byte)
+	dst[22]=0
+	dst[23]=0
+	return 96

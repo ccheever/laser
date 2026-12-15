@@ -10,10 +10,10 @@ ar rcs "$S/libloc_native.a" "$S/location.o"
 if [[ ! -e "$S/overlay/Cargo.lock" ]]; then
   cp -cR "$LANE_ROOT/rust" "$S/overlay"
 fi
-cat oracle/adapter/url.rs > "$S/overlay/location/src/url.rs"
-sed -n '/^#\[cfg(test)\]/,$p' "$LANE_ROOT/rust/location/src/url.rs" >> "$S/overlay/location/src/url.rs"
+python3 oracle/adapter/overlay.py
 export CARGO_TARGET_DIR="$S/integration-target"
 export RUSTFLAGS="-L dependency=$S --extern loc_k=$S/libloc_k.rlib"
 export RUSTDOCFLAGS="$RUSTFLAGS"
 cd "$S/overlay"
 cargo test --offline --locked --release -p exact-location -p exact-route
+cargo test --offline --locked -p exact-location

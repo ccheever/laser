@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const cases = fs.readFileSync('cases')
 const matched = fs.readFileSync('matched')
-const mod = new WebAssembly.Module(fs.readFileSync('admit.wasm'))
+const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2] || 'admit.wasm'))
 const e = new WebAssembly.Instance(mod).exports
 const base = e.__heap_base.value
 e.memory.grow(192)
@@ -32,9 +32,11 @@ for (let start = 0; start <= cases.length;) {
         at += 4
         const status = run(descriptor(0, src, n), origin, grants, descriptor(8, t, words),
           descriptor(16, buf, n), descriptor(24, dst, expected), base + 32)
-        assert.equal(status, 0)
-        assert.equal(mem.readUInt32LE(base + 32), expected)
-        assert.ok(mem.subarray(dst, dst + expected).equals(matched.subarray(at, at + expected)), 'call '+calls)
+        if (status || mem.readUInt32LE(base + 32)!==expected ||
+            !mem.subarray(dst, dst + expected).equals(matched.subarray(at, at + expected))) {
+          console.log('mismatch differential', calls, 'status',status)
+          process.exit(7)
+        }
         at += expected
         calls++
       }

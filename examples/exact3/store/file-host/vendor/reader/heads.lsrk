@@ -1,0 +1,157 @@
+const SR_ATTEMPTS: u32=8
+const SR_EXTENT: u32=12582912
+
+fn sr_checked_header(b: Arena[u8], p, signature: u32) -> bool:
+	facets no_gc, fuel
+	return sr64(b: b, p: p)==SR_MAGIC and sr32(b: b, p: p+8)==signature and sr_sealed(b: b, p: p, end: p+16)
+
+fn sr_closed(b: Arena[u8], p, end: u32) -> bool:
+	facets no_gc, fuel
+	return sr_crc(b: b, p: p, end: end-4, poly: SR_IEEE)==sr32(b: b, p: end-4)
+
+fn sr_layout(b: Arena[u8], p, fields: u32) -> bool:
+	facets no_gc, fuel
+	var gap=false
+	let at=p+fields
+	for i in 0..<6:
+		let start=at+i*16
+		if sr32(b: b, p: start)==0:
+			if not sr_zero(b: b, p: start, end: start+16): return false
+			gap=true
+		else:
+			if gap: return false
+	let n=sr32(b: b, p: at+96)
+	if n>136: return false
+	let used=at+100+n*28
+	let limit=p+4092
+	if sr_zero(b: b, p: used, end: limit): return true
+	if n>135 or sr32(b: b, p: used)==0 or sr32(b: b, p: used+16)==0: return false
+	return sr_zero(b: b, p: used+20, end: limit)
+
+fn sr_segment(b: Arena[u8], p, next: u32) -> bool:
+	facets no_gc, fuel
+	let log=sr32(b: b, p: p)
+	if log==0: return sr_zero(b: b, p: p, end: p+40)
+	let file=sr32(b: b, p: p+4)
+	let frame=sr64(b: b, p: p+16)
+	return log<next and file!=0 and file<next and sr64(b: b, p: p+8)!=0 and sr64(b: b, p: p+24)!=0 and frame>=4096 and frame<=12582912 and frame%4096==0
+
+fn sr_generation(b: Arena[u8], p: u32, head: bool) -> u64:
+	facets no_gc, fuel
+	var fields: u32=152
+	var flags: u32=1
+	var signature: u32=0x50004
+	if head:
+		fields=184
+		flags=3
+		signature=0x60004
+	if not sr_checked_header(b: b, p: p, signature: signature) or not sr_closed(b: b, p: p, end: p+4096): return 0
+	if not sr_layout(b: b, p: p, fields: fields) or sr32(b: b, p: p+52)>flags: return 0
+	let next=sr32(b: b, p: p+48)
+	if not sr_segment(b: b, p: p+56, next: next) or not sr_segment(b: b, p: p+96, next: next): return 0
+	let frozen=sr32(b: b, p: p+56)
+	if frozen>=sr32(b: b, p: p+96): return 0
+	let same=sr32(b: b, p: p+60)==sr32(b: b, p: p+100)
+	let end=sr64(b: b, p: p+136)
+	let frame=sr64(b: b, p: p+72)
+	if frozen!=0 and not same:
+		if end<=frame or end>12582912 or end%4096!=0: return 0
+	else:
+		if end!=0: return 0
+		if frozen!=0 and (sr64(b: b, p: p+64)!=sr64(b: b, p: p+104) or frame>=sr64(b: b, p: p+112)): return 0
+	let g=sr64(b: b, p: p+32)
+	if head:
+		if g==SR_MAX or sr64(b: b, p: p+176)>=g or sr64(b: b, p: p+152)==0: return 0
+		if same and sr64(b: b, p: p+160)!=sr64(b: b, p: p+168): return 0
+	return g
+
+fn sr_owner(b: Arena[u8], p: u32, lo,hi: u64) -> bool:
+	facets no_gc
+	return sr64(b: b, p: p+16)==lo and sr64(b: b, p: p+24)==hi
+
+fn sr_heads(b: Arena[u8], base: u32, lo,hi: u64, edit sel: srSelection) -> u32:
+	facets no_gc, fuel
+	var seen: FixedArray[u64, 7]=fixed_new()
+	var newest: u64=0
+	for i in 3..<7:
+		let p=base+i*4096
+		seen[i]=0
+		if not sr_owner(b: b, p: p, lo: lo, hi: hi): continue
+		let g=sr_generation(b: b, p: p, head: true)
+		if g==0: continue
+		for j in 3..<i:
+			if seen[j]==g: return SR_MANIFEST
+		seen[i]=g
+		if g>newest:
+			sel.head=p
+			newest=g
+	if newest==0: return 0
+	let h=sel.head
+	let durable=sr64(b: b, p: h+176)
+	let synced=(sr32(b: b, p: h+52)&2)!=0
+	var conflict=false
+	for i in 3..<7:
+		if seen[i]==0: continue
+		let p=base+i*4096
+		if seen[i]==durable: sel.prior=p
+		if (sr32(b: b, p: p+52)&2)!=0 and sr64(b: b, p: p+176)==durable:
+			if sr_cmp(b: b, p: h+152, n: 24, q: p+152, m: 24)!=1: conflict=true
+	if synced and sel.prior!=SR_NONE and conflict: return SR_MANIFEST
+	if not synced and durable!=0 and sel.prior==SR_NONE: return SR_MANIFEST
+	return 0
+
+fn sr_counters(b: Arena[u8], p: u32) -> bool:
+	facets no_gc
+	return sr64(b: b, p: p+144)!=SR_MAX and sr64(b: b, p: p+32)!=SR_MAX and sr64(b: b, p: p+40)!=SR_MAX and sr32(b: b, p: p+48)!=SR_NONE
+
+fn sr_roots(b: Arena[u8], base: u32, lo,hi,wanted: u64, edit sel: srSelection) -> u32:
+	facets no_gc, fuel
+	var newest: u64=0
+	var seen: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<3:
+		let p=base+i*4096
+		let g=sr_generation(b: b, p: p, head: false)
+		seen[i]=g
+		if g==0: continue
+		if not sr_owner(b: b, p: p, lo: lo, hi: hi): return SR_MANIFEST
+		for j in 0..<i:
+			if seen[j]==g: return SR_MANIFEST
+		if g>newest:
+			sel.root=p
+			newest=g
+		if g==wanted: sel.under=p
+	if newest==0: return SR_NOMANIFEST
+	if sel.head!=SR_NONE and sr64(b: b, p: sel.head+152)>newest: return SR_MANIFEST
+	if not sr_counters(b: b, p: sel.root): return SR_SEQUENCE
+	return 0
+
+fn sr_blank() -> srSelection:
+	facets no_gc
+	return srSelection(head: SR_NONE,prior: SR_NONE,root: SR_NONE,under: SR_NONE)
+
+@export_abi
+pub fn sr_native_head(selector, slots: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if slots.len!=28672 or dst.len<16 or not sr_selector(selector): return false
+	var b: Arena[u8]=arena_new(0)
+	if not sr_load(edit b: b, input: slots): return false
+	let lo=sr_word(b: selector, p: 32)
+	let hi=sr_word(b: selector, p: 40)
+	var sel=sr_blank()
+	if sr_heads(b: b, base: 0, lo: lo, hi: hi, edit sel: sel)!=0 or sel.head==SR_NONE: return false
+	if sr_roots(b: b, base: 0, lo: lo, hi: hi, wanted: 0, edit sel: sel)!=0: return false
+	let h=sel.head
+	dst[0]=sr64(b: b, p: h+32)
+	dst[1]=sr64(b: b, p: h+152)
+	dst[2]=as_u64(sr32(b: b, p: h+48))
+	for j in 0..<2:
+		let p=h+56+40*j
+		dst[3+j]=as_u64(sr32(b: b, p: p))
+		dst[5+j]=as_u64(sr32(b: b, p: p+4))
+		dst[7+j]=sr64(b: b, p: p+8)
+		dst[9+j]=sr64(b: b, p: p+16)
+		dst[11+j]=sr64(b: b, p: h+160+8*j)
+	dst[13]=sr64(b: b, p: h+144)
+	dst[14]=sr64(b: b, p: h+176)
+	dst[15]=as_u64((sr32(b: b, p: h+52)>>1)&1)
+	return true

@@ -1,0 +1,12 @@
+@export_abi
+pub fn test_forma_names() -> bool:
+	facets no_gc, fuel
+	let data=FORMA_NAMES
+	var at: u32=0
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		let tail=data.tail(at+5)
+		let s=tail.take(n)
+		if forma_is_name(s)!=(data[at+4]!=0): return false
+		at=at+5+n
+	return at!=0

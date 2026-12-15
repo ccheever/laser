@@ -5,11 +5,11 @@ pub fn game_space_placements(data: Slice[u8]) -> u32:
 		let at=i*140
 		let offset=game_space_read_point(data:, at: at+44)
 		let half=game_space_read_point(data:, at: at+56)
-		var b=SpaceBox3(lo: offset, hi: half)
-		if data.read_u32_le(at)==1:
-			b=game_space_matrix(t: game_space_read_point(data:, at: at+104), x: game_space_read_point(data:, at: at+68), y: game_space_read_point(data:, at: at+80), z: game_space_read_point(data:, at: at+92), offset:, half:, round: 0)
-		else:
-			b=game_space_pose(t: game_space_read_point(data:, at: at+4), xyz: game_space_read_point(data:, at: at+16), scalar: f32_from_bits(data.read_u32_le(at+28)), scale: game_space_read_point(data:, at: at+32), offset:, half:, round: 0)
+		let columns=SpaceColumns(x: game_space_read_point(data:, at: at+68), y: game_space_read_point(data:, at: at+80), z: game_space_read_point(data:, at: at+92))
+		let c=SpaceComponents(t: game_space_read_point(data:, at: at+4), xyz: game_space_read_point(data:, at: at+16), scalar: f32_from_bits(data.read_u32_le(at+28)), scale: game_space_read_point(data:, at: at+32), half:, offset:, columns:, position: game_space_read_point(data:, at: at+104), matrix: data.read_u32_le(at)==1, layers: false)
+		let projected=game_space_project(id: i, generation: 2, mask: 0, offsets: true, c:)
+		if projected.error!=0 or projected.mask!=0xffffffff: return i+1
+		let b=projected.bounds
 		if not game_space_equal_point(a: b.lo, b: game_space_read_point(data:, at: at+116)): return i+1
 		if not game_space_equal_point(a: b.hi, b: game_space_read_point(data:, at: at+128)): return i+1
 	return 0

@@ -1,0 +1,100 @@
+fn pt_check_codec(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(2)
+	let data=v.tail(6)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var buf: FixedArray[u8,128]=fixed_new()
+	var r: i64=0
+	if v[0]==0:
+		r=base_encode64(s: src, edit dst: buf.as_mut_slice())
+	else:
+		r=pt_decode64(src:, edit dst: buf.as_mut_slice())
+	if v[1]!=0: return r==0-as_i64(v[1])
+	if r!=as_i64(want.len): return false
+	for j in 0..<want.len:
+		if buf[j]!=want[j]: return false
+	return true
+
+@export_abi
+pub fn test_pt_short() -> bool:
+	var b: FixedArray[u8,1]=fixed_new()
+	return pt_decode64(src: b"AAAA",edit dst: b.as_mut_slice())==-1
+
+fn pt_check_owners(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var result: FixedArray[u32,128]=fixed_new()
+	let size=pt_owners(src:,edit dst: result.as_mut_slice())
+	if size*4!=want.len: return false
+	for i in 0..<size:
+		if result[i]!=want.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_pt_owner_short() -> bool:
+	var b: FixedArray[u32,1]=fixed_new()
+	return pt_owners(src: b"bad",edit dst: b.as_mut_slice())==0
+
+fn pt_check_flick(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,3]=fixed_new()
+	let err=pt_flick(flags: v.read_u32_le(0),x: 0x42c80000,y: 0x42c80000,a: 0x44160000,b: 0,steps: 6,ms_bits: v.read_u64_le(12),hz_bits: v.read_u64_le(4),edit dst: dst.as_mut_slice())
+	if err!=as_u32(v[20]): return false
+	if err!=0: return true
+	return dst[0]==v.read_u64_le(21) and dst[1]==as_u64(v.read_u32_le(29)) and dst[2]==as_u64(v.read_u32_le(33))
+
+fn pt_check_gesture(v: Slice[u8]) -> bool:
+	var dst: FixedArray[u64,64]=fixed_new()
+	let err=pt_gesture(kind: v.read_u32_le(0),x: v.read_u32_le(4),y: v.read_u32_le(8),a: v.read_u32_le(12),b: v.read_u32_le(16),w: v.read_u32_le(24),h: 100,scale: v.read_u32_le(20),now: 0,steps: v.read_u64_le(28),hold: v.read_u64_le(36),limit: PT_DEFAULT_MAX_STEP_BUDGET,release: v[44]!=0,edit dst: dst.as_mut_slice())
+	if err!=as_u32(v[45]): return false
+	if err==1: return dst[0]==v.read_u64_le(46)
+	if err!=0: return true
+	let n=(v.len-46)/8
+	if n!=as_u32(dst[0])*6: return false
+	for i in 0..<n:
+		if dst[2+i]!=v.read_u64_le(46+8*i): return false
+	return true
+
+@export_abi
+pub fn test_pt_retry() -> bool:
+	var dst: FixedArray[u64,8]=fixed_new()
+	let code=pt_gesture(kind: 5,x: 0,y: 0,a: 0,b: 0,w: 5,h: 4,scale: 0x3f800000,now: 0,steps: 5,hold: 1,limit: 6,release: false,edit dst: dst.as_mut_slice())
+	return code==8 and dst[0]==7 and pt_add(a: 18446744073709551615,b: 1)==18446744073709551615
+
+fn pt_check_quote(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let buf=v.tail(4)
+	let want=buf.tail(n)
+	var text: FixedArray[u8,256]=fixed_new()
+	let size=pt_quote(s: buf.take(n),edit dst: text.as_mut_slice())
+	if size!=as_i64(want.len): return false
+	for i in 0..<want.len:
+		if text[i]!=want[i]: return false
+	return true
+
+fn pt_check_parse(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let buf=v.tail(4)
+	let want=buf.tail(n)
+	var tape: FixedArray[u64,1025]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	let status=pt_parse(s: buf.take(n),edit tape: tape.as_mut_slice(),edit text: text.as_mut_slice())
+	if status!=as_u32(want[0]): return false
+	if status==3 or status==4: return as_u32(tape[0])==want.read_u32_le(1)
+	if want.len==1: return true
+	let count=as_u32(tape[0])
+	for i in 0..<count:
+		if tape[i]!=want.read_u64_le(1+8*i): return false
+	let bytes=want.tail(1+8*count)
+	for i in 0..<bytes.len:
+		if text[i]!=bytes[i]: return false
+	return true
+
+@export_abi
+pub fn test_pt_parse_loans() -> bool:
+	var words: FixedArray[u64,3]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	if pt_parse(s: b"12",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=24: return false
+	if pt_parse(s: b"\xff",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=22: return false
+	return pt_quote(s: b"x",edit dst: bytes.as_mut_slice())== -1

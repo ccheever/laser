@@ -1,0 +1,19 @@
+fn ply_check_queue(step, status, count: u32, dropped: u64) -> bool:
+	var q=ply_queue(2)
+	let n=step+1
+	for i in 0..<n:
+		var bytes: u64=3
+		if i==0: bytes=0
+		if i==1: bytes=65537
+		q=ply_admit(q:, bytes:, commands: 0)
+	return q.count==count and q.dropped==dropped and q.status==status
+
+fn ply_silence(n: u32, idle, digest: u64) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f32, 1026]=fixed_new()
+	var counts: FixedArray[u64, 14]=fixed_new()
+	var fifo: FixedArray[f32, 1]=fixed_new()
+	let a: MutSlice[f32]=dst.as_mut_slice()
+	let b: Slice[f32]=fifo.as_slice()
+	let m=ply_mix(m: ply_mix_new(), fifo: b.take(0), edit dst: a.take_mut(n*2), edit counts: counts.as_mut_slice(), rate: 48000, quiet: true, resumed: false)
+	return counts.at(12)==idle and gd_finish(v: m.digest, rounds: 1, final_rounds: 3)==digest

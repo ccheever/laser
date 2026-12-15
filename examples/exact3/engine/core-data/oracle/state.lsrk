@@ -1,0 +1,90 @@
+fn cd_member_case(size: u32, fail_it, eager: bool, expected, writes: u32) -> bool:
+	var rows: Arena[CdMember]=arena_new(0)
+	let empty=CdMember(value: 0, failure: 0, active: false, stale: true, visited: false)
+	if not rows.fill(size, empty): return false
+	var draft=CdLand(pending: 0, stale: size, failed: 0, changed: false, touched: 0, writes: 0)
+	var error: u32=0
+	if fail_it: error=1
+	if not cd_land(edit rows:, edit state: draft, id: size/2, value: f64_to_bits(42.0), error:, closed: false, asked: false): return false
+	var values: Arena[u64]=arena_new(0)
+	if eager:
+		if not cd_collect_members(edit rows:, edit state: draft, edit values:): return false
+		if values.len!=size: return false
+		if not fail_it and values.at(size/2)!=f64_to_bits(42.0): return false
+	return draft.stale==size and draft.touched==expected and draft.writes==writes and draft.failed==error and draft.changed!=fail_it
+
+fn cd_refresh_case(size: u32, seed: bool, expected, target: u32) -> bool:
+	facets fuel
+	var live: Arena[u32]=arena_new(0)
+	var draft: Arena[CdRefresh]=arena_new(0)
+	var refresh: Arena[u32]=arena_new(0)
+	if not live.fill(size, 1): return false
+	if not draft.fill(size, CdRefresh(count: 0, touched: false)): return false
+	var targets: FixedArray[u32, 1]=fixed_new()
+	var reads: u32=0
+	if seed:
+		for j in 1..<size:
+			if live.at(j)!=1: return false
+			reads+=1
+	reads+=cd_refresh(edit draft:, live:, targets: targets.as_slice(), adding: false, ended: true, landed: false, edit refresh:)
+	if reads!=expected or refresh.len!=1: return false
+	return refresh.at(0)==target
+
+fn cd_batch_case(repeats, sends, count, cancels: u32, limit: u32, tickets: Slice[u8]) -> bool:
+	var calls: Arena[u64]=arena_new(0)
+	var http: Arena[u64]=arena_new(0)
+	var released: Arena[u64]=arena_new(limit)
+	var cancelled: Arena[u64]=arena_new(0)
+	var retired: Arena[u64]=arena_new(0)
+	let ok=cd_prepare_batch(edit calls:, edit http:, edit released:, edit cancelled:, edit retired:, first: 1, repeats:, sends:, newest: true, is_http: false)
+	if limit!=0:
+		return not ok and calls.len==0 and http.len==0 and released.len==0 and cancelled.len==0 and retired.len==0
+	if not ok or calls.len!=count or http.len!=0 or released.len!=count: return false
+	if cancelled.len!=cancels or retired.len!=cancels: return false
+	for i in 0..<count:
+		if calls.at(i)!=as_u64(i)+1 or released.at(i)!=calls.at(i): return false
+	for i in 0..<cancels:
+		if retired.at(i)!=cancelled.at(i) or cancelled.at(i)!=as_u64(tickets[i]): return false
+	return true
+
+pub fn test_cd_batch_refused() -> bool:
+	return cd_batch_case(repeats: 5, sends: 5, count: 10, cancels: 8, limit: 8, tickets: b"")
+
+fn cd_order_case(a, b, c: u32) -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u32, 3]=fixed_new()
+	var reads: FixedArray[u32, 2]=fixed_new()
+	reads[0]=8
+	reads[1]=4
+	var empty: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<3:
+		edits[i]=i
+		bindings[i]=2-i
+		var n: u32=0
+		var start: u32=0
+		if i!=0:
+			n=1
+			start=i-1
+		if not roots.push(CdRoot(kind: 1, index: 2-i, cell: 0, first: start, count: n, join_first: start, join_count: n, after_alias: false, family: true, appends: true)): return false
+	let all=empty.as_slice()
+	let none=all.take(0)
+	if not cd_sweep_order(roots:, bindings: bindings.as_slice(), pages: none, failures: none, reads: reads.as_slice(), slots: 0, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==a and edits[1]==b and edits[2]==c
+
+fn cd_reload_case(count, first, second: u32, queued: u64) -> bool:
+	var rows: FixedArray[u32, 18]=fixed_new()
+	var dst: FixedArray[u32, 18]=fixed_new()
+	for i in 0..<6:
+		rows[i*3+1]=i
+		rows[i*3+2]=i
+	rows[0]=32
+	rows[3]=40
+	rows[6]=48
+	rows[9]=32
+	rows[12]=34
+	rows[15]=0
+	let n=cd_extract_settled_resources(terminal: true, rows: rows.as_slice(), edit dst: dst.as_mut_slice())
+	if n!=count or dst[0]!=first or dst[3]!=second: return false
+	if dst[1]!=first or dst[2]!=first or dst[4]!=second or dst[5]!=second: return false
+	return cd_queued_work_count(terminal: true, calls: 0, http: 0)==queued
