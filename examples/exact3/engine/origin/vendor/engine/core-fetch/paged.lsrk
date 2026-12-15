@@ -1,0 +1,68 @@
+const FETCH_HEX: Slice[u8]=b"0123456789ABCDEF"
+
+fn fetch_alnum(c: u8) -> bool:
+	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn fetch_encode(s: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	var n=at
+	for i in 0..<s.len:
+		let c=s[i]
+		if fetch_alnum(c) or c==45 or c==46 or c==95 or c==126:
+			if n==dst.len: return FETCH_NONE
+			dst[n]=c
+			n+=1
+		else:
+			if dst.len-n<3: return FETCH_NONE
+			dst[n]=37
+			dst[n+1]=FETCH_HEX[as_u32(c)>>4]
+			dst[n+2]=FETCH_HEX[as_u32(c)&15]
+			n+=3
+	return n
+
+fn fetch_append(s: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	if at>dst.len or s.len>dst.len-at: return FETCH_NONE
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+@export_abi
+pub fn fetch_cursor(base, key, token: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if token.len==0 or token.len>4096: return 0
+	var n=fetch_append(s: base, edit dst:, at: 0)
+	if n>=dst.len: return 0
+	let q=fetch_delim(s: base, start: 0, chars: b"?")
+	if q==base.len:
+		dst[n]=63
+		n+=1
+	else:
+		if q+1!=n and dst[n-1]!=38:
+			dst[n]=38
+			n+=1
+	n=fetch_encode(s: key, edit dst:, at: n)
+	if n>=dst.len: return 0
+	dst[n]=61
+	n=fetch_encode(s: token, edit dst:, at: n+1)
+	if n==FETCH_NONE: return 0
+	return n
+
+// Publication order matters. A preflight pointer error precedes the
+// reader, whereas an absent row projection masks a bad token.
+@export_abi
+pub fn fetch_continuation(v: u32, t: Slice[u64], cursor: bool) -> u32:
+	if t[17]==9: return 1
+	if v==0: return 2
+	if not cursor: return 3
+	if t[17]!=0: return 1
+	if t[16]==0: return 0
+	return 4
+
+// Aggregate refusal traps before any report is staged. Only the missing
+// or malformed envelope needs the JSON failure pass.
+@export_abi
+pub fn fetch_page(v: u32, t: Slice[u64], report: bool) -> u32:
+	if t[7]==3: return 1
+	if v!=0: return 0
+	if not report: return 2
+	if t[7]==4: return 3
+	if t[7]==5: return 4
+	return 5
