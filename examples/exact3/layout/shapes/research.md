@@ -192,3 +192,49 @@ assertions reported actual edges 220, 54524, 5581, 11208, 4084, 15470
 against expected 221, 54525, 5582, 11207, 4085, 15471. I lowered the
 polygon rung pending correction. The harness also includes the three
 wrap flows on the four insets touching or outside the container.
+
+### Measuring Rust before replacing the norm
+
+I used rustc 1.97.0 at -O with unmodified binary64 `f64::hypot` and
+black-boxed arguments. Input order in `oracle/hypot_inputs.rs` is the
+21 edges of the six failing polygons in both directions followed by
+3,000,000 seeded signed rational slopes. The second argument is 1.
+The macOS arm64 and Linux x86-64 runs agreed on 2,627,987 pairs and
+disagreed on 372,055. On the disagreements macOS was one ulp above the
+exactly rounded value 186,208 times and one below 185,847 times. The
+Linux result was correctly rounded throughout. For example, at index 0
+the slope bits c00545d1745d1746 gave 4006ba2e8ba2e8bb on macOS and
+4006ba2e8ba2e8ba on Linux. At index 14 both gave 3ff39ac6ea39ac6f.
+These conclusions are sample-specific.
+
+Local Docker daemons were offline. I booted a disposable, networkless
+Linux 6.8.0-117-generic arm64 VM from a cached image. Apple's Linux
+Rosetta ran the static x86-64 ELF. This measures translated x86-64
+userspace, without native x86 hardware. The Linux toolchain was Zig
+0.17.1 targeting x86_64-linux-musl. Crucially, llvm-nm reports the
+hypot symbol in libzigc.a, so this is **not** a glibc measurement.
+The Rust object has exactly one undefined symbol, hypot. The VM wrote
+the output stream to a scratch disk with the same loop as linux_probe.c.
+
+To reproduce the streams, build in an empty output directory with
+`o` set to this crate's oracle directory. Run the Linux binary on Linux.
+
+```sh
+rustc -O "$o/platform.rs" -o platform
+./platform > mac.bin
+./platform inputs > slopes.bin
+rustc -O --target x86_64-unknown-linux-gnu -C panic=abort --crate-type=lib --emit=obj "$o/platform.rs" -o platform.o
+zig build-exe -j2 -target x86_64-linux-musl -static -O ReleaseSmall "$o/linux_probe.c" platform.o -lc -femit-bin=probe
+./probe > linux.bin
+python3 "$o/rounding.py" .
+cmp platforms.z "$o/platforms.z"
+```
+
+SHA-256 of mac.bin is `f41e733d5daf45839fc56137076eee3257d5a610202382468be4c772b2d66378`.
+For linux.bin it is `61eaa69ea8df6f6db4caeb3756762ecdb51fccd78ea96a1de8e5192e6659b3a1`.
+The zlib stream in `oracle/platforms.z` records *every* input by index,
+one byte per pair. Divide by three and subtract one for the macOS
+signed error in ulps. Take the remainder and subtract one for Linux.
+The independent Python reference squares arbitrary-precision integers in
+units of the smallest subnormal, takes an integer square root, then
+compares against the exact squared midpoint.
