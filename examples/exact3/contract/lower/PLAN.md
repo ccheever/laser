@@ -213,7 +213,17 @@ path. Plan paths and sources in group vendor trees correspond to
 plan/semantics/paths and plan/semantics/sources in the lead snapshot.
 Styles adds Forma types, core name, lex, conditions and grammar and
 values/measure for token names. Subsequent copies must match after import removal and
-final newline normalization. Any other difference stops the join.
+final newline normalization. The 549c1a092f merge brought old color
+and motion copies in two group trees. Use the root vendor files for
+these two modules. The group's standalone check retains its snapshot.
+Motion moved modules into subdirectories. Lower uses its existing
+flat names. [The replacement list](oracle/vendor-aliases.tsv) pins
+both sides of each reviewed difference. The old color decimal parser
+has no replacement file because the current parser uses exact-num.
+An unlisted difference or changed replacement stops the join.
+The design group has a private reuse predicate with the same spelling
+as the shared job operation. Only the private predicate is qualified
+during flattening. Public sibling names and signatures stay fixed.
 
 ### Components and graphics can start at 656e49ae2
 

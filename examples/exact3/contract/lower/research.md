@@ -1411,3 +1411,19 @@ An invalid part initially slipped through for an empty omitted list.
 A nonempty omitted list exposed it. The rerun caught 38 of 40
 mutations and the guard probes rejected both remaining changes.
 The revised inventory lists six waiting rows with 4,945 group lines.
+
+### Coordinator merge 549c1a092f
+
+The new group manifests conflicted at the moved ColorTriple record,
+the color number conversion, motion math and a private design helper.
+The reviewed replacements in oracle/vendor-aliases.tsv use the owners'
+current K sources. All 17 original hashes and 16 replacement hashes
+were individually changed in memory and rejected. The joined source
+was identical before and after adding those digest guards.
+
+The 443-file join on 335a4d45 approved 26,034 of 40,686 sites. All
+20 shared and 143 frozen tests passed per target. The interrupted run
+had completed verification and native compilation. I repeated the
+portable build and Node probe on the identical source and got the same
+site counts and three successful calls. The earlier combined group
+driver stopped during params. No all-group pass is claimed.

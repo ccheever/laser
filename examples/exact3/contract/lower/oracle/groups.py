@@ -48,7 +48,30 @@ def sources(folder):
     return ranked+[p for p in sorted(folder.glob('*.lsrk')) if p not in ranked if not p.stem.startswith(('test_', 'check_'))
             and not p.stem.endswith(('_tests','_test')) and p.stem!='tests']
 
+def canonical_vendor(path, key, aliases):
+    # Motion's new tree nests the same modules by group. The lower
+    # vendor directory keeps the original single namespace.
+    if key.parts[0]=='motion':
+        key=Path('motion')/key.name
+    target=src/'vendor'/key
+    if target.is_file() and target.read_bytes()==path.read_bytes():
+        return target,key
+    # During the migration to exact-num and shared libm, keep both
+    # snapshots pinned. Never silently substitute a new group copy.
+    old=aliases.get(path.relative_to(src))
+    if not old or hashlib.sha256(path.read_bytes()).hexdigest()!=old['group_sha256']:
+        raise ValueError(f'unreviewed vendor difference: {path} versus {target}')
+    if path.relative_to(src)==Path('graphics/vendor/color/decimal.lsrk') and old['joined_copy']=='-':
+        # The old decimal parser is absent from the new color library.
+        return None,key
+    if target!=src/old['joined_copy'] or hashlib.sha256(target.read_bytes()).hexdigest()!=old['joined_sha256']:
+        raise ValueError(f'changed vendor replacement: {target}')
+    return target,key
+
+
 def assemble():
+    with (src/'oracle/vendor-aliases.tsv').open() as manifest:
+        aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
     deps=list(PLAN_ROWS)
@@ -78,6 +101,10 @@ def assemble():
             root=src/group/'vendor'
             if path.is_relative_to(root):
                 key=path.relative_to(root)
+                if key.parts[0] in ('motion','color'):
+                    path,key=canonical_vendor(path,key,aliases)
+                    if path is None:
+                        continue
                 if key==Path('plan/sources.lsrk'):
                     key=Path('plan/semantics/sources.lsrk')
                 if key==Path('plan/paths.lsrk'):

@@ -1221,3 +1221,23 @@ class provider, including repeated attribute names.
 For `theme/rows.rs` use `cl_classes_span` when retaining a source
 place and `cl_classes_find` when selecting the current class. Keep
 the part 1 handles live through the font-row and place queries.
+
+## Joining 549c1a092f
+
+### graphics, groups and warnings_content
+
+The joined library now uses the current exact-color and exact-motion
+sources in the root vendor directory. The old graphics color parser
+embedded decimal conversion and declared ColorTriple locally. The
+current color parser uses exact-num and the owner's types module.
+The new motion paths include subdirectories and use shared libm.
+The standalone group checks still read their own snapshots.
+`oracle/vendor-aliases.tsv` lists the reviewed byte differences and
+the coordinated replacements. Update that list when refreshing a
+different snapshot. Identical copies need no alias.
+
+### design
+
+The source join qualifies the private reuse predicate in
+`design/retained.lsrk` so it can coexist with the shared design
+state's variable-fold operation. No caller or group file changes.
