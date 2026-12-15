@@ -21,3 +21,11 @@ math, words, velocity, easing and transitive vendors). It lacks Engine,
 transitions, holds, springs and gestures. Local K stand-ins implement
 the web subset until those groups land. The type file contains sums
 and floats, so use a fixed join under this compiler.
+
+The first native integration ran 11 of 13 successfully. Both gesture
+tests failed with InvalidSpec("program") before registration was ported.
+The initial pre-gesture laser test returned 0 passed and 1 failed. A raw
+word comparison isolated row 275, is_still, got 1 expected 0. Replay had
+aliased two live sessions in a single buffer. Harvest now groups traces
+by creation order, keeping the process serial cursor between sessions.
+The concurrent instance check also runs live through the adapter.
