@@ -93,7 +93,23 @@ impl Sites {
             .zip(origins)
             .enumerate()
             .flat_map(|(i, (b, o))| {
-                let literal = exact_plan::bytecode::is_literal(plan, plan.code(b.expr));
+                let literal = match cl_ffi::cl_sites_literal_request(
+                    b.kind as u32,
+                    spans.literal_props,
+                    b.expr.offset,
+                    b.expr.len,
+                    u64::try_from(plan.code.len()).unwrap(),
+                )
+                .unwrap()
+                {
+                    0 => false,
+                    1 => exact_plan::bytecode::is_literal(plan, plan.code(b.expr)),
+                    2 => {
+                        let _ = plan.code(b.expr);
+                        panic!("binding range refused");
+                    }
+                    _ => unreachable!(),
+                };
                 [
                     b.kind as u32,
                     b.id as u32,

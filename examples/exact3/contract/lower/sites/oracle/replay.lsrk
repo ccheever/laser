@@ -137,7 +137,7 @@ pub fn test_cl_sites_declaration_limits() -> bool:
   if cl_sites_admit_test(rows: a.as_slice(), text: b"x", cap: 28, space: 12)!=CL_NONE: return false
   return cl_sites_admit_test(rows: a.as_slice(), text: b"x\xff", cap: 28, space: 12)==CL_NONE
 
-fn cl_sites_test_arm(raw, attr, target, other, styles: Slice[u8], a, b: u32, name, written, canonical, code: Slice[u8], yes, no: u64, expected, program: Slice[u8]) -> bool:
+fn cl_sites_test_arm(refused: bool, raw, attr, target, other, styles: Slice[u8], a, b: u32, name, written, canonical, code: Slice[u8], yes, no: u64, expected, program: Slice[u8]) -> bool:
   facets no_gc, fuel
   var bindings: FixedArray[u32,64]=fixed_new()
   var shape: FixedArray[u32,11]=fixed_new()
@@ -152,6 +152,7 @@ fn cl_sites_test_arm(raw, attr, target, other, styles: Slice[u8], a, b: u32, nam
   let nc=cl_sites_unpack(encoded: other, edit dst: conflicts.as_mut_slice())
   let nk=cl_sites_unpack(encoded: styles, edit dst: classes.as_mut_slice())
   let n=cl_selection_record(node: 2166572391, ordinal: 0, offset: 3, bindings: bindings.as_slice().take(nr), shape: shape.as_slice().take(ns), rows: rows.as_slice().take(nt), conflicts: conflicts.as_slice().take(nc), classes: classes.as_slice().take(nk), class_a: a, class_b: b, name:, written:, canonical:, painted: code, yes:, no:, edit info: info.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if refused: return n==CL_NONE
   if n!=program.len: return false
   if n==0: return expected.len==0
   return cl_sites_equal(rows: info.as_slice(), used: 10, expected:) and dst.as_slice().eq_at(0, program)
@@ -359,6 +360,11 @@ pub fn test_cl_sites_failure_order() -> bool:
   var input: FixedArray[u64,3]=fixed_new()
   var dst: FixedArray[u64,1]=fixed_new()
   var candidates: FixedArray[u32,1]=fixed_new()
+  if cl_sites_literal_request(kind: 1, literal_props: false, start: 0, size: 1, available: 1)!=0: return false
+  if cl_sites_literal_request(kind: 0, literal_props: true, start: 0, size: 1, available: 1)!=0: return false
+  if cl_sites_literal_request(kind: 0, literal_props: false, start: 0, size: 1, available: 1)!=1: return false
+  if cl_sites_literal_request(kind: 0, literal_props: false, start: CL_NONE, size: 0, available: 4294967296)!=1: return false
+  if cl_sites_literal_request(kind: 0, literal_props: false, start: CL_NONE, size: 1, available: 4294967296)!=2: return false
   // An odd result projection is invalid before the output space check.
   // The row admission gate itself reserves the candidate slot first.
   if cl_selection_guard(nodes: input.as_slice(), index: 0, edit dst: dst.as_mut_slice())!=5: return false

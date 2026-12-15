@@ -401,6 +401,26 @@ fn declaration_vectors() {
                     CaptureSites::Publication { omissions: false }
                 },
             );
+            if !handlers {
+                for kind in [BindingKind::Prop, BindingKind::Style] {
+                    let mut row = props[0];
+                    row.kind = kind;
+                    let len = u32::try_from(b.plan().code.len()).unwrap();
+                    for (start, size) in [(len, 0), (len, 1), (u32::MAX, 1)] {
+                        row.expr = exact_plan::Code {
+                            offset: start,
+                            len: size,
+                        };
+                        let mut scratch = s.clone();
+                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            scratch.record_bindings(node, b.plan(), &[], &[row], &origins);
+                        }));
+                        let refused = result.is_err();
+                        assert_eq!(refused, kind == BindingKind::Prop && !literal && size != 0);
+                        println!("VECTOR requests (cl_sites_literal_request(kind: {}, literal_props: {literal}, start: {start}, size: {size}, available: {len})==2)=={refused}", kind as u32);
+                    }
+                }
+            }
             s.record_bindings(node, b.plan(), &attrs, &props, &origins);
             let spans = s.binding_spans.unwrap();
             let input: Vec<_> = props

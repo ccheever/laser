@@ -110,19 +110,40 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
         }
         _ => {}
     }
+    let range = variant.starts_with("range");
+    if range {
+        for row in &mut rows {
+            row.expr.offset = if variant == "range_overflow" {
+                u32::MAX
+            } else {
+                1
+            };
+        }
+        if variant == "range_skip" {
+            competing.insert(last.id);
+        }
+        if variant == "range_valid" {
+            plan.code = [vec![255], painted.to_vec()].concat().into();
+        }
+    }
     let node = NodesId(0x81234567);
     sites.arm_program.extend([1, 2, 3]);
-    index.record(
-        &mut sites,
-        node,
-        &plan,
-        &rows,
-        &origins,
-        &competing,
-        &looks,
-        class.as_ref(),
-        &styles,
-    );
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        index.record(
+            &mut sites,
+            node,
+            &plan,
+            &rows,
+            &origins,
+            &competing,
+            &looks,
+            class.as_ref(),
+            &styles,
+        )
+    }));
+    let refused = result.is_err();
+    assert_eq!(refused, matches!(variant, "range_past" | "range_overflow"));
+    let group = if range { "ranges" } else { "arms" };
     let mut expected = vec![];
     if let Some(a) = sites.attribute_arms.first() {
         let id =
@@ -142,11 +163,11 @@ fn arm(file: &File, attr: &Attr, painted: &[u8], variant: &str) {
     }
     // A row whose logical first binding declined cannot emit a second gap.
     assert!(sites.attribute_arms.len() <= 1);
-    println!("VECTOR arms cl_sites_test_arm(raw: {}, attr: {}, target: {}, other: {}, styles: {}, a: {}, b: {}, name: {}, written: {}, canonical: {}, code: {}, yes: {}, no: {}, expected: {}, program: {})",
+    println!("VECTOR {group} cl_sites_test_arm(refused: {refused}, raw: {}, attr: {}, target: {}, other: {}, styles: {}, a: {}, b: {}, name: {}, written: {}, canonical: {}, code: {}, yes: {}, no: {}, expected: {}, program: {})",
         words(&bindings(&rows,&origins)),words(&shape.words),words(&shape.rows),
         words(&conflicts(&competing,&looks)),words(&classes),ids[0],ids[1],
         bytes(name.as_bytes()),bytes(written.as_bytes()),bytes(shape.canonical.as_bytes()),
-        bytes(painted),shape.bits[0],shape.bits[1],words(&expected),bytes(&sites.arm_program[3..]));
+        bytes(&plan.code),shape.bits[0],shape.bits[1],words(&expected),bytes(&sites.arm_program[3..]));
 }
 
 fn code(op: Opcode, inv: bool, neg: bool) -> Vec<u8> {
@@ -244,6 +265,9 @@ fn arm_cases() {
             let mut trailing = original.clone();
             trailing.push(0);
             arm(&file, attr, &trailing, "normal");
+            for variant in ["range_valid", "range_skip", "range_past", "range_overflow"] {
+                arm(&file, attr, &original, variant);
+            }
         }
     }
 }

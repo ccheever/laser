@@ -51,6 +51,9 @@ FAULTS = [
     ('arms','shape[5]!=20','shape[5]!=19'),
     ('arms','shape[8]!=20','shape[8]!=12'),
     ('arm_limits','shape[3]==CL_NONE or shape[4]==CL_NONE','shape[3]==CL_NONE and shape[4]==CL_NONE'),
+    ('requests','if kind!=0 or literal_props','if kind!=0 and literal_props'),
+    ('ranges','painted.tail(start).take(size)','painted.take(size)'),
+    ('ranges','as_u64(start+size)<=available','as_u64(start+size)<available'),
 ]
 
 def variants(body,tests):

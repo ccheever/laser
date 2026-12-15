@@ -110,13 +110,18 @@ impl<'a> Authored<'a> {
                 name.as_bytes(),
                 written.name.as_bytes(),
                 shape.canonical.as_bytes(),
-                plan.code(bindings[i].expr),
+                &plan.code,
                 shape.bits[0],
                 shape.bits[1],
                 &mut info,
                 &mut code,
             )
             .unwrap();
+            if n == ABSENT {
+                // Use the Plan accessor to reproduce its range panic.
+                let _ = plan.code(bindings[i].expr);
+                panic!("selection projection refused");
+            }
             if n == 0 {
                 continue;
             }
