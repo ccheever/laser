@@ -1006,3 +1006,49 @@ console.log(literalCases,"Wasm literal lines,",literalRows,"rows,",literalShort,
   }
   console.log(nexts,"Wasm element requests,",names,"names,",short,"short loans matched")
 }
+
+let importShort=0, importPairs=0
+const importCases=repairCases("uses",(u32,bytes,span)=>{
+  const src=bytes(), status=u32()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,29,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const tokens=new Uint32Array(mem.buffer,leaves,11*words[27])
+  const tokenSpan=i=>[...tokens.slice(i*11+1,i*11+5)]
+  const word=i=>mem.subarray(order+tokens[i*11+6],order+tokens[i*11+7])
+  const state=new Uint32Array(mem.buffer,events,3)
+  const decl=new Uint32Array(mem.buffer,stack,32)
+  const run=(n,m)=>api.laser_cs_p_import_line(0,-1,rows,text,pair(2,events,3),
+    pair(3,stack,n),pair(4,addr,m),out)
+  state.set([91,92,93])
+  assert.equal(run(0,0),0)
+  assert.equal(words[24],0xffffffff)
+  assert.deepEqual([...state],[91,92,93])
+  importShort++
+  assert.equal(run(32,1024),0)
+  assert.equal(words[24],status)
+  assert.equal(state[2],state[0]>1 ? 1 : 0xffffffff)
+  if(status!==0) {
+    assert.deepEqual(tokenSpan(state[1]),span())
+    assert(words[25]>0)
+    return
+  }
+  assert.deepEqual(tokenSpan(decl[0]),span())
+  assert(word(decl[1]).equals(bytes()))
+  const count=u32()
+  assert.equal(decl[2],count)
+  assert.equal(words[25],count)
+  for(let i=0;i<count;i++) {
+    const name=decl[3+i*2], alias=decl[4+i*2]
+    assert.deepEqual(tokenSpan(name),span())
+    assert(word(name).equals(bytes()))
+    const expected=bytes()
+    if(alias===0xffffffff) assert.equal(expected.length,0)
+    else assert(word(alias).equals(expected))
+    importPairs++
+  }
+})
+console.log(importCases,"Wasm import lines,",importPairs,"names,",importShort,"short loans matched")

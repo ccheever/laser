@@ -20,10 +20,10 @@ with Path("lib/parser.rs").open("a") as out:
     out.write("/// Installed expression occurrence.\n"+function("parser_expose.rs","pub fn arg_position("))
     out.write("/// Installed after else capture.\n"+function("parser_expose.rs","pub fn after_else_capture("))
 with Path("driver.rs").open("w") as out:
-    out.write("use cs_capture::parser;\n")
-    for name in ("put","text","arg_span","matches","branches","arguments","literals"):
+    out.write("use cs_capture as contract_syntax; use cs_capture::parser;\n")
+    for name in ("put","text","arg_span","matches","branches","arguments","literals","spans","use_decl","uses"):
         out.write(function("control.rs","fn "+name+"("))
-    out.write("fn main() { matches(); branches(); arguments(); literals() }\n")
+    out.write("fn main() { matches(); branches(); arguments(); literals(); uses() }\n")
 PY
     motion=$(find "$CARGO_TARGET_DIR/release" -name 'libexact_motion-*.rlib' -print | sort | head -1)
     rustc --edition 2024 -C panic=abort --crate-name cs_capture --crate-type rlib \
@@ -36,6 +36,7 @@ PY
     cmp ../branches.bin branches.bin
     cmp ../args.bin args.bin
     cmp ../literals.bin literals.bin
+    cmp ../uses.bin uses.bin
     cmp ../after_else.bin after_else.bin
 )
 (

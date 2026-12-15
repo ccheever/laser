@@ -158,3 +158,35 @@ fn cs_p_decl_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32
   let n=cs_bytes(edit dst:, pos: 0, src: b"expected \x60routes\x60, \x60font\x60, \x60sound\x60, \x60type\x60, \x60enum\x60, \x60data\x60, \x60style\x60, \x60decoration\x60, \x60atom\x60, \x60keyframes\x60, \x60timeline\x60, \x60color-profile\x60, \x60theme\x60, \x60fn\x60, \x60source\x60, \x60use\x60, \x60component\x60, or \x60members\x60, found ")
   let t=cs_token_at(tokens:, idx: id)
   return cs_p_describe(t:, text:, edit dst:, pos: n)
+
+// A grouped name list is a separate grammar child. Resume at "from"
+// with its names already stored by the child. Even a failed declaration
+// can have a completed first name in the source map.
+@export_abi
+pub fn cs_p_import_line(start, after: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit decl: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<3: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  if not cs_p_at_ident(p:, tokens:, text:, word: b"use"): return invalid
+  var r=invalid
+  var first=CS_NONE
+  if after==CS_NONE:
+    r=cs_p_use_decl(edit p:, tokens:, text:, edit decl:)
+    if p.pos>start+1: first=start+1
+  else:
+    if after>=count or after<=start+1: return invalid
+    p.pos=after
+    r=cs_p_use_tail(edit p:, tokens:, text:, start:, count: 0, edit decl:)
+  if r.status==CS_TOKEN_FULL: return invalid
+  var n=r.value
+  if r.status!=CS_OK and r.status!=CS_P_GROUPED:
+    n=cs_p_decl_message(p:, tokens:, text:, head: start, result: r, edit dst:)
+    if n==CS_NONE: return invalid
+  state[0]=p.pos
+  state[1]=r.value
+  state[2]=first
+  return CsResult(status: r.status, value: n)

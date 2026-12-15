@@ -836,3 +836,24 @@ pub fn test_cs_cursor_element() -> bool:
   let auto=cs_p_element_name(name: b"autofocus", quoted: 0, bare: 1, ranges: ranges.as_slice().take(2), text: b"autofocus", edit dst: dst.as_mut_slice())
   let bare=b"attribute \x60autofocus\x60 appears twice"
   return auto.status==2 and auto.value==bare.len and dst.as_slice().eq_at(0,bare)
+
+pub fn test_cs_cursor_import_resume() -> bool:
+  var raw: FixedArray[u32, 150]=fixed_new()
+  var toks: FixedArray[u32, 180]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 3]=fixed_new()
+  var decl: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=cs_tokenize(src: b"use {A, B} from \x22pkg\x22\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=10: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  let begin=cs_p_import_line(start: 0, after: CS_NONE, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if begin.status!=CS_P_GROUPED or state[0]!=1 or state[2]!=CS_NONE: return false
+  let early=cs_p_import_line(start: 0, after: 1, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if early.status!=CS_NONE or state[0]!=1: return false
+  let tail=cs_p_import_line(start: 0, after: 6, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if tail.status!=0 or state[0]!=9 or state[2]!=CS_NONE: return false
+  return decl[0]==0 and decl[1]==7 and decl[2]==0

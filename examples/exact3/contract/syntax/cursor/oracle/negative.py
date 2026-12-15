@@ -146,7 +146,7 @@ seeds=[
     ('stmt_open','fn cs_p_stmt_send(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:\n  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):\n    return CsResult(status: CS_ST_OPEN, value: p.pos)\n','fn cs_p_stmt_send(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:\n  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):\n    return CsResult(status: CS_ST_EQUAL, value: p.pos)\n','cursor_stmt_frames'),
     ('window_limit','if state.len<4: return invalid','if state.len<=4: return invalid','cursor_stmt_window'),
     ('window_tag','if tag>CS_ST_MATCH and tag!=CS_ST_WRITE:', 'if tag>=CS_ST_MATCH and tag!=CS_ST_WRITE:', 'statements'),
-    ('window_head','state[0]=p.pos\n  state[1]=r.value','state[0]=p.pos+1\n  state[1]=r.value','statements'),
+    ('window_head','state[0]=p.pos\n  state[1]=r.value\n  state[2]=p.stmt_depth','state[0]=p.pos+1\n  state[1]=r.value\n  state[2]=p.stmt_depth','statements'),
     ('window_target','state[3]=r.value','state[3]=0','statements'),
     ('window_send','state[3]=1\n  return CsResult','state[3]=0\n  return CsResult','statements'),
     ('window_name','r.status==CS_ST_COMMAND and p.pos==4','r.status==CS_ST_COMMAND and p.pos==3','statements'),
@@ -371,5 +371,12 @@ seeds=[
     ('element_top', 'name.len==10 and name.eq_at(0,b"margin-top")', 'name.len==11 and name.eq_at(0,b"margin-top")', 'cursor_element'),
     ('element_bottom', 'name.len==13 and name.eq_at(0,b"margin-bottom")', 'name.len==12 and name.eq_at(0,b"margin-bottom")', 'cursor_element'),
     ('element_message', 'if bare==0: n=cs_bytes', 'if bare==1: n=cs_bytes', 'cursor_element'),
+    ('import_line_first', 'if p.pos>start+1: first=start+1', 'if p.pos>start+1: first=start', 'uses'),
+    ('import_line_slot', 'state[1]=r.value\n  state[2]=first', 'state[1]=0\n  state[2]=first', 'uses'),
+    ('import_line_pos', 'state[0]=p.pos\n  state[1]=r.value\n  state[2]=first', 'state[0]=0\n  state[1]=r.value\n  state[2]=first', 'uses'),
+    ('import_line_diag', 'head: start, result: r, edit dst:)\n    if n==CS_NONE: return invalid', 'head: start, result: r, edit dst:)\n    if n==CS_NONE: return r', 'uses'),
+    ('import_line_resume', 'p.pos=after\n    r=cs_p_use_tail', 'p.pos=after-1\n    r=cs_p_use_tail', 'cursor_import_resume'),
+    ('import_line_bounds', 'after>=count or after<=start+1', 'after>=count or after<start+1', 'cursor_import_resume'),
+    ('import_line_group', 'r.status!=CS_OK and r.status!=CS_P_GROUPED', 'r.status!=CS_OK', 'cursor_import_resume'),
 ]
 run(tests,seeds)

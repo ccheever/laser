@@ -1250,3 +1250,17 @@ parity tests, 12 new mutations, corrected sentinel mutation and
 168 integration tests passed. Wasm covered 36 requests, 28 name
 decisions and 42 short buffers. Native and Wasm approved 1,763
 of 2,896 sites with 1,133 residual.
+
+## Import rows
+
+cs_p_import_line returns the first completed name even when parsing
+the alias, path or terminator later fails. Rust uses the index to
+update the source map. The grouped child still handles slashdash
+and grouped names. K resumes after its closing brace and checks the
+same tail as for an ungrouped import.
+
+All 99 original import vectors matched natively and in Wasm.
+The latter covered 63 names and 99 short loans. All 78 parity
+tests, 168 integrations, seven new mutations and the corrected
+statement mutation passed. Both targets approved 1,777 of 2,912
+sites, leaving 1,135 guarded at runtime.

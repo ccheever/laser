@@ -703,3 +703,19 @@ of earlier canonical names. It returns a key or diagnostic. Bit
 zero requests a margin range and bit one reports a duplicate.
 Record margins before checking units. For a duplicate bare flag
 use the following token's span. Otherwise use the key span.
+
+## Import declarations
+
+Call cs_p_import_line at the use token with after=CS_NONE. K
+consumes ungrouped names, aliases, the path and the line ending.
+Status 16 requests the grouped child at the opening brace. Resume
+with the same start and the cursor immediately after the group.
+The child owns its names. K supplies the path and keyword token IDs.
+
+A successful declaration begins with the keyword, path and number
+of pairs. Each pair holds a name token and an optional alias token.
+CS_NONE means there is no alias. The three state words give the
+new cursor, the result count or offending token, and the first name
+token to enter in the source map. The last can be present even on
+error. CS_NONE as the result status leaves state unchanged. Replace
+short output loans and retry from the original position.
