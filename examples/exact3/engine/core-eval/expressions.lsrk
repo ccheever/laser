@@ -142,7 +142,7 @@ fn ce_wire(steps: Slice[u64], next, end: u32) -> u32:
 	return as_u32(steps[end*2-2]>>32)+1
 
 fn ce_branch(edit f: CeFrame, mem: Slice[u32], steps: Slice[u64], target: u32) -> u32:
-	if target<f.next or (f.cp>f.limit*2 and target>mem[f.cp-10]):
+	if target<f.next or (f.cp>f.limit*2 and target>mem[f.cp-13]):
 		f.detail=ce_wire(steps:, next: target, end: f.end)
 		return 9
 	f.next=target

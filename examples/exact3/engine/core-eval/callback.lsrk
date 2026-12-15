@@ -1,9 +1,9 @@
-// Each suspension uses 10 words above the locals partition. Its stack
+// Each suspension uses 13 words above the locals partition. Its stack
 // prefix holds accumulated results, followed by the current item stack.
 // Offsets 0..9 hold end, start, old base, caller sp, locals, pc, source,
-// current child, index and op. No pointers survive the call.
+// current child, index and op. The last three hold nodes, bytes and depth. No pointers survive the call.
 fn ce_begin(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter) -> u32:
-	let c=f.cp-10
+	let c=f.cp-13
 	f.fuel+=1
 	if f.fuel>65536:
 		f.pc=mem[c+5]
@@ -31,12 +31,12 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 		let p=mem[f.limit+arg]
 		return ce_push(edit f:, edit mem:, p:)
 	if op==39:
-		if f.cp>f.limit*2 and f.lp<=mem[f.cp-6]+2: return 1
+		if f.cp>f.limit*2 and f.lp<=mem[f.cp-9]+2: return 1
 		if f.lp==f.limit: return 2
 		f.lp-=1
 		return 0
 	let c=f.cp
-	if arg<f.next or (c>f.limit*2 and arg>mem[c-10]):
+	if arg<f.next or (c>f.limit*2 and arg>mem[c-13]):
 		f.detail=ce_wire(steps:, next: arg, end: f.end)
 		return 9
 	if f.sp==f.base: return 2
@@ -45,7 +45,7 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 	if h.read_u32_le(source+1)==0:
 		f.next=arg
 		return 0
-	if mem.len-c<10: return CE_SPACE
+	if mem.len-c<13: return CE_SPACE
 	f.sp-=1
 	mem[c]=arg
 	mem[c+1]=f.next
@@ -57,11 +57,14 @@ fn ce_callback(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w:
 	mem[c+7]=source+5
 	mem[c+8]=0
 	mem[c+9]=op
-	f.cp+=10
+	mem[c+10]=1
+	mem[c+11]=0
+	mem[c+12]=0
+	f.cp+=13
 	return ce_begin(edit f:, edit mem:, edit h:, edit w:)
 
 fn ce_resume(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64]) -> u32:
-	let c=f.cp-10
+	let c=f.cp-13
 	f.pc=ce_wire(steps:, next: f.next, end: f.end)
 	if f.sp!=f.base+1 or f.lp!=mem[c+4]+2: return 1
 	f.pc=mem[c+5]
@@ -76,6 +79,13 @@ fn ce_resume(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: C
 			f.sp-=1
 		else:
 			mem[f.sp-1]=item
+	if f.sp>f.base:
+		var total=CeSize(nodes: as_u64(mem[c+10]), bytes: as_u64(mem[c+11]), depth: mem[c+12], err: 0)
+		let err=ce_add_value(edit parent: total, s: h, at: mem[f.sp-1])
+		if err!=0: return err
+		mem[c+10]=as_u32(total.nodes)
+		mem[c+11]=as_u32(total.bytes)
+		mem[c+12]=total.depth
 	f.lp=mem[c+4]
 	mem[c+8]+=1
 	if mem[c+8]<count:

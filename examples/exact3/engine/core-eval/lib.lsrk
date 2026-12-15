@@ -40,7 +40,7 @@ fn ce_dispatch(edit f: CeFrame, steps: Slice[u64], plan: Slice[u8], edit mem: Sl
 	facets fuel
 	if plan.len<24: return 1
 	while true:
-		if f.cp>f.limit*2 and f.next==mem[f.cp-10]:
+		if f.cp>f.limit*2 and f.next==mem[f.cp-13]:
 			let err=ce_resume(edit f:, edit mem:, edit h:, edit w:, steps:)
 			if err!=0: return err
 			continue
@@ -52,6 +52,7 @@ fn ce_dispatch(edit f: CeFrame, steps: Slice[u64], plan: Slice[u8], edit mem: Sl
 		f.op=op
 		f.detail=as_u32(arg)
 		f.next+=1
+		if op==61: return 161
 		let table=ce_table(op)
 		if table!=CE_BAD and arg>=as_u64(plan.read_u32_le(table*4)): return 1
 		if op==40:

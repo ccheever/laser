@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-eval/src/bounds.rs,77,src,complete,0,bounds.lsrk,Expanded size for prefix values with ordinary errors.
-engine/core-eval/src/callback.rs,150,src,partial,0,callback.lsrk,Frame and predicate progression. Aggregate size checked at final collection only.
+engine/core-eval/src/callback.rs,150,src,complete,0,callback.lsrk,Frame and predicate progression. Incremental size checked before restarting.
 engine/core-eval/src/calls.rs,548,src,partial,0,calls.lsrk wire.lsrk,Roster arity only. Call implementations pending.
 engine/core-eval/src/expressions.rs,351,src,partial,0,expressions.lsrk lib.lsrk,All operators. Scope depth cut missing.
 engine/core-eval/src/format/locale.rs,480,src,complete,0,locale.lsrk format.lsrk,CLDR templates grouping plurals and wall time.

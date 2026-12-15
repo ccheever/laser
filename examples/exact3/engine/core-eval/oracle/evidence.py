@@ -8,5 +8,5 @@ report=dict(compiler_pin=(pathlib.Path(os.environ['KPORT'])/'compiler-pin').read
  rungs={
  '1':dict(commands=['laser verify ce.lsrk --target=native64 --lean','laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a','laser build ce.lsrk --target=wasm32 --release --lean -o ce.wasm','node oracle/wasm.js ce.wasm'],approved=approved,residual=sites-approved,wasm=read('wasm.log').splitlines()[0],wasm_tests=len(read('wasm-tests.log').splitlines())),
  '2':dict(commands=['source oracle/collect.sh','cargo test --offline --locked --tests','source oracle/run.sh','python3 oracle/replay.py text number quadratic rem lists record bounds wire link fmt-*','laser test replay.lsrk --target=native64','python3 oracle/mutate.py'],rust_tests=sum(map(int,re.findall(r'test result: ok. (\d+) passed',read('rust-tests.log')))),vectors=json.loads(read('replayed.json')),three_arm_tests=tests,mutations=read('fault.log').count('refused ')),
- '3':dict(commands=[],tests=0)})
+ '3':dict(commands=['source oracle/adapter/run.sh','cargo test --workspace --offline --locked -- --test-threads=1'],tests=dict(zip(['core-data','inline','format_locales','record','untrusted'],map(int,re.findall(r'test result: ok. (\d+) passed',read('adapter.log'))))))})
 pathlib.Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

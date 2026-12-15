@@ -21,4 +21,5 @@ python3 oracle/replay.py text number quadratic rem lists record bounds wire link
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 oracle/mutate.py | tee "$S/fault.log"
+source oracle/adapter/run.sh
 python3 oracle/evidence.py
