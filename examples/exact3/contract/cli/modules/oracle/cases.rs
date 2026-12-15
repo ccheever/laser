@@ -312,6 +312,12 @@ pub fn run() {
         package: "@apple".into(),
         words: vec![field("level", vocab), field("tone", named("string"))],
     });
+    let mut repeated = m.clone();
+    repeated.words[0]
+        .words
+        .push(field("level", named("string")));
+    trial(&repeated, vec![vec![kw("apple.level", string("bad"))]]);
+    trial(&repeated, vec![vec![kw("apple.level", string("ok"))]]);
     let valid = || kw("mode", string("ok"));
     trial(
         &m,
@@ -729,24 +735,34 @@ fn audit_events() {
     case(&f, &scopes, true);
     case(&f, &scopes, false);
 
-    let mut invalid = f.clone();
-    // The single-threaded harvest keeps the expected panic off its TSV stream.
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        module_events::bind(&mut invalid, &[], &mut vec![]);
-    }));
-    std::panic::set_hook(hook);
-    let panic = refused.expect_err("Rust should reject a missing scope");
-    assert!(
-        panic
-            .downcast_ref::<String>()
-            .unwrap()
-            .contains("index out of bounds")
-    );
-    let mut d = Doc::default();
-    let root = d.input(&f, &[]);
-    emit("missing_scope", &d, root, 0, &[3]);
+    for supplied in [&[][..], &scopes[..]] {
+        if !supplied.is_empty() {
+            let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+                panic!()
+            };
+            let mut second = attrs.last().unwrap().clone();
+            second.span = Span::at(3, 5, 9, 1);
+            attrs.push(second);
+        }
+        let mut invalid = f.clone();
+        // The single-threaded harvest keeps the expected panic off its TSV stream.
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            module_events::bind(&mut invalid, supplied, &mut vec![]);
+        }));
+        std::panic::set_hook(hook);
+        let panic = refused.expect_err("Rust should reject a missing scope");
+        assert!(
+            panic
+                .downcast_ref::<String>()
+                .unwrap()
+                .contains("index out of bounds")
+        );
+        let mut d = Doc::default();
+        let root = d.input(&f, supplied);
+        emit("missing_scope", &d, root, supplied.len() as u32, &[3]);
+    }
 }
 
 fn audit_bool() {
@@ -764,6 +780,8 @@ fn audit_bool() {
     };
     trial(&m, vec![item(false), item(true)]);
     trial(&m, vec![item(true), item(false)]);
+    trial(&m, vec![vec![kw("items", Expr::None(S))]]);
+    trial(&m, vec![vec![kw("items", string("present"))]]);
 }
 
 // Exercise the entire ABI, including growth retries. The declaration

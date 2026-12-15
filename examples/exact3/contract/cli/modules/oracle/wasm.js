@@ -6,7 +6,12 @@ const names = Object.keys(api).filter(name => name.startsWith("laser_test_cli_")
 assert.equal(names.length, Number(process.argv[3]))
 for (const name of names) {
   new DataView(api.memory.buffer).setUint32(ptr, 0, true)
-  assert.equal(api[name](ptr), 0, name)
-  assert.equal(new DataView(api.memory.buffer).getUint32(ptr, true), 1, name)
+  try {
+    assert.equal(api[name](ptr), 0, name)
+    assert.equal(new DataView(api.memory.buffer).getUint32(ptr, true), 1, name)
+  } catch (error) {
+    console.error("FAIL", name.slice("laser_".length))
+    throw error
+  }
 }
 console.log(names.length, "wasm replays passed")

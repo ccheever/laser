@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 def summary(output):
     contract,dep=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',output,
@@ -30,6 +31,8 @@ def integrate(w,oracle,target,evidence,clean):
             stage=[sys.executable,parent/'integrate.py','stock']
         else:
             stage=[sys.executable,oracle/'adapter/install.py']
+            trace=Path(tempfile.mkdtemp(prefix='calls-',dir=w))
+            env['CLI_MODULE_TRACE']=str(trace)
             env['RUSTC_WRAPPER']=str(parent/'compiler.py')
         print('suite',name,flush=True)
         subprocess.run(stage,cwd=w,env=env,check=True)
@@ -45,9 +48,21 @@ def integrate(w,oracle,target,evidence,clean):
             entry['error']=clean(output[-400:])
         details=summary(output)
         entry.update(details)
+        if name=='adapter':
+            expected={0,2,3,4,6}
+            seen={int(f.name) for f in trace.iterdir() if f.read_bytes()==b'returned'}
+            entry.update(k_operations=sorted(seen),missing_operations=sorted(expected-seen))
+            print('Observed K operations',sorted(seen),flush=True)
         records.append(details)
         print(name,details['contract'],details['dependent'],flush=True)
     a,b=records
     evidence['new_failures']=sorted(set(b['failed'])-set(a['failed']))
     evidence['removed_failures']=sorted(set(a['failed'])-set(b['failed']))
-    return a==b and not any(x['exit'] for x in evidence['rungs']['3'])
+    # Attribute timing changes separately without ever accepting a failed suite.
+    timing={'forma_rows_check::a_worst_case_write_is_checked_within_the_budget'}
+    delta=set(a['failed'])^set(b['failed'])
+    evidence['timing_delta']=sorted(delta & timing)
+    evidence['other_delta']=sorted(delta - timing)
+    return (not entry['missing_operations'] and a['assigned']==b['assigned']
+            and not any(x['exit'] or x['failed'] for x in evidence['rungs']['3'])
+            and a['contract']==b['contract'] and a['dependent']==b['dependent'])
