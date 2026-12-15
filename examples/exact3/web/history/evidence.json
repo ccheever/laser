@@ -25,11 +25,13 @@
       "$TMPDIR/harvest",
       "cargo test --offline --locked -p exact-static-web --lib history_vectors -- --nocapture",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/history.wasm",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/history.wasm"
     ],
     "vectors": 499,
     "digest": "7883c37614aef6931e49cf327fbf4098e7a895eb144dfbc4ef528433db95d771",
-    "passed": 503,
+    "passed": 504,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

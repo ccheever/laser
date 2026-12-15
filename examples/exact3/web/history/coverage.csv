@@ -11,5 +11,5 @@ web/src/web_persist.rs,136,src,complete,1,web_persist.lsrk bytes.lsrk web_settin
 web/src/web_settings.rs,127,src,partial,1,web_settings.lsrk bytes.lsrk,typed domain validation and runtime. serde shape decode upstream
 web/src/tab_keys.rs,156,src,partial,1,tab_keys.lsrk bytes.lsrk,guarded projection upstream. K owns role and key classification ancestry and scripts
 web/tests/back_hint.rs,200,test,replayed,0,,three adapter cases passed. integrated suites red
-web/tests/support/window_keys.rs,200,test,untouched,0,,interface only
-web/tests/routed_turn_differential.rs,477,test,replayed,0,,13 publications and 648 oracle journeys. no browser comparison
+web/tests/support/window_keys.rs,200,test,replayed,0,,matrix and omitted checked K outputs. archive comparison failed after the window checks
+web/tests/routed_turn_differential.rs,477,test,untouched,0,,13 publications through K. 648 journey answers in Rust only. no browser comparison

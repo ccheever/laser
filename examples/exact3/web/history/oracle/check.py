@@ -8,6 +8,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 evidence = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'])
 phase = evidence['rung1'] = dict(commands=[])
 def clean(s):
+    s=s.replace(str(Path.cwd()),'.')
     for k in ['TMPDIR','LASER','RUST_TREE','CARGO_TARGET_DIR','HOME']:
         if env.get(k):
             s = s.replace(env[k], '$'+k)
