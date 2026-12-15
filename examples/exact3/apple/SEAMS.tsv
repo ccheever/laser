@@ -1,0 +1,11 @@
+seam	kind	rows_waiting	lines_waiting	state
+sessions	arena	25	9004	planned
+hooks	operation	16	8859	planned
+revisions	arena	11	6419	planned
+wakes	operation	9	4865	planned
+labels	arena	9	4450	planned
+windows	arena	7	3759	planned
+frames	arena	5	3593	planned
+reorder	arena	3	3344	planned
+calls	arena	6	2693	planned
+exchanges	arena	3	2226	planned
