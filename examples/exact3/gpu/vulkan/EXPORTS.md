@@ -156,3 +156,9 @@ Replace the recovery gate in GraphicsQueue. Retain the lost generation until rep
 Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process.
 
 `GvProcessRecord`, `gv_processor_record_find`, `gv_processor_record_store`, `gv_processor_record_counters`
+
+## [processor_sample](shared/processor_sample.lsrk)
+
+Replace the numeric Block payload. Compute the busy fraction and the cycle estimate from the retained CPU time and clock.
+
+`GvProcessorBlock`, `gv_processor_sample_find`, `gv_processor_sample_store`, `gv_processor_sample_busy`, `gv_processor_sample_estimate`

@@ -1,0 +1,38 @@
+from "processor_sample.lsrk" import GvProcessorBlock, gv_processor_sample_find, gv_processor_sample_store, gv_processor_sample_busy, gv_processor_sample_estimate
+
+@export_abi
+pub fn test_gv_processor_sample_table() -> bool:
+	facets fuel
+	var rows: Arena[GvProcessorBlock]=arena_new(0)
+	var item=GvProcessorBlock(process: 15, workload: 16, block: 17, frames: 4294967403, cpu: 19.0, wall: 20.0, off: 21.0, drained: 22.0, mhz: 23.0, estimate: 24.0, counted: 25, core_counts: 26, switches: 27, clock_known: 1)
+	if not gv_processor_sample_store(edit rows:, item:): return false
+	let alt0=GvProcessorBlock(process: 1, workload: 16, block: 17, frames: 4294967403, cpu: 19.0, wall: 20.0, off: 21.0, drained: 22.0, mhz: 23.0, estimate: 24.0, counted: 25, core_counts: 26, switches: 27, clock_known: 1)
+	if not gv_processor_sample_store(edit rows:, item: alt0): return false
+	if gv_processor_sample_find(rows:, process: alt0.process, workload: alt0.workload, block: alt0.block)!=1: return false
+	let alt1=GvProcessorBlock(process: 15, workload: 1, block: 17, frames: 4294967403, cpu: 19.0, wall: 20.0, off: 21.0, drained: 22.0, mhz: 23.0, estimate: 24.0, counted: 25, core_counts: 26, switches: 27, clock_known: 1)
+	if not gv_processor_sample_store(edit rows:, item: alt1): return false
+	if gv_processor_sample_find(rows:, process: alt1.process, workload: alt1.workload, block: alt1.block)!=2: return false
+	let alt2=GvProcessorBlock(process: 15, workload: 16, block: 1, frames: 4294967403, cpu: 19.0, wall: 20.0, off: 21.0, drained: 22.0, mhz: 23.0, estimate: 24.0, counted: 25, core_counts: 26, switches: 27, clock_known: 1)
+	if not gv_processor_sample_store(edit rows:, item: alt2): return false
+	if gv_processor_sample_find(rows:, process: alt2.process, workload: alt2.workload, block: alt2.block)!=3: return false
+	item.clock_known=0
+	if not gv_processor_sample_store(edit rows:, item:) or rows.len!=4: return false
+	if gv_processor_sample_find(rows:, process: item.process, workload: item.workload, block: item.block)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.clock_known!=0 or other.clock_known!=1: return false
+	item.cpu=500.0
+	item.wall=1000.0
+	item.mhz=2500.0
+	if gv_processor_sample_busy(item)!=0.5: return false
+	if gv_processor_sample_estimate(edit row: item): return false
+	item.clock_known=1
+	if not gv_processor_sample_estimate(edit row: item): return false
+	return item.estimate==1.25
+
+@export_abi
+pub fn reject_2_processor_sample(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvProcessorBlock]=arena_new(0)
+	let item=GvProcessorBlock(process: 15, workload: 16, block: 17, frames: 4294967403, cpu: 19.0, wall: 20.0, off: 21.0, drained: 22.0, mhz: 23.0, estimate: 24.0, counted: 25, core_counts: 26, switches: 27, clock_known: n)
+	return gv_processor_sample_store(edit rows:, item:)
