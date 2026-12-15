@@ -129,7 +129,10 @@ will include costs outside this scan baseline. Views and iterators
 returned to Rust can be materialized eagerly in a result loan.
 
 The standalone graph uses the base 004 text implementation, core-eval
-wire decoder and plan alias and source fragments. The standalone join selects whole declarations in oracle/join.py. The lead now supplies the same declarations in the combined library. orders.lsrk supplies the missing exact-core dependency order.
+wire decoder and plan alias and source fragments. The standalone join
+selects whole declarations in oracle/join.py. The bytecode manifest
+provides the plan reader and base_compare in the combined library.
+orders.lsrk supplies the missing exact-core dependency order.
 The checked-in ten-group join at 404779dbb reported LSR0102 for
 base_read_decimal, base_padded and PLAN_CODE_LAYOUT, followed by
 LSR0107 unsupported call target errors. Omitting bytecode left the
@@ -196,7 +199,7 @@ Two resources with identical names also exposed a mismatch in the
 string ID of the one remaining after filtering. K now selects the
 first index of that name. The oracle and input bytes stayed fixed.
 All 466 extended tests then passed on wasm. The final run also
-uses the lead's updated checked plan alias reader.
+uses the updated checked plan alias reader.
 
 ## Further checks after the query fix
 
@@ -242,3 +245,28 @@ redundant parent blocks in scratch left 678 unique names and passed
 all seven build and link steps. [NOTES.md](NOTES.md) gives the exact
 change, and [join-probe.json](join-probe.json) records this diagnostic.
 The parent build remains the lead's responsibility.
+
+At 9a723f226 the lead reassigned the plan reader and base_compare
+to bytecode. The manifest now supplies the selected declarations and
+the standalone join verifies them against the vendor snapshot. The
+standalone source before and after the switch compared byte for byte.
+Update 3 (2f0700f0) is an ancestor of this integration commit. The new
+compiler also checks duplicate declarations and wasm frame limits.
+
+The synchronized lead harness stops on SC_NONE in the sites and
+native projections. The same conflict remains when bytecode is
+omitted. The two files also define the same sc_flag function.
+Selecting only the native definitions exposes the following errors.
+
+```
+[LSR0102] unknown K function `base_read_decimal`
+[LSR0102] unknown K function `base_padded`
+[LSR0102] unknown identifier `PLAN_CODE_LAYOUT`
+[LSR0107] unsupported call target in K
+[LSR0105] integer literal 9218868437227405312 does not fit `u32`
+```
+
+Restoring the decimal, layout and radix fragments as in NOTES.md
+cleared the errors. The corrected scratch build passed all seven
+steps on compiler 2f0700f0, with 4,246 approved and 4,251 residual
+sites at verification. See [join-probe-synced.json](join-probe-synced.json).

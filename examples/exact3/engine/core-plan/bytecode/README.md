@@ -33,7 +33,10 @@ cp_bytecode is the scalar dispatch entry for projected plans. An
 operation number below refers to that entry. Numeric selectors use
 the Plan format and schema wire values at the pin. The native K
 library imports the parent types from a scratch sibling. The standalone
-join uses one schema copy for wasm32 and the three-way tests.
+join uses one schema copy for wasm32 and the three-way tests. The
+first entry in join.txt supplies base_compare, the plan reader and
+the source predicates to the shared library. oracle/join.py checks
+that projection against the group vendor snapshot on every run.
 
 | Rust surface | K operation | Result |
 |---|---|---|

@@ -1,35 +1,40 @@
 ## For the lead
 
-The two group paths have 1,000 and 209 lines. No schema edits needed.
-The group join now takes all plan declarations from combined.py,
-including plan_code_fit and PLAN_CODE_BAD_ROW. The standalone join
-selects those same declarations from unchanged vendor copies. The
-native library imports the three frozen Cp records from a sibling.
+No schema changes requested. The bytecode manifest now supplies
+base_compare, the checked plan reader (including plan_code_fit and
+PLAN_CODE_BAD_ROW) and source predicates as assigned in PLAN.md.
+The group checks the projection against unchanged vendor snapshots
+and imports the three frozen Cp records in the native archive.
 
-At 57ddbe47c the full join fails with `duplicate Lean function 305`.
-The join has 20 duplicate names with or without bytecode. The links
-and display manifests now supply the same providers that the parent
-added for the previous missing-name failure. In oracle/combined.py,
-remove the two blocks beginning `if "display" in landed:` and
-`if "links" in landed:` before the shared whitespace block. Keep the
-group manifests. Dropping the manifests' providers instead loses
-base_float, which links/columns.lsrk imports.
+At 9a723f226 the parent join rejects SC_NONE in both
+sites/vendor/schema/selected.lsrk and native/vendor/join0.lsrk.
+sc_flag also appears twice. This happens with or without bytecode.
+Selecting one copy of those identical declarations reveals missing
+base_read_decimal, base_padded and PLAN_CODE_LAYOUT. Only the lead
+or the groups concerned can change their manifests.
 
-The scratch copy of that change at 57ddbe47c passed all seven
-steps with compiler 2f0700f0. The schema probe imported 90 records
-and 473 fields. The ten-group verifier approved 2,402 sites with
-2,621 residual. The library, CpSizeIndex and CpSession built and
-linked with every archive member loaded. join-probe.json records
-the commands and source digest. The parent is unchanged.
+I tested these selections in scratch with the updated parent harness.
+
+1. When native is present, omit the SC_NONE and sc_flag prefix of
+   sites/vendor/schema/selected.lsrk. Keep sc_node and the rest.
+2. In links/join.txt replace vendor/float.lsrk with
+   vendor/base/004/fields.lsrk followed by vendor/base/004/number.lsrk.
+   The latter also defines base_float.
+3. Before common.lsrk in display/join.txt add vendor/plan/layout.lsrk
+   and vendor/base/radix.lsrk.
+
+All seven steps passed, including the ten-group verifier with 4,246
+approved and 4,251 residual sites, the library, CpSizeIndex, CpSession
+and the full native link. join-probe-synced.json records this scratch
+diagnostic. No shared files changed.
 
 ### Coverage correction requested from the lead
 
 Under WORKAROUNDS R6 remove the two copied entries for
 engine/core-plan/src/code.rs and engine/core-plan/src/queries.rs
-from the parent coverage.csv. They currently say partial and untouched
-respectively and conflict with the bytecode group's authoritative
-rows. Keep both paths only in bytecode/coverage.csv. The parent is
-outside this writer's assigned directory.
+from the parent coverage.csv. Both tables now agree on status and
+line count. Keep both paths only in bytecode/coverage.csv. The
+parent is outside this writer's assigned directory.
 
 ## Joining callers
 
