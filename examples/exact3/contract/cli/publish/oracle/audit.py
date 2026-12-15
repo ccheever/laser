@@ -11,6 +11,7 @@ def audit(root,work,results,clean,names=None):
         dest=work/(module+'.tsv')
         dest.unlink(missing_ok=True)
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/mutant.py'
+        if module=='scan': command+=' scan'
         args=['kmutate',module+'.lsrk','--root','.','--run',command,'--jobs','2','--out',str(dest)]
         print('mutating',module,flush=True)
         p=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,cwd=root,env=audit_env)

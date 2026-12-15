@@ -127,6 +127,7 @@ pub fn test_cli_publish_bad_storage() -> bool:
 	if cli_publish_restore(row: 0,ids: ids.as_slice().take(8))!=6: return false
 	if cli_publish_name(kind: 3,index: 1,name: b"",edit dst: dst.as_mut_slice().take_mut(6))!=-1: return false
 	if cli_pub_quote(edit dst: dst.as_mut_slice().take_mut(3),p: 0,text: b"abcd")!=0xffffffff: return false
+	if cli_pub_quote(edit dst: dst.as_mut_slice(),p: 0,text: b"\xff")!=0xffffffff: return false
 	if cli_publish_id(seed: b"abc",edit dst: dst.as_mut_slice().take_mut(31)): return false
 	if not cli_publish_id(seed: b"abc",edit dst: dst.as_mut_slice().take_mut(32)): return false
 	if not dst.as_slice().eq_at(0,b"ba7816bf8f01cfea414140de5dae2223"): return false
