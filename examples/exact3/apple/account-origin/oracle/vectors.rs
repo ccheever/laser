@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 fn main() {
     headers();
+    lifecycle();
     records();
     let epoch = Instant::now();
     let mut seed = 417u64;
@@ -125,3 +126,41 @@ fn records(){
     }
 }
 mod fixture {include!("fixture.rs.inc");}
+
+#[path="../tests/support/mod.rs"]
+mod support;
+
+fn lifecycle(){
+    use exact_apple_account_origin::Startup;
+    for (id,mode) in [Startup::Active,Startup::Prewarming].into_iter().enumerate(){
+        let world=support::World::local();
+        let mut host=world.launch(mode);
+        host.settle();
+        let first=host.origin.mount();
+        let active=host.origin.active();
+        host.origin.activate();
+        host.settle();
+        let gen=host.origin.generation();
+        let mount=host.origin.mount();
+        let debt=host.origin.outstanding();
+        let settled=host.origin.settled();
+        let live=host.origin.engine_for(mount).is_ok();
+        let gone=host.origin.engine_for(0).is_ok();
+        assert_eq!(host.origin.phase(),Some(exact_auth_door::Phase::Outside));
+        println!("pub fn test_ao_activation_{id}() -> bool:
+\tvar f: FixedArray[u64,12]=fixed_new()
+\tao_start(edit frame: f.as_mut_slice(),active: {})
+\tlet action=ao_install(edit frame: f.as_mut_slice())
+\tif (action==2)!={active}: return false
+\tif action==2:
+\t\tif not ao_open(edit frame: f.as_mut_slice()): return false
+\t\tif ao_follow(edit frame: f.as_mut_slice(),generation: {gen},phase: 1,read: true)!=3: return false
+\tif f[6]!={first}: return false
+\tao_start(edit frame: f.as_mut_slice(),active: true)
+\tif ao_open(edit frame: f.as_mut_slice()):
+\t\tif ao_follow(edit frame: f.as_mut_slice(),generation: {gen},phase: 1,read: true)!=3: return false
+\tif f[6]!={mount} or ao_engine(mount: {mount},current: f[6])!={live}: return false
+\tif ao_engine(mount: 0,current: f[6])!={gone}: return false
+\treturn ao_settled(door: true,starting: false,unlocking: false,debt: {debt})=={settled}",mode==Startup::Active);
+    }
+}

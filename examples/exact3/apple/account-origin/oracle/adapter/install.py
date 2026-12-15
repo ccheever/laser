@@ -42,7 +42,8 @@ def install(crate, work):
     os.environ['AO_LIB']=str(work/'abi')
     host=(src/'host.rs').read_text()
     host=part(host,'pub fn wait_ns(settled:', 'fn off_main(', (here/'wait.rs').read_text())
-    (src/'host.rs').write_text(host)
+    from .host import adapt
+    (src/'host.rs').write_text(adapt(host,part))
     carrier=(src/'carrier.rs').read_text().replace('use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};','')
     carrier=part(carrier,'pub(crate) struct Inbox','pub(crate) struct HostTransport',(here/'inbox.rs').read_text())
     carrier=part(carrier,'pub fn encode_headers','#[cfg(test)]',(here/'headers.rs').read_text())

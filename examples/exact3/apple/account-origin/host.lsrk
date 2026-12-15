@@ -1,0 +1,135 @@
+// Each origin owns one zero-initialized frame and an ordered flight table.
+// Only the pump edits them. The worker's gate and inbox have separate locks.
+const AO_ACTIVE: u32=0
+const AO_INSTALLED: u32=1
+const AO_OPENED: u32=2
+const AO_UNLOCK: u32=3
+const AO_GENERATION: u32=4
+const AO_PHASE: u32=5
+const AO_MOUNT: u32=6
+const AO_ISSUED: u32=7
+const AO_STALE: u32=8
+const AO_CANCELLED: u32=9
+const AO_MOUNTS: u32=10
+const AO_LIVE: u32=11
+
+@export_abi
+pub fn ao_start(edit frame: Slice[u64],active: bool) -> unit:
+	if active: frame[AO_ACTIVE]=1
+	else: frame[AO_ACTIVE]=0
+
+// Installation returns 0 to drop a duplicate, 1 to retain, 2 to open.
+@export_abi
+pub fn ao_install(edit frame: Slice[u64]) -> u32:
+	if frame[AO_INSTALLED]!=0: return 0
+	frame[AO_INSTALLED]=1
+	if frame[AO_ACTIVE]==0: return 1
+	return 2
+
+@export_abi
+pub fn ao_open(edit frame: Slice[u64]) -> bool:
+	if frame[AO_INSTALLED]==0 or frame[AO_OPENED]!=0: return false
+	frame[AO_OPENED]=1
+	return true
+
+@export_abi
+pub fn ao_unlock(edit frame: Slice[u64],door,ready: bool) -> bool:
+	if not door:
+		frame[AO_UNLOCK]=1
+		return false
+	return ready
+
+@export_abi
+pub fn ao_loaded(edit frame: Slice[u64],locked: bool) -> bool:
+	let pending=frame[AO_UNLOCK]!=0
+	frame[AO_UNLOCK]=0
+	return pending and locked
+
+// A successful open or reload ends this pump. Fresh work is dispatched
+// only after the next pump has checked for a newer login.
+@export_abi
+pub fn ao_pump(started,reloaded,door: bool) -> u32:
+	if started: return 1
+	if reloaded: return 2
+	if door: return 3
+	return 0
+
+@export_abi
+pub fn ao_settled(door,starting,unlocking: bool,debt: u64) -> bool:
+	return door and not starting and not unlocking and debt==0
+
+@export_abi
+pub fn ao_failure(local,door: bool) -> u32:
+	if local: return 1
+	if door: return 2
+	return 0
+
+@export_abi
+pub fn ao_verdict_stale(edit frame: Slice[u64],stale: bool) -> unit:
+	if stale: frame[AO_STALE]=frame[AO_STALE]+1
+
+// The low bit indicates a visible change. Bit one requests retirement
+// of previous generations, even when the new mount is still hidden.
+// Phase 0 means no engine, 3 is Inside.
+@export_abi
+pub fn ao_follow(edit frame: Slice[u64],generation,phase: u64,read: bool) -> u32:
+	if phase==frame[AO_PHASE] and (phase==0 or generation==frame[AO_GENERATION]): return 0
+	if phase==3 and not read:
+		let shown=frame[AO_MOUNT]!=0
+		frame[AO_MOUNT]=0
+		if shown: return 3
+		return 2
+	frame[AO_GENERATION]=generation
+	frame[AO_PHASE]=phase
+	if phase==0:
+		frame[AO_MOUNT]=0
+	else:
+		frame[AO_MOUNTS]=frame[AO_MOUNTS]+1
+		frame[AO_MOUNT]=frame[AO_MOUNTS]
+	return 3
+
+@export_abi
+pub fn ao_engine(mount,current: u64) -> bool:
+	return mount!=0 and mount==current
+
+// The host lends two words per slot and retains the noncopyable ticket
+// at that slot. Issue only after successful dispatch. Refusal consumes
+// neither a number nor table space.
+@export_abi
+pub fn ao_next(frame: Slice[u64]) -> u64:
+	return frame[AO_ISSUED]+1
+
+@export_abi
+pub fn ao_issue(edit frame: Slice[u64],edit rows: Slice[u64],generation: u64) -> u64:
+	if frame[AO_LIVE]>=as_u64(rows.len/2): return 0
+	let pos=as_u32(frame[AO_LIVE])*2
+	let id=frame[AO_ISSUED]+1
+	rows[pos]=id
+	rows[pos+1]=generation
+	frame[AO_ISSUED]=id
+	frame[AO_LIVE]=frame[AO_LIVE]+1
+	return id
+
+// Late answers still reach the door. A retired flight has no second
+// release. Stable compaction leaves cancellation order equal to id order.
+@export_abi
+pub fn ao_retire(edit frame: Slice[u64],edit rows: Slice[u64],id: u64,cancel: bool) -> i64:
+	facets no_gc, fuel
+	let n=as_u32(frame[AO_LIVE])
+	for i in 0..<n:
+		if rows[i*2]==id:
+			for j in i+1..<n:
+				rows[j*2-2]=rows[j*2]
+				rows[j*2-1]=rows[j*2+1]
+			frame[AO_LIVE]=frame[AO_LIVE]-1
+			if cancel: frame[AO_CANCELLED]=frame[AO_CANCELLED]+1
+			return as_i64(i)
+	return -1
+
+// The host compares opaque engine and sign-in tickets for equality.
+@export_abi
+pub fn ao_cancel(reason: u32,gen,current: u64,ticket,attempt,same: bool) -> bool:
+	if reason==1: return ticket
+	if reason==2: return attempt and not same
+	if reason==3: return gen!=current
+	return true

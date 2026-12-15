@@ -1,0 +1,76 @@
+pub fn test_ao_landing() -> bool:
+	var f: FixedArray[u64,12]=fixed_new()
+	ao_start(edit frame: f.as_mut_slice(),active: false)
+	if ao_open(edit frame: f.as_mut_slice()): return false
+	if ao_install(edit frame: f.as_mut_slice())!=1: return false
+	if ao_install(edit frame: f.as_mut_slice())!=0: return false
+	ao_start(edit frame: f.as_mut_slice(),active: true)
+	if not ao_open(edit frame: f.as_mut_slice()): return false
+	if ao_open(edit frame: f.as_mut_slice()): return false
+	if ao_unlock(edit frame: f.as_mut_slice(),door: false,ready: true): return false
+	if not ao_loaded(edit frame: f.as_mut_slice(),locked: true): return false
+	if ao_loaded(edit frame: f.as_mut_slice(),locked: true): return false
+	if ao_unlock(edit frame: f.as_mut_slice(),door: false,ready: false): return false
+	if ao_loaded(edit frame: f.as_mut_slice(),locked: false): return false
+	if ao_unlock(edit frame: f.as_mut_slice(),door: true,ready: false): return false
+	if not ao_unlock(edit frame: f.as_mut_slice(),door: true,ready: true): return false
+	var fresh: FixedArray[u64,12]=fixed_new()
+	ao_start(edit frame: fresh.as_mut_slice(),active: true)
+	return ao_install(edit frame: fresh.as_mut_slice())==2
+
+pub fn test_ao_priorities() -> bool:
+	if ao_pump(started: true,reloaded: true,door: true)!=1: return false
+	if ao_pump(started: false,reloaded: true,door: true)!=2: return false
+	if ao_pump(started: false,reloaded: false,door: true)!=3: return false
+	if ao_pump(started: false,reloaded: false,door: false)!=0: return false
+	if ao_failure(local: true,door: true)!=1 or ao_failure(local: false,door: true)!=2: return false
+	if ao_failure(local: false,door: false)!=0: return false
+	if ao_settled(door: false,starting: false,unlocking: false,debt: 0): return false
+	if ao_settled(door: true,starting: true,unlocking: false,debt: 0): return false
+	if ao_settled(door: true,starting: false,unlocking: true,debt: 0): return false
+	if ao_settled(door: true,starting: false,unlocking: false,debt: 1): return false
+	return ao_settled(door: true,starting: false,unlocking: false,debt: 0)
+
+pub fn test_ao_follow_read() -> bool:
+	var f: FixedArray[u64,12]=fixed_new()
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 2,phase: 0,read: true)!=0: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 2,phase: 1,read: false)!=3: return false
+	if f[6]!=1: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 2,phase: 1,read: true)!=0: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 3,phase: 1,read: false)!=3: return false
+	if f[6]!=2: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 3,phase: 3,read: false)!=3: return false
+	if f[6]!=0: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 3,phase: 3,read: false)!=2: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 3,phase: 3,read: true)!=3: return false
+	if f[6]!=3: return false
+	if ao_follow(edit frame: f.as_mut_slice(),generation: 3,phase: 0,read: true)!=3: return false
+	if ao_engine(mount: 0,current: 0) or ao_engine(mount: 1,current: 3): return false
+	return f[6]==0 and ao_engine(mount: 3,current: 3)
+
+pub fn test_ao_flights() -> bool:
+	var f: FixedArray[u64,12]=fixed_new()
+	var rows: FixedArray[u64,5]=fixed_new()
+	if ao_next(f.as_slice())!=1: return false
+	if ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: 88)!=1: return false
+	if ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: 99)!=2: return false
+	if ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: 66)!=0: return false
+	if ao_next(f.as_slice())!=3 or rows[1]!=88: return false
+	if ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: 1,cancel: true)!=0: return false
+	if rows[0]!=2 or rows[1]!=99: return false
+	if ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: 1,cancel: false)!= -1: return false
+	if ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: 99)!=3: return false
+	if ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: 3,cancel: false)!=1: return false
+	ao_verdict_stale(edit frame: f.as_mut_slice(),stale: true)
+	ao_verdict_stale(edit frame: f.as_mut_slice(),stale: false)
+	return f[8]==1 and f[9]==1 and f[11]==1
+
+pub fn test_ao_cancel() -> bool:
+	if not ao_cancel(reason: 1,gen: 4,current: 4,ticket: true,attempt: false,same: false): return false
+	if ao_cancel(reason: 1,gen: 4,current: 4,ticket: false,attempt: true,same: false): return false
+	if ao_cancel(reason: 2,gen: 4,current: 4,ticket: true,attempt: false,same: false): return false
+	if ao_cancel(reason: 2,gen: 4,current: 5,ticket: false,attempt: true,same: true): return false
+	if not ao_cancel(reason: 2,gen: 4,current: 4,ticket: false,attempt: true,same: false): return false
+	if ao_cancel(reason: 3,gen: 4,current: 4,ticket: true,attempt: true,same: false): return false
+	if not ao_cancel(reason: 3,gen: 4,current: 5,ticket: false,attempt: false,same: false): return false
+	return ao_cancel(reason: 4,gen: 4,current: 4,ticket: false,attempt: false,same: false)

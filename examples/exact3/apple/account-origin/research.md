@@ -86,3 +86,22 @@ Scratch for validation scales with the input, up to 54 times the byte
 length plus framing and spans in the adapter. This has no demonstrated
 memory or speed parity. Treat the 32-bit workspace limit and the OAuth
 port's URL coverage as unresolved. No new language proposal.
+
+## Origin and lifetime
+
+[observed] The frame uses 96 bytes per origin. Each registered flight
+uses another 16 bytes plus the opaque Rust ticket object and vector
+capacity. Dispatch reserves the next id without charging a failed send.
+K keeps the table in issue order, shifts on removal, clears the visible
+mount while waiting on the first partition read, and checks the old
+mount on every view access. The oracle actually runs World::local
+with both startup modes and records the reference observations. The
+activation fixture does not capture an arbitrary interleaving of
+completions. No credential values are recorded.
+
+[inferred] Compared with the original HashMap plus a sorted cancel list,
+stable compaction has a quadratic worst case for mass retirement.
+Measure concurrent flights and close latency separately before retaining
+this design. K and Rust share no host pointer. Rust keeps the mutexes,
+typed payloads, worker and door object dispatch, including its generic
+lifetimes. No performance conclusion for integrated origin work.

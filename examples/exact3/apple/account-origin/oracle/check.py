@@ -52,7 +52,7 @@ def cargo(*args):
     return run('cargo',args[0],'--offline','--locked','-p','exact-apple-account-origin',*args[1:],cwd=tree)
 
 def replay(source, vectors, reject=False):
-    (work/'replay.lsrk').write_text(source+'\n'+(root/'oracle/private.lsrk').read_text()+'\n'+vectors)
+    (work/'replay.lsrk').write_text(source+'\n'+''.join(p.read_text()+'\n' for p in sorted((root/'oracle').glob('*.lsrk')))+'\n'+vectors)
     out=run(laser,'test','replay.lsrk','--json',reject=reject)
     if reject: return
     data=json.loads(out)
@@ -74,6 +74,10 @@ report['rung1']=dict(approved=build['lean_approved'],residual=build['lean_total'
                      source=hashlib.sha256(source.encode()).hexdigest())
 if mode==['build']: sys.exit()
 overlay()
+if mode==['integrate']:
+    from integration import tests
+    print(tests(crate,work,cargo))
+    sys.exit()
 if mode==['bench']:
     cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_bench','--','-O','-L',work/'abi','-lstatic=origin')
     exe=work.parent/'debug/examples/ao_bench'

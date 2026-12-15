@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/account-origin/src/carrier.rs,306,src,partial,2,carrier.lsrk,Header codec and gate and inbox ledger. Rust payloads channels and debug.
 apple/account-origin/src/ffi.rs,336,src,partial,1,ffi.lsrk,Response and sheet classification. Rust holds Apple callbacks and pointers.
 apple/account-origin/src/ffi_tests.rs,126,test,partial,0,,Redirect reaches K. Wake tests exercise Arc ownership.
-apple/account-origin/src/host.rs,638,src,partial,2,wait.lsrk,Public wait only. Host still runs the origin.
+apple/account-origin/src/host.rs,638,src,partial,2,wait.lsrk host.lsrk,Wait and activation replayed. K frame and retirement with Rust door dispatch and typed ticket storage.
 apple/account-origin/src/launch.rs,234,src,partial,1,launch.lsrk,Record and product policy. Rust keeps plan and platform objects and formats messages.
 apple/account-origin/src/lib.rs,27,src,untouched,0,,Interface only
 apple/account-origin/src/startup.rs,352,src,untouched,0,,Interface only
