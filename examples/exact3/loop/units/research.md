@@ -161,3 +161,47 @@ Lean cutpoint check. An equivalent loop with a separate guard and
 break passed. The reduced example and exact diagnostic are in the
 lead's friction report. The initial multiply assignment `width*=2`
 also gave `invalid assignment target`. Writing `width=width*2` worked.
+
+## Ranking and median
+
+The [path ranking](rank.lsrk) uses an index heap in caller-lent storage.
+Popping the first max(5, floor(n/2)+1) rows, bounded by n, reaches both
+middle elements and the five leaders. Equal costs compare complete path
+bytes, including embedded zeroes. Reversing the extracted leaders puts
+the returned indices in Rust order. This takes O(n log n) in the worst
+case. The Rust selection implementation has less work on long lists.
+Neither timing table above measures this stage.
+
+The median follows Rust's u64 addition before conversion. Debug overflow
+refuses publication. Release overflow wraps. Above the signed range the
+conversion uses the rounded half from base 006 pull.lsrk with the low bit
+retained for ties. All comparisons use f64 bits. The Rust harness copies
+the unmodified selection block into a scratch helper for generated
+trials. Live observations also surround the original code in place.
+
+The six capture cases include three original tests. Their combined run
+passed 298 batches per arm, 9,816 query observations, 1,672 price events
+and 142 ranking calls in Wasm. There were 69 distinct rankings. One
+million optimized ranking comparisons passed. All seven named ranking
+changes and twelve total adapter bypasses failed their oracle checks.
+Native and Wasm each had 118 approved sites and 157 residual sites.
+The adapter still builds the distribution from K indices and median
+bits, plus a Rust command sum.
+
+Initial automatic sweeps produced the following summaries.
+
+```
+budget.lsrk: 352 seeded, 330 refused, 6 timed out, 16 SURVIVED
+rank.lsrk: 159 seeded, 147 refused, 1 timed out, 11 SURVIVED
+```
+
+A measured zero with nonzero fallback was missing. A four-member
+command now covers this and a complete power-of-two tree. Added private
+checks validate the initial sort, every tree node and its unused zero
+slot. The Wasm replay has a five-second execution deadline for loops
+that lose progress. Baseline replay finishes within that deadline.
+The [ranking rerun](oracle/rank-kmutate.tsv) exited 1 with 148 refused,
+zero timed out and eleven equivalent changes in mutation-survivors.tsv.
+The initial K test helper used the reserved name out and reported
+LSR0002. The first heap implementation retained an exclusive tail loan
+at the header write. See the reduced LSR1003 probe in BLOCKERS.md.

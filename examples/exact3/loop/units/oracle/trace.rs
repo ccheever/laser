@@ -85,4 +85,22 @@ fn lo_price_cases() {
             }
         }
     }
+    // A real zero price overrides a nonzero fallback. All four members
+    // share one command whose range covers the root of the maximum tree.
+    units.units.clear();
+    for measured in [7, 0, 3, 0] {
+        units.units.push(super::Unit {
+            check: "same".into(),
+            measured_ms: Some(measured),
+            budget_ms: Some(19),
+            ..Default::default()
+        });
+    }
+    let mut active = Active::new(&units);
+    for i in 0..4 {
+        active.apply(i, (i, true));
+    }
+    for i in (0..4).rev() {
+        active.apply(9 - i, (i, false));
+    }
 }

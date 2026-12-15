@@ -5,6 +5,15 @@ cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/loop/unit-check/tmp"
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == rank-fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    sed '/^fn lo_units_command_cmp/,$d' budget.lsrk > "$probe/rank.lsrk"
+    cat rank.lsrk >> "$probe/rank.lsrk"
+    "$LASER" build "$probe/rank.lsrk" --dev --lean --target=wasm32 -o "$probe/rank.wasm"
+    node oracle/rank.js "$probe/rank.wasm" oracle/rank.tsv
+    exit
+fi
 if [[ ${1:-} == price-fault ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

@@ -14,6 +14,7 @@ import tempfile
 import fixture
 import driver
 import faults
+import rank
 import budget
 import replay
 
@@ -55,26 +56,31 @@ def observe():
     dest = work/'harvest'
     fixture.overlay(tree,dest)
     budget.instrument(dest)
+    rank.instrument(dest)
+    ranks = work/'rank.tsv'
+    ranks.write_text('')
     events = work/'events.jsonl'
     events.write_text('')
     live = work/'live.jsonl'
     live.write_text('')
-    cmd = cargo+['units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
+    cmd = cargo+['units::budget::lo_rank_cases','units::budget::lo_price_cases','units::lo_boundaries',*filters,'--test-threads=1']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'harvest-target'),
                CARGO_PROFILE_TEST_DEBUG='0',LOOP_UNIT_OBSERVATIONS=str(live),
-               LOOP_PRICE_OBSERVATIONS=str(events))
+               LOOP_PRICE_OBSERVATIONS=str(events),LOOP_RANK_OBSERVATIONS=str(ranks))
     output = run(cmd,cwd=dest,env=env)
     names = re.findall(r'^test (units::\S+) \.\.\. ok$',output,re.M)
     assert 'units::lo_boundaries' in names and all(any(c.startswith(f) for c in names) for f in filters)
     assert 'units::budget::lo_price_cases' in names
-    return live,events,dict(command=' '.join(cmd),passed=len(names),cases=names,
+    assert 'units::budget::lo_rank_cases' in names
+    return live,events,ranks,dict(command=' '.join(cmd),passed=len(names),cases=names,
                      recorded=len(live.read_text().splitlines()))
 
 
-def compare(path, files, transcripts):
+def compare(path, files, transcripts, rankings):
     count, tests = replay.tests(files)
     prices, additions = budget.events(transcripts)
-    tests += additions
+    rank_count, rank_tests = rank.vectors(rankings)
+    tests += additions+rank_tests
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
@@ -82,6 +88,9 @@ def compare(path, files, transcripts):
     assert observations==sum(len(f.read_text().splitlines()) for f in files)
     prices['wasm_events'] = int(run(['node','oracle/budget.js',path/'units.wasm',*transcripts]))
     prices['wasm_command'] = 'node oracle/budget.js units.wasm oracle/events.jsonl events.jsonl'
+    prices['distinct_rankings'] = rank_count
+    prices['wasm_rankings'] = int(run(['node','oracle/rank.js',path/'units.wasm',*rankings]))
+    prices['rank_command'] = 'node oracle/rank.js units.wasm oracle/rank.tsv rank.tsv'
     return dict(command='laser test replay.lsrk --json',passed=out['passed'],arms=out['arms'],
                 budget=prices,
                 distinct=count,wasm=observations,wasm_command='node oracle/wasm.js units.wasm '+
@@ -103,19 +112,24 @@ def main():
     evidence = dict(passed=False,host=platform.platform(),laser=os.environ['K_PIN'],
                     exact3=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
                     source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+                    rank_sha256=hashlib.sha256(Path('oracle/rank.tsv').read_bytes()).hexdigest(),
                     events_sha256=hashlib.sha256(Path('oracle/events.jsonl').read_bytes()).hexdigest(),
                     vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     try:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             path = Path(tmp)
             evidence['rung1'] = build(path)
-            live,events,evidence['oracle'] = observe()
-            evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events])
+            live,events,ranks,evidence['oracle'] = observe()
+            evidence['comparison'] = compare(path,[vectors,live],[Path('oracle/events.jsonl'),events],[Path('oracle/rank.tsv'),ranks])
             print(evidence['comparison'],flush=True)
-            assert paths[-1]==Path('budget.lsrk')
-            evidence['prior_sweep'] = faults.ledger(paths[:-1])
-            evidence['budget_faults'] = budget.faults(run,laser,path,source)
-            projections = ''.join(p.read_text() for p in paths[:-1])
+            assert paths[-2:]==[Path('budget.lsrk'),Path('rank.lsrk')]
+            evidence['prior_sweep'] = faults.ledger(paths[:-2])
+            evidence['rank_sweep'] = faults.ledger(paths[-1:],'rank-fault','rank-')
+            budget_source = paths[0].read_text()+paths[-2].read_text()
+            rank_source = paths[-2].read_text().split('fn lo_units_command_cmp')[0]+paths[-1].read_text()
+            evidence['budget_faults'] = budget.faults(run,laser,path,budget_source)
+            evidence['rank_faults'] = rank.faults(run,laser,path,rank_source)
+            projections = ''.join(p.read_text() for p in paths[:-2])
             evidence['mutations'] = faults.refusals(run,laser,path,projections,vectors)
             print('Named mutations refused',len(evidence['mutations']['refused']),flush=True)
             evidence['generated'] = driver.driver(run,tree,work,path,'compare')

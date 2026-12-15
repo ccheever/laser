@@ -53,20 +53,18 @@ the wider unmodified suite. Reproduce that diagnostic separately with
 
 Run `bash check.sh bench` to print the paired release timings and refresh
 oracle/bench.csv. The mutation comparison is `bash check.sh fault`.
-For a full sweep run the following for each source in order.
+For the first three files run the following in order. Use price-fault for
+budget.lsrk and rank-fault for rank.lsrk in place of fault.
 
 ```bash
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 610 Rust lines of capture and
-measurement, 107 lines of adapter and budget contract, 18 lines of query
-contract, 514 Python lines, 140 JavaScript lines and 27 Bash lines.
-The 40-line price_data.rs is shared by the adapter and the oracle. It is
-included once in the measurement count. The installer wraps private
-functions in scratch only. Generated ABI declarations and unmodified
-tests are excluded.
-
+Scaffolding outside the K port totals 718 Rust lines of capture and
+measurement, 136 lines of adapters and their local contracts, 19 lines
+of query contract, 632 Python lines, 249 JavaScript lines and 36 Bash
+lines. Shared projection code is included once in measurement.
+Generated ABI declarations and unmodified tests are excluded.
 
 ## Active budget sweep
 
@@ -90,10 +88,21 @@ when active, nesting depth and completed coverage. The remaining words
 and tree are private. The caller must pass the initialized state.
 The Rust overlay projects the active rows into the iterator shape that
 the existing report consumes. Rust still constructs path and copy events,
-emits errors, ranks the cases and publishes the final distribution.
+emits errors, sums workspace prices and publishes the final distribution.
 
 Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
 The second timed workload runs complete 512-event batches over 128
 rows and 32 distinct commands. Compare the same checksums after each
 batch. Include initialization, updates and release. Measure projection
 separately. Report requested allocation bytes and a Rust repeat.
+
+## Distribution
+
+lo_units_rank takes pairs of packed path spans and u64 prices. Lend
+n+2 words for n paths. A short loan returns 1 without writing. Checked
+overflow of the median numerator returns 2 with no result published.
+On success the first two words give the number of leaders and the f64
+median bits. The next words give up to five row indices in descending
+price order, with paths ascending on ties. The remaining state is
+scratch. The caller retains the original input and publishes the
+corresponding paths. Empty input gives no leaders and positive zero.

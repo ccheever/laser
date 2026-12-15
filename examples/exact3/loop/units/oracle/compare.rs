@@ -135,5 +135,6 @@ pub fn lo_compare(bench: bool) {
         tested += 1;
     }
     let events = budget::lo_generated_sweeps();
-    println!("{tested} {events}");
+    let ranks=budget::lo_generated_ranks();
+    println!("{tested} {events} {ranks}");
 }
