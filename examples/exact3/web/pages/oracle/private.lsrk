@@ -266,3 +266,21 @@ pub fn test_web_pages_dynamic_needle() -> bool:
 	if web_pages_eq(a: b"ran", b: b"range"): return false
 	if not web_pages_eq(a: s, b: b"other"): return false
 	return web_pages_eq(a: b"", b: b"")
+
+pub fn test_web_pages_route_wire() -> bool:
+	var dst: FixedArray[u8,88]=fixed_new()
+	let path=b"{\"arg\":[\"ab\"],\"name\":\"x\",\"op\":\"path\",\"table\":{}}"
+	if web_pages_request(path: true, table: b"{}", name: b"x", arg: b"ab", edit dst: dst.as_mut_slice())!=as_i64(path.len): return false
+	if not dst.as_slice().eq_at(0,path): return false
+	let url=b"{\"arg\":\"/\",\"op\":\"canonical\"}"
+	if web_pages_request(path: false, table: b"", name: b"", arg: b"/", edit dst: dst.as_mut_slice().take_mut(url.len))!=as_i64(url.len): return false
+	if not dst.as_slice().eq_at(0,url): return false
+	if web_pages_request(path: false, table: b"", name: b"", arg: b"/", edit dst: dst.as_mut_slice().take_mut(url.len-1))!= -1: return false
+	if web_pages_request(path: true, table: b"", name: b"", arg: b"/", edit dst: dst.as_mut_slice())!= -3: return false
+	var kind: FixedArray[u32,1]=fixed_new()
+	if web_pages_answer(raw: b"{\"code\":\"route-unknown\",\"message\":\"bad\"}", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if kind[0]!=1 or not dst.as_slice().eq_at(0,b"bad"): return false
+	if web_pages_answer(raw: b"\"a\"x", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3 or kind[0]!=1: return false
+	if web_pages_answer(raw: b"\"a\"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!= -1 or kind[0]!=1: return false
+	if web_pages_answer(raw: b"{}", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return web_pages_answer(raw: b"\"a\"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())==1 and kind[0]==0 and dst[0]==97

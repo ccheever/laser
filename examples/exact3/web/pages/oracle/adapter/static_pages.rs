@@ -159,9 +159,10 @@ pub(crate) fn expand_route_documents(
         return Ok(Vec::new());
     };
     let mut docs = Vec::with_capacity(values.len());
+    let table = serde_json::to_vec(plan.route_table()).unwrap();
     for value in values {
-        let path = crate::pages_bridge::path(plan.route_table(), plan.str(route.name), &value)
-            .map_err(|e| {
+        let path =
+            crate::pages_bridge::path(&table, plan.str(route.name), &value).map_err(|e| {
                 refusal(
                     INPUT,
                     format!(
@@ -207,7 +208,7 @@ pub(crate) fn push_static_documents(
         if i == count {
             return Err(refusal(
                 INPUT,
-                format!("Route {url} repeats an output"),
+                text(|dst| k::web_pages_external(url.as_bytes(), b"repeats an output", dst)),
                 "Give each route a unique path",
             )
             .into());

@@ -36,6 +36,8 @@ affected request_order persisted[id]!=0 persisted[id]==0
 written timer_frontier seeds[i*2+1]==0 seeds[i*2+1]!=0
 valid_root id_0 root.len==0 root.len==1
 row rows 308 307
+request route_wire canonical canonicaX
+answer route_wire tag=1 tag=0
 literal boundaries not~notfound notfound
 removed remedy count-1 count+1
 static boundaries return~build return~not~build
