@@ -65,3 +65,20 @@ the control slice there were 424 vectors and 21 parity tests. Eight faults
 were refused. The original suites passed again. The type-only files have
 no handwritten Rust methods. Their current evidence is weaker than that
 for controls. Runtime row checks need targeted fixtures.
+
+## Collection and vNext metadata
+
+K traverses the declaration-order form table, formats target diagnostics,
+selects optional metadata and plans list and map materialization. The adapter
+packs already ordered BTreeMap keys and moves values in the returned order.
+Equal keys keep the later value. A left app wins. Rust materializes the
+public BTreeMap and Vec results. The vectors exercise all 16 collection
+form combinations and all seven refinement targets. We use the linked
+Rust route-page, hole and app results as exemplars of the three policies.
+The other fields have structural policy tests. At this checkpoint 580
+vectors, 30 parity tests, 18 seeded faults and both Rust suites passed.
+
+One Rust const caller required the K ROM entry at compile time. The
+adapter cannot retain Rust const evaluation for dynamic ABI calls.
+The runtime queries use K, including static spelling selection. App
+and collection key copies are temporary harness allocations.
