@@ -151,6 +151,7 @@ impl MediaEdge for UnboundMediaEdge {
 pub struct MediaNativeHost<E: MediaEdge> {
     edge: E,
     s: [u64; 3],
+    codec: [u8; 1],
     paths: [PathBuf; 2],
 }
 impl<E: MediaEdge> MediaNativeHost<E> {
@@ -158,6 +159,7 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         Self {
             edge,
             s: [0; 3],
+            codec: [0],
             paths: Default::default(),
         }
     }
@@ -196,6 +198,7 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         fg: bool,
         now: u64,
     ) -> Result<u64, DoorError> {
+        let fg = med_admission(op, fg, &mut self.codec).unwrap();
         let (ctx, a) = d.admit_call(
             c,
             PACKAGE_ID,
@@ -247,14 +250,14 @@ impl<E: MediaEdge> MediaNativeHost<E> {
                 };
                 let status = med_host(&mut self.s, 4, op, tag, 0).unwrap();
                 let code = text(status, "");
-                let message = match (status, &err) {
-                    (12, _) => text(22, ""),
-                    (14, _) => text(23, ""),
-                    (13, MediaError::Unavailable(s)) | (15, MediaError::InvalidConfig(s)) => {
-                        s.clone()
-                    }
-                    _ => format!("{err:?}"),
+                let detail = match &err {
+                    MediaError::Unavailable(s) | MediaError::InvalidConfig(s) => s.as_str(),
+                    _ => "",
                 };
+                let debug = format!("{err:?}");
+                let mut dst = vec![0; 128 + detail.len() + debug.len()];
+                let n = med_message(status, detail.as_bytes(), debug.as_bytes(), &mut dst).unwrap();
+                let message = String::from_utf8(dst[..n as usize].to_vec()).unwrap();
                 d.deliver_reply(c, id, &Err(code.clone()))?;
                 Err(DoorError::Custom { code, message })
             }
@@ -269,7 +272,11 @@ impl<E: MediaEdge> MediaNativeHost<E> {
         let id = self.admit(d, c, owner, 0, true, 0)?;
         let r = self
             .edge
-            .start_audio_recording(self.s[0], AudioCodec::Rfc6716Voice)
+            .start_audio_recording(
+                self.s[0],
+                [AudioCodec::Rfc6716Voice, AudioCodec::Aac, AudioCodec::Pcm16]
+                    [self.codec[0] as usize],
+            )
             .map(|p| {
                 self.paths[0] = p;
                 (Json::Null, Json::Null)

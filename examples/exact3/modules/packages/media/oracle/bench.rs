@@ -18,7 +18,7 @@ fn main() {
                 duration_ms: s[5],
                 has_audio: s[2] != 0,
                 has_video: s[3] != 0,
-                fragmented_mp4: true,
+                fragmented_mp4: s[4] != 0,
             }
         } else {
             cap.start_recording(true, false, exact_pkg_media::AudioCodec::Rfc6716Voice, now)

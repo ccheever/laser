@@ -141,21 +141,18 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         arg: &str,
         op: u32,
     ) -> Result<Json, DoorError> {
-        let key = if op == 2 { "userId" } else { "nonce" };
-        let origin = if active {
-            CallOrigin::UserGesture
-        } else {
-            CallOrigin::App
-        };
+        let mut params = [0; 5];
+        assert!(si_door(op, active, fg, &mut params).unwrap());
+        let origin = [CallOrigin::App, CallOrigin::UserGesture][params[2] as usize].clone();
         let (ctx, a) = d.admit_call(
             c,
             PACKAGE_ID,
-            &label(18 + op),
-            &BTreeMap::from([(key.into(), json!(arg))]),
+            &label(params[0]),
+            &BTreeMap::from([(label(params[1]), json!(arg))]),
             owner,
             origin,
-            active,
-            fg,
+            params[3] != 0,
+            params[4] != 0,
             false,
             None,
             None,

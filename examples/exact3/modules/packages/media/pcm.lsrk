@@ -39,13 +39,30 @@ fn med_item(s: Slice[u8], pos: u32, delivery: u64, edit dst: Slice[u8], at: u32,
 	facets no_gc, fuel
 	let chunk=med_field(s:, start: pos, key: b"chunk")
 	let bad: u64=18446744073709551615
-	let channels=med_get(s:, start: chunk, key: b"channels", fallback: bad)
-	let duration=med_get(s:, start: chunk, key: b"duration_ms", fallback: bad)
-	let peak=med_get(s:, start: chunk, key: b"peak_permille", fallback: bad)
-	let rate=med_get(s:, start: chunk, key: b"sample_rate_hz", fallback: bad)
-	let seq=med_get(s:, start: chunk, key: b"seq", fallback: bad)
+	// The serde struct visitor also accepts exactly five positional fields.
+	var fields: FixedArray[u32,5]=fixed_new()
+	if chunk<s.len and s[chunk]==91:
+		var cursor=chunk+1
+		for j in 0..<5:
+			fields[j]=cursor
+			let end=med_end(s:, at: cursor)
+			if end>=s.len: return at
+			if j<4 and s[end]!=44: return at
+			if j==4 and s[end]!=93: return at
+			cursor=end+1
+	else:
+		fields[0]=med_field(s:, start: chunk, key: b"seq")
+		fields[1]=med_field(s:, start: chunk, key: b"sample_rate_hz")
+		fields[2]=med_field(s:, start: chunk, key: b"channels")
+		fields[3]=med_field(s:, start: chunk, key: b"duration_ms")
+		fields[4]=med_field(s:, start: chunk, key: b"peak_permille")
+	let seq=med_uint(s:, pos: fields[0], fallback: bad)
+	let rate=med_uint(s:, pos: fields[1], fallback: bad)
+	let channels=med_uint(s:, pos: fields[2], fallback: bad)
+	let duration=med_uint(s:, pos: fields[3], fallback: bad)
+	let peak=med_uint(s:, pos: fields[4], fallback: bad)
 	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
-	if seq==bad and med_get(s:, start: chunk, key: b"seq", fallback: 0)!=bad: return at
+	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
 	let producer=med_get(s:, start: pos, key: b"producerSeq", fallback: 1)
 	var n=at
 	if comma: n=med_put(edit dst:, at: n, v: b",")

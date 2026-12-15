@@ -19,8 +19,55 @@ if not shutil.which("wasm-ld"):
     wrapper.write_text('#!/usr/bin/env python3\nimport os,sys\nos.execv('+repr(str(bindir/'wasm-ld'))+', ["wasm-ld"]+sys.argv[1:])\n')
     wrapper.chmod(0o755)
     env["PATH"]+=os.pathsep+str(work)+os.pathsep+str(bindir)
-evidence=dict(host=platform.platform(),rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler_pin='378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
+if sys.argv[1:]==['mutate']:
+    env['MUT_DRIVER']=str(Path(__file__).resolve().with_name('replay.py'))
+    env['TMPDIR']=str(work)
+    # Preserve every raw result. Only a documented, identical program may survive.
+    accepted=Path("mutation-survivors.tsv")
+    equivalent={}
+    if accepted.exists():
+        for entry in accepted.read_text().splitlines()[1:]:
+            file,line,column,old,new,digest,why=entry.split("\t")
+            assert hashlib.sha256(Path(file).read_bytes()).hexdigest()==digest
+            assert Path(file).read_text().splitlines()[int(line)-1][int(column)-1:].startswith(old)
+            equivalent[file,line,old,new]=why
+    rows=[]
+    for file in sorted(root.glob('*.lsrk')):
+        log=work/(file.stem+'.tsv')
+        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 "$MUT_DRIVER"'
+        log.unlink(missing_ok=True)
+        result=subprocess.run(['kmutate',file.name,'--root','.', '--max','4','--seed','1',
+                               '--timeout','90','--run',command,'--out',log],env=env)
+        assert log.exists() and result.returncode in (0,1),file.name
+        lines=log.read_text().splitlines()
+        rows.extend(lines if not rows else lines[1:])
+    Path("oracle/kmutate.tsv").write_text("\n".join(rows)+"\n")
+    for line in rows[1:]:
+        filename,n,_,old,new,outcome,*rest=line.split("\t")
+        if outcome=="refused": continue
+        assert outcome=="SURVIVED",line
+        explanation=equivalent.pop((filename,n,old,new),None)
+        assert explanation,line
+        print("Equivalent",filename,n,explanation)
+    assert not equivalent,equivalent
+    sys.exit()
+
+def pinned_commit():
+    stamp = Path(os.environ.get("KPORT", ".")) / "compiler-pin"
+    if stamp.is_file():
+        return subprocess.check_output(["cat", stamp], text=True).strip(), "cat $KPORT/compiler-pin"
+    for parent in Path(laser).resolve().parents:
+        if (parent / ".git").exists():
+            return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=parent, text=True).strip(), "git rev-parse HEAD (compiler checkout)"
+    return os.environ["K_PIN"], "K_PIN (installed compiler)"
+
+pin, provenance = pinned_commit()
+rust_pin = os.environ.get("EXACT3_PIN")
+if (rust / ".git").exists():
+    rust_pin = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=rust, text=True).strip()
+assert rust_pin and re.fullmatch("[0-9a-f]{40}", pin)
+evidence=dict(host=platform.platform(),rust_pin=rust_pin,
+    compiler_pin=pin,compiler_pin_command=provenance,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 bench=sys.argv[1:]==['bench']
 if not bench: Path('evidence.json').unlink(missing_ok=True)
@@ -43,6 +90,7 @@ body='\n'.join(Path(f+'.lsrk').read_text() for f in Path('order').read_text().sp
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 stage['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 stage['rustc']=run('rustc','--version').strip()
+assert stage['rustc'].startswith('rustc 1.100.1 '),stage['rustc']
 (work/'corepkg.lsrk').write_text(body)
 run(laser,'build','corepkg.lsrk','--lean','--release','--emit-abi',work,'--static-lib','libcorepkg.a')
 proof=json.loads(run(laser,'verify','corepkg.lsrk','--lean','--json'))

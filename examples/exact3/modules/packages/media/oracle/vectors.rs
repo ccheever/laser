@@ -122,6 +122,37 @@ fn main() {
         json!({"channels":256}),
     );
     step("skip", &s, 3, "pcmTap", 0, Target::Ios, json!(null));
+    for (i, data) in [
+        json!([1, 48000, 1, 20, 400]),
+        json!([1, 2]),
+        json!([1, 2, 3, 4, 5, 6]),
+        json!([u64::MAX, u32::MAX, 255, u32::MAX, 65535]),
+        json!([1, 2, 256, 3, 4]),
+        json!([1, 2, 3, 4, 65536]),
+        json!([1, 2, 3, 4.5, 5]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let queued = step(
+            &format!("array{i}"),
+            &init,
+            2,
+            "pcmChunk",
+            0,
+            Target::Ios,
+            data,
+        );
+        step(
+            &format!("drain{i}"),
+            &queued,
+            3,
+            "pcmTap",
+            0,
+            Target::Ios,
+            json!(null),
+        );
+    }
     capture();
 }
 fn capture() {
@@ -196,7 +227,9 @@ fn capture() {
             }
         }
         let out = c.stop_recording(1500).unwrap();
+        println!("\tif s[1]!=1: return false");
         call(2, 1500, false, false, Ok(()));
+        println!("\tif s[4]!={}: return false", out.fragmented_mp4 as u32);
         println!(
             "\tif s[5]!={} or s[2]!={} or s[3]!={}: return false",
             out.duration_ms, out.has_audio as u32, out.has_video as u32

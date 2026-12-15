@@ -56,6 +56,15 @@ fn step(
 fn reducers() {
     declarations();
     let init = SignInReducer.initial_state();
+    step(
+        "unrecognized",
+        &init,
+        1,
+        "other",
+        35,
+        Target::Linux,
+        json!(null),
+    );
     step("cancel", &init, 0, "", 10, Target::Ios, json!(null));
     step(
         "signInWithApple",

@@ -1,7 +1,23 @@
 use exact_pkg_sign_in::*;
 include!("common.rs");
 fn main() {
+    assert_eq!(
+        OPTIONAL_CONFIG_KEYS,
+        &[("google", GOOGLE_IOS_CLIENT_ID_KEY)]
+    );
+    for (i, text) in [
+        GOOGLE_SERVER_CLIENT_ID_KEY,
+        OPTIONAL_CONFIG_KEYS[0].1,
+        OPTIONAL_CONFIG_KEYS[0].0,
+    ]
+    .iter()
+    .enumerate()
+    {
+        let n = text.len();
+        println!("pub fn test_config{i}() -> bool:\n\tvar dst: FixedArray[u8,{n}]=fixed_new()\n\tif si_config(which: {i}, edit dst: dst.as_mut_slice())!={n}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{text:?})==0");
+    }
     reducers();
+    extra();
     unbound();
     let mut seed = 11u32;
     let mut nonces: Vec<_> = include_str!("../src/tests.rs")
@@ -76,4 +92,27 @@ fn unbound() {
         let n = s.len();
         println!("pub fn test_unbound{i}() -> bool:\n\tvar dst: FixedArray[u8,{n}]=fixed_new()\n\tif si_label(code: {}, edit dst: dst.as_mut_slice())!={n}: return false\n\treturn base_compare(a: dst.as_slice(), b: b{s:?})==0",7+i);
     }
+}
+
+fn extra() {
+    let grants = ["alpha".to_owned(), "b\0c".to_owned(), String::new()].into();
+    let raw = "éééééééé";
+    let digest = authorize_request(
+        SignInProvider::Google,
+        Target::Android,
+        "b\0c",
+        raw,
+        &grants,
+    )
+    .unwrap();
+    let bytes = raw
+        .bytes()
+        .map(|b| format!("\\x{b:02x}"))
+        .collect::<String>();
+    println!("pub fn test_unicode() -> bool:\n\tvar dst: FixedArray[u8,64]=fixed_new()\n\tif si_authorize_request(provider: 1, target: 3, client: b\"b\\x00c\", raw: b\"{bytes}\", grants: b\"\\x00\\x00\\x00\\x00\\x05\\x00\\x00\\x00alpha\\x03\\x00\\x00\\x00b\\x00c\", edit dst: dst.as_mut_slice())!=0: return false\n\treturn base_compare(a: dst.as_slice(), b: b{digest:?})==0");
+    assert!(matches!(
+        authorize_request(SignInProvider::Apple, Target::Ios, "", raw, &grants),
+        Err(SignInError::ClientIdGrantDenied { .. })
+    ));
+    println!("pub fn test_empty() -> bool:\n\tvar dst: FixedArray[u8,64]=fixed_new()\n\treturn si_authorize_request(provider: 0, target: 0, client: b\"\", raw: b\"{bytes}\", grants: b\"\\x00\\x00\\x00\\x00\", edit dst: dst.as_mut_slice())==2");
 }

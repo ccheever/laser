@@ -33,3 +33,29 @@ pub fn test_sheet() -> bool:
 	for i in 1..<5:
 		if si_next(op: 0, completed: i, failed: true)!=9: return false
 	return true
+
+pub fn test_origin() -> bool:
+	var args: FixedArray[u32,5]=fixed_new()
+	if not si_door(op: 0, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	if args[2]!=1 or args[3]!=1 or args[4]!=0: return false
+	if not si_door(op: 1, active: false, foreground: true, edit args: args.as_mut_slice()): return false
+	if args[2]!=0 or args[3]!=0 or args[4]!=1: return false
+	if not si_door(op: 2, active: true, foreground: false, edit args: args.as_mut_slice()): return false
+	return args[0]==20 and args[1]==22 and args[2]==0 and args[3]==0 and args[4]==1
+
+pub fn test_bad_wire() -> bool:
+	var buffer: FixedArray[u8,96]=fixed_new()
+	if si_step(tag: 1, name: b"\xff", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_step(tag: 1, name: b"", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{}", payload: b"[", edit dst: buffer.as_mut_slice())!=4294967294: return false
+	if si_num(edit dst: buffer.as_mut_slice(), at: 0, x: 31)!=2 or buffer[0]!=51 or buffer[1]!=49: return false
+	if si_end(s: b"[{},[]],1", at: 0)!=7: return false
+	return si_end(s: b"{},1", at: 0)==2
+
+pub fn test_sheet_keys() -> bool:
+	var state: FixedArray[u8,1]=fixed_new()
+	var buffer: FixedArray[u8,6]=fixed_new()
+	if si_unbound(edit state: state.as_mut_slice(), op: 5)!=0: return false
+	if si_unbound(edit state: state.as_mut_slice(), op: 4)!=1: return false
+	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
+	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
+	return base_compare(a: buffer.as_slice(), b: b"userId")==0

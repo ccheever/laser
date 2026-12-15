@@ -160,3 +160,20 @@ pub fn med_bridge(edit state: Slice[u64], op: u32) -> u32:
 	if op==5: return as_u32(state[0])
 	if op==6 or op==7: return 0
 	return med_unbound(dead: state[0]!=0, op:)
+
+// Error projection distinguishes platform messages and Rust Debug values.
+@export_abi
+pub fn med_message(status: u32, detail, debug_text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==12: return med_text(code: 22, arg: b"", edit dst:)
+	if status==14: return med_text(code: 23, arg: b"", edit dst:)
+	if status==13 or status==15: return med_text(code: 29, arg: detail, edit dst:)
+	return med_text(code: 29, arg: debug_text, edit dst:)
+
+// Returns the requested foreground flag and the codec tag for an audio start.
+@export_abi
+pub fn med_admission(op: u32, foreground: bool, edit codec: Slice[u8]) -> bool:
+	codec[0]=0
+	if op==0: return true
+	if op==1: return false
+	return foreground

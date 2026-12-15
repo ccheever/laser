@@ -152,7 +152,7 @@ impl CaptureSession {
             duration_ms: self.0[5],
             has_audio: self.0[2] != 0,
             has_video: self.0[3] != 0,
-            fragmented_mp4: true,
+            fragmented_mp4: self.0[4] != 0,
         })
     }
     pub fn push_pcm_chunk(&mut self, v: PcmChunk) -> Result<(), MediaError> {
