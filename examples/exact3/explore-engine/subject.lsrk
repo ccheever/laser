@@ -219,6 +219,7 @@ pub fn ee_state_key(inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(inputs)!=as_u64(inputs.len): return 4294967295
 	if inputs.len==0: return 0
+	if inputs[inputs.len-1]!=0: return 0
 	let n=inputs.len-1
 	if n>dst.len: return n
 	for i in 0..<n:
@@ -227,21 +228,25 @@ pub fn ee_state_key(inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
 		dst[i]=c
 	return n
 
-// The owner lends room for the largest possible publication. The first
-// two words hold length and number of refusal-bearing queued presses.
+// Ring header: length, refusal count, physical head. A pop never shifts
+// the remaining presses. The provider grows geometrically when full.
 @export_abi
 pub fn ee_queue(edit q: Slice[u64], op: u32, owner, action, refusal: u64) -> bool:
 	facets no_gc, fuel
-	if q.len<2: return false
+	if q.len<3: return false
+	let cap=(q.len-3)/3
+	if q[0]>as_u64(cap) or q[1]>q[0]: return false
 	let n=as_u32(q[0])
-	if n>(q.len-2)/3: return false
 	if op==0:
 		q[0]=0
 		q[1]=0
+		q[2]=0
 		return true
+	if q[2]>=as_u64(cap): return n==0 and op==2
+	let head=as_u32(q[2])
 	if op==1:
-		if n==(q.len-2)/3 or action>65535 or refusal>1: return false
-		let p=2+3*n
+		if n==cap or action>65535 or refusal>1: return false
+		let p=3+3*((head+n)%cap)
 		q[p]=owner
 		q[p+1]=action
 		q[p+2]=refusal
@@ -250,44 +255,99 @@ pub fn ee_queue(edit q: Slice[u64], op: u32, owner, action, refusal: u64) -> boo
 		return true
 	if op!=2: return false
 	if n==0: return true
-	q[1]-=q[4]
-	let limit=2+3*(n-1)
-	for i in 2..<limit:
-		q[i]=q[i+3]
+	let flag=q[5+3*head]
+	if flag>q[1] or flag>1: return false
+	q[1]-=flag
+	q[2]=as_u64((head+1)%cap)
 	q[0]-=1
 	return true
 
-// Sorted key/value storage for a turn and the settlement directory.
-// Last write wins. A refusal leaves the published prefix unchanged.
+@export_abi
+pub fn ee_grow_queue(q: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if q.len<3 or dst.len<q.len: return false
+	let cap=(q.len-3)/3
+	if cap==0 or q[0]>as_u64(cap) or q[2]>=as_u64(cap): return false
+	let head=as_u32(q[2])
+	for i in 0..<as_u32(q[0]):
+		let p=3+3*((head+i)%cap)
+		for j in 0..<3:
+			dst[3+3*i+j]=q[p+j]
+	dst[0]=q[0]
+	dst[1]=q[1]
+	dst[2]=0
+	return true
+
+// The set bits of count describe sorted runs, smallest at the right.
+// Appending touches only the new low run. In-place heapsort bounds
+// a sequence of n reverse inserts by O(n log² n) with no spare loan.
+fn ee_run(n: u32) -> u32:
+	return n&(0-%n)
+
+fn ee_swap(edit r: Slice[u64], a, b: u32) -> bool:
+	for i in 0..<2:
+		let v=r[2*a+i]
+		r[2*a+i]=r[2*b+i]
+		r[2*b+i]=v
+	return true
+
+fn ee_sink(edit r: Slice[u64], i, n: u32) -> bool:
+	facets no_gc, fuel
+	var p=i
+	while p<n/2:
+		var child=p*2+1
+		if child+1<n and r[2*child]<r[2*child+2]: child+=1
+		if r[2*p]>=r[2*child]: break
+		let moved=ee_swap(edit r:, a: p, b: child)
+		p=child
+	return true
+
+fn ee_order(edit r: Slice[u64], n: u32) -> bool:
+	facets no_gc, fuel
+	var i=n/2
+	while i>0:
+		i-=1
+		let fixed=ee_sink(edit r:, i:, n:)
+	i=n
+	while i>1:
+		i-=1
+		let moved=ee_swap(edit r:, a: 0, b: i)
+		let fixed=ee_sink(edit r:, i: 0, n: i)
+	return true
+
 @export_abi
 pub fn ee_locate(rows: Slice[u64], count: u32, key: u64) -> u32:
 	facets no_gc, fuel
-	var low: u32=0
-	var high=count
-	while low<high:
-		let middle=low+(high-low)/2
-		if rows[2*middle]<key:
-			low=middle+1
-		else:
-			high=middle
-	return low
+	if count>rows.len/2: return count
+	var end=count
+	while end>0:
+		let start=end-ee_run(n: end)
+		var low=start
+		var high=end
+		while low<high:
+			let middle=low+(high-low)/2
+			if rows[2*middle]<key:
+				low=middle+1
+			else:
+				high=middle
+		if low<end and rows[2*low]==key: return low
+		end=start
+	return count
 
 @export_abi
 pub fn ee_store(edit rows: Slice[u64], count: u32, key, value: u64) -> u32:
 	facets no_gc, fuel
 	if count>rows.len/2: return 4294967295
 	let p=ee_locate(rows:, count:, key:)
-	if p<count and rows[2*p]==key:
+	if p<count:
 		rows[2*p+1]=value
 		return count
 	if count==rows.len/2: return 4294967295
-	var n=count
-	while n>p:
-		rows[2*n]=rows[2*n-2]
-		rows[2*n+1]=rows[2*n-1]
-		n-=1
 	rows[2*p]=key
 	rows[2*p+1]=value
+	let run=ee_run(n: count+1)
+	if run>1:
+		let ordered=ee_order(edit r: rows.tail_mut(2*(count+1-run)), n: run)
 	return count+1
 
 @export_abi
@@ -302,6 +362,7 @@ pub fn ee_turn(old, writes: Slice[u64], verdict: u32, edit fresh: Slice[u64]) ->
 		let count=writes.len/2
 		for j in 0..<count:
 			n=ee_store(edit rows: fresh, count: n, key: writes[j*2], value: writes[j*2+1])
+		let ordered=ee_order(edit r: fresh, n:)
 	return n*2
 
 // Pending work uses one-based provider slots. Header words are FIFO
@@ -365,6 +426,7 @@ pub fn ee_bind(edit rows: Slice[u64], edit sessions: Slice[u64], ticket, session
 
 @export_abi
 pub fn ee_end(edit rows: Slice[u64], policy: u32) -> bool:
+	if rows.len==0: return false
 	if policy!=0: return false
 	rows[0]=0
 	return true
