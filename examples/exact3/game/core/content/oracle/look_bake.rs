@@ -67,3 +67,16 @@ pub fn listing() {
         good
     );
 }
+
+// Same baked asset, once with its matching Game and once with a game
+// which does not include that asset in its final description.
+pub fn mismatch() {
+    let found = Finalized::bake().unwrap().description();
+    let expected = authoring::describe::<Undeclared, Finalized>().unwrap().digest();
+    let accepted = authoring::look_bake::<AssetGame, Finalized>().unwrap().is_some();
+    let code = match authoring::look_bake::<Undeclared, Finalized>() {
+        Err(e) => e.data.code,
+        Ok(_) => "accepted",
+    };
+    println!("bake_guard {found} {expected} {accepted} {code}");
+}

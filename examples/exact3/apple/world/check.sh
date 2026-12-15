@@ -3,4 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 source oracle/sdk.sh
-exec python3 -B oracle/check.py "$@"
+contacts() {
+    CARGO_TARGET_DIR="$CARGO_TARGET_DIR/two-contacts" python3 -B oracle/contacts.py
+}
+if [[ $# -eq 0 || "$1" == check ]]; then
+    status=0
+    python3 -B oracle/check.py check || status=$?
+    python3 -B oracle/repeat.py || status=$?
+    contacts || status=$?
+    exit "$status"
+elif [[ "$1" == contacts ]]; then
+    contacts
+else
+    exec python3 -B oracle/check.py "$@"
+fi

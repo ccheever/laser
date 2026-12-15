@@ -119,10 +119,10 @@ between runs. That fixture builds block and flex parents, without grid
 tracks. The additional comparison records the failure separately from
 rung 3. The other 19 cases, including arm64 release measurements, were not run.
 
-The new harvest produced 7,545 vectors. The 124 spread traces contain
+The new harvest produced 7,546 vectors. The 124 spread traces contain
 1,275 step checkpoints. The rest cover 3,571 unit conversions, 2,312
 index selections, 503 stage decisions and edits, 264 contribution values,
-262 specification and counting pairs, 210 shares, 181 weight additions,
+262 specification and counting pairs, 211 shares, 181 weight additions,
 117 carry expansions and one plan lifecycle. The ten native ABI probes
 include accepted and refused denominator and pattern-length cases.
 Lean left 154 sites checked in the ordinary library and 180 in the

@@ -160,3 +160,15 @@ Lean certified 877 of 1,507 sites. The default driver completed the
 six generated families, 228 native three-arm tests, 228 portable
 tests and all 76 targeted faults. The source hash in evidence.json
 includes the changed base prefix.
+
+The next generator uses a separate 0x7eef10812f07 stream to preserve
+the six previous sequences. On one million generated class-free trees
+it compares host recipient order and identities, the full link expression
+and its span, and the binding request and result. The pinned link_color
+method runs with recording services for fixed and compiled code. An
+expression request can fail. The declarations of all prop types are
+also checked exhaustively. The original captured vectors are unchanged.
+
+Each of 22 scratch FFI bindings returned early in a separate run. All
+22 runs failed a differential assertion after reaching their named bypass.
+The check requires that every direct adapter call is in that set.

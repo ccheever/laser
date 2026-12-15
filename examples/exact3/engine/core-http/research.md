@@ -211,3 +211,31 @@ inclusive quartiles +462.85% and +620.41%. Rust repeat quartiles were
 −0.77% and +0.24%. Both use a 16-byte output. K retains a 16-byte cursor,
 116 bytes of token loans and a 96-byte string frame. The cursor frame
 is zero. Keep Rust and profile batching and ABI overhead separately.
+
+## Independent audit rerun on 2f0700f0
+
+[observed] The fast path now holds one 8-byte packed cursor head.
+The first charged queue request transfers that head to a fallibly
+reserved slab. The other slabs are empty until the same request.
+On fallback these arrays still consume 76n + 48 bytes before the
+key data, typed payloads and vector headers. Future profiling should
+compare smaller rank segments and the old collection's lifetime.
+The reservation test and the observed zero-credit difference are
+described in AUDIT-RESPONSE.md. The release and debug readers differ
+at the opening quote. One status value lets the caller honor the
+checked build without changing the release token stream.
+
+[observed] The 357 vectors plus private cases passed 376 tests per
+backend. Lean approved 737 sites with 802 residual on each target.
+All 39 implementation functions were visited. A stalled cursor mutant
+first made the replay loop forever. The driver now checks one rank of
+progress after every successful completion. A dot denotes no string
+output. The new serialized format produced byte-identical K tests.
+
+[observed] In 15 paired escape rounds Rust took a median 25.18 ns and
+K took 177.96 ns. Median paired change was +609.91% with inclusive
+quartiles +600.91% and +612.43%. Rust repeat quartiles were −0.92%
+and +0.94%. This still uses a 16-byte output, 116 bytes of token loans
+and 96-byte string and zero-byte cursor frames. The baseline does
+not measure end-to-end delivery. Keep Rust and profile ABI crossing
+frequency and allocation separately. No language change was needed.

@@ -42,6 +42,9 @@ pub(crate) fn collect(raw: &wgpu::Device, q: &wgpu::Queue) {
             b.write(q, 0, &target, 0, &[0; 4]);
             let (s, o, f) = (b.staged.capacity(), b.ops.capacity(), b.free.capacity());
             b.flush(raw, q, &BTreeMap::from([(0, target.clone())]));
+            if !keep && delta == 1 {
+                println!("POOL {}", b.free.capacity());
+            }
             let action = u32::from(b.staged.capacity() == 0)
                 + 2 * u32::from(b.ops.capacity() == 0)
                 + 4 * u32::from(b.free.capacity() < f);

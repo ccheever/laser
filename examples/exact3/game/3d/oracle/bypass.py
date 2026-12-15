@@ -7,7 +7,7 @@ def exercise(run,work,src,flags):
     bindings=(work/'abi/g3.rs').read_text()
     # Other writers own their fault suites. Limit this verifier to lead APIs.
     names=set()
-    for sub in ('values','sun','clusters'):
+    for sub in ('values','sun','clusters','effects'):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
     local='pub fn g3_lamp_illuminance(' in bindings
@@ -37,6 +37,9 @@ def exercise(run,work,src,flags):
             (work/(name+'.bin')).write_bytes(bytes.fromhex((here.parent/'clusters/oracle'/(name+'.hex')).read_text()))
         probe=probe.replace('fn main() {','fn main() {\n    check_lights(); check_grid(); check_admission();')
         probe+='\n'+(here.parent/'clusters/oracle/bypass.rs').read_text()
+    if 'g3_glow_drawn' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_glow();')
+        probe+='\n'+(here.parent/'effects/oracle/bypass.rs').read_text()
     (work/'bypass.rs').write_text(probe)
     shutil.copy(src/'encode.rs',work)
     for name in ['fits','plans','strings']:

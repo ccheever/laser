@@ -62,6 +62,20 @@ fn main() {
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
     }
+    if options.iter().any(|s| s.starts_with("--emit-object-listing"))
+        && (args[0] != "build" || options.iter().any(|s| s == "--exe" || s.starts_with("--exe=")))
+    {
+        eprintln!("--emit-object-listing applies to laser build only");
+        process::exit(2);
+    }
+    if args[0] != "test"
+        && options
+            .iter()
+            .any(|s| s == "--pilot-fuel" || s.starts_with("--pilot-fuel="))
+    {
+        eprintln!("--pilot-fuel applies to laser test only");
+        process::exit(2);
+    }
     let target = Target::parse(&args[0], options).unwrap_or_else(|e| {
         eprintln!("{e}");
         process::exit(2)
@@ -130,7 +144,7 @@ fn main() {
         "build" => build_cmd::cmd_build(&args[1..], json, target),
         "test" => cmd_test(&args[1..], json, target),
         "fmt" => cmd_fmt(&args[1..]),
-        "query" => verify_cmd::cmd_query(&args[1..], json),
+        "query" => verify_cmd::cmd_query(&args[1..], json, target),
         "spec-lock" => verify_cmd::cmd_spec_lock(&args[1..], json),
         "audit" => verify_cmd::cmd_audit(&args[1..], json),
         other => {
@@ -155,20 +169,21 @@ fn print_help() {
            Native K projects also accept --batch-lean[=N] with run or build --exe (1..24 replay workers, default 8 when batched)\n\
            laser bridge <dir> --out <new-dir> [--release] [--guard-sums] [--seal] [--buffers=snapshot|--buffers=loan] [--json]\n\
            laser bridge <out> --check <bundle-digest> [--json]\n\
+           laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
            laser build <file.lsrk> [--owner <Name> [--paged]] --emit-abi <dir> [--guard-loops] [--guard-sums] [--static-lib <lib.a>] [--release] [--lean|--tier1-only] [--json]\n\
            laser build <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--dev|--release] [--lean|--tier1-only] [--batch-lean[=N]] [--force-all-checks] [--symbol-prefix <pfx>] [--emit-abi <dir>] [--emit-inline-header <file.h>] [--static-lib <lib.a>] [--target=wasm32 --wasm-export <fn> --wasm-ld-arg <arg> --wasm-opt-size --wasm-shim <c> --wasm-custom-section <name=path>] [--json]\n\
-           laser test <file.lsr> [--std-dir <dir>] [--json]\n\
+           laser test <file.lsr|file.lsrk> [--std-dir <dir>] [--pilot-fuel <steps>] [--json]\n\
            laser fmt <file.lsr> [--check] [--stdout]\n\
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
-           laser query effects <file.lsr|file.lsrk> <fn> [--std-dir <dir>] [--json]\n\
+           laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\
            laser query parents <before.lsrk> <after.lsrk> [--json]\n\
-           laser query layout <file.lsr> <Type> [--std-dir <dir>] [--json]\n\
+           laser query layout <file.lsr|file.lsrk> <Type> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query checks <file.lsr|file.lsrk> <fn|Owner.method> [--std-dir <dir>] [--json]\n\
            laser spec-lock <file.lsr> [--std-dir <dir>] [--json]\n\
            laser audit <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--json]\n\n\
@@ -195,8 +210,10 @@ pub(crate) fn first_positional(args: &[String]) -> Option<&str> {
             a.as_str(),
             "--std-dir"
                 | "--owner"
+                | "--pilot-fuel"
                 | "--prefix-output"
                 | "--emit-abi"
+                | "--emit-object-listing"
                 | "--emit-inline-header"
                 | "--static-lib"
                 | "--symbol-prefix"
@@ -380,9 +397,11 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
             for mut d in m.diagnostics.iter().cloned().chain(vac) {
                 if let Some(map) = prog.k_sources.get(&m.name) {
                     if let Some(o) = map.origin(d.span) {
-                        d.span = o.span;
+                        if o.expansion != "verbatim" {
+                            d.span = o.span;
+                        }
                     }
-                    all_diags.push((Some(&map.source), Some(format!("{}.lsrk", m.name)), d));
+                    all_diags.push((Some(&map.source), Some(project::source_name(&m.name)), d));
                 } else {
                     all_diags.push((Some(&m.source), None, d));
                 }
@@ -506,13 +525,47 @@ fn cmd_check(args: &[String], json: bool, target: Target) -> i32 {
     if ok { 0 } else { 1 }
 }
 
+// @ref LLP 0041#pilot-test-costs — each case starts with the same
+// finite allowance. Neither native execution nor proof replay uses it.
+fn test_fuel(args: &[String]) -> Result<u64, &'static str> {
+    let mut limit = None;
+    let mut it = args.iter();
+    const BAD: &str = "--pilot-fuel needs a positive integer step count";
+    while let Some(arg) = it.next() {
+        let raw = if arg == "--pilot-fuel" {
+            it.next().ok_or(BAD)?.as_str()
+        } else if let Some(value) = arg.strip_prefix("--pilot-fuel=") {
+            value
+        } else {
+            continue;
+        };
+        if limit.is_some() {
+            return Err("specify --pilot-fuel only once");
+        }
+        if !raw.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(BAD);
+        }
+        limit = Some(raw.parse::<u64>().ok().filter(|&n| n > 0).ok_or(BAD)?);
+    }
+    Ok(limit.unwrap_or(5_000_000))
+}
+
 fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     if args.iter().any(|a| a == "--symbol-prefix" || a.starts_with("--symbol-prefix=")) {
         eprintln!("error: `--symbol-prefix` is only supported on `laser build` (not `laser test`)");
         return 2;
     }
+    let pilot_fuel = match test_fuel(args) {
+        Ok(limit) => limit,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 2;
+        }
+    };
     let Some(path) = first_positional(args) else {
-        eprintln!("usage: laser test <file.lsr> [--std-dir <dir>] [--json]");
+        eprintln!(
+            "usage: laser test <file.lsr|file.lsrk> [--std-dir <dir>] [--pilot-fuel <steps>] [--json]"
+        );
         return 2;
     };
     let std_dir = std_dir_arg(args);
@@ -583,65 +636,54 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
 
     // Arm 3: Pilot checked reference interpreter (single- or multi-module!).
     let mut pilot_results = Vec::new();
+    let mut fuel_exhausted = 0;
     for (tf, _) in &test_fns {
         let mut pilot = if modules.len() > 1 {
-            PilotState::new_program(&modules[entry_idx], &modules, 5_000_000)
+            PilotState::new_program(&modules[entry_idx], &modules, pilot_fuel)
         } else {
-            PilotState::new(&modules[entry_idx], 5_000_000)
+            PilotState::new(&modules[entry_idx], pilot_fuel)
         };
         let out = pilot.eval_fn(tf, &mut []);
+        if matches!(
+            out,
+            ExecOutcome::Trap(laser_pilot::PilotTrap::FuelExhausted)
+        ) {
+            fuel_exhausted += 1;
+        }
         let val = match out {
-            ExecOutcome::Return(Val::Bool(b)) => Ok(if b { 1i64 } else { 0i64 }),
-            ExecOutcome::Return(Val::Int(n)) => Ok(n as i64),
+            ExecOutcome::Return(Val::Bool(b)) => Ok(i128::from(b)),
+            ExecOutcome::Return(Val::Int(n)) => Ok(n),
             other => Err(format!("{other:?}")),
         };
         pilot_results.push((tf.clone(), val));
     }
 
-    // Build C driver calling every `test_*` function and printing `name status value`.
+    // @ref LLP 0041#exact3-correctness-reports — use one result
+    // type for both the prototype and the destination of each test.
     let mut driver = String::from("\n#include <stdio.h>\n#include <stdint.h>\n#include <stdbool.h>\n");
-    if modules.len() > 1 {
-        for (tf, rty) in &test_fns {
-            use std::fmt::Write as _;
-            let c_ret = match rty {
-                Ty::Scalar(ScalarTy::Bool) => "bool",
-                Ty::Scalar(ScalarTy::I32) => "int32_t",
-                Ty::Scalar(ScalarTy::U64) => "uint64_t",
-                _ => "uint32_t",
-            };
-            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
-        }
-    }
-    driver.push_str("int main(void) {\n");
+    let mut calls = String::new();
     for (tf, rty) in &test_fns {
         use std::fmt::Write as _;
-        match rty {
-            Ty::Scalar(ScalarTy::Usize(PointerWidth::W64) | ScalarTy::U64) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ uint64_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
-            }
-            Ty::Scalar(ScalarTy::Bool) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ bool r = false; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %d\\n\", st, r ? 1 : 0); }}"
-                );
-            }
-            Ty::Scalar(ScalarTy::I32) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ int32_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
-            }
+        let (c_ret, conversion, cast) = match rty.representation() {
+            Ty::Scalar(ScalarTy::Bool) => ("bool", "%d", "int"),
+            Ty::Scalar(ScalarTy::U8) => ("uint8_t", "%u", "unsigned"),
+            Ty::Scalar(ScalarTy::U32) => ("uint32_t", "%u", "unsigned"),
+            Ty::Scalar(ScalarTy::U64) => ("uint64_t", "%llu", "unsigned long long"),
+            Ty::Scalar(ScalarTy::I32) => ("int32_t", "%lld", "long long"),
+            Ty::Scalar(ScalarTy::I64) => ("int64_t", "%lld", "long long"),
             _ => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ uint32_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
+                eprintln!("{tf}: expected a bool or integer test result");
+                return 1;
             }
+        };
+        if modules.len() > 1 {
+            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
         }
+        let _ = writeln!(calls,
+            r#"    {{ {c_ret} r = 0; uint32_t st = laser_{tf}(&r); printf("{tf} %u {conversion}\n", st, ({cast})r); }}"#);
     }
+    driver.push_str("int main(void) {\n");
+    driver.push_str(&calls);
     driver.push_str("    return 0;\n}\n");
 
     let tmp = env::temp_dir().join(format!("laser_3arm_{}", process::id()));
@@ -743,10 +785,13 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     let s2 = String::from_utf8_lossy(&out_ubsan.stdout).to_string();
     let mut passed = 0usize;
     let mut failed = 0usize;
+    let mut failures = Vec::new();
+    let mut o3_lines = s1.lines();
+    let mut checked_lines = s2.lines();
 
     for (i, (tf, pval)) in pilot_results.iter().enumerate() {
-        let l1 = s1.lines().nth(i).unwrap_or("");
-        let l2 = s2.lines().nth(i).unwrap_or("");
+        let l1 = o3_lines.next().unwrap_or("");
+        let l2 = checked_lines.next().unwrap_or("");
         let expected_line = match pval {
             Ok(v) => format!("{tf} 0 {v}"),
             Err(_) => "TRAP".to_string(),
@@ -764,7 +809,13 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
             passed += 1;
         } else {
             failed += 1;
-            if !json {
+            if json {
+                failures.push(format!(
+                    r#"{{"test":{},"pilot":{},"native-o3":{},"native-asan-ubsan":{},"o3_success":{},"checked_success":{}}}"#,
+                    jstr(tf), jstr(&format!("{pval:?}")), jstr(l1), jstr(l2),
+                    out_o3.status.success(), out_ubsan.status.success()
+                ));
+            } else {
                 println!("  FAIL {tf}: pilot={pval:?} arm1=`{l1}` arm2=`{l2}`");
             }
         }
@@ -772,13 +823,19 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     if json {
         println!(
-            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":{:.3}{size}}}",
+            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"pilot_fuel\":{pilot_fuel},\"fuel_exhausted\":{fuel_exhausted},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"failures\":[{}],\"elapsed_ms\":{:.3}{size}}}",
             failed == 0,
             passed,
             failed,
+            failures.join(","),
             elapsed_ms
         );
     } else {
+        if fuel_exhausted > 0 {
+            println!(
+                "  {fuel_exhausted} test(s) exhausted {pilot_fuel} Pilot steps. Raise --pilot-fuel <steps> to rerun."
+            );
+        }
         println!(
             "3-arm parity test {path}: {passed}/{} passed (Native -O3 == ASan/UBSan == Pilot) in {:.2} ms",
             test_fns.len(),
