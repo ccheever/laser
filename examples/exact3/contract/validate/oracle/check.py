@@ -103,8 +103,14 @@ run(two,'node',root/'oracle/wasm.js',prefix)
 two['wasm']=n
 save()
 run(two,'python3',root/'oracle/replay.py',prefix)
+private=root/'oracle/private.lsrk'
+test_count=n+src.count('pub fn test_')
+if private.exists():
+    with (d/'vectors.lsrk').open('a') as out:
+        out.write('\n'+private.read_text().expandtabs(2))
+    test_count+=private.read_text().count('pub fn test_')
 msg=run(two,laser,'test','vectors.lsrk','--target=native64',log='test.log').stdout
-assert f'{n+src.count("pub fn test_")}/{n+src.count("pub fn test_")} passed' in msg
+assert f'{test_count}/{test_count} passed' in msg
 two['three_arm_vectors']=n
 two['tests']=msg.strip()
 save()
