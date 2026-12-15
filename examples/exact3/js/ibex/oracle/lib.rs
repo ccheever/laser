@@ -42,6 +42,28 @@ fn engine_vectors() {
         }
     }
     writeln!(f, "\treturn true").unwrap();
+
+    for (i, src) in [
+        "export const n=1;",
+        "export const n=Date.now();",
+        "export const n=Math.random();",
+        "throw 1;",
+        "Date.now(); throw 1;",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let module = exact_js_ibex_compile::compile_module("probe.js", src).unwrap();
+        let mut e = IbexEngine::new(EngineConfig::default()).unwrap();
+        let outcome = match e.ensure_module_cache(&module) {
+            Err(_) => 3,
+            Ok(()) => match e.cached.unwrap().module {
+                CachedModule::Template { .. } => 1,
+                CachedModule::FreshEval => 2,
+            },
+        };
+        writeln!(f,"@export_abi\npub fn test_ibx_cache_{i}() -> bool:\n\treturn ibx_cache(failed: {},thrown: {},contained: false,micro: false,draws: {},reads: {},calls: 0)=={outcome}",i>=3,i>=3,(i==2) as u8,(i==1||i==4) as u8).unwrap();
+    }
     let text = (0..=160).filter_map(char::from_u32).collect::<String>() + "\u{2028}日\u{2029}🦉";
     let RuntimeFault::RuntimeError { detail } = reply_fault(text.clone()) else {
         panic!()

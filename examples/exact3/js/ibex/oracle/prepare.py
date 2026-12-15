@@ -116,6 +116,7 @@ def change(stem, edits):
 def engine():
     replace_bodies('actor')
     replace_bodies('lib')
+    cache_projection()
     change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
@@ -298,3 +299,34 @@ fn pick(group:u32,word:Option<&str>)->Result<u32,&str>{
     }
 }
 """)
+
+
+def cache_projection():
+    path=src/'lib.rs'
+    code=path.read_text()
+    a=code.index('        match init_res {')
+    b=code.index('                    // Module drew entropy',a)
+    code=code[:a]+"""        let micro=if init_res.is_ok(){init_vm.drain_microtasks().err()}else{None};
+        let err=init_res.as_ref().err().or(micro.as_ref());
+        let action=k::ibx_cache(init_res.is_err(),matches!(init_res,Err(VmError::Thrown(_))),
+            err.is_some_and(|e|is_containment(e,&init_vm)),micro.is_some(),
+            init_rng_draws.load(Ordering::Relaxed),init_clock_reads.load(Ordering::Relaxed),
+            init_cap_calls.load(Ordering::Relaxed)).unwrap();
+        match action {
+            3=>{
+                let fault=self.map_vm_error(err.unwrap().clone(),Some(&init_vm));
+                Err(self.finalize_fault(fault))
+            }
+            2=>{
+"""+code[b:]
+    a=code.index('                init_vm.set_deadline(None);',a)
+    code=code[:a]+"""            1=>{
+                let exports_val=init_res.unwrap();
+"""+code[a:]
+    a=code.index('            Err(err) if is_containment',a)
+    b=code.index('    /// Prepare a fresh',a)
+    path.write_text(code[:a]+"""            _=>unreachable!()
+        }
+    }
+
+"""+code[b:])

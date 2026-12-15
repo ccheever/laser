@@ -97,3 +97,7 @@ intl	b"narrowSymbol"	b"narrowsymbol"
 intl	b"ordinal"	b"ORDINAL"
 intl	b"disjunction"	b"conjunction"
 intl	b"always"	b"Always"
+lib	if contained: return 3	if contained: return 2
+lib	thrown and observed	thrown or observed
+lib	micro or observed	micro and observed
+lib	state==rejected	state!=rejected

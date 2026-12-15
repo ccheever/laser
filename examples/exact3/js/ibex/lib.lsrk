@@ -101,3 +101,23 @@ pub fn ibx_message(text: Slice[u8], reply: bool, edit dst: Slice[u8]) -> u64:
 			size+=as_u64(end-pos)
 		pos=end
 	return size
+
+// Classify the init probe after draining successful modules. Containment
+// outranks nondeterminism. A plain throw can fall back only after effects.
+// 1 capture, 2 evaluate afresh, 3 propagate the fault.
+@export_abi
+pub fn ibx_cache(failed, thrown, contained, micro: bool, draws, reads, calls: u64) -> u32:
+	if contained: return 3
+	let observed=draws!=0 or reads!=0 or calls!=0
+	if failed:
+		if thrown and observed: return 2
+		return 3
+	if micro or observed: return 2
+	return 1
+
+@export_abi
+pub fn ibx_promise(promise: bool, state, fulfilled, rejected: u32) -> u32:
+	if not promise: return 0
+	if state==fulfilled: return 1
+	if state==rejected: return 2
+	return 3
