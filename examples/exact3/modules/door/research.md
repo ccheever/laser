@@ -52,3 +52,17 @@ The engine API definitions are available but the host still carries
 DurableCompletion values. The schema checkout provides codegen only.
 The joined build uses private Arena record parameters, outside the
 current cross-file function ABI. There is no shared type fork.
+
+## Integrated checkpoint
+
+The disposable workspace keeps the Rust type declarations needed by the
+tests. The script checks that the extracted sections contain no functions.
+A native owner library services runtime calls. The original 15 tests and
+the four tests of exact-module-doubles passed. The durable reducer test
+exercises admission, settlement, pending state and completion. The
+two remaining restrictions on this interpretation are the size of the
+Rust projection surface and the lack of checks for every serde trait.
+The lifecycle replay initially failed at observation 24 in all three
+arms because the vector expected a physical event slot for destruction.
+The command now returns the observable destroyed bit. The event count,
+subsequent admission refusal and flag checks remain in the vector.

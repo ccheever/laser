@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/door/src/bytes.rs,74,src,partial,2,bytes.lsrk values.lsrk,Typed buffer gate. Host error projection
-modules/door/src/bytes_tests.rs,170,test,untouched,0,,Rust reference
-modules/door/src/handles.rs,162,src,partial,2,types.lsrk handles.lsrk,Handle records and reference transitions. Rust error text and borrowed projections
-modules/door/src/lease.rs,450,src,partial,2,lease.lsrk,Lease and coordinator state. Host key projection and formatting
-modules/door/src/lib.rs,1376,src,partial,2,lib.lsrk session.lsrk schema.lsrk values.lsrk scope.lsrk,Call and cancellation state. Projection and complete grant replay pending
-modules/door/src/reply.rs,135,src,partial,2,reply.lsrk,Validation retry and wake. Predicate tests pending
-modules/door/src/streams.rs,310,src,partial,2,types.lsrk streams.lsrk,Queue and timing state. Generic payload storage and callbacks need a host
-modules/door/src/tests.rs,1086,test,untouched,0,,Rust reference
-modules/door/src/views.rs,228,src,partial,2,views.lsrk,Gate journal replay and snapshot transitions. Host payloads and reason presentation
+modules/door/src/bytes.rs,74,src,partial,3,bytes.lsrk values.lsrk messages.lsrk,Typed buffer gate and diagnostics. Host supplies lengths and optional flags
+modules/door/src/bytes_tests.rs,170,test,replayed,3,bytes.lsrk values.lsrk reply.lsrk,3 unmodified cases
+modules/door/src/handles.rs,162,src,partial,3,types.lsrk handles.lsrk,Handle records and reference transitions. Rust borrowed projections
+modules/door/src/lease.rs,450,src,partial,3,lease.lsrk,Lease and coordinator state. Host key projection and formatting
+modules/door/src/lib.rs,1376,src,partial,3,lib.lsrk session.lsrk schema.lsrk values.lsrk scope.lsrk,Call and cancellation state. Rust DTO projections and schema validation
+modules/door/src/reply.rs,135,src,partial,3,reply.lsrk,Validation retry and wake with schema K predicates and protocol text. Host projects arguments
+modules/door/src/streams.rs,310,src,partial,3,types.lsrk streams.lsrk,Queue and timing state. Generic payload storage and callbacks need a host
+modules/door/src/tests.rs,1086,test,replayed,3,owner.lsrk,12 unmodified cases through K owner
+modules/door/src/views.rs,228,src,partial,3,views.lsrk,Gate journal replay and snapshot transitions. Host borrowed projections

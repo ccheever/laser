@@ -1,4 +1,4 @@
-interactive	origin<=1	origin<=2
+origin2	origin<=1	origin<=2
 handles	h.e!=2	h.e==2
 saturate	s.d=18446744073709551615	s.d=0
 lossless	n==0 or x[1]==1	n==0 or x[1]==9
@@ -14,3 +14,10 @@ buffer3	j!=i and other.t	j==0 and other.t
 buffer7	if v.c!=6: return 13	if v.c!=7: return 13
 calls0	ctx.b>=s.b	ctx.b>s.b
 calls3	r[p].d=id	r[p].d=0
+predicate	if x[5]!=1:	if x[5]==1:
+lifecycle	root.d==0	root.d==1
+path2	dst[prefix.len]==47	dst[prefix.len]!=47
+url3	return number==port	return number!=port
+message3	 exceeds max_bytes 	 exceeds max_sizes
+message23	response predicate	response predecate
+message24	retired before delivery	retired after delivery
