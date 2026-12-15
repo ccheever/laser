@@ -1,0 +1,57 @@
+fn lb_ru_simple_pos(pos: u32) -> bool:
+	return pos==LA_POSITION_STATIC or pos==LA_POSITION_RELATIVE
+fn lb_ru_solver(tag: u32) -> u32:
+	let solver=lb_solver(display: tag)
+	if solver==LA_SOLVER_TABLE: return LA_SOLVER_BLOCK
+	return solver
+fn lb_ru_ordinary(v: u32) -> bool:
+	return v==LA_OVERFLOW_VISIBLE or v==LA_OVERFLOW_CLIP
+fn lb_ru_reusable(r: Slice[u32]) -> bool:
+	if not lb_ru_simple_pos(pos: r[2]) or not lb_ru_box(r:): return false
+	if r[7]!=0 or r[22]!=0 or r[25]!=0: return false
+	return lb_ru_display(tag: r[1]) or r[1]==LA_DISPLAY_GRID_LANES
+fn lb_simple_child_ok(r: Slice[u32]) -> bool:
+	if not lb_ru_reusable(r:) or r[13]!=0 or r[14]!=0 or r[15]!=0: return false
+	if r[16]!=0 or la_overflow_is_scrollable(r[17]) or la_overflow_is_scrollable(r[18]): return false
+	let nested=r[26]<12 and r[23]==0 and r[24]!=0
+	if r[1]==LA_DISPLAY_FLEX: return nested and r[27]!=0
+	if r[1]!=LA_DISPLAY_BLOCK: return nested and r[28]!=0
+	if not lb_ru_ordinary(v: r[17]) or not lb_ru_ordinary(v: r[18]) or r[30]!=0: return false
+	if r[24]!=0: return nested and lb_ru_plain(a: r[19]) and lb_alignment_new(mode: r[20])==0
+	if r[23]==0: return true
+	return r[29]!=0 and r[21]!=LA_LEAF_SIZING_REPLACED and r[21]!=LA_LEAF_SIZING_BLOCK and r[31]!=0
+
+fn lb_ru_include(r: Slice[u32],edit d: Slice[u32]) -> void:
+	let w=as_i32(r[7])
+	let h=as_i32(r[8])
+	if w<=0 or h<=0:
+		for i in 0..<4: d[i]=r[i+1]
+		return
+	let left=lu_add(a: as_i32(r[9]),b: as_i32(r[5]))
+	let top=lu_add(a: as_i32(r[10]),b: as_i32(r[6]))
+	let x=lb_min(a: as_i32(r[1]),b: left)
+	let y=lb_min(a: as_i32(r[2]),b: top)
+	let right=lb_max(a: lu_add(a: as_i32(r[1]),b: as_i32(r[3])),b: lu_add(a: left,b: w))
+	let bottom=lb_max(a: lu_add(a: as_i32(r[2]),b: as_i32(r[4])),b: lu_add(a: top,b: h))
+	d[0]=as_u32(x)
+	d[1]=as_u32(y)
+	d[2]=as_u32(lu_sub(a: right,b: x))
+	d[3]=as_u32(lu_sub(a: bottom,b: y))
+
+fn lb_try_answer_cold_block(r: Slice[u32]) -> u32:
+	if r[1]==0 and r[2]<(r[3]+1)*7: return 2
+	return lb_ru_bit(v: r[4]==0 and r[5]==0 and r[6]==0 and r[7]==0 and r[8]==0 and r[9]==0)
+
+fn lb_ru_parent(r: Slice[u32]) -> bool:
+	if r[1]!=LA_DISPLAY_BLOCK and not (r[1]==LA_DISPLAY_INLINE and lb_positioned(position: r[2])): return false
+	if r[5]!=0 or r[6]!=0 or r[7]!=0 or r[13]!=0 or r[14]!=0 or r[15]!=0 or r[16]!=0: return false
+	if not lb_ru_ordinary(v: r[17]) or not lb_ru_ordinary(v: r[18]): return false
+	if not lb_ru_plain(a: r[19]) or lb_alignment_new(mode: r[20])!=0: return false
+	if r[22]!=0 or r[23]!=0 or r[30]!=0 or r[24]==0: return false
+	return r[2]!=LA_POSITION_STATIC or r[31]!=0 or r[32]!=0 or r[33]==0
+
+fn lb_ru_end(r: Slice[u32]) -> u32:
+	var cursor=lb_ru_sum(lo: r[1],hi: r[2])
+	if (r[5]!=0 or r[6]==0) and r[7]==0:
+		cursor=lu_sum(a: cursor,b: lb_sum(s: lb_ru_strut(p: r[3],n: r[4])),subtract: false)
+	return as_u32(lu_narrow(value: lu_sum(a: cursor,b: as_i32(r[8]),subtract: true)))
