@@ -82,3 +82,59 @@ fn k_resolve_trailing_comma_and_anchor_order() {
     assert!(!st.exhaustive);
     assert_eq!(k_paths(&st), vec![(vec![], "1:".to_string())]);
 }
+
+// MAX_FILE (16 MiB): the last byte can be written and a file truncated to it;
+// one byte more is NoSpace (kmutate, disk.lsrk SF_FULL; oracle/limits.lsrk).
+#[test]
+fn k_file_limit_matches_rust() {
+    use exact_store_files::{FileLayer, Refusal};
+    let full = 16 * 1024 * 1024u64;
+    let mut files = Files::default();
+    files.create(1).unwrap();
+    assert_eq!(FileLayer::write(&mut files, 1, full - 1, b"a"), Ok(()));
+    assert_eq!(FileLayer::write(&mut files, 1, full - 1, b"ab"), Err(Refusal::NoSpace));
+    assert_eq!(FileLayer::write(&mut files, 1, full, b"a"), Err(Refusal::NoSpace));
+    assert_eq!(FileLayer::len(&mut files, 1), Ok(full));
+    assert_eq!(FileLayer::truncate(&mut files, 1, full + 1), Err(Refusal::NoSpace));
+    assert_eq!(FileLayer::truncate(&mut files, 1, 3), Ok(()));
+    assert_eq!(FileLayer::truncate(&mut files, 1, full), Ok(()));
+    assert_eq!(FileLayer::len(&mut files, 1), Ok(full));
+}
+
+// Malformed paths, empty writes, reads past 16 MiB, a NoSpace fault inside one
+// sector and a flush of one of two files (driver_tests.lsrk holds the same).
+#[test]
+fn k_paths_and_disk_edges_match_rust() {
+    use exact_store_files::{FileLayer, Refusal};
+    let mut files = Files::default();
+    files.create(1).unwrap();
+    FileLayer::write(&mut files, 1, 0, b"a").unwrap();
+    let crash = files.crash();
+    for bad in ["", "5", ":1", "0:1\0", "0", "-0:1", "0:"] {
+        assert!(crash.resolve(bad).is_none(), "{bad:?}");
+    }
+    assert!(crash.resolve("+0:1").is_some());
+    assert_eq!(FileLayer::write(&mut files, 1, 1 << 40, b""), Ok(()));
+    assert_eq!(FileLayer::write(&mut files, 9, 1 << 40, b""), Err(Refusal::NotFound));
+    let mut one = [0u8; 1];
+    assert_eq!(FileLayer::read(&mut files, 1, (1 << 24) + 1, &mut one), Err(Refusal::ShortRead));
+    let mut cut = Files::default();
+    cut.create(1).unwrap();
+    cut.fail_at(1, Refusal::NoSpace);
+    assert_eq!(FileLayer::write(&mut cut, 1, 10, b"abc"), Err(Refusal::NoSpace));
+    assert_eq!(FileLayer::len(&mut cut, 1), Ok(0));
+    let mut two = Files::default();
+    two.create(1).unwrap();
+    two.create(2).unwrap();
+    FileLayer::write(&mut two, 1, 0, b"a").unwrap();
+    FileLayer::write(&mut two, 2, 0, b"b").unwrap();
+    FileLayer::flush(&mut two, 1).unwrap();
+    let st = two.crash().states(0, usize::MAX, 0);
+    assert!(st.exhaustive);
+    assert_eq!(k_paths(&st), vec![
+        (vec![(1, vec![97])], "0:1,1:".to_string()),
+        (vec![(1, vec![97]), (2, vec![])], "-".to_string()),
+        (vec![(1, vec![97]), (2, vec![0])], "0:2".to_string()),
+        (vec![(1, vec![97]), (2, vec![98])], "0:1".to_string()),
+    ]);
+}

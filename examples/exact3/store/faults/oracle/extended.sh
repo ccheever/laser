@@ -6,6 +6,8 @@ run 2 "$LASER" test "$S/observed.lsrk"
 run 2 "$LASER" test "$S/small.lsrk"
 run 2 python3 oracle/mutate.py "$S/small.lsrk" oracle/observed.tsv
 run 3 bash oracle/adapter/run.sh
+# R9: each route answered wrongly by K must fail the integrated tests.
+run 3 bash oracle/adapter/r9.sh
 run 3 bash oracle/adapter/results.sh
 run 2 bash oracle/driver.sh
 run 3 bash oracle/adapter/hourly.sh

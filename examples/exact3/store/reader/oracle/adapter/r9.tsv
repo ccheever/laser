@@ -1,0 +1,8 @@
+read	pub fn sr_read(	if directory.len<4294967295: return 2
+read_numbered_directory	pub fn sr_directory(	if sizes.len<4294967295: return 2
+read_native	pub fn sr_native(	if mode==0: return 2
+read_native_synced	pub fn sr_native(	if mode==1: return 2
+read_native_moving	pub fn sr_moving(	if attempts<18446744073709551615: return 2
+native_log_end	pub fn sr_native_log_end(	if from<18446744073709551615: return 22
+native_directory	pub fn sr_native_directory(	if name.len<4294967295: return false
+native_head	pub fn sr_native_head(	if slots.len<4294967295: return false

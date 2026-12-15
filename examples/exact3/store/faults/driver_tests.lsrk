@@ -165,3 +165,95 @@ pub fn test_sf_resolve_and_anchors() -> bool:
 	if n<19 or buf[0]!=0 or buf[17]!=49 or buf[18]!=58: return false
 	let big=sf_snapshot(input: wreq.as_slice(), path: b"", mode: 0, seed: 0, bound: 4294967296, samples: 0, edit output: buf.as_mut_slice())
 	return big>0 and buf[0]==1
+
+// A projected suffix holds four-byte scalars as Rust's String does; a scalar
+// cut short is refused (kmutate, components.lsrk sf_suffix_text).
+pub fn test_sf_suffix_four_byte_scalar() -> bool:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	let text=b"a\xf0\x9d\x84\x9eb\xe2\x82\xac"
+	for i in 0..<text.len:
+		if not b.push(text[i]): return false
+	if not sf_suffix_text(b: b, p: 0, n: text.len): return false
+	if not sf_suffix_text(b: b, p: 1, n: 4): return false
+	if sf_suffix_text(b: b, p: 1, n: 3): return false
+	return not sf_suffix_text(b: b, p: 2, n: 3)
+
+fn sf_test_request(edit r: Slice[u8], pos, op, id: u32, at: u64, n: u32) -> u32:
+	facets no_gc, fuel
+	r[pos]=as_u8(op)
+	for i in 0..<4:
+		r[pos+1+i]=as_u8((id>>as_u32(8*i))&255)
+		r[pos+13+i]=as_u8((n>>as_u32(8*i))&255)
+	for i in 0..<8:
+		r[pos+5+i]=as_u8((at>>as_u64(8*i))&255)
+	// Only writes, initial images and paths carry their n bytes.
+	if op!=3 and op!=9 and op!=12: return pos+17
+	for i in 0..<n:
+		r[pos+17+i]=97
+	return pos+17+n
+
+fn sf_test_path(edit r: Slice[u8], pos: u32, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=sf_test_request(edit r: r, pos: pos, op: 12, id: 0, at: 0, n: path.len)
+	for i in 0..<path.len:
+		r[pos+17+i]=path[i]
+	return p
+
+// Malformed paths Rust's resolve refuses, and one with a plus sign it accepts
+// (oracle/adapter/limits.rs k_paths_and_disk_edges_match_rust).
+pub fn test_sf_resolve_malformed() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 512]=fixed_new()
+	var answer: FixedArray[u8, 256]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1)
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"5")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b":1")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:1\x00")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"-0:1")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"+0:1")
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	if n==SF_NONE or n<10 or answer[0]!=0 or answer[1]!=0: return false
+	for i in 2..<9:
+		if answer[i]!=1: return false
+	return answer[9]==0
+
+// An empty write reaches only the file lookup at any offset; a read past
+// 16 MiB is a short read; a NoSpace fault on a write within one sector keeps
+// none of its bytes (Rust: Ok, NotFound, ShortRead, NoSpace, length 0).
+pub fn test_sf_disk_edges() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 64]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 1099511627776, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 9, at: 1099511627776, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 2, id: 1, at: 16777217, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 8, id: 0, at: 4, n: 3)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 10, n: 3)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 1, id: 1, at: 0, n: 0)
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	if n!=15: return false
+	if answer[0]!=0 or answer[1]!=0 or answer[2]!=1 or answer[3]!=2 or answer[4]!=0 or answer[5]!=3: return false
+	for i in 6..<15:
+		if answer[i]!=0: return false
+	return true
+
+// Flushing one file leaves another's pending write to the crash: four images,
+// exhaustive (Rust: "0:1,1:", "-", "0:2", "0:1").
+pub fn test_sf_flush_scope() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 256]=fixed_new()
+	var answer: FixedArray[u8, 1024]=fixed_new()
+	var p=sf_test_request(edit r: r.as_mut_slice(), pos: 0, op: 6, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 6, id: 2, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 1, at: 0, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 3, id: 2, at: 0, n: 1)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 5, id: 1, at: 0, n: 0)
+	p=sf_test_request(edit r: r.as_mut_slice(), pos: p, op: 13, id: 4294967295, at: 0, n: 0)
+	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
+	return n==122 and answer[5]==0 and answer[6]==1 and answer[11]==4 and answer[12]==0

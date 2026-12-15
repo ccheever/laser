@@ -1,0 +1,11 @@
+crash.lsrk	if path.at(p)!=44 or p+1==end: return 1	if path.at(p)!=44 and p+1==end: return 1
+paths.lsrk	if (w.kind==3)==(k==1):	if (w.kind==3)!=(k==1):
+components.lsrk	if size>4: size=4	if size>3: size=3
+disk.lsrk	const SF_FULL: u32=16777216	const SF_FULL: u32=8388608
+crash.lsrk	if start==end: return 1	if false: return 1
+crash.lsrk	if end-start==1 and path.at(start)==45: return 0	if end-start==1 or path.at(start)==45: return 0
+crash.lsrk	if p==first or p==end: return 1	if p==first and p==end: return 1
+crash.lsrk	if paths.at(i)==0: return 1	if false: return 1
+disk.lsrk	if op==3 and q.n!=0:	if op==3 or q.n!=0:
+disk.lsrk	if cut>at: n=cut-at	if true: n=cut-at
+disk.lsrk	if w.id==q.id:	if true:

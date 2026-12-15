@@ -1,0 +1,9 @@
+file	line	change	why the changed program is the same program
+crash.lsrk	if d.size<size: size=d.size	< to <=	When the sizes are equal the assignment stores the value size already holds.
+crash.lsrk	if a.live!=d.live:	condition to true	Equal live offsets name the same bytes, and comparing a buffer with itself finds no difference, so the loop changes no answer.
+disk.lsrk	if size>SF_NONE-p: return false	false to true	size is at most 16 MiB (SF_FULL, checked before every caller) and p is an arena length under 2^31, so size>2^32-1-p never holds.
+disk.lsrk	if q.at>as_u64(SF_FULL) or q.n>SF_FULL-as_u32(q.at): return 3	> to >=	At q.at==SF_FULL the second test (q.n>0, and q.n!=0 here) returns the same 3.
+disk.lsrk	if end>base+4096: end=base+4096	> to >=	When end equals base+4096 the assignment stores the value end already holds.
+disk.lsrk	if f.removed: return true	condition to false	A removed file is never published (crash.lsrk saves only files not removed; driver.lsrk refuses reads of one) and nothing un-removes it within a resolution, so applying an op to it changes no answer.
+paths.lsrk	if comma and not paths.push(44): return false	false to true	Not the same program: a capacity branch. The push fails only when the history paths reach the arena's 2^31 bytes, which takes tens of millions of attempted histories; that is the limit crash.rs's coverage row names (K keeps every history's path where Rust keeps one per image). No committed vector can reach it.
+paths.lsrk	if not paths.push(as_u8(48+(index/div)%10)): return false	false to true	Not the same program: the same capacity branch as the line above.

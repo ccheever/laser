@@ -44,7 +44,12 @@ and data lengths in Rust map order. Only the caller holds these snapshots.
 The K arena holds offsets for continuations, logical records, pages, keys,
 inline values and resolved pointers. The reader alone validates identities,
 CRCs, ordering and intervals and merges the sorted rows. All arenas die on
-return. Inputs and scratch offsets must fit u32.
+return. Inputs and scratch offsets are u32 inside one arena, so a store's
+bytes must total under 2^31 (the arena's 2,147,483,647-element limit;
+BLOCKERS.md). native_log_end takes its offset and the moving read its
+attempt count as u64, as Rust does; an offset at or past the log's end
+answers (offset, clean) as Rust's does. Probe copies made while scanning a
+log are released before the next probe, so scratch stays linear in the input.
 
 The status is 0 for a new store, 1 for published store, 2 for foreign bytes,
 3 or 4 for a different store kind, 10 through 20 for recovery rules in Rust

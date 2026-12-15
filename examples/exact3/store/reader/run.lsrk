@@ -103,15 +103,30 @@ fn sr_blocks(b: Arena[u8], pages: Arena[srPage], begin, longest: u32, count, del
 	if found!=count or dead!=deletes or maxlen!=longest: return SR_FOOTER
 	return 0
 
+// Rust footer(): the seal and stated checksum of a run's last 40 bytes, a delete
+// count within the rows (none in the oldest run of a list), and an index of at
+// least 16 bytes holding a root page of 4 to 4,096 bytes and 1 to 32 levels.
+fn sr_footer(b: Arena[u8], base, size, stated: u32, oldest: bool) -> bool:
+	facets no_gc, fuel
+	if size<60: return false
+	let footer=base+size-40
+	if sr32(b: b, p: footer+36)!=stated or not sr_sealed(b: b, p: footer, end: footer+40): return false
+	let index=sr32(b: b, p: footer)
+	let root=sr16(b: b, p: footer+4)
+	let depth=sr16(b: b, p: footer+6)
+	let count=sr64(b: b, p: footer+12)&0xffffffffffff
+	let deletes=sr64(b: b, p: footer+20)
+	if deletes>count or (oldest and deletes!=0): return false
+	return index<=size-56 and root>=4 and root<=4096 and root<=index and depth>=1 and depth<=32
+
 fn sr_run(b: Arena[u8], f: srFile, stated, place: u32, oldest, summed: bool, edit bound: u64, edit rows: Arena[srRow]) -> u32:
 	facets no_gc, fuel
 	let base=f.base
 	let status=sr_header(b: b, p: base, n: f.size, kind: 3)
 	if status==SR_FOREIGN: return SR_HEADER
 	if status!=0: return status
-	if f.size<60: return SR_FOOTER
+	if not sr_footer(b: b, base: base, size: f.size, stated: stated, oldest: oldest): return SR_FOOTER
 	let footer=base+f.size-40
-	if sr32(b: b, p: footer+36)!=stated or not sr_sealed(b: b, p: footer, end: footer+40): return SR_FOOTER
 	let size=sr32(b: b, p: footer)
 	let root=sr16(b: b, p: footer+4)
 	let depth=sr16(b: b, p: footer+6)
@@ -120,11 +135,8 @@ fn sr_run(b: Arena[u8], f: srFile, stated, place: u32, oldest, summed: bool, edi
 	let longest=as_u32(shape>>48)
 	let deletes=sr64(b: b, p: footer+20)
 	let last=sr64(b: b, p: footer+28)
-	if deletes>count or (oldest and deletes!=0): return SR_FOOTER
-	if size>f.size-56 or root<4 or root>4096 or root>size or depth<1 or depth>32: return SR_FOOTER
-	if summed:
-		if last>bound: return SR_SEQUENCE
-	else:
+	// A part's footer and its commit bound are checked before its header (sr_take_part).
+	if not summed:
 		if place==0 and (last==SR_MAX or last+%1!=bound): return SR_FOOTER
 		if place>0 and last>=bound: return SR_SEQUENCE
 	bound=last

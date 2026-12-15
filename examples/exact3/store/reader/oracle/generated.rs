@@ -251,7 +251,7 @@ fn g_list_page(level: u8, entries: &[(u32, u64, u64, u64)]) -> Vec<u8> {
 }
 
 /// What an edit of a sound parts image changes. Each changes one rule.
-const G_PART_EDITS: u64 = 30;
+const G_PART_EDITS: u64 = 35;
 
 struct GStore {
     files: BTreeMap<String, Vec<u8>>,
@@ -355,8 +355,19 @@ fn g_parts_store(r: &mut GRng, edit: Option<u64>) -> GStore {
             if r.chance(15) {
                 all.insert(0, (vec![b'A'], GVal::Put(b"below".to_vec())));
             }
-            let (bytes, checksum) = g_part(&all, last, 1 + r.below(3) as usize,
+            let (mut bytes, mut checksum) = g_part(&all, last, 1 + r.below(3) as usize,
                 if e == 24 && pi == 0 { Some(9) } else { None });
+            // A part's header damaged, its footer's depth zero or its last commit above
+            // the root's, alone and together: Rust reads the footer and the commit bound
+            // before the header (AUDIT round 2, finding 10).
+            if pi == 0 && run_index == 0 && (30..35).contains(&e) {
+                if e <= 32 { bytes[0] ^= 1; }
+                let footer_at = bytes.len() - 40;
+                if e == 30 || e == 33 { bytes[footer_at + 6..footer_at + 8].copy_from_slice(&0u16.to_le_bytes()); }
+                if e == 31 || e == 34 { bytes[footer_at + 28..footer_at + 36].copy_from_slice(&999u64.to_le_bytes()); }
+                checksum = crc(&bytes[footer_at..footer_at + 36]);
+                bytes[footer_at + 36..].copy_from_slice(&checksum.to_le_bytes());
+            }
             let pf = r.pick(&part_files);
             let file = body.get_mut(&pf).unwrap();
             let offset = file.len() as u64;
@@ -843,6 +854,49 @@ fn g_counter_images() -> Vec<Image> {
     images
 }
 
+/// Slots naming 135, 136 and 137 run files in a root and in a head: a slot
+/// holds at most SLOT_FILES (136), which fills a head to its checksum
+/// (kmutate, heads.lsrk:24).
+fn g_mutation_images() -> Vec<Image> {
+    let mut images = Vec::new();
+    for (in_head, count) in [(false, 135u32), (false, 136), (false, 137), (true, 135), (true, 136), (true, 137)] {
+        let mut layout = vec![0u8; 96];
+        layout.extend(count.to_le_bytes());
+        for i in 0..count {
+            layout.extend((100 + i).to_le_bytes());
+            layout.extend(u64::from(i + 1).to_le_bytes());
+            layout.extend(4096u64.to_le_bytes());
+            layout.extend(u64::from(i).to_le_bytes());
+        }
+        let mut r = GRng(0x136 ^ u64::from(count) ^ u64::from(in_head) << 12);
+        let (store, _) = g_log_store_of(&mut r, Some(2));
+        let log_len = store.files["l2"].len() as u64;
+        let mut root = store.root.clone();
+        let mut slots;
+        if in_head {
+            let mut head = store.root.clone();
+            head.kind = HEAD;
+            head.generation = root.generation + 1;
+            head.root = 1;
+            head.durable = 0;
+            head.ends = [0, log_len];
+            head.flags = 0;
+            head.layout = layout;
+            slots = root.render();
+            slots.resize(3 * UNIT, 0);
+            slots.extend(head.render());
+        } else {
+            root.layout = layout;
+            slots = root.render();
+        }
+        slots.resize(SLOTS * UNIT, 0);
+        let mut image = store.files.clone();
+        image.insert("0".into(), slots);
+        images.push(image);
+    }
+    images
+}
+
 #[test]
 fn generated_native_images() {
     let count: u64 = std::env::var("GEN_IMAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(20000);
@@ -857,7 +911,7 @@ fn generated_native_images() {
     let mut differences: Vec<String> = Vec::new();
     let mut calls = 0u64;
     let mut stores = 0u64;
-    for (j, image) in g_audit_images().iter().chain(&g_counter_images()).enumerate() {
+    for (j, image) in g_audit_images().iter().chain(&g_counter_images()).chain(&g_mutation_images()).enumerate() {
         for mode in [0u32, 1] {
             let rust = if mode == 0 { read_native(7, &s, image) } else { read_native_synced(7, &s, image) };
             let k = g_k(|| crate::adapter::native(7, &s, image, mode));
@@ -1195,4 +1249,296 @@ fn generated_numbered_stores() {
     std::println!("{kept} generated numbered cases written");
     assert!(differences.is_empty(), "{} differences; first: {}", differences.len(), differences[0]);
     std::println!("{count} generated numbered stores matched ({stores} stores)");
+}
+
+/// Writes a numbered case in the form oracle/collect.py reads.
+fn g_numbered(out: &mut std::fs::File, files: &crate::writer_tests::Files, rust: &Outcome) {
+    use std::io::Write;
+    let (input, dir) = crate::kcheck::packed(files);
+    let (code, bytes) = crate::kcheck::expected(rust);
+    for word in [dir.len() as u32, input.len() as u32, code, bytes.len() as u32].into_iter().chain(dir) {
+        out.write_all(&word.to_le_bytes()).unwrap();
+    }
+    out.write_all(&input).unwrap();
+    out.write_all(&bytes).unwrap();
+}
+
+/// A log of `batches`, then one record whose body is `body` as given.
+fn g_raw_log(epoch: u64, first: u64, batches: &[Vec<crate::writer_tests::Entry>], body: &[u8]) -> Vec<u8> {
+    let mut log = crate::writer_tests::Log::new(epoch, first);
+    for b in batches { log.strict(b); }
+    log.pad();
+    let at = log.bytes.len();
+    crate::writer_tests::put_record(&mut log.bytes, at, log.unit, (log.next, log.flushed, log.before), body);
+    log.bytes
+}
+
+/// A store of one manifest naming logs 5.. (and runs given as (number, run)).
+fn g_store(epoch: u64, first: u64, runs: &[(u32, crate::writer_tests::Run)], logs: Vec<Vec<u8>>) -> crate::writer_tests::Files {
+    use crate::writer_tests as w;
+    let manifest = w::Manifest {
+        generation: 2, epoch, next: 9,
+        runs: runs.iter().map(|(n, r)| r.named(*n)).collect(),
+        logs: (0..logs.len() as u32).map(|l| 5 + l).collect(), first,
+    };
+    let other = w::Manifest { generation: 1, epoch: 0, next: 3, runs: vec![], logs: vec![], first: 1 };
+    let mut files = w::Files::new();
+    files.insert(0, manifest.slot());
+    files.insert(1, other.slot());
+    for (n, r) in runs { files.insert(*n, r.bytes.clone()); }
+    for (l, b) in logs.into_iter().enumerate() { files.insert(5 + l as u32, b); }
+    files
+}
+
+/// Hand-built numbered stores for the boundaries kmutate found no committed
+/// vector for (mutation-survivors.tsv lists the equivalent ones). Each names
+/// the K line it holds and the answer Rust must give, so a change in the
+/// writer helpers cannot quietly move a case off its branch.
+#[test]
+fn generated_mutation_cases() {
+    let kv = |k: &str, v: &str| (k.as_bytes().to_vec(), Some(v.as_bytes().to_vec()));
+    let mut cases: Vec<(&str, &str, crate::writer_tests::Files)> = Vec::new();
+    // core.lsrk:94: an entry list ending 1 to 5 bytes short of a header.
+    for tail in 1..=5usize {
+        let mut body = crate::writer_tests::entries(&[kv("ka", "v")]);
+        body.extend(&[1u8, 0, 0, 0, 0][..tail]);
+        cases.push(("core.lsrk:94 short entry header", "CannotRecover(Entries)", g_store(3, 1, &[], vec![g_raw_log(3, 1, &[vec![kv("k0", "a")]], &body)])));
+    }
+    // Budget stores (oracle/budget.lsrk): K reads each with every arena budget
+    // from its size up and must answer 21 or Rust's answer, so a capacity
+    // branch that is ignored (log.lsrk:95, :116) shows as a third answer.
+    let mut budget: Vec<(&str, &str, crate::writer_tests::Files)> = Vec::new();
+    {
+        use crate::writer_tests as w;
+        let mut log = w::Log::new(3, 1);
+        log.strict(&[kv("ka", "v1")]);
+        log.relaxed(&[kv("kb", "v2")]);
+        log.pad();
+        let plain = log.bytes.clone();
+        let mut lost = log.bytes.clone();
+        let body = w::entries(&[(b"zz".to_vec(), Some(vec![0u8; 3000]))]);
+        w::put_record(&mut lost, 3 * UNIT, UNIT, (5, 3, 0x1234), &body);
+        lost.resize(4 * UNIT, 0);
+        budget.push(("records then a lost flush witness three units on", "CannotRecover(LostFlushed)", g_store(3, 1, &[], vec![lost])));
+        budget.push(("two records", "Store", g_store(3, 1, &[], vec![plain.clone()])));
+        let run = w::run(&[(b"ra".to_vec(), vec![7u8; 40]), (b"rb".to_vec(), vec![8u8; 9])], 1);
+        let mut later = w::Log::new(3, 2);
+        later.strict(&[kv("ka", "v3")]);
+        budget.push(("a run and a log", "Store", g_store(3, 2, &[(3, run)], vec![later.bytes.clone()])));
+    }
+    if let Ok(path) = std::env::var("GEN_BUDGET_OUT") {
+        let mut k = String::from("// Generated by oracle/generated.rs (generated_mutation_cases); commit_vectors.sh copies it.\n");
+        for (i, (name, want, files)) in budget.iter().enumerate() {
+            let rust = crate::read(files);
+            assert!(g_outcome(&rust).starts_with(want), "{name}: Rust {}", g_outcome(&rust));
+            let (input, dir) = crate::kcheck::packed(files);
+            let (code, _) = crate::kcheck::expected(&rust);
+            let size = input.len().next_power_of_two();
+            k += &format!("\n// {name}: Rust {}\nfn sr_budget_case_{i}(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:\n\tfacets no_gc, fuel\n\tfor i in 0..<input.len:\n\t\tinput[i]=0\n", g_outcome(&rust));
+            let mut at = 0;
+            while at < input.len() {
+                if input[at] == 0 { at += 1; continue; }
+                let mut end = at;
+                let mut zeros = 0;
+                while end < input.len() && zeros < 8 { if input[end] == 0 { zeros += 1 } else { zeros = 0 } end += 1; }
+                let end = end - zeros;
+                let lit: String = input[at..end].iter().map(|b| format!("\\x{b:02x}")).collect();
+                k += &format!("\tif not sr_budget_put(edit input: input, at: {at}, bytes: b\"{lit}\"): return false\n");
+                at = end;
+            }
+            for (j, v) in dir.iter().enumerate() { k += &format!("\tdir[{j}]={v}\n"); }
+            k += "\treturn true\n";
+            k += &format!("\npub fn test_sr_budget_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar input: FixedArray[u8, {size}]=fixed_new()\n\tvar dir: FixedArray[u32, {}]=fixed_new()\n\tvar dst: FixedArray[u8, 4096]=fixed_new()\n\tif not sr_budget_case_{i}(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false\n\treturn sr_budget_sweep(input: input.as_slice().take({}), directory: dir.as_slice(), want: {code}, span: 8192, edit dst: dst.as_mut_slice())\n", dir.len(), input.len());
+        }
+        std::fs::write(path, k).unwrap();
+    }
+    let mut out = std::env::var("GEN_CASES_OUT").ok().map(|p| std::fs::File::create(p).unwrap());
+    let mut failures = Vec::new();
+    for (line, want, files) in &cases {
+        let rust = crate::read(files);
+        let k = g_k(|| crate::adapter::read(files));
+        let got = g_outcome(&rust);
+        if !got.starts_with(want) { failures.push(format!("{line}: Rust {got}, case expects {want}")); }
+        match k {
+            Ok(k) if k == rust => {}
+            k => failures.push(format!("{line}: Rust {got}, K {}", k.map(|o| g_outcome(&o)).unwrap_or_else(|e| format!("panic {e}")))),
+        }
+        if let Some(out) = out.as_mut() { g_numbered(out, files, &rust); }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+    std::println!("{} mutation cases matched", cases.len());
+}
+
+fn g_crc(b: &[u8], poly: u32) -> u32 {
+    !b.iter().fold(!0u32, |a, &x| (0..8).fold(a ^ x as u32, |v, _| (v >> 1) ^ if v & 1 == 1 { poly } else { 0 }))
+}
+
+/// A native file header: magic, version, kind, checksum of the first 12 bytes.
+fn g_native_header(magic_ok: bool, version: u16, kind: u8) -> Vec<u8> {
+    let mut b = vec![0x45, 0x78, 0x42, 0x53, 0x0D, 0x0A, 0x1A, 0x00];
+    if !magic_ok { b[3] ^= 0x20; }
+    b.extend(version.to_le_bytes());
+    b.push(kind);
+    b.push(0);
+    let sum = g_crc(&b, 0x82f63b78);
+    b.extend(sum.to_le_bytes());
+    b
+}
+
+/// One content of the named-directory pool, and its kind for the class key.
+fn g_named_content(r: &mut GRng) -> (u64, Vec<u8>) {
+    let kind = r.below(9);
+    let b = match kind {
+        // Slots: a header in unit u of a file of some length.
+        0 | 1 => {
+            let u = r.below(8) as usize;
+            let mut b = vec![0u8; u * UNIT];
+            b.extend(g_native_header(r.chance(85), r.pick(&[1u16, 2, 3, 4, 5, 2, 3]), r.pick(&[1u8, 2])));
+            let len = match r.below(5) { 0 => u * UNIT, 1 => u * UNIT + 15, 2 => u * UNIT + 16, 3 => (u + 1) * UNIT, _ => 7 * UNIT };
+            b.resize(len, 0);
+            b
+        }
+        2 => g_native_header(false, r.pick(&[2u16, 3, 4]), 2),
+        3 => { let mut b = g_native_header(true, 2, 2); b.truncate(8 + r.below(8) as usize); b }
+        4 => {
+            let mut b = b"SQLite format 3\0".to_vec();
+            b.resize(68, 0);
+            if r.chance(70) { b.extend(b"EXST"); } else { b.extend(b"EXSU"); }
+            let len = r.pick(&[71usize, 72, 72, 100]);
+            b.resize(len, 0);
+            b
+        }
+        5 => {
+            let mut b = b"ExBS\r\n\x1a\0\x02\0\x04\0".to_vec();
+            b.extend(g_crc(&b, 0x82f63b78).to_le_bytes());
+            let x = r.next() as u128 | (r.next() as u128) << 64;
+            b.extend(x.to_le_bytes());
+            b.extend((!x).to_le_bytes());
+            b.push(2);
+            b.resize(60, 0);
+            b.extend(g_crc(&b, 0xedb88320).to_le_bytes());
+            if r.chance(30) { let i = r.below(64) as usize; b[i] ^= 1; }
+            b
+        }
+        6 => (0..r.below(40)).map(|_| r.next() as u8).collect(),
+        7 => vec![],
+        _ => { let mut b = g_native_header(true, r.pick(&[2u16, 4]), 2); b.resize(r.pick(&[16usize, 100, UNIT]), 0); b }
+    };
+    (kind, b)
+}
+
+/// One name of the named-directory pool, and its kind for the class key.
+fn g_named_name(r: &mut GRng) -> (u64, String) {
+    let hex: String = (0..32).map(|_| b"0123456789abcdef"[r.below(16) as usize] as char).collect();
+    let kind = r.below(16);
+    let name = match kind {
+        0 => "selector".into(),
+        1 => "selector.stage".into(),
+        2 => "store.sqlite".into(),
+        3 => "store.sqlite-new".into(),
+        4 => r.pick(&["abcdefghijklmnop", "0000000000000007", "store.sqlite-ne", "store.sqlite-newx"]).into(),
+        5 => format!("{hex}/0"),
+        6 => format!("{hex}/l{}", r.pick(&[0u32, 5, 12, u32::MAX])),
+        7 => format!("{hex}/{}", r.pick(&["l05", "l+5", "l", "x", "0/", "00", "l4294967296"])),
+        8 => format!("{hex}.stage/{}", r.pick(&["0", "l7", "l07"])),
+        9 => {
+            let mut h = hex.into_bytes();
+            let i = r.below(32) as usize;
+            h[i] = r.pick(&[b'/', b':', b'`', b'g', b'A', b'@', b'F']);
+            format!("{}/{}", String::from_utf8(h).unwrap(), r.pick(&["0", "l5"]))
+        }
+        10 => format!("{}/0", &hex[..31]),
+        11 => format!("{hex}a/0"),
+        12 => format!("{hex}.stag/0"),
+        13 => r.pick(&["4294967295", "4294967296", "-3", "", "+", "0x5", "1e3", "٣"]).into(),
+        14 => format!("{}", r.pick(&[2u32, 6, 7, 11, 100, 1000])),
+        _ => format!("{}{}", r.pick(&["+", "0", "00", "+0"]), r.pick(&[1u32, 3, 5, 10])),
+    };
+    (kind, name)
+}
+
+/// Named directories: a numbered store under decimal names (canonical or
+/// not, sometimes twice under names that parse to one number), with names
+/// and contents from the pools above beside it. Rust's
+/// read_numbered_directory and K's sr_directory read each one (AUDIT finding
+/// 8; kmutate on directory.lsrk).
+#[test]
+fn generated_named_directories() {
+    use crate::writer_tests as w;
+    let count: u64 = std::env::var("GEN_NAMED").ok().and_then(|v| v.parse().ok()).unwrap_or(100000);
+    let seed: u64 = std::env::var("GEN_SEED").ok().and_then(|v| v.parse().ok()).unwrap_or(0x5eed);
+    let mut out = std::env::var("GEN_NAMED_OUT").ok().map(|p| std::fs::File::create(p).unwrap());
+    let mut classes: BTreeMap<(u32, u64, u64), u64> = BTreeMap::new();
+    let mut kept = 0u64;
+    let mut differences: Vec<String> = Vec::new();
+    for i in 0..count {
+        let mut r = GRng(seed ^ 0x6E61_6D65_0000 ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        for _ in 0..4 { r.next(); }
+        // The numbered store, with file numbers that sort differently as text.
+        let numbers = [3u32, 5, 9, 10, 12, 100];
+        let run_n = r.pick(&numbers);
+        let log_n = loop { let n = r.pick(&numbers); if n != run_n { break n; } };
+        let mut log = w::Log::new(2, 2);
+        for c in 0..r.below(3) { log.strict(&[(vec![b'k', b'0' + c as u8], Some(vec![c as u8; 3]))]); }
+        let run = w::run(&[(b"ka".to_vec(), vec![1u8; 5]), (b"kz".to_vec(), vec![2u8; 4])], 1);
+        let manifest = w::Manifest { generation: 2, epoch: 2, next: 101, runs: if r.chance(70) { vec![run.named(run_n)] } else { vec![] }, logs: vec![log_n], first: 2 };
+        let other = w::Manifest { generation: 1, epoch: 0, next: 3, runs: vec![], logs: vec![], first: 1 };
+        let mut files: BTreeMap<u32, Vec<u8>> = BTreeMap::new();
+        files.insert(0, manifest.slot());
+        if r.chance(80) { files.insert(1, other.slot()); }
+        if !manifest.runs.is_empty() { files.insert(run_n, run.bytes.clone()); }
+        files.insert(log_n, log.bytes.clone());
+        for _ in 0..r.below(3) { files.insert(r.pick(&[2u32, 6, 7, 11, 1000]), vec![r.next() as u8; r.below(20) as usize]); }
+        let mut image: Image = BTreeMap::new();
+        for (id, bytes) in &files {
+            let name = match r.below(6) { 0 => format!("+{id}"), 1 => format!("0{id}"), _ => format!("{id}") };
+            image.insert(name, bytes.clone());
+            if r.chance(10) {
+                let twin = r.pick(&["+", "0", "00", "+0"]);
+                image.insert(format!("{twin}{id}"), vec![r.next() as u8; r.below(30) as usize]);
+            }
+        }
+        let (mut nk, mut ck) = (99u64, 99u64);
+        for _ in 0..r.below(4) {
+            let (a, name) = g_named_name(&mut r);
+            let (b, content) = g_named_content(&mut r);
+            nk = a;
+            ck = b;
+            image.insert(name, content);
+        }
+        let rust = crate::read_numbered_directory(image.clone());
+        let k = g_k(|| crate::adapter::numbered(image.clone()));
+        match k {
+            Ok(k) if k == rust => {
+                let (code, bytes) = crate::kcheck::expected(&rust);
+                let seen = classes.entry((code, nk, ck)).or_default();
+                *seen += 1;
+                let size: usize = image.iter().map(|(n, b)| n.len() + b.len()).sum();
+                if let Some(out) = out.as_mut() {
+                    if *seen <= 2 && size < 48_000 && kept < 1500 {
+                        use std::io::Write;
+                        for word in [code, bytes.len() as u32, image.len() as u32] { out.write_all(&word.to_le_bytes()).unwrap(); }
+                        for (name, b) in &image {
+                            out.write_all(&(name.len() as u32).to_le_bytes()).unwrap();
+                            out.write_all(&(b.len() as u32).to_le_bytes()).unwrap();
+                            out.write_all(name.as_bytes()).unwrap();
+                            out.write_all(b).unwrap();
+                        }
+                        out.write_all(&bytes).unwrap();
+                        kept += 1;
+                    }
+                }
+            }
+            k => {
+                let text = format!("named directory {i} (seed {seed}): {:?}: Rust {} K {}", image.keys().collect::<Vec<_>>(), g_outcome(&rust), k.map(|o| g_outcome(&o)).unwrap_or_else(|e| format!("panic {e}")));
+                if differences.len() < 30 { std::println!("{text}"); }
+                differences.push(text);
+            }
+        }
+    }
+    let reached: std::collections::BTreeSet<_> = classes.keys().map(|c| c.0).collect();
+    std::println!("named outcome classes reached: {reached:?}");
+    std::println!("{kept} generated named cases written");
+    assert!(differences.is_empty(), "{} differences; first: {}", differences.len(), differences[0]);
+    std::println!("{count} generated named directories matched");
 }
