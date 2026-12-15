@@ -28,7 +28,7 @@ fn sa_end(s: Slice[u8], pos: u32) -> u32:
 		if depth==0 and (c<=32 or c==44 or c==58): return i
 	return s.len
 
-fn sa_is(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+fn sa_matches(s: Slice[u8], pos: u32, word: Slice[u8], prefix: bool) -> bool:
 	facets no_gc, fuel
 	if pos>=s.len or s[pos]!=34: return false
 	var p=pos+1
@@ -41,7 +41,11 @@ fn sa_is(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
 		else:
 			if s[p]!=word[j] or s[p]==34: return false
 			p+=1
-	return p<s.len and s[p]==34
+	return p<s.len and (prefix or s[p]==34)
+
+fn sa_is(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_matches(s:, pos:, word:, prefix: false)
 
 fn sa_some(s: Slice[u8], p: u32) -> bool:
 	return p<s.len and s[p]!=110

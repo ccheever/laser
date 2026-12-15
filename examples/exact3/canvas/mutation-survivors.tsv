@@ -17,3 +17,4 @@ trig.lsrk	10	<	<=	At exactly -1, acos returns the same binary64 pi as BASE_M_PI.
 path2d.lsrk	143	>	>=	When count is four the extra assignment stores four.
 svg.lsrk	67	not canvas_finite(x1) or not canvas_finite(y1)	false	A nonfinite numerator in the following squared ratios produces infinity or NaN. The nonfinite lambda guard rejects both before output.
 svg.lsrk	67	or	and	With either numerator nonfinite, lambda is nonfinite and the next guard rejects the arc.
+pixels.lsrk	69	>=	>	At exponent 1075 the alternative shifts the original bits right and left by zero. Both return the input unchanged.

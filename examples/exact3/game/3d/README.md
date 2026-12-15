@@ -5,7 +5,8 @@ operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
 own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
-with [22 rows](clusters/coverage.csv). Every path has one writer.
+with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
+with [six rows](effects/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -18,7 +19,7 @@ opaque buffers of K's requested sizes. K also owns lamp
 registration, sorted rows, cache relocation, pose interpolation, socket
 and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
-buffers and typed callbacks. Ten other groups cover 107 files. The renderer, GPU, scene, animation, streaming and
+buffers and typed callbacks. The effects group covers six files. Nine other groups cover 101 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -157,9 +158,10 @@ The default gate runs a separate compiler invocation per mutation.
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-The root, sun and cluster oracles outside the adapters contain 3,498
-Rust, 1,143 Python, 1,050 K and 14 JavaScript lines. The adapters contain
-1,787 Rust and 498 Python lines including templates and observers.
-The three shell drivers have 31 lines. Scaffolding,
+Effects currently add 41.
+The root, sun, cluster and effects oracles outside the adapters contain 3,607
+Rust, 1,190 Python, 1,127 K and 14 JavaScript lines. The adapters contain
+1,839 Rust and 531 Python lines including templates and observers.
+The four shell drivers have 38 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

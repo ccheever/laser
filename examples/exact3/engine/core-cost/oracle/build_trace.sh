@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eu
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 w=$CC_WORK
 cp oracle/build_trace.rs "$w/build_trace.rs"
 echo '#[path="source.inc"] mod sources;' >> "$w/build_trace.rs"

@@ -1,0 +1,56 @@
+// On Darwin the platform supplies zero. The seeded and ordinary minima
+// apply only before a run exists. next_power_of_two wraps in release.
+@export_abi
+pub fn fh_fill_room(most: u64, runs: bool, common: bool, physical: u64) -> u64:
+	facets no_gc, fuel
+	if most==0 or runs: return most
+	var least: u64=278528
+	if common: least=16384
+	var power: u64=1
+	for i in 0..<64:
+		if power<physical: power=power+%power
+	if power<least: return least
+	if power>most: return most
+	return power
+
+@export_abi
+pub fn fh_fill_start(filled: u64, durable: u64, physical: u64) -> u64:
+	let tail=physical%4096
+	var aligned=physical
+	if tail!=0: aligned=physical+%(4096-tail)
+	if filled>aligned: aligned=filled
+	if durable>aligned: aligned=durable
+	return aligned
+
+@export_abi
+pub fn fh_fill_short(room: u64, refused: bool, chained: bool, durable: u64, physical: u64, start: u64) -> bool:
+	if room==0 or refused or chained: return false
+	if durable!=physical or start>=11534336: return false
+	let end=physical+%room
+	if end<=start: return room/2==0
+	return end-start>=room/2
+
+// Window identity includes the sync point. A changed debt starts a
+// fresh window even if the file number is unchanged.
+@export_abi
+pub fn fh_witness_reset(known: bool, previous: u32, synced: u64, due: bool, live: u32, end: u64) -> bool:
+	if known!=due: return true
+	return due and (previous!=live or synced!=end)
+
+@export_abi
+pub fn fh_witness_served(count: u64, known: bool, previous: u32, synced: u64, live: u32, end: u64) -> u64:
+	if known and previous==live and synced==end: return count+%1
+	return count
+
+@export_abi
+pub fn fh_witness_deadline(requests: u64, idle_only: bool) -> bool:
+	return requests>=8 and not idle_only
+
+// The floor precedes the write that would exceed the byte limit.
+@export_abi
+pub fn fh_witness_before(maintained: u64, size: u64, seeded: bool) -> bool:
+	return maintained+%size>4194304 and not seeded
+
+@export_abi
+pub fn fh_witness_charge(maintained: u64, size: u64) -> u64:
+	return maintained +% size

@@ -36,6 +36,7 @@ impl CEmitter<'_> {
             IrStmt::FieldAssign {
                 base,
                 record,
+                nested,
                 field_idx,
                 value,
                 ..
@@ -58,7 +59,8 @@ impl CEmitter<'_> {
         let field = row.fields.get(*field_idx as usize)?;
         // The two local copies remain observable after the store. Neither
         // can alias the container, its scalar index or any external storage.
-        (arena == target
+        (nested.is_empty()
+            && arena == target
             && i == j
             && read == src
             && dst == base

@@ -8,6 +8,7 @@ mod gc {
     include!(env!("GC_ABI"));
 }
 mod lz;
+mod cursor;
 mod bridge {
     include!(env!("GC_LZ"));
     pub fn hostile() {
@@ -271,7 +272,8 @@ fn main() {
     bridge::hostile();
     let seed = 0x73a1_ab00_dd33_4591;
     let mut g = Random(seed);
-    let mut counts = [[0usize; 2]; 7];
+    let mut fields = Random(seed);
+    let mut counts = [[0usize; 2]; 9];
     for i in 0..1_000_000 {
         let k = block(&mut g, i);
         let m = stream(&mut g, i, false);
@@ -292,7 +294,8 @@ fn main() {
             (if valid { 3 } else { 0 }, r.id),
             "words {i} {name:?}"
         );
-        for (j, ok) in [k, m, c, t, t, valid, valid].into_iter().enumerate() {
+        let field = cursor::compare(&mut fields, i);
+        for (j, ok) in [k, m, c, t, t, valid, valid, field, field].into_iter().enumerate() {
             counts[j][ok as usize] += 1;
         }
     }
@@ -305,6 +308,8 @@ fn main() {
         "cue_value",
         "name",
         "name_words",
+        "message_read",
+        "cue_read",
     ]
     .into_iter()
     .zip(counts)

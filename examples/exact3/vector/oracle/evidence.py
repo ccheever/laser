@@ -25,7 +25,9 @@ evidence={'crate':crate,'exact3_pin':os.environ['EXACT3_PIN'],
  '3':{'commands':[],'tests':0,'status':'not claimed'}}}
 assert evidence['rungs']['2']['wasm_tests']==n
 math={}
-for line in (work/'math.log').read_text().splitlines():
+assert any(' wire cases,' in line and int(line.split()[0]) >= 1000000 for line in evidence['rungs']['2']['native_differential'])
+assert any(' generated inputs each:' in line and int(line.split()[0]) >= 1000000 for line in evidence['rungs']['2']['native_differential'])
+for line in (row.rstrip() for name in ('math.log','check.err') for row in (work/name).open()):
  if not line.startswith('math\t'): continue
  _,name,ulp=line.split('\t')
  group=math.setdefault(name,dict(inputs=0,differing=0,max_ulp=0,class_mismatch=0))
@@ -39,9 +41,13 @@ evidence['rungs']['2']['commands'].insert(0,'python3 oracle/workspace.py referen
 integration={'commands':[],'passed':{},'ignored':{},'bypassed':['record.rs (wire, geometry, dash budget)', 'lib.rs (catalogue after lowering)','lower.rs (plan index, constants, dynamic paint rows, view box, aspect, length, dashes, path data, templates, shapes, transforms)']}
 for package in ['exact-'+crate,os.environ['DEPENDENT']]:
  log=(work/(package+'.integration')).read_text()
- integration['commands'].append('cargo test --offline --locked -p '+package+' (oracle/adapter/run.sh)')
+ integration['commands'].append('cargo test --offline --locked --config profile.test.package.\"*\".opt-level=0 -p '+package+' (oracle/adapter/run.sh)')
  for state in ['passed','ignored']:
   integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
  assert integration['passed'][package]>0 and 'test result: FAILED' not in log
+assert 'port_probe::compare_original ... ok' in (work/('exact-'+crate+'.integration')).read_text()
+integration['supplemental_in_passed']=['port_probe::compare_original']
+integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
+integration['bypass_faults']=json.loads((work/'trace.json').read_text())
 evidence['rungs']['3']=integration
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

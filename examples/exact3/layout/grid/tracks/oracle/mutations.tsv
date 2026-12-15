@@ -3,6 +3,8 @@ add.order	return gd_track_integer(a+b)	return gd_track_integer(a-b)
 add.round	if odd: top=top+1	if not odd: top=top+1
 share.floor	den: as_i64(denominator.lo), mode: LU_FLOOR	den: as_i64(denominator.lo), mode: LU_TRUNC
 share.high	w.hi*%t	w.hi*%0
+share.checked_carry	p.hi+%(w.hi*%t)	p.hi+(w.hi*%t)
+share.checked_product	w.hi*%t	w.hi*t
 expand.frozen	if raw<as_i64(base): return base	if raw<=as_i64(base): return base
 expand.epsilon	f32_from_bits(0x34000000)	f32_from_bits(0)
 select.offset	if index>=0: offset=index-as_i64(count)	if index>=0: offset=index

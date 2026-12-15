@@ -92,7 +92,7 @@ def adapter():
     put(src/'lc_generator.rs',Path('generator/oracle/adapter.rs').read_bytes())
     put(src/'main.rs',(src/'main.rs').read_bytes()+b'\nmod lc_generator;\nuse lc as lc_gen;\n')
     import runpy
-    for name in ['engine','captures']:
+    for name in ['engine','captures','computed']:
         runpy.run_path(name+'/oracle/overlay.py')['install'](src,RUST/'layout/corpus/src')
     return root
 
@@ -147,7 +147,7 @@ def process_test(run,root,env):
 
 def integrate(run):
     root=adapter()
-    env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'}
+    env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}','CARGO_TARGET_DIR':str(OUT/'adapter-target')}
     sys.path.insert(0,str(Path('inline/oracle').resolve()))
     from overlay import attach
     result={'inline':attach(root)}
