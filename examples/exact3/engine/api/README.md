@@ -172,13 +172,16 @@ using the fixture's argument bytes. The receiver's result is a host
 completion. A replayed file means each case supplied API inputs to K.
 It gives no independent result for the application handler or scheduler.
 
+The generated bridge package version includes a digest of the archive,
+binding source and scratch path. This keeps the link search directory
+with the overlay that produced it when Cargo reuses a target directory.
 The adapter restores the test and receiver sources and diffs them against
 the reference before testing both API configurations and exact-engine-worker.
 The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 1,985 lines in `oracle/*.*`. The adapter adds 654 lines in
+The harness has 1,985 lines in `oracle/*.*`. The adapter adds 666 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

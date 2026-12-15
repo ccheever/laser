@@ -1,0 +1,77 @@
+@export_abi
+pub fn test_cp_paint_baked() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8,16]=fixed_new()
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: false)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"word", insert: true)!=4: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"WORD", insert: true)!=CP_PAINT_MISSING: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"", insert: true)!=12: return false
+	if cp_paint_text(edit pool: pool.as_mut_slice(), word: b"\xff", insert: true)!=CP_PAINT_MISSING: return false
+	var rows: FixedArray[u32,56]=fixed_new()
+	for i in 0..<4:
+		rows[i*14]=52
+		rows[i*14+2]=4097
+		rows[i*14+4]=1
+		rows[i*14+10]=i+10
+	rows[6]=0x80000000
+	rows[7]=2
+	rows[8]=4
+	rows[31]=1
+	rows[32]=2
+	rows[33]=4
+	rows[40]=32768
+	rows[44]=4097+2048+128+6
+	rows[45]=10
+	rows[53]=37
+	var table: FixedArray[u32,32]=fixed_new()
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=4 or table[1]!=3: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 1, lo: 0, hi: 0x80000000, clears: false)!=10: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 1, lo: 0, hi: 0, clears: false)!=11: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 4, hi: 0, clears: false)!=10: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 1, kind: 2, lo: 4, hi: 0, clears: false)!=0xffffffff: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 4, hi: 0, clears: true)!=0x100000025: return false
+	if cp_baked_prepare_guarded(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if cp_baked_get(table: table.as_slice(), prop: 52, written: 0, kind: 2, lo: 4, hi: 0, clears: true)!=1: return false
+	var tiny: FixedArray[u32,8]=fixed_new()
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: tiny.as_mut_slice())!=2: return false
+	if tiny[0]!=0 or tiny[1]!=0: return false
+	rows[44]=4097+2048+6
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	if table[0]!=0 or table[1]!=0: return false
+	return cp_baked_mount_operands(styles: true, stateful: false, paint: true, regional: true, typed: true, dynamic: true)==9
+
+@export_abi
+pub fn test_cp_paint_baked_admission() -> bool:
+	facets no_gc, fuel
+	if not cp_baked_region_value(declaration: 10, scalar: true, unit: false, baked: false, string: true, clear: false): return false
+	if not cp_baked_region_value(declaration: 1, scalar: false, unit: true, baked: false, string: false, clear: false): return false
+	if not cp_baked_region_value(declaration: 1, scalar: false, unit: true, baked: false, string: true, clear: true): return false
+	if cp_baked_region_value(declaration: 0, scalar: false, unit: true, baked: false, string: true, clear: false): return false
+	if cp_baked_region_value(declaration: 1, scalar: false, unit: true, baked: false, string: true, clear: false): return false
+	if not cp_baked_region_value(declaration: 0, scalar: false, unit: true, baked: true, string: true, clear: false): return false
+	var rows: FixedArray[u32,14]=fixed_new()
+	var table: FixedArray[u32,14]=fixed_new()
+	rows[0]=65535
+	rows[1]=1
+	rows[2]=8191
+	rows[3]=0
+	rows[4]=1
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=0: return false
+	if table[0]!=1 or table[1]!=0: return false
+	rows[0]=65536
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	rows[0]=52
+	rows[1]=2
+	if cp_baked_prepare(rows: rows.as_slice(), edit table: table.as_mut_slice())!=1: return false
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var keys: FixedArray[u32,1]=fixed_new()
+	nodes[0]=7
+	nodes[1]=9
+	keys[0]=7
+	if cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice()): return false
+	nodes[2]=1
+	if not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice()): return false
+	keys[0]=9
+	return not cp_baked_mounts_any(nodes: nodes.as_slice(), bindings: keys.as_slice())

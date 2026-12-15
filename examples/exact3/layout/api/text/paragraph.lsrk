@@ -104,7 +104,7 @@ fn la_shape_paragraph_push(edit slots: Slice[u32], edit store: Slice[u8], edit p
 			let at=i*3
 			if at==id or slots[at]==0: continue
 			let pos=slots[at+1]
-			if pos<start+need and pos+slots[at+2]>start: extend=false
+			if extend and pos<start+need and pos+slots[at+2]>start: extend=false
 		if extend:
 			slots[id+2]=need
 		else:

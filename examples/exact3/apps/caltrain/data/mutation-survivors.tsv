@@ -1,0 +1,3 @@
+file	line	was	became	reason
+map.lsrk	6	>=	>	At equality the fallback subtraction returns exactly 1.0 minus 1.0, positive zero.
+map.lsrk	95	<	<=	Chosen is the sentinel or an index captured before incrementing n. It cannot equal n for an encoded line, whose byte length fits u32.

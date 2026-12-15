@@ -1,0 +1,43 @@
+// A plan stages four masks in schema word order. The first two are
+// row transfers from defaults and patch. The last two commit presence
+// and provenance after both transfers. Inputs remain immutable.
+@export_abi
+fn ks_style_props_apply_patch(mask, written, patch, authored: Slice[u64], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if mask.len!=4 or written.len!=4 or patch.len!=4 or authored.len!=4 or plan.len!=16: return false
+	for i in 0..<4:
+		let take=patch[i]
+		let clear=authored[i]&(~take)
+		plan[i]=clear
+		plan[4+i]=take
+		plan[8+i]=(mask[i]&(~clear))|take
+		plan[12+i]=(written[i]&(~take))|authored[i]
+	return true
+
+@export_abi
+fn ks_style_props_clear_authored(mask, written, cleared: Slice[u64], authored: bool, edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if mask.len!=4 or written.len!=4 or cleared.len!=4 or plan.len!=16: return false
+	for i in 0..<4:
+		let drop=cleared[i]
+		plan[i]=drop
+		plan[4+i]=0
+		plan[8+i]=mask[i]&(~drop)
+		if authored: plan[12+i]=written[i]|drop
+		else: plan[12+i]=written[i]&(~drop)
+	return true
+
+@export_abi
+fn ks_style_props_clear(mask, written, cleared: Slice[u64], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return ks_style_props_clear_authored(mask:, written:, cleared:, authored: false, edit plan:)
+
+@export_abi
+fn ks_style_props_cleared_mask(mask, written, cleared: Slice[u64], authored: bool, edit changed: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if mask.len!=4 or written.len!=4 or cleared.len!=4 or changed.len!=4: return false
+	for i in 0..<4:
+		var mismatch=written[i]
+		if authored: mismatch= ~mismatch
+		changed[i]=cleared[i]&(mask[i]|mismatch)
+	return true

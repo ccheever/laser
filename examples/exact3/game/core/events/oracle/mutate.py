@@ -34,7 +34,7 @@ def project(src, pattern):
 
 if __name__=='__main__':
     group=sys.argv[1]
-    suite={'wire':'wire_|kind|bad_|slot|anchor|stale','state':'state_|admit','contacts':'contact_|slot|anchor|trim','development':'topics|cap|dev','commands':'cap|dev'}[group]
+    suite={'loan':'loan_|kind','wire':'wire_|kind|bad_|slot|anchor|stale','state':'state_|admit','contacts':'contact_|slot|anchor|trim','development':'topics|cap|dev','commands':'cap|dev'}[group]
     files=['replay','vectors']
     if group=='state': files.append('admissions')
     files.append(('development' if group=='commands' else group)+'_limits')

@@ -155,10 +155,14 @@ def work(s):
         assert!(self.inner.ties.borrow_mut().owner().gs_count(
             0, _count as u32, _n).unwrap(), "attempt to add with overflow");''')
     s = body(s, 'counters', '''
-        let mut result = Counters::default();
         #[cfg(debug_assertions)]
-        assert!(self.inner.ties.borrow_mut().owner().gs_snapshot(0, &mut result.values).unwrap());
-        result''')
+        {
+            let mut result = Counters::default();
+            assert!(self.inner.ties.borrow_mut().owner().gs_snapshot(0, &mut result.values).unwrap());
+            result
+        }
+        #[cfg(not(debug_assertions))]
+        Counters::default()''')
     s = body(s, 'reset', '''
         #[cfg(debug_assertions)]
         assert!(self.inner.ties.borrow_mut().owner().gs_reset(0).unwrap());''')

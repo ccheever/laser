@@ -1,0 +1,4 @@
+file	line	column	was	became	result
+sides.lsrk	44	17	or	and	refused
+sides.lsrk	47	12	!=	==	refused
+sides.lsrk	126	5	a.len!=tags.len or b.len!=tags.len	false	refused

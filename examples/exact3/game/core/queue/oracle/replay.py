@@ -29,3 +29,48 @@ for i,line in enumerate(lines[:-1]):
 print(f''' if not gc_queue_may_restore(active: true, current: 1, saved: 1): return false
  if gc_input_recording_drop(true)!=0: return false
  return (not gc_queue_may_restore(active: true, current: spent+1, saved: 1))=={lines[-1]}''')
+
+def literal(hexbytes):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(hexbytes))+'"'
+
+for i,line in enumerate(Path('admissions.txt').read_text().splitlines()):
+    print(f'pub fn test_gc_queue_admission_{i}() -> bool:\n return gc_queue_test_admission({literal(line)})')
+
+def begin(i,serial):
+    print(f'''pub fn test_gc_queue_trace_{i}() -> bool:
+ var log: FixedArray[u8, 320]=fixed_new()
+ var used: u32=0
+ var serial: u64={serial}''')
+
+serial=0
+begin(0,0)
+for i,line in enumerate(Path('traces.txt').read_text().splitlines()):
+    kind,*parts=line.split(' ')
+    if kind=='view':
+        since,cursor,n,size,ok,last=parts
+        count,rows=last.split('|')
+        print(f' if not gc_queue_test_view(log: log.as_slice().take(used), since: {since}, cursor: {cursor}, n: {n}, size: {size}, ok: {ok}, count: {count}, want: {literal(rows)}): return false')
+    if kind=='event':
+        now,cursor,status,data=parts
+        print(f''' if true:
+  let event={literal(data)}
+  let req=gc_sim_input(event:, now: {now}, active: true, capsule: false, delivery: false, buffered: b"\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00", fault: 0)
+  let code=gc_queue_finish(request: req, decoded: event.len==21, accept_any: false, content_code: gc_queue_content(false))
+  if code!={status}: return false''')
+        if status=='0':
+            serial=int(cursor)
+            print(f'''  let w=gc_queue_trace(edit log: log.as_mut_slice(), used:, active: true, serial:, now: {now}, event:)
+  if w.status!=0 or w.serial!={cursor}: return false
+  serial=w.serial
+  used=w.used''')
+    if kind=='release':
+        through,confirmed,refused=parts
+        print(f''' if true:
+  let plan=gc_sim_release_inputs(log: log.as_slice().take(used), through: {through}, confirmed: {confirmed}, skip: false)''')
+        if refused=='true':
+            print('  if plan.status!=8 or plan.length!=used or plan.at!=0: return false')
+        else:
+            print('  if plan.status!=0 or plan.length!=0 or plan.at!=used: return false')
+            print(' return true')
+            begin(i+1,serial)
+print(' return true')
