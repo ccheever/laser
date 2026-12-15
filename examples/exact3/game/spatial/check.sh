@@ -21,8 +21,20 @@ if [[ $driver == bench ]]; then /usr/bin/time -l "$dir/bench"; exit; fi
 python3 oracle/replay.py "$dir/vectors" queries >"$dir/vectors.lsrk"
 cat oracle/graph.lsrk >"$dir/graph-test.lsrk"
 python3 oracle/replay.py "$dir/vectors" graph >>"$dir/graph-test.lsrk"
-cat "$src" oracle/replay.lsrk "$dir/graph-test.lsrk" "$dir/vectors.lsrk" >"$dir/all.lsrk"
-"$LASER" test "$dir/all.lsrk" --target=native64 2>&1 | tee "$dir/replay.log"
+# Split disjoint worlds between two workers. A third replays the script.
+for part in 0 1; do
+  cat "$src" oracle/replay.lsrk >"$dir/group$part.lsrk"
+  if [[ $part == 0 ]]; then cat "$dir/graph-test.lsrk" >>"$dir/group$part.lsrk"; fi
+  awk -v part="$part" 'int((NR-1)/3)%2 == part' "$dir/vectors.lsrk" >>"$dir/group$part.lsrk"
+  "$LASER" test "$dir/group$part.lsrk" --target=native64 >"$dir/group$part.log" 2>&1 &
+  workers[$part]=$!
+done
+bash -eu -o pipefail oracle/digest.sh &
+workers[2]=$!
+failed=0
+for pid in "${workers[@]}"; do wait "$pid" || failed=1; done
+cat "$dir/group0.log" "$dir/group1.log" | tee "$dir/replay.log"
+if [[ $failed != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/portable.sh
 bash -eu -o pipefail oracle/mutations.sh
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"

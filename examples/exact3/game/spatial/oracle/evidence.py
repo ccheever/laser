@@ -30,6 +30,10 @@ e['rungs']['1']['wasm_scope']='Geometry, root streams and order. Dynamic arena b
 e['rungs']['2']['portable_three_arm_tests']=parity('portable.log')
 e['rungs']['2']['commands']+=['bash oracle/portable.sh','bash oracle/mutations.sh']
 e['rungs']['2']['mutation_control_tests']=parity('sample.log')
+e['rungs']['2']['commands'].append('bash oracle/digest.sh')
+e['rungs']['2']['script']=dict(ticks=parity('ticks.log'),hash=parity('hash.log'),inputs=read('script.log').strip(),pinned_digest='0xb69420f927aa4289')
+w=json.loads(read('digest.json'))
+e['rungs']['1']['digest_wasm']=dict(checks=int(read('digest-wasm.log').split()[0]),approved=w['lean_approved'],total=w['lean_total'],residual=w['lean_total']-w['lean_approved'])
 assert counts('integration.log')==188
 e['rungs']['3']={'commands':['bash oracle/integrate.sh','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
                  'scope':'shape and grid arithmetic only. Rust maintains the ECS, index and traversal in this adapter.',
