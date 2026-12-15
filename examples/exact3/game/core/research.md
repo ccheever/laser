@@ -448,3 +448,14 @@ and 3,618 residual. Both release builds passed, with 504,604 Wasm
 bytes. The group owns these changes. No test or coverage claim uses
 the scratch build. The new diagnostic helper mapped the failed JSON
 back to the correct path and line in the manifest.
+
+[observed] The registered write bridge at 68cf10553 switches Rust
+Slot from two independent mark and hash cells to a single generated
+GcResourceStamp. K chooses when to copy on first write and when to
+publish relative to release, including the deliberate early-drop
+control. A focused 28-test native adapter run and a 151-event Rust
+replay in four three-arm tests and Wasm passed. The replacement test
+caught the real destructor panic and checked the next cache lookup.
+Sixteen targeted mutations failed. The additional kmutate pass
+refused 40 of 41 and accepted an unused argument change documented
+in world/mutation-survivors.tsv. The full root rerun is outstanding.

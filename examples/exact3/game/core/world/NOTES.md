@@ -393,3 +393,8 @@ three-arm tests and Wasm replay passed. All 16 targeted edits failed
 in the extended tests. The World production library at this step
 built on both targets with 663/1,220 sites approved and 557 residual.
 This focused harness does not replace the full Cargo and Drift check.
+
+The additional kmutate sweep of writes.lsrk returned 1 after refusing
+40 of 41 edits, without timeouts. At line 37 the changed digest value
+is ignored for an absent digest. The constructor canonicalizes it to
+zero. See mutation-survivors.tsv and test_gc_stamp_boundaries.
