@@ -5,37 +5,37 @@ launch.lsrk	58	1	or	and	refused	2	if size==0 or size>names.len-at: return false
 launch.lsrk	60	1	<	<=	refused	0	for j in 0..<name.len:
 launch.lsrk	62	1	<=	<	refused	2	if c>=97 and c<=122: continue
 launch.lsrk	62	1	c>=97 and c<=122	true	refused	2	if c>=97 and c<=122: continue
-launch.lsrk	63	1	false	true	refused	3	if j==0 or c<48 or c>57: return false
+launch.lsrk	63	1	false	true	refused	2	if j==0 or c<48 or c>57: return false
 launch.lsrk	66	1	and	or	refused	3	if not indexed and mac_contains(names:names.take(prior),value:name): return false
 launch.lsrk	90	1	state.len!=2	false	refused	2	if state.len!=2: return 0
-launch.lsrk	92	1	pending==0	false	refused	2	if pending==0:
-launch.lsrk	93	1	reply!=0 or state[1]!=0	false	refused	3	if reply!=0 or state[1]!=0: return 0
+launch.lsrk	92	1	pending==0	false	refused	4	if pending==0:
+launch.lsrk	93	1	reply!=0 or state[1]!=0	false	refused	2	if reply!=0 or state[1]!=0: return 0
 launch.lsrk	93	1	!=	==	refused	2	if reply!=0 or state[1]!=0: return 0
 launch.lsrk	96	1	reply==1	true	refused	2	if reply==1:
 launch.lsrk	105	1	pending==6	false	refused	2	else if pending==6:
 launch.lsrk	111	1	==	!=	refused	2	else if reply==1:
 launch.lsrk	114	1	path[i]==47	false	refused	2	if path[i]==47: leaf=i+1
-launch.lsrk	114	1	==	!=	refused	2	if path[i]==47: leaf=i+1
+launch.lsrk	114	1	==	!=	refused	4	if path[i]==47: leaf=i+1
 launch.lsrk	115	1	path.len-leaf>6 and path.eq_at(path.len-6,b".swift")	true	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
 launch.lsrk	115	1	and	or	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
 launch.lsrk	115	1	path.len-leaf>6 and path.eq_at(path.len-6,b".swift")	false	refused	2	if path.len-leaf>6 and path.eq_at(path.len-6,b".swift"): state[0]=7
-launch.lsrk	118	1	==	!=	refused	2	else if pending==7:
+launch.lsrk	118	1	==	!=	refused	3	else if pending==7:
 launch.lsrk	118	1	pending==7	false	refused	2	else if pending==7:
-launch.lsrk	131	1	!=	==	refused	3	if base_validate(name)!=as_u64(name.len): return 0xffffffffffffffff
-launch.lsrk	144	1	!=	==	refused	2	if state.len!=5 or count>0x7fffffffffffffff: return 0
+launch.lsrk	131	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len): return 0xffffffffffffffff
+launch.lsrk	144	1	!=	==	refused	3	if state.len!=5 or count>0x7fffffffffffffff: return 0
 launch.lsrk	146	1	width==0	false	refused	2	if width==0:
-launch.lsrk	146	1	width==0	true	refused	2	if width==0:
-launch.lsrk	152	1	width>=count	true	refused	3	if width>=count: return 4
-launch.lsrk	161	1	<	<=	refused	3	if a<middle and (b>=end or base_compare(a:left,b:right)<=0):
+launch.lsrk	146	1	width==0	true	refused	3	if width==0:
+launch.lsrk	152	1	width>=count	true	refused	2	if width>=count: return 4
+launch.lsrk	161	1	<	<=	refused	2	if a<middle and (b>=end or base_compare(a:left,b:right)<=0):
 launch.lsrk	161	1	or	and	refused	2	if a<middle and (b>=end or base_compare(a:left,b:right)<=0):
 launch.lsrk	165	1	b<end	false	refused	2	if b<end:
 launch.lsrk	165	1	b<end	true	refused	2	if b<end:
 launch.lsrk	169	1	end<count	true	refused	3	if end<count:
-launch.lsrk	186	1	!=	==	refused	3	if state.len!=3: return 0
+launch.lsrk	186	1	!=	==	refused	2	if state.len!=3: return 0
 launch.lsrk	186	1	state.len!=3	true	refused	3	if state.len!=3: return 0
 launch.lsrk	190	1	!=	==	refused	2	if reply!=0 or state[2]!=0: return 0
 launch.lsrk	192	1	!=	==	refused	3	if reply!=1 or state[2]>=modules: return 0
-launch.lsrk	192	1	reply!=1 or state[2]>=modules	true	refused	3	if reply!=1 or state[2]>=modules: return 0
-launch.lsrk	196	1	==	!=	refused	2	if state[2]==modules: state[0]=14
-launch.lsrk	202	1	op==7 and next==6	false	refused	2	if op==7 and next==6: return 13
+launch.lsrk	192	1	reply!=1 or state[2]>=modules	true	refused	2	if reply!=1 or state[2]>=modules: return 0
+launch.lsrk	196	1	==	!=	refused	3	if state[2]==modules: state[0]=14
+launch.lsrk	202	1	op==7 and next==6	false	refused	3	if op==7 and next==6: return 13
 launch.lsrk	202	1	==	!=	refused	2	if op==7 and next==6: return 13
