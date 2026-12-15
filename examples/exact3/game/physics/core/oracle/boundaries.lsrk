@@ -59,6 +59,11 @@ pub fn test_extra_owed() -> bool:
 	return not r.initialised and r.reopened and not r.invalidate
 
 pub fn test_extra_tier_query() -> bool:
+	if pc_query_charge(count: 1, amount: 3)!=4: return false
+	if pc_query_scan(current: false, cursor: 0)!=4 or pc_query_scan(current: false, cursor: 1)!=0: return false
+	for i in 0..<4:
+		if pc_query_scan(current: true, cursor: i)!=i+%1: return false
+	if pc_query_scan(current: true, cursor: 4)!=0: return false
 	if pc_query_current(full: true, reopened: false, since: true): return false
 	if not pc_query_leaf(edited: false, outlying: false): return false
 	if pc_query_leaf(edited: true, outlying: false): return false
