@@ -767,6 +767,12 @@ cd examples/exact3/plan
 ./check.sh
 ```
 
+The writer uses the arena length as its committed prefix. The private
+plan_writer_bytes_within and plan_writer_word_within also accept an
+exclusive end offset for writes that have to leave space for a suffix.
+Ordinary appends use the entire u32 address range subject to the arena
+budget. A failed append restores the old prefix.
+
 The reader takes the same immutable data loan at every call. Read
 `r.error.tag` before using its answer. Zero means success, one gives the
 short read's needed and available bytes in x and y, ten gives the bad
@@ -783,7 +789,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,529 lines of oracle and gate code outside
+timings. Scaffolding totals 2,912 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -866,7 +872,7 @@ for dependency status, reader imports and shared type decisions.
 The lead vendors base snapshot 002. Include text.lsrk before reader.lsrk.
 
 
-The envelope group has 721 additional oracle lines, four launcher lines and a 39-line
+The envelope group has 843 additional oracle lines, four launcher lines and a 39-line
 Rust build-script I/O adapter. Its K generator runs in the root gate
 before compiling exact-plan. The check compares all three emitted
 files with the stock build and verifies that the crate and dependent

@@ -92,3 +92,12 @@ build script accepts seven projections and rejects 19. The projected
 nominal input must reproduce the whole stock file. Boundary cases
 include zero, 255, 256, 65,535 and 65,536, missing rows, wrong kinds
 and invalid JSON.
+
+The short-output cases check both the public buffer and the internal
+end offsets. In oracle/limits.lsrk the K account emitter receives only
+enough space for selected prefixes and then exactly 485 bytes. Root
+checks distinguish a 20-element array and an object whose twentieth
+member is discarded by canonicalization. The loan tests try every
+short capacity for the minimal declaration and the fixed test cases
+of its field families. A served-pointer allocation failure rewinds to
+a nonzero offset. A failed site stops before a second complete site.
