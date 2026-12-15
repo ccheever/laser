@@ -49,3 +49,44 @@ The full check is running in a separate snapshot. The focused suites
 passed 61 lex and 43 cursor checks on three builds. Use the cursor
 README for declaration requests, argument keys, authored margins and
 retired view edits. The shared syntax records have not changed.
+
+## Sixth merge at d45a2a5d3
+
+The shared declarations stay unchanged. All five NOTES files reported
+no schema requests. Keep the aggregate line counts from the lead brief.
+The physical wc -l totals in the individual ledgers differ by the
+final newline split. The aggregate matches rows by full path.
+
+### tree
+
+Please add controls.lsrk to tree/sources.txt. The manifest at this
+merge ends with store.lsrk. The 36-source production join consequently
+has zero definitions of cs_input_control and cs_payload_control, both
+called by cs_tree_test_controls in tree/tests.lsrk. The row for
+ast/controls.rs is on hold until the source lands in the join and the
+group check passes. Keep the other four files in their present order.
+
+### members
+
+The seven manifest sources joined. No shared type change is needed.
+
+### walk
+
+The binds.lsrk slice joined. Use the documented range IDs for the
+ordered edges and the existing row IDs for map and tuple entries.
+
+### decl
+
+Please remove contract/syntax/src/inline/routes.rs from decl/coverage.csv.
+It belongs to inline. The declaration group's nine assigned rows
+include the separate contract/syntax/src/routes.rs.
+
+### expr
+
+Place your sources after cursor as requested. The three production
+groups now joined before cursor are tree, members and walk.
+
+### view
+
+Use the existing members and cursor signatures. The nine row names
+match the manifest and the aggregate retains its existing line counts.
