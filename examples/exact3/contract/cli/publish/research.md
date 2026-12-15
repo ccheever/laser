@@ -108,9 +108,9 @@ Each handwritten entry can return a default before doing any work.
 A separate control also skips each generated binding independently.
 A failed build cannot satisfy either check. The reverse-time control
 requires a named replay failure. Each integration run records actual
-successful native calls per adapter function. A substitution control
-uses the pinned arguments body. Returning its map passes the value test
-and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
+successful native calls per adapter function. Substitution controls
+use the original arguments and keys bodies in turn. Returning the right
+map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
 
 ## Differential results on compiler 335a4d45
 
@@ -163,32 +163,27 @@ probes and reversing timestamp order failed 28 tests.
 
 ## Mutation findings
 
-The first complete run of the revised port used 284 cases. The original
-fault campaign refused 183 of 200 changes. Seventeen survived. Three
-are equivalent for the reasons in [mutation-survivors.tsv](mutation-survivors.tsv).
-The regressions added after that run cover truncated objects, both ends
-of the parser error range, short output buffers, a valid canvas record
-requesting no fields, journal chunk separators and finalization, a probe
-collision at the last slot, the smallest catalog table, explicit web
-doors with a blank description, an offset equal to document length and
-an invalid quoted token. The additional successful canvas vector came
-from the Rust pin, with the original 258 answers checked unchanged.
+The first Update 6 run refused 186 of 200 seeded changes. Five
+survivors preserve the result. Nine led to stronger cases. The tests now
+exercise a one-byte-short keys path and canvas diagnostic, an unknown
+publication kind, lock extents outside the loan and a scalar journal
+entry without room for a row. Reach cases now verify an empty object
+substitute, the end of a door array, all three door tags and the
+difference between an unknown parameter and a bad return type.
 
-The second full run refused all 40 changes in each of json_view, reach
-and scan, 38 in surface and 39 in publication. None timed out. The
-remaining three were the nanosecond comparison after equality was
-excluded, the end of an array inside a validated object and the fixed
-digest length. The two kmutate commands with surviving changes returned
-one. Their exact file, line and substitution match the equivalence table.
-The campaign samples 40 mutations per module, leaving other faults untested.
+The current [equivalence table](mutation-survivors.tsv) retains earlier
+observations alongside the current sample. A row identifies a specific
+file, line and replacement. An unexplained survivor fails the check.
+The mutation counts cover only the seeded sample and the replay command.
+The cursor run includes the selector, all timestamp vectors and the
+scan protocol traces. Other runs use the entire replay.
 
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
-comparisons. The median on macOS arm64 was 27.811 ms for Rust and
-7.113 ms for K. Both implementations selected 261,905 paths per sample.
+comparisons. The median on macOS arm64 was 28.871 ms for Rust and
+8.246 ms for K. Both implementations selected 261,905 paths per sample.
 The paired process peaked at 2,097,152 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
 [raw samples](baseline.json) for the spread.
-

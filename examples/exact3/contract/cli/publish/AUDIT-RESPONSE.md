@@ -15,11 +15,14 @@ calls. A missed call leaves a separate marker even when other invocations
 of that function reached K. Each suite uses a fresh directory.
 
 [Suite checks](oracle/adapter/suite.py) record the observed entries and
-refuse missing calls. The two focused suites require the scan, publication
-and manifest paths. The full adapted suite and the separate observation
-test require all eight entries. The [negative control](oracle/adapter/entries.py)
-runs the pinned Rust arguments body. Its returned map passes the test
-and the call proof identifies exactly the missing arguments call. The
+refuse missing calls. Both focused suites require six entries, covering
+arguments, both scan wrappers, both publication wrappers and manifest
+attachment. The full suite also requires shape. The pin's shortcut
+warning check returns before calling keys when the fixture lacks a keys
+file. The separate observation test writes that file and requires all
+eight entries. Two [negative controls](oracle/adapter/entries.py) run
+the pinned arguments and keys bodies in turn. Each returned map passes
+the value test and the proof identifies exactly the missing call. The
 default-return controls still run independently on each binding and
 handwritten entry. Stock and adapted Cargo suites use the original tests.
 
@@ -29,7 +32,7 @@ handwritten entry. Stock and adapted Cargo suites use the original tests.
 for an invalid projected stream or an unexpected decoder status.
 The host checks the input extent, uses fallible reservations and grows
 only up to the smaller of the ABI maximum and eight input lengths plus
-256. This is a retry budget, not a limit on accepted declaration sizes.
+256. The budget limits retries while preserving larger inputs.
 An explicit internal failure stops immediately. A transport shortage at
 the ceiling takes the compatibility path described under F5.
 
@@ -55,7 +58,11 @@ and nested arrays exercise that restriction. See the
 [equivalence table](mutation-survivors.tsv) and the audit entries in
 [evidence](evidence.json). The five kmutate runs use replay cases in
 the copied module. The separate generated comparisons do not contribute
-to mutation refusal counts.
+to mutation refusal counts. The first run on Update 6 exposed nine more
+test gaps. New checks cover a short keys path, a short canvas detail
+buffer, an invalid publication kind, invalid lock extents, scalar journal
+entries, an empty purchase object, door loop termination, door tags and
+the distinction between parameter and return diagnostics.
 
 ## F4. Separate regressions from stock failures
 

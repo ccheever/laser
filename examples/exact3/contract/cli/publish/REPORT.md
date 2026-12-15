@@ -31,7 +31,7 @@ have yet to supply their K compiler and command entry points.
   broke 28 tests. The column mutation failed the new multiline vector.
 * The repository check passed 22 regression tests and checked 2,169
   LLP references with zero errors. Nine paired million-comparison
-  samples had medians of 27.811 ms for Rust and 7.113 ms for K.
+  samples had medians of 28.871 ms for Rust and 8.246 ms for K.
   Combined peak RSS was 2 MiB. This measures the newest-source
   comparator and excludes the directory traversal.
 * The full Cargo and mutation comparisons are running.

@@ -70,7 +70,7 @@ full stdout and stderr logs remain under `$CARGO_TARGET_DIR/cli-publish`.
   controls on the handwritten adapter. The controls use an additional
   scratch test first run against stock Rust. The generated bindings
   have independent skip probes. Runtime guards also detect substitution
-  of the original Rust arguments reader. No control changes a checked-in Rust test.
+  of either original Rust declaration reader. No control changes a checked-in Rust test.
 
 ## Scaffolding
 
@@ -80,14 +80,14 @@ data. No scaffolding contributes to the port totals.
 | Local files | Lines |
 | --- | ---: |
 | Rust observation, generation, controls and timing programs | 807 |
-| Python harness outside the adapter | 490 |
+| Python harness outside the adapter | 495 |
 | JavaScript Wasm runner and shell entry | 21 |
-| Private K protocol tests | 458 |
+| Private K protocol tests | 493 |
 | Rust adapter including constant writer, Plan transport and skip probe | 1214 |
-| Python adapter assembly and suite runner | 345 |
+| Python adapter assembly and suite runner | 353 |
 | Additional host fragment assembled from publication.rs, including replacements | 277 |
 
 The scratch installer also borrows shape for oversized Plans and the
-original arguments function for the substitution control.
+original arguments and keys functions for the substitution controls.
 The separate agent join borrows its adapters directly from the agent
 group. Its code and the vendored base files are excluded here.
