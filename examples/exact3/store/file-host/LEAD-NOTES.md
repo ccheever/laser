@@ -40,6 +40,9 @@ for the numbered file history and the two faults provider modules.
 
 ## Reads and observed lookups
 
+For sequential host reads, use fh_stream_step. The frame retains
+just the last effect. A u64 cursor can cross 4 GiB while the next
+byte loan stays small. See core/NOTES.md for the protocol.
 Commands 104 and 105 of fh_read_step read small metadata files and
 16-byte kernel identities. Op 2 with zero flags opens for reading.
 Each op 12 requests a single sequential read. The descriptor remains

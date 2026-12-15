@@ -700,3 +700,75 @@ count to 1,065 with 122 remaining ignored. The hourly explorer injected
 5,459 failures and reported zero findings. Only the four expected
 production paths changed in that integration. The 514 other store
 files matched the pin.
+
+## Streaming beyond one byte loan
+
+The earlier whole-file read adapter kept the full completion history.
+The new fh_stream_step takes only its previous effect and one result.
+K advances the u64 cursor, sets the next window, retries interruption,
+preserves the first error and orders the close. The host issues one
+read into initialized storage. It retains the file and resulting Vec.
+The work tally still counts one logical read. The same 1,024 Rust
+schedules now check both the original small-loan interface and the
+constant-size frame. The private cases cross 4 GiB and wrap the u32
+effect index without allocating a file of that size. The real-file
+comparison adds a direct read and symlink read at 1,048,583 bytes.
+A synthetic cursor is weaker evidence than a real multi-gigabyte read.
+
+The 18-source build on 2f0700f0 approved 284 sites with 194 residual
+checks and zero counterexamples. The replay passed 652 tests on all
+three arms and 39,178 Rust observations. Thirteen targeted mutations
+failed. The first independent sample rejected 38 of 40. It missed an
+overflow test at exactly the last u64 position and an interrupted
+identity read with an inconsistent 16-byte cursor. Both new boundary
+cases reject the corresponding change. The paired admission medians
+were 1,831,000 ns Rust, 3,015,875 ns K and 1,833,458 ns Rust repeat.
+The peaks were 2,260,992 and 2,244,608 bytes respectively.
+
+## Independent path and adapter checks
+
+The path generator runs in a separate test workspace against the
+original tally, name classifier and Rust path operations. Seed
+0x903ba88726721f41 produced a million pairs with arbitrary bytes, all
+256 single bytes, long names, dot components, repeated separators,
+embedded controls and decimal and incarnation boundaries. The run
+compares staging paths, parent prefixes, equality, file classification,
+counts and the effect on the ordered creation list. It agreed on every
+case. These are lexical path comparisons. They do not claim that a
+filesystem will accept a given spelling.
+
+The first omission probe stopped with
+`AssertionError: ('native::names::fh_core_names_vectors', ...)`
+even though its Rust test passed. The expected rows omitted the
+70 class observations. With the complete rows it stopped with
+`AssertionError: {'fh_draw_valid'}`. The ordinary store tests use
+seeded identities, so they bypass validation of a live random draw.
+The isolated audit now checks an unseeded identity, a positioned write
+against FileExt and replay limits against stock observations. It
+instruments a disposable binding at the real call boundary. An early
+return leaves the K call marker absent. The unchanged Rust suites
+receive the normal generated binding, with no marker or bypass.
+
+The root coverage file now contains only the nine lead rows. Pending
+paths remain visible in pending.csv and in the combined inventory.
+This keeps other writers' paths outside the coordinator's graded ledger
+until they publish their own evidence.
+
+The strengthened audit rejected 28 omissions. Twenty-six changed
+a result or a test verdict. For fh_service_default an all-zero
+substitute is the correct initial projection. The live draw was valid,
+so always accepting it also left the outcome unchanged. In these
+two cases only the missing call marker rejected the bypass. The
+independent K cases separately check both invalid halves. The
+repeated sample on stream.lsrk rejected 40 of 40 changes without a
+timeout. The separate path run on the 18-source library matched
+87,381 exhaustive short paths, one million generated pairs, 37
+file reads and one live kernel draw.
+
+The 16-source integration began on 378c10b8 before the compiler
+rollout. It passed 39,104 observations, 647 K tests and all 210
+targeted changes. The runtime adapter preserved all 1,187 default
+Rust outcomes. Two more cases passed explicitly, including 5,459
+injected failures with zero findings. The isolated probe matched 45
+lookup and read observations. This is historical evidence because
+the compiler was replaced during that check.

@@ -76,8 +76,10 @@ and operations to charge even on failure.
 K issues open, read and close requests for whole metadata files and
 16-byte kernel identities. It owns loan growth, the cursor, retries and
 the EOF decision. The host retains the descriptor and initialized byte
-buffer. A file filling the largest u32 loan leaves no room to check for
-EOF. The reader then closes and reports FileTooLarge.
+buffer. The native reader uses a u64 offset and passes only the last
+effect back to K. The bounded history interface for small byte loans
+remains available. It reports status 8 if a full u32 loan cannot
+accommodate an EOF probe.
 
 K requests the name observer before metadata lookup or an observed
 read. It separates missing files from failed callbacks and latches the
@@ -95,15 +97,15 @@ an independent Rust model and returns K's answer. Rust owns the trace
 vectors, test schedules, temporary paths, host calls, error text and the
 surrounding store and disk. The native names and fault files are partial.
 
-The 1,017 lines of core K use the frozen 349-line shared schema.
+The 1,059 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,578 |
-| Rust adapter and constant exporter | 1,105 |
-| K replay decoder and tests | 829 |
-| Python capture, replay, integration, measurement and runner | 865 |
+| Rust observer, oracle and benchmark | 1,815 |
+| Rust adapter and constant exporter | 1,098 |
+| K replay decoder and tests | 877 |
+| Python capture, replay, integration, measurement and runner | 1,020 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 
@@ -140,6 +142,10 @@ toolchain. On macOS it also uses xcrun for the system linker.
   hourly service and error exploration cases. A separate copy tests
   observer errors against the 45 Rust answers in core/oracle/lookup.txt
   and checks 74 file and directory operations against the captured Rust rows.
+  A seeded generator compares one million pairs of Unix paths with
+  Rust. A separate instrumented test binary checks every required
+  adapter entry and suppresses each K call in turn. It requires both
+  the observed result and the underlying call in the positive run.
   See [evidence.json](evidence.json).
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in

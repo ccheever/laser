@@ -80,6 +80,19 @@ operation before that lookup. On an observed read failure, a contains
 the payload flags from fh_names_state. Publish the first error and
 stop messages indicated by those bits.
 
+Use fh_stream_step(cmd, last, value, errno, cancel) to read through
+the native adapter without retaining a completion history. Start
+with last.op equal to cmd (104 or 105) and the other fields zero.
+Perform exactly the returned effect. Supply it unchanged as last
+with one result and errno. On an open the result is the descriptor
+token. On a read it is the number of bytes received. The u64 offset
+in a is the position in host storage. Expose only the next b bytes
+to the pending read. The index is a wrapping sequence number.
+Pass cancel to stop before issuing another effect. Even a cancelled
+read can require op 3 to release an owned descriptor. The flags in
+op 3 preserve the result through the close. Op 0 is terminal and a
+is the total length. Discard the prefix on a nonzero terminal status.
+
 Use fh_read_step(request, completions, bytes) for command 104 to read a
 whole file and 105 to read a 16-byte identity from the kernel source.
 The path belongs to the caller. Use the same completion and cancellation

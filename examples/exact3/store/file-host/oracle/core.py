@@ -80,3 +80,18 @@ def adapt(package):
         assert src.count(old) == 1, old
         src=src.replace(old,new)
     names.write_text(src+"\n"+Path("core/oracle/adapter/names.rs").read_text())
+
+def generated(work, workspace, run, info):
+    root = work/"paths"
+    module = workspace(root)/"src/native/names.rs"
+    with module.open("a") as f:
+        f.write("\n"+Path("core/oracle/paths.rs").read_text())
+    count = work/"generated.txt"
+    count.unlink(missing_ok=True)
+    os.environ["FH_GENERATED_PATHS"] = str(count)
+    result = run("rung3","cargo","test","--offline","--locked","--release",
+                 "--target-dir",work/"paths-target","-p","exact-store-file-host",
+                 "--features","observe","--lib","fh_core_paths",cwd=root)
+    assert "test native::names::fh_core_paths ... ok" in result
+    info["generated_paths"] = int(count.read_text())
+    assert info["generated_paths"] >= 1_000_000

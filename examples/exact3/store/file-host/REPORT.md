@@ -8,24 +8,23 @@ their providers. The new compiler accepts the system archive tool.
 
 ## Current build
 
-The root coverage file lists nine lead rows and pending.csv holds
-the other 101 paths. The later 15-source check passed 39,059 rows,
-199 mutations and 1,065 Rust cases on the previous compiler.
-The new 2f0700f0 build passed all 36 read-only record exchanges
-across modules. An optional wasm32 build of the full K sources
-failed with unknown type name LaserArena. Native checks continue.
-The committed integration evidence below covers the 14 sources
-before the SAPI_ rename and the observer correction. The reader and
-metadata changes at e3e0f59e4 are under combined test. The new 17-source
-control build passed 39,178 rows in 651 K tests and matched an isolated
-adapter probe on 74 control operations and 45 lookup and read cases.
-Forcing an observer on growth survived the first mutation sample.
-The new private test for independent flags rejects it. The provider
-rename first failed with LSR0102 at core/request.lsrk line 77 and now
-builds. The separate lookup check exposed publication after an injected
-NotFound, with Ok(()) where Rust returned Err(NotFound). All 45 lookup
-and read answers now agree. A fresh target per overlay preserved all
-390 library names before and after the additional test.
+The 18-source release build on compiler 2f0700f0 verified with
+284 approved sites, 194 residual sites and zero counterexamples.
+All 652 K tests passed on 39,178 observations. The new reader
+crosses 4 GiB in a synthetic boundary case. It uses one frame and
+a u64 cursor in the native adapter. The separate path check matched
+one million pairs and 87,381 exhaustive spellings. The focused
+omission audit caught 28 skipped K calls. The call marker alone
+detected two of them. The combined rerun on this compiler is in
+progress. The Unix library builds natively. The additional full
+wasm32 attempt failed with unknown type name LaserArena.
+
+The 15- and 16-source checks matched all 1,187 default Rust outcomes
+and passed both additional cases. The 16-source run spanned the
+compiler change. The prior observer mismatch on NotFound now passes
+the isolated 45-case check. The 74 file and directory observations
+also agree between stock and adapter. Earlier results below reflect
+the older provider before the K read adapter was introduced.
 
 ## Completed 14-source check on 378c10b8
 
