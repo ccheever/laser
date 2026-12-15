@@ -1,0 +1,31 @@
+fn core_refusal_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn core_refusal_fix(key: u32) -> u32:
+	if key==0: return 1
+	if key==13: return 2
+	return 0
+
+@export_abi
+pub fn core_refusal_named(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if core_refusal_equal(a: name, b: b"layout.grid-track-limit"): return 0
+	if core_refusal_equal(a: name, b: b"layout.writing-mode"): return 1
+	if core_refusal_equal(a: name, b: b"layout.positioned-block-alignment"): return 2
+	if core_refusal_equal(a: name, b: b"layout.solver.flex"): return 3
+	if core_refusal_equal(a: name, b: b"layout.solver.grid"): return 4
+	if core_refusal_equal(a: name, b: b"layout.solver.inline"): return 5
+	if core_refusal_equal(a: name, b: b"layout.solver.columns"): return 6
+	if core_refusal_equal(a: name, b: b"layout.solver"): return 7
+	if core_refusal_equal(a: name, b: b"layout.space"): return 8
+	if core_refusal_equal(a: name, b: b"layout.fragmentation"): return 9
+	if core_refusal_equal(a: name, b: b"layout.length"): return 10
+	if core_refusal_equal(a: name, b: b"layout.measured-leaf"): return 11
+	if core_refusal_equal(a: name, b: b"layout.node"): return 12
+	if core_refusal_equal(a: name, b: b"layout.font-range"): return 13
+	return 14

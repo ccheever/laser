@@ -46,6 +46,7 @@ fn gm_lifecycle(edit s: Slice[u64], pc: u64) -> u32:
 		s[GM_BYTES_F]+=s[GM_CHARGE_F]
 		let t=s[GM_ARG_F]
 		let got=gm_accept(edit s:, stamp: t)
+		if got!=0: return GM_PANIC_OP
 		s[GM_NEXT_F]=0
 		if s[GM_NOTICE_F]==3: return gm_call(edit s:, entry: 130, resume: 101)
 		s[GM_PC_F]=101

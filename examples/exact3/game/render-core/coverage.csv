@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/depth_fit.rs,109,src,complete,3,schedule/depth_fit.lsrk schedule/projection.lsrk types.lsrk,K owns checked declarations and fit rows in borrowed frame storage
 game/render-core/src/schedule.rs,300,src,complete,3,schedule/builders.lsrk schedule/projection.lsrk,All pass operations and validation. Caller lends tables. Experimental runtime API
-game/render-core/tests/lit_scheduled.rs,368,test,replayed,3,oracle/adapter/overlay.py,Four unchanged cases execute the K slice. Frame and lit remain Rust
-game/render-core/tests/post_baseline.rs,73,test,replayed,3,oracle/adapter/overlay.py,All three original cases including Metal readback through the schedule overlay
+game/render-core/tests/lit_scheduled.rs,368,test,replayed,3,schedule/builders.lsrk schedule/depth_fit.lsrk,Four unmodified cases through the schedule and fitted depth adapter
+game/render-core/tests/post_baseline.rs,73,test,replayed,3,schedule/builders.lsrk schedule/projection.lsrk,All three original cases including Metal readback through the schedule overlay

@@ -4,19 +4,21 @@ pub fn gs_dense_next(words: Slice[u64], start: u32) -> GsSpan:
 	requires words.len<=8
 	let end=words.len*64
 	var row=start
-	while row<end:
+	for i in 0..<words.len:
+		if row>=end: break
 		let rest=words[row/64]>>(row&63)
 		if rest!=0:
 			row+=ctz64(rest)
 			let first=row
-			while row<end:
+			for j in 0..<words.len:
+				if row>=end: break
 				let absent=(~words[row/64])>>(row&63)
 				if absent!=0:
 					row+=ctz64(absent)
 					break
 				row=(row/64+1)*64
 			return GsSpan(first:, count: row-first)
-		row=(row|63)+1
+		row=1+(row|63)
 	return GsSpan(first: end, count: 0)
 
 // Limit a mixed run to the first change of source for a single term.
@@ -29,7 +31,8 @@ pub fn gs_dense_piece(own: Slice[u64], start, count: u32) -> GsSpan:
 	let first=as_u32((own[start/64]>>(start&63))&1)
 	var row=start
 	let end=start+count
-	while row<end:
+	for i in 0..<own.len:
+		if row>=end: break
 		var change=own[row/64]
 		if first==1: change=~change
 		let rest=change>>(row&63)

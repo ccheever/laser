@@ -1,0 +1,518 @@
+// The private directory has 16384 buckets at <= 50% occupancy.
+// Each row holds five key fields, length plus safety, and 16 packed
+// words. Payload ordinal zero means a miss. No tombstones are needed
+// because pressure clears the entire cache.
+const CT_FIRST: u32=16385
+const CT_LIMIT: u32=8192
+const CT_STRIDE: u32=22
+
+@export_abi
+pub fn ct_cache_len(a: Slice[u32]) -> u32:
+	if a.len==0: return 0
+	return a[0]
+
+@export_abi
+pub fn ct_cache_need(a: Slice[u32]) -> u32:
+	let n=ct_cache_len(a)
+	if n>=CT_LIMIT: return CT_FIRST+CT_LIMIT*CT_STRIDE
+	return CT_FIRST+(n+1)*CT_STRIDE
+
+@export_abi
+pub fn ct_clear(edit a: Slice[u32]) -> bool:
+	facets fuel
+	if a.len<CT_FIRST: return false
+	for i in 0..<CT_FIRST: a[i]=0
+	return true
+
+fn ct_key(a: Slice[u32], row: u32, key: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<5:
+		if a[row+i]!=key[i]: return false
+	return true
+
+@export_abi
+pub fn ct_bucket(a, key: Slice[u32]) -> bool:
+	facets fuel
+	if key.len!=5: return false
+	for i in 0..<ct_cache_len(a):
+		if ct_key(a:, row: CT_FIRST+i*CT_STRIDE, key:): return true
+	return false
+
+fn ct_hash(key: Slice[u32], word: Slice[u8]) -> u32:
+	facets fuel
+	var h: u32=2166136261
+	for i in 0..<key.len: h=(h^key[i])*%16777619
+	for j in 0..<word.len: h=(h^as_u32(word[j]))*%16777619
+	return (h&16383)+1
+
+fn ct_matches(a: Slice[u32], row: u32, key: Slice[u32], word: Slice[u8]) -> bool:
+	facets fuel
+	if (a[row+5]&255)!=word.len or not ct_key(a:, row:, key:): return false
+	for j in 0..<word.len:
+		let bits=a[row+6+(j>>2)]
+		if as_u8(bits>>((j&3)*8))!=word[j]: return false
+	return true
+
+fn ct_slot(a, key: Slice[u32], word: Slice[u8]) -> u32:
+	facets fuel
+	var pos=ct_hash(key:, word:)
+	for step in 0..<16384:
+		let id=a[pos]
+		if id==0: return pos
+		let row=CT_FIRST+(id-1)*CT_STRIDE
+		if ct_matches(a:, row:, key:, word:): return pos
+		pos=(pos&16383)+1
+	return 0
+
+@export_abi
+pub fn ct_get(a, key: Slice[u32], word: Slice[u8]) -> u32:
+	facets fuel
+	if a.len<CT_FIRST or key.len!=5 or word.len==0 or word.len>64: return 0
+	return a[ct_slot(a:, key:, word:)]
+
+// Low word is the payload slot, high word is 1 append, 2 upgrade,
+// 3 evict all then append. Zero leaves every payload alone.
+@export_abi
+pub fn ct_insert(edit a: Slice[u32], key: Slice[u32], word: Slice[u8], safe: bool) -> u64:
+	facets fuel
+	if key.len!=5 or word.len==0 or word.len>64 or base_validate(word)!=as_u64(word.len): return 0
+	if a.len<CT_FIRST: return 0xffffffffffffffff
+	var pos=ct_slot(a:, key:, word:)
+	let id=a[pos]
+	if id!=0:
+		let meta=CT_FIRST+(id-1)*CT_STRIDE+5
+		if not safe or (a[meta]&256)!=0: return 0
+		a[meta]=a[meta]|256
+		return 0x200000000|as_u64(id)
+	if a.len<ct_cache_need(a): return 0xffffffffffffffff
+	var action: u64=0x100000000
+	if a[0]>=CT_LIMIT:
+		let _=ct_clear(edit a:)
+		pos=ct_hash(key:, word:)
+		action=0x300000000
+	let row=CT_FIRST+a[0]*CT_STRIDE
+	for i in 0..<5: a[row+i]=key[i]
+	a[row+5]=word.len|(ct_yes(safe)<<8)
+	for i in 0..<word.len:
+		let p=row+6+(i>>2)
+		if (i&3)==0: a[p]=0
+		a[p]=a[p]|(as_u32(word[i])<<((i&3)*8))
+	let next=a[0]+1
+	a[pos]=next
+	a[0]=next
+	return action|as_u64(next)
+
+@export_abi
+pub fn ct_count_clusters(g: Slice[u32]) -> u32:
+	facets fuel
+	var previous: u32=0xffffffff
+	var count: u32=0
+	for i in 0..<g.len:
+		if g[i]!=previous:
+			count=count+1
+			previous=g[i]
+	return count
+
+@export_abi
+pub fn ct_interior(bits: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 1..<bits.len:
+		if i>65535: break
+		if bits[i]==0:
+			if n==ids.len: return 0xffffffff
+			ids[n]=i
+			n=n+1
+	return n
+
+@export_abi
+pub fn ct_safety(ids: Slice[u32], edit bits: Slice[u8]) -> bool:
+	facets fuel
+	if bits.len<2 or ids.len==0: return false
+	for i in 0..<bits.len: bits[i]=1
+	for j in 0..<ids.len:
+		if ids[j]<bits.len: bits[ids[j]]=0
+	return true
+
+@export_abi
+pub fn ct_word_batch(hits, misses, count, unseen: u32, doubled, self_safe: bool) -> bool:
+	if doubled and not self_safe: return false
+	if hits==0 or as_u64(hits)*3<as_u64(misses): return false
+	return unseen==0 or as_u64(count)+as_u64(unseen)<8192
+
+@export_abi
+pub fn ct_word_ok(word: Slice[u8]) -> bool:
+	facets fuel
+	if word.len==0 or word.len>64 or base_validate(word)!=as_u64(word.len): return false
+	for i in 0..<word.len:
+		if word[i]==32: return false
+	return true
+
+fn ct_scan_word(text: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var at=start
+	var last: u32=0
+	while at<text.len and text[at]!=32:
+		let cp=base_scalar(s: text, at:)
+		last=as_u32(cp)
+		at=as_u32(cp>>32)
+	if at-start>64 or not ct_neighbor(last) or not ct_neighbor(as_u32(base_scalar(s: text, at: start))): return 0
+	return at
+
+fn ct_seen(text, word: Slice[u8], spans: Slice[u32]) -> bool:
+	facets fuel
+	for j in 0..<spans.len:
+		let span=spans[j]
+		if (span&255)==word.len and text.eq_at(span>>8, word): return true
+	return false
+
+// The compact CTLine contains just the first occurrence of each
+// non-certified word. dst may be as short as the input.
+@export_abi
+pub fn ct_batch(text: Slice[u8], key, a: Slice[u32], self_safe: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>4096 or text.len>dst.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+	var hits: u32=0
+	var misses: u32=0
+	var spaces=false
+	var doubled=false
+	var used: u32=0
+	var n: u32=0
+	var spans: FixedArray[u32, 4096]=fixed_new()
+	var at: u32=0
+	while at<text.len:
+		if text[at]==32:
+			if at>0 and text[at-1]==32: doubled=true
+			spaces=true
+			at=at+1
+			continue
+		let start=at
+		at=ct_scan_word(text:, start:)
+		if at==0: return 0xffffffff
+		let size=at-start
+		let word=text.tail(start).take(size)
+		let id=ct_get(a:, key:, word:)
+		if id!=0 and (a[CT_FIRST+(id-1)*CT_STRIDE+5]&256)!=0:
+			hits=hits+1
+			continue
+		misses=misses+1
+		if ct_seen(text:, word:, spans: spans.as_slice().take(n)): continue
+		spans[n]=(start<<8)|size
+		if n>0:
+			dst[used]=32
+			used=used+1
+		for i in 0..<size: dst[used+i]=word[i]
+		used=used+size
+		n=n+1
+	if not spaces or not ct_word_batch(hits:, misses:, count: ct_cache_len(a), unseen: n, doubled:, self_safe:): return 0xffffffff
+	return used
+
+// Build a sequence of (payload slot, absolute base). Zero is a space.
+// A miss invalidates the entire plan before any glyph is published.
+@export_abi
+pub fn ct_assembly(text: Slice[u8], base: u32, key, a: Slice[u32], edit plan: Slice[u32]) -> u32:
+	facets fuel
+	if text.len>4096 or base>0xffffffff-text.len or base_validate(text)!=as_u64(text.len): return 0
+	var at: u32=0
+	var n: u32=0
+	while at<text.len:
+		let start=at
+		var id: u32=0
+		if text[at]==32: at=at+1
+		else:
+			while at<text.len and text[at]!=32: at=at+1
+			id=ct_get(a:, key:, word: text.tail(start).take(at-start))
+			if id==0 or (a[CT_FIRST+(id-1)*CT_STRIDE+5]&256)==0: return 0
+		if n+2>plan.len: return 0
+		plan[n]=id
+		plan[n+1]=base+start
+		n=n+2
+	return n
+
+@export_abi
+pub fn ct_rebase(edit clusters: Slice[u32], base: u32, relative: bool) -> bool:
+	facets fuel
+	for i in 0..<clusters.len:
+		let c=clusters[i]
+		if relative:
+			if c<base: clusters[i]=0
+			else: clusters[i]=c-base
+		else:
+			if c>0xffffffff-base: return false
+			clusters[i]=c+base
+	return true
+
+@export_abi
+pub fn ct_join_bits(ids: Slice[u32], first: bool, edit bits: Slice[u8]) -> bool:
+	facets fuel
+	if bits.len==0: return false
+	for i in 0..<bits.len: bits[i]=1
+	if not first: bits[0]=0
+	for i in 0..<ids.len:
+		if ids[i]<bits.len: bits[ids[i]]=0
+	return not first or ids.len>0
+
+// Cursor fields: next byte, next glyph, cluster count, incomplete,
+// start byte, start glyph, start cluster, first and last glyph ids.
+// A space mismatch stops the scan without rolling back earlier inserts.
+fn ct_cross(g: Slice[u32], edit cursor: Slice[u32]) -> bool:
+	facets fuel
+	let j=cursor[1]
+	if j==0 or g[j*4]!=g[j*4-4]: cursor[2]=cursor[2]+1
+	cursor[1]=j+1
+	return true
+
+fn ct_edges(word: Slice[u8], g: Slice[u32], begin, end, base, space: u32) -> bool:
+	facets fuel
+	if begin>0 and g[begin-3]!=space: return false
+	if end<g.len and g[end+1]!=space: return false
+	if g[begin]!=base or f32_from_bits(g[begin+2])<0.0 or f32_from_bits(g[begin+3])!=0.0: return false
+	var p: u32=0
+	while p<word.len:
+		let cp=base_scalar(s: word, at: p)
+		let next=as_u32(cp>>32)
+		if p==0:
+			if not ct_neighbor(as_u32(cp)): return false
+			if begin+4<end:
+				if g[begin+4]!=base+next: return false
+			else if next!=word.len: return false
+		if next==word.len:
+			if not ct_neighbor(as_u32(cp)) or g[end-4]!=base+p: return false
+			if end-begin>=8 and g[end-8]==g[end-4]: return false
+		p=next
+	return g[begin+1]<=65535 and g[end-3]<=65535
+
+// 0 and 1 finish the scan, 2 requests the first glyph's bounds,
+// 3 requests publication. g rows are cluster, id, advance and x offset.
+@export_abi
+pub fn ct_harvest(text: Slice[u8], base, space: u32, g, key, a: Slice[u32], cert: Slice[u64], flags: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if cursor.len<9 or text.len==0 or text.len>4096 or g.len==0 or g.len%4!=0 or base>0xffffffff-text.len: return 0
+	while cursor[0]<text.len:
+		let start=cursor[0]
+		let abs=base+start
+		while cursor[1]<g.len/4 and g[cursor[1]*4]<abs:
+			let advanced=ct_cross(g:, edit cursor:)
+		let begin=cursor[1]*4
+		if text[start]==32:
+			if begin>=g.len or g[begin]!=abs or g[begin+1]!=space: return 0
+			let advanced=ct_cross(g:, edit cursor:)
+			cursor[0]=start+1
+			continue
+		var end=start
+		while end<text.len and text[end]!=32: end=end+1
+		cursor[4]=start
+		cursor[5]=cursor[1]
+		cursor[6]=cursor[2]
+		cursor[0]=end
+		while cursor[1]<g.len/4 and g[cursor[1]*4]<base+end:
+			let advanced=ct_cross(g:, edit cursor:)
+		let stop=cursor[1]*4
+		let word=text.tail(start).take(end-start)
+		if word.len>64 or begin==stop or cursor[2]==cursor[6] or base_validate(word)!=as_u64(word.len):
+			cursor[3]=1
+			continue
+		let id=ct_get(a:, key:, word:)
+		if id!=0 and (a[CT_FIRST+(id-1)*CT_STRIDE+5]&256)!=0: continue
+		if not ct_edges(word:, g:, begin:, end: stop, base: abs, space:) or cursor[2]-cursor[6]>65535:
+			cursor[3]=1
+			continue
+		let first=g[begin+1]
+		let last=g[stop-3]
+		if ct_proof(a: cert, op: 2, prev: space, cur: first)==0 or ct_proof(a: cert, op: 1, prev: last, cur: space)==0:
+			cursor[3]=1
+			continue
+		cursor[7]=first
+		cursor[8]=last
+		let result=ct_bounds_query(flags:, gid: first)
+		if result==0: return 2
+		if result==1: return 3
+		cursor[3]=1
+	return ct_yes(cursor[3]==0 and cursor[1]==g.len/4)
+
+@export_abi
+pub fn ct_resume(flags: Slice[u8], edit cursor: Slice[u32]) -> bool:
+	facets fuel
+	if cursor.len<9: return false
+	if ct_bounds_query(flags:, gid: cursor[7])==1: return true
+	cursor[3]=1
+	return false
+
+// Coalescing is a resumable scan. The selected fallback must be a
+// single face in a single direction across at least two distinct spans.
+// State is byte cursor, fallback, direction+1, run count, fallback runs,
+// western punctuation, code point and script. Each span is (range, id).
+// 0 refuses, 1 succeeds, 2 needs a character lookup, 3 needs the
+// learned script face, 4 needs requested coverage, 5 learned coverage.
+@export_abi
+pub fn ct_cascade(text: Slice[u8], requested: u64, mask: Slice[u64], event: u32, answer: u64, known: bool, edit state: Slice[u64], edit spans: Slice[u64]) -> u32:
+	facets fuel
+	if text.len>4096 or mask.len!=2 or state.len<9 or spans.len/2<text.len: return 0
+	var op=event
+	while state[0]<as_u64(text.len):
+		let p=as_u32(state[0])
+		let cp=base_scalar(s: text, at: p)
+		let c=as_u32(cp)
+		if c==0xffffffff: return 0
+		let end=cp>>32
+		state[6]=as_u64(c)
+		var face=requested
+		if c<128:
+			if c<32 or c>126 or (mask[c>>6]&(as_u64(1)<<(c&63)))==0: return 0
+		else if (ct_char(c)&1)!=0:
+			if op==0: return 4
+			if not known: return 0
+			state[5]=1
+		else:
+			if (ct_char(c)&2)==0: return 0
+			if op==0: return 2
+			if op==2:
+				if not known:
+					state[7]=as_u64(ct_script(c))
+					if state[7]==0: return 0
+					return 3
+				face=answer
+			else if op==3:
+				if not known: return 0
+				state[8]=answer
+				return 4
+			else if op==4:
+				if known: return 0
+				return 5
+			else if op==5 and known: face=state[8]
+			else: return 0
+			var direction: u64=1
+			if (c>=0x0591 and c<=0x05f4) or (c>=0x0600 and c<=0x06ff): direction=2
+			if face==requested or (state[2]!=0 and (state[1]!=face or state[2]!=direction)): return 0
+			state[1]=face
+			state[2]=direction
+		let n=as_u32(state[3])*2
+		if n>0 and spans[n-1]==face:
+			spans[n-2]=(spans[n-2]&0xffffffff00000000)|end
+		else:
+			if face!=requested: state[4]=state[4]+1
+			spans[n]=(state[0]<<32)|end
+			spans[n+1]=face
+			state[3]=state[3]+1
+		state[0]=end
+		op=0
+	if state[4]<2: return 0
+	return 1
+
+// Build the miss-only text, or identify the original span to ask CT
+// for. Ranges pair batch offsets with their original source offsets.
+@export_abi
+pub fn ct_misses(text: Slice[u8], spans: Slice[u64], fallback: u64, key, a: Slice[u32], edit dst: Slice[u8], edit ranges: Slice[u32]) -> u64:
+	facets fuel
+	if text.len>4096 or dst.len<text.len or spans.len%2!=0 or ranges.len/4<spans.len/2: return 0xffffffffffffffff
+	var count: u32=0
+	var n: u32=0
+	var used: u32=0
+	var first=text.len
+	var last: u32=0
+	for j in 0..<spans.len/2:
+		if spans[j*2+1]!=fallback: continue
+		let start=as_u32(spans[j*2]>>32)
+		let end=as_u32(spans[j*2])
+		if start<last or start>=end or end>text.len: return 0xffffffffffffffff
+		if count==0: first=start
+		last=end
+		count=count+1
+		let word=text.tail(start).take(end-start)
+		if ct_get(a:, key:, word:)!=0: continue
+		if ct_repeat(dst:, word:, ranges: ranges.take(n*4)): continue
+		if used!=0:
+			if used==dst.len: return 0xffffffffffffffff
+			dst[used]=32
+			used=used+1
+		if word.len>dst.len-used: return 0xffffffffffffffff
+		ranges[n*4]=used
+		ranges[n*4+2]=used
+		if ct_copy_name(s: word, edit dst: dst.tail_mut(used))!=word.len: return 0xffffffffffffffff
+		used=used+word.len
+		ranges[n*4+1]=used
+		ranges[n*4+3]=used
+		n=n+1
+	if n==0: return 0
+	if n<count and ct_cache_len(a)+n<8192: return 0x1000000000000|(as_u64(used)<<16)|as_u64(n)
+	var i: u32=0
+	for j in 0..<spans.len/2:
+		if spans[j*2+1]!=fallback: continue
+		let start=as_u32(spans[j*2]>>32)
+		let end=as_u32(spans[j*2])
+		ranges[i]=start-first
+		ranges[i+1]=end-first
+		ranges[i+2]=start
+		ranges[i+3]=end
+		i=i+4
+	return (as_u64(first)<<32)|(as_u64(last)<<16)|as_u64(count)
+
+@export_abi
+pub fn ct_separators(edit units: Slice[u32], western: bool) -> bool:
+	facets fuel
+	for i in 0..<units.len:
+		let x=units[i]
+		if x<128 or (western and (ct_char(x)&1)!=0): units[i]=32
+	return true
+
+fn ct_repeat(dst, word: Slice[u8], ranges: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<ranges.len/4:
+		let p=ranges[i*4]
+		if ranges[i*4+1]-p==word.len and dst.eq_at(p,word): return true
+	return false
+
+// Range extraction over one visual run. Cursor is next glyph, first
+// glyph, end glyph, pending gid. Skip one unsafe word without skipping
+// the next separator. Refuse the entire batch for an unexpected glyph.
+@export_abi
+pub fn ct_partition(g: Slice[u32], word: Slice[u8], start, space: u32, rtl: bool, cert: Slice[u64], flags: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if g.len%4!=0 or cursor.len<4 or word.len==0 or word.len>4096 or start>4096: return 0
+	let end=start+word.len
+	var i=cursor[0]
+	while i<g.len/4:
+		if g[i*4]>=start and g[i*4]<end: break
+		if g[i*4+1]!=space: return 0
+		i=i+1
+	let first=i
+	while i<g.len/4 and g[i*4]>=start and g[i*4]<end: i=i+1
+	if first==i or (first>0 and g[first*4-3]!=space) or (i<g.len/4 and g[i*4+1]!=space): return 0
+	cursor[0]=i
+	cursor[1]=first
+	cursor[2]=i
+	if rtl:
+		var p: u32=0
+		var x: u32=0
+		while p<word.len:
+			let cp=base_scalar(s: word, at: p)
+			x=as_u32(cp)
+			if x==0xffffffff: return 0
+			p=as_u32(cp>>32)
+		if (x>=0x591 and x<=0x5c7) or (x>=0x64b and x<=0x65f) or x==0x670 or (x>=0x6d6 and x<=0x6ed): return 1
+	if f32_from_bits(g[first*4+2])<0.0: return 1
+	let gid=g[first*4+1]
+	if gid>65535: return 0
+	if first>0 and not ct_pair_both(cert:, space:, gid:): return 1
+	if i<g.len/4:
+		let last=g[i*4-3]
+		if last>65535: return 0
+		if not ct_pair_both(cert:, space:, gid: last): return 1
+	if word.len>64 or f32_from_bits(g[first*4+3])!=0.0: return 2
+	if rtl: return 3
+	cursor[3]=gid
+	let q=ct_bounds_query(flags:, gid:)
+	if q==0: return 4
+	if q==1: return 3
+	return 2
+
+fn ct_pair_both(cert: Slice[u64], space, gid: u32) -> bool:
+	return ct_proof(a: cert, op: 2, prev: space, cur: gid)!=0 and ct_proof(a: cert, op: 1, prev: gid, cur: space)!=0
+
+@export_abi
+pub fn ct_space_valid(id, space, x, y, advance: u32, same: bool) -> bool:
+	return same and id==space and f32_from_bits(x)==0.0 and f32_from_bits(y)==0.0 and f32_from_bits(advance)>=0.0
+
+@export_abi
+pub fn ct_pressure(n, added: u32, compact: bool) -> bool:
+	return not compact and as_u64(n)+as_u64(added)>=8192

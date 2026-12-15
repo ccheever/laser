@@ -1,0 +1,18 @@
+file	line	was	became	reason
+check/bounds.lsrk	40	false	true	Input to base_digits is a zero-extended u32. Its sign bit is always clear as a 64-bit integer, so signed and unsigned formatting agree.
+check/cache.lsrk	49	<	<=	The extra iteration copies state[end+1] over state[end] immediately before state[end] is replaced with the selected slot. end is 1 through 4, the loan has 9 or more words, and the temporary copy is never observed.
+check/infer.lsrk	91	<	<=	The four-word lookup returns an index from 0 through 3 or PLAN_NONE (u32::MAX). Four cannot be returned.
+check/infer.lsrk	146	depth[0]==tab[t+9]+1	false	The outer closing marker is the last item of a single parsed expression. Falling through decrements the depth, then returns 2 at end of input. The caller restores the saved depth in either case.
+check/pairs.lsrk	79	<=	<	The last empty substring after a trailing delimiter is skipped by lo==hi. The preceding shape pass already diagnosed every empty list member.
+check/probes.lsrk	34	value.read_u32_le(0)!=1	false	An accepted authored color dial holds one half or a pair. A pair also fails the numeric suffix length check (88 bytes versus 32). Host colors are refused in the dial stage.
+check/probes.lsrk	58	<	<=	Tag 4 returns the inherited color earlier in the same function. Changing the comparison for the numeric dial branch has no effect.
+check/reach.lsrk	57	<	<=	Only distinct token ids enter the heap. Sibling values cannot tie because the visit mark is assigned on enqueue.
+check/reach.lsrk	86	>	>=	The additional iteration exchanges the only remaining element with itself and sifts a zero-length prefix without comparing children. The token id at index zero remains unchanged.
+check/finish.lsrk	12	<	<=	The enclosing branch already established that the two coordinates differ.
+check/finish.lsrk	17	<	<=	The enclosing branch already established that the two bytes differ.
+check/finish.lsrk	24	<	<=	When start equals n both clamped bounds equal n. The output loop has zero iterations and start advances by two widths.
+check/finish.lsrk	26	>	>=	Assigning n to a midpoint already equal to n leaves it unchanged.
+check/finish.lsrk	26	mid>n	false	If mid exceeds n the end is still clamped at n. The right cursor cannot be read and the left cursor copies the whole final run.
+check/finish.lsrk	28	>	>=	Assigning n to an end already equal to n leaves it unchanged.
+check/finish.lsrk	53	<	<=	For a power of two the extra pass copies the sole sorted run to the other half of the work buffer. The returned offset selects that copy.
+check/schedule.lsrk	109	g[16]==3	true	The other paths reach this branch before the first trial or after completing a trial. Both cursor words are zero at initialization or equal at completion. No work executes until action 3 has installed a nonempty range.

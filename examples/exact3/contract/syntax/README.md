@@ -307,16 +307,16 @@ and alternatives. Associated methods are qualified by receiver.
 
 | Rust item | K counterpart | Owner |
 | --- | --- | --- |
-| `mod cst` | `cst/` | cst |
+| `mod cst` | `cursor/cst.lsrk` | cst |
 | `SyntaxKind { Root, Block, BraceBlock, IndentBlock, ParenGroup, BracketGroup, BraceGroup, Line, SlashdashItem, ComponentDecl, StyleDecl, ApiDecl, AssertDecl, AssertScenario, PreviewDecl, AppDecl, DataDecl, FragmentDecl, QueryDecl, ChromeBlock, ElementNode, ParenArgs, Attr, StyleRow, StateBlock, PartBlock, MediaBlock, OptionalType, GenericArgs, UnitLiteral, TernaryExpr, HoleExpr, Whitespace, Newline, Comment, Slashdash, Ident, Number, Str, Template, HexColor, AtIdent, Punct, Error }` | `CsSyntaxKind` | concrete tree |
 | `CstToken(kind, text, start, end, line, col)` | `CsCstToken` | concrete tree |
 | `CstChild { Token(arg0), Node(arg0) }` | `CsCstChild` | concrete tree |
 | `CstNode(kind, address, children, start, end)` | `CsCstNode` | concrete tree |
-| `CstNode::text(self)` | `cs_cst_node_text` | concrete tree |
-| `CstNode::token_count(self)` | `cs_cst_node_token_count` | concrete tree |
-| `CstNode::node_count(self)` | `cs_cst_node_node_count` | concrete tree |
-| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` | concrete tree |
-| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` | concrete tree |
+| `CstNode::text(self)` | `cs_cst_node_text` and `cs_cst_query` | concrete tree |
+| `CstNode::token_count(self)` | `cs_cst_node_token_count` and `cs_cst_query` | concrete tree |
+| `CstNode::node_count(self)` | `cs_cst_node_count` and `cs_cst_query` | concrete tree |
+| `CstNode::is_balanced(self)` | `cs_cst_node_is_balanced` and `cs_cst_query` | concrete tree |
+| `CstNode::node_at(self, offset)` | `cs_cst_node_node_at` and `cs_cst_query` | concrete tree |
 | `lex_cst(src)` | `cs_lex_cst` | concrete tree |
 | `is_known_unit(unit)` | `cs_cst_is_known_unit` | concrete tree |
 | `parse_cst(src)` | `cs_parse_cst` | concrete tree |
@@ -763,15 +763,16 @@ The check then verifies with Lean, links the K library, compares the
 native ABI and runs the unmodified syntax and contract-validate suites
 in the scratch workspace. The adapter replaces the grammar, raw and
 logical lexer bodies. Rust still provides ABI conversion, lifetime
-bridging, downstream logic and the stock root span and Display
-implementations in that run. The lexical_replay_by_file counts record which
+bridging, downstream logic, constant span constructors, the caller’s
+hasher and the formatter for Rust Debug flags. K renders type and span
+displays and selects typed events. The lexical_replay_by_file counts record which
 cases reached K for lexical work independently of their owner’s test status. Read their other assertions as checks
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,755 lines in check.sh and
-the top level of oracle/, plus 265 lines in oracle/adapter/. The cursor
-check and oracle add 5,465 lines, including its adapter. The compiler
+Scaffolding measured with wc -l comprises 2,710 lines in check.sh and
+the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
+check and oracle add 6,734 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
@@ -853,7 +854,7 @@ The join warns when a group's ledger mentions an implementation
 missing from its manifest and appends that file in assignment order.
 Only direct production files in that group's own directory qualify.
 
-The [twelfth merge results](lead-evidence.json) cover the standalone
+The [lead check results](lead-evidence.json) cover the standalone
 and imported builds, joint statement checks and independent group
 checks at the revisions listed there. The eighth combined check
 crossed a compiler change and its members fixture failed to compile.

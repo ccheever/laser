@@ -1,0 +1,8 @@
+group	paths	needs	ready	state
+reload	host/tui-stub/src/lib.rs,host/tui-stub/src/reload.rs,host/tui-stub/src/wake.rs	-	yes	lead
+surface	host/tui-stub/src/wire.rs,host/tui-stub/src/surface_js.rs	-	yes	lead
+serve	host/tui-stub/src/serve_js/helpers.rs,host/tui-stub/src/serve_js/net_rt.rs,host/tui-stub/src/serve_js.rs,host/tui-stub/tests/serve_integration.rs	-	yes	open
+kernel	host/tui-stub/src/kernel_override.rs,host/tui-stub/tests/kernel_override_integration.rs	reload	yes	open
+build	host/tui-stub/src/ipc.rs,host/tui-stub/src/supervisor.rs,host/tui-stub/src/bin/exact_tui_build.rs	reload	yes	open
+worker	host/tui-stub/src/worker.rs,host/tui-stub/tests/tui_integration.rs	reload,surface,serve	yes	open
+driver	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/bin/exact_tui_stub.rs,host/tui-stub/tests/reload_integration.rs	reload,kernel,build,worker	yes	open

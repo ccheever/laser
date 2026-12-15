@@ -21,10 +21,12 @@ fn test_lc_refuse_{tag}() -> u32:
     # and require *every* individual test to become red.
     pattern = r'\breturn ('+'|'.join(map(str, tags))+r')(?=\n)'
     changed, sites = re.subn(pattern, 'return 199', body)
+    measured = {}
     for mutate, text in [(False, body), (True, changed)]:
         path = 'wrong_reason.lsrk' if mutate else 'refusals.lsrk'
         (s/path).write_text(text+'\n'+source)
         result = json.loads(run(2, laser, 'test', path, '--json', fail=mutate))
-        assert result['failed' if mutate else 'passed'] == len(tags)
+        measured[mutate] = result['failed' if mutate else 'passed']
+        assert measured[mutate] == len(tags)
         assert len(result['arms']) == 3
-    return dict(tested=len(tags), rejected=len(tags), edited_sites=sites)
+    return dict(tested=measured[False], rejected=measured[True], edited_sites=sites)

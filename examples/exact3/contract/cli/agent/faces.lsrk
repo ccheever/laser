@@ -1,0 +1,139 @@
+from "values.lsrk" import cli_put, cli_value, cli_finish_value, cli_canonical, cli_sha_hex
+
+const CLI_ABSENT: u32=4294967295
+
+// The first eight plan words are offsets of strings, types, fields,
+// parameters, actions, derives, tools and end. IDs index their table.
+// Inputs are the plan's validated rows with no preselected types.
+fn cli_write_name(plan: Slice[u32], text: Slice[u8], id, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=plan[0]+2*id
+	return cli_put(pos:, s: text.tail(plan[at]).take(plan[at+1]-plan[at]), edit dst:)
+
+fn cli_primitive(tag, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==0: return cli_put(pos:, s: b"number", edit dst:)
+	if tag==1: return cli_put(pos:, s: b"bool", edit dst:)
+	if tag==2: return cli_put(pos:, s: b"string", edit dst:)
+	return cli_put(pos:, s: b"unit", edit dst:)
+
+// Two words per traversal frame. Iteration follows the plan's field
+// order and permits repeated subtrees. There is no depth constant.
+@export_abi
+pub fn cli_type_text(plan: Slice[u32], text: Slice[u8], ty: u32, edit frames: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len: return -2
+	if frames.len<2: return -1
+	frames[0]=ty
+	frames[1]=0
+	var depth: u32=2
+	var pos: u32=0
+	while depth>0:
+		if pos==CLI_ABSENT: return -1
+		let top=depth-2
+		let id=frames[top]
+		if id>=(plan[2]-plan[1])/5: return -2
+		let at=plan[1]+id*5
+		let kind=plan[at]
+		let index=frames[top+1]
+		if kind<=3:
+			pos=cli_primitive(tag: kind, pos:, edit dst:)
+			depth=top
+			continue
+		if kind>6: return -2
+		var child=CLI_ABSENT
+		if kind==6:
+			if index==0:
+				pos=cli_write_name(plan:, text:, id: plan[at+4], pos:, edit dst:)
+				pos=cli_put(pos:, s: b"{", edit dst:)
+			if index==plan[at+3]:
+				pos=cli_put(pos:, s: b"}", edit dst:)
+				depth=top
+				continue
+			if index!=0: pos=cli_put(pos:, s: b",", edit dst:)
+			let row=plan[2]+2*(plan[at+2]+index)
+			pos=cli_write_name(plan:, text:, id: plan[row], pos:, edit dst:)
+			pos=cli_put(pos:, s: b":", edit dst:)
+			child=plan[row+1]
+		else:
+			if index!=0:
+				if kind==4:
+					pos=cli_put(pos:, s: b">", edit dst:)
+				else:
+					pos=cli_put(pos:, s: b"[]", edit dst:)
+				depth=top
+				continue
+			if kind==4: pos=cli_put(pos:, s: b"option<", edit dst:)
+			child=plan[at+1]
+		frames[top+1]=index+1
+		if child==CLI_ABSENT:
+			pos=cli_put(pos:, s: b"?", edit dst:)
+			continue
+		if frames.len-depth<2: return -1
+		frames[depth]=child
+		frames[depth+1]=0
+		depth+=2
+	if pos==CLI_ABSENT: return -1
+	return as_i64(pos)
+
+pub fn cli_name_value(plan: Slice[u32], text: Slice[u8], id: u32, key: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let at=plan[0]+2*id
+	return cli_value(tag: 6, key:, s: text.tail(plan[at]).take(plan[at+1]-plan[at]), edit used:, edit rows:, edit buf:)
+
+// Tool row has name, consequence, additive, idempotent, closed,
+// description, action, returns, fails, available and face in wire order.
+@export_abi
+pub fn cli_tool_signature(plan: Slice[u32], text: Slice[u8], tool: u32, edit frames: Slice[u32], edit tmp: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit used: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if plan.len<8 or plan[7]!=plan.len or used.len<3: return -2
+	if tool>=(plan[7]-plan[6])/11: return -2
+	used[0]=0
+	used[1]=0
+	used[2]=0
+	let t=plan[6]+tool*11
+	let obj=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	let consequence=cli_name_value(plan:, text:, id: plan[t+1], key: b"consequence", edit used:, edit rows:, edit buf:)
+	let description=cli_name_value(plan:, text:, id: plan[t+5], key: b"description", edit used:, edit rows:, edit buf:)
+	let flags=cli_value(tag: 7, key: b"modifiers", s: b"", edit used:, edit rows:, edit buf:)
+	for j in 0..<3:
+		let flag=cli_value(tag: 1+plan[t+2+j], key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: flags, used:, edit rows:): return -1
+	let name=cli_name_value(plan:, text:, id: plan[t], key: b"name", edit used:, edit rows:, edit buf:)
+	let params=cli_value(tag: 7, key: b"parameters", s: b"", edit used:, edit rows:, edit buf:)
+	let action=plan[4]+2*plan[t+6]
+	for j in 0..<plan[action+1]:
+		let p=plan[3]+2*(plan[action]+j)
+		let pair=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		let field=cli_name_value(plan:, text:, id: plan[p], key: b"", edit used:, edit rows:, edit buf:)
+		let n=cli_type_text(plan:, text:, ty: plan[p+1], edit frames:, edit dst: tmp)
+		if n<0: return n
+		let typed=cli_value(tag: 6, key: b"", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
+		if not cli_finish_value(at: pair, used:, edit rows:): return -1
+	if not cli_finish_value(at: params, used:, edit rows:): return -1
+	if plan[t+7]==CLI_ABSENT:
+		let empty=cli_value(tag: 0, key: b"returns", s: b"", edit used:, edit rows:, edit buf:)
+	else:
+		let ty=plan[plan[5]+plan[t+7]]
+		let n=cli_type_text(plan:, text:, ty:, edit frames:, edit dst: tmp)
+		if n<0: return n
+		let ret=cli_value(tag: 6, key: b"returns", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
+	if not cli_finish_value(at: obj, used:, edit rows:): return -1
+	return as_i64(used[0])
+
+// Both arguments are complete K value trees. A signature is produced
+// by cli_tool_signature. A face may be an existing borrowed Value.
+@export_abi
+pub fn cli_face_digest(face: Slice[u32], raw: Slice[u8], signature: Slice[u32], fields: Slice[u8], edit stack: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=cli_put(pos: 0, s: b"{\x22face\x22:", edit dst: body)
+	if n==CLI_ABSENT: return -1
+	let a=cli_canonical(skip_digest: true, rows: face, buf: raw, edit stack:, edit order:, edit tmp:, edit dst: body.tail_mut(n))
+	if a<0: return a
+	n=cli_put(pos: n+as_u32(a), s: b",\x22signature\x22:", edit dst: body)
+	if n==CLI_ABSENT: return -1
+	let b=cli_canonical(skip_digest: false, rows: signature, buf: fields, edit stack:, edit order:, edit tmp:, edit dst: body.tail_mut(n))
+	if b<0: return b
+	n=cli_put(pos: n+as_u32(b), s: b"}", edit dst: body)
+	if n==CLI_ABSENT: return -1
+	return cli_sha_hex(s: body.take(n), edit dst:)

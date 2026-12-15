@@ -94,8 +94,8 @@ before reading a payload id.
 
 ## Integration dependencies
 
-The steering now assigns unstaffed work to the lead in dependency order.
-Pending groups are work in progress. The values build shares the
+All groups have been taken in dependency order. See each coverage
+table for the behavior that still depends on Rust. The values build shares the
 schedule projection depth constant.
 The order fixture directly constructs Rust chunks and mutates
 entries in tests/unit/span_bounds.rs. Observer callbacks accept
@@ -578,3 +578,14 @@ sum fits 33 bits. Carry those interval facts automatically.
 RcStamp(world:,overlay:,target:,settled:) produced LSR0109 and
 LSR0105. Named fields still require declaration order. Sorting
 them resolved both errors. Permit named fields in either order.
+
+
+## Registration helper outside the renderer
+
+Run `every_test_file_is_registered` in the suite and inspect
+`tests/suite/registered.rs`. It calls Bun with the test executable
+and the companion script. The script checks Cargo artifacts, paths,
+source declarations and negative fixtures. A trace of the test
+contains no call to K. Keep that helper in the host and give it no
+renderer replay credit. The two renderer examples in tests/suite.rs
+have their own calls to the K schedule and draw builders.

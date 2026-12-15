@@ -60,17 +60,20 @@ fn lb_metrics_clamp(m: LbMetrics, axis: u32, border: i32) -> i32:
 	if axis==0: return lb_clamp_size(n: border,lower: m.min_inline,upper: m.max_inline)
 	return lb_clamp_size(n: border,lower: m.min_block,upper: m.max_block)
 
-fn lb_metrics_used(m: LbMetrics, axis: u32, content: i32) -> i32:
+fn lb_metrics_natural(m: LbMetrics, axis: u32, content: i32) -> i32:
 	var edges=m.edges_inline
+	if axis!=0: edges=m.edges_block
+	return lb_metrics_clamp(m:,axis:,border: lu_add(a: content,b: edges))
+
+fn lb_metrics_used(m: LbMetrics, axis: u32, content: i32) -> i32:
 	var size=m.size_inline
 	var has=m.has_size_inline
 	var grows=m.grows_inline
 	if axis!=0:
-		edges=m.edges_block
 		size=m.size_block
 		has=m.has_size_block
 		grows=m.grows_block
-	let natural=lb_metrics_clamp(m:,axis:,border: lu_add(a: content,b: edges))
+	let natural=lb_metrics_natural(m:,axis:,content:)
 	if has==0: return natural
 	if grows!=0: return lb_max(a: size,b: natural)
 	return size
@@ -97,47 +100,22 @@ fn lb_metrics_inline_contribution(m: LbMetrics, content: LaMinMaxSizes) -> LaMin
 	if m.has_size_inline==0: high=lb_metrics_used(m:,axis: 0,content: content.max_content)
 	return LaMinMaxSizes(min_content: low,max_content: high)
 
-fn lb_gutters(s: LbSizing) -> LaLayoutSides:
-	if not lb_scrollable(s.overflow.first) and not lb_scrollable(s.overflow.second): return lb_zero_sides()
-	let g=s.gutter
-	return LaLayoutSides(top: lb_max(a: g.top,b: 0),right: lb_max(a: g.right,b: 0),bottom: lb_max(a: g.bottom,b: 0),left: lb_max(a: g.left,b: 0))
-
-fn lb_inset(b,g: LaLayoutSides) -> LaLayoutSides:
-	return LaLayoutSides(top: lu_add(a: b.top,b: g.top),right: lu_add(a: b.right,b: g.right),bottom: lu_add(a: b.bottom,b: g.bottom),left: lu_add(a: b.left,b: g.left))
-
-fn lb_gutter_extent(mode: u32, g: LaLayoutSides, axis: u32) -> i32:
-	if (axis==0)!=la_writing_mode_is_vertical(mode): return lu_add(a: g.left,b: g.right)
-	return lu_add(a: g.top,b: g.bottom)
-
-fn lb_specified(s: LbSizing, value, edges, gutter: i32) -> i32:
-	let padding=lu_sub(a: edges,b: gutter)
-	var size=value
-	if s.box_sizing==LA_BOX_SIZING_CONTENT_BOX: size=lu_add(a: lb_max(a: value,b: 0),b: padding)
-	return lb_max(a: lb_max(a: size,b: padding),b: edges)
+fn lb_scroll_style(s: LbSizing) -> LaScrollStyle:
+	return LaScrollStyle(overflow: s.overflow,mode: s.mode,sizing: s.box_sizing,content_ratio: s.content_ratio,border: s.border,gutter: s.gutter)
 
 fn lb_axis_length(pair: LaLengthPair, axis: u32) -> LaLengthValue:
 	if axis==0: return pair.first
 	return pair.second
 
-fn lb_measure_value(s: LbSizing, l: LaLengthValue, axis: u32, basis, inline_basis: LaOptionalUnit, edges,gutter: i32, calc: Slice[u8]) -> LaResolvedLength:
+fn lb_measure_value(s: LbSizing, l: LaLengthValue, axis: u32, basis, inline_basis: LaOptionalUnit, edges: i32, calc: Slice[u8]) -> LaResolvedLength:
 	facets no_gc, fuel
 	if lb_stretch(l):
-		if not basis.present: return lb_value(lb_absent())
-		let margins=lb_block_margins(values: s.margin,trimmed: s.trimmed,basis: inline_basis,calc:)
-		if margins.diagnostic!=0: return lb_invalid(margins.diagnostic)
-		let pair=lb_physical_axis_sides(mode: s.mode,s: margins.sides)
-		var low=pair.inline_low
-		var high=pair.inline_high
-		if axis!=0:
-			low=pair.block_start
-			high=pair.block_end
-		let width=lu_sub(a: lu_sub(a: basis.raw,b: low),b: high)
-		return lb_value(lb_some(lb_max(a: width,b: edges)))
+		return lb_api_stretch(margin: s.margin,trimmed: s.trimmed,mode: s.mode,axis:,basis:,inline_basis:,edges:,calc:)
 	let r=lb_resolve(l:,basis:,calc:)
 	if not r.ok or not r.value.present: return r
-	return lb_value(lb_some(lb_specified(s:,value: r.value.raw,edges:,gutter:)))
+	return lb_value(lb_some(la_box_style_specified_border_size(style: lb_scroll_style(s),length: r.value.raw,axis:,edges:)))
 
-fn lb_measure_axis(s: LbSizing, sp: LaConstraintSpace, axis: u32, edges,gutter: i32, calc: Slice[u8]) -> LbMeasure:
+fn lb_measure_axis(s: LbSizing, sp: LaConstraintSpace, axis: u32, edges: i32, calc: Slice[u8]) -> LbMeasure:
 	facets no_gc, fuel
 	var basis=sp.percent_basis.first
 	var skip_bounds=sp.ignore_own_bounds.x
@@ -153,13 +131,13 @@ fn lb_measure_axis(s: LbSizing, sp: LaConstraintSpace, axis: u32, edges,gutter: 
 		let low=lb_axis_length(pair: s.minimum,axis:)
 		let high=lb_axis_length(pair: s.maximum,axis:)
 		if low.tag!=LA_LENGTH_VALUE_AUTO and not lb_zero_px(low):
-			let min_res=lb_measure_value(s:,l: low,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,gutter:,calc:)
+			let min_res=lb_measure_value(s:,l: low,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
 			if not min_res.ok:
 				a.diagnostic=min_res.diagnostic
 				return a
 			if min_res.value.present: a.minimum=min_res.value.raw
 		if high.tag!=LA_LENGTH_VALUE_AUTO:
-			let max_res=lb_measure_value(s:,l: high,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,gutter:,calc:)
+			let max_res=lb_measure_value(s:,l: high,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
 			if not max_res.ok:
 				a.diagnostic=max_res.diagnostic
 				return a
@@ -172,7 +150,7 @@ fn lb_measure_axis(s: LbSizing, sp: LaConstraintSpace, axis: u32, edges,gutter: 
 	if skip or l.tag==LA_LENGTH_VALUE_AUTO: return a
 	if axis==0 and lb_stretch(l) and not basis.present and sp.available.first.tag==LA_AVAILABLE_DEFINITE:
 		basis=lb_some(sp.available.first.raw)
-	let r=lb_measure_value(s:,l:,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,gutter:,calc:)
+	let r=lb_measure_value(s:,l:,axis:,basis:,inline_basis: sp.percent_basis.first,edges:,calc:)
 	if not r.ok:
 		a.diagnostic=r.diagnostic
 		return a
@@ -191,18 +169,18 @@ fn lb_metrics_for(s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8]) -> LbMetr
 	facets no_gc, fuel
 	let p=lb_sides(values: s.padding,basis: sp.percent_basis.first,calc:)
 	if p.diagnostic!=0: return lb_diagnostic(p.diagnostic)
-	let g=lb_gutters(s)
+	let scroll=lb_scroll_style(s)
 	let pad=lb_physical_axis_sides(mode: s.mode,s: p.sides)
-	let brd=lb_physical_axis_sides(mode: s.mode,s: lb_inset(b: s.border,g:))
+	let brd=lb_physical_axis_sides(mode: s.mode,s: la_box_style_padding_edge_inset(scroll))
 	let x=lu_add(a: pad.inline_low,b: brd.inline_low)
 	let y=lu_add(a: pad.block_start,b: brd.block_start)
 	let ew=lu_add(a: lu_add(a: x,b: pad.inline_high),b: brd.inline_high)
 	let eh=lu_add(a: lu_add(a: y,b: pad.block_end),b: brd.block_end)
-	let gw=lb_gutter_extent(mode: s.mode,g:,axis: 0)
-	let gh=lb_gutter_extent(mode: s.mode,g:,axis: 1)
-	var w=lb_measure_axis(s:,sp:,axis: 0,edges: ew,gutter: gw,calc:)
+	let gw=la_box_style_gutter_extent(style: scroll,axis: 0)
+	let gh=la_box_style_gutter_extent(style: scroll,axis: 1)
+	var w=lb_measure_axis(s:,sp:,axis: 0,edges: ew,calc:)
 	if w.diagnostic!=0: return lb_diagnostic(w.diagnostic)
-	var h=lb_measure_axis(s:,sp:,axis: 1,edges: eh,gutter: gh,calc:)
+	var h=lb_measure_axis(s:,sp:,axis: 1,edges: eh,calc:)
 	if h.diagnostic!=0: return lb_diagnostic(h.diagnostic)
 	let keyword=not sp.ignore_own_size.x and lb_intrinsic(s.size.first)
 	let bounds=not sp.ignore_own_bounds.x and (lb_intrinsic(s.minimum.first) or lb_intrinsic(s.maximum.first))
@@ -220,7 +198,7 @@ fn lb_metrics_for(s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8]) -> LbMetr
 				let width=lb_ratio_transfer(s:,value: h.size.raw,from_edge: ey,to_edge: ex,inline_target: true)
 				w.size=lb_some(lb_clamp_size(n: width,lower: w.minimum,upper: w.maximum))
 				w.definite=h.definite
-				w.grows=s.minimum.first.tag==LA_LENGTH_VALUE_AUTO and not lb_scrollable(s.overflow.first)
+				w.grows=s.minimum.first.tag==LA_LENGTH_VALUE_AUTO and not la_overflow_is_scrollable(s.overflow.first)
 			if not w.size.present and not h.size.present and not sp.ignore_own_bounds.x:
 				if s.minimum.second.tag!=LA_LENGTH_VALUE_AUTO:
 					w.minimum=lb_clamp_size(n: lb_ratio_transfer(s:,value: h.minimum,from_edge: ey,to_edge: ex,inline_target: true),lower: w.minimum,upper: w.maximum)
@@ -233,7 +211,7 @@ fn lb_metrics_for(s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8]) -> LbMetr
 				let height=lb_ratio_transfer(s:,value: w.size.raw,from_edge: ex,to_edge: ey,inline_target: false)
 				h.size=lb_some(lb_clamp_size(n: height,lower: h.minimum,upper: h.maximum))
 				h.definite=w.definite
-				h.grows=s.minimum.second.tag==LA_LENGTH_VALUE_AUTO and not lb_scrollable(s.overflow.second)
+				h.grows=s.minimum.second.tag==LA_LENGTH_VALUE_AUTO and not la_overflow_is_scrollable(s.overflow.second)
 		if keyword and not sp.fixed_inline.present:
 			w.size=lb_absent()
 			w.definite=false
@@ -272,8 +250,7 @@ fn lb_inline_specified(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, calc: S
 	facets no_gc, fuel
 	let r=lb_resolve(l: s.size.first,basis: sp.percent_basis.first,calc:)
 	if not r.ok or not r.value.present: return r
-	let gutter=lb_gutter_extent(mode: s.mode,g: lb_gutters(s),axis: 0)
-	return lb_value(lb_some(lb_specified(s:,value: r.value.raw,edges: m.edges_inline,gutter:)))
+	return lb_value(lb_some(la_box_style_specified_border_size(style: lb_scroll_style(s),length: r.value.raw,axis: 0,edges: m.edges_inline)))
 
 fn lb_contribution(m: LbMetrics, s: LbSizing, sp: LaConstraintSpace, calc: Slice[u8], content: LaMinMaxSizes) -> LaMinMaxSizes:
 	facets no_gc, fuel

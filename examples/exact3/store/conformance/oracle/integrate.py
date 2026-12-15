@@ -41,7 +41,7 @@ if sys.argv[1:]==['bench']:
     bench.write_text(src_text+(here/'oracle/bench.rs').read_text())
     output=run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','lane_bench',cwd=work)
     print(output,end='')
-    (here/'oracle/baseline.csv').write_text(output)
+    (s/'baseline.csv').write_text(output)
     sys.exit(0)
 bench.unlink(missing_ok=True)
 
@@ -63,3 +63,5 @@ evidence['rung3']={
     'dependent':suite('dependent','--release','-p','exact-store-file-host'),
 }
 exec((here/'oracle/memory.py').read_text())
+exec((here/'oracle/generated.py').read_text())
+exec((here/'oracle/skip.py').read_text())

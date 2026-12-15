@@ -16,4 +16,4 @@ for(const s of inputs){
   if(code||!words[8]) throw Error('K shader expansion failed');
   out+=Buffer.from(bytes.slice(196608,196608+words[8])).toString()+'\n';
 }
-write(process.env.S+'/definitions.lsrk',out);
+write(process.env.S+'/definitions.lsrk',out.trimEnd()+'\n');

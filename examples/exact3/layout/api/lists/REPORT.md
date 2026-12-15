@@ -17,33 +17,36 @@ See [evidence.json](evidence.json) for the full pins and trace digests.
 
 | Check | Result |
 |---|---|
-| native64 and wasm32 release builds with Lean | 1,330 of 2,454 sites approved per target, 1,124 checks retained |
-| Optimized native, forced ASan/UBSan, Pilot and Wasm | 121 tests each, plus 307 direct Wasm normalization calls |
-| Focused executable mutations | 66 of 66 rejected |
-| Sampled kmutate edits | 215 of 220 rejected, five equivalent, no reported timeouts |
+| native64 and wasm32 release builds with Lean | 1,348 of 2,472 sites approved per target, 1,124 checks retained |
+| Optimized native, forced ASan/UBSan, Pilot and Wasm | 123 tests each, plus 307 direct Wasm normalization calls |
+| Focused executable mutations | 67 of 67 rejected |
+| Sampled kmutate edits | 214 of 220 rejected, six equivalent, no reported timeouts |
 | Unmodified exact-layout release tests with adapter | 112 passed |
 | Unmodified exact-layout-grid release tests with adapter | 65 passed |
 | Debug publication including writer misuse | 6 passed |
 | Adapted oracle | Eight streams matched byte for byte |
-| Skipped K calls | All 26 individual early returns rejected |
+| Skipped K calls | All 27 individual early returns rejected |
 | Repository checks | All four passed including 22 caps tests |
 
-For the clean run I exported the committed layout API sources into
-scratch, set fresh Cargo and compiler cache directories and unset
-the lane variables. The final shared-owner fixture from be385d534
-was exported before the gate read its replay inputs. I also ran
-`./check.sh build` and `./check.sh vectors` with both Rust tree
-variables unset.
+The first full audit run started from an export of the committed
+layout API sources in scratch with new Cargo and compiler caches.
+It passed 121 tests on each arm. I later moved the remaining child
+list formatting into K. The 122-test iteration was interrupted during
+mutations (exit 143) to add an empty-clone check. The final gate used
+a fresh export of 652cc061c with the same caches and no lane variables.
+I also ran `./check.sh build` and `./check.sh vectors` with both Rust
+tree variables unset.
 
 I separately linked the Rust adapter to the M8, M12 and zero-payload
 mutants, then tested a missing give flush. All four failed the adapter
 comparison. The [response](AUDIT-RESPONSE.md) records the exact differences.
-These probes are separate from the 26 automatic skipped-call checks.
+These probes are separate from the 27 automatic skipped-call checks.
 
 The reference run captured inputs across 112 tests. The streams contain
 307 normalization answers and their hashes, 42 interner operations,
 285 lane steps, 14 child lifetime cases, 15 drain traces and 27,222
-distinct placed children. The digest comparison regroups the child
+distinct placed children. The eighth stream compares formatting,
+equality and lane snapshots. The digest comparison regroups the child
 values. Integration preserves the original test sequence.
 
 K owns allocation within each loan, edits, interning, copy-on-write,
@@ -54,8 +57,8 @@ the adapted suites. Rust warns about unused INLINE_LIST_CAP, Chunk.retain
 and FragmentArena.own after ownership moves to K.
 
 The seven [normalization pairs](oracle/audit_samples.csv) measured median
-K 8.93 ms and 2,416 KiB peak process RSS against Rust 4.03 ms and
-2,400 KiB. The repeated Rust control took 4.32 ms. K was slower in six
+K 8.43 ms and 2,416 KiB peak process RSS against Rust 4.17 ms and
+2,400 KiB. The repeated Rust control took 4.08 ms. K was slower in all seven
 pairs. Timings include the call boundary. No shipping replacement or
 grid speed claim follows.
 
@@ -74,8 +77,8 @@ build used the same 94 production sources in manifest order, resolved
 2,233 symbols and built both targets with Lean. Each approved 6,116 of
 10,787 sites, with 4,671 residual. The lead accepted both counting conventions in f192f3361.
 The new `../check.sh build` passed at integration revision aa1a78cb3
-with the lists fixes. It joined 107 sources and 2,496 symbols, built
-both targets with 6,927 of 12,061 sites approved per target and
+with the lists fixes. It joined 107 sources and 2,497 symbols, built
+both targets with 6,943 of 12,077 sites approved per target and
 produced a standalone Wasm module with zero imports. I then called
 the lead's `oracle/peers.py` check on the combined source and committed
 lead vectors. All three native test arms passed 24 replay batches,
@@ -91,8 +94,11 @@ The first snapshot reconstruction then failed
 `assertion failed: Rc::ptr_eq(&handle, &arena.lanes_record(node(50)).unwrap())`.
 The corrected adapter reads the entire K record on each lookup. K
 compares it before permitting reuse of the caller's Rc. The cursor
-leaves inline length untouched and returns no chunk. K renders both
-the compact and pretty lane list.
+leaves inline length untouched and returns no chunk. K renders compact and pretty lane and
+child lists. When moving child formatting I initially changed a cursor
+helper's signature. The existing caller reported `[LSR0106] call to
+la_child_list_debug_fmt has 2 argument(s), expected 5`. I kept that
+helper and added la_child_list_debug_write to render its results.
 
 Fixture development also exposed `duplicate function
 test_la_lists_intern_canonical`, `[bridge] invalid assignment target`,

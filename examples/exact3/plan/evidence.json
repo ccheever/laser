@@ -14,9 +14,9 @@
         "command": "$LASER verify imported.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 5127,
-        "sites": 7013,
-        "residual": 1886
+        "approved": 6037,
+        "sites": 8542,
+        "residual": 2505
       },
       {
         "command": "$LASER build imported.lsrk --target=native64 --release --lean --static-lib libimported.a --emit-abi importedabi",
@@ -27,9 +27,9 @@
         "command": "$LASER verify all.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 5131,
-        "sites": 7017,
-        "residual": 1886
+        "approved": 6041,
+        "sites": 8546,
+        "residual": 2505
       },
       {
         "command": "$LASER build all.lsrk --target=native64 --release --lean --emit-abi allabi --static-lib liball.a",
@@ -50,9 +50,9 @@
         "command": "$LASER verify read.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 203,
-        "sites": 240,
-        "residual": 37
+        "approved": 223,
+        "sites": 272,
+        "residual": 49
       },
       {
         "command": "$LASER build read.lsrk --target=native64 --release --lean --emit-abi readabi --static-lib libread.a",
@@ -63,9 +63,9 @@
         "command": "$LASER verify read.lsrk --target=wasm32 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 203,
-        "sites": 240,
-        "residual": 37
+        "approved": 223,
+        "sites": 272,
+        "residual": 49
       },
       {
         "command": "$LASER build read.lsrk --target=wasm32 --release --lean -o read.wasm",
@@ -76,9 +76,9 @@
         "command": "$LASER verify write.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 167,
-        "sites": 231,
-        "residual": 64
+        "approved": 187,
+        "sites": 263,
+        "residual": 76
       },
       {
         "command": "$LASER build write.lsrk --target=native64 --release --lean --emit-abi writeabi --static-lib libwrite.a",
@@ -89,9 +89,9 @@
         "command": "$LASER verify pool.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 242,
-        "sites": 355,
-        "residual": 113
+        "approved": 262,
+        "sites": 387,
+        "residual": 125
       },
       {
         "command": "$LASER build pool.lsrk --target=native64 --release --lean --emit-abi poolabi --static-lib libpool.a",
@@ -102,9 +102,9 @@
         "command": "$LASER verify blocks.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 220,
-        "sites": 273,
-        "residual": 53
+        "approved": 240,
+        "sites": 305,
+        "residual": 65
       },
       {
         "command": "$LASER build blocks.lsrk --target=native64 --release --lean --emit-abi blocksabi --static-lib libblocks.a",
@@ -185,6 +185,34 @@
         "matched": {
           "entry": 10521,
           "reader": 14077
+        }
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort $PLAN_SRC/oracle/generated.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d16629fe41755403/out -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/32b0000e0e52409e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/b672abdd5d078dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/6efca4d707f90861/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/f35e847e5b3a9312/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/5d05ed88cc438915/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/0d603a6e56c4a61a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/dbd36a323ce495a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/8bfc6bc67125cc30/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/a44fb06ca0a9056a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/7807e7eb44192cf3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan-analysis/c2c9ca938399407d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/08d4f306690e66de/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/0bfa27da648fd210/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/40cba56c5fb9d11e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/98b5b5cfcced1f54/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c925e64a68ee6e1e/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/5189339c4f78df49/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/ee72a51fe1095306/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/c1721437d84e5234/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/cebf6599a1248a74/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/ff6e1049a23ec54b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/0538e25adcfb0b7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/a5ddc1f2c7a5e4bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/d18f94d02d1bdac6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/a950ac67a81eb082/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/7fd1a367bbba8723/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/b9837c4ba4158a79/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/69ce750b5816d676/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/92830b457a130cab/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/65e6ab125ed1431d/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/af5a3dfb15e5e8de/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/090ca2764a23eb49/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/8d9621ef0f3879b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/9ffe51926e2fb16e/out -Ldependency=$CARGO_TARGET_DIR/release/build/plan-code-k/b025bce55a5c6aa9/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/097283e9527ea1be/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/2cde21c167b78fbf/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8151e8344c48c701/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/19875f54ebc123b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4b0d12a61d92a52/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/74e86bc5c6beee97/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/8399cf0babaf7ccd/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/c2f6716d30e9f34b/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/4a167e90202fc559/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/36b2e65aee089d19/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/382b0185a1766b82/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/0928adbc8df1ecea/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/08da995635984cb1/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/06610324274fb330/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/60ff7c8d2da756d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/3182363a4f04e83e/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/44d6fbdc4ec1cc4f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/747dc79e6ac91078/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/2824816875544751/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/666377ff1df95546/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/bc8c01de765ad21c/out -L. -lstatic=read -o generated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "cwd": "$WORK",
+        "exit": 0,
+        "vectors": {
+          "entry": 1000000,
+          "read_0": 1000000,
+          "read_1": 1000000,
+          "sticky_1": 1000000,
+          "read_2": 1000000,
+          "sticky_2": 1000000,
+          "read_3": 1000000,
+          "sticky_3": 1000000,
+          "read_4": 1000000,
+          "sticky_4": 1000000,
+          "read_5": 1000000,
+          "sticky_5": 1000000,
+          "read_6": 1000000,
+          "sticky_6": 1000000,
+          "read_7": 1000000,
+          "read_8": 1000000
         }
       },
       {
@@ -299,6 +327,18 @@
           "native-asan-ubsan",
           "pilot"
         ]
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/adapter/pools.py",
+        "cwd": "$WORK",
+        "exit": 0,
+        "vectors": {
+          "owned_0": 1000000,
+          "owned_1": 1000000,
+          "owned_2": 1000000,
+          "owned_3": 1000000,
+          "owned_4": 1000000
+        }
       }
     ],
     "3": [
@@ -306,6 +346,12 @@
         "command": "$LASER build bridge.lsrk --release --lean --owner PlanBridge --emit-abi bridgeabi --static-lib libbridge.a",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "python3 $PLAN_SRC/oracle/adapter/skip.py",
+        "cwd": "$WORK",
+        "exit": 0,
+        "mutations": 23
       },
       {
         "command": "python3 $PLAN_SRC/oracle/adapter/run.py",
@@ -359,11 +405,150 @@
   "ok": true,
   "scope": "lead and envelopes with full joined build",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "base_snapshots": {
+    "vendor/base/digest.lsrk": {
+      "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/fields.lsrk": {
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "vendor/base/ignore.lsrk": {
+      "sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/json.lsrk": {
+      "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/number.lsrk": {
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/pull.lsrk": {
+      "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/radix.lsrk": {
+      "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "vendor/base/table.lsrk": {
+      "sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "vendor/base/text.lsrk": {
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "snapshots": [
+        "005",
+        "006"
+      ]
+    },
+    "schema/vendor/base/digest.lsrk": {
+      "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/fields.lsrk": {
+      "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "snapshots": [
+        "003",
+        "004",
+        "005",
+        "006"
+      ]
+    },
+    "schema/vendor/base/ignore.lsrk": {
+      "sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/json.lsrk": {
+      "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/number.lsrk": {
+      "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/pull.lsrk": {
+      "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/radix.lsrk": {
+      "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "snapshots": [
+        "006"
+      ]
+    },
+    "schema/vendor/base/text.lsrk": {
+      "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "snapshots": [
+        "005",
+        "006"
+      ]
+    },
+    "code/vendor/base/number.lsrk": {
+      "sha256": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+      "snapshots": [
+        "002"
+      ]
+    },
+    "texts/vendor/base/002/number.lsrk": {
+      "sha256": "499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb",
+      "snapshots": [
+        "002"
+      ]
+    },
+    "texts/vendor/base/002/text.lsrk": {
+      "sha256": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+      "snapshots": [
+        "001",
+        "002"
+      ]
+    }
+  },
   "joined_sources": [
+    "vendor/base/fields.lsrk",
     "vendor/base/text.lsrk",
     "vendor/base/number.lsrk",
-    "vendor/base/digest.lsrk",
+    "vendor/base/radix.lsrk",
+    "vendor/base/pull.lsrk",
+    "vendor/base/ignore.lsrk",
     "vendor/base/json.lsrk",
+    "vendor/base/digest.lsrk",
+    "vendor/base/table.lsrk",
     "types.lsrk",
     "entry.lsrk",
     "reader.lsrk",
@@ -447,6 +632,7 @@
     "semantics/edits.lsrk",
     "semantics/design.lsrk",
     "semantics/diagnostics.lsrk",
+    "semantics/redecode.lsrk",
     "codec/generate.lsrk",
     "codec/layout.lsrk",
     "codec/tables.lsrk",
@@ -454,8 +640,26 @@
     "codec/read.lsrk",
     "codec/validate.lsrk",
     "codec/write.lsrk",
+    "codec/rank.lsrk",
     "codec/structure.lsrk",
-    "codec/owned.lsrk"
+    "codec/owned.lsrk",
+    "builder/declarations.lsrk",
+    "builder/design.lsrk",
+    "builder/edits.lsrk",
+    "builder/intern.lsrk",
+    "builder/literal.lsrk",
+    "builder/names.lsrk",
+    "builder/nodes.lsrk",
+    "builder/resources.lsrk",
+    "builder/routes.lsrk",
+    "builder/rows.lsrk",
+    "builder/timers.lsrk",
+    "builder/types.lsrk",
+    "collection/body.lsrk",
+    "collection/declaration.lsrk",
+    "collection/frame.lsrk",
+    "collection/pointers.lsrk",
+    "collection/write_sites.lsrk"
   ],
   "imports": {
     "supported": [
@@ -1045,9 +1249,9 @@
             {
               "command": "$LASER verify env.lsrk --lean --target=native64 --json",
               "exit": 0,
-              "approved": 1194,
-              "sites": 1702,
-              "residual": 508
+              "approved": 1456,
+              "sites": 2139,
+              "residual": 683
             },
             {
               "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
@@ -1504,6 +1708,31 @@
     },
     "sha256": "b09a95a34f2e0f0da0c830a2fe677baa38e9921a85d4832b80cca7106753c5cf"
   },
+  "binding_refusals": {
+    "plan_entry_identifier": -6,
+    "plan_bridge_read": -6,
+    "plan_bridge_string": -6,
+    "plan_bridge_step": -6,
+    "plan_env_build": -6,
+    "size": -6,
+    "empty": -6,
+    "append": -6,
+    "write": -6,
+    "extract": -6,
+    "decode": -6,
+    "count": -6,
+    "none": -6,
+    "token": -6,
+    "byte_count": -6,
+    "locate": -6,
+    "publish": -6,
+    "intern": -6,
+    "replace": -6,
+    "render": -6,
+    "pack": -6,
+    "unpack": -6,
+    "equal": -6
+  },
   "adapter": {
     "bypassed": [
       "entry.rs",
@@ -1531,6 +1760,5 @@
         "sha256": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a"
       }
     ]
-  },
-  "source_commit": "009fe13f6b766f81fac1f3a384c46f2e95151ac5"
+  }
 }

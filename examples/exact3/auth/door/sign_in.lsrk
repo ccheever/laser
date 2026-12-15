@@ -42,6 +42,7 @@ pub fn ad_answer(present, contended: bool) -> u32:
 pub fn ad_attempt(edit state: Slice[u64], event: u32, generation, nonce: u64) -> bool:
 	if state.len!=5: return false
 	if event==0:
+		if state[0]==18446744073709551615: return false
 		state[0]+=1
 		return state[1]==0
 	if event==1:

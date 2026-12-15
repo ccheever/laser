@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/rng.rs,59,src,complete,2,lead/rng.lsrk,All seven operations on 2004 seeded streams and empty and singleton slice guards. Release arithmetic.
+semantics/difftest/src/census.rs,210,src,complete,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Step boundaries and refusal attribution with ordered key membership and findings. One million generated observations and one million reasons.
+semantics/difftest/src/state_path.rs,162,src,complete,2,shared.lsrk lead/state_path.lsrk vendor/plan/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Canonical parsing and selected spans over borrowed plan columns. One million items and one million paths.
+semantics/difftest/src/mirror.rs,221,src,complete,2,shared.lsrk lead/mirror.lsrk vendor/engine/core/types.lsrk vendor/base/text.lsrk vendor/base/radix.lsrk,Delta parsing and ordered incremental state with diagnostics and partial failure. One million generated traces.
+semantics/difftest/src/refusal_tests.rs,102,test,replayed,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Both original tests supplied reasons and omitted commit inputs. The Rust runner supplies the errors. No lib.rs or observe.rs credit.

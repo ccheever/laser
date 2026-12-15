@@ -115,16 +115,7 @@ value!(WorldPose);
 // Cursor belongs to exact-game-data. It locates the field in evolved saves.
 // The K decoder tells the reader exactly how much of that field to consume.
 struct Field<const WORLD: bool>(Pose);
-fn consume(r: &mut d::Reader, n: u32) -> Result<(), d::DecodeError> {
-    r.take(usize::try_from(n).unwrap())?;
-    if n == 40 {
-        Ok(())
-    } else {
-        Err(d::DecodeError::End {
-            at: r.position() + r.rest().len(),
-        })
-    }
-}
+include!(env!("POSE_CONSUME"));
 impl<const WORLD: bool> Data for Field<WORLD> {
     fn encode(&self, w: &mut d::Writer) {
         let words = pack(self.0).map(f32::to_bits);
@@ -162,37 +153,49 @@ impl<const WORLD: bool> Data for Field<WORLD> {
 }
 
 macro_rules! wire {
-    ($name:ident,$world:literal) => {
+    ($name:ident,$world:literal,$tag:literal,$inline:literal) => {
         const _: () = {
             static SLOTS: &[d::Slot] = &[d::Slot {
-                tag: 0,
-                name: "0",
+                tag: $tag,
+                name: stringify!($tag),
                 shape: Pose::shape,
                 skip: d::skip::<Field<$world>>,
                 default: None,
             }];
+            fn descriptor() -> gc::GcPoseDescriptor {
+                let desc = gc::gc_pose_descriptor($world).unwrap();
+                assert_eq!(desc.id, d::fnv1a(<$name as d::Named>::NAME.as_bytes()));
+                assert_eq!(desc.child, d::fnv1a(b"Pose"));
+                assert_eq!(usize::try_from(desc.fields).unwrap(), SLOTS.len());
+                assert_eq!(desc.tag, SLOTS[0].tag);
+                assert_eq!(desc.inline_value, <$name as d::SavedField>::INLINE);
+                assert_eq!(desc.defaulted, SLOTS[0].default.is_some());
+                assert!(desc.positional);
+                desc
+            }
             impl d::Named for $name {
                 const NAME: &'static str = stringify!($name);
             }
             impl d::SavedField for $name {
-                const INLINE: bool = true;
+                const INLINE: bool = $inline;
             }
             impl Data for $name {
                 fn encode(&self, w: &mut d::Writer) {
+                    let _ = descriptor();
                     Field::<$world>(self.0).encode(w)
                 }
                 fn decode(r: &mut d::Reader) -> Result<Self, d::DecodeError> {
                     let mut cursor = d::Cursor::default();
-                    cursor.plan(r, gc::gc_pose_descriptor($world).unwrap().id, SLOTS)?;
+                    cursor.plan(r, descriptor().id, SLOTS)?;
                     let value = cursor.field::<Field<$world>>(r)?;
                     cursor.finish(r);
                     Ok(Self(value.0))
                 }
                 fn skip(r: &mut d::Reader) -> Result<(), d::DecodeError> {
-                    d::step(r, gc::gc_pose_descriptor($world).unwrap().id, SLOTS)
+                    d::step(r, descriptor().id, SLOTS)
                 }
                 fn shape() -> d::Shape {
-                    let desc = gc::gc_pose_descriptor($world).unwrap();
+                    let desc = descriptor();
                     d::Shape::Record(d::Record {
                         id: desc.id,
                         name: d::shown(stringify!($name)),
@@ -201,7 +204,7 @@ macro_rules! wire {
                     })
                 }
                 fn about() -> d::About {
-                    assert!(gc::gc_pose_descriptor($world).unwrap().positional);
+                    let _ = descriptor();
                     d::About::Record(
                         stringify!($name),
                         d::Fields {
@@ -219,9 +222,7 @@ macro_rules! wire {
         };
     };
 }
-wire!(Transform, false);
-#[cfg(debug_assertions)]
-wire!(WorldPose, true);
+include!(env!("POSE_WIRE"));
 
 // The marker impls and function pointers are static. Resolve the registration
 // through the K list on every call, checking the typed backing table.

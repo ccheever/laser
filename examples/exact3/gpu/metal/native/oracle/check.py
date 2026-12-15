@@ -5,6 +5,7 @@ import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -37,12 +38,37 @@ def harvest():
         "limits":[("encode","write"),("encode","read"),("compute","read_bytes"),
                   ("compute","private_buffer"),("compute","compute_set_bytes<")],
     }
+    snippets["encoding"]=[]
+    snippets["errors"]=[]
+    snippets["host"]=[]
+    snippets["draw"]=[("encode","draw"),("encode","texture"),("compute","load_clamp_pipeline")]
+    snippets["present"]=[("present","on_presented"),("present","record_presented"),
+                         ("present","presenting_completion"),("present","session_state")]
     for key, functions in snippets.items():
         source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
+        if key=="encoding":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
+        if key=="host":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            for start,end in [("pub(super) fn native<","mod compute;"),
+                              ("fn swap_claim(","pub(super) fn claim_layer("),
+                              ("pub(super) fn error_text(","/// Darwin/POSIX"),
+                              ("/// Classification of a failed","/// An `NSError` as a command buffer")]:
+                source+=text[text.index(start):text.index(end)]
+            source+="pub(super) fn swap(l:&CAMetalLayer,e:Option<&Claim>,r:Option<&Claim>)->bool{swap_claim(l,e,r)}\n"
+            source+="pub(super) fn build(status:i32, output:[u8;128],len:usize)->Result<Vec<u8>,String>{\n"
+            source+=text[text.index("    if status != 0 {",text.index("pub(super) fn os_build(")):text.index("use std::sync::mpsc;")]
+        if key=="present":
+            source+="type CompletedHandler=block2::RcBlock<dyn Fn(NonNull<Cmd>)>;\n"
+        if key=="errors":
+            text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
+            source+=text[text.index("const POSIX_ENOENT"):text.index("/// An error with `code`")]
         (work/f"reference_{key}.rs").write_text(source)
         shutil.copyfile(f"oracle/{key}.rs",work/f"{key}.rs")
         exe=work/key
-        call(["rustc","--edition=2024",work/f"{key}.rs","-o",exe],key+"-compile.log")
+        opts=["-O","-L",work,"-lstatic=native_host"] if key=="host" else []
+        call(["rustc","--edition=2024",*opts,work/f"{key}.rs","-o",exe],key+"-compile.log")
         observed=call([exe],key+".tsv")
         path=Path(f"oracle/{key}.tsv")
         if mode in ("record","harvest"): path.write_text(observed)
@@ -77,9 +103,71 @@ def limits(tag,x):
     return checks
 
 
+def encoding(tag,x):
+    assert tag=="encoder"
+    explicit,recoveries,failures,thrown,first,held,before,total,forgotten=x
+    return [f"gm_native_trace_encoder(explicit: {boolean(explicit)}, recoveries: {recoveries}, failures: {failures}, "
+            f"thrown: {boolean(thrown)}, first: {first}, held: {boolean(held)}, before: {before}, total: {total}, forgotten: {boolean(forgotten)})"]
+
+
+def errors(tag,x):
+    assert tag=="error" and len(x)%3==1
+    data=b"".join(struct.pack("<BBQ",*x[i:i+3]) for i in range(1,len(x),3))
+    return [f"gm_native_error_trace(log: {literal(data)}, discard: {boolean(x[0])})"]
+
+
+def present(tag,x):
+    if tag=="handler":
+        available,record,out=x
+        return [f"gm_native_handler(selector: {boolean(available)}, record: {boolean(record)})=={out}"]
+    if tag=="presented":
+        status,completed,out=x
+        return [f"gm_native_presented(status: {status}, completed: {completed})=={boolean(out)}"]
+    assert tag=="session"
+    has,asleep,key,read,out=x
+    args=f"present: {boolean(has)}, asleep: {boolean(asleep)}"
+    calls=[f"gm_native_session({args}, console: 3)=={9 if read else out}"]
+    if read: calls.append(f"gm_native_session({args}, console: {key})=={out}")
+    return calls
+
+
+def host(tag,x):
+    if tag=="background":
+        domain,read,code,denied,out=x
+        calls=[f"gm_native_background(metal: {boolean(domain)}, read: false, code: 0, denied: {denied})=={read}"]
+        if read: calls.append(f"gm_native_background(metal: true, read: true, code: {code}, denied: {denied})=={out*2}")
+        return calls
+    if tag=="message":
+        kind,n,*data=x
+        return [f"gm_native_compare_message(kind: {kind}, text: {literal(data[:n])}, expected: {literal(data[n:])})"]
+    if tag=="claim":
+        current,expected,replacement,out=x
+        return [f"gm_native_claim(current: {current}, expected: {expected})=={boolean(out)}"]
+    assert tag=="build"
+    failed,n,out,*data=x
+    return [f"gm_native_os_build(failed: {boolean(failed)}, count: {n}, buffer: {literal(data)})=={out}"]
+
+
+def draw(tag,x):
+    if tag=="draw":
+        indexed,wide,shifted,first,end,start,stop,origin,o,n,m,b=x
+        return [f"gm_draw_trace(indexed: {boolean(indexed)}, wide: {boolean(wide)}, shifted: {boolean(shifted)}, "
+                f"first: {first}, end: {end}, start: {start}, stop: {stop}, origin: {origin}, offset: {o}, "
+                f"count: {n}, instances: {m}, extended: {boolean(b)})"]
+    if tag=="texture":
+        layers,multi,bits,kind,length,usage=x
+        return [f"gm_texture_trace(layers: {layers}, multi: {boolean(multi)}, bits: {bits}, kind: {kind}, length: {length}, usage: {usage})"]
+    if tag=="clamped":
+        indexed,available,out=x
+        return [f"gm_native_clamped(indexed: {boolean(indexed)}, available: {boolean(available)})=={boolean(out)}"]
+    assert tag=="clamp"
+    fail,calls,out=x
+    return [f"gm_clamp_trace(fault: {fail}, calls: {calls}, result: {out})"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host),("draw",draw)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -111,6 +199,23 @@ def replay(fail=False):
 def mutate():
     results={}
     for stem,before,after in [
+        ("draw","instances!=0","instances==0"),
+        ("draw","if wide: stride=4","if wide: stride=2"),
+        ("draw","if attach or multi","if attach"),
+        ("draw","return stage+5","return stage+4"),
+        ("host","current==expected","current!=expected"),
+        ("host","if not metal: return 0","if not metal: return 1"),
+        ("host","if count<2","if count<=2"),
+        ("host","output[end+i]","output[end-i]"),
+        ("present","if record: return 2","if record: return 1"),
+        ("present","status==completed","status!=completed"),
+        ("present","bits|3","bits|1"),
+        ("errors","answer>=512","answer>512"),
+        ("errors","depth==8","depth==7"),
+        ("errors","stack[depth+1]=7","stack[depth+1]=6"),
+        ("encoding","if state==3: return 5","if state==4: return 5"),
+        ("encoding","if state==7: return 6","if state==8: return 6"),
+        ("encoding","if event==1: return 4","if event==1: return 3"),
         ("limits","start<=capacity","start<capacity"),
         ("limits","bytes<=4096","bytes<4096"),
         ("limits","slot<8","slot<=8"),
@@ -145,16 +250,18 @@ for file in files:
     key=Path(file).stem
     output=call([laser,"build",work/file,"--release","--lean","--emit-abi",work/"abi",
                  "--static-lib",work/f"lib{key}.a"],key+".log")
-    approved,total=map(int,(re.search(r"LEAN (\d+)/(\d+)",output) or re.search(r"(\d+)/(\d+) CheckIr sites",output)).groups())
+    approved,total=(0,0) if "Lean CheckIr (no sites)" in output else map(int,(re.search(r"LEAN (\d+)/(\d+)",output) or re.search(r"(\d+)/(\d+) CheckIr sites",output)).groups())
     lean[key]=dict(approved=approved,residual=total-approved)
 if mode=="build": sys.exit()
 harvest()
 if mode=="harvest": sys.exit()
+generated=json.loads(call([work/"host","generated"], "build-inputs.log"))
+print(generated,flush=True)
 counts=generate("")
 tests=replay()
 print(counts,tests,flush=True)
 faults=mutate()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
             rustc=call(["rustc","--version"],"rustc.log").strip(),commands=commands,rung1=lean,
-            rung2=dict(vectors=counts,refused=faults,**tests))
+            rung2=dict(vectors=counts,generated=generated,refused=faults,**tests))
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

@@ -44,7 +44,128 @@ fn document(i: usize, n: u64) -> Vec<u8> {
     s
 }
 
+fn positional(n: u64) -> (u32, String) {
+    // All arities, including an extra trailing element. Vary defaults and required slots.
+    let number = n.to_string();
+    let small = match (n >> 32) % 5 {
+        0 => "4294967295",
+        1 => "4294967296",
+        2 => "null",
+        _ => "9",
+    };
+    let field = match (n >> 24) % 4 {
+        0 => r#""a\tβ""#,
+        1 => "false",
+        _ => "null",
+    };
+    let settled = format!(r#"{{"settled":{n}}}"#);
+    let list = |items: &[&str]| {
+        let k = ((n >> 40) as usize) % (items.len() + 2);
+        let mut v = items[..k.min(items.len())].join(",");
+        if k > items.len() {
+            v.push_str(",null");
+        }
+        format!("[{v}]")
+    };
+    match (n >> 8) % 8 {
+        0 => (
+            10,
+            format!(
+                r#"{{"seq":{n},"op":{{"wait":{}}}}}"#,
+                list(&[&settled, &number, field])
+            ),
+        ),
+        1 => (
+            10,
+            format!(
+                r#"{{"seq":{n},"op":{{"start_verify":{}}}}}"#,
+                list(&[small, &number, field])
+            ),
+        ),
+        2 => (49, list(&[&number, "2", "3", "4", "5", field])),
+        3 => (
+            77,
+            list(&[
+                r#""s""#,
+                &number,
+                r#"{"site":1,"keys":[]}"#,
+                "null",
+                "null",
+                "null",
+                field,
+            ]),
+        ),
+        4 => (39, list(&[r#""Queued""#, field])),
+        5 => (
+            75,
+            list(&[
+                &number,
+                "null",
+                "3",
+                if n & 1 == 0 { "true" } else { "false" },
+            ]),
+        ),
+        6 => (
+            40,
+            list(&[
+                r#""h""#, r#""k""#, r#""a""#, r#""u""#, &number, r#""s""#, r#""x""#, "1", "null",
+            ]),
+        ),
+        _ => (41, list(&[&number, r#""t""#, "[]"])),
+    }
+}
+
+fn typed<T: serde::de::DeserializeOwned + serde::Serialize>(src: &str) -> Option<Vec<u8>> {
+    receive::<T>(&mut src.as_bytes())
+        .ok()
+        .flatten()
+        .map(|t| to_vec(&t).unwrap())
+}
+
+fn escaped_node(n: u64) -> String {
+    let mut prefix = String::new();
+    for (j, b) in (if n & 32 == 0 { b"node " } else { b"nodeX" })
+        .iter()
+        .enumerate()
+    {
+        if n & (1 << j) == 0 {
+            prefix.push(*b as char)
+        } else {
+            prefix.push_str(&format!(r"\u{b:04x}"))
+        }
+    }
+    format!(
+        r#"{{"node":{{"subject":"{prefix}{n}","node":{n},"mount":{{"site":1,"keys":[]}},"declared":null,"mounted":null,"handler":null}}}}"#
+    )
+}
+
+fn large_maps() -> usize {
+    let mut largest = 0;
+    for size in [5000, 10000, 20000] {
+        let mut src = String::from(r#"{"text":"","findings":[],"result":{"#);
+        for j in 0..size {
+            src.push_str(&format!(r#""k{j:05}":{j},"#));
+        }
+        src.push_str(r#""\u006b00001":true}}"#);
+        let mut tape = vec![0; src.len()];
+        let mut dst = vec![0; src.len() + 32];
+        let now = std::time::Instant::now();
+        let rust = typed::<OpenVerdict>(&src).unwrap();
+        let rust_time = now.elapsed();
+        let now = std::time::Instant::now();
+        let n = k::sa_encode(41, src.as_bytes(), &mut tape, &mut [], &mut [], &mut dst).unwrap();
+        let k_time = now.elapsed();
+        assert_eq!(n, rust.len() as i64, "map {size}");
+        assert_eq!(&dst[..n as usize], rust, "map {size}");
+        println!("map {size} keys Rust {rust_time:?} K {k_time:?}");
+        largest = size;
+    }
+    largest
+}
+
 fn main() {
+    let large_keys = large_maps();
+    let (mut typed_ok, mut escaped) = (0, 0);
     let mut seed = 0x5eed123456789abcu64;
     let (mut count, mut accepted, mut parsed) = (0, 0, 0);
     let mut tape = [0; 4096];
@@ -180,7 +301,43 @@ fn main() {
             }
             Err(_) => assert_eq!(n, -2, "case {i} {v:?}"),
         }
+        let (kind, src) = positional(seed);
+        let expected = match kind {
+            10 => typed::<Request>(&src),
+            49 => typed::<Ended>(&src),
+            77 => typed::<Noded>(&src),
+            39 => typed::<DeliveryReport>(&src),
+            75 => typed::<ProvenanceExpired>(&src),
+            40 => typed::<WorkHandle>(&src),
+            41 => typed::<OpenVerdict>(&src),
+            _ => unreachable!(),
+        };
+        let n = k::sa_encode(
+            kind,
+            src.as_bytes(),
+            &mut tape,
+            &mut nodes,
+            &mut text,
+            &mut dst,
+        )
+        .unwrap();
+        if let Some(bytes) = expected {
+            assert_eq!(n, bytes.len() as i64, "case {i} kind {kind} {src}");
+            assert_eq!(&dst[..n as usize], bytes, "case {i} kind {kind} {src}");
+            typed_ok += 1;
+        } else {
+            assert_eq!(n, -2, "case {i} kind {kind} {src}");
+        }
+        let src = escaped_node(seed);
+        let bytes = from_slice::<Why>(src.as_bytes()).unwrap().to_string();
+        let n = k::sa_render(6, src.as_bytes(), &mut row, &mut dst).unwrap();
+        assert_eq!(n, bytes.len() as i64, "case {i} {src}");
+        assert_eq!(&dst[..n as usize], bytes.as_bytes(), "case {i} {src}");
+        escaped += 1;
         count += 1;
     }
-    println!("cases={count} accepted={accepted} parsed={parsed}");
+    println!(
+        "cases={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys}",
+        count - typed_ok
+    );
 }

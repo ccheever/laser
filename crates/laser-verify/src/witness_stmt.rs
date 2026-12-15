@@ -359,10 +359,37 @@ impl<'a> FnWitnessBuilder<'a> {
                         }
                     }
                 }
+                // @ref LLP 0041.007#trial-revision — reacquire from the
+                // current length, never keep an earlier iteration's facts.
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            out.push(format!("(assign {dlv} u32 (var {slv} u32))"));
+                            let p = PureExpr::ContainerLen {
+                                container: *arena,
+                                span: *span,
+                            };
+                            *hyps = self.apply_assign_hyps(hyps, dlv, ScalarTy::U32, &p, tag);
+                            oct.forget(dlv);
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            self.emit_havoc_vars(
+                                &[(dlv, 0, u32::MAX as i128)],
+                                hyps,
+                                oct,
+                                &mut out,
+                            );
+                        }
+                    }
+                }
                 IrStmt::FixedAsSlice { dst, array, .. } => {
-                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
-                        (self.f.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
-                    {
+                    if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) = (
+                        self.f.locals[array.0 as usize].ty,
+                        self.vmap.len_var.get(dst),
+                    ) {
                         out.push(format!("(flen {dlv} {len})"));
                         *hyps = drop_var(dlv, hyps);
                         hyps.push(LinIneq::from_terms([(dlv, 1)], len as i128));
@@ -725,14 +752,29 @@ impl<'a> FnWitnessBuilder<'a> {
                 IrStmt::Match { scrutinee, arms, .. } => {
                     self.emit_eval_if_needed(scrutinee, hyps, &mut out);
                     let mut arm_parts: Vec<(Vec<String>, u32)> = Vec::with_capacity(arms.len());
-                    let mut joined_oct = ClosedOctagon::bottom(self.vmap.n());
+                    // @ref LLP 0043.012#second-revision — include the empty opaque
+                    // alternative. No proof relies on the last arm always firing.
+                    let mut joined_oct = if arms.iter().any(|arm| !arm.bindings.is_empty()) {
+                        oct.clone()
+                    } else {
+                        ClosedOctagon::bottom(self.vmap.n())
+                    };
                     for arm in arms {
                         let jcut = self.alloc_cut();
                         let (mut ah, mut ao) = (hyps.clone(), oct.clone());
-                        let ab = self.ser_stmts_with_exits(
+                        let mut ab = Vec::new();
+                        for id in &arm.bindings {
+                            if let Some(&v) = self.vmap.local_var.get(id)
+                                && let Ty::Scalar(sc) = self.f.locals[id.0 as usize].ty
+                                && let Some((lo, hi)) = sc.bounds()
+                            {
+                                self.emit_havoc_vars(&[(v, lo, hi)], &mut ah, &mut ao, &mut ab);
+                            }
+                        }
+                        ab.extend(self.ser_stmts_with_exits(
                             &arm.body, &mut ah, &mut ao, break_cut, cont_cut, cont_shift,
                             jcut * 100_000 + 10_000, break_hyps_out, cont_hyps_out,
-                        );
+                        ));
                         self.cutpoints.push((jcut, vec![]));
                         self.cut_certs.push(((jcut, 0), vec![]));
                         self.cut_certs.push(((jcut, 1), vec![]));

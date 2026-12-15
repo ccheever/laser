@@ -160,6 +160,11 @@ pub enum Ty {
     V256U8,
     /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
     FixedArray { elem: ScalarTy, len: u32 },
+    /// @ref LLP 0040.002.001#revised-trial — backing local, never a parameter.
+    FixedRows {
+        row: RecordId,
+        len: u32,
+    },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
     ViewBundle,
     /// Hazelnut gradual hole type (`~` consistent with every type for total elaboration).
@@ -445,6 +450,10 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
         Ty::V256U8 => (32, 16),
+        Ty::FixedRows { row, len } => {
+            let (size, align) = ty_size_align(Ty::Record(row), records);
+            (size.saturating_mul(len), align)
+        }
         Ty::FixedArray { elem, len } => {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)

@@ -38,3 +38,4 @@ scroll ok Some(0)
 live ok 1
 scroll ok Some(1)
 live ok 1
+space-normalize ok true

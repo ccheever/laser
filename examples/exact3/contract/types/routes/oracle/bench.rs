@@ -17,7 +17,100 @@ macro_rules! make {
         }
     }};
 }
+use contract_syntax::{Expr, RouteDecl, Span};
+fn row(pattern: &str) -> RouteDecl {
+    RouteDecl {
+        name: "post".into(),
+        pattern: pattern.into(),
+        parent: None,
+        tab: false,
+        notfound: false,
+        split: false,
+        presentation: None,
+        component: None,
+        path_params: vec![],
+        query_params: vec![],
+        guard: None,
+        fields: vec![],
+        span: Span::point(2, 1),
+    }
+}
+
+fn fixture() -> contract_syntax::File {
+    let mut f = contract_syntax::parse("component App\n  view\n    text \"ok\"\n").unwrap();
+    let mut rows = vec![row("/")];
+    rows[0].name = "home".into();
+    for i in 1..16 {
+        let mut r = row(&format!("/post{i}/:id"));
+        r.name = format!("post{i}");
+        rows.push(r);
+    }
+    f.routes = Some(contract_syntax::RoutesDecl {
+        slot: "nav".into(),
+        rows,
+        redirects: vec![],
+        fields: vec![],
+        span: Span::point(1, 1),
+    });
+    f
+}
+
+macro_rules! paths {
+    ($lib:ident,$file:expr) => {{
+        let at = Span::point(2, 1);
+        let mut shapes = $lib::Shapes::default();
+        shapes.routes = Some($lib::routes::table($file.routes.as_ref().unwrap()));
+        let scope = $lib::Scope::default();
+        let args = [1, 4, 9, 15].map(|i| {
+            [
+                Expr::Str(format!("post{i}"), at),
+                Expr::Str("hello".into(), at),
+            ]
+        });
+        move |ix: usize| {
+            let parts = $lib::routes::expand_path(
+                black_box(&args[ix % 4]),
+                at,
+                black_box(&scope),
+                black_box(&shapes),
+            )
+            .unwrap();
+            assert_eq!(parts.len(), 4);
+            black_box(parts).len() as u64
+        }
+    }};
+}
+
+macro_rules! check {
+    ($lib:ident,$file:expr) => {{
+        |_ix: usize| {
+            let checked = $lib::check_all(black_box($file), false, |_| false, None).unwrap();
+            let n = checked.types.shapes.routes.as_ref().unwrap().routes.len();
+            assert_eq!(n, 16);
+            black_box(checked);
+            n as u64
+        }
+    }};
+}
 fn main() {
+    let file = fixture();
+    match std::env::args().nth(1).as_deref() {
+        Some("route-path") => {
+            return sample(
+                "route-path",
+                paths!(contract_types, file),
+                paths!(adapted_types, file),
+            )
+        }
+        Some("checker-routes") => {
+            return sample(
+                "checker-routes",
+                check!(contract_types, &file),
+                check!(adapted_types, &file),
+            )
+        }
+        _ => {}
+    }
     sample(
         "pages-classify",
         make!(contract_types),
@@ -37,7 +130,13 @@ fn sample(_name: &str, stock: impl Fn(usize) -> u64, adapted: impl Fn(usize) -> 
             #[cfg(trace)]
             let before = trace::snapshot();
             let start = Instant::now();
-            for k in 0..if cfg!(trace) { 4 } else { 4096 } {
+            for k in 0..if cfg!(trace) {
+                4
+            } else if _name == "checker-routes" {
+                64
+            } else {
+                4096
+            } {
                 black_box(f(k));
             }
             samples[at] = start.elapsed().as_nanos();

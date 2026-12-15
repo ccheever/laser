@@ -54,12 +54,21 @@ Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
 
-The Rust oracle has 506 lines. This includes 325 in vectors.rs and
-turn.rs, 28 in capture.rs, 111 in forward.rs, 7 for the save diagnostic
-and 35 for timing. The two forwarding adapters contain 160 more lines.
-The harness also uses 115 lines of K, 26 of JavaScript and 756 of Python.
-Generated bindings, copied tests and all scaffolding are excluded from
-the port count.
+The oracle and adapter source counts exclude generated bindings,
+test inputs and copies of the original test files.
+
+| Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
+|---|---:|---:|---:|---:|---:|
+| Root and rotation | 506 | 160 | 115 | 45 | 991 |
+| Mesh | 559 | 87 | 252 | 80 | 254 |
+| Convex | 507 | 307 | 219 | 0 | 62 |
+| Scalar rows | 247 | 354 | 108 | 0 | 30 |
+| Packs | 250 | 446 | 183 | 0 | 41 |
+
+Run `./convex/check.sh integrated`, `./mesh/check.sh integrated`
+`./rows/check.sh integrated` and `./packs/check.sh integrated` for
+the projection checks and selected original suites. Each group also
+supports `cases` for three-arm replay and `audit` for mutation sweeps.
 
 * `./check.sh differential` checks the partition and header import, verifies
   the library on native64 and Wasm32, harvests and compares the committed

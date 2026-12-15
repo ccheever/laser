@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+python3 oracle/snapshot.py
 if [[ ${1:-} == faults ]]; then
     shift
     exec bash oracle/faults.sh "$@"
@@ -27,6 +28,7 @@ bash oracle/vectors.sh
 python3 oracle/pack.py
 python3 oracle/pack.py --small
 bash oracle/check.sh | tee "$s/check.log"
+bash oracle/generated.sh | tee "$s/generated.log"
 bash oracle/check-matrix.sh | tee "$s/matrix.log"
 python3 oracle/mutate.py > "$s/mutations.log"
 bash oracle/adapter/run.sh

@@ -18,6 +18,7 @@ if command -v wasm-ld >/dev/null; then
   ln -sf "$(command -v wasm-ld)" "$work/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 fi
 k="$work/$crate.lsrk"
+python3 "$src/oracle/snapshot.py"
 python3 "$src/oracle/join.py" "$crate" "$src" "$work" library
 if [[ ${1:-} == build ]]; then
   "$LASER" build "$k" --release --lean --target=native64 --static-lib "$work/lib$crate.a"
@@ -59,6 +60,7 @@ if [[ ${1:-} == harvest ]]; then exit; fi
 gzip -dc "$src/oracle/vectors.tsv.gz" | cmp - "$work/vectors.tsv"
 python3 "$src/oracle/join.py" "$crate" "$src" "$work"
 k="$work/$crate.lsrk"
+python3 "$src/oracle/snapshot.py"
 "$LASER" test "$k" --target=native64 2>&1 | tee "$work/test.log"
 for target in native64 wasm32; do
   "$LASER" verify "$k" --target=$target --lean --json > "$work/$target.json"
@@ -83,6 +85,7 @@ PYTIME
   done
   exit
 fi
-"$work/check" 2> "$work/check.err" | tee "$work/diff.log"
+"$work/check" 2> "$work/check.err" | tee "$work/diff.log" || { tail -c 2500 "$work/check.err" >&2; exit 1; }
+"$work/check" probe > "$work/probe.txt"
 source "$src/oracle/adapter/run.sh"
 python3 "$src/oracle/evidence.py" "$src" "$work"

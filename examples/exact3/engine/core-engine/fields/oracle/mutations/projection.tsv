@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-projection.lsrk	7	1	!=	==	refused	5	if hosts.len!=held.len or live.len!=resolved.len: return -2
-projection.lsrk	8	1	<	<=	refused	1	for i in 0..<hosts.len:
-projection.lsrk	9	1	hosts[i]==node	false	refused	5	if hosts[i]==node:
-projection.lsrk	10	1	<	<=	refused	1	for j in 0..<live.len:
-projection.lsrk	14	1	<	<=	refused	1	for k in 0..<resolved.len:
-projection.lsrk	23	1	<	<=	SURVIVED	5	if dst.len<lines.len: return -1
-projection.lsrk	30	1	<	<=	refused	3	if dst.len<fields.len: return 10
-projection.lsrk	40	1	false	true	refused	5	let n=as_u32(base_display(bits:,single:false,json:false,edit dst:buf.as_mut_slice()))
-projection.lsrk	49	1	buf[0]==45	false	refused	3	if buf[0]==45: start=1
-projection.lsrk	52	1	<	<=	refused	1	for i in start..<n:
-projection.lsrk	54	1	!=	==	refused	7	else if buf[i]!=48:
-projection.lsrk	55	1	first==n	true	refused	5	if first==n: first=i
-projection.lsrk	57	1	>=	>	refused	4	if value==0.0 or (value>=0.0001 and value<10000000000000000.0):
-projection.lsrk	62	1	size>n	false	refused	4	if size>n:
-projection.lsrk	62	1	size>n	true	SURVIVED	3	if size>n:
-projection.lsrk	67	1	point>first	true	refused	4	if point>first: exp-=1
-projection.lsrk	75	1	k==point	false	SURVIVED	5	if k==point: continue
-projection.lsrk	76	1	and	or	refused	3	if k!=first and at==start+1:
-projection.lsrk	77	1	at>=dst.len	true	refused	6	if at>=dst.len: return -1
-projection.lsrk	91	1	==	!=	refused	3	if kind==2: return base_digits(bits:,is_signed:true,edit dst:)
-projection.lsrk	92	1	kind==3	true	refused	6	if kind==3: return ce_fields_debug_float(bits:,edit dst:)
-projection.lsrk	92	1	==	!=	refused	5	if kind==3: return ce_fields_debug_float(bits:,edit dst:)
-projection.lsrk	92	1	kind==3	false	refused	5	if kind==3: return ce_fields_debug_float(bits:,edit dst:)
-projection.lsrk	93	1	==	!=	refused	4	if kind==1:
-projection.lsrk	93	1	kind==1	false	refused	7	if kind==1:
-projection.lsrk	97	1	dst.len<5	false	SURVIVED	4	if dst.len<5: return -1
-projection.lsrk	99	1	not	(removed)	refused	4	if kind!=0 or not sc_utf8(text): return -2
-projection.lsrk	99	1	kind!=0 or not sc_utf8(text)	false	SURVIVED	6	if kind!=0 or not sc_utf8(text): return -2
-projection.lsrk	99	1	kind!=0 or not sc_utf8(text)	true	refused	4	if kind!=0 or not sc_utf8(text): return -2
-projection.lsrk	100	1	text.len>dst.len	true	refused	6	if text.len>dst.len: return -1
-projection.lsrk	108	1	rows.len%3!=0	false	SURVIVED	6	if rows.len%3!=0: return -2
-projection.lsrk	116	1	>	>=	refused	6	if i>0 and rows[j]<=rows[j-3]: return -2
-projection.lsrk	120	1	kind==0	false	refused	5	if kind==0:
-projection.lsrk	125	1	n<0	true	refused	6	if n<0: return n
-projection.lsrk	134	1	not	(removed)	refused	5	if not has_site: return 5
-projection.lsrk	152	1	base_integer(s:key.tail(4),is_signed:false,edit dst:value.as_mut_slice())!=0	true	refused	6	if base_integer(s:key.tail(4),is_signed:false,edit dst:value.as_mut_slice())!=0: return 5
-projection.lsrk	153	1	value[0]==0xffffffffffffffff	false	SURVIVED	4	if value[0]==0xffffffffffffffff: return 2
-projection.lsrk	169	1	not session	true	refused	5	if not session: return 5
-projection.lsrk	169	1	not	(removed)	refused	5	if not session: return 5
-projection.lsrk	175	1	not found	true	refused	4	if not found: return 5
+projection.lsrk	6	1	not session	false	SURVIVED	8	if not session: return -1
+projection.lsrk	14	1	<	<=	refused	0	for k in 0..<resolved.len:
+projection.lsrk	23	1	<	<=	refused	7	if dst.len<lines.len: return -1
+projection.lsrk	24	1	<	<=	refused	4	for i in 0..<lines.len: dst[i]=lines[i]
+projection.lsrk	31	1	<	<=	refused	1	for i in 0..<fields.len:
+projection.lsrk	40	1	false	true	refused	7	let n=as_u32(base_display(bits:,single:false,json:false,edit dst:buf.as_mut_slice()))
+projection.lsrk	53	1	buf[i]==46	true	refused	14	if buf[i]==46: point=i
+projection.lsrk	54	1	!=	==	refused	5	else if buf[i]!=48:
+projection.lsrk	55	1	first==n	false	refused	19	if first==n: first=i
+projection.lsrk	62	1	size>n	false	refused	6	if size>n:
+projection.lsrk	62	1	>	>=	refused	9	if size>n:
+projection.lsrk	67	1	point>first	true	refused	8	if point>first: exp-=1
+projection.lsrk	70	1	==	!=	refused	22	if dst.len==0: return -1
+projection.lsrk	75	1	==	!=	refused	10	if k==point: continue
+projection.lsrk	76	1	!=	==	refused	16	if k!=first and at==start+1:
+projection.lsrk	77	1	>=	>	SURVIVED	9	if at>=dst.len: return -1
+projection.lsrk	77	1	at>=dst.len	false	SURVIVED	5	if at>=dst.len: return -1
+projection.lsrk	80	1	>=	>	refused	4	if at>=dst.len: return -1
+projection.lsrk	83	1	>=	>	refused	20	if at>=dst.len: return -1
+projection.lsrk	91	1	kind==2	true	refused	9	if kind==2: return base_digits(bits:,is_signed:true,edit dst:)
+projection.lsrk	91	1	true	false	refused	10	if kind==2: return base_digits(bits:,is_signed:true,edit dst:)
+projection.lsrk	91	1	==	!=	refused	6	if kind==2: return base_digits(bits:,is_signed:true,edit dst:)
+projection.lsrk	92	1	kind==3	true	refused	12	if kind==3: return ce_fields_debug_float(bits:,edit dst:)
+projection.lsrk	92	1	==	!=	refused	11	if kind==3: return ce_fields_debug_float(bits:,edit dst:)
+projection.lsrk	93	1	==	!=	refused	13	if kind==1:
+projection.lsrk	97	1	dst.len<5	false	refused	13	if dst.len<5: return -1
+projection.lsrk	97	1	dst.len<5	true	refused	21	if dst.len<5: return -1
+projection.lsrk	99	1	kind!=0 or not sc_utf8(text)	true	refused	10	if kind!=0 or not sc_utf8(text): return -2
+projection.lsrk	99	1	kind!=0 or not sc_utf8(text)	false	refused	15	if kind!=0 or not sc_utf8(text): return -2
+projection.lsrk	100	1	text.len>dst.len	false	SURVIVED	17	if text.len>dst.len: return -1
+projection.lsrk	116	1	and	or	refused	10	if i>0 and rows[j]<=rows[j-3]: return -2
+projection.lsrk	116	1	i>0 and rows[j]<=rows[j-3]	false	refused	13	if i>0 and rows[j]<=rows[j-3]: return -2
+projection.lsrk	116	1	i>0 and rows[j]<=rows[j-3]	true	refused	10	if i>0 and rows[j]<=rows[j-3]: return -2
+projection.lsrk	123	1	start>text.len or size>text.len-start	false	SURVIVED	7	if start>text.len or size>text.len-start: return -2
+projection.lsrk	134	1	not	(removed)	refused	9	if not has_site: return 5
+projection.lsrk	138	1	utf8	false	refused	5	if utf8: result[1]=first_key
+projection.lsrk	147	1	not	(removed)	refused	11	if not sc_utf8(key): return 2
+projection.lsrk	152	1	base_integer(s:key.tail(4),is_signed:false,edit dst:value.as_mut_slice())!=0	false	refused	14	if base_integer(s:key.tail(4),is_signed:false,edit dst:value.as_mut_slice())!=0: return 5
+projection.lsrk	168	1	not session	true	refused	5	if not session: return 5
+projection.lsrk	173	1	not	(removed)	refused	10	if not resolved: return 3

@@ -1,0 +1,293 @@
+fn cl_styles_test_defaults(name, input: Slice[u8], want: u64, split: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let size=as_u32(input[0])
+  let rows=input.tail(1).take(size)
+  let n=as_u32(input[size+1])
+  let defaults=input.tail(size+2).take(n)
+  let values=input.tail(size+2+n).take(n)
+  let peers=input.tail(size+2+n*2)
+  var state: FixedArray[u32,2]=fixed_new()
+  var reply: u32=0
+  for i in 0..<size+1:
+    let code=cl_styles_class_absent(name:, rows:, defaults:, reply:, edit state: state.as_mut_slice())
+    let op=code>>32
+    let index=as_u32(code)
+    if op==3:
+      if index>=n or state[1]>=n: return false
+      reply=2
+      if values[index]==values[state[1]]: reply=1
+    else:
+      var result=op
+      if op==2:
+        if index>=n: return false
+        result=2+as_u64(values[index])
+      if result!=want: return false
+      return cl_styles_class_split(name:, rows:, peers:, mixed: op==0)==as_u32(split[0])
+  return false
+
+pub fn test_cl_styles_class_defaults_bounds() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,2]=fixed_new()
+  if cl_styles_class_absent(name: b"color", rows: b"", defaults: b"", reply: 0, edit state: state.as_mut_slice().take_mut(1))!=CL_TAGS_BAD: return false
+  if cl_styles_class_absent(name: b"x", rows: b"a", defaults: b"a", reply: 1, edit state: state.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_absent(name: b"x", rows: b"a", defaults: b"aba", reply: 0, edit state: state.as_mut_slice())!=cl_tags_failure(p: 2, size: 2): return false
+  if cl_styles_class_split(name: b"\xff", rows: b"", peers: b"", mixed: true)!=CL_NONE: return false
+  let peers=b"\x01\x00\x00\x00y\x01\x00\x00\x00a"
+  for i in 1..<peers.len:
+    if cl_styles_class_split(name: b"x", rows: b"a", peers: peers.take(i), mixed: true)!=CL_NONE: return false
+  return cl_styles_class_split(name: b"x", rows: b"a", peers:, mixed: false)==1
+
+fn cl_styles_test_projection(name, input: Slice[u8], want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let target=as_u32(input[0])
+  let four=input[1]==1
+  let size=as_u32(input[2])
+  let rows=input.tail(4).take(size)
+  let kinds=input.tail(4+size).take(as_u32(input[3]))
+  var p=4+size+kinds.len
+  var reply: u32=0
+  var count: u32=0
+  var dst: FixedArray[u8,384]=fixed_new()
+  for i in 0..<size+2:
+    let code=cl_styles_class_project(name:, rows:, kinds:, target:, box_rows: four, reply:, count:)
+    let op=code>>32
+    let index=as_u32(code)
+    if op>=1 and op<=3:
+      if p+3>input.len or as_u64(input[p])!=op: return false
+      reply=as_u32(input[p+2])
+      let item=as_u32(input[p+1])
+      if op==1:
+        if index!=0: return false
+        count=item
+      else:
+        if item!=index or index!=count: return false
+        if reply==2: count+=1
+      p+=3
+    else:
+      if p!=input.len: return false
+      if op==0: return want==0 and expected.len==0
+      if op>5 or index>rows.len: return false
+      var cursor: u32=0
+      for j in 0..<index:
+        let n=cl_styles_class_longhand(name:, row: as_u32(rows[j]), edit dst: dst.as_mut_slice())
+        if n==0: return want==0 and expected.len==0
+        if n==CL_NONE: return false
+        if want!=0:
+          if cursor>=expected.len or as_u32(expected[cursor])!=n: return false
+          cursor+=1
+          if n>expected.len-cursor: return false
+          if not expected.eq_at(cursor,dst.as_slice().take(n)): return false
+          cursor+=n
+      return op==want and cursor==expected.len
+  return false
+
+pub fn test_cl_styles_class_project_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  if cl_styles_class_project(name: b"x", rows: b"", kinds: b"\x04\x00", target: 0, box_rows: true, reply: 0, count: 0)!=CL_TAGS_BAD: return false
+  if cl_styles_class_longhand(name: b"x", row: 256, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_class_longhand(name: b":hover width", row: 0, edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_styles_test_absolute(input, names: Slice[u8], want: u32) -> bool:
+  facets no_gc, fuel
+  var seen: FixedArray[u8,8]=fixed_new()
+  let count=as_u32(input[0])
+  if count>8: return false
+  var view: u32=0
+  for i in 0..<count+1:
+    var p: u32=1
+    for j in 0..<view:
+      p+=4+input.read_u32_le(p)
+    let size=input.read_u32_le(p)
+    let next=cl_styles_absolute(events: input.tail(p+4).take(size), names:, edit seen: seen.as_mut_slice().take_mut(count))
+    if next<2: return next==want
+    view=next-1
+    if view>count: return false
+  return false
+
+pub fn test_cl_styles_absolute_bounds() -> bool:
+  facets no_gc, fuel
+  var seen: FixedArray[u8,1]=fixed_new()
+  let use_a=b"\x04\x01\x00\x00\x00A"
+  let names=use_a.tail(1)
+  for i in 1..<use_a.len:
+    if cl_styles_absolute(events: use_a.take(i), names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<names.len:
+    if cl_styles_absolute(events: use_a, names: names.take(i), edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  let row=b"\x02\x01\x00\x00\x00a\x01\x00\x00\x00b"
+  for i in 1..<row.len:
+    if cl_styles_absolute(events: row.take(i), names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_absolute(events: b"\x01\x01\x00\x00\x00\xff", names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())!=2: return false
+  return cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())==0
+
+fn cl_styles_test_select(left, input: Slice[u8], want: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let pos=as_u32(input[0])
+  let kinds=input.tail(1).take(3)
+  let right=input.tail(6).take(as_u32(input[4]))
+  let names=input.tail(6+right.len).take(as_u32(input[5]))
+  let calls=input.tail(6+right.len+names.len)
+  if cl_styles_class_find(names:, key: b"class")!=pos: return false
+  if pos==0: return want==0 and calls.len==0
+  var dst: FixedArray[u8,384]=fixed_new()
+  var reply: u32=0
+  var i: u32=0
+  while i<3:
+    let code=cl_styles_class_select(kinds:, left:, right:, reply:, edit dst: dst.as_mut_slice())
+    let op=as_u32(code>>32)
+    if op==1 or op==2:
+      if i>=calls.len or op!=i+1: return false
+      reply=2*i+1+as_u32(calls[i])
+      i+=1
+    else:
+      if i!=calls.len or op!=(want&255) or as_u32(code)!=expected.len: return false
+      if not cl_same(a: dst.as_slice().take(expected.len), b: expected): return false
+      var mask: u32=0
+      if op==3:
+        if cl_styles_class_find(names:, key: b"color")==0: mask+=5
+        if cl_styles_class_find(names:, key: b"width")==0: mask+=2
+        if cl_styles_class_find(names:, key: b"\xc3\xa9")==0: mask+=8
+      return mask==(want>>8)
+  return false
+
+pub fn test_cl_styles_class_select_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  let keys=b"\x05\x00\x00\x00class"
+  for i in 1..<keys.len:
+    if cl_styles_class_find(names: keys.take(i), key: b"class")!=CL_NONE: return false
+  if cl_styles_class_find(names: b"\x01\x00\x00\x00\xff", key: b"")!=CL_NONE: return false
+  let single=b"\x01\x00\x00"
+  if cl_styles_class_select(kinds: single, left: b"A", right: b"", reply: 3, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_select(kinds: single, left: b"ABC", right: b"", reply: 2, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_class_select(kinds: single, left: b"AB", right: b"", reply: 2, edit dst: dst.as_mut_slice())==cl_tags_failure(p: 3, size: 2)
+
+fn cl_styles_test_pairs(input: Slice[u8], split: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let own=input.tail(2).take(as_u32(input[1]))
+  let arms=input.tail(2+own.len)
+  var picks: FixedArray[u32,64]=fixed_new()
+  let n=cl_styles_class_pairs(own:, arms:, split:, grouped: input[0]==1, edit picks: picks.as_mut_slice())
+  if n!=expected.len: return false
+  for i in 0..<n:
+    if expected[i]==255:
+      if picks[i]!=CL_NONE: return false
+    else if picks[i]!=as_u32(expected[i]):
+      return false
+  return true
+
+pub fn test_cl_styles_class_pair_bounds() -> bool:
+  facets no_gc, fuel
+  let arms=b"\x01\x02\x00\x00\x00xy"
+  var picks: FixedArray[u32,5]=fixed_new()
+  for i in 1..<arms.len:
+    if cl_styles_class_pairs(own: b"", arms: arms.take(i), split: 0, grouped: true, edit picks: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_pairs(own: b"", arms:, split: 2, grouped: true, edit picks: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  return cl_styles_class_pairs(own: b"", arms:, split: 1, grouped: true, edit picks: picks.as_mut_slice())==5
+
+fn cl_styles_test_merge(name, input: Slice[u8], want: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,384]=fixed_new()
+  let a=input.tail(4).take(as_u32(input[3]))
+  let b=input.tail(5+a.len).take(as_u32(input[4+a.len]))
+  let p=5+a.len+b.len
+  let left=input.tail(p+1).take(as_u32(input[p]))
+  let right=input.tail(p+2+left.len)
+  let code=cl_styles_class_merge(name:, a:, b:, left:, right:, written: input[0]==1, metric_a: input[1]==1, metric_b: input[2]==1, edit dst: dst.as_mut_slice())
+  if as_u32(code>>32)!=want or as_u32(code)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_class_merge_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,1]=fixed_new()
+  let number=b"\x03\x00\x00\x00\x00\x00\x00\x00\x00"
+  for i in 0..<number.len:
+    if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number.take(i), right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_merge(name: b"x", a: b"A", b: b"B", left: number, right: b"\x02\xff", written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_class_merge(name: b"glassGroup", a: b"A", b: b"B", left: b"\x01", right: number, written: true, metric_a: false, metric_b: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_declaration(name, input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,768]=fixed_new()
+  var nodes: FixedArray[u32,32]=fixed_new()
+  let text=input.tail(2).take(as_u32(input[0]))
+  let count=as_u32(input[1])
+  var p=2+text.len
+  for i in 0..<count:
+    nodes[i]=as_u32(input[p+i])
+  p+=count
+  var reply: u32=0
+  var hint_at: u32=0
+  var hint_len: u32=0
+  for i in 0..<4:
+    let code=cl_styles_class_check(style: b"S/\xc3\xa9", name:, text:, nodes: nodes.as_slice().take(count), hint: input.tail(hint_at).take(hint_len), reply:, edit dst: dst.as_mut_slice())
+    let op=as_u32(code>>32)
+    let n=as_u32(code)
+    if op==0: return code==0 and p==input.len and expected.len==0
+    if op==4: return p==input.len and n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+    if p>=input.len or op!=as_u32(input[p]): return false
+    if n!=as_u32(input[p+1]): return false
+    if not cl_same(a: dst.as_slice().take(n), b: input.tail(p+2).take(n)): return false
+    p+=2+n
+    hint_len=input.read_u16_le(p)
+    hint_at=p+2
+    p=hint_at+hint_len
+    reply=op
+    if hint_len!=0: reply=3
+  return false
+
+fn cl_styles_test_index(input: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let keys=input.tail(1).take(as_u32(input[0]))
+  let decls=input.tail(1+keys.len)
+  var plan: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_styles_class_index(keys:, decls:, edit plan: plan.as_mut_slice())
+  if n!=count*3: return false
+  var p: u32=0
+  for i in 0..<count:
+    if plan[3*i]!=as_u32(expected[p]): return false
+    let at=plan[3*i+2]
+    let name=decls.tail(at+4).take(decls.read_u32_le(at))
+    let code=cl_styles_class_publish(style: name, duplicate: plan[3*i+1], omitted: as_u32(expected[p+1]), edit dst: dst.as_mut_slice())
+    let size=as_u32(expected[p+3])
+    if as_u32(code>>32)!=as_u32(expected[p+2]) or as_u32(code)!=size: return false
+    if not cl_same(a: dst.as_slice().take(size), b: expected.tail(p+4).take(size)): return false
+    p+=4+size
+  return p==expected.len
+
+pub fn test_cl_styles_index_bounds() -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,3]=fixed_new()
+  let decls=b"\x00\x00\x00\x00\x01\x00\x00\x00x"
+  for i in 1..<decls.len:
+    if cl_styles_class_index(keys: b"", decls: decls.take(i), edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_styles_class_index(keys: b"", decls:, edit plan: plan.as_mut_slice())!=3: return false
+  return plan[0]==0 and plan[1]==0 and plan[2]==4
+
+fn cl_styles_test_cover(tag, input: Slice[u8], want, reply: u32) -> bool:
+  facets no_gc, fuel
+  let attrs=input.tail(1).take(as_u32(input[0]))
+  let first=input.tail(2+attrs.len).take(as_u32(input[1+attrs.len]))
+  let second=input.tail(3+attrs.len+first.len)
+  let code=cl_styles_class_cover(tag:, attrs:, first:, second:, reply: 0)
+  if reply==0: return code==want
+  if code!=2: return false
+  return cl_styles_class_cover(tag:, attrs:, first:, second:, reply:)==want
+
+pub fn test_cl_styles_cover_bounds() -> bool:
+  facets no_gc, fuel
+  if cl_styles_class_cover(tag: b"list", attrs: b"", first: b"", second: b"", reply: 3)!=CL_NONE: return false
+  if cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"", reply: 1)!=CL_NONE: return false
+  return cl_styles_class_cover(tag: b"scroll", attrs: b"", first: b"", second: b"x", reply: 0)==CL_NONE
+
+fn cl_styles_test_paint(style, name: Slice[u8], kind: u32, want: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_paint(style:, name:, kind:, edit dst: dst.as_mut_slice())
+  if got!=want: return false
+  if (got>>32)!=5: return expected.len==0
+  return as_u32(got)==expected.len and dst.as_slice().eq_at(0,expected)

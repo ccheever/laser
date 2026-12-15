@@ -365,18 +365,164 @@ fn descriptor_case() {
     );
 }
 
+// A correct adapter must expose each wrong K answer in a fault build.
+fn probe(stock: bool) {
+    let mut demand = Vec::new();
+    frame(
+        Demand {
+            collection: 1,
+            prefix: vec![],
+            anchor: Anchor::Start,
+            before: 1,
+            after: 2,
+            velocity_rows_per_second: 0.0,
+        },
+        &mut demand,
+    );
+    let id = 1u32.to_be_bytes();
+    let mut key = id.to_vec();
+    vec![Value::Unsigned(1)].write(&mut key).unwrap();
+    macro_rules! read {
+        ($src:expr,$view:expr) => {{
+            let mut s = $src;
+            let mut v = $view;
+            for e in [
+                s.read(0, &id).err(),
+                s.read(1, &key).err(),
+                s.read(4, &id).err(),
+                v.read(s.engine(), 17, 7, &demand).err(),
+                v.read(s.engine(), 17, 15, &[0; 8]).err(),
+            ] {
+                println!("{}", e.unwrap_or("ok"));
+            }
+        }};
+    }
+    if stock {
+        read!(
+            original::Source::open(store()).unwrap(),
+            original_view::ViewPort::default()
+        );
+    } else {
+        read!(
+            source::Source::open(store()).unwrap(),
+            view::ViewPort::default()
+        );
+    }
+}
+
+fn replacement(keys: impl IntoIterator<Item = u64>, case: u32) -> Batch {
+    let rows = keys
+        .into_iter()
+        .map(|n| Row {
+            shape: if case == 5 { 2 } else { 1 },
+            version: 1,
+            fields: vec![Value::Unsigned(n), Value::Bytes(vec![])],
+        })
+        .collect();
+    let at = || Position {
+        order: vec![Value::Unsigned(3)],
+        key: vec![Value::Unsigned(3)],
+    };
+    let span = Span {
+        prefix: vec![],
+        lo: if case == 1 {
+            Cut::Before(at())
+        } else {
+            Cut::Low
+        },
+        hi: if case == 2 {
+            Cut::Before(at())
+        } else {
+            Cut::High
+        },
+    };
+    let ticket = Ticket {
+        grant: 17,
+        source: if case == 3 { 2 } else { 1 },
+        collection: if case == 4 { 2 } else { 1 },
+        span,
+        captured_seq: 0,
+        nonce: 1,
+    };
+    Batch {
+        source: 1,
+        seq: 1,
+        state: SourceState::Keep,
+        durability: Durability::Strict,
+        deltas: vec![Delta {
+            collection: 1,
+            edit: DeltaEdit::Replace(Page {
+                ticket,
+                served_position: None,
+                rows,
+            }),
+        }],
+    }
+}
+
+fn page_vectors() {
+    for (keys, case) in [
+        (vec![], 0),
+        (vec![3, 1, 6, 2, 4, 5], 0),
+        (vec![5, 4, 7, 3, 5], 0),
+        (vec![1, 1], 0),
+        (vec![1, 3, 1], 0),
+        (vec![3, 4], 1),
+        (vec![2, 3], 1),
+        (vec![1, 2], 2),
+        (vec![2, 3], 2),
+        (vec![1], 3),
+        (vec![1], 4),
+        (vec![1], 5),
+    ] {
+        let batch = replacement(keys, case);
+        let valid = batch.validate(&schema::SCHEMA).is_ok();
+        let mut data = Vec::new();
+        frame(batch, &mut data);
+        println!("[{valid},{data:?}]");
+    }
+}
+
+fn large_inputs() {
+    let rust = original::Source::open(store()).unwrap();
+    let port = source::Source::open(store()).unwrap();
+    let mut lookup = 1u32.to_be_bytes().to_vec();
+    vec![Value::Bytes(vec![42; 32768])]
+        .write(&mut lookup)
+        .unwrap();
+    assert_eq!(rust.read(1, &lookup), port.read(1, &lookup));
+    println!("lookup {}", lookup.len());
+    for n in [250u64, 500, 1000, 2000, 4000] {
+        let mut bytes = Vec::new();
+        frame(replacement((1..=n).rev(), 0), &mut bytes);
+        let start = std::time::Instant::now();
+        let r = applied(original::custom(&schema::SCHEMA, &bytes));
+        let rt = start.elapsed();
+        let start = std::time::Instant::now();
+        let p = applied(source::custom(&schema::SCHEMA, &bytes));
+        let pt = start.elapsed();
+        assert_eq!(r, p);
+        assert!(matches!(p.1, Some(Ok(_))));
+        println!("rows {n} rust {rt:?} adapter {pt:?}");
+    }
+}
+
 fn main() {
-    descriptor_case();
     match std::env::args().nth(1).as_deref() {
         Some("--read-vectors") => return direct_reads(false),
+        Some("--pages") => return page_vectors(),
+        Some("--large") => return large_inputs(),
+        Some("--probe") => return probe(false),
+        Some("--stock-probe") => return probe(true),
         Some("--direct") => return direct_reads(true),
         _ => (),
     }
+    descriptor_case();
     lifecycle();
     let rounds: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
-    let mut rng = 0x5ca1ab1e_519d1ff0;
+    let mut rng: u64 = 0x5ca1ab1e_519d1ff0;
     let mut bytes = Vec::new();
-    let mut counts = [0u32; 13];
+    let mut counts = [0u32; 15];
     let mut rust = original::Source::open(store()).unwrap();
     let mut port = source::Source::open(store()).unwrap();
     let mut a = original_view::ViewPort::default();
@@ -388,6 +534,27 @@ fn main() {
             a = original_view::ViewPort::default();
             b = view::ViewPort::default();
         }
+        // Vary length independently of opcode, before polling the lease.
+        let op = 2 + (i % 254) as u8;
+        let v = (i % 250) as u8;
+        let v = if v < 7 { v } else { v + 6 };
+        let words = rng.to_be_bytes();
+        let data = &words[..((i / 254) % 9) as usize];
+        assert_eq!(
+            rust.read(op, data),
+            port.read(op, data),
+            "unknown source {op} at {i}"
+        );
+        counts[13] += 1;
+        let data = &words[..((i / 250) % 9) as usize];
+        let lease = a.lease();
+        assert_eq!(
+            a.read(rust.engine(), 17, v, data),
+            b.read(port.engine(), 17, v, data),
+            "unknown view {v} at {i}"
+        );
+        assert_eq!((a.lease(), b.lease()), (lease, lease));
+        counts[14] += 1;
         for op in [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12] {
             generate(op, i, &mut rng, &mut bytes);
             let d = &bytes[..];

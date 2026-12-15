@@ -1,0 +1,27 @@
+from "types.lsrk" import TuiSignature
+
+// Per source: end of UTF-8 name, first param, param count, result type.
+// Borrow the Plan tables for one lookup. Return zero on miss, one plus
+// arity on success and all ones on a malformed loan or short destination.
+// Publish the result type first, followed by parameter type IDs in order.
+@export_abi
+pub fn tui_signature(names: Slice[u8], rows, params: Slice[u32], key: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%4!=0 or base_validate(key)!=as_u64(key.len): return 0xffffffff
+	var start: u32=0
+	for i in 0..<rows.len/4:
+		let at=i*4
+		let end=rows[at]
+		if end<start or end>names.len: return 0xffffffff
+		let name=names.tail(start).take(end-start)
+		if base_validate(name)!=as_u64(name.len): return 0xffffffff
+		if name.len==key.len and name.eq_at(0,key):
+			let sig=TuiSignature(first_param: rows[at+1],param_count: rows[at+2],ret_ty: rows[at+3])
+			if sig.first_param>params.len: return 0xffffffff
+			if sig.param_count>params.len-sig.first_param: return 0xffffffff
+			if sig.param_count>=dst.len: return 0xffffffff
+			dst[0]=sig.ret_ty
+			for j in 0..<sig.param_count: dst[j+1]=params[sig.first_param+j]
+			return 1+sig.param_count
+		start=end
+	return 0

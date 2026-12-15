@@ -42,7 +42,7 @@ the Rust integration. These are projection inputs to this port.
 
 ## Final design and evidence
 
-[Observed] The K library has 1,135 production lines in 13 fragments.
+[Observed] The K library has 1,140 production lines in 13 fragments.
 The Rust boundary is substantial because each callback has a different
 borrowed signature. Query projects decoded rows and strings, never Rust
 pointers. Immutable inputs can be repeated across calls. K builds readiness,
@@ -55,7 +55,7 @@ top witness before bottom regardless of declaration order and only commits
 a completed parent proof. Tests check the pending reply as well as the
 published cache.
 
-[Observed] Unmodified copies of base snapshot 004 text.lsrk and radix.lsrk
+[Observed] Unmodified copies of base snapshot 006 text.lsrk and radix.lsrk
 supply UTF-8, whitespace and digit writing. plan/code/layout.lsrk supplies
 the instruction layout. The group-local byte and number appenders, string
 equality, direct-expression reader and dictionary implement the remaining
@@ -66,8 +66,8 @@ Update 3 supports records across modules and multi-file wasm32 builds.
 The manifest supplies layout and radix in the new graph. The lead
 supplies base text and the common schema once.
 
-[Observed] The release library has 695 Lean-approved and 654 residual
-sites. The replay and wasm32 build each have 836 approved and 703 residual
+[Observed] The release library has 719 Lean-approved and 666 residual
+sites. The replay and wasm32 build each have 868 approved and 718 residual
 sites. Residual checks stay enabled. The Rust differential covers 671
 distinct answers from the public harness and 206 scope traces. An observer
 renames the reference scope entry in a disposable copy and records its
@@ -83,12 +83,13 @@ diagnostic against Rust, and compares the valid prefix and error length
 for a second generated UTF-8 input. The scanner operates on a decoded
 plan with valid string IDs. This test makes no claim about accepting or
 rejecting a serialized plan. The carried-style and general query probes
-both failed when their respective calls to K returned early in scratch. We have no call-by-call transcript for every style or promotion
+both failed when their respective calls to K returned early in scratch.
+We have no call-by-call transcript for every style or promotion
 operation. There are no assigned Rust test files.
 
 [Observed] A git archive of display and the shared schema built from
 an empty cache, with no Rust tree or lane variables. The three Laser
-arms and Node ran 115 test functions over 877 Rust answers and 412 private
+arms and Node ran 121 test functions over 877 Rust answers and 456 private
 cases. Three explicit faults changed a carried ID, the TextInput branch
 and a diagnostic string. Each failed its Laser test subset. The
 per-file sample now uses the default kmutate maximum, seed 1 and
@@ -120,7 +121,7 @@ sample covers 40 changes in each of 12 files and all 23 candidates in
 tier2.lsrk. It does not establish exhaustive mutation coverage.
 The per-change evidence is in [mutation-sample.tsv](mutation-sample.tsv).
 The [survivor ledger](mutation-survivors.tsv) gives the reasoning for
-changes with indistinguishable published results. Of 503 changes,
+changes with indistinguishable published results. Before the audit, of 503 changes,
 498 were refused and five survived. Three involve decimal output or
 the failure sentinel, one repeats a length guard and one repeats an
 unchanged readiness pass. The latter can increase work on cycles.
@@ -129,10 +130,9 @@ The ledger checks output equivalence, with no timing claim.
 [Limit] The direct dependent is exact-engine-origin. Other candidates
 failed on the stock tree as detailed in [BLOCKERS.md](BLOCKERS.md).
 The failure of the pinned census prevents a passing integrated result.
-The lead's combined source currently repeats two schema declarations
-and lacks the decimal reader. [NOTES.md](NOTES.md) records a scratch
-build with the providers included once. All seven steps including both
-native owners and their link passed. Runtime integration of the entire
+The lead uses inventory.tsv for sizes. The links providers now
+supply base_read_decimal. The join at 2cd2451f3 checks the schema
+projections against the common source before omitting repeats. Runtime integration of the entire
 K session remains outside this evidence.
 
 [Limit] The predicate benchmark includes FFI, measures combined process
@@ -158,6 +158,43 @@ and combined peak RSS was 2,048,000 bytes.
 [Observed] The [Update 3 run](baseline.update3.txt) measured 33,541 ns
 for Rust and 65,625 ns for K at the median of 11 pairs, with a median
 paired difference of 31,958 ns. Both predicates found six hits per scan.
-Combined RSS peaked at 2,048,000 bytes. The standalone packet runners
+Combined RSS peaked at 2,048,000 bytes. The earlier standalone packet runners
 from a fresh archive checked 1,289 of 1,289 packets each, native and
 wasm32, without a Rust source directory.
+
+## Independent audit follow-up
+
+[Observed] The shared-range plan and absent-parent case both failed
+before their fixes. Plan validation permits repeated binding ranges.
+The projection already represents each visit separately. Its word count
+is a safe upper bound for output capacity. Parent presence must be
+preserved through both caption passes because the callback is observable.
+The new fourth header word is required on both calls.
+
+[Observed] The additional text differential tests one million inputs per
+path against Rust. An early offset experiment agreed everywhere while
+denying every parent. A closed slot made the positive path observable.
+The final sample accepted 638,814 offsets and exempted 6,919 positioned
+boxes. It also checks 62,500 malformed byte inputs per operation. A
+new probe counts ABI calls in scratch to catch an adapter substituting
+a Rust result. The scope comparison covers both component modes, both
+initial decisions and cached reads.
+
+[Observed] All eight independently chosen changes now fail. The original
+append guard could only be exercised through a real slice. Factoring its
+length check allows the same arithmetic to be tested at u32::MAX without
+allocating the backing memory. The production library has 719 approved
+sites. Replacing safe subtraction with addition traps on the large
+span. The dedicated native probe reports status 2.
+
+[Observed] Repeating the per-file sample rejected 499 of 503 faults.
+Both decimal and both scope survivors have explanations in the ledger.
+Changing source length changes the sampled sites, so the difference
+from the pre-audit count is not a measure of increased coverage.
+
+[Observed] The [post-audit scan](baseline.audit.txt) found six matches
+in 65,536 IDs in each of 11 pairs. Median times were 33,333 ns for Rust
+and 65,709 ns for K including FFI. The median paired difference was
+32,208 ns. The largest K time was 1,213,333 ns. The shared process
+peaked at 2,031,616 bytes RSS. This scan measures carried-style lookup
+only. It does not measure the increased capacity of the promotion buffer.

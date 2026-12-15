@@ -1,0 +1,42 @@
+// A result packs the first failing store index above the low 32-bit
+// decision. On success retained[i] is one for each TypeScript provider.
+// 0 no worker, 1 compile, 2 consult manifest, 3..8 ordered refusals,
+// 9 bad packet or insufficient loan.
+@export_abi
+pub fn mac_providers(origin, swift, typescript, store, file: bool, sources, native: Slice[u8], edit retained: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if origin and swift: return 3
+	if origin and (typescript or store): return 4
+	if not mac_checked_list(data:sources,expected:retained.len): return 9
+	if not mac_checked_list(data:native,expected:0xffffffff): return 9
+	for i in 0..<retained.len:
+		retained[i]=1
+	var left=retained.len
+	if store:
+		if left==0 or not file: return 5
+		if native.len==0:
+			if typescript: return 6
+			return 0
+		var at: u32=0
+		var index: u32=0
+		while at<native.len:
+			let size=native.read_u32_le(at)
+			let key=native.tail(at+4).take(size)
+			var cursor: u32=0
+			var found=false
+			for j in 0..<retained.len:
+				let width=sources.read_u32_le(cursor)
+				cursor+=4
+				if retained[j]==1 and width==size and sources.eq_at(cursor,key):
+					retained[j]=0
+					left-=1
+					found=true
+					break
+				cursor+=width
+			if not found: return (as_u64(index)<<32)+7
+			at+=4+size
+			index+=1
+		if left==0: return 8
+	if typescript: return 1
+	if left==0: return 0
+	return 2

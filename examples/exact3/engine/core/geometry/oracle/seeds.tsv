@@ -1,0 +1,181 @@
+kinds	CORE_LAYOUT_KINDS: u32=35	CORE_LAYOUT_KINDS: u32=36
+kinds	kind>=27	kind>27
+kinds	kind==13 or kind==22	kind==13
+kinds	kind==4 or kind==5	kind==4
+kinds	kind>=15 and kind<=21	kind>=15 and kind<21
+kinds	kind==25 or kind==26	kind==25
+kinds	parent==29	parent==28
+kinds	child==1 or child==4	child==1
+kinds	(kind-27)*8	(kind-27)*4
+sections	if op>4: return CORE_INVALID_OPCODE	if op>=4: return CORE_INVALID_OPCODE
+sections	if not arithmetic and op>=2	if not arithmetic and op>2
+sections	if bytes[descriptors+i]!=1	if false
+sections	if base_validate(bytes.tail(pos).take(len))!=as_u64(len)	if false
+sections	op==1 and arg<nodes	op==1 and arg<=nodes
+sections	op==0 and arg<constants	op==0 and arg<=constants
+sections	version==1 and end!=bytes.len	false
+interim	words[at+1]=pos	words[at+1]=pos-1
+traps	if rhs==0: return CORE_DIV_BY_ZERO	if rhs==0: return CORE_TYPE_MISMATCH
+traps	lhs==0x8000000000000000	lhs==0x8000000000000001
+traps	state[1]-=1	state[1]-=2
+traps	if as_u64(depth)>=depth_limit	if as_u64(depth)>depth_limit
+traps	if as_u64(size)>=stack_limit	if as_u64(size)>stack_limit
+traps	if state[3]!=0: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+traps	if stack[size*2-4]!=2	if false
+traps	op==3 and arg<count	op==3 and arg>count
+layouts	prefix!=0x3159414c and prefix!=0x3259414c	prefix!=0x3159414c
+layouts	if n>bytes.len-pos: return CORE_MALFORMED_RECORD	if n>=bytes.len-pos: return CORE_MALFORMED_RECORD
+layouts	parent>=i	parent<=i
+layouts	w.bits>2147483647	false
+layouts	if error!=0: return error	if false: return error
+limits	if size>=stack.len/2	if size>stack.len/2
+limits	steps/2>CORE_SLOT_LIMIT	steps/2<CORE_SLOT_LIMIT
+environment	fold[0]>1	fold[0]>=1
+environment	cols*rows>4	cols*rows>=4
+environment	if n!=0: return 4	if false: return 4
+environment	if n!=cols*rows: return 5	if false: return 5
+environment	x>=cols or y>=rows	x>cols or y>rows
+environment	if count>4: return 4	if count>4: return 5
+environment	fold[3]==0	false
+environment	f32_from_bits(fold[9])+left	f32_from_bits(fold[9])+left+1.0
+environment	or bits==0x80000000	or false
+environment	bits>=0x4c000000	bits>0x4c000000
+environment	scaled-i32_to_f64(integer)>=0.5	scaled-i32_to_f64(integer)>0.5
+environment	if not present: return 0	if false: return 0
+environment	band[0]+band[2]>=h	false
+owner	if gap<=0: return depth	if gap<=0: return 0
+owner	i32_to_f64(port))/64.0	i32_to_f64(port))/63.0
+receipt	kind==2 or kind==5	kind==2
+receipt	if whitespace>=4: flags+=8	if whitespace>=4: flags+=6
+receipt	if overflow>0: flags+=16	if false: flags+=16
+receipt	f32_from_bits(baseline)>f32_from_bits(h)	f32_from_bits(baseline)>=f32_from_bits(h)
+receipt	i32_to_f64(units))/64.0	i32_to_f64(units))/63.0
+collapsed	c==32 or c==9 or c==10 or c==13	c==32 or c==9 or c==10
+collapsed	if not inside: words+=1	if true: words+=1
+collapsed	chars+(words-1)	chars+words
+lines	whitespace!=2 and whitespace!=4	whitespace!=2
+lines	let sum=as_i64(font/2)	let sum=as_i64(font/3)
+lines	if fit>1: grid[1]=as_u64(fit)	if fit>1: grid[1]=1
+lines	if length>0: lines=(length-1)/wrap+1	if length>0: lines=length/wrap+1
+lines	if clamp!=0 and lines>as_u64(clamp)	if false
+lines	dst[2]=font-font/4	dst[2]=font-font/3
+gaps	prop>=36 and prop<=43	prop>=36 and prop<43
+gaps	(children-1)/tracks>=4096	(children-1)/tracks>4096
+gaps	align!=7 and block	block
+gaps	if position==1 and rows[at+5]!=0	if position==2 and rows[at+5]!=0
+gaps	if a>4096 or b>4096	if a>=4096 or b>4096
+paint	(rows[at+9]&7)!=1	(rows[at+9]&3)!=1
+paint	(rows[root+8]&1)!=0	(rows[root+8]&1)==0
+paint	if rows[root+7]!=0: break	if false: break
+paint	if order: return 1	if order: return 2
+tree	if work[i]>128	if work[i]>=128
+tree	if own!=0: colour=own	if own==2: colour=own
+tree	if not role and work[n+i]!=2	if work[n+i]!=2
+tree	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0
+compiled	if kinds[i]>1: tag=0x3259414c	if kinds[i]>=1: tag=0x3259414c
+compiled	dst[4]=2	dst[4]=1
+compiled	if i==2: bits=as_u64(w)	if i==2: bits=as_u64(h)
+compiled	parent>=index or not core_kind_child	parent>=index and not core_kind_child
+compiled	index>=kinds.len or w<0	index>=kinds.len or w< -1
+pool	refs[i]>=as_u64(sizes.len)	refs[i]>as_u64(sizes.len)
+pool	width: 4, bits: refs[i]	width: 4, bits: as_u64(i)
+pool	if base_validate(text.tail(start).take(size))!=as_u64(size)	if false
+refusal	if key==13: return 2	if key==12: return 2
+refusal	b"layout.solver.grid"	b"layout.solver.grId"
+refusal	if a[i]!=b[i]: return false	if false: return false
+font_range	points<=CORE_FONT_SIZE_END	points<CORE_FONT_SIZE_END
+font_range	points*64.0+0.5	points*64.0
+leaf_limit	height>2147483647	height>3000000000
+leaf_limit	f32_to_f64(abs)*64.0+0.5	f32_to_f64(abs)*64.0-0.5
+lines	total+=lines	total+=1
+lines	lines=lines<<1	lines=lines<<2
+line_overflow	if lines>9223372036854775807	if false
+line_overflow	if lines>18446744073709551615-total	if lines>=18446744073709551615-total
+admission	if count==0: return CORE_OK	if count==1: return CORE_OK
+admission	if not supported:	if supported:
+admission	if missing==0 and pair[1]!=0	if missing==0 or pair[1]!=0
+admission	if size==key.len: return 0	if size!=key.len: return 0
+count_limit	if count>18446744073709551615-pair[0]	if count>=18446744073709551615-pair[0]
+count_limit	if used>=(book.len-2)/3: return CORE_ALLOCATION_REFUSED	if used>=(book.len-2)/3: return CORE_OUT_OF_BOUNDS
+paths	position!=2 and rows[at+1]!=2	position!=2 or rows[at+1]!=2
+paths	position!=2 and rows[at+1]!=2	false
+paths	if rows[at+7]==0: return 0	if false: return 0
+paths	if (rows[ancestor+9]&2)!=0	if true
+paths	if (rows[j*CORE_BOX_WORDS+10]&1)!=0	if true
+paths	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0
+owner_edges	edges.len!=4 or dst.len<6	edges.len!=4 and dst.len<6
+owner_edges	band[0]+band[2]>=h	band[0]+band[2]>h
+owner_edges	band[3]+band[1]>=w	band[3]+band[1]>w
+bindings	if old==2 or state==2	if old==2 and state==2
+bindings	if value==1 and control and not button	if value==1 and control
+bindings	if (bits&4)!=0 and not text	if (bits&4)!=0
+bindings	if image and not direct	if image
+binding_flags	flags=flags&251	flags=flags&255
+binding_flags	if value==3: colour=2	if value==0: colour=2
+binding_flags	prop>=32 and prop<=35	prop>=32 and prop<35
+binding_flags	if prop==15 and (bits&2)!=0	if prop==15
+segment_edges	x>=cols or y>=rows	x>=cols or y>rows
+segment_edges	x>=cols or y>=rows	x>cols or y>=rows
+text_workspace	if c==4294967295: return CORE_INVALID_PLAN	if c==4294967295: return CORE_OUT_OF_BOUNDS
+text_workspace	if state.len!=3: return CORE_OUT_OF_BOUNDS	if false: return CORE_OUT_OF_BOUNDS
+text_workspace	if grid.len!=4: return false	if grid.len!=4: return true
+intern	if id==0: return pos	if id==0: return CORE_NO_PARENT
+intern	if cmp==0: return pos	if cmp!=0: return pos
+intern	if spans.len>table.len/2	if spans.len>table.len*2
+intern	if table[pos]!=0: return table[pos]-1	if table[pos]!=0: return table[pos]
+empty_plan	if start!=text.len	if false
+empty_plan	if v1.len<20	if v1.len<=20
+empty_plan	if not core_kind_wire(kinds[i])	if false
+empty_plan	dst.len<v1.len or dst.len-v1.len<4	dst.len<v1.len and dst.len-v1.len<4
+zero_space	w<0 or h<0	w<0 and h<0
+zero_space	w<0 or h<0	w<=0 or h<0
+zero_space	w<0 or h<0	w<0 or h<=0
+direct	constants.len%3!=0 or code.len%5!=0	constants.len%3!=0 and code.len%5!=0
+direct	state[2]>stack.len/2 or state[3]>calls.len	state[2]>stack.len/2 and state[3]>calls.len
+direct	not arithmetic and op>=2	not arithmetic and op>2
+direct	if arg>=constants.len/3	if arg>constants.len/3
+direct	if arg>=nodes	if arg>nodes
+direct	if depth==0: return CORE_STACK_UNDERFLOW	if true: return CORE_STACK_UNDERFLOW
+direct	if depth>=calls.len: return CORE_VM_CALLS	if depth>=calls.len: return CORE_STEP_BUDGET_EXCEEDED
+regions	edge>=4 or safe.len!=4	edge>=3 or safe.len!=4
+regions	if select==0: return as_u64(safe[edge])	if select==0: return 0
+regions	if draft[i]==4294967295: return false	if false: return false
+regions	return cols>=2	return cols>2
+loader_edges	if bytes.len<20	if bytes.len<=20
+loader_edges	if words.len<4	if words.len<=4
+loader_edges	if words.len-at<3	if words.len-at<=3
+loader_edges	if version!=1 and version!=2	if false
+loader_edges	if op==3 and arg<count	if op==3 and arg<=count
+loader_edges	(op==2 or op==4) and arg==0	(op==2 or op==4) or arg==0
+loader_edges	if tag!=2 or descriptors-pos<8	if tag!=2 and descriptors-pos<8
+loader_edges	code>bytes.len-start or code%5!=0	code>bytes.len-start and code%5!=0
+descriptor	words.len-at<6	words.len-at<=6
+descriptor	words[at+1]=parent	words[at+1]=0
+descriptor	words[at+2]=as_u32(w.bits)	words[at+2]=as_u32(h.bits)
+descriptor	words[at+3]=as_u32(h.bits)	words[at+3]=as_u32(w.bits)
+descriptor	words[at+4]=pos+s.bytes.offset	words[at+4]=s.bytes.offset
+descriptor	words[at+5]=s.bytes.count	words[at+5]=0
+descriptor	if pos!=bytes.len: return CORE_MALFORMED_RECORD	if false: return CORE_MALFORMED_RECORD
+descriptor	if parent!=4294967295 and not core_kind_child	if false and not core_kind_child
+descriptor	w.bits>2147483647	w.bits>=2147483647
+descriptor	h.bits>2147483647	h.bits>=2147483647
+schema_limit	max_len: limit)): return false	max_len: limit)): return true
+count_buffers	if at>pool.len or size>pool.len-at: return 2	if at>=pool.len or size>pool.len-at: return 2
+count_buffers	if pair.len<2	if pair.len<=0
+count_buffers	if count>18446744073709551615-pair[1]	if count>=18446744073709551615-pair[1]
+count_buffers	if book.len<2	if book.len<=2
+count_buffers	if at>pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS	if at>=pool.len or size>pool.len-at: return CORE_OUT_OF_BOUNDS
+binding_buffers	if button or button_box: flags+=4	if true: flags+=4
+binding_buffers	let metadata=(kind&64)!=0	let metadata=(kind&64)==0
+binding_buffers	if (bits&1)!=0: flags=flags|8	if (bits&1)==0: flags=flags|8
+binding_buffers	if added==3: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+binding_buffers	if prop>=32 and prop<=35	if prop>=32 or prop<=35
+binding_buffers	if core_viewport_edge(prop): flags=flags|32	if true: flags=flags|32
+bucket_edges	if id>used: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if cmp==2: return CORE_NO_PARENT	if false: return CORE_NO_PARENT
+bucket_edges	if at>pool.len or n>pool.len-at: return false	if at>=pool.len or n>pool.len-at: return false
+bucket_edges	if pos==CORE_NO_PARENT or table[pos]!=0	if pos==CORE_NO_PARENT and table[pos]!=0
+bucket_edges	if used>=table.len/2	if used>table.len/2
+max_grid	grid[3]>2147483647	grid[3]>=2147483647
+max_grid	grid[0]>2147483647	grid[0]>=2147483647
+max_grid	lines>2147483647	lines>=2147483647

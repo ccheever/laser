@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     {
       "command": "rustc -vV",
@@ -33,7 +33,7 @@
       "exit": 0
     }
   ],
-  "mode": "joined",
+  "mode": "all",
   "assignment": {
     "groups": 14,
     "files": 111,
@@ -43,22 +43,32 @@
   },
   "landed": [
     "rotation",
+    "convex",
     "mesh"
   ],
   "missing_join_or_check": [],
   "checks": {
     "rotation": {
       "command": [
-        "python3",
-        "oracle/check.py",
-        "differential"
+        "bash",
+        "check.sh"
+      ],
+      "exit": 1,
+      "tail": "Rust vectors Counter({'turn': 277, 'friction': 122, 'basis': 61, 'integrate': 60, 'multiply': 55, 'inertia': 53, 'canonical': 4, 'tangent': 2})\nAdapter 628 vectors, 11 early returns refused\nRejected 11 mutations\nkmutate: rotation/friction.lsrk: 25 possible faults, trying 25; unchanged copy passed in 4 s\nkmutate: rotation/friction.lsrk: 25 seeded, 23 refused, 0 timed out, 2 SURVIVED\n  SURVIVED rotation/friction.lsrk:12  `>` -> `>=`   if k00>zero and k11>zero and det>threshold*product:\n  SURVIVED rotation/friction.lsrk:12  `>` -> `>=`   if k00>zero and k11>zero and det>threshold*product:\nkmutate: rotation/spatial_math.lsrk: 22 possible faults, trying 22; unchanged copy passed in 3 s\nkmutate: rotation/spatial_math.lsrk: 22 seeded, 22 refused, 0 timed out, 0 SURVIVED\nkmutate: rotation/tumble.lsrk: 115 possible faults, trying 115; unchanged copy passed in 3 s\nkmutate: rotation/tumble.lsrk: 115 seeded, 114 refused, 0 timed out, 1 SURVIVED\n  SURVIVED rotation/tumble.lsrk:93  `pc_point_eq(a: bn, b: pc_point_zero())` -> `false`   if pc_point_eq(a: bn, b: pc_point_zero()): return zero\nstock hulls 0 [4, 0, 1]\nstock 3d 101 [459, 2, 165]\nadapted hulls 0 [4, 0, 1]\nadapted 3d 101 [459, 2, 165]\n3d stock and adapted agree True passed/failed/ignored [459, 2, 165]\nstock saved_worlds_continue_with_the_pinned_observations obs largest-inverse-mass 0 save=0cc43ce5da50ad00 events=2d0b021fa41178ec StepReport { active_bodies: 2, manifolds: 1, points: 4, support_manifolds: 0, support_points: 0, scalar_visits: 32, changed_manifold_rows: 0, uncertified_prescribed: 0, work: Work { active_gathers: 2, stamped_slots: 0, joint_visits: 0, constraint_rows: 12, written_rows: 2, pub\nstock the_earlier_builds_hull_save_continues_each_tick thread 'the_earlier_builds_hull_save_continues_each_tick' panicked at physics/3d/tests/../../core/tests/shared/durable_save.rs:132:5:\nassertion `left == right` failed: this build writes the earlier bytes\n  left: [69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 77, 2, 239, 37, 3, 158, 129, 20,\nadapted saved_worlds_continue_with_the_pinned_observations obs largest-inverse-mass 0 save=0cc43ce5da50ad00 events=2d0b021fa41178ec StepReport { active_bodies: 2, manifolds: 1, points: 4, support_manifolds: 0, support_points: 0, scalar_visits: 32, changed_manifold_rows: 0, uncertified_prescribed: 0, work: Work { active_gathers: 2, stamped_slots: 0, joint_visits: 0, constraint_rows: 12, written_rows: 2, pub\nadapted the_earlier_builds_hull_save_continues_each_tick thread 'the_earlier_builds_hull_save_continues_each_tick' panicked at physics/3d/tests/../../core/tests/shared/durable_save.rs:132:5:\nassertion `left == right` failed: this build writes the earlier bytes\n  left: [69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 77, 2, 239, 37, 3, 158, 129, 20,\nhulls stock and adapted agree True passed/failed/ignored [4, 0, 1]\n"
+    },
+    "convex": {
+      "command": [
+        "bash",
+        "check.sh",
+        "integrated"
       ],
       "exit": 0
     },
     "mesh": {
       "command": [
         "bash",
-        "check.sh"
+        "check.sh",
+        "integrated"
       ],
       "exit": 0
     }
@@ -67,20 +77,34 @@
     "rotation/friction.lsrk",
     "rotation/spatial_math.lsrk",
     "rotation/tumble.lsrk",
+    "convex/rounded.lsrk",
+    "convex/clip.lsrk",
+    "convex/hull.lsrk",
+    "convex/poly.lsrk",
+    "convex/sat.lsrk",
+    "convex/gjk.lsrk",
+    "convex/against.lsrk",
+    "convex/bridge.lsrk",
+    "convex/codec.lsrk",
+    "convex/material.lsrk",
     "mesh/normal.lsrk",
     "mesh/order.lsrk",
     "mesh/tree.lsrk",
     "mesh/seal.lsrk",
-    "mesh/features.lsrk"
+    "mesh/features.lsrk",
+    "mesh/crossing.lsrk",
+    "mesh/query.lsrk",
+    "mesh/region.lsrk",
+    "mesh/codec.lsrk"
   ],
-  "sha256": "53342bcbce23098700e3f81a28af825c717a6fd3dd78903c9900d2d02a5740f3",
+  "sha256": "53a99fc3e862a88df7db62c1a168512ea2552b34af1e7489758fbdea48650acf",
   "native64": {
-    "approved": 427,
-    "residual": 327
+    "approved": 1486,
+    "residual": 716
   },
   "wasm32": {
-    "approved": 427,
-    "residual": 327
+    "approved": 1486,
+    "residual": 716
   },
   "imports": {
     "wasm_calls": 5,
@@ -104,5 +128,19 @@
     },
     "checks": "laser check probe.lsrk per declaration, laser test consumer.lsrk, laser verify consumer.lsrk --lean per target"
   },
-  "passed": true
+  "passed": false,
+  "group_evidence": {
+    "rotation": {
+      "path": "rotation/evidence.json",
+      "sha256": "e5facadd69f6a7ba1b5d6b177176098064f45750686f3c4df9bf9962d8761836"
+    },
+    "convex": {
+      "path": "convex/evidence.json",
+      "sha256": "180ae6adc33ba13ebd694c5c3af4fb9ea3f791b000c536e1a10d19408309fa9b"
+    },
+    "mesh": {
+      "path": "mesh/evidence.json",
+      "sha256": "7d8b28cca8c1bd091dd5846b7fc04b31eafebf6f31b90ae96a9ba02a6fb28fd3"
+    }
+  }
 }

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+chrome.lsrk	9	1	or	and	refused	10	if expr.len!=6 or expr[3]!=6 or not cl_tx_match(data:, id: expr[5], name: slot): return 0
+chrome.lsrk	35	1	>	>=	refused	9	if b==41 and depth>0: depth=depth-1
+chrome.lsrk	163	1	==	!=	refused	10	if tree[p]==0: return at
+chrome.lsrk	290	1	d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10])	true	refused	10	if d!=CL_NONE and cl_tx_equal(data:, left: routes[j*2+1], right: tree[p+10]):

@@ -1,0 +1,136 @@
+// Operations: 1 read old marker, 2 acquire cache lock, 3 mkdir stage,
+// 4 create exclusive private file, 5 write, 6 close, 7 open for sync,
+// 8 sync, 9 rename, 10 remove stage, 11 stat winner, 12 unlock,
+// 13 mkdir parents, 14 set mode. Slot 2 selects the path/handle,
+// 3 the attempt, 4..5 the byte range, 6 the mode. One host effect per
+// completion. Reply words are ticket, errno and byte count.
+fn xtc_ci_ask(edit j: Slice[u64], op, which: u64) -> u32:
+	j[0]=op
+	j[1]+=1
+	j[2]=which
+	return as_u32(op)
+
+fn xtc_ci_end(edit j: Slice[u64]) -> u32:
+	let active=j[14]
+	if active!=0: return xtc_ci_ask(edit j:, op: 6, which: active)
+	if j[13]!=0: return xtc_ci_ask(edit j:, op: 10, which: 1)
+	if j[12]!=0: return xtc_ci_ask(edit j:, op: 12, which: 0)
+	j[0]=0
+	return 0
+
+fn xtc_ci_fail(edit j: Slice[u64], ticket: u64) -> u32:
+	j[10]=1
+	j[11]=ticket
+	return xtc_ci_end(edit j:)
+
+fn xtc_ci_mkdir(edit j: Slice[u64]) -> u32:
+	j[6]=448
+	return xtc_ci_ask(edit j:, op: 3, which: 1)
+
+fn xtc_ci_create(edit j: Slice[u64]) -> u32:
+	j[6]=384
+	return xtc_ci_ask(edit j:, op: 4, which: 2)
+
+fn xtc_ci_move(edit j: Slice[u64]) -> u32:
+	return xtc_ci_ask(edit j:, op: 9, which: 2)
+
+fn xtc_ci_written(edit j: Slice[u64]) -> u32:
+	if j[5]!=0: return xtc_ci_ask(edit j:, op: 5, which: 2)
+	return xtc_ci_ask(edit j:, op: 6, which: 2)
+
+// Kinds: 0 stage, 1 publish, 2 restamp, 3 write_private and 4 write a
+// payload with parent creation and permissions. Publish returns false on
+// a lost race. A failure after rename never rolls the publication back.
+@export_abi
+pub fn xtc_cache_install(action, kind: u32, held, durable, executable: bool, content, previous: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<20 or kind>4: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[7]=as_u64(kind)
+		j[5]=as_u64(content.len)
+		if held: j[8]=1
+		if durable: j[9]=1
+		j[17]=as_u64(xtc_cache_mode(executable))
+		if kind==0: return xtc_ci_mkdir(edit j:)
+		if kind==1: return xtc_ci_move(edit j:)
+		if kind==2: return xtc_ci_ask(edit j:, op: 1, which: 3)
+		if kind==3: return xtc_ci_create(edit j:)
+		j[6]=448
+		return xtc_ci_ask(edit j:, op: 13, which: 4)
+	let op=j[0]
+	let ticket=j[1]
+	let which=j[2]
+	if op==0 or action>2 or j[7]!=as_u64(kind): return 255
+	if action==2:
+		if j[10]==0: j[10]=2
+		return xtc_ci_end(edit j:)
+	if reply.len!=3 or reply[0]!=ticket: return 255
+	let err=reply[1]
+	if op==6: j[14]=0
+	if op==10: j[13]=0
+	if op==12: j[12]=0
+	if j[10]!=0 or op==10 or op==12: return xtc_ci_end(edit j:)
+	if op==1:
+		if err==0 and base_compare(a: previous, b: content)==0: return xtc_ci_end(edit j:)
+		if j[8]==1: return xtc_ci_mkdir(edit j:)
+		return xtc_ci_ask(edit j:, op: 2, which: 0)
+	if op==3 and err==17:
+		j[3]+=1
+		return xtc_ci_mkdir(edit j:)
+	if op==5 and err==4: return xtc_ci_written(edit j:)
+	if kind==1:
+		if op==9:
+			if err==0:
+				j[15]=1
+				return xtc_ci_end(edit j:)
+			j[16]=ticket
+			return xtc_ci_ask(edit j:, op: 11, which: 3)
+		if op!=11: return 255
+		if err==2:
+			let source=j[16]
+			return xtc_ci_fail(edit j:, ticket: source)
+		if err!=0: return xtc_ci_fail(edit j:, ticket:)
+		j[13]=1
+		return xtc_ci_end(edit j:)
+	if op!=6 and err!=0: return xtc_ci_fail(edit j:, ticket:)
+	if op==2:
+		j[12]=1
+		return xtc_ci_mkdir(edit j:)
+	if op==3:
+		if kind==0:
+			j[15]=1
+			return xtc_ci_end(edit j:)
+		j[13]=1
+		return xtc_ci_create(edit j:)
+	if op==4:
+		j[14]=2
+		return xtc_ci_written(edit j:)
+	if op==5:
+		if reply[2]>j[5]: return 255
+		if reply[2]==0:
+			j[18]=1
+			return xtc_ci_fail(edit j:, ticket:)
+		j[4]+=reply[2]
+		j[5]-=reply[2]
+		return xtc_ci_written(edit j:)
+	if op==6:
+		if kind==3 or which==4: return xtc_ci_end(edit j:)
+		if kind==4:
+			j[6]=j[17]
+			return xtc_ci_ask(edit j:, op: 14, which: 2)
+		if j[9]!=0 and j[19]==0: return xtc_ci_ask(edit j:, op: 7, which: 2)
+		return xtc_ci_move(edit j:)
+	if op==7:
+		j[14]=which
+		return xtc_ci_ask(edit j:, op: 8, which:)
+	if op==8:
+		j[19]=1
+		return xtc_ci_ask(edit j:, op: 6, which:)
+	if op==9:
+		j[15]=1
+		if j[9]!=0: return xtc_ci_ask(edit j:, op: 7, which: 4)
+		return xtc_ci_end(edit j:)
+	if op==13: return xtc_ci_create(edit j:)
+	if op==14: return xtc_ci_end(edit j:)
+	return 255

@@ -12,6 +12,8 @@ fn gr_check_vector(id: u32,a,b: Slice[u8],num: u32,z: Slice[u8]) -> bool:
 	if id==4: return gr_valid_name(a)==yes
 	var x: FixedArray[u8,2048]=fixed_new()
 	var y: FixedArray[u8,2048]=fixed_new()
+	if id==43: return gr_policy(a)==num and gr_may_use_biometry(num)==yes
+	if id==44: return gr_policy_vector(id:,a:,b:,num:,z:)
 	if id==41:
 		let count=as_u64(b.read_u32_le(0))|(as_u64(b.read_u32_le(4))<<32)
 		let n=gr_public_prefix(drive: a[0],parts: a.tail(1),count:,component: false,edit dst: x.as_mut_slice())

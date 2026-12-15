@@ -43,7 +43,7 @@ def checks(run,info):
                 info['commands'][-1]['cwd']=str(group)
                 raw=ev.read_bytes()
                 result=json.loads(raw)
-            if group.name in ('sun','clusters'):
+            if group.name in ('sun','clusters','effects'):
                 (group/'evidence.json').write_bytes(raw)
             evidence[str(group)]=dict(command=len(info['commands'])-1,
                 sha256=hashlib.sha256(raw).hexdigest(),rungs=result.get('rungs',{}))
@@ -58,6 +58,10 @@ def providers(paths,code):
     items={}
     for p in paths:
         text=p.read_text()
+        # The device and game-data providers both use gd_ privately.
+        # Qualify only the colliding device names in the generated unit.
+        if p.is_relative_to(Path('vendor/gpu/device').resolve()):
+            text=re.sub(r'\bgd_(put|word|utf8|read|error)\b',r'g3_device_\1',text)
         for m in re.finditer(r'(?m)^(?:pub )?(?:record|fn|const|sum|owner) +(\w+)[^\n]*(?:\n\t[^\n]*)*',text):
             name=m[1]
             if name in items: assert items[name]==m[0],(p,name)

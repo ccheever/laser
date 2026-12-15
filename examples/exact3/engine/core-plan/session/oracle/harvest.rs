@@ -127,6 +127,8 @@ fn anchors(trace: &str, s: &mut Session) {
 }
 include!("queues.rs");
 include!("turns.rs");
+include!("live.rs");
+include!("site.rs");
 fn main() {
     scalar_turns();
     write_sites();
@@ -135,6 +137,8 @@ fn main() {
     named_root_turns();
     timer_views();
     inherited_timers();
+    live_completions();
+    site_views();
     arithmetic_turns();
     division_turns();
     sample_turns();
@@ -152,6 +156,9 @@ fn main() {
     callback_drains(&stateful);
     command_batches();
     geometry_turns();
+    resource_views();
+    resource_refresh_views();
+    resource_page_views();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

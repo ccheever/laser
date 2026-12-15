@@ -55,3 +55,35 @@ decode-word	packed[pos]=as_u32(word)	packed[pos]=0
 decode-error	why: 0x5033	why: 0x5034
 encode-indices	m.triangles.start+j]))	m.triangles.start]))
 encode-room	as_u64(nt))>as_u64(dst.len)	as_u64(nt))>=as_u64(dst.len)
+slack-sub	pc_abs64(c)+r	pc_abs64(c)-r
+slack-width	(pc_abs64(c)+r)*1.0e-12	(pc_abs64(c)+r)*1.0e-11
+touch-max	c-r-slack>hi	c-r-slack>=hi
+touch-min	c+r+slack<lo	c+r+slack<=lo
+axis_z	if i==1: return v.y	if true: return v.y
+residual	if tail!=0.0:	if false:
+near_band	gap< -pad or closing	gap<= -pad or closing
+no_motion	closing<=0.0 or gap	closing<0.0 or gap
+touch_slab	lo<=a and a<=hi	lo<a and a<=hi
+outside_slab	if not (enter<=leave):	if false:
+later_edge	if t>enter:	if true:
+no_entry	enter<=0.0 or enter>=state.far	enter<0.0 or enter>=state.far
+internal	enter<=0.0 or enter>=state.far	enter<=0.0 and enter>=state.far
+far_band	enter>=state.far or internal	enter>state.far or internal
+earlier_same	if enter>state.entry:	if enter>=state.entry:
+earlier_any	if enter>state.entry:	if true:
+region_max	var best=f32_from_bits(0x7f800000)	var best=f32_from_bits(0x7f7fffff)
+region_inf	var result=P3MeshRegion(p:, feature: 6)	var result=P3MeshRegion(p:, feature: 7)
+region_negative	if t<0.0: t=0.0	if t<=0.0: t=0.0
+schema-short	if nodes.len<72:	if false:
+schema-leaf	end: at+8, parent: b	end: at-8, parent: b
+short-write	if as_u64(at)+8+12*(as_u64(nv)+as_u64(nt))>as_u64(dst.len):	if false:
+packed-short	if packed.len<2:	if false:
+packed-pair	if packed.len<2:	if packed.len<=2:
+packed-limit	if pos>=packed.len:	if pos>packed.len:
+packed-check	if pos>=packed.len:	if false:
+store-short	if status==8:	if false:
+skip_index	let at=m.nodes.start+8*node	let at=m.nodes.start-8*node
+skip_stride	let at=m.nodes.start+8*node	let at=m.nodes.start+9*node
+skip_backwards	node=s[at+6]	node=s[at-6]
+skip_triangle	node=s[at+6]	node=s[at+7]
+skip_progress	node=node+1	node=node+0

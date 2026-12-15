@@ -81,7 +81,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::enum_variant_offset | ct_ag_variant | shape store |
 | Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
-| Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
+| Shapes::named_origin_add | ct_collections_lookup | shape store |
 | Shapes::page_cursor | ct_ev_pages | shape store |
 | Shapes::prints_id_to_string | ct_ag_mark | shape store |
 | Shapes::reads_length_field | ct_ag_mark | shape store |
@@ -89,7 +89,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::resolve | ct_shapes_resolve | shape store |
 | Shapes::resolve_value | ct_ag_hold | shape store |
 | Shapes::tracks_list_maxima | ct_shapes_tracks_list_maxima | shape store |
-| Shapes::write_id_site | ct_shapes_write_id_site | shape store |
+| Shapes::write_id_site | ct_collections_lookup | shape store |
 | Strings::base_table | ct_strings_base_table | string table |
 | Ty::concatenated | ct_ag_combine | type store |
 | Ty::contains_enum | ct_ty_contains_enum | type store |
@@ -110,7 +110,7 @@ See the plan for storage, rollback and release rules.
 | check_all_for_verification | ct_check_all_for_verification | check result |
 | check_all_with_holes | ct_check_all_with_holes | check result |
 | check_declarations | ct_check_declarations | check result |
-| collection_count_error | ct_collection_count_error | inference result |
+| collection_count_error | ct_collections_count | inference result |
 | event_record | ct_ev_record | event roster or output |
 | handler_accepts | ct_ev_handler | event roster or output |
 | handler_arity | ct_ev_handler | event roster or output |
@@ -150,6 +150,8 @@ and src/records.rs.
 See [algebra](algebra/README.md) for type resolution, compatibility,
 enum, ID and list rules. See [events](events/README.md) for handler
 signatures, command checks, status queries and record publication.
+See [routes](routes/README.md) for registration, redirects, guards,
+queries, path expansion and page sources.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -231,7 +233,7 @@ lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Syntax supplies cs_is_method and
 cs_argument. A sizing pass renders the fixed method or the generic
 form without its arbitrary name, then adds the name byte count.
-A short output loan stays untouched. Base snapshot 005 provides
+A short output loan stays untouched. Base snapshot 006 provides
 fields, number and text.
 
 ### Shadow declarations
@@ -330,6 +332,11 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
+Every check verifies the SHA-256 of each base copy against snapshot
+006, including copies nested under route, num and engine/stdlib. In a
+repository checkout the runner also compares the files byte for byte
+against the published snapshot. Archives use the pinned digests.
+
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
 classification for all Unicode scalars. The numeric classifier tests
@@ -342,6 +349,11 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
+
+Before testing the leaf modules the combined check calls the joined
+Wasm library directly with algebra, events and routes vectors. It
+checks results and input bytes after each operation. It resolves
+event IDs using the library's own roster.
 
 The combined check installs the adapters together and links one joined
 K archive. It also checks the individual groups. The suppression test
@@ -367,6 +379,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1407 |
+| Python runners | 1456 |
 | K replay helpers and private state tests | 836 |
-| Shell entry and Node Wasm runner | 23 + 11 |
+| Shell entry and Node Wasm runners | 23 + 158 |
