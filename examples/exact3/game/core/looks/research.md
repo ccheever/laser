@@ -376,3 +376,18 @@ sentinel and 2^32. Additional cases exercise owner reconstruction, change
 and publication accessors, exact track endpoint requests, the inactive
 interpolation weight, printable names, short debug buffers, stale spans
 and storage at the rebuild threshold.
+
+The full check from e789a238e passed 138 main cases, 54 fixture cases,
+56 targeted fault controls, 887 core tests with 19 ignored, 261 session
+tests and all 18 individual adapter bypass controls. The additional
+fixture run used `./check.sh test` from a second git archive at
+97dd5be15 with LANE, LANE_ROOT, KPORT and EXACT3_BASE unset. It passed
+138 main and 58 fixture cases including Wasm, reran the six fixture
+mutations, the generator and all seven panic comparisons. I used the
+second replay.json fixture object in the full evidence after comparing
+the compiler pin and binary hash, the complete production join, native
+archive, Wasm library, main K tests and Rust recordings. All were
+identical. Hashes of the extracted files and their modes were unchanged
+across each invocation. The committed coverage.csv uses wc -l, giving
+339 lines at rung 3 and 2,804 at rung 2. PLAN adds eleven final empty
+strings when generating the aggregate.

@@ -4,7 +4,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "60cbc506ff01b4b82d99ac7881ad7ac9819c377c9f54052706c2bc1efdd25ecf",
+  "library_sha256": "1bcf5834468d6efa72fb1f0cc2a1deeec5df9e2c36e6b6f5f13df1df4ce5cab1",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -102,14 +102,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 2598,
-        "total": 4887,
-        "residual": 2289
+        "approved": 2601,
+        "total": 4895,
+        "residual": 2294
       },
       "wasm32": {
-        "approved": 2598,
-        "total": 4887,
-        "residual": 2289
+        "approved": 2601,
+        "total": 4895,
+        "residual": 2294
       }
     },
     "2": {
@@ -117,6 +117,8 @@
         "cargo build --offline --locked -p exact-game-core",
         "rustc oracle/record.rs (see oracle/check.py)",
         "./record",
+        "rustc oracle/refusals.rs (see refusals.py)",
+        "./refusals",
         "rustc -O oracle/generated.rs (see generated.py)",
         "./generated",
         "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture looks::proof_tests:: restarts::tests:: present::machine_tests::retirement:: present::prepare_tests::values:: present::prepare_tests::publication:: publish::limit_tests::",
@@ -126,9 +128,9 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 49,
+        "cases": 58,
         "spare_records": 84,
-        "wasm": 49,
+        "wasm": 58,
         "boundaries": [
           "edges_decisions.lsrk",
           "edges_frame.lsrk",
@@ -180,6 +182,15 @@
       },
       "tests": 138,
       "wasm_tests": 138,
+      "panic_cases": [
+        "[0, 0] publication work needs a presented publication",
+        "attempt to add with overflow [18446744073709551615, 18446744073709551615] None Some(7) Some(8)",
+        "attempt to add with overflow [2, 18446744073709551615] None Some(7) Some(8)",
+        "attempt to add with overflow [2, 18446744073709551615] None Some(7) Some(8)",
+        "attempt to add with overflow [2, 18446744073709551615] None None Some(8)",
+        "a restore cleared the looks",
+        "two presentations and one pending summary"
+      ],
       "generated": {
         "seed": 3861,
         "per_entry": 1000000,
@@ -242,8 +253,8 @@
             "if s[4]==8:"
           ],
           [
-            "charge=charge+as_u64(remaining)",
-            "charge=charge+0"
+            "s[3]=s[3]+as_u64(remaining)",
+            "s[3]=s[3]+0"
           ],
           [
             "or not gd_utf8(name)",
@@ -254,8 +265,8 @@
             "s[2]=s[2]+0"
           ],
           [
-            "if h.cost>18446744073709551615-s[2]: return 4",
-            "if h.cost>18446744073709551615-s[2]: return 1"
+            "if h.cost>18446744073709551615-s[2]:",
+            "if false:"
           ]
         ],
         "limit": [
