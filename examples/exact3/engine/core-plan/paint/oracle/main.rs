@@ -1,6 +1,7 @@
 mod baked;
 mod lists;
 mod ops;
+mod plan;
 use exact_core_plan::paint::*;
 use PaintField::*;
 
@@ -47,6 +48,7 @@ fn main() {
     lists::emit();
     ops::emit();
     baked::emit();
+    plan::emit();
     let mut seed = 0x5eed_u32;
     let mut names = vec![
         "".to_owned(),
