@@ -1,7 +1,8 @@
 # Exact CLI lead report
 
 The CLI port remains experimental and incomplete. The lead group owns
-the manual, parser, version, help, schemas operation listing, explanation and part of the table generator in K. Shipping Rust
+the manual, parser, version, help, schemas, operation listing,
+explanation and part of the table generator in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 

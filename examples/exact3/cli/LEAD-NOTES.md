@@ -41,3 +41,8 @@ now preserves public edits to command text and words. The last completed
 integration ran version and help as well. All 200 test outcomes still
 matched, including the same three stock failures. The next check includes
 the schema and operations adapters.
+
+The 08:53 Pacific merge was up to date at 74a884c05. There were no
+new CLI groups or requests to decide. With nine bodies replaced, the
+same 167 CLI and 33 verifier outcomes agreed. The expanded check now
+includes explanation and compares table generation on both platforms.

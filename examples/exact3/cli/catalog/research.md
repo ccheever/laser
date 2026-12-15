@@ -121,3 +121,20 @@ A single private pool for the row and record works with the existing
 language. The separate table builder uses that port's event indices
 and projects declaration order directly. No additional shared record
 was required.
+
+## Explanation cost
+
+[observed] The [first diagnostic run](oracle/explain-baseline.json)
+used 138 requests in each timed child, comprising two repetitions
+of the list, all 61 ids and seven unknown names. The Rust median was
+1,685,458 ns. The K adapter median was 50,461,584 ns. Paired time
+increased by 2,872.04% [1,896.71, 4,887.24]. The repeated Rust control
+changed by +2.08% [−3.33, +64.60]. Peak RSS was 30,359,552 bytes for
+Rust, 30,474,240 for the adapter and 30,228,480 for the control.
+All three include identical correctness checks before timing.
+
+[inferred] A complete TOML parse and table validation on every call
+is a poor match for the static table in Rust. A cache of the immutable
+K table can be shared by calls if each call retains its own document
+nodes and output bytes. Do not use one shared mutable buffer. Measure
+preparation and warm calls independently before changing this boundary.
