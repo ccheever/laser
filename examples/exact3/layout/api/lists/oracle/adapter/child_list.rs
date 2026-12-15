@@ -146,7 +146,11 @@ impl ChildList {
             item,
             &mut events,
         ) as usize;
-        if self.owner.as_ptr() == Within::new().as_ptr() {
+        // The directory's writer tag controls the weak projection. A no-op
+        // edit on a borrowed list leaves the owner unset.
+        let dir = self.state[0] as usize;
+        if dir != 0 && self.mem.borrow()[dir] == 1 && self.owner.as_ptr() == Within::new().as_ptr()
+        {
             self.owner = Rc::downgrade(&arena.store);
         }
         apply(&self.mem, arena, &events[..n]);
@@ -246,7 +250,9 @@ impl ChildList {
         );
         apply(&self.mem, a, &events[..n as usize]);
         let mut other = Self::wrap(self.mem.clone(), state);
-        other.owner = Rc::downgrade(&a.store);
+        if !other.is_empty() {
+            other.owner = Rc::downgrade(&a.store);
+        }
         other
     }
     pub(crate) fn chunks(&self) -> impl Iterator<Item = Rc<Chunk>> + '_ {
