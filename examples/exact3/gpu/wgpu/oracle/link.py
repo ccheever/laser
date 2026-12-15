@@ -27,6 +27,6 @@ def watch(gpu):
     def observe(m):
         guard='\n    if super::bypass("'+m[1]+'") {return Err(LaserError::ContractViolation);}'
         return m[0].replace('{\n','{'+guard+'\n',1)+'\n    super::observed("'+m[1]+'");'
-    source,n=re.subn(r'pub fn (wg_\w+)\([^\n]+\n(?:[^\n]*\n)*?    LaserError::from_status\(st\)\?;',observe,source)
-    assert n==len(re.findall(r'pub fn wg_',source)),n
+    source,n=re.subn(r'pub fn ((?:wg|gd)_\w+)\([^\n]+\n(?:[^\n]*\n)*?    LaserError::from_status\(st\)\?;',observe,source)
+    assert n==len(re.findall(r'pub fn (?:wg|gd)_',source)),n
     p.write_text(source+'\n'+Path('oracle/adapter/watch.rs').read_text())

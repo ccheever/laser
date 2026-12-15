@@ -32,6 +32,8 @@ def assemble():
 
 def replay(impl, lines):
     tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl or ('fn '+n+'(') in block for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
+    if 'WG_FILE' not in env:
+        tests.extend(p.read_text() for p in sorted(Path('repro').glob('*.lsrk')))
     for i in range(0,len(lines),24):
         tests.append(f'pub fn test_wg_{i}() -> bool:')
         tests.extend(f'\tif not ({line}): return false' for line in lines[i:i+24])
@@ -43,6 +45,11 @@ def replay(impl, lines):
 impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode=='repro':
+    modules()
+    source.write_text(impl+'\n'+'\n'.join(p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))))
+    run(laser,'test',source)
+    sys.exit()
 if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh',*sys.argv[2:]]))
 if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
@@ -232,8 +239,12 @@ diff['kmutate_archive']=audit()
 diff['kmutate_reproduce']='./check.sh mutations'
 save()
 fresh()
-link(src,scratch)
+from device import joint, install_device
+data['rung1']['joint_native']=lean(joint(impl,scratch,run,laser))
+data['rung1']['joint_wasm']=lean(run(laser,'build',scratch/'joint/wgpu.lsrk','--release','--lean','--target=wasm32','-o',scratch/'joint/device.wasm'))
+link(src,scratch/'joint')
 install(src)
+install_device(gpu,scratch)
 watch(gpu)
 for p in [*src.parent.glob('tests/**/*.rs'),src/'checks.rs',src/'surfaces_tests.rs',
           *src.parent.glob('examples/*.rs'),*gpu.glob('bake/**/*.rs')]:
@@ -250,12 +261,14 @@ def watched(name,cmd):
         thread,op=entry.split('\t')
         calls.setdefault(thread,set()).add(op)
     cases=set(re.findall(r'^test ([\w:]+)(?: - should panic)? \.\.\. (?:ok|FAILED)',output,re.M))
-    assert cases and set(calls)&cases
+    assert cases and any(op.startswith('wg_') for case in set(calls)&cases for op in calls[case])
     assert len(cases)==suites[name]['passed']+suites[name]['failed']
     if name=='adapter':
         assert 'wg_features' in calls['checks::seeded_capability_gate_grants_unsupported_work']
         assert 'wg_diagnostic' in calls['checks::seeded_shader_messages_keep_errors_without_inventing_coordinates']
     suites[name]['named_threads_reaching_k']=len(set(calls)&cases)
+    for prefix in ('wg_', 'gd_'):
+        suites[name][prefix+'threads']=sum(any(op.startswith(prefix) for op in calls[case]) for case in set(calls)&cases)
     suites[name]['no_observed_call']=sorted(cases-set(calls))
     Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
         key+'\t'+' '.join(sorted(calls.get(key,('-',))))+'\n' for key in sorted(cases)))
