@@ -127,3 +127,11 @@ changed the sample. The final sample refused all 40 in columns, all
 40 in links, all 40 in regions and 39 in catalogue. No timeout. The
 only survivor in the final sample tests for an empty property name.
 The three earlier endpoint equivalences remain documented too.
+
+The final paired run on the shared machine used 2,097,152 queries per
+arm. Median elapsed times were 3,456,166 ns for K and 27,818,459 ns
+for Rust. Median of the paired ratios was 0.192. Each process had a
+median 2,032 KiB peak RSS and checksum 101753344. Both implementations
+are linked into the measurement executable. This is process memory,
+not a measure of heap retained by the lookup. The spread in raw times
+is large.
