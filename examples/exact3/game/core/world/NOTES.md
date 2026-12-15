@@ -641,3 +641,11 @@ for four layouts. The comparison covered 332,591 bytes per
 target. Four three-arm checks passed and all 12 changed Wasm
 writers produced different bytes. This focused run does not
 replace the last complete World receipt.
+
+[observed] Reload matched 1,824 hashes per target across all 16
+plain and compact saves including the state immediately after
+load. All 12 Wasm changes were detected. The four short three-arm
+tests passed. The native generator matched 262,400 accepted hashes
+and 786,176 refusals of the single-row fixture. The comparison
+observes admission and hash. Generic game reconstruction, public
+load errors and component migration remain outside this fixture.

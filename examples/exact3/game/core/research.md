@@ -807,3 +807,23 @@ overlay, so a change of binding cannot evade the omission audit.
 The new bridge refused all 37 individual omissions, including
 gc_delivery_loan. The control executable passed 23 tests with
 one upstream ignore. This is separate from the pending full check.
+
+[observed] The [reload replay](world/oracle/checkpoints/load.lsrk)
+uses the Saves reader, Delivery's shape codec and the Store page
+table and header checks from adb5a59d7. The two Store files are
+vendored unchanged under world/vendor/game/store/base/page.
+Recovering into fresh storage filled with all ones detected
+stale state. The saved x coordinate selects the Spin slot, so
+the reader visits Transform first. Both targets matched 1,824
+hashes, including the first after each of 16 loads. The four
+small three-arm runs passed. All 12 edits changed an observed
+result. Lean approved 624 of 1,087 sites on each target.
+
+[observed] For the [one-row grammar](world/oracle/checkpoints/generate.rs)
+at seed 0x4a81d310fa67942e the unmodified Rust Sim::load and the
+native K replay agreed on 262,400 accepted hashes and 786,176
+refusals. The generator took 13.82 seconds elapsed and 2,304 KiB
+maximum resident memory for the paired process. It compares
+admission and hash, without claiming public diagnostics. The
+closed fixture assumes the six original columns and the original
+layout constraints. General loading and migration belong to Saves.

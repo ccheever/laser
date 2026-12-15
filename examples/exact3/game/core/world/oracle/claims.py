@@ -64,6 +64,10 @@ if 'dense_saves' in proof['2']:
     paths, notes = changes['tests/dense.rs']
     changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/wire.lsrk',
         notes.replace('Save round trips remain Rust.', 'K writes both save formats. Rust loads them.'))
+if 'dense_reloads' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/load.lsrk vendor/game/store/base/page/table.lsrk vendor/game/store/base/page/decode.lsrk',
+        notes.replace('Rust loads them.', 'K reloads the captured columns and resumes the hashes. Rust owns generic game loading.'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',

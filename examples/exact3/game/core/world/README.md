@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 8,950 lines of oracle code include the Rust observers, K replay driver,
+Its 9,350 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -547,4 +547,19 @@ the six column descriptions, allocator, presence spans and
 typed rows from K's live twins. It uses the joined Saves writer
 and Delivery codec for the plain and compressed variants. Both
 targets compare every byte with Rust at the midpoint and end of
-each history. Loading those bytes is still separate.
+each history. The [reload driver](oracle/checkpoints/load.lsrk) uses the Saves
+parser, the Store run checks and a fresh row loan to resume
+from each captured byte stream. It decodes Transform before
+Spin so x selects the correct entry of the shared spin table.
+It verifies the first recovered hash before stepping through
+the ordinary suffix. The checkpoint replay checks repeated
+ticks independently.
+
+The [generated comparison](oracle/checkpoints/generate.rs)
+varies the arguments, generation, Heat, Count and pose of a
+single-row game. It changes storage tags, header fields, run
+boundaries and lengths and tries missing and extra bytes.
+It compares admission and recovered hashes with Rust Sim::load.
+This driver knows the exact game, column order, constant pose
+fields and Step formula. It does not expose a general loader
+or compare public diagnostic text.
