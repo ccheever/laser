@@ -22,7 +22,7 @@ mod decorations {
     include!("decorations.rs");
 }
 mod tags {
-    pub use contract_lower::tags::{rows,tag,attr_valued,AttrTarget};
+    pub use contract_lower::tags::{rows,tag,attr,attr_valued,AttrTarget};
     include!("paragraph.rs");
 }
 include!("shorthands.rs");
@@ -35,6 +35,8 @@ mod class_cases;
 use contract_lower::style_names;
 mod projection_cases;
 mod absolute_cases;
+mod select_cases;
+use select_cases::{grouped,selection};
 mod values {
     use super::*;
     use exact_kernel_style::style::sides as box_sides;
@@ -112,6 +114,7 @@ fn main() {
     class_cases::run();
     projection_cases::run();
     absolute_cases::run();
+    select_cases::run();
     side_cases::run();
     tokens::run();
     face_cases::run();

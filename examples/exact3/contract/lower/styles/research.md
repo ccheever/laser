@@ -562,3 +562,20 @@ checkpoint passed a million generated comparisons per entry, including
 the new position rows. The malformed input set covered 499,968 strings.
 Its generator initially omitted the contract_lower::tags import needed
 by the private reference method. Adding the import fixed Rust E0433.
+
+## Resolving class names
+
+The reference runs rows_mapped from class.rs verbatim. It observes
+style lookup order and errors through the supplied function, uses no
+covering or choice service, and pairs empty style arms. Panicking
+service fixtures ensure those tests never reach a hidden fallback.
+Direct style rows include duplicate colours and inherited attributes
+that the node overrides. The 484 inputs cover duplicate class names,
+missing styles, invalid expression arms, Unicode names, empty names,
+both missing-class spans and class labels. The adapter still asks the
+caller for style rows. K chooses what to look up, builds the label or
+diagnostic and selects the corresponding span. Pairing nonempty arms
+and constructing expressions remain in Rust.
+
+The focused suite passed 62 three-arm tests including private probes.
+The style library built with 3,251 of 5,237 sites approved by Lean.

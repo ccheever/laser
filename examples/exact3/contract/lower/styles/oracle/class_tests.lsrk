@@ -120,3 +120,45 @@ pub fn test_cl_styles_absolute_bounds() -> bool:
   if cl_styles_absolute(events: b"\x01\x01\x00\x00\x00\xff", names:, edit seen: seen.as_mut_slice())!=CL_NONE: return false
   if cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())!=2: return false
   return cl_styles_absolute(events: use_a, names:, edit seen: seen.as_mut_slice())==0
+
+fn cl_styles_test_select(left, input: Slice[u8], want: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let pos=as_u32(input[0])
+  let kinds=input.tail(1).take(3)
+  let right=input.tail(6).take(as_u32(input[4]))
+  let names=input.tail(6+right.len).take(as_u32(input[5]))
+  let calls=input.tail(6+right.len+names.len)
+  if cl_styles_class_find(names:, key: b"class")!=pos: return false
+  if pos==0: return want==0 and calls.len==0
+  var dst: FixedArray[u8,384]=fixed_new()
+  var reply: u32=0
+  var i: u32=0
+  while i<3:
+    let code=cl_styles_class_select(kinds:, left:, right:, reply:, edit dst: dst.as_mut_slice())
+    let op=as_u32(code>>32)
+    if op==1 or op==2:
+      if i>=calls.len or op!=i+1: return false
+      reply=2*i+1+as_u32(calls[i])
+      i+=1
+    else:
+      if i!=calls.len or op!=(want&255) or as_u32(code)!=expected.len: return false
+      if not cl_same(a: dst.as_slice().take(expected.len), b: expected): return false
+      var mask: u32=0
+      if op==3:
+        if cl_styles_class_find(names:, key: b"color")==0: mask+=5
+        if cl_styles_class_find(names:, key: b"width")==0: mask+=2
+        if cl_styles_class_find(names:, key: b"\xc3\xa9")==0: mask+=8
+      return mask==(want>>8)
+  return false
+
+pub fn test_cl_styles_class_select_bounds() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  let keys=b"\x05\x00\x00\x00class"
+  for i in 1..<keys.len:
+    if cl_styles_class_find(names: keys.take(i), key: b"class")!=CL_NONE: return false
+  if cl_styles_class_find(names: b"\x01\x00\x00\x00\xff", key: b"")!=CL_NONE: return false
+  let single=b"\x01\x00\x00"
+  if cl_styles_class_select(kinds: single, left: b"A", right: b"", reply: 3, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_class_select(kinds: single, left: b"ABC", right: b"", reply: 2, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_class_select(kinds: single, left: b"AB", right: b"", reply: 2, edit dst: dst.as_mut_slice())==cl_tags_failure(p: 3, size: 2)

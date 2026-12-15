@@ -364,3 +364,18 @@ seeds += [
     ('absolute','if cl_same(a: key, b: name):\n      if seen','if not cl_same(a: key, b: name):\n      if seen'),
     ('absolute','if i!=seen.len: return CL_NONE\n  return 1','if i!=seen.len: return CL_NONE\n  return 0'),
 ]
+seeds += [
+    ('class_select','if cl_same(a: candidate, b: key): return index','if not cl_same(a: candidate, b: key): return index'),
+    ('class_select','index+=1\n    if cl_same(a: candidate','index+=2\n    if cl_same(a: candidate'),
+    ('class_select','let pair=kinds[0]==2','let pair=kinds[0]==1'),
+    ('class_select','if not pair and kinds[0]!=1:', 'if not pair and kinds[0]!=0:'),
+    ('class_select','if pair and (kinds[1]!=1 or kinds[2]!=1):','if pair and (kinds[1]!=1 and kinds[2]!=1):'),
+    ('class_select','names a style declared with', 'names a class declared with'),
+    ('class_select','chooses between two styles by name','chooses between three styles by name'),
+    ('class_select','cl_class_missing(name: left, location: 6','cl_class_missing(name: left, location: 5'),
+    ('class_select','cl_class_missing(name: right, location: 7','cl_class_missing(name: right, location: 6'),
+    ('class_select','cl_class_missing(name: left, location: 5','cl_class_missing(name: left, location: 6'),
+    ('class_select','if reply==2: return cl_tags_failure(p: 2, size: 0)\n  if reply==3: return cl_class_missing', 'if reply==2: return cl_tags_failure(p: 1, size: 0)\n  if reply==3: return cl_class_missing'),
+    ('class_select','part: b"` in this file"','part: b"` in this module"'),
+    ('class_select','part: b"/")\n  n=cl_put(edit dst:, pos: n, part: right)','part: b"+")\n  n=cl_put(edit dst:, pos: n, part: right)'),
+]

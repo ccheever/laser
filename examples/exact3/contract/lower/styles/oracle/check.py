@@ -91,6 +91,8 @@ def tests(raw):
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='class_select':
+            test=f'cl_styles_test_select(left: {lit(key)}, input: {lit(data)}, want: {code}, expected: {lit(expected)})'
         elif tag=='absolute':
             test=f'cl_styles_test_absolute(input: {lit(data)}, names: {lit(expected)}, want: {code})'
         elif tag=='class_project':

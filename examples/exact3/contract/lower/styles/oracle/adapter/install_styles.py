@@ -18,6 +18,7 @@ def replace(text, signature, body):
 
 
 def install_styles(lower, tag_data):
+    shutil.copyfile(here/'class_select.rs',lower/'lower_select_k.rs')
     shutil.copyfile(here/'absolute.rs',lower/'lower_absolute_k.rs')
     shutil.copyfile(here/'class_projection.rs',lower/'lower_projection_k.rs')
     shutil.copyfile(here/'class_defaults.rs',lower/'lower_class_k.rs')
@@ -29,6 +30,7 @@ def install_styles(lower, tag_data):
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_fold_graph;\n')
+        file.write('\nmod lower_select_k;\n')
         file.write('\nmod lower_absolute_k;\n')
         file.write('\nmod lower_projection_k;\n')
         file.write('\nmod lower_class_k;\n')
@@ -43,6 +45,21 @@ def install_styles(lower, tag_data):
             text = replace(text,'fn scheme(','''    crate::tags::record("atom_scheme");
     cl_ffi::cl_styles_scheme(text.as_bytes()).unwrap()''')
         if module=='class':
+            start=text.index('    let Some(c) = attrs.iter().find(', text.index('fn rows_mapped'))
+            sides=text.index('            // Resolve the side defaults',start)
+            finish=text.index('            Ok(Some((format!',sides)
+            end=text.index('\n}',finish)
+            text=text[:start]+'''    let keys=crate::lower_select_k::names(attrs);
+    let Some(index)=crate::lower_select_k::find(&keys,"class") else { return Ok(None) };
+    let c=&attrs[index];
+    let own=|name:&str|crate::lower_select_k::find(&keys,name).is_some();
+    let (label,sa,sb)=crate::lower_select_k::select(c,style)?;
+    let Some(sb)=sb else {
+        return Ok(Some((label,sa.iter().filter(|s| !own(&s.name)).cloned().collect())));
+    };
+    let Expr::Ternary(cond,yes,no,span)=&c.value else { unreachable!() };
+    let (Expr::Ident(a,_),Expr::Ident(b,_))=(&**yes,&**no) else { unreachable!() };
+''' + text[sides:finish] + '    Ok(Some((label, rows)))' + text[end:]
             start=text.index('fn may_hold_absolute(')
             opening=text.index('{',start)+1
             end=text.index('\n    }',opening)

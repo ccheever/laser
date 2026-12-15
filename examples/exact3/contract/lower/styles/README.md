@@ -449,3 +449,32 @@ subtract two and project the view at that definition index. Reuse the
 same name table and state for the next call. K marks the first definition
 of a name pending with byte 1 and marks a requested definition with 2.
 Discard state after an answer or a malformed input refusal (CL_NONE).
+
+### Resolving a class
+
+cl_styles_class_find returns the one-based index of the first matching
+attribute, 0 for no match or CL_NONE on malformed input. Pack the names
+in source order with u32 little-endian lengths. Look up class first.
+For a single resolved style, inherit every row whose name has index 0,
+including repeated declarations of that name.
+
+cl_styles_class_select takes three kind bytes for the root expression
+and its two result arms. Use 0 for other or absent, 1 for an identifier,
+2 for a ternary. Supply the root identifier or the first arm's name as
+left, and the second arm's name as right. Begin with reply 0. Keep
+the name bytes and the rows returned by successful lookups alive until
+the final response. The high word describes the next action.
+
+| Code | Action |
+|---|---|
+| 1 | Look up left. Reply 1 if missing, 2 if present. |
+| 2 | Look up right. Reply 3 if missing, 4 if present. |
+| 3 | Inherit the single style. Output is its source label. |
+| 4 | Pair the two styles. Output is the combined label. |
+| 5 | Report at the class attribute span. |
+| 6 | Report at the first result arm's span. |
+| 7 | Report at the second result arm's span. |
+
+Codes 5 through 7 write a diagnostic ID, NUL and the message. The low
+word is the number of bytes written. All ones refuses invalid input,
+an impossible reply or an insufficient buffer.
