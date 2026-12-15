@@ -56,3 +56,24 @@ pub fn test_fetch_anchor_spelling() -> bool:
 		buf[i]=third[i]
 	if fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: third.len)!=third.len or not buf.as_slice().eq_at(0,b"items?q=\\x"): return false
 	return fetch_anchor(base:, edit buf: buf.as_mut_slice(), size: 0)==0
+
+@export_abi
+pub fn test_fetch_missing_link_parts() -> bool:
+	var h=FetchHeader(at: 0, first: 0, last: 0, found: false)
+	var buf: FixedArray[u8,48]=fixed_new()
+	var clean: FixedArray[u8,48]=fixed_new()
+	var normalized: FixedArray[u8,48]=fixed_new()
+	var tmp: FixedArray[u8,48]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if fetch_origin(s: b"null")!=4: return false
+	if not fetch_reference(s: b"<%FF>", edit h:) or h.at!=5: return false
+	h.at=0
+	if fetch_reference(s: b"<a", edit h:): return false
+	h.at=0
+	if fetch_header(s: b"<a>; rel", base: b"http://a/", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	h.at=0
+	if fetch_header(s: b"<a>; rel=next", base: b"", offset: 0, edit h:, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	buf[0]=97
+	buf[1]=98
+	buf[2]=58
+	return fetch_anchor(base: b"http://a/", edit buf: buf.as_mut_slice(), size: 3)==3
