@@ -209,3 +209,21 @@ chunks and host write window can coexist. No throughput or peak memory
 comparison for this stage is implied by the pump baseline. The compiler
 rejected as_slice on an edit parameter. Keeping the loop beside its
 local arena removed that borrow.
+
+## Mutation follow-up
+
+[observed] The three later implementation files brought the sample
+to 75 changes across 18 files. The original runs rejected 69,
+timed out twice and accepted four. The returned booleans in the image
+and compiler-argument writers are discarded, so changing them cannot
+affect either output. This leaves three equivalent cases including
+the stage-capacity comparison. The remaining survivor at interfaces.lsrk
+line 33 made the completion reader accept a truncated event. Its caller
+still returned an error for the tested initial state. A new direct
+test checks that the reader refuses and keeps its cursor. Two full
+sample retries hit baseline timeouts at 100 and 340 seconds before
+seeding. For the direct comparison, append test_at_interface_bounds
+from oracle/loans.lsrk to the production join and run laser test
+with --json. Replace the false return on that line with true and
+repeat. All three arms passed the original and refused the fault.
+See oracle/short-log.json. The sample preserves the earlier survivor.

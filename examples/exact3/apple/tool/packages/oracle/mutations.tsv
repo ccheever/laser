@@ -66,3 +66,11 @@ images.lsrk	10	1	<	<=	refused	11	if mark<0:
 images.lsrk	15	1	not mac and (os.len<3 or not os.eq_at(0,b"ios"))	false	refused	12	if not mac and (os.len<3 or not os.eq_at(0,b"ios")):
 images.lsrk	37	1	and	or	refused	13	while p<s.len and s[p]!=10:
 images.lsrk	55	1	true	false	SURVIVED	9	return true
+interfaces.lsrk	33	1	false	true	SURVIVED	12	if p>log.len or log.len-p<68: return false
+interfaces.lsrk	34	1	!=	==	refused	12	if log.read_u64_le(p)!=job.generation or log.read_u64_le(p+8)!=as_u64(job.seq) or log.read_u64_le(p+16)!=as_u64(op) or log.read_u64_le(p+24)!=as_u64(handle): return false
+interfaces.lsrk	42	1	op==8 and raw!=as_u64(end-p-68)	true	refused	15	if op==8 and raw!=as_u64(end-p-68): return false
+interfaces.lsrk	118	1	job.status==99 or job.p!=log.len	true	refused	12	if job.status==99 or job.p!=log.len: return AT_PACKAGES_INVALID
+cache.lsrk	11	1	true	false	SURVIVED	18	if not at_packages_cache_flags(help): return true
+cache.lsrk	19	1	at_packages_clock_object(help)	true	refused	20	if at_packages_clock_object(help):
+cache.lsrk	35	1	count==MS_NONE or count<3	false	refused	13	if count==MS_NONE or count<3: return AT_PACKAGES_INVALID
+cache.lsrk	49	1	next==0	false	refused	15	if next==0: return false

@@ -88,9 +88,12 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   test that targets PID 1. Both preserve the exit code in separate
   evidence files. If the scratch device catalogue is missing,
   `./oracle/device.sh` builds the 50 offline archive recipes before
-  rerunning the device check. This can take substantially longer than
+  rerunning the device check. `./check.sh extended device-direct`
+  runs the same test binary in the catalogue publisher's environment.
+  `./check.sh extended appkit` selects the ignored dependent cases for
+  these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 512 adapter lines and 1,369 other lines of check scripts, Rust
+The 576 adapter lines and 1,639 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
