@@ -5,13 +5,24 @@ cd "$(dirname "$0")"
 export GROUP="$PWD"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
+export CARGO_TARGET_DIR="$(realpath "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath "$LASER_CACHE_DIR")"
+if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(realpath "$RUST_TREE")"; fi
 w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(realpath "$w")"
 echo "$TMPDIR"
 (cd ..; mapfile -t files < base/join; cat "${files[@]}") > "$w/content.lsrk"
+for owner in schema world; do
+    (cd "../$owner"; mapfile -t provider < join; cat "${provider[@]}") >> "$w/content.lsrk"
+done
 mapfile -t files < join
 cat "${files[@]}" >> "$w/content.lsrk"
 cd "$TMPDIR"
+pin() {
+    if [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";
+    elif [[ -n ${COMPILER_PIN:-} ]]; then echo "$COMPILER_PIN";
+    else sha256sum "$(command -v "$LASER")" | cut -d" " -f1; fi
+}
+pin > compiler-pin
 for target in native64 wasm32; do
     "$LASER" verify content.lsrk --lean --target="$target" --json > "$target.json"
 done
@@ -35,3 +46,7 @@ cd "$TMPDIR"
 cmp vectors "$GROUP/oracle/vectors"
 node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/replay.py"
+. "$GROUP/oracle/adapter/check.sh"
+cd "$TMPDIR"
+cmp compiler-pin <(pin)
+python3 "$GROUP/oracle/evidence.py"

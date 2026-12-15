@@ -17,12 +17,14 @@ import looks
 helper+=(group/"oracle/rows.lsrk").read_text()
 tests+=looks.replay(vectors.splitlines(),literal)
 import lifecycle
-library, private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_gc_content_private_retry")
+library, *private=(group/"oracle/lifecycle.lsrk").read_text().split("pub fn test_gc_content_private_")
 helper+=library
 tests+=lifecycle.replay(vectors.splitlines())
-tests.append("pub fn test_gc_content_private_retry"+private)
+tests.append("pub fn test_gc_content_private_"+private[0])
 import descriptions
 tests+=descriptions.replay(vectors.splitlines(),literal)
+tests.append(descriptions.eligible(vectors.splitlines()))
+tests.extend("pub fn test_gc_content_private_"+case for case in private[1:])
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)
@@ -43,7 +45,7 @@ def lean(target):
     n=x['lean_approved_sites']
     return dict(approved=n,residual=x['lean_total_sites']-n)
 receipt=dict(host=platform.platform(),exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-    compiler=Path(os.environ['KPORT'],'compiler-pin').read_text().strip() if 'KPORT' in os.environ else os.environ['COMPILER_PIN'],
+    compiler=Path("compiler-pin").read_text().strip(),
     rung1=dict(command='laser verify --lean and laser build --lean --release',native64=lean('native64'),wasm32=lean('wasm32')),
     rung2=dict(command='cargo build --offline --locked -p exact-game-core, rustc oracle/reference.rs, laser test cases.lsrk and mutant.lsrk',passed=len(tests),wasm_calls=int(Path("wasm.count").read_text()),mutations=len(mutations.faults)))
-(group/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
+Path("differential.json").write_text(json.dumps(receipt,indent=2)+'\n')

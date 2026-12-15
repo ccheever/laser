@@ -25,3 +25,23 @@ pub fn harvest() {
     let refused=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||sim.present(&Settings{dark:true,..Default::default()}))).unwrap_err();
     println!("undeclared {}",refused.downcast_ref::<data::refusal::Fragment>().unwrap().data.code);
 }
+
+struct Duplicate;
+impl Authored for Duplicate {
+    fn list(to:&mut impl Listing) {
+        to.looks::<Extra>();
+        to.looks::<Extra>();
+    }
+}
+struct NonRecord;
+impl Authored for NonRecord {
+    fn list(to:&mut impl Listing) {
+        to.params::<u32>(||0);
+    }
+}
+pub fn listing() {
+    let bad=authoring::describe::<Undeclared,NonRecord>().unwrap_err();
+    let twice=authoring::describe::<Undeclared,Duplicate>().unwrap_err();
+    let good=authoring::describe::<Undeclared,Declared>().is_ok();
+    println!("eligibility {} {} {}",bad.contains("not a record"),twice.contains("listed twice"),good);
+}

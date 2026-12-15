@@ -95,3 +95,13 @@ faults.extend([
     (['gc_authoring_description_declare',writer],'assets[j+6]','assets[j+2]',404),
     ([writer],'span: tools[j+2], raw: false, name: true','span: tools[j+2], raw: false, name: false',404),
 ])
+faults.extend([
+    (['gc_authoring_describe'],'if listing[j+1]==0:', 'if listing[j+1]!=0:',405),
+    (['gc_authoring_describe'],'code: 2, first: k','code: 0, first: k',405),
+])
+faults.extend([
+    (['gc_content_construct'],'if result.code!=0:', 'if result.code==0:',406),
+    (['gc_content_provider'],'if overrides: return 3','if overrides: return 0',407),
+    (['gc_content_read_complete'],'or not decoded','or decoded',407),
+    (['gc_content_intern'],'return ends.len','return 0',408),
+])

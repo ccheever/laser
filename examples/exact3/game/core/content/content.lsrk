@@ -390,3 +390,12 @@ fn gc_content_initialise(edit session: GcContentSession, edit table: Slice[u64],
 		if r.code!=0: return r
 	r.code=0
 	return r
+
+// World construction belongs after detached initialization. The world
+// owns allocator storage. Count only successful handoffs to that owner.
+fn gc_content_construct(edit source: GcContent, result: GcContentValue, edit store: Slice[u32]) -> u32:
+	if result.code!=0: return result.code
+	if source.worlds==0xffffffffffffffff: return 8
+	if not gc_world_new(edit store:): return 8
+	source.worlds=source.worlds+1
+	return 0

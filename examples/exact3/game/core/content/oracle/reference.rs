@@ -14,6 +14,7 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     look_rows::harvest();
     look_bake::harvest();
+    look_bake::listing();
     std::panic::take_hook();
     parts::harvest();
     let source = Content::default();
