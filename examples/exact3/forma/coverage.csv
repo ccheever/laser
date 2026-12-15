@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 forma/src/bound.rs,181,src,untouched,0,,check
-forma/src/budget.rs,158,src,untouched,0,,core
+forma/src/budget.rs,158,src,complete,3,types.lsrk core/budget.lsrk vendor/base/number.lsrk,"Nested work, measurement, refusal and JSON charges. Rust lends TLS cells and projects borrowed serde trees."
 forma/src/check.rs,1019,src,untouched,0,,check
 forma/src/check/fold_tokens.rs,461,src,untouched,0,,check
 forma/src/check/influence_tests.rs,132,test,untouched,0,,check
@@ -40,7 +40,7 @@ forma/src/import/reach.rs,157,src,untouched,0,,exchange
 forma/src/import/shadcn.rs,863,src,untouched,0,,themes
 forma/src/import/tailwind.rs,1104,src,untouched,0,,themes
 forma/src/ir.rs,202,src,untouched,0,,folding
-forma/src/lex.rs,285,src,partial,2,core/name.lsrk,Dotted identifiers only. Rust still scans lines words quotes and substitutions.
+forma/src/lex.rs,285,src,complete,3,types.lsrk core/name.lsrk core/lex.lsrk vendor/base/text.lsrk,"All lex functions. Rust lends output buffers, calls the requested name callback and converts rows to Rust values."
 forma/src/lib.rs,586,src,untouched,0,,folding
 forma/src/measure.rs,666,src,untouched,0,,values
 forma/src/motion.rs,101,src,untouched,0,,values

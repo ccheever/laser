@@ -15,7 +15,7 @@ decision. This baseline measures one public predicate including the ABI.
 
 ## Dependencies
 
-Snapshot 002 provides base/text.lsrk. Vendor trees preserve the available
+Snapshot 002 provides base/text.lsrk and base/number.lsrk. Vendor trees preserve the available
 K implementation files from color, motion, num and plan at Laser checkout
 310118cac0b526775eb0c4bbd4d859c0060eb896. They are inputs for
 other groups. Name recognition needs only an ASCII grammar.
@@ -25,13 +25,13 @@ other groups. Name recognition needs only an ASCII grammar.
 The unmodified public Rust parser supplied the declared names and export
 spellings. Raw assignment left sides include invalid declarations. The
 boundary and seeded cases bring this to 716 distinct names. All three
-native test arms and Node Wasm agreed, including empty segments. Four
+laser test arms and Node Wasm agreed, including empty segments. Four
 source mutations failed replay. Lean approved 8 of 8 sites in the small
-library. The private identifier function still needs its own comparison.
+library. The subsequent lexer replay covers the private identifier separately.
 Stock Rust passed 279 Forma and 205 contract-lower tests, with three
 upstream operand-width cases ignored. No adapter was used in that run.
 
-[First measurement](baseline.json) covered 1,466,368 calls per sample.
+[First measurement](oracle/first-baseline.json) covered 1,466,368 calls per sample.
 K/stock median 0.567, range 0.535–0.578. Stock control/stock median
 0.995, range 0.961–1.024. All three median peak RSS values were
 2,162,688 bytes. Each predicate uses scalar state and a borrowed slice.
@@ -52,3 +52,77 @@ The scratch path dependency fixed E0463. With selectors.rs and is_name
 bypassed, 279 Forma and 205 contract-lower cases passed, matching stock.
 The same three operand-width tests remained ignored by upstream.
 This only establishes integration of the named paths.
+
+## Lexical rows
+
+The Rust example links exact-forma, imports the original private lexer by
+path and includes its Diagnostic definition verbatim. It extracts the ten
+calls from both embedded tests, visits fixture lines, and adds separators,
+mixed whitespace, escaped quotes, URLs, contractions and seeded strings.
+739 input rows compare identifier acceptance, both split offsets, every
+word and line in order, refusal locations, equality spacing, decoded text,
+error bytes and the sequence of rewrite requests and answers. Some inputs
+are multiline. Offset rows avoid copying text while scanning. A sizing
+call for lines means the Rust adapter can scan the source twice.
+
+Native modules import FormaScan once per consumer. The separate smoke
+entry and lexer use the same sibling schema. The budget imports FormaWork.
+No repeated declaration or join is needed for that graph. A record-valued
+call still fails with LSR0203. The standalone replay, ABI and Wasm builds
+join the schema, the unchanged UTF-8 and decimal digit functions from
+snapshot 002 and core sources. The first full join exposed a C keyword
+in a field that passed K check. The field is now short_id.
+
+## Import work
+
+K enters and leaves the outer budget, shares its remaining units with
+nested jobs, computes tree, member and copy charges, and latches refusal.
+It formats the error and decides whether the tree may be published.
+A four-cell loan is per thread only in the Rust adapter. The Rust guard
+forwards entry and Drop so an unwind leaves the active scope. The JSON
+adapter still walks the existing serde values to marshal their structure
+into a temporary Vec. That allocation can be substantial. The remaining
+importers still parse JSON in Rust. In a joined port, pass the ordered
+K node sequence directly.
+
+The stock module's measured closure and spent observation supply 273
+operations. Traces include the original two tests, nested scopes, last
+unit, zero charge after refusal, fresh budget after refusal, maximum
+credit, Unicode keys, empty containers and rejected export trees.
+The standalone budget and lexical replays each passed two test functions
+on the three laser test arms. The native module build first rejected
+the caller's no_alloc claim. Explicitly requesting the proof on the
+staged base_digits as well as its caller fixed it. Vendor files stay
+byte-identical. No new numeric conversion, JSON parser or collection
+was implemented locally. The whitespace predicate implements Rust
+White_Space and the JSON projection is specific to this adapter.
+
+## Remaining integration
+
+The checker and editor still determine the designs, values, ops and
+callback answers. Calling either suite therefore tests the substitutions
+inside existing Rust consumers. It cannot establish port coverage for
+the other 50 source files or replay of their 23 test files. Integrating
+the other [groups](PLAN.md#dependency-order) requires their bodies,
+private-to-public conversions and vectors. In particular, the proposed
+request sequence for file publication has no implementation here.
+No independent reviewer was invoked and no shipping change follows.
+
+## Combined core result
+
+[Evidence](evidence.json) covers 36 functions on native64 and wasm32.
+Lean approved 147 of 218 sites on each target. The other 71 retain
+runtime checks. The native sibling smoke test loads seven modules.
+The Wasm library occupied 14,234 bytes. The replay module, including
+its vectors, occupied 276,116 bytes. Node ran all seven checks.
+
+All seven checks passed on optimized native, forced-check ASan/UBSan
+and Pilot over 1,809 Rust rows across the four streams. A row may be
+one operation within a trace. These are not 1,809 Rust unit tests.
+All 44 [mutants](oracle/mutations.tsv) were refused by replay. With
+all three production modules bypassed, the unmodified suites passed
+279 Forma and 205 contract-lower tests. Upstream ignores three
+operand_limits cases in both runs. The suite retains 46 Forma unit
+tests, four file tests, four inheritance tests and 225 integration
+tests. Passing them does not establish that every operation they
+exercise has a K implementation.
