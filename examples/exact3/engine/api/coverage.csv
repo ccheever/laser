@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/api/src/collections.rs,184,src,complete,3,types.lsrk collections.lsrk dependencies.lsrk,K owns IDs and both kind selectors and all refusal displays. Store operations belong to the receiver
 engine/api/src/drawing.rs,211,src,partial,3,types.lsrk drawing.lsrk bindings.lsrk,K owns serial stamps and canvas acknowledgement. Rust supplies synchronization and serde
-engine/api/src/images.rs,23,src,partial,2,types.lsrk images.lsrk,K owns scoped batch and compact wire writer. Generic serde and scene publication remain Rust
+engine/api/src/images.rs,23,src,complete,2,types.lsrk images.lsrk wire.lsrk,K owns image field schema and JSON and atomic batches. Caller lends storage and publishes scenes
 engine/api/src/lib.rs,903,src,partial,3,types.lsrk arrival.lsrk scene.lsrk engine.lsrk codec.lsrk dependencies.lsrk bindings.lsrk,K owns URL arrival scroll capture mapping and defaults. Rust owns generic serde and receiver dispatch
 engine/api/src/reply_authority.rs,320,src,complete,3,types.lsrk reply_authority.lsrk model.lsrk bindings.lsrk,K owns lock and callback order and minting and admissions. Host provides lock entropy and addressed lookup
 engine/api/src/viewport.rs,349,src,complete,3,types.lsrk viewport.lsrk bindings.lsrk,Layout belongs to receiver. Rust const constructors retained in adapter

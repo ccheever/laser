@@ -15,6 +15,8 @@ stock = reference / 'engine/api/src'
 fixture = Path('engine/api/tests/completions/image_scene.rs')
 
 def prepare():
+    (api.parent/"examples/ea_wire.rs").unlink(missing_ok=True)
+    (api.parent/"collections/examples/ea_calls.rs").unlink(missing_ok=True)
     if root.exists():
         shutil.copy2(reference/"Cargo.lock", root/"Cargo.lock")
         shutil.copy2(stock.parent/"Cargo.toml", api.parent/"Cargo.toml")

@@ -160,3 +160,12 @@ use exact_collection_api as store;
 fn hex(data:&[u8])->String {data.iter().map(|b|format!("{b:02x}")).collect()}
 fn main(){collection()}
 '''+Path('oracle/collection.rs').read_text())
+
+record=Path('oracle/adapter/record.rs').read_text()
+images=(stock/'images.rs').read_text().replace('PartialEq, Serialize, Deserialize','PartialEq')
+(api/'images.rs').write_text(images+'\nuse exact_engine_api::ea_k;\n'+record+'''
+ea_record!(ImageSize,0,0=>session,1=>revision,2=>node,3=>generation,4=>source,5=>width,6=>height);
+''')
+example=api.parent/'examples/ea_wire.rs'
+example.parent.mkdir(exist_ok=True)
+example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text())

@@ -72,6 +72,10 @@ fn ea_image_vector(p: Slice[u8]) -> bool:
 	let item=EaImageSize(session: p.read_u64_le(0), revision: p.read_u64_le(8), node: p.read_u32_le(16), generation: p.read_u32_le(24), source: ea_range(bytes), width: f32_from_bits(p.read_u32_le(32)), height: f32_from_bits(p.read_u32_le(40)))
 	var dst: FixedArray[u8, 512]=fixed_new()
 	let n=ea_image_wire(item:, bytes:, edit dst: dst.as_mut_slice())
+	var rows: FixedArray[u64,6]=fixed_new()
+	var src: FixedArray[u8,256]=fixed_new()
+	if ea_decode_image(s: p.tail(56+bytes.len), edit words: rows.as_mut_slice(), edit bytes: src.as_mut_slice())!=as_i64(bytes.len): return false
+	if ea_encode_image(words: rows.as_slice(), bytes: src.as_slice().take(bytes.len), edit dst: dst.as_mut_slice())!=n: return false
 	return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: p.tail(56+bytes.len))==0
 
 fn ea_wire_vector(p: Slice[u8]) -> bool:
@@ -175,6 +179,7 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
 	if tag==14: return ea_issue_vector(p)
+	if tag==22: return ea_image_read_vector(p)
 	if tag==21:
 		let a=p.read_u32_le(24)
 		let b=p.read_u32_le(32)
@@ -263,3 +268,18 @@ fn ea_issue_vector(p: Slice[u8]) -> bool:
 		if cap.info.kind!=kind: return false
 	if cap.stamp!=stamp or cap.info.generation!=p.read_u64_le(56): return false
 	return cap.info.session==p.read_u64_le(32) and cap.info.ticket==p.read_u64_le(40) and cap.info.owner==p.read_u64_le(48)
+
+fn ea_image_read_vector(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=p.read_u32_le(0)
+	let json=p.tail(64).take(size)
+	var words: FixedArray[u64,6]=fixed_new()
+	var value: FixedArray[u8,256]=fixed_new()
+	let n=ea_decode_image(s: json, edit words: words.as_mut_slice(), edit bytes: value.as_mut_slice())
+	if p[8]==0: return n==-2
+	if n<0: return false
+	for i in 0..<4:
+		if words[i]!=p.read_u64_le(16+i*8): return false
+	let source=p.tail(64+size)
+	if words[4]!=(as_u64(source.len)<<32) or words[5]!=(p.read_u64_le(48)|(p.read_u64_le(56)<<32)): return false
+	return base_compare(a: value.as_slice().take(as_u32(n)), b: source)==0
