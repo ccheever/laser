@@ -42,3 +42,23 @@ pub fn test_ga_ledger_storage() -> bool:
 	if ga_ledger_apply(edit state: state.as_mut_slice(), edit rows: w.as_mut_slice(), key: key.as_slice(), edit change: patch.as_mut_slice())!=8: return false
 	if ga_ledger_snapshot(edit state: state.as_mut_slice(), rows: w.as_slice(), edit snapshot: key.as_mut_slice())!=5: return false
 	return state[0]==1 and state[3]==5 and key[0]==9
+
+@export_abi
+pub fn test_ga_findings_storage() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var spans: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var short_buf: FixedArray[u8,1]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	if ga_master_index(ids.as_slice())!=GD_NONE: return false
+	ids[1]=gd_fnv1a(b"master")
+	ids[2]=ids[1]
+	if ga_master_index(ids.as_slice())!=1: return false
+	e[0]=48
+	f[12]=9
+	f[13]=4
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: short_buf.as_mut_slice(), edit spans: spans.as_mut_slice())!=GD_NONE: return false
+	if ga_findings(f: f.as_slice(), e: e.as_slice(), edit bytes: dst.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
+	return spans[0]==0 and spans[1]==spans[2] and dst[spans[2]]==52
