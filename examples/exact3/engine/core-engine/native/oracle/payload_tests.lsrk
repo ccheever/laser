@@ -1,0 +1,38 @@
+// Round trip each captured Rust row through the K storage layout. Compare
+// names by bytes and child order by resolved positions, not pool identity.
+fn ce_native_check_payload(r,e: Slice[u32],pool: Slice[u8],dialog: bool) -> bool:
+	var packed: FixedArray[u32,32]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var previous: FixedArray[u32,32]=fixed_new()
+	var ids: FixedArray[u32,32]=fixed_new()
+	var result: FixedArray[u32,32]=fixed_new()
+	var text: FixedArray[u8,514]=fixed_new()
+	var links: FixedArray[u32,32]=fixed_new()
+	let count=r.len/32
+	for k in 1..<count:
+		let i=k*32
+		var n: u32=0
+		var op: u32=1
+		if dialog: op=2
+		else: n=r[i+6]
+		if n>32: return false
+		for j in 0..<n: previous[j]=r[e[r[i+5]+j]]
+		let status=ce_native_pack(op:,node:r[i],row:r.tail(i).take(32),pool:,old:e.take(0),children:previous.as_slice().take(n),edit dst:packed.as_mut_slice(),edit bytes:bytes.as_mut_slice(),edit edges:ids.as_mut_slice())
+		if status!=0 or packed[31]!=n: return false
+		let used=packed[30]
+		if ce_native_attach(node:r[i],base:2,first:0,parts:true,row:packed.as_slice(),pool:bytes.as_slice().take(used),children:ids.as_slice().take(n),edit dst:result.as_mut_slice(),edit bytes:text.as_mut_slice().tail_mut(2),edit edges:links.as_mut_slice())!=0: return false
+		if ce_native_resolve_edges(r:,edit edges:links.as_mut_slice().take_mut(n))!=0: return false
+		for j in 0..<n:
+			if links[j]!=e[r[i+5]+j]: return false
+		for j in 3..<28:
+			var word=j==7 or j==9 or j==15 or j==16
+			if dialog:
+				if j<7 or j==22 or j==23: continue
+				word=j==8 or j==10 or j==11 or (j>=13 and j<=21) or j==24
+			else if j==5 or j==6 or j>16: continue
+			let h=r[i+j]
+			if word and h>=2:
+				let value=pool.tail(h+4).take(pool.read_u32_le(h))
+				if not ce_native_word(pool:text.as_slice(),h:result[j],s:value): return false
+			else if result[j]!=h: return false
+	return true

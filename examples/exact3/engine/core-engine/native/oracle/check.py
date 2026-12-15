@@ -143,12 +143,18 @@ def main():
     if stage in ('all','join'):
         from lead_join import check_join
         report['rungs'][1]['lead_join']=check_join(tmp,laser)
-    if stage in ('all','oracle'):
-        report['rungs'][2]['harvest']=verify_reference()
-    if stage in ('all','mutations'):
-        report['rungs'][2]['kmutate']=faults()
-    if stage in ('all','integrated'):
-        report['rungs'][3]=dict(RUSTFLAGS='--cfg exact_native --cfg exact_typography',results=integrate())
+    # A single mutation worker runs in isolated copies. Cargo uses
+    # its own scratch tree and the lane's two build jobs.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(faults) if stage in ('all','mutations') else None
+        if stage in ('all','oracle'):
+            report['rungs'][2]['harvest']=verify_reference()
+        if stage in ('all','integrated'):
+            from overlay import env
+            report['rungs'][3]=dict(RUSTFLAGS=env['RUSTFLAGS'],results=integrate())
+        if pending:
+            report['rungs'][2]['kmutate']=pending.result()
     path=P('evidence.json') if stage=='all' else tmp/(stage+'.json')
     path.write_text(json.dumps(report,indent=2)+'\n')
     if 3 in report['rungs']:

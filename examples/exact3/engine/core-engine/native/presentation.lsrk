@@ -88,7 +88,7 @@ fn ce_native_gesture(style: Slice[u32],depth: u32,edit dst: Slice[u32]) -> bool:
 @export_abi
 pub fn ce_native_present(select,flags,depth: u32,photo: bool,dataset: Slice[u8],style,effects,light,dark: Slice[u32],edit dst: Slice[u32],edit buf: Slice[u8]) -> u32:
 	if style.len<11 or effects.len<10 or light.len%2!=0 or dark.len%2!=0 or not sc_utf8(dataset): return 2
-	if dst.len<85: return 1
+	if dst.len<94: return 1
 	for j in 0..<85: dst[j]=0
 	dst[9]=effects[0]
 	var gesture=SC_NONE
@@ -122,4 +122,15 @@ pub fn ce_native_present(select,flags,depth: u32,photo: bool,dataset: Slice[u8],
 			if j<light.len: dst[19+j]=light[j]
 			if j<dark.len: dst[52+j]=dark[j]
 	if depth!=0 or (effects[9]==0 and gesture==SC_NONE): dst[84]=1
+	// Ordered writes into the same candidate. A zero skips that phase.
+	// Shadow, transform, press and animation delegate to carried rows.
+	dst[85]=sc_flag(on:dst[9]!=0,mask:1)
+	dst[86]=sc_flag(on:dst[8]!=0,mask:2)
+	dst[87]=sc_flag(on:dst[10]!=0,mask:3)
+	dst[88]=sc_flag(on:dst[11]!=0,mask:4)
+	dst[89]=sc_flag(on:dst[13]!=0,mask:5)
+	dst[90]=6
+	dst[91]=sc_flag(on:dst[84]!=0,mask:7)
+	dst[92]=8
+	dst[93]=9
 	return 0
