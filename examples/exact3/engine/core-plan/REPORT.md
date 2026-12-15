@@ -55,8 +55,12 @@ journal through K let it match 1,059/1,059 stock operations, including
 calls and nine callback drains. Expressions passed 4/4. Cost phases
 passed four and ignored one, holding 153,984 bytes for one row.
 A new Cargo harvest matched all 1,081 operations after linking the
-pinned artifacts directly for the first probe. The separate session
-evidence file is older than these focused runs.
+pinned artifacts directly for the first probe. The last-write overlay matched
+1,174/1,174 stock operations, including all 98 write-position reads.
+The separate session evidence file is older than these focused runs.
+The new graph at aa1a78cb3 passed all nine joined stages including
+both owner builds and the native link. Lean certified 4,598 of 9,081
+helper sites. Both import checks certified all 181 sites.
 
 All nine stages of the ten-group joined build passed at 9a723f226,
 including the later change-time slice with 4,249/8,494 sites certified.

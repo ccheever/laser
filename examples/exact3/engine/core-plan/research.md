@@ -579,3 +579,9 @@ writer's claim was promoted by this change.
 Of the new vendor files, 14 core, 14 plan and five scene snapshots
 changed or arrived. All 361 K files compare byte for byte with their
 sources, using base snapshots 004 and 005 where specified.
+
+All nine joined stages passed at aa1a78cb3 with the sparse write sites.
+The unmodified group manifests and lead providers produced 4,598 Lean
+approvals and 4,483 residuals, plus 181/181 on both import targets.
+The independent mounted overlay on the preceding manifests matched
+1,174 stock calls, including the 98 reads through the new site table.
