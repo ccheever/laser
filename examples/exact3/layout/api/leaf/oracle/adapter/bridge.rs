@@ -145,20 +145,28 @@ fn intrinsic_space(i: &IntrinsicInput) -> ConstraintSpace {
         ..Default::default()
     }
 }
+fn question(kind: &QuestionKind) -> (ConstraintSpace, bool) {
+    let (space, tag) = match kind {
+        QuestionKind::Layout(s) => (*s, 0),
+        QuestionKind::Measure(s) => (*s, 1),
+        QuestionKind::Intrinsic(i) => (intrinsic_space(i), 2),
+    };
+    (space, leaf_k::la_leaf_frame_intrinsic(tag).unwrap())
+}
 struct LeafFrame {
-    kind: QuestionKind,
+    question: (ConstraintSpace, bool),
     source: Option<Source>,
 }
 pub(crate) fn frame(kind: &QuestionKind, source: Option<Source>) -> Box<dyn SolverFrame> {
     Box::new(LeafFrame {
-        kind: kind.clone(),
+        question: question(kind),
         source,
     })
 }
 impl SolverFrame for LeafFrame {
     fn step(&mut self, ctx: &mut StepContext<'_>, budget: &mut Budget) -> FrameStep {
         match drive(
-            &self.kind,
+            self.question,
             self.source.as_deref(),
             ctx,
             Epoch(0),
@@ -178,27 +186,23 @@ pub(crate) fn answer_inline(
     memos: &mut Pages<LeafMemo>,
     budget: &mut Budget,
 ) -> Result<FrameAnswer, LayoutRefusal> {
-    drive(kind, source, ctx, epoch, Some(memos), budget)
+    drive(question(kind), source, ctx, epoch, Some(memos), budget)
 }
 fn drive(
-    kind: &QuestionKind,
+    (space, intrinsic): (ConstraintSpace, bool),
     source: Option<&dyn MeasureLeaf>,
     ctx: &StepContext<'_>,
     epoch: Epoch,
     memos: Option<&mut Pages<LeafMemo>>,
     _budget: &mut Budget,
 ) -> Result<FrameAnswer, LayoutRefusal> {
-    let (space, intrinsic) = match kind {
-        QuestionKind::Intrinsic(i) => (intrinsic_space(i), true),
-        QuestionKind::Layout(s) | QuestionKind::Measure(s) => (*s, false),
-    };
     let (mut w, name) = frame_input(source, &space, intrinsic, ctx, epoch, memos.as_deref());
     let d = loop {
         let d = call(&w);
         if d[0] != 2 {
             break d;
         }
-        let at = 95 + w[94] as usize * 11;
+        let at = 95 + usize::try_from(w[94]).unwrap() * 11;
         let known = [optional(d[2]), optional(d[3])];
         w[at..at + 11].copy_from_slice(&reply(source.unwrap().measure(known)));
         w[94] += 1;
@@ -210,8 +214,8 @@ fn drive(
     }
     #[cfg(debug_assertions)]
     {
-        _budget.layout_work.cyclic_leaf_preferred += d[9] as u32;
-        _budget.layout_work.cyclic_leaf_maxima += d[10] as u32;
+        _budget.layout_work.cyclic_leaf_preferred += u32::try_from(d[9]).unwrap();
+        _budget.layout_work.cyclic_leaf_maxima += u32::try_from(d[10]).unwrap();
     }
     match d[0] {
         1 => {
@@ -223,6 +227,7 @@ fn drive(
         3 => return Err(LayoutRefusal::Leaf(failure(d[1]))),
         4 => return Err(error(d[1]).into()),
         5 => return Err(LayoutRefusal::UnlinkedSolver(name.unwrap())),
+        6 => panic!("called `Option::unwrap()` on a `None` value"),
         0 => (),
         _ => unreachable!(),
     }
@@ -247,7 +252,7 @@ fn drive(
     };
     Ok(FrameAnswer::Layout(ctx.arena.insert(Fragment {
         node: ctx.node,
-        key: ctx.key.unwrap(),
+        key: ctx.key.expect("K accepted a missing fragment key"),
         size,
         overflow: LayoutRect {
             width: size.width,

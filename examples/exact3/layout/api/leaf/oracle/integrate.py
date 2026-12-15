@@ -52,4 +52,9 @@ def prepare():
 
 def integrated():
     work,env=prepare()
-    return [suite(work,p,"--","--include-ignored",env=env) for p in ("exact-layout","exact-layout-flex")]
+    results = [suite(work,p,"--","--include-ignored",env=env) for p in ("exact-layout","exact-layout-flex")]
+    with (work / "layout/api/src/leaf.rs").open("a") as out:
+        out.write("\n" + (HERE / "refusals.rs").read_text())
+    bounds = suite(work, "exact-layout", "--lib", "leaf_boundaries::", env=env, label="boundaries")
+    assert bounds["passed"] == 6
+    return results + [bounds]

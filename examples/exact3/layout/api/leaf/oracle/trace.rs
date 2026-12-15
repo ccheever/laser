@@ -77,7 +77,7 @@ fn answer(
     if let Some(c) = capture {
         for (k, result) in c.calls.into_inner() {
             trace(&w, &[2, 0, opt(k[0]), opt(k[1])]);
-            let i = 95 + 11 * w[94] as usize;
+            let i = 95 + 11 * usize::try_from(w[94]).unwrap();
             w[i..i + 11].copy_from_slice(&reply(result));
             w[94] += 1;
         }
@@ -193,6 +193,15 @@ impl SimpleTree {
         source: Option<Source>,
         local: bool,
     ) -> Result<bool, LeafSuperseded> {
+        // A dead node has no epoch to borrow. Let the original assertion
+        // run before taking any observations from it.
+        if !self.contains(node) {
+            return if local {
+                Ok(self.original_local(node, source))
+            } else {
+                self.original_post(node, at, source).map(|_| false)
+            };
+        }
         let old = self.leaves.as_ref().and_then(|t| t.get(node));
         let same = old
             .flatten()

@@ -8,6 +8,9 @@ struct MeasuredLeaves {
     entries: Vec<Option<Source>>,
     saved: Vec<Option<Source>>,
 }
+fn leaf_index(word: u64) -> usize {
+    usize::try_from(word & u64::from(u32::MAX)).unwrap()
+}
 impl MeasuredLeaves {
     fn edit(&mut self, op: u32, node: NodeKey, keep: usize) -> [u64; 3] {
         let mut d = [0; 3];
@@ -21,10 +24,10 @@ impl MeasuredLeaves {
                 op,
                 node.index,
                 node.generation,
-                keep.try_into().unwrap_or(u32::MAX),
+                u64::try_from(keep).unwrap(),
             )
             .unwrap();
-            let need = code as u32 as usize;
+            let need = leaf_index(code);
             match code >> 32 {
                 0 => return d,
                 2 => self.meta.resize(need, 0),
@@ -37,6 +40,7 @@ impl MeasuredLeaves {
                     self.undo.resize(need, 0);
                     self.saved.resize(need, None);
                 }
+                8 => panic!("saved measured leaf"),
                 _ => panic!("leaf storage refusal {code}"),
             }
         }
@@ -54,7 +58,7 @@ impl LeafTable for MeasuredLeaves {
         .unwrap();
         match p >> 32 {
             0 => None,
-            1 => Some(Some(self.entries[p as u32 as usize].as_ref().unwrap())),
+            1 => Some(Some(self.entries[leaf_index(p)].as_ref().unwrap())),
             2 => Some(None),
             _ => unreachable!(),
         }
@@ -70,7 +74,7 @@ impl LeafTable for MeasuredLeaves {
             0,
         );
         if d[0] != 0 {
-            self.entries[d[0] as u32 as usize] = entry.flatten();
+            self.entries[leaf_index(d[0])] = entry.flatten();
         }
     }
     fn save(&mut self, node: NodeKey) -> bool {
@@ -78,7 +82,7 @@ impl LeafTable for MeasuredLeaves {
         if d[0] == 0 {
             return false;
         }
-        self.saved[d[1] as usize] = self.entries[d[0] as u32 as usize].clone();
+        self.saved[usize::try_from(d[1]).unwrap()] = self.entries[leaf_index(d[0])].clone();
         true
     }
     fn restore(&mut self, node: NodeKey, was_present: bool) {
@@ -86,14 +90,14 @@ impl LeafTable for MeasuredLeaves {
             return self.set(node, None);
         }
         let d = self.edit(4, node, 0);
-        self.entries[d[0] as u32 as usize] = self.saved[d[1] as usize].take();
+        self.entries[leaf_index(d[0])] = self.saved[usize::try_from(d[1]).unwrap()].take();
     }
     fn retire_saved(&mut self) -> bool {
         let d = self.edit(5, NodeKey::default(), 0);
         if d[0] == 0 {
             return false;
         }
-        self.saved[d[0] as u32 as usize] = None;
+        self.saved[leaf_index(d[0])] = None;
         true
     }
     fn clear_saved(&mut self, keep: usize) {
@@ -102,7 +106,7 @@ impl LeafTable for MeasuredLeaves {
             self.saved = Vec::new();
             self.undo = Vec::new();
         } else {
-            self.saved[..d[0] as usize].fill(None);
+            self.saved[..usize::try_from(d[0]).unwrap()].fill(None);
         }
     }
 }
@@ -147,7 +151,9 @@ impl SimpleTree {
         source: Option<Source>,
         local: bool,
     ) -> Result<bool, LeafSuperseded> {
-        assert!(self.contains(node), "measured leaf requires a live node");
+        if leaf_k::la_leaf_post_guard(self.contains(node)).unwrap() != 0 {
+            panic!("measured leaf requires a live node");
+        }
         let d = call(&self.leaf_post_input(node, at, source.as_ref(), local));
         if d[0] != 0 {
             return Err(LeafSuperseded);
