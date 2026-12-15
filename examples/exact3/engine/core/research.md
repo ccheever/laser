@@ -2,8 +2,8 @@
 
 ## Scope and ownership
 
-The lead assignment covers one common file and group A. The plan
-partitions 94 paths across 17 groups. Shared declarations alone leave
+The lead assignment covers one common file, group A and storage. The plan
+partitions 94 paths across 15 groups. Shared declarations alone leave
 the corresponding implementations partial. The integration experiment
 replaces three modules in a disposable copy. The rest of the session
 and the other groups are still Rust. No dependency crate was ported
@@ -35,8 +35,7 @@ in debug and supplies constant zeros in release. The compiled release
 caller omits the counter field. Action faults retain names in a byte
 arena and decode their payload identity through the evaluator. K checks
 the incoming UTF-8. New text code was unnecessary. The vendored base
-text file is byte-identical to `3303f80b8ab5f7a3136a1490face990f173dbcb2`,
-the available source revision without a numbered snapshot.
+text file is byte-identical to `base/snapshot/002/text.lsrk`.
 
 ## Evidence and limits
 
@@ -226,3 +225,21 @@ The other shapes contain boolean, nested or tagged fields. A record
 argument or result still prevents a call across modules. Explicit
 target builds reject imports even for a flat signature. The full
 crate keeps its single join. See the minimal cases under Friction.
+
+## Storage
+
+K holds a word or a typed-owner index at each slot. A 16-cell page
+reservation stops at the injected page refusal. The full-slot native
+replay compares all 524,328 bytes, including held values and slot reuse
+at 65,536. The smaller 256-slot trace and private saturation test run
+on all three arms. Releasing an empty large pool discards logical cells.
+The backing allocation can persist until owner destruction.
+
+A directory branch uses 16 direct u32 edges in place of a packed mask
+and child vector. Each operation reserves at most eighteen spare nodes
+before writing. Shared roots copy the affected path. The ascending
+iterator and descending release cursor each need 241 words at most.
+The oracle compares 96 keys on all arms and the original 2,000 keys
+through native bindings, including snapshots, release order and every
+sixteenth exclusive-node yield. The private oracle records a checkpoint
+synchronously. Scheduling of an actual async destructor remains open.

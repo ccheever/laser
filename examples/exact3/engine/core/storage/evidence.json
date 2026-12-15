@@ -7,6 +7,14 @@
     "full_pool": {
       "bytes": 524328,
       "sha256": "4c58563d0ceb7e64559dabca3ecac2c1a1fa8ff6c837807b078d8fa656ac3313"
+    },
+    "short_directory": {
+      "bytes": 5888,
+      "sha256": "0744e59d4b8fb01622a88d2d9918675abdecac3dc9ec57f45056b269c26d18ff"
+    },
+    "directory": {
+      "bytes": 122016,
+      "sha256": "f11d47559d739cc5e12315419adca8c772caa0c6a630ca8650f2e60107976d92"
     }
   },
   "mutations": [
@@ -24,14 +32,34 @@
       "test": "test_core_storage_shared",
       "before": "pool.reclaims+=1",
       "after": "pool.reclaims+=2"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "node.refs+=1",
+      "after": "node.refs+=2"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "nodes[owned-1]=leaf",
+      "after": "nodes[owned-1]=node"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "16+(15-i)",
+      "after": "16+i"
+    },
+    {
+      "test": "test_core_storage_directory",
+      "before": "walk.released%16==0",
+      "after": "walk.released%15==0"
     }
   ],
   "lean": {
-    "lean_total_sites": 140,
-    "lean_approved_sites": 79
+    "lean_total_sites": 310,
+    "lean_approved_sites": 153
   },
   "tests": {
-    "passed": 2,
+    "passed": 3,
     "failed": 0,
     "arms": [
       "native-o3",

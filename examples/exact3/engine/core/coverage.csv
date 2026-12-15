@@ -6,7 +6,7 @@ engine/core/src/demand.rs,496,src,partial,1,types.lsrk,"H ID, typed value, phase
 engine/core/src/demand/bindings.rs,306,src,untouched,0,,H demand
 engine/core/src/demand/edges.rs,367,src,untouched,0,,H demand
 engine/core/src/demand/phases.rs,596,src,untouched,0,,H demand
-engine/core/src/directory.rs,325,src,untouched,0,,B storage
+engine/core/src/directory.rs,325,src,partial,2,storage/directory.lsrk storage/oracle/directory_tests.lsrk,"Storage K persistent u64 radix tree and resumable drop. Rust still owns typed borrows and async callback dispatch."
 engine/core/src/document.rs,132,src,untouched,0,,M session
 engine/core/src/door.rs,474,src,partial,1,types.lsrk,F Identity and verdict types. Ticket state and admission remain in Rust.
 engine/core/src/journal.rs,875,src,partial,1,types.lsrk,"F Clocks, limits and watermark data. Undo, reserves and outcome protocol remain in Rust."

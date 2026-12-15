@@ -7,11 +7,16 @@ group = src/"storage"
 laser = os.environ["LASER"]
 cases = [
     ("shared", "pool", "full_pool"),
+    ("directory", "short_directory", "directory"),
 ]
 seeds = [
     ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
     ("shared", "pool.free=h.slot", "pool.free=CORE_NO_SLOT"),
     ("shared", "pool.reclaims+=1", "pool.reclaims+=2"),
+    ("directory", "node.refs+=1", "node.refs+=2"),
+    ("directory", "nodes[owned-1]=leaf", "nodes[owned-1]=node"),
+    ("directory", "16+(15-i)", "16+i"),
+    ("directory", "walk.released%16==0", "walk.released%15==0"),
 ]
 source = "\n".join(p.read_text() for p in [
     src/"types.lsrk", src/"vendor/base/text.lsrk",

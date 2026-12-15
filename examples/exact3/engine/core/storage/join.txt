@@ -1,1 +1,2 @@
 shared.lsrk
+directory.lsrk

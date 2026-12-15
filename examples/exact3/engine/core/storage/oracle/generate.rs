@@ -32,7 +32,14 @@ mod journal {
     }
 }
 mod stepped {
+    thread_local! {
+        pub static STEPS: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    pub fn observe(value: u64) {
+        STEPS.with(|log| log.borrow_mut().push(value));
+    }
     pub async fn yield_checkpoint() {
+        observe(u64::MAX);
         std::future::ready(()).await
     }
 }
@@ -87,6 +94,19 @@ fn pool(n: u32, name: &str) {
     word(&mut b, p.allocated_slots() as u64);
     save(name, &b);
 }
+fn release(d: directory::Directory<u64>, b: &mut Vec<u8>) {
+    use std::{future::Future, pin::pin, task::{Context, Waker}};
+    let mut op = pin!(d.drop_with_async(async |v| stepped::observe(v)));
+    let mut context = Context::from_waker(Waker::noop());
+    assert!(op.as_mut().poll(&mut context).is_ready());
+    stepped::STEPS.with(|s| {
+        let mut steps = s.borrow_mut();
+        word(b, steps.len() as u64);
+        for value in steps.drain(..) {
+            word(b, value);
+        }
+    });
+}
 fn dir(n: u64, name: &str) {
     let mut d = directory::Directory::default();
     let mut b = Vec::new();
@@ -115,6 +135,8 @@ fn dir(n: u64, name: &str) {
     assert!(d.get_mut(u64::MAX).is_none());
     pairs(&mut b, snap.iter().map(|(k, &v)| (k, v)));
     pairs(&mut b, d.iter().map(|(k, &v)| (k, v)));
+    release(snap, &mut b);
+    release(d, &mut b);
     save(name, &b);
 }
 fn ordered(n: u64, name: &str) {
@@ -180,7 +202,9 @@ fn cost(large: bool, name: &str) {
 fn main() {
     pool(256, "pool");
     pool(slot::SLOT_LIMIT, "full_pool");
+    dir(96, "short_directory");
     dir(2000, "directory");
+    ordered(200, "short_ordered");
     ordered(4000, "ordered");
     cost(false, "cost");
     cost(true, "full_cost");

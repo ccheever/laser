@@ -17,3 +17,17 @@ the owner is destroyed.
 ## For the lead
 
 No changes requested.
+
+## Persistent directory
+
+Use one `CoreDirectoryStore(free: 0, available: 0)`, one empty
+`Arena[CoreDirNode]` and an empty `Arena[u32]` for links per forest.
+Initialize roots with `core_directory_default()`. Clone before retaining
+a snapshot. Keys and payloads are u64. A get returns `CoreColumnRead`.
+Put and remove report allocation success. Replacement through
+`core_directory_get_mut` also returns false for an absent key.
+A cursor borrows a 241-word u32 stack. The id returned by
+`core_directory_next` is one-based, with zero at end. Consume a root
+with `core_directory_drop_start`, then call `core_directory_drop_next`
+until top is zero. Release the returned value before yielding on
+`walk.checkpoint`, including a final checkpoint with an empty stack.
