@@ -1,15 +1,15 @@
 """Refuse hand-written faults separately. Require a named failure, never a timeout."""
-from faults import faults,audit_faults
+from faults import wasm_faults,audit_faults
 from pathlib import Path
 import subprocess as sp
 import sys,os,re,json
 
 refused=[]
-for i,(before,after,tag) in enumerate(faults+audit_faults):
-    if 'audit' in sys.argv and i<len(faults): continue
+for i,(before,after,tag) in enumerate(wasm_faults+audit_faults):
+    if 'audit' in sys.argv and i<len(wasm_faults): continue
     p=sp.run([sys.executable,'-B','oracle/mutate.py','single',str(i)],
              stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
-    if i>=len(faults):
+    if i>=len(wasm_faults):
         result=json.loads(p.stdout)
         name=result['test']
         assert result['pilot']!='Ok(1)' and result['o3_success'] and result['checked_success']

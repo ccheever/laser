@@ -39,10 +39,12 @@ loop {
 }
 // @parse_fixture_rows
 use exact_loader::faults::{Action, Row};
-let mut rows = vec![0u32; text.len()+6];
+let size = u32::try_from(text.len()).map_err(|_|"fixture too large")?;
+let mut rows = vec![0u32; usize::try_from(size.saturating_add(6)).unwrap()];
 let mut bytes = vec![0; text.len()];
 let count = crate::json_k::ai_fixture(text.as_bytes(), &mut rows, &mut bytes).unwrap();
 match count {
+    -1 => return Err("fixture too large".into()),
     -3 => return Err("fixture needs prefix".into()),
     -4 => return Err("fixture needs method".into()),
     -5 => return Err("fixture needs body".into()),
@@ -50,10 +52,10 @@ match count {
     _ => {}
 }
 let field = |p: &[u32]| {
-    let start = p[0] as usize;
-    bytes[start..start+p[1] as usize].to_vec()
+    let start = usize::try_from(p[0]).unwrap();
+    bytes[start..start+usize::try_from(p[1]).unwrap()].to_vec()
 };
-Ok(rows[..count as usize*6].chunks_exact(6).map(|r| Row {
+Ok(rows[..usize::try_from(count).unwrap()*6].chunks_exact(6).map(|r| Row {
     prefix: String::from_utf8(field(r)).unwrap(),
     method: Some(String::from_utf8(field(&r[2..])).unwrap()),
     action: Action::Answer(Reply::Response {
@@ -82,7 +84,9 @@ loop {
     let size = crate::json_k::ai_debug(info.ticket, info.session, info.generation, info.owner,
                                       tag, w.forced, &bytes, &ends, &w.body, &mut result).unwrap();
     if size == -1 {
-        result.resize(result.len()*2, 0);
+        let capacity=u32::try_from(result.len()).unwrap();
+        assert_ne!(capacity,u32::MAX,"debug output too large");
+        result.resize(usize::try_from(capacity.saturating_mul(2)).unwrap(), 0);
         continue;
     }
     result.truncate(usize::try_from(size).unwrap());

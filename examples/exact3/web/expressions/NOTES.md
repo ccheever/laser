@@ -25,8 +25,10 @@ level web_dataset_emit writer takes preadmitted fields only.
 
 ## For lower
 
-Please confirm the following convention under For expressions in your
-NOTES before publication consumes this interface.
+The lower owner confirmed this convention in [For expressions](../lower/NOTES.md).
+Keep the packed boundary until lower_checked and the full owner tables
+are available. A lowering attempt borrows one immutable generation.
+A discarded attempt invalidates its handles.
 
 * The owner freezes the frame table and its UTF-8 text table for one
   expression. The start, count and shift fields count rows, outermost

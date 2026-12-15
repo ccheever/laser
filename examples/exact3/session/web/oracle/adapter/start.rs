@@ -106,18 +106,16 @@ impl Web {
             shifts: vec![],
             launched_design: current_design.clone(),
             current_design,
-            at: Revisions::default(),
             closed: false,
             offer: None,
-            session: [0; 12],
+            session: k::SwSession::default(),
             recovery: None,
-            replaying: false,
             replacement: None,
             recovered: None,
             holder: holder.unwrap(),
             leases: vec![directory.unwrap()],
         };
-        assert_eq!(host.tick(0, 0, host.at), 1);
+        assert_eq!(host.tick(0, 0, Revisions::default()), 1);
         let ready = host.read();
         request = k::sw_start(request, ready.is_ok(), false, false).unwrap();
         let ready = ready?;

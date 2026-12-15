@@ -179,3 +179,15 @@ pub fn test_la_more_limits() -> bool:
 	var dst: FixedArray[u8,48]=fixed_new()
 	if la_reply(input: b"",flag: false,edit dst: dst.as_mut_slice().take_mut(47))!=0: return false
 	return la_reply(input: b"",flag: false,edit dst: dst.as_mut_slice())!=0
+
+pub fn test_la_count_limit() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,1]=fixed_new()
+	c[0]=18446744073709551615
+	if la_native(edit count: c.as_mut_slice(),phase: 2,auth: true,queued: false,reason: b"",outcome: 4)!=4: return false
+	if c[0]!=18446744073709551615: return false
+	if la_native(edit count: c.as_mut_slice(),phase: 2,auth: true,queued: false,reason: b"",outcome: 0)!=0: return false
+	if c[0]!=0: return false
+	if la_native(edit count: c.as_mut_slice(),phase: 1,auth: true,queued: true,reason: b"",outcome: 0)!=10: return false
+	if la_service(op: 3,phase: 0,foreground: false,activated: false,gesture: false,capable: false,outcome: 7)!=1: return false
+	return la_service(op: 3,phase: 0,foreground: true,activated: false,gesture: false,capable: false,outcome: 7)==2

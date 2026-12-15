@@ -1,0 +1,35 @@
+result	line	was	became	occurrence	mutated
+SURVIVED	24	<	<=	#0	if last>1048576.0 or last<= -1048576.0: return 7
+SURVIVED	38	0x7f800000	0x7f800001	#0	return x>zero and (f32_to_bits(x)&0x7f800001)!=0x7f800000
+refused 	38	0x7f800000	0x7f800001	#1	return x>zero and (f32_to_bits(x)&0x7f800000)!=0x7f800001
+refused 	83	or	and	#0	if xyz.len<12 and xyz.len%3!=0: return 0
+refused 	83	xyz.len<12 or xyz.len%3!=0	false	#0	if false: return 0
+refused 	83	<	<=	#0	if xyz.len<=12 or xyz.len%3!=0: return 0
+SURVIVED	83	12	11	#0	if xyz.len<11 or xyz.len%3!=0: return 0
+refused 	83	3	2	#0	if xyz.len<12 or xyz.len%2!=0: return 0
+refused 	83	12	13	#0	if xyz.len<13 or xyz.len%3!=0: return 0
+SURVIVED	85	0	1	#0	var stride: u32=1
+refused 	87	2	1	#0	if xyz[i*3+1]!=xyz[2]:
+refused 	87	2	1	#1	if xyz[i*3+2]!=xyz[1]:
+refused 	90	2	1	#0	if stride<1 or n%stride!=0: return 0
+SURVIVED	102	0	1	#0	if row>1 and not (xyz[(j-stride)*3+2]<z): return 0
+refused 	102	0	1	#1	if row>0 and not (xyz[(j-stride)*3+2]<z): return 1
+refused 	110	<	<=	#0	if x.len<=2 or z.len<2 or xyz.len%3!=0: return 0
+refused 	110	<	<=	#1	if x.len<2 or z.len<=2 or xyz.len%3!=0: return 0
+refused 	110	3	4	#0	if x.len<2 or z.len<2 or xyz.len%4!=0: return 0
+refused 	110	2	3	#0	if x.len<3 or z.len<2 or xyz.len%3!=0: return 0
+refused 	110	2	3	#1	if x.len<2 or z.len<3 or xyz.len%3!=0: return 0
+refused 	110	3	2	#0	if x.len<2 or z.len<2 or xyz.len%2!=0: return 0
+refused 	113	3	2	#0	for j in 0..<z.len: z[j]=xyz[j*x.len*2+2]
+SURVIVED	123	2	3	#0	let mid=lo+(hi-lo)/3
+SURVIVED	130	0	1	#0	if lo>1: return lo-1
+refused 	148	0	1	#0	dst[1]=0
+refused 	148	0	1	#1	dst[0]=1
+refused 	137	<	<=	#0	if x.len<=2 or z.len<2: return 0
+refused 	137	<	<=	#1	if x.len<2 or z.len<=2: return 0
+refused 	137	2	1	#0	if x.len<1 or z.len<2: return 0
+refused 	137	2	1	#1	if x.len<2 or z.len<1: return 0
+refused 	137	2	3	#0	if x.len<3 or z.len<2: return 0
+refused 	137	2	3	#1	if x.len<2 or z.len<3: return 0
+refused 	150	-	+	#0	let required=(b+a)*(d-c)*2
+refused 	150	-	+	#1	let required=(b-a)*(d+c)*2

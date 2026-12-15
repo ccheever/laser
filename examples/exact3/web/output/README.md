@@ -1,24 +1,26 @@
 # Web output
 
-This group owns the final publication attempt. The table names the intended
+This group owns the final publication attempt. The table names the current
 interface. See coverage.csv for the implemented subset. A byte writer borrows
 validated inputs and returns an i64 length, or a negative refusal per PLAN.md.
 Only the caller may publish a successful prefix.
 
 | Rust item | K interface | State and lifetime |
 |---|---|---|
-| output::COVERING_CSS, TABPANEL_COVERING_CSS, DOCUMENT_END | WEB_OUTPUT_CSS, WEB_OUTPUT_TABS, WEB_OUTPUT_END | Immutable bytes in K |
+| output::COVERING_CSS, TABPANEL_COVERING_CSS, DOCUMENT_END | WEB_OUTPUT_CSS, WEB_OUTPUT_TABS, WEB_OUTPUT_END | Immutable bytes in K. The tab rule is appended to the base rule |
 | plan_has_tabpanel, is_tabpanel | web_plan_has_tabpanel, web_is_tabpanel | Borrow literal role values from projection |
 | covering_css, covering_script_if | web_covering_css, web_covering_script_if | Caller retains rendered prefix |
 | append_scheme, document_sheet, open_document | web_append_scheme, web_document_sheet, web_open_document | Output composes escaped page pieces into caller storage |
 | folded, check_document_assets | web_output_folded, web_check_document_assets | K owns canonical keys and first conflicting name, images owns fingerprints |
-| publish, publish_with_measure (tests), publish_recorded | web_output_write | Output owns sorted paths, revision deduplication, staging, receipt and final rename. Host executes individual file requests |
+| published path map and names | web_output_inventory | K arena merges file and fingerprint handles, chooses the final fingerprint and marks each path |
+| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. Rust retains file data, fingerprints, receipt handles, diagnostics and outcome |
 | output_measure::Measure::{ExactBrotli,RawOnly} | WebMeasure.tag 0, 1 | Immutable policy held by publication |
-| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | Output owns work queue and ordered counts, workers borrow blobs |
+| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. Rust runs workers and collects brotlic results |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
-| build_with_agent_manifest, build_recorded_with_agent_manifest | web_build_with_agent_manifest, web_build_recorded_with_agent_manifest | Select one build attempt with fresh census, optional recording borrowed |
+| build_with_agent_manifest, build_recorded_with_agent_manifest | web_build_with_agent_manifest, web_build_recorded_with_agent_manifest | K chooses options. Rust initializes census, borrows recording and invokes build_for |
 | agent_manifest::attach | web_output_agent_attach | Check files then assets before transferring public JSON |
-| delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | Borrow canonical config and frame digest bytes, skip fragments |
+| delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | K frames the configuration digest and skips fragments. Rust performs reads, typed decode and URL validation |
+| DeliveryBootstrap canonical JSON | web_output_config | Borrow six strings, ordered grant and capability rows, numeric fields and presence flags. K writes escaped UTF-8 |
 | delivery::attach_prepared | web_delivery_attach_prepared | K owns module and HTML insertion. Prepared files own accepted replacements |
 | local_delivery::check | web_local_delivery_check | K owns token stream, lexical scopes and first omitted helper diagnostic |
 
@@ -27,3 +29,48 @@ LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR set. The benchmark
 workload is repeated module insertion at root and nested HTML paths. Compare
 optimized runs on identical strings, checking all bytes, in alternating order
 and report raw times and peak process RSS. No parity claim.
+
+## Reproduction
+
+Use the environment described in PORTING.md. A full run creates a
+disposable Rust workspace, harvests Rust vectors and ICU tables, builds
+the K archive and Wasm, links the adapter, and runs the two Cargo packages
+and mutations. It records failures and exits nonzero if either suite
+fails. The integration runner denies IP connections. It never enables
+ignored tests. Run the following modes separately with the same pins.
+
+| Command | Scope |
+|---|---|
+| `./check.sh replay` | Committed vectors and private tests on all three Laser arms |
+| `./check.sh k` | Also build native64 and wasm32 with Lean and run the Wasm in Node. No Rust checkout required |
+| `./check.sh record` | Regenerate the answers from pinned Rust and run native generated cases and bypass checks |
+| `./check.sh bench` | Compare 1,000 root and nested HTML attachments per sample |
+| `./check.sh` | Full pipeline, including both integration suites |
+
+The isolated K build borrows the style writer from the sanitize group.
+The lead's joined build imports that implementation once. The adapter
+adds a separate assertion against the Rust style sink. The assertion
+checks the emitted document. It supplies no bytes to the result.
+
+## Scaffolding and ownership
+
+The 863 top-level K lines include two generated Unicode table lines and
+the browser module literal. They exclude the shared types, base snapshot
+006 and adapter dependencies. The oracle sources total 1,241 lines of
+Python, Rust, JavaScript and K, plus 14 in check.sh. The adapter adds
+489 lines of Python and Rust, plus 1,547 lines of unchanged vendored
+Python and Rust. These counts exclude generated bindings, data and logs.
+None of the harness, adapters or dependency sources counts toward the
+2,370 Rust lines assigned to this group.
+
+The caller owns all loans. Negative writer results invalidate the entire
+draft. The publisher keeps one private job per attempt, retires each
+request exactly once and publishes only after rename. See NOTES.md for
+the word layout and BLOCKERS.md for the remaining Rust owners. All counts
+in coverage.csv describe the named K portion of a row.
+
+For the optional integrated control, point STOCK at an unmodified scratch
+workspace and MIXED at the installed adapter workspace. With TMPDIR in the
+scratch tree run `python3 -B oracle/publication_bench.py "$STOCK" "$MIXED"`.
+It builds both library test binaries and writes publication-baseline.json.
+The full check measures correctness. Timing samples are separate.

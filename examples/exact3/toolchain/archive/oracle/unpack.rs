@@ -1,5 +1,4 @@
 use crate::{io, refuse, validate_manifest, xtc, Files, Manifest, Refusal, Result};
-use flate2::read::MultiGzDecoder;
 use std::io::Read;
 
 #[derive(Default)]
@@ -68,13 +67,7 @@ impl Job {
 pub(crate) fn run(bytes: &[u8], expected: &str, target: &str) -> Result<(Manifest, Files)> {
     let mut job = Job::default();
     assert_eq!(job.step("", bytes, expected, [0; 4], None)?, 1);
-    let mut raw = Vec::new();
-    job.child(
-        MultiGzDecoder::new(bytes)
-            .take(job.0[8])
-            .read_to_end(&mut raw)
-            .map_err(|e| refuse("toolchain.archive-truncated", e)),
-    )?;
+    let raw = job.child(gunzip(bytes, job.0[8]))?;
     let mut op = job.step("", &raw, "", [0; 4], None)?;
     assert_eq!(op, 2);
     let mut tar = tar::Archive::new(&raw[..]);
@@ -159,4 +152,32 @@ pub(crate) fn run(bytes: &[u8], expected: &str, target: &str) -> Result<(Manifes
     }
     assert_eq!(op, 0);
     Ok((m, files))
+}
+
+pub(crate) fn gunzip(bytes: &[u8], bound: u64) -> Result<Vec<u8>> {
+    let mut job = [0; 3];
+    let mut raw = Vec::new();
+    loop {
+        let tag = xtc::xtc_archive_gzip(bytes, bound, &mut job, &mut raw).unwrap();
+        let reason = match tag {
+            0 => {
+                raw.truncate(job[1] as usize);
+                return Ok(raw);
+            }
+            1 => "unexpected end of file",
+            2 => "invalid gzip header",
+            3 => "gzip header field too long",
+            4 => "corrupt gzip stream does not have a matching checksum",
+            5 => "incomplete deflate stream",
+            6 => "corrupt deflate stream",
+            7 => "expected a complete bounded tar archive",
+            8 => {
+                assert!(job[2] > raw.len() as u64 && job[2] < bound);
+                raw.resize(job[2] as usize, 0);
+                continue;
+            }
+            _ => panic!("invalid gzip loan"),
+        };
+        return Err(refuse("toolchain.archive-truncated", reason));
+    }
 }

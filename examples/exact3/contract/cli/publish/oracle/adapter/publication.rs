@@ -317,22 +317,20 @@ impl Locks {
         self.index(path) < 0
     }
     fn insert(&mut self, path: PathBuf) -> bool {
-        let index = self.index(&path);
-        if index < 0 {
-            return false;
-        }
-        let at = (index - 1) as usize;
         let key: PathBuf = path.components().collect();
         let bytes = key.as_os_str().as_encoded_bytes();
-        self.rows.splice(
-            2 * at..2 * at,
-            [
-                u32::try_from(self.bytes.len()).unwrap(),
-                u32::try_from(bytes.len()).unwrap(),
-            ],
-        );
-        self.bytes.extend_from_slice(bytes);
-        self.paths.insert(at, path);
+        let start = self.bytes.len();
+        let end = self.rows.len();
+        self.bytes.resize(start + bytes.len(), 0);
+        self.rows.resize(end + 2, 0);
+        let index = cli_k::cli_publish_lock_insert(&mut self.bytes, &mut self.rows, bytes).unwrap();
+        assert_ne!(index, 0);
+        if index < 0 {
+            self.bytes.truncate(start);
+            self.rows.truncate(end);
+            return false;
+        }
+        self.paths.insert((index - 1) as usize, path);
         true
     }
 }

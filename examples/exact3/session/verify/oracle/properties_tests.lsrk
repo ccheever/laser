@@ -241,3 +241,14 @@ pub fn test_vfy_prop_buffers() -> bool:
   if not buf.as_slice().eq_at(0,b"abde"): return false
   return vfy_eval(op: 8,left: 4,right: 4,x: 0,y: 0,a: b"a",b: b"b",edit value: bits.as_mut_slice().take_mut(0),edit dst: buf.as_mut_slice())==0
 
+
+@export_abi
+pub fn test_vfy_remainder_edges() -> bool:
+  var empty: FixedArray[u8,1]=fixed_new()
+  var bits: FixedArray[u64,1]=fixed_new()
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 0x8000000000000000,y: 1,tag: 1,want: 0x8000000000000000): return false
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 7,y: 3,tag: 1,want: 1): return false
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 0x7fefffffffffffff,y: 1,tag: 1,want: 0): return false
+  if not vfy_op_case(op: 12,left: 1,right: 1,x: 0xbff0000000000000,y: 0x7ff0000000000000,tag: 1,want: 0xbff0000000000000): return false
+  if vfy_eval(op: 12,left: 1,right: 1,x: 1,y: 0,a: b"",b: b"",edit value: bits.as_mut_slice(),edit dst: empty.as_mut_slice().take_mut(0))!=1: return false
+  return (bits[0]&0x7fffffffffffffff)>0x7ff0000000000000

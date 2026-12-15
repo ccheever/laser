@@ -1,0 +1,99 @@
+pub fn test_web_design_log_owner() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var v: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	f[0]=1
+	f[1]=2
+	if s.store(text: b"axx", fields: f.as_slice())!=0: return false
+	if s.store(text: b"bzz", fields: f.as_slice())!=0: return false
+	if s.store(text: b"axy", fields: f.as_slice())!=0: return false
+	if s.count()!=2 or s.work()!=4: return false
+	if s.compare(text: b"axy", fields: f.as_slice())!=5: return false
+	if s.compare(text: b"axx", fields: f.as_slice())!=4: return false
+	if s.compare(text: b"czz", fields: f.as_slice())!=4: return false
+	f[6]=2
+	if s.compare(text: b"bzz", fields: f.as_slice())!=4: return false
+	if s.store(text: b"bzz", fields: f.as_slice())!=0: return false
+	if s.compare(text: b"bzz", fields: f.as_slice())!=5: return false
+	f[1]=1
+	f[5]=1
+	if s.compare(text: b"bzz", fields: f.as_slice())!=4: return false
+	if not v.agrees(related: true, expected: 0): return false
+	if v.mark(key: b"a", same: 0, cost: 2)!=0: return false
+	if v.mark(key: b"b", same: 1, cost: 3)!=0: return false
+	if v.agrees(related: true, expected: 2): return false
+	if v.mark(key: b"a", same: 1, cost: 5)!=0: return false
+	if v.work()!=10 or v.count()!=2: return false
+	if v.agrees(related: false, expected: 2): return false
+	if v.agrees(related: true, expected: 1): return false
+	if not v.agrees(related: true, expected: 2): return false
+	if s.agrees(related: true, expected: 2): return false
+	if v.store(text: b"bzz", fields: f.as_slice())!=2: return false
+	if v.compare(text: b"bzz", fields: f.as_slice())!=-1: return false
+	if s.mark(key: b"a", same: 0, cost: 1)!=2: return false
+	if v.mark(key: b"a", same: 0, cost: 0xffffffffffffffff)!=1: return false
+	return v.work()==10 and v.agrees(related: true, expected: 2)
+
+pub fn test_web_design_log_copy() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 8]=fixed_new()
+	var text: FixedArray[u8, 7]=fixed_new()
+	f[0]=1
+	f[1]=1
+	f[2]=2
+	f[3]=1
+	f[4]=1
+	f[5]=1
+	f[6]=1
+	if s.store(text: b"abcdefg", fields: f.as_slice().take(7))!=0: return false
+	if s.copy_row(slot: 0, edit text: text.as_mut_slice().take_mut(6), edit fields: f.as_mut_slice())!=-9: return false
+	if s.copy_row(slot: 1, edit text: text.as_mut_slice(), edit fields: f.as_mut_slice())!=-1: return false
+	if s.copy_row(slot: 0, edit text: text.as_mut_slice(), edit fields: f.as_mut_slice().take_mut(7))!=-1: return false
+	for i in 0..<8: f[i]=9
+	if s.copy_row(slot: 0, edit text: text.as_mut_slice(), edit fields: f.as_mut_slice())!=7: return false
+	if not text.as_slice().eq_at(0,b"abcdefg"): return false
+	if f[0]!=1 or f[1]!=1 or f[2]!=2 or f[3]!=1: return false
+	return f[4]==1 and f[5]==1 and f[6]==1 and f[7]==0
+
+pub fn test_web_design_log_bad_inputs() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	if s.store(text: b"x", fields: f.as_slice().take(6))!=2: return false
+	if s.compare(text: b"", fields: f.as_slice().take(6))!=-1: return false
+	if s.store(text: b"x", fields: f.as_slice())!=2: return false
+	if s.compare(text: b"x", fields: f.as_slice())!=-1: return false
+	f[6]=3
+	if s.store(text: b"", fields: f.as_slice())!=2: return false
+	if s.compare(text: b"", fields: f.as_slice())!=-1: return false
+	f[6]=0
+	f[0]=1
+	if s.store(text: b"\xff", fields: f.as_slice())!=2: return false
+	if s.compare(text: b"\xff", fields: f.as_slice())!=-1: return false
+	if s.mark(key: b"\xff", same: 1, cost: 0)!=2: return false
+	if s.mark(key: b"", same: 2, cost: 0)!=2: return false
+	if s.count()!=0 or s.work()!=0: return false
+	if s.mark(key: b"", same: 1, cost: 0xffffffffffffffff)!=0: return false
+	return s.mark(key: b"", same: 0, cost: 1)==1 and s.agrees(related: true, expected: 1)
+
+pub fn test_web_design_log_prefix_and_partition() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32, 7]=fixed_new()
+	f[0]=2
+	f[3]=1
+	f[4]=1
+	if s.store(text: b"abxy", fields: f.as_slice())!=0: return false
+	f[3]=2
+	f[4]=0
+	if s.compare(text: b"abxy", fields: f.as_slice())!=4: return false
+	f[3]=1
+	if s.compare(text: b"abx", fields: f.as_slice())!=2: return false
+	f[5]=1
+	if s.compare(text: b"abxy", fields: f.as_slice())!=4: return false
+	f[0]=1
+	if s.store(text: b"axy", fields: f.as_slice())!=0: return false
+	if s.count()!=2 or s.work()!=4: return false
+	if s.compare(text: b"axy", fields: f.as_slice())!=5: return false
+	f[0]=2
+	f[4]=1
+	f[5]=0
+	return s.compare(text: b"abxy", fields: f.as_slice())==5

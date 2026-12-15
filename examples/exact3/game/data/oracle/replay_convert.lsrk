@@ -50,14 +50,17 @@ fn gd_replay_convert(v: Slice[u8]) -> bool:
 	let n=w.read_u32_le(d+12)
 	var holes: FixedArray[u32, 30]=fixed_new()
 	var steps: FixedArray[u32, 64]=fixed_new()
-	let at=gd_unpack_holes(w:, d:, n:, edit holes: holes.as_mut_slice(), edit steps: steps.as_mut_slice())
+	let holes_end=gd_unpack_holes(w:, d:, n:, edit holes: holes.as_mut_slice(), edit steps: steps.as_mut_slice())
+	let pairs=w.read_u32_le(holes_end)
+	var retired: FixedArray[u64, 8]=fixed_new()
+	if not gd_evo_retired(y: w, p: holes_end+4, count: pairs, edit retired: retired.as_mut_slice()): return false
+	let at=holes_end+4+12*pairs
 	var dst: FixedArray[u8, 256]=fixed_new()
-	var retired: FixedArray[u64, 1]=fixed_new()
 	var placed: FixedArray[u32, 64]=fixed_new()
 	var work: FixedArray[u32, 512]=fixed_new()
 	let paths=holes.as_slice()
 	let nodes=now.as_slice()
-	let got=gd_convert(old: old.as_slice(), now: nodes, retired: retired.as_slice(), src: z.take(c), defaults: w.take(d), holes: paths.take(3*n), steps: steps.as_slice(), edit dst: dst.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode:, fault:)
+	let got=gd_convert(old: old.as_slice(), now: nodes, retired: retired.as_slice().take(2*pairs), src: z.take(c), defaults: w.take(d), holes: paths.take(3*n), steps: steps.as_slice(), edit dst: dst.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode:, fault:)
 	if not gd_outcome(r: got, v: w, p: at): return false
 	if got.steps!=w.read_u64_le(at+28): return false
 	let size=w.read_u32_le(at+36)

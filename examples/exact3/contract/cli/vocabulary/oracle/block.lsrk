@@ -1,0 +1,9 @@
+pub record CliVDocBlock:
+	line: u32
+	info: u32
+	head: u32
+	body: u32
+	stop: u32
+	marker: u32
+	last: u32
+	section: u32

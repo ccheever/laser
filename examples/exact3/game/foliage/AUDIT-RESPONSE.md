@@ -2,7 +2,7 @@
 
 ## Finding 1 and Finding 2 — field bounds finiteness
 
-The earlier validation cases tested invalid bounds only through ordering and left the lower and upper ends of `for j in 52..<56:` in `field.lsrk` unguarded. `oracle/harvest.rs` now harvests `test_fl_bounds_min_x_nan` (`bounds_min_xz[0] = NaN`), `test_fl_bounds_min_z_inf` (`bounds_min_xz[1] = -Inf`), `test_fl_bounds_max_x_nan` (`bounds_max_xz[0] = NaN`) and `test_fl_bounds_max_z_inf` (`bounds_max_xz[1] = +Inf`) directly from unmodified Rust and replays them in `oracle/vectors.lsrk`. `oracle/mutations.json` independently narrows the loop to `53..<56` and `52..<55`, and both mutants fail replay.
+The earlier validation cases tested invalid bounds only through ordering and left the lower and upper ends of `for j in 52..<56:` in `field.lsrk` unguarded. `oracle/harvest.rs` (the slot loop at lines 82–129) now sets each of row slots 52–55 (`bounds_min_xz[0..1]`, `bounds_max_xz[0..1]`) to `f32::MIN` or `f32::MAX`, an infinity and NaN, plus two ordering cases. For each value it records the code from unmodified Rust's `validate` (4, `FoliageField requires finite bounds_min_xz < bounds_max_xz`, for every bounds case). These checks are lines inside `test_fl_scene0` and `test_fl_scene1` in `oracle/vectors.lsrk`. No test is named after a single bound. `oracle/mutations.json` independently narrows the loop to `53..<56` and `52..<55`, and both mutants fail replay. (An earlier version of this response named four `test_fl_bounds_*` functions that do not exist. The second audit's Finding 3 corrected that.)
 
 ## Finding 3 — 64-bit shader size sum
 
@@ -10,7 +10,7 @@ The earlier validation cases tested invalid bounds only through ordering and lef
 
 ## R13 — vendored base freshness
 
-The merge of `origin/port/exact3` at `49a000de2` published base snapshot 006. Foliage vendored `text.lsrk` from snapshot 004 under `vendor/base/004/`. It now holds the snapshot 006 copy at `vendor/base/text.lsrk`, and `join` names that path. Before anything is built, `check.sh` runs `examples/exact3/base/refresh.py vendor/base`. That script prints the snapshots each vendored base file equals and exits nonzero when a file equals no snapshot or differs from the newest one. Evidence records the result as `base` in `evidence.json` (`snapshot` `006`, `files` 1). A snapshot 004 copy and an edited copy were each checked by hand, and the script refused both. The other vendored crates (`core`, `gpu`, `math`, `render-core`, `terrain`) were refreshed to match `origin/port/exact3` byte for byte, and the whole check was rerun on them.
+The merge of `origin/port/exact3` at `49a000de2` published base snapshot 006. Foliage vendored `text.lsrk` from snapshot 004 under `vendor/base/004/`. It now holds the snapshot 006 copy at `vendor/base/text.lsrk`, and `join` names that path. Before anything is built, `check.sh` runs `examples/exact3/base/refresh.py vendor/base`. That script prints the snapshots each vendored base file equals and exits nonzero when a file equals no snapshot or differs from the newest one. The joined K hash changed from `065cb885…` to `9b2f34f1…` because of the terrain refresh, not `text.lsrk`. The two `text.lsrk` declarations Foliage joins (`base_scalar`, `base_validate`) are byte-identical in snapshots 004 and 006. The refreshed `vendor/terrain/road.lsrk` changed `tr_max` from `a>=b` to `a>b`. In `tr_width` the second operand is the positive constant 0.05, so either choice returns the same bits, and the vectors did not change. The second audit's Finding 3 corrected an earlier statement that `text.lsrk` caused the change. Evidence records the result as `base` in `evidence.json` (`snapshot` `006`, `files` 1). A snapshot 004 copy and an edited copy were each checked by hand, and the script refused both. The other vendored crates (`core`, `gpu`, `math`, `render-core`, `terrain`) were refreshed to match `origin/port/exact3` byte for byte, and the whole check was rerun on them.
 
 ## Additional coverage and audit checks
 
@@ -21,3 +21,70 @@ The merge of `origin/port/exact3` at `49a000de2` published base snapshot 006. Fo
 - **Coverage:** Both rows remain at rung 3 (`complete` for `src/lib.rs`, `replayed` for `tests/foliage.rs`). K owns field construction, validation, uniform packing, shader assembly and producer state; the engine retains GPU handles and renderer traits. There is no serde derive in the adapter.
 
 Run `./check.sh` with the pinned offline registry (including `allocator-api2 0.2.22`, which the Linux auditor lacked) or `./check.sh k-only` with no Exact3 tree. Both can use `rustc`’s bundled `wasm-ld`. This rerun used compiler `9d7587d8ff26367b49c573e7b913cfbdd79e2d64` on macOS arm64.
+
+## Second audit (VERIFIED WITH GAPS, 2026-12-15)
+
+### Finding 2 — the bypass check guarded one location
+
+The auditor replaced `fl_source_size` and `fl_source` at `oracle/adapter/lib.rs:226–235` with the original `String` assembly. The full check passed because `skip_k` disabled only `fl_validate`, and the generated byte tests call K directly.
+
+The full check now runs `oracle/sites.py` after `skip_k`. It lists every K call in the installed adapter. That list must equal `oracle/sites.tsv` (21 sites, 26 rows). A call rewritten in Rust drops out of the list and the check stops. Each row then routes that single occurrence through a generated wrapper that still calls K. The wrapper corrupts the result: `ret` flips one bit of the return value, and `out` inverts every bit of every slice K may write. The row's runner must then report a failing test. `@suite` runs the crate's tests with Storm's. `@frames` (`oracle/hooks.py`) runs the new `oracle/frames.rs` and compares its transcript with unmodified Rust's.
+
+`oracle/frames.rs` covers sites whose effect only reaches the renderer. On unmodified Rust and on the K adapter it records:
+
+- the shader selections and source digests for cascades 0–3;
+- a windy 40,000-blade field and a calm one-blade field, for 3 steps each at cascades 0 and 3, with `wants_frame`, the look report and the encoded frame;
+- a calm field that settles at ticks 0 and 1, while a wrong deadline could still lie ahead;
+- one field driven windy, calm, absent and windy again through a resource edited between steps.
+
+The driver requires the Rust transcript to be identical over two runs, and the K adapter's to equal it (`frames` in `evidence.json`).
+
+The first poisoned run accepted two sites, `fl_until`'s return and `fl_commit`'s state. The calm-settling case refuses the first. The removal and re-add sequence refuses the second, which leaves the producer believing it still holds a removed field.
+
+All 26 rows now fail. For example, all three shader-assembly rows fail `foliage_shader_version_pins_source_digest`. See `k_sites` in `evidence.json`.
+
+### Finding 3 — the two evidence descriptions
+
+Both were corrected in the first section above and in the lane report:
+
+- The K hash change from `065cb885…` to `9b2f34f1…` came from `vendor/terrain/road.lsrk:27` (`a>=b` to `a>b`). It did not come from `text.lsrk`, whose joined functions are identical in snapshots 004 and 006.
+- The bounds cases are lines inside `test_fl_scene0` and `test_fl_scene1`, produced by the slot loop in `oracle/harvest.rs`. No `test_fl_bounds_*` functions exist.
+
+### Mutation sweeps and new vectors
+
+`kmutate FILE --root . --run 'python3 -B oracle/replay.py' --max 2000 --seed 1` gave these results:
+
+| File | Faults | Survived | Record |
+|---|---|---|---|
+| `shader.lsrk` | 42 | 0 | `oracle/kmutate-shader.tsv` |
+| `producer.lsrk` | 207 | 6 | `oracle/kmutate-producer.tsv` |
+| `field.lsrk` | 282 | 13 | `oracle/kmutate-field.tsv` |
+
+New vectors:
+
+- **`test_fl_scene*`** now prefills the row and byte buffers with sentinels before `fl_field` and `fl_encode`. It checks every packed row word except the two counts against Rust's `encode()`. It adds the NaN and infinite focus slots, where Rust accepts.
+- **Bounds:** five new tuples with Rust's validation codes.
+- **`oracle/private.lsrk`** adds `test_fl_cascade_edges`, covering `fl_sample`, `fl_draw` with sampled cascades and `fl_commit` updates.
+
+Every survivor was replayed against these vectors (`oracle/kmutate-*-recheck.tsv`). In `field.lsrk`, 9 of 14 mutant programs still pass. In `producer.lsrk`, 3 of 7 still pass. All 12 are equivalent and recorded in `mutation-survivors.tsv`:
+
+- the private `fl_direction` guards, which are unreachable from the admitted lengths;
+- the unread ninth scratch word;
+- the road window that copies `row[44..52]` bit for bit;
+- `count==1000` and `cascades==4`, where both branches return the same value.
+
+### Rerun on compiler update 6
+
+After merging `origin/port/exact3` (335a4d45), the vendored base is still snapshot 006. The full check passed on `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`:
+
+- R13 base freshness;
+- 40/40 three-arm vectors;
+- 54/54 targeted mutations refused;
+- equal 70-line frame transcripts;
+- the baked-shader registration on both arms;
+- 7/7 tests with Storm in each build;
+- 1,000,000 generated inputs each for `fl_shader` and `fl_source` with no mismatch;
+- `skip_k`;
+- 26/26 poisoned sites refused.
+
+The K hash is unchanged at `9b2f34f1…`. Both coverage rows remain at rung 3.

@@ -183,7 +183,7 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_open_error at_transfer at_verdict at_binding at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+controls('at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
 integration.install(work)
 import adapter.overlay
 artifacts('exact-apple-transport')

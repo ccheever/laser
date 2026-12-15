@@ -102,8 +102,8 @@ The full core join includes the rest of delivery and the other groups.
   registered pages validator so that a replacement validator can run.
   K resolves core and capability ownership, cue membership, saved
   column and name lookups. The adapter uses K to set registration
-  options, assign list, maker and boundary slots, and locate each
-  list's kind range. A standalone projection exposes spans,
+  options, assign list, maker and boundary slots, select supplied IDs
+  in declaration order and locate each list's kind range. A standalone projection exposes spans,
   argument and event handles, tick rate and chance id for descriptions.
 * `layouts.lsrk` walks canonical shape bytes in preorder. It compares
   repeated named subtrees and computes identities for the two shared
@@ -118,6 +118,9 @@ The full core join includes the rest of delivery and the other groups.
   encoder. The caller's Writer receives bytes only after an exact
   read succeeds. A custom type can refuse or rewrite a structurally
   valid value, including by validating PagedMap key order.
+  A second check observes the K decision before the store can hide
+  an undercharge. Its negative control passes the store the original
+  layout after giving the K planner a zero page payload.
 * `gc_registration_read_rows` is the structural reader. It is tested
   independently against standard wire types and used by the alternate
   data entry and Camp comparisons. Parent links and pending counts
@@ -176,7 +179,10 @@ Run in this directory with the environment from PORTING.md, including
 `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`.
 For checks and timing set `RUST_TREE` to the pinned Exact3 checkout.
 Cargo uses its game workspace toolchain offline with the lockfile.
-Use the pin files under `KPORT` or export `K_PIN` and `EXACT3_PIN`.
+Explicit `K_PIN` and `EXACT3_PIN` take precedence over the pin files
+under `KPORT`. The check records the compiler and checker hashes and
+refuses to publish if either changes. On Darwin, a failed lld probe
+triggers a retry with the SDK's ld in the scratch directory.
 The upstream discovery test needs the Bun version in package.json.
 The runner also checks for that version in the user's versioned Bun directory.
 
@@ -214,8 +220,8 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 989 K lines. The oracle has 2,089 Rust lines
-(including the benchmark), 969 Python lines, 545 K lines of private
-checks and 15 JavaScript lines. The adapter adds 490 Rust lines and
-443 Python lines. The shell entry has 16 lines. Shared source files
+The production group has 989 K lines. The oracle has 2,117 Rust lines
+(including the benchmark), 1,031 Python lines, 569 K lines of private
+checks and 15 JavaScript lines. The adapter adds 504 Rust lines and
+495 Python lines. The shell entry has 16 lines. Shared source files
 in the adapter count once. No scaffolding earns source coverage.

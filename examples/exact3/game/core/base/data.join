@@ -1,3 +1,4 @@
 delivery/reader.lsrk
 delivery/vendor/game/data/codec.lsrk
 delivery/vendor/game/data/shape.lsrk
+vendor/game/data/traverse.lsrk

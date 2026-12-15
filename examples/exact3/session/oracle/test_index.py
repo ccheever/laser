@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from index import observe
+from index import observe, prepare
 
 
 def exercise():
@@ -40,11 +40,35 @@ def exercise():
     print("Independent report, collection, tampering and publication change passed")
 
 
+def archive_helper():
+    directory=Path("examples/exact3/session")
+    directory.mkdir(parents=True)
+    before=Path.cwd()
+    os.chdir(directory)
+    try:
+        Path("types.lsrk").write_text("// example\n")
+        Path("archive").mkdir()
+        helper=Path("checks/oracle/adapter/browser.py")
+        helper.parent.mkdir(parents=True)
+        helper.write_text("def browser(work): return 'workspace'\n")
+        Path("checks/evidence.json").write_text("{}")
+        archive=prepare("archive",before/"lib")
+        staged=archive.parent/helper
+        assert staged.read_bytes()==helper.read_bytes()
+        assert not (archive.parent/"checks/evidence.json").exists()
+        staged.write_text("")
+        assert helper.read_text()
+        print("Archive sees an isolated copy of the browser helper")
+    finally:
+        os.chdir(before)
+
+
 if __name__=="__main__":
     root=Path.cwd()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
         os.chdir(stage)
         try:
             exercise()
+            archive_helper()
         finally:
             os.chdir(root)

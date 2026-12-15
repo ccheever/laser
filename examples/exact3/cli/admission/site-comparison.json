@@ -1,0 +1,95 @@
+{
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/site_cases.rs @flags -o stocksites",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stocksites",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/site_cases.rs @flags --cfg typed -L . -lstatic=manual -o ksites",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/ksites",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tests": {
+    "ok": true,
+    "passed": 304,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 25989.133
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "admission_cases": 308,
+  "mutations": [
+    "override",
+    "host hint",
+    "single",
+    "unsigned",
+    "field sizing",
+    "control size",
+    "awake",
+    "orientation",
+    "list advice",
+    "svg root",
+    "missing repair",
+    "host name",
+    "plus sign",
+    "numeric limit",
+    "overflow",
+    "style delimiter",
+    "singleton",
+    "style prefix",
+    "equal ranges",
+    "no range",
+    "file order",
+    "byte start",
+    "byte end",
+    "related"
+  ],
+  "lean": {
+    "approved": 4497,
+    "residual": 2680,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4497,
+    "residual": 2680,
+    "calls": 10928
+  }
+}

@@ -41,3 +41,23 @@ fn wm_transitions(edit s: Slice[u64], node: u32, text: Slice[u8]) -> bool:
 			s[wm_slot(node:,p:)+31]=0
 	s[node+2]=wm_flag(not was and s[at]==2)
 	return ok
+
+// The transition parser can enter color conversions. Supply the numeric
+// callbacks from shared libm, including the cosine-first ColorTriple ABI.
+fn color_exp(v: f64) -> f64:
+	return motion_math_exp(v)
+
+fn color_log(v: f64) -> f64:
+	return motion_math_ln(v)
+
+fn color_pow(x,y: f64) -> f64:
+	return f64_from_bits(base_pow(x: f64_to_bits(x),y: f64_to_bits(y)))
+
+fn color_cbrt(x: f64) -> f64:
+	return f64_from_bits(base_cbrt(f64_to_bits(x)))
+
+fn color_atan2(y,x: f64) -> f64:
+	return f64_from_bits(base_atan2(y: f64_to_bits(y),x: f64_to_bits(x)))
+
+fn color_sincos(v: f64) -> ColorTriple:
+	return ColorTriple(x: motion_math_cos(v),y: motion_math_sin(v),z: 0.0)

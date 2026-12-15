@@ -106,6 +106,22 @@ fn intl_bcp(iana, name: Slice[u8]) -> u32:
 	if c.err!=0 or (id>>1)>=(c.at-ids)/8: return 0
 	return ids+8*(id>>1)
 
+// Zone name timestamps use quarter hours. The provider reserves
+// otherwise unused slots for transitions inside a quarter hour.
+fn intl_zone_time(seconds: i64) -> i64:
+	if seconds<0: return 0
+	if seconds>=63593070 and seconds<63593100: return 63593100
+	if seconds>=307622400 and seconds<307622700: return 307622700
+	if seconds>=576041460 and seconds<576042300: return 576042300
+	if seconds>=576043260 and seconds<576044100: return 576044100
+	if seconds>=594180060 and seconds<594180900: return 594180900
+	if seconds>=607491060 and seconds<607491900: return 607491900
+	if seconds>=1601740860 and seconds<1601741700: return 1601741700
+	if seconds>=1633190460 and seconds<1633191300: return 1633191300
+	if seconds>=1664640060 and seconds<1664640900: return 1664640900
+	return seconds
+
+// Pack the one-based offset pair index above the metazone byte.
 fn intl_metazone(periods, key: Slice[u8], seconds: i64) -> u32:
 	facets no_gc, fuel
 	if periods.len==0 or periods[0]!=0: return 0
@@ -119,16 +135,43 @@ fn intl_metazone(periods, key: Slice[u8], seconds: i64) -> u32:
 	let p=table+as_u32(row)
 	let end=table+as_u32(row>>32)
 	if end-p<2: return 0
-	var mz=periods[p+1]
+	let instant=intl_zone_time(seconds)
+	var pos=p
 	var i=p+2
 	while end-i>=5:
 		let q=as_u32(periods.read_u16_le(i))|(as_u32(periods[i+2])<<16)
-		if seconds<as_i64(q)*900: break
-		mz=periods[i+4]
+		if instant<as_i64(q)*900: break
+		pos=i+3
 		i+=5
-	return as_u32(mz)
+	return ((as_u32(periods[pos])+1)<<8)|as_u32(periods[pos+1])
 
-fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds: i64, dst: bool, edit result: Slice[u8]) -> i64:
+// Specific names apply only if the wall offset agrees with the
+// provider's period. A matching daylight variant takes precedence.
+fn intl_zone_variant(periods: Slice[u8], slot: u32, offset: i64) -> u32:
+	facets no_gc, fuel
+	if slot==0: return 0
+	var c=IntlCursor(at: 1, err: 0)
+	let trie=intl_span(src: periods, edit c:, text: false)
+	let rows=intl_span(src: periods, edit c:, text: false)
+	let start=intl_span(src: periods, edit c:, text: false)
+	if c.err!=0 or slot>(c.at-start)/2: return 0
+	let at=start+2*(slot-1)
+	var raw=as_i64(periods[at])
+	if raw>=128: raw-=256
+	let code=as_i64(periods[at+1]&63)
+	var standard=raw*450
+	if code>=1 and code<=6:
+		var delta=(code-1)*1800
+		if code==6: delta= -3600
+		if offset==standard+delta: return 2
+	let part=raw%8
+	if part==1 or part==5 or part== -3 or part== -7: standard+=150
+	if part==3 or part==7 or part== -1 or part== -5: standard-=150
+	if raw==127: standard= -2670
+	if offset==standard: return 1
+	return 0
+
+fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds, offset: i64, edit result: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	let pos=intl_bcp(iana:, name: zone)
 	if pos==0: return 0
@@ -136,7 +179,11 @@ fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds: i64, dst: bool
 	while len<8 and iana[pos+len]!=0:
 		len+=1
 	let id=iana.tail(pos).take(len)
-	let mz=intl_metazone(periods:, key: id, seconds:)
+	let period=intl_metazone(periods:, key: id, seconds:)
+	let variant=intl_zone_variant(periods:, slot: period>>8, offset:)
+	if variant==0: return 0
+	let dst=variant==2
+	let mz=period&255
 	var c=IntlCursor(at: 0, err: 0)
 	var w=IntlCursor(at: 0, err: 0)
 	var selected: u64=0

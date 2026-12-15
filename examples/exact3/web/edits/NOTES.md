@@ -2,14 +2,25 @@
 
 The lead's current assembler takes the original Contract lexer files
 and normalizes indentation in the joined unit. The order file names
-the originals. No shared type or join changes are requested for edits.
+the originals. No shared type change is needed.
 The older mixed indentation diagnostic and the obsolete duplicate
 declaration failure are in oracle/failures/intermediate.txt.
 
-With all 40 landed directories, the lead assembler reports duplicate
-dg_boundary in records/linked/private.lsrk and records/vendor/diag/record.lsrk.
-Both definitions are outside edits. Import landed from oracle/combined.py
-and pass it to assemble in the lead's oracle/join.py to reproduce.
+The assembler at 7ed7c602a resolves the earlier numeric duplicate.
+Embed, modes and edits assemble together. The 39 groups remaining
+after oracle/held.tsv still pull styles back in through peers().
+The import of web_styles_html_css from escape.lsrk on the first line
+of css/attributes.lsrk causes that addition. The resulting nine motion
+conflicts start with motion_easing_validate in styles/support/printer.lsrk
+and edits/vendor/motion/linked.lsrk. The latter matches the unchanged
+upstream declaration, checked on every run by oracle/motion.py.
+
+To reproduce, pass the landed groups minus the held keys from
+oracle/combined.py to oracle/join.py assemble. The log's peer_groups
+contains styles. Excluding css as a diagnostic assembles 38 groups.
+For the 39-group build, resolve the escape import from styles/escape.lsrk
+without adding the entire styles printer while the styles hold remains.
+No shared edits type change is needed.
 
 Design pins the accepted publication. K indexes its one-based handles,
 writes the retained CSS and binding ranges and chooses the update tag.

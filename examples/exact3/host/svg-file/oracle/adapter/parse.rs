@@ -1,9 +1,14 @@
-// The scan needs space for a diagnostic even when all input bytes
-// contribute to a single name. Check this before allocating the loan.
+// Reserve diagnostic space up to the ABI limit. Near the end of the
+// range an ordinary document still fits, even if a longer error would not.
 fn scan_capacity(len: usize) -> Result<usize, Error> {
-    u32::try_from(len).ok().and_then(|n| n.checked_add(192))
-        .map(|n| n as usize)
-        .ok_or_else(|| Error::at(1, "SVG input exceeds the u32 buffer range"))
+    u32::try_from(len)
+        .map(|n| n.saturating_add(192) as usize)
+        .map_err(|_| Error::at(1, "SVG input exceeds the u32 buffer range"))
+}
+
+fn next_capacity(current: usize) -> Result<usize, Error> {
+    let n = current.saturating_mul(2).min(u32::MAX as usize);
+    if n > current { Ok(n) } else { Err(Error::at(1, "SVG rows exceed the u32 buffer range")) }
 }
 
 pub fn parse(text: &str) -> Result<Document, Error> {

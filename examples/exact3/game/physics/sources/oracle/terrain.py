@@ -117,26 +117,49 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
         ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
     replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')
     f='candidates.rs'
-    body(f,'fn pair(&self,','self.pairs.get(pair_row(&self.pairs,p,|r|r.pair))')
+    replace(f,'bases: Vec<Proxy>,','''bases:Vec<Proxy>,roots:Vec<(u32,usize)>,root_ids:Vec<u32>,owners:Vec<u64>,pair_words:Vec<u64>,''')
+    replace(f,'regions: Vec<Region>,','regions: Vec<Region>, slots:Vec<u32>,')
+    replace(f,'regions: Vec::new(),','regions: Vec::new(),slots:Vec::new(),')
+    replace(f,'let mut implicit = 0u64;', 'let mut admission=[0u64;3];')
+    span(f,'capacity(\n                "max_entity_slots",','let body = d.body(root)', '''match ps::ps_prepare_one(b.collider.index,root.index,limit.into(),
+                d.body(EntityKey::from_entity(b.collider)).is_some_and(|p|p.collider.is_some()),
+                d.body(root).is_some(),&mut admission).unwrap() {
+                1=>return Err(StepError::Capacity{field:"max_entity_slots",required:admission[1],limit:admission[2]}),
+                2=>extra_roots.push(encoded(root)),
+                _=>{}
+            }
+            ''')
+    span(f,'sort_unique(&mut extra_roots);','Ok(())', '''let mut order=vec![0;extra_roots.len()];
+        let status=ps::ps_prepared(&extra_roots,d.bodies as u64,d.colliders as u64,
+            limits.max_bodies.into(),limits.max_colliders.into(),&mut order,&mut admission).unwrap();
+        if status!=0 {
+            return Err(StepError::Capacity{field:if status==1{"max_bodies"}else{"max_colliders"},
+                required:admission[1],limit:admission[2]});
+        }
+        self.owners=self.bases.iter().map(|p|encoded(p.id)).collect();
+        self.roots=self.bases.iter().enumerate().map(|(i,p)|(p.body.id.index,i)).collect();
+        order_rows(&mut self.roots,|&(id,_)|[u64::from(id),0]);
+        self.root_ids=self.roots.iter().map(|r|r.0).collect();''')
+    replace(f,'self.pairs.clear();','self.pairs.clear();self.pair_words.clear();')
+    body(f,'fn pair(&self,','self.pairs.get(ps::ps_pair_index(&self.pair_words,encoded(p.low),encoded(p.high)).unwrap() as usize)')
     body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
         let r=ps::ps_retry(&mut grew).unwrap();
         self.grew=grew[0]!=0;
         r''')
-    body(f,'fn root(','''let ids:Vec<_>=self.bases.iter().map(|p|p.body.id.index).collect();
-        self.bases.get(ps::ps_first(&ids,id).unwrap() as usize)''')
-    body(f,'fn base(','''let keys:Vec<_>=self.bases.iter().map(|p|encoded(p.id)).collect();
-        self.bases.get(ps::ps_lookup(&keys,encoded(id)).unwrap() as usize)''')
-    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
-    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);')
+    body(f,'fn root(','''let i=ps::ps_first(&self.root_ids,id).unwrap() as usize;
+        self.roots.get(i).map(|&(_,j)|&self.bases[j])''')
+    body(f,'fn base(','''self.bases.get(ps::ps_lookup(&self.owners,encoded(id)).unwrap() as usize)''')
+    replace(f,'self.pairs.sort_unstable_by_key(|p| p.pair);','self.pair_words=order_rows(&mut self.pairs,|p|pair_keys(p.pair));')
+    replace(f,'candidate.regions.sort_unstable_by_key(|r| r.slot);','order_rows(&mut candidate.regions,|r|[u64::from(r.slot),0]);candidate.slots=candidate.regions.iter().map(|r|r.slot).collect();')
     replace(f,'candidate.keys.sort_unstable();','order_rows(&mut candidate.keys,|&(a,b)|[a as u64,b as u64]);')
-    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let r=p.regions.get(ps::ps_first(&ids,slot).unwrap() as usize)?;
+    span(f,'let r = p\n            .regions','Some((p.source, &r.proxy', '''let ids=&p.slots;
+        let r=p.regions.get(ps::ps_first(ids,slot).unwrap() as usize)?;
         ''')
-    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+    replace(f,'let i = p.regions.binary_search_by_key(&slot, |r| r.slot).ok()?;', '''let ids=&p.slots;
+        let i=ps::ps_first(ids,slot).unwrap() as usize;
         p.regions.get(i)?;''')
-    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
-        let i=ps::ps_first(&ids,slot).unwrap() as usize;
+    replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids=&p.slots;
+        let i=ps::ps_first(ids,slot).unwrap() as usize;
         if i==ids.len(){''')
     f='prescribed.rs'
     body(f,'fn pair(&self,','self.0.get(pair_row(&self.0,p,|r|r.pair))')

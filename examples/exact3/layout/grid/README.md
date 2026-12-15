@@ -42,10 +42,11 @@ From this directory set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR` and `RUST_TREE` to the tool and absolute tree paths.
 The lane environment supplies defaults. GRID_CHECK_JOBS defaults to
 one. Use two to run independent group replays concurrently after the
-ordered build. The geometry and placement groups write their evidence
-under private Cargo targets. The combined check reads those copies and
-embeds the results in the root file. Group files here preserve the
-reviewed snapshots for the audit. For an in-progress compiler
+ordered build. The combined check runs group scripts in scratch.
+It embeds the fresh results in the root evidence and saves the
+[geometry run](oracle/geometry-run.json) in the lead's oracle directory.
+Each group owns its published files. Use a disposable copy for any
+standalone group commands below. For an in-progress compiler
 rollout whose K_PIN is stale, set GRID_COMPILER_COMMIT to the full
 revision resolved by git rev-parse for the deployed compiler. Use the compiler and Exact3
 revisions in [evidence.json](evidence.json). The Rust tree selects its
@@ -62,7 +63,7 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, round-trip the shared records on native and Wasm and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
-| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
+| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. Check the active pins against the root and separate comparison results. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
 | `./frame/check.sh bench` | Replace the frame and out-of-flow queue together for two 16-child solves. |
 | `./simple/check.sh bench` | Compare fixed and flexible sparse paths. |
@@ -79,12 +80,12 @@ tree. The names unit uses the same UTF-8 and integer functions in both.
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
-| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all sixteen replacement modules. Compare 1,024 lane trees, then time resumed and full-budget lanes, append, resize, sparse repair, dense repair, positioning and fixed and flexible grids. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all sixteen replacement modules. Compare 1,024 lane trees, then time resumed and full-budget lanes, append, resize, sparse repair, dense repair, positioning and fixed and flexible grids. The combined command writes all samples and mixed-lane counts under the root oracle directory. |
 
-The root check runs tracks and sizing in scratch. Their standalone
-Wasm harnesses expect an older compiler failure, and the tracks row
-retains the provider's original bounded Wasm note. The staged runs
-exercise both direct and bounded storage. See [the lead notes](LEAD-NOTES.md)
+The root check exercises both arena and bounded Wasm storage for
+tracks and sizing. Only the tracks harness still expects the older
+compiler failure. The runner adapts its disposable copy. The sizing
+harness runs unchanged. See [the lead notes](LEAD-NOTES.md)
 and the group results under `group_evidence` in [evidence.json](evidence.json).
 For the two section timings, run `./tracks/check.sh bench` and
 `./sizing/check.sh bench` in a disposable copy with `RUST_TREE` and
@@ -97,12 +98,16 @@ vectors on four targets, then replaces both modules in a scratch tree.
 Three read-only API accessors expose ratio bits, decimal fields and
 calculation tables. K decides the traversal order and reconstructs
 the bounded stack from the visit prefix on each new child. See
-[geometry evidence](geometry/evidence.json). Add `bench` for alignment
+[combined geometry evidence](oracle/geometry-run.json). Add `bench` for alignment
 and a solve with only this group changed.
 
-Placement compares release queues on 225 sparse and 215 dense
-prefixes. The K session reports five batch sizes once and transfers
-the unpublished values to the host arena. See the
+Placement compares release queues at 2,924 stops across 18 schedules.
+The original 225 sparse and 215 dense stops are included. The remaining
+schedules cover both axes, masks, refusals and batches beyond 64 items.
+The [Linux results](place/evidence.json) and
+[macOS results](oracle/placement-macos/evidence.json) keep separate
+host commands and test counts. The K session reports five batch sizes
+once and transfers the unpublished values to the host arena. See the
 [placement audit](place/oracle/stock/README.md) for the checked guards,
 original stock fixtures and tests that skip individual calls.
 
@@ -118,15 +123,16 @@ check separately verifies outstanding holds and two ignored block
 cases against the reference.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers add 170 lines. No scaffolding counts as ported code.
+The shell launchers add 171 lines. The sizing allocation test adds
+seven lines of C. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1008 | 1736 | 207 | 41 | 217 |
-| geometry/oracle | 1806 | 572 | 783 | 71 | 1295 |
+| oracle | 1008 | 1857 | 207 | 41 | 217 |
+| geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
-| place/oracle | 1949 | 669 | 308 | 59 | 472 |
-| sizing/oracle | 773 | 456 | 305 | 18 | 319 |
+| place/oracle | 2066 | 801 | 394 | 59 | 472 |
+| sizing/oracle | 1038 | 550 | 479 | 19 | 323 |
 | lanes/oracle | 323 | 230 | 143 | 15 | 846 |
 | support/oracle | 603 | 201 | 198 | 16 | 319 |
 | lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |

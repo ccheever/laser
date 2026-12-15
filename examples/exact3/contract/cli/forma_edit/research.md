@@ -54,15 +54,15 @@ mutants were rejected.
 
 ## Final differential coverage
 
-The committed replay contains 331 Rust vectors. The ten literal vectors
+The committed replay contains 349 Rust vectors. The ten literal vectors
 check every shorter capacity. There are 64 distinct design operation
-records from 339 calls including probes, 54 line, history and span
-records, 31 parameter records, 28 split records, 15 history comparisons,
-14 row and placement cases, 32 state edits, 33 request cases, 26 file
-selections and 24 comment checks. Seventeen additional tests cover misuse and
-internal boundaries, including the encoding refusal. All 348 cases passed on optimized native,
-ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 1,135 of
-1,756 production sites and 4,169 of 4,911 sites in the standalone Wasm
+records from 339 calls including probes, 62 line, history and span
+records, 35 parameter records, 28 split records, 15 history comparisons,
+14 row and placement cases, 38 state edits, 33 request cases, 26 file
+selections and 24 comment checks. Thirty additional tests cover misuse and
+internal boundaries, including the encoding refusal. All 379 cases passed on optimized native,
+ASan/UBSan, Pilot and freestanding wasm32 in Node. Lean approved 1,167 of
+1,800 production sites and 4,629 of 5,395 sites in the standalone Wasm
 test build. Residual checks remain active.
 
 The native line sweep uses seed 0x7949d05e for a million pairs and span
@@ -78,18 +78,22 @@ is what the other builds replay.
 
 ## Mutation findings
 
-The targeted faults and sampled mutations use different commands.
-The twenty hand-selected edits must each produce a failed Laser test.
-The audit samples four small changes per file with kmutate seed 1.
-Four of the 68 initial samples survived. The original run remains in
-evidence.json. The retained-file projection needed a malformed split,
-partial completion and a truncated path in the retained half. A malformed
-current path alone had also failed the split guard, hiding the missing
-length check. The spelling table needed a partial record and a valid
-zero-length string at the end of the buffer. The focused reruns rejected
-the changed guards. The retry checks the full four-sample set for each
-affected file and validates the other TSV entries against their source. The machine-readable list includes
-the changed source text. Sampling leaves untested branches possible.
+The 27 directed mutations must fail a named Laser test. The 12 seed-6
+samples per implementation file use a fresh join inside each kmutate copy,
+then run the WebAssembly replay under Node. The first pass over the 17
+pre-planner files found 40 survivors in 204 samples. New guards exercise
+partial writes, invalid tags and columns, hash collisions, empty paths,
+same-line placement order, competing headers and parameter attributes.
+The typed planner has its own sample and directed phase-order mutation.
+The exact reasons for equivalent changes are in mutation-survivors.tsv.
+The samples bound the evidence. They cannot establish exhaustive coverage.
+
+The audit identified five missing vectors. The independent state probe
+borrows test coordinates, so inline source forms do not establish a
+parser claim. The Rust preformat body supplies their answers. Compound
+border names now occur in the million-case sweep. The fixed comparison
+also proved a real difference on a synthetic key past the line end. K
+now applies the same clamp as the original Rust value_range.
 
 Several first attempts survived. The high-value misses were a stale
 digest of the right length, signed zero compared with a nonzero number,
@@ -123,9 +127,9 @@ the immutable declaration kind. These changes preserved the checks.
 ## Timing and memory
 
 In oracle/baseline.txt each of the nine pairs covers 80,000 literal calls.
-Median elapsed time was 11,816,625 ns for Rust and 6,709,083 ns for K.
+Median elapsed time was 10,661,417 ns for Rust and 6,185,334 ns for K.
 The largest Rust result capacity was 32 bytes. The K caller reserved
-80 bytes for the largest input. The paired process reached 2,441,216
+80 bytes for the largest input. The paired process reached 2,457,600
 bytes of resident memory on a separate run. This measurement cannot
 attribute resident pages to one implementation. The reserve policy is a
 space regression on this workload. These shared-machine timings do not
@@ -146,7 +150,7 @@ stock and adapted package failures.
 
 ## Compiler and dependency update
 
-On 91ed8193, the 17 production sources built without the Rust tree.
+On 335a4d45, the 18 production sources built without the Rust tree.
 The group has no f32 arithmetic, signed 64-bit slice, duplicate name or
 missing call. The earlier audit's CLI unchecked invariants were outside
 this group's implementation. Eight dynamic eq_at sites now share an
@@ -183,8 +187,22 @@ compares the linked answers and confirms which K symbols returned.
 It retries once per symbol with the binding skipped. Each skip must
 change a result or fail the Rust test. The initial depth probe used
 braces and did not distinguish zero. Nested parentheses fixed the
-probe. The control covers 31 group bindings plus the four design
+probe. The control covers 32 group bindings plus the four design
 bindings when the design provider is linked. The integration trace
 adds a receipt only after successful status conversion and runs each
 assigned case separately. An observed call establishes execution of
 that entry point only. It cannot establish complete K replacement.
+
+
+## Typed planning and limits
+
+The new plan.lsrk stores its ordered file, edit and restore descriptors
+in an arena of CliFePlanRow. The borrowed path bytes live only through
+the call. Keeping the missing-path refusal at the end preserves the first
+failure when an earlier edit fails. The adapter applies that stream to
+typed Rust payloads. It still owns the parsed tree and commits the
+approved changed texts. The tested private ABI has u32 lengths and
+cannot represent an arbitrarily large Rust string. Propagating checked
+writer errors removes the negative-to-usize panic in fallible paths.
+It cannot remove a host allocation limit or create a Rust error channel
+for an infallible API.

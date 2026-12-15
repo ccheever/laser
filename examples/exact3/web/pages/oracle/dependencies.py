@@ -22,5 +22,18 @@ def records(work,run):
         'import sys;sys.path.insert(0,"oracle");from join import join;from pathlib import Path;'
         'Path(sys.argv[1]).write_text(join(sorted(Path(".").glob("*.lsrk"))))',
         src,cwd='../records')
+    # The pages graph already exports the common base symbols.
+    src.write_text(src.read_text().replace('pub fn base_', 'fn base_'))
     run(os.environ['LASER'],'build',src,'--release','--lean','--emit-abi',work,
         '--static-lib',work/'libpagesrecords.a')
+
+
+def inputs(work,run):
+    # Import the actual routespec analyzer, independently of its JS writer.
+    owner=Path('../routespec')
+    names=['rows.lsrk','vendor/plan/plan_code_layout.lsrk','flow.lsrk','url_inputs.lsrk']
+    parts=['from "text.lsrk" import base_validate']+[(owner/n).read_text() for n in names]
+    src=work/'pagesinputs.lsrk'
+    src.write_text('\n'.join(parts))
+    run(os.environ['LASER'],'build',src,'--release','--lean','--emit-abi',work,
+        '--static-lib',work/'libpagesinputs.a')
