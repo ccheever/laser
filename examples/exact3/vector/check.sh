@@ -44,6 +44,7 @@ while IFS= read -r arg; do deps+=("$arg"); done < "$work/deps"
 if [[ ${1:-} != bench ]]; then
 export SEEDS="$work/seeds.rs"
 export LOWER="$work/lower.rs"
+deps+=(--cfg grammar_test --extern "$(python3 "$src/oracle/deps.py" "$work/cargo.jsonl" exact_svg_parse | tail -1)")
 export CONSTANT="$work/constant.rs"
 export SHAPES="$work/shapes.rs"
 export CASES="$work/inputs.rs" CARGO_MANIFEST_DIR="$PWD/$crate"
@@ -96,6 +97,7 @@ PYTIME
   done
   exit
 fi
-"$work/check" 2> "$work/check.err" | tee "$work/diff.log"
+"$work/check" 2> "$work/check.err" | tee "$work/diff.log" || { tail -c 2500 "$work/check.err" >&2; exit 1; }
+"$work/check" probe > "$work/probe.txt"
 source "$src/oracle/adapter/run.sh"
 python3 "$src/oracle/evidence.py" "$src" "$work"
