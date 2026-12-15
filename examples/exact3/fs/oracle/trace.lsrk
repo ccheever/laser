@@ -117,15 +117,18 @@ fn efs_tree_case(count: u32,missing: bool) -> bool:
 
 // Simulated completion values from the private create_below fixtures.
 // The adapter also checks the actual bytes and absence of temp files.
-fn efs_create_case(op,count: u32,exists: bool,kind: u32,ok,present: bool,bytes: u32) -> bool:
+fn efs_create_case(path: Slice[u8],op,count: u32,exists: bool,kind: u32,ok,present: bool,bytes: u32) -> bool:
 	facets no_gc, fuel
 	var cursor: u32=0
+	var request: FixedArray[u32,4]=fixed_new()
 	var event: u32=0
 	var err: u32=0
 	var made=false
 	var size: u32=0
 	for i in 0..<12:
-		event=efs_create_step(op:,count:,cursor:,event:,err:,kind:)
+		event=efs_create_io(edit state: request.as_mut_slice(),path:,op:,event:,err:,kind:)
+		if event==8: cursor+=1
+		if event==4 and cursor+1!=count: return false
 		if event==0 or event>=100:
 			if ok!=(event==0) or present!=(made or exists): return false
 			if not exists and size!=bytes: return false

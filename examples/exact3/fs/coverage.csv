@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 fs/src/app_fs.rs,180,src,complete,2,app_fs.lsrk,Platform selector and stateless fallback including identity. Compared verbatim inactive module separately
-fs/src/app_fs_create.rs,112,src,partial,2,app_fs_create.lsrk,Create-only walk and no-replace publication. Host owns component loans and delegates copy
+fs/src/app_fs_create.rs,112,src,complete,2,app_fs_create.lsrk,K owns indexed component walk exclusive open copy request atomic publication and cleanup
 fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions
 fs/src/app_fs_unix.rs,1131,src,partial,2,app_fs_unix.lsrk + app_fs_create.lsrk,Linux descriptor actions staging and recursive batch removal. Host retains descriptors and recursive frames
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host

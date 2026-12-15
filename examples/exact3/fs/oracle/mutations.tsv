@@ -60,3 +60,5 @@ fixture	fixture exact cap	else if count>cap:	else if count>=cap:
 span	pub leaf offset	span[1]=start	span[1]=0
 source	invalid published leaf	if not gr_utf8(leaf) or gr_eq	if not gr_utf8(leaf) and gr_eq
 transfer	publish second sync	if event==3 and err==2:	if event==3 and err==4:
+create	no-follow ancestor	else if op!=5 and state[3]==0:	else if op!=5 and state[3]==2:
+create	component cursor	let span=efs_walk(s: path,cursor: state[2])	let span=efs_walk(s: path,cursor: 0)

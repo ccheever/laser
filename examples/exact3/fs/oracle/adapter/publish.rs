@@ -352,58 +352,63 @@ pub fn private_create(
     mut src: Option<File>,
     data: &[u8],
 ) -> Answer<FsResult> {
-    let mut offset = 0;
-    let mut parts = vec![];
-    while offset < path.len() as u32 {
-        let span = efs_walk(path.as_bytes(), offset).unwrap();
-        if span == u64::MAX {
-            return Err(error(6, path));
-        }
-        offset = (span >> 32) as u32 & 0x7fff_ffff;
-        parts.push(&path[span as u32 as usize..offset as usize]);
-        if span >> 63 != 0 {
-            break;
-        }
-    }
-    let mut cursor = 0;
+    let mut state = [0; 4];
     let mut event = 0;
-    let mut meta = 0;
     let mut out = None;
     loop {
-        event =
-            efs_create_step(op as u32, parts.len() as u32, cursor as u32, event, 0, meta).unwrap();
-        match event {
-            0 => return Ok(FsResult::Done),
-            1 => {
-                let name = c(parts[cursor])?;
-                check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })?;
+        let part = &path[state[1] as usize..state[2] as usize];
+        let result: Answer<u32> = (|| {
+            match event {
+                0 => {}
+                1 => {
+                    let name = c(part)?;
+                    check(unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) })?;
+                }
+                2 | 8 => dir = at(&dir, part, libc::O_DIRECTORY, 0)?,
+                3 => {
+                    return Ok(kind(
+                        &src.as_ref().ok_or_else(|| error(9, path))?.metadata()?,
+                    ))
+                }
+                4 => {
+                    out = Some(at(
+                        &dir,
+                        part,
+                        libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+                        0o600,
+                    )?)
+                }
+                5 => {
+                    io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
+                }
+                6 => out.as_mut().unwrap().write_all(data)?,
+                7 => Staged::new(Parent(dir.try_clone()?, part.into())).drive(
+                    0,
+                    false,
+                    true,
+                    data,
+                    || Ok(()),
+                )?,
+                _ => unreachable!(),
             }
-            2 => {
-                dir = at(&dir, parts[cursor], libc::O_DIRECTORY, 0)?;
-                cursor += 1;
-            }
-            3 => meta = kind(&src.as_ref().ok_or_else(|| error(9, path))?.metadata()?),
-            4 => {
-                let to = walk(dir.try_clone()?, path, 0, false)?;
-                out = Some(at(
-                    &to.0,
-                    to.leaf()?,
-                    libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-                    0o600,
-                )?)
-            }
-            5 => {
-                io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
-            }
-            6 => out.as_mut().unwrap().write_all(data)?,
-            7 => Staged::new(walk(dir.try_clone()?, path, 0, false)?).drive(
-                0,
-                false,
-                true,
-                data,
-                || Ok(()),
-            )?,
-            _ => return Err(error(9, "filesystem: copy needs a regular file")),
+            Ok(0)
+        })();
+        event = efs_create_io(
+            &mut state,
+            path.as_bytes(),
+            op as u32,
+            event,
+            if result.is_err() { 9 } else { 0 },
+            result.as_ref().copied().unwrap_or(0),
+        )
+        .unwrap();
+        if event == 0 {
+            return Ok(FsResult::Done);
+        }
+        if event >= 100 {
+            return Err(result
+                .err()
+                .unwrap_or_else(|| error(event - 100, "filesystem: copy needs a regular file")));
         }
     }
 }
