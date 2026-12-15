@@ -1,0 +1,109 @@
+import json, os, platform, re, resource, shlex, shutil, subprocess, sys
+from pathlib import Path
+
+env = os.environ
+work = Path(env['TMPDIR']).resolve()
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+laser = env['LASER']
+log = dict(host=platform.platform(),compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],
+           rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+           rung1={},rung2={},rung3={'status':'pending'})
+stage=log['rung1']
+def run(*cmd,reject=False,**kw):
+    label=shlex.join(list(map(str,cmd)))
+    for key in ['LASER','TMPDIR','RUST_TREE','CARGO_TARGET_DIR']:
+        if key in env: label=label.replace(env[key],'$'+key)
+    stage.setdefault('commands',[]).append(label)
+    print(label,flush=True,file=sys.stderr)
+    p=subprocess.run(cmd,capture_output=True,text=True,**kw)
+    if bool(p.returncode)!=reject: raise RuntimeError(p.stdout[-2000:]+p.stderr[-3000:])
+    return p.stdout
+
+def snapshot(name,data):
+    path=Path('oracle')/name
+    if mode=='record': path.write_text(data)
+    assert data==path.read_text(),name
+
+def assemble():
+    files=sorted(Path().glob('*.lsrk'))
+    shutil.copy('../types.lsrk',work)
+    imports=[]
+    body=[]
+    for path in files:
+        for line in path.read_text().splitlines():
+            (imports if line.startswith('from "') else body).append(line)
+    return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
+
+src=work/'windows.lsrk'
+def build():
+    src.write_text(assemble())
+    for target in ['native64','wasm32']:
+        opts=['--target='+target,'-o',work/'windows.wasm'] if target=='wasm32' else [
+            '--emit-abi',work,'--static-lib',work/'libwindows.a']
+        out=run(laser,'build',src,'--release','--lean',*opts)
+        result=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',out)
+        if target=='wasm32':
+            a,b=map(int,re.search(r'LEAN ([0-9]+)/([0-9]+)',out).groups())
+            stage[target]=dict(approved=a,sites=b,residual=b-a)
+            continue
+        assert result,out
+        stage[target]=dict(zip(['approved','sites','residual'],map(int,result.groups())))
+
+def cold():
+    tree=Path(env['RUST_TREE']).resolve()
+    original=(tree/'web/src/list_window.rs').read_text()
+    method=original[original.index('    pub fn cold_count'):original.index('    pub fn row_fields')]
+    (work/'cold_method.rs').write_text('struct Window {pitch:f64, port:Option<f64>}\nimpl Window {\n'+method+'}\n')
+    env.update(COLD_METHOD=str(work/'cold_method.rs'),BINDINGS=str(work/'windows.rs'),
+               FIXTURE=str(tree/'apps/web-fixture/list-window/app.contract'))
+    exe=work/'cold'
+    run('rustc','--edition=2021','-O','oracle/cold.rs','-L',work,'-lstatic=windows','-o',exe)
+    snapshot('cold.tsv',run(exe))
+    if mode=='bench':
+        rows=[]
+        for i in range(7):
+            pair={}
+            for side in (['rust','k'] if i%2 else ['k','rust']):
+                with (work/'timing').open('w') as f:
+                    p=subprocess.Popen([exe,side],stdout=f)
+                    _,status,stats=os.wait4(p.pid,0)
+                    p.returncode=os.waitstatus_to_exitcode(status)
+                    assert not status
+                ns,checksum=map(int,(work/'timing').read_text().split())
+                pair[side]=dict(ns=ns,checksum=checksum,maxrss=stats.ru_maxrss)
+            assert pair['rust']['checksum']==pair['k']['checksum']
+            print(json.dumps(pair))
+            rows.append(pair)
+        Path('baseline.json').write_text(json.dumps(dict(host=log['host'],cold_count=rows),indent=2)+'\n')
+
+def tests():
+    lines=Path('oracle/cold.tsv').read_text().splitlines()
+    stage['cold_vectors']=len(lines)
+    code='pub fn test_web_cold() -> bool:\n'
+    for line in lines:
+        p,h,n,expected=line.split()
+        code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
+    return code+'\treturn true\n'
+
+def replay(body):
+    path=work/'replay.lsrk'
+    path.write_text(body)
+    data=json.loads(run(laser,'test',path,'--json'))
+    assert data['ok'] and data['passed'] and len(data['arms'])==3,data
+    data.pop('elapsed_ms',None)
+    stage['replay']=data
+
+if mode=='replay':
+    replay(assemble()+tests())
+    sys.exit()
+build()
+stage=log['rung2']
+cold()
+if mode=='bench': sys.exit()
+body=assemble()+tests()
+replay(body)
+mut=work/'mutant.lsrk'
+mut.write_text(body.replace('return visible+1','return visible'))
+assert json.loads(run(laser,'test',mut,'--json',reject=True))['failed']
+stage['mutations_refused']=1
+Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')

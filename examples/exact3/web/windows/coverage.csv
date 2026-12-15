@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/grouped.rs,807,src,untouched,0,,
 web/src/height_drag.rs,394,src,untouched,0,,
-web/src/list_window.rs,1461,src,untouched,0,,
+web/src/list_window.rs,1461,src,partial,2,cold.lsrk,Cold count only via verbatim private method extraction
 web/src/list_window_lazy.rs,597,src,untouched,0,,
 web/src/reach.rs,284,src,untouched,0,,
 web/tests/grouped_list.rs,660,test,untouched,0,,
