@@ -892,3 +892,13 @@ through 61 queued commands. Components passed 2/2. The kept-order
 and million-row allocation tests each passed 1/1. The full overlay
 suite passed 457 plan tests and failed the census with the same
 case outcomes and candidate bytes as stock.
+
+At 1d196be1f4 the full adapted cost suite matched stock with 25
+passes and six ignored. The same allocator reported 154,968 bytes
+for one row and 81,683,052 for 10,000 rows, 8,153 per added row.
+That leaves 32 bytes below the one-row limit. The reduced owner
+and on-demand caches saved 1,088 bytes. All four seeded delivery
+faults were refused by the three-arm tests. The repository gate
+passed 22/22 budget tests, issue checks and 2,169 references
+across 328 LLP documents and 49,140 scanned files. The full
+combined run resumed with bytecode. The plan census remains red.

@@ -1528,3 +1528,9 @@ checks the independent agenda and anchor boundaries. A batch that
 commits modal changes stages the next order privately before growing
 the shared word arena. Reload reads the K modal view. The Rust host
 keeps only on-demand views and arguments outside the wire bounds.
+
+On 1d196be1f4 the unmodified cost suite passed 25 and ignored
+six. The counting allocator reported 154,968 and 81,683,052 bytes,
+a reduction of 1,088 bytes at both sizes. All four seeded delivery
+changes were refused. There are only 32 spare bytes in the one-row
+case. Do not add a per-session arena without measuring that case.
