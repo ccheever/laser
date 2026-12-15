@@ -11,10 +11,15 @@ for dir in engine/core/tests engine/core-eval engine/core-layout engine/core-pla
 done
 "$LASER" verify bridge.lsrk --target=native64 --lean --json > bridge.json
 "$LASER" build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge
+cat index.lsrk "$src/oracle/adapter/index_tests.lsrk" > index_tests.lsrk
+"$LASER" test index_tests.lsrk --target=native64 --json > index_tests.json
+"$LASER" verify index.lsrk --target=native64 --lean --json > index.json
+"$LASER" build index.lsrk --release --lean --owner CoreIndexBridge --emit-abi index
 # Count calls in the generated C without altering the code under test.
 clang -std=c11 -O3 -ffp-contract=off -fprofile-instr-generate -c bridge/bridge.c -o instrumented.o
+clang -std=c11 -O3 -ffp-contract=off -fprofile-instr-generate -c index/index.c -o instrumented-index.o
 runtime="$(clang -print-resource-dir)/lib/linux/libclang_rt.profile-$(uname -m).a"
-ld -r -u __llvm_profile_runtime instrumented.o "$runtime" -o bridge.o
+ld -r -u __llvm_profile_runtime instrumented.o instrumented-index.o "$runtime" -o bridge.o
 ar rcs libbridge.a bridge.o
 "$CORE_RUSTC" --edition 2021 --crate-name core_k --crate-type rlib -C opt-level=3 -L native=. -l static=bridge core_k.rs
 cp "$src/oracle/adapter/probe.rs" probe.rs

@@ -214,14 +214,23 @@ def integration():
     entry["supplementary_suites"]=["exact-core-eval","exact-core-data","exact-core-http","exact-core-layout","exact-core-plan"]
     entry["instrumentation"]="clang -O3 -ffp-contract=off -fprofile-instr-generate, llvm-profdata merge and show --all-functions --counts"
     entry["bypassed"]=["src/window2d.rs","src/table_work.rs","src/vm/action.rs"]
-    entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads"]}
+    entry["bypassed_items"]={"src/codec.rs":["BinaryCodec","RecordView","FieldValue width and write","wire validation and field reads","KeyedIndex"]}
     entry["mode"]="debug assertions, profiled optimized K, unmodified Rust tests"
     entry.update(verify_counts((folder/"bridge.json").read_text()))
     entry["build"]="$LASER build bridge.lsrk --release --lean --owner CoreWindow2D --emit-abi bridge"
+    loan=json.loads((folder/"index_tests.json").read_text())
+    assert loan["ok"] and loan["passed"]==1 and loan["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    entry["index"]={
+        "build":"$LASER build index.lsrk --release --lean --owner CoreIndexBridge --emit-abi index",
+        "verify":"$LASER verify index.lsrk --target=native64 --lean --json",
+        "test":"$LASER test index_tests.lsrk --target=native64 --json",
+        "tests":{k:loan[k] for k in ["arms","passed","failed"]},
+        **verify_counts((folder/"index.json").read_text()),
+    }
     for package in entry["required_suites"]+entry["supplementary_suites"]:
         counts=(folder/(package+".counts")).read_text()
         hits={k:int(n) for k,n in re.findall(r"^  ([^ \n]+):\n    Hash: .*\n    Counters: .*\n    Function count: (\d+)",counts,re.M)
-              if k.startswith("laser_core_wire_") or k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
+              if "CoreIndexBridge_call_" in k or k.startswith("laser_core_wire_") or k in ["laser_core_held_bits","laser_core_table_read","laser_core_table_publish","laser_core_action_export"] or "CoreWindow2D_call_scroll_step" in k}
         status=int((folder/(package+".exit")).read_text())
         if status:
             evidence["failures"].append("adapter-"+package)
@@ -233,6 +242,12 @@ def integration():
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_action_export"]>0
     assert entry["exact-core-plan"]["generated_C_calls"]["laser_core_held_bits"]>0
     assert entry["exact-core"]["generated_C_calls"]["laser_core_table_publish"]>0
+    index_hits={k.split("CoreIndexBridge_call_",1)[1]:n
+                for k,n in entry["exact-core"]["generated_C_calls"].items()
+                if "CoreIndexBridge_call_" in k}
+    for op in ["open","lookup","insert","edit_key","publish","snapshot","release","force","first","hash_key"]:
+        assert index_hits.get(op,0)>0,op
+    assert index_hits["open"]+index_hits["snapshot"]==index_hits["release"]
     for op in ["encode","decode","validate","field","count"]:
         assert entry["exact-core"]["generated_C_calls"]["laser_core_wire_"+op]>0,op
     assert any("CoreWindow2D_call_scroll_step" in k and n for k,n in entry["exact-core"]["generated_C_calls"].items())

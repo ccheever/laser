@@ -490,3 +490,32 @@ backing cells. The seven focused column tests passed on each arm. The
 private Rust module is compiled directly from its original path. Its
 journal parameter has an uninhabited type shared with the storage
 harness. Public session vectors still come from the actual Rust crate.
+
+## Keyed index through the session adapter
+
+The second generated owner keeps each forest together. Rust carries
+a root id and a reference to the generated session. A value edit in
+K first separates any shared chain and returns the exclusive entry
+number and old value. The Rust caller borrows the word in its wrapper.
+The wrapper writes the word back through that number before the next
+operation on the root, including clone and release. Sibling snapshots
+may grow either arena in the meantime. Nothing retains a pointer into
+the arena. A focused K test exercised such a loan on all three builds,
+including release and reuse of a sibling root. The bridge verified
+155 of 311 sites.
+
+In a scratch workspace the library, columns, keyed_receipts,
+order_allocation, shipped_ir and slot_identity suites passed all 125
+tests. Generated code counted 198 opens, 591 snapshots, 789 releases,
+25,954 lookups, 12,265 inserts, 18,201 edits or erases and 11,434
+publications. The original forced-collision test exercised the negative
+control twice. That control reads only the first word in the bucket.
+These cases never called the public operations counter.
+
+The binding uses a contiguous owner. The paged emitter rejected the
+u32 link arena. The ordinary emitter accepted slice arguments after
+the nested store was split into flat counters and the methods returned
+scalar results. The infallible Rust edit and clone signatures still
+cannot return an allocation error. The wrapper panics if those calls
+fail. ByteTable keeps its aligned storage in Rust in this experiment.
+The codec row stays partial at rung 2.
