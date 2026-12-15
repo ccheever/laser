@@ -2359,3 +2359,30 @@ equality. Keep the candidate's concrete type when replacing a box.
 For src/view.rs use gc_look_typed from shared/typed.lsrk with a
 view-local table. A type miss returns absence. Empty committed boxes
 must report the failure, even when the requested type differs.
+
+## Instance owner keys
+
+### Looks
+
+For src/looks.rs use GcInstanceKey from shared/instance.lsrk with
+a dedicated shared/payload.lsrk pool. Replace Rc key creation and
+retention with gc_instance_intern and gc_payload_share. Use
+gc_instance_order for the owner comparison. Keep entity owners
+separate. Resolve a fresh byte range after any gc_instance_drop.
+
+### Frames
+
+For src/present.rs and tests/present_fixes.rs
+pass the writer's canonical bytes and full scope to gc_instance_intern.
+Use gc_instance_token as the owner of the prepared instance declaration.
+Retain the existing claim across cancellation, release new claims on
+abort and release displaced claims only after the commit. Include a
+test with two scopes and equal bytes. Physical rows can move on release.
+
+### Views
+
+For src/view.rs intern the ordered channel and ordinal encoding as
+one canonical byte sequence in the view's namespace. Use
+gc_instance_order for key order. Preserve the active claim across
+resize. Resolve the bytes before gc_owner_ordered_ordinal and end
+that loan before releasing any key.

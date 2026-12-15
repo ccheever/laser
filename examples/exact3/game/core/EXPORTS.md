@@ -301,3 +301,23 @@ look ID. Keep both active claims live for the duration of a read.
 | gc_look_downcast | Return 0 for a different requested type, 1 for a match, 2 for an empty or invalid committed claim. |
 | gc_look_typed | Read current and the visible prior box. An absent or differently typed prior value clears has_before. |
 | gc_look_typed_reason | Emit the empty committed value message for 2. Returns zero for no message or 4294967295 on a short buffer. |
+
+## Instance keys
+
+Import shared/instance.lsrk and payload.lsrk. Use a dedicated
+GcPayloadPool, cell arena and byte arena for a namespace of instances.
+Never change bytes after interning or create a claim by copying a
+record without retaining. Keep an instance's claims alive while any
+declaration, table or observation still uses its token.
+
+| Name | Contract |
+|---|---|
+| GcInstanceKey, gc_instance_empty | A vacant claim scoped by namespace and index in that order. The world index is u32::MAX. |
+| gc_instance_intern | Intern canonical Key::write bytes. A match retains the existing claim. Failure leaves the empty destination unchanged. |
+| gc_instance_token | Obtain an owner ID for the instance table. Zero means absent or stale. Use a separate table for entity owners. |
+| gc_instance_order | Compare scopes and canonical bytes. Returns 1 less, 2 equal, 3 greater or 0 for an invalid operand. |
+| gc_instance_drop | Release one claim. The last release may compact bytes. Resolve again before lending a key span. |
+
+Use gc_payload_share to clone a live claim in the same scope.
+Pool-local tokens denote identity only. Ordering always uses the
+scope and bytes and a byte prefix sorts first.

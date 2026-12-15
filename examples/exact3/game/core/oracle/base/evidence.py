@@ -137,11 +137,13 @@ if 'delivery' in groups:
 
 
 def shared_checks():
+    from test_report import verified
     reports = {}
     for driver in sorted((g/'shared').glob('*_test.lsrk')):
         name = driver.stem.removesuffix('_test')
         assert digest(driver) == digest(Path('shared')/driver.name)
-        count = tests(f'shared/{name}.tests')
+        names = verified(driver.name, f'shared/{name}.tests.json')
+        count = len(names)
         assert text(f'shared/{name}.run').splitlines()[0] == f'{name} Wasm passed {count} imported tests'
         targets = {}
         for target, suffix in [('native64', 'native'), ('wasm32', 'build')]:
@@ -149,7 +151,7 @@ def shared_checks():
             approved, total = map(int, match.groups())
             assert total >= approved
             targets[target] = dict(approved=approved, total=total, residual=total-approved)
-        reports[name] = dict(three_arm=count, wasm=count, lean=targets,
+        reports[name] = dict(three_arm=count, names=names, wasm=count, lean=targets,
                              sha256=digest(driver), wasm_sha256=digest(f'shared/{name}.wasm'))
     assert reports['look']['three_arm'] >= 5
 
@@ -180,6 +182,7 @@ def shared_checks():
     verify_trace('presentation', 3, 'words', 228, 'presentation observations')
     verify_trace('pending', 4, 'words', 72, 'pending observations')
     verify_trace('typed', 2, 'words', 144, 'typed observations')
+    verify_trace('instance', 2, 'cases', 576, 'owner comparisons')
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')

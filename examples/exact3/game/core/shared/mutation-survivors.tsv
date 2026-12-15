@@ -24,3 +24,4 @@ presentation.lsrk	34	0	1	The initial before word of a spare row is overwritten w
 argwire.lsrk	36	5	6	This weakens a precondition. All registered decoders and the checked host trace pass only tags 0 through 5, so no valid call changes.
 argwire.lsrk	38	0	1	The size argument is read only for op 0. Unit calls gd_boundary with op 6, which compares reader position with input length.
 argwire.lsrk	41	0	1	The finish check uses op 6 and ignores the size argument. Positions are independently checked against Rust for trailing bytes.
+instance.lsrk	25	claim.generation!=0	false	Both gc_payload_share and gc_payload_put reject an occupied destination before editing any state. This early return only saves a scan.

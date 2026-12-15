@@ -2247,3 +2247,31 @@ Four waiting paths account for 3,734 lines.
 The joined build in core.pcJnFR46 passed on both targets with
 7,284/13,095 checks approved and 5,811 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Instance key storage
+
+[observed] For Owner::Instance the scope tuple sorts before the
+canonical byte key. In particular an empty key is valid, a prefix
+sorts before a longer spelling and byte 255 is unsigned. The handle
+is stable through payload compaction. Each registration and pending
+declaration must keep its own claim while retaining the token.
+
+[observed] On compiler 335a4d45 the unchanged implementation rejected
+98 of 100 edits in the initial sweep with no timeouts. Removing the
+early occupied-destination check still reaches the same refusal in
+both downstream claim operations. A stale token check was missing
+after a slot had been reused. With the new assertion, the edit
+suppressing the live-claim guard failed test_gc_key_retire on all
+three arms of 3214567e. The four waiting files contain 3,723 lines.
+
+[observed] All 576 ordered pairs of 24 Rust Owner values matched
+on native and Wasm, including both extreme scopes, duplicate keys
+and embedded zero bytes. Skipping and replacing the K answer both
+failed. The shared harness requires a completed version 2 report for
+each named file, all three arms, exact test names without duplicates,
+all statuses passed and no entry errors. Six malformed or incomplete
+reports were refused. Every Wasm test count is checked against the
+corresponding native count. The join passed all 46 shared tests.
+The joined build in core.JqxcjymQ passed on both targets with
+7,290/13,111 checks approved and 5,821 residual checks per target.
+The production Wasm module occupies 572,062 bytes.
