@@ -27,3 +27,21 @@ lines from each end without crossing the common prefix. Duplicate
 condition keys and long axis lists use open addressing. Lean verified
 the helpers in isolation from the eventual entry. Differential and
 integrated evidence is still needed for those operations.
+
+The batch index maps exact names to grammar rows. Each operation updates
+one linked line without changing any other row's ID. The Rust reference
+sorts targets bottom-up. Stable links let K visit the targets in input
+order after admitting additions. In both implementations a conditional
+rewrite preserves the original condition order. The mixed-run guard
+disallows reordering when a new first child can affect indentation.
+An overwritten dial is parsed before the next write.
+
+A first scratch integration passed all 279 exact-forma tests, with the
+four editor sources replaced and the original batch tests retained.
+The 205 contract-lower tests also passed. The independent role oracle
+does not exercise the final check. The additional Rust harness invokes
+47 test functions and records the edits and plans that cross the public
+boundary. Large sweeps remain native. Small packets compare exact text,
+raw Restore fields, refusal positions and messages on the three builds.
+The first mutation pass missed a kind delimiter. The added row has a
+written kind and a six-space first child. See oracle/harvest.rs.

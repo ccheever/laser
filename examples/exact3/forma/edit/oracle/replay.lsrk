@@ -1,13 +1,108 @@
+fn forma_edit_probe(src, p, roles, text, back, error: Slice[u8], mode: u32) -> bool:
+	facets no_gc, fuel
+	var scan: FixedArray[u32,6144]=fixed_new()
+	var words: FixedArray[u32,12288]=fixed_new()
+	var tmp: FixedArray[u8,12288]=fixed_new()
+	var tape: FixedArray[u8,49152]=fixed_new()
+	var buf: FixedArray[u8,16384]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	var inv: FixedArray[u8,16384]=fixed_new()
+	var err: FixedArray[u8,16384]=fixed_new()
+	var res: FixedArray[u64,7]=fixed_new()
+	let status=forma_apply_all_with(src:, p:, roles:, start: 0, mode:, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())
+	if error.len!=0:
+		return status==1 and res[3]==as_u64(error.len) and err.as_slice().eq_at(0,error) and res[2]==0 and res[4]==0
+	if status!=0 or res[1]!=0 or res[0]!=as_u64(p.read_u32_le(0)): return false
+	if res[2]!=as_u64(text.len) or res[4]!=as_u64(back.len): return false
+	if res[6]!=as_u64(1-mode): return false
+	return dst.as_slice().eq_at(0,text) and inv.as_slice().eq_at(0,back)
+
+fn forma_edit_declaration_probe(src, roles, name, value, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var scan: FixedArray[u32,256]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var heads: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u32,256]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	let size=forma_parse(src:, edit lines: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: tape.as_mut_slice())
+	if (size>>32)!=0: return false
+	let t=tape.as_slice().take(as_u32(size))
+	let count=forma_edit_names(t:, roles:, edit heads: heads.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if count==FORMA_SHORT: return false
+	let got=forma_edit_resolve(t:, roles:, name:, heads: heads.as_slice(), rows: rows.as_slice(), edit err: err.as_mut_slice())
+	let line=expected.read_u32_le(0)
+	if line==0:
+		let message=expected.tail(4+4).take(expected.read_u32_le(4))
+		return (got>>32)==1 and as_u32(got)==message.len and err.as_slice().eq_at(0,message)
+	if got>=as_u64(count): return false
+	let at=as_u32(got)*8
+	let id=rows[at]
+	let authored=expected.tail(8+4).take(expected.read_u32_le(8))
+	if not forma_equal(a: authored, b: t.tail(id+4).take(t.read_u32_le(id))): return false
+	if line!=rows[at+1] or expected.read_u32_le(4)!=rows[at+2]: return false
+	let flag=12+authored.len
+	let kind=rows[at+3]
+	if forma_edit_is_dial(kind)!=(expected.read_u32_le(flag)!=0): return false
+	let op=forma_edit_declare(name: authored, value:, kind:, ranged: rows[at+4], edit err: err.as_mut_slice())
+	let want=expected.read_u32_le(flag+4)
+	if want<2: return op==want
+	let message=expected.tail(flag+8+4).take(expected.read_u32_le(flag+8))
+	return op==message.len and err.as_slice().eq_at(0,message)
+
 fn forma_edit_replay(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var i: u32=0
-	while i<s.len:
-		let n=s.read_u32_le(i+1)
-		let roles=s.tail(i+5).take(n)
-		i+=5+n
-		let m=s.read_u32_le(i)
-		let q=s.tail(i+4).take(m)
-		i+=4+m
-		if forma_edit_role(roles:, name: q)!=s.read_u32_le(i): return false
-		i+=4
+	var pos: u32=0
+	while pos<s.len:
+		let row=s.tail(pos+4).take(s.read_u32_le(pos))
+		pos+=row.len+4
+		let tag=row[0]
+		if tag==0:
+			let roles=row.tail(1+4).take(row.read_u32_le(1))
+			let at=roles.len+5
+			let name=row.tail(at+4).take(row.read_u32_le(at))
+			if forma_edit_role(roles:, name:)!=row.read_u32_le(at+4+name.len): return false
+		else if tag==1:
+			let src=row.tail(2+4).take(row.read_u32_le(2))
+			let a=6+src.len
+			let p=row.tail(a+4).take(row.read_u32_le(a))
+			let b=a+4+p.len
+			let roles=row.tail(b+4).take(row.read_u32_le(b))
+			let c=b+4+roles.len
+			let text=row.tail(c+4).take(row.read_u32_le(c))
+			let d=c+4+text.len
+			let back=row.tail(d+4).take(row.read_u32_le(d))
+			let e=d+4+back.len
+			if not forma_edit_probe(src:, p:, roles:, text:, back:, error: row.tail(e+4).take(row.read_u32_le(e)), mode: as_u32(row[1])): return false
+		else if tag==2:
+			let src=row.tail(1+4).take(row.read_u32_le(1))
+			let a=5+src.len
+			let roles=row.tail(a+4).take(row.read_u32_le(a))
+			let b=a+4+roles.len
+			let name=row.tail(b+4).take(row.read_u32_le(b))
+			let c=b+4+name.len
+			let value=row.tail(c+4).take(row.read_u32_le(c))
+			if not forma_edit_declaration_probe(src:, roles:, name:, value:, expected: row.tail(c+4+value.len)): return false
+		else if tag==3:
+			let names=row.tail(5).take(row.read_u32_le(1))
+			let i=names.len+5
+			let name=row.tail(i+4).take(row.read_u32_le(i))
+			var diag: FixedArray[u8,256]=fixed_new()
+			if forma_edit_lookup(names:, roles: b"", name:, edit err: diag.as_mut_slice())!=as_u64(row.read_u32_le(i+4+name.len)): return false
+		else if tag==4:
+			let value=row.tail(5).take(row.read_u32_le(1))
+			let i=value.len+5
+			let expected=row.tail(i+4).take(row.read_u32_le(i))
+			var result: FixedArray[u8,128]=fixed_new()
+			let n=forma_edit_meta(key: b"key", value:, edit dst: result.as_mut_slice())
+			if n!=expected.len or not result.as_slice().eq_at(0,expected): return false
+		else: return false
 	return true
+
+@export_abi
+pub fn test_forma_edit_capacity() -> bool:
+	var bytes: FixedArray[u8,4]=fixed_new()
+	if forma_edit_spaces(edit dst: bytes.as_mut_slice(), pos: 2, count: 3)!=FORMA_SHORT: return false
+	if forma_edit_spaces(edit dst: bytes.as_mut_slice(), pos: 2, count: 2)!=4: return false
+	return bytes[0]==0 and bytes[1]==0 and bytes[2]==32 and bytes[3]==32

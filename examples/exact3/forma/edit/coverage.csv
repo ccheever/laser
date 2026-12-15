@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/edit.rs,1288,src,partial,2,roles.lsrk packet.lsrk document.lsrk,role spelling at rung 2 only
-forma/src/edit/batch.rs,623,src,untouched,0,,edit
-forma/src/edit/declarations.rs,134,src,partial,0,declarations.lsrk,awaiting ABI replay
-forma/src/edit/params.rs,155,src,partial,0,params.lsrk,awaiting ABI replay
-forma/tests/it/edit.rs,1259,test,untouched,0,,edit
-forma/tests/it/edit_params.rs,333,test,untouched,0,,edit
-forma/tests/it/limits_sweep.rs,518,test,untouched,0,,edit
+forma/src/edit.rs,1288,src,partial,0,edit.lsrk packet.lsrk roles.lsrk document.lsrk tokens.lsrk rename.lsrk,Pending full gate and publication audit
+forma/src/edit/batch.rs,623,src,partial,0,batch.lsrk edit.lsrk,Pending full gate
+forma/src/edit/declarations.rs,134,src,partial,0,declarations.lsrk,Pending full gate
+forma/src/edit/params.rs,155,src,partial,0,params.lsrk,Pending full gate
+forma/tests/it/edit.rs,1259,test,untouched,0,,Pending full gate
+forma/tests/it/edit_params.rs,333,test,untouched,0,,Pending full gate
+forma/tests/it/limits_sweep.rs,518,test,untouched,0,,Pending full gate

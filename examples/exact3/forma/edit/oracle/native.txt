@@ -1,0 +1,127 @@
+! edit 283 004383f6db62c94d
+! edit 309 ad9cbe15fcbc6cfe
+! edit 339 12c2536628e03f05
+! edit 15531 16a070c31ce2f0db
+! edit 15536 29fa4ad92dbd9d7b
+! edit 15536 28c7c4ca4159a223
+! edit 15518 e1385635b2f420e2
+! edit 15531 352f44616c30be32
+! edit 15511 cedda6ef385eaaab
+! edit 15490 d84dd96a537600bf
+! edit 15445 7399d37ea1192789
+! edit 15530 116e5871bc9974f9
+! edit 15527 b18dfde7a4b8b8ad
+! edit 15556 fba6eff3724badd0
+! edit 15531 11e37448b026d18d
+! edit 15505 8ed060ae85fcf6e7
+! edit 15524 c4449bf729ccb531
+! edit 15512 3b9c6050bf6cc924
+! edit 15554 e2accea28eb22340
+! edit 15521 abc876794afe1985
+! edit 15554 8656b4bea5acc5cc
+! case edit::each_operation_on_the_clone_is_a_small_diff_and_undoes
+! edit 15458 3be7da86c5386a16
+! edit 15445 778b5f4677351e19
+! case edit::a_token_and_its_whens_go_and_come_back_whole
+! case edit::a_dial_is_set_and_comes_back
+! edit 11791 1301aff7c58efde5
+! edit 8186 e69bda2e57ae7c4b
+! edit 8174 6510e272c0d2de64
+! edit 8217 c0274268d45b1613
+! edit 8368 2bc099eb28cb5437
+! edit 8205 d170caab841deb8e
+! case edit::an_edit_the_checker_refuses_or_naming_nothing_is_refused
+! edit 1529 f25a4ea2698eb9dc
+! edit 1520 a26dca3422b77484
+! case edit::the_inverse_restores_any_design_byte_for_byte
+! case edit::a_rename_touches_only_names_and_a_field_writes_one_line
+! case edit::a_token_added_last_goes_after_the_comments_inside_the_block
+! case edit::a_line_added_to_a_crlf_design_ends_as_its_lines_do
+! case edit::a_rename_leaves_metadata_alone
+! case edit::a_rename_keeps_kind_annotations
+! case edit::a_restore_is_an_inverse_and_a_value_carries_nothing_after_it
+! case edit::a_rename_that_would_fold_differently_is_refused_and_a_role_is_found_by_its_spelling
+! case edit::removing_a_token_keeps_fmts_blanks_and_names_find_roles_as_the_checker_does
+! plan 972 bb87ec965130d6db
+! plan 304 b970d6cada599dd6
+! case edit::a_plan_counts_its_hunk_names_each_change_by_file_and_skips_a_file_left_alone
+! case edit::an_axis_goes_after_the_axes_there_are_or_in_a_new_block_after_the_header
+! plan 787 c2d4a9d7652587c4
+! plan 571 ac2e9a2b01fbc893
+! plan 802 262724f798495cf2
+! plan 488 ffa2b83e1328b7fd
+! plan 293 ea59a4bd092ed921
+! case edit::plan_refolds_the_synthetic_tokens_and_a_lost_one_is_rebuild
+! plan 754 2de4bbb23c9db8ce
+! plan 766 711b9f8f1d9c2156
+! plan 802 9fd9fedf097fbc3b
+! plan 743 001b1e869c7e5f6b
+! case edit::a_length_or_number_edit_is_live_and_a_kind_change_rebuilds
+! plan 845 38bd405107bbcfbf
+! plan 805 d1b67348a54f512f
+! plan 820 11072a9b5a60c3b6
+! plan 796 8b0ba9cdc18ee57e
+! plan 730 a15008342bc2c7d2
+! case edit::a_type_value_edit_is_live_and_a_longhand_or_family_change_rebuilds
+! plan 624 817816c3885b250e
+! plan 633 7fd8dae94f14844f
+! plan 630 ae6132820853b766
+! plan 608 a63e31d08311ad9d
+! plan 617 1004429a1ef27e5d
+! plan 605 c4b8496b6a169340
+! plan 627 aab2112ac33fff91
+! plan 636 a9cfba38efe4e570
+! plan 633 7ef7f76916a9bced
+! plan 624 91152b9e65d8db4a
+! plan 874 60ee19ba90acf787
+! plan 770 9b4f13f2cfd70627
+! case edit::the_class_asks_the_plans_retention
+! plan 516 1b3808071589f6b6
+! plan 513 c26881fc081190cd
+! plan 549 bfdbf2f6589fa9b5
+! plan 546 a26710fe92cd400c
+! case edit::a_keyframes_role_spelling_folds_its_override
+! case edit_params::a_rename_updates_param_pairs
+! edit 1075 43d05c2af6b77ee3
+! case edit_params::a_rename_preserves_literal_component_defaults
+! edit 1096 7417e68013114c2a
+! case edit_params::a_rename_preserves_component_icon_sources
+! case edit_params::a_rename_updates_component_defaults
+! case edit_params::set_param_writes_the_params_block_and_undo_restores_absence
+! case edit_params::a_param_set_is_refused_where_it_cannot_be_written
+! case edit_params::set_param_finds_a_commented_or_indented_block_and_a_rename_follows_its_values
+! edit 1054 622aaa455582a5ef
+! case edit_params::a_rename_is_proved_with_the_params_and_an_emptied_block_goes_whole
+! plan 2247138 e4d9ad3a7a604903
+! case limits_sweep::a_write_changing_every_token_plans_in_moments
+! case limits_sweep::a_base_name_read_everywhere_checks_in_moments
+! case limits_sweep::many_one_value_axes_check_in_moments
+! case limits_sweep::unknown_names_beside_many_icons_check_in_moments
+! case limits_sweep::long_pair_lists_check_in_moments
+! case limits_sweep::history_over_large_designs_is_linear
+! edit 147710 2a00766d962aa069
+! case limits_sweep::long_whens_compare_in_moments
+! edit 32183 97e68fa52ec05898
+! case limits_sweep::a_large_tailwind_import_has_bounded_work
+! case limits_sweep::many_astryx_variables_group_in_moments
+! case limits_sweep::many_shadcn_themes_are_refused_in_moments
+! case limits_sweep::axes_and_when_lines_are_capped
+! edit 1249813 5f219cc3496d18c4
+! edit 1649518 ee2d4b6bb4fed490
+! case limits_sweep::a_transaction_of_value_writes_parses_the_design_once
+! edit 1236134 a501cc699d2b3ec3
+! edit 929006 4112ec8b4009efa6
+! case limits_sweep::a_transaction_of_new_tokens_parses_the_design_once
+! case limits_sweep::an_import_past_the_axes_cap_is_refused_with_its_id
+! edit 1758806 806d0e4b707c1ae4
+! edit 1485202 616903979402f2f6
+! edit 668766 7e3bb8adf3734c82
+! case limits_sweep::mixed_runs_and_long_axes_apply_in_moments
+! edit 1807867 dd2d54d23d3ab607
+! edit 1816384 7e8fafc9820fb3d8
+! case limits_sweep::alternating_values_and_new_tokens_apply_in_moments
+! case limits_sweep::many_dtcg_theme_groups_group_in_moments
+! edit 920717 459ff9f54066b3b1
+! case limits_sweep::values_on_a_token_gone_are_refused_after_one_parse
+! edit 3685859 6fe44a7493560d67
+! case limits_sweep::alternating_themed_values_and_new_tokens_apply_in_moments

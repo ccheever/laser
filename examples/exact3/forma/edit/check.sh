@@ -14,4 +14,5 @@ if [[ $OSTYPE == darwin* && -z ${SDKROOT:-} ]]; then
     sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
     for sdk in "$volume$sdkdir"/MacOSX26.*.sdk(N); do export SDKROOT="$sdk"; done
 fi
+if [[ "${1:-}" == audit ]]; then shift; exec python3 edit/oracle/audit.py "$@"; fi
 exec python3 edit/oracle/check_edit.py "$@"
