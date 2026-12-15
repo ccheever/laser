@@ -13,6 +13,7 @@ def run(*cmd,cwd=None,negative=False):
     cmd=list(map(str,cmd))
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     command=' '.join(cmd).replace(str(s),'$S').replace(str(r),'$R').replace(str(target),'$RELEASE').replace(laser,'$LASER')
+    command=re.sub(r'(-L dependency=\$RELEASE/build/[^ ]+ )+',r'-L dependency=$RELEASE/build/*/*/out (each) ',command)
     log.append(dict(cmd=command,status=p.returncode))
     if p.returncode and not negative: (s/"failure.log").write_text(p.stdout)
     if (p.returncode!=0)!=negative:
@@ -25,6 +26,7 @@ def generate():
     sys.path.insert(0,"oracle")
     run('cargo','build','--offline','--locked','--release','-p','exact-game-replay','-p','exact-game-core','-p','exact-game-data',cwd=r)
     shutil.copy(r/'src/keeper.rs',s/'original.rs')
+    for name in ['tests','examples']: (s/name).symlink_to(r/name)
     for f in ['malformed/cases.rs','fixtures/legacy-input.capsule.hex']:
         shutil.copy(r/'tests'/f,s)
     for file in Path('oracle').glob('*.rs'):

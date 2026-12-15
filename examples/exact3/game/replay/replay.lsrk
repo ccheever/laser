@@ -63,3 +63,16 @@ pub fn gr_nearest(ticks: Slice[u64], target: u64) -> u32:
 			high=mid
 	if low==0: return GD_NONE
 	return low-1
+
+// Variant order and fingerprints are checked before comparing payload
+// shapes. Missing names are allowed only when both fingerprints exist.
+@export_abi
+pub fn gr_compatible(before, pos: u32, saved, current: u64, left, right: Slice[u8], mode: u32) -> u32:
+	if pos<before: return 1
+	if saved!=0 and current!=0:
+		if saved!=current and mode!=4: return 2
+	else if left.len==0 or right.len==0:
+		return 510
+	if base_compare(a: left, b: right)==0: return 0
+	if mode!=3 and (left.len==0 or right.len==0): return 0
+	return 3

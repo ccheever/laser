@@ -147,3 +147,52 @@ fn gr_check_token(row: Slice[u8]) -> bool:
 	let back=gr_unescape(edit dst: dst.as_mut_slice(), data: expected, name:)
 	if back.code!=0 or back.written!=n: return false
 	return gd_match(src: dst.as_slice(), pat: src.take(n), at: 0)
+
+fn gr_check_line(row: Slice[u8]) -> bool:
+	let size=row.read_u32_le(21)
+	let payload=row.tail(25)
+	let data=payload.tail(size)
+	let p=gr_line(data:, current: row.read_u64_le(12), started: row[20]!=0)
+	if p.code!=row.read_u32_le(0): return false
+	if p.code!=0: return true
+	if p.tag!=row.read_u32_le(4) or p.required!=row.read_u32_le(8): return false
+	if p.format==0: return size==0
+	if p.format==1: return p.tag==1
+	if p.format==2: return p.body<=data.len and data.len-p.body==size*2
+	if p.format==3: return size==4 and p.value==as_u64(payload.read_u32_le(0))
+	if p.format==4: return size==8 and p.value==payload.read_u64_le(0)
+	return p.format==5 and size>=12 and p.value==payload.read_u64_le(0)
+
+fn gr_check_declaration(row: Slice[u8]) -> bool:
+	let d=gr_declaration(row.tail(8))
+	return d.code==row.read_u32_le(0) and d.args==row.read_u32_le(4)
+
+fn gr_check_nested(row: Slice[u8]) -> bool:
+	let family=row.read_u64_le(0)
+	let kind=as_u32(row.read_u64_le(8))
+	let expected=as_u32(row.read_u64_le(16))
+	if family==0: return gr_load_cause(kind:, saved_content: false)==expected
+	if family==1: return gr_refused_cause(kind)==expected
+	return gr_utf8_cause(kind==1)==expected
+
+fn gr_check_sequence(row: Slice[u8]) -> bool:
+	let p=gr_sequence(word: row.tail(4), left: 0, empty: true)
+	return p.code==row.read_u32_le(0)
+
+fn gr_check_example(row: Slice[u8]) -> bool:
+	let expected=row.read_u32_le(0)
+	let text=row.read_u32_le(4)!=0
+	if gr_wasm_number(row.tail(16).take(5))!=expected: return false
+	let status=gr_wasm_case(data: row.tail(21), size: row.read_u64_le(8), text:, names: true)
+	if text or expected==971: return status==GD_NONE
+	return status==expected
+
+fn gr_check_legacy(row: Slice[u8]) -> bool:
+	let hash=gr_wasm_legacy(names: row.read_u64_le(0)!=0, text_code: 0, same: row.read_u64_le(8)!=0, end: row.read_u64_le(16), hash: row.read_u64_le(24), error: as_u32(row.read_u64_le(32)))
+	return hash==row.read_u64_le(40)
+
+fn gr_check_limit(row: Slice[u8]) -> bool:
+	return gr_wasm_limit(code: row.tail(16), end: row.read_u64_le(8))==as_i64(row.read_u64_le(0))
+
+fn gr_check_start(row: Slice[u8]) -> bool:
+	return gr_wasm_number(row.tail(4))==row.read_u32_le(0)

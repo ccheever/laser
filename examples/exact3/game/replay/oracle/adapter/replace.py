@@ -197,8 +197,16 @@ def apply(src):
         0=>Ok(()),
         _=>Err(refusal::capsule_size(len,MAX_CAPSULE_BYTES)),
     }''')
+    region('refusal','            #[cfg(not(all(target_arch', '        } )*', '            fragment(stringify!($name),vec![$(Slot::from($arg)),*])\n')
     region('refusal','macro_rules! refusals','    ($( $name',shim('fragment')+'macro_rules! refusals {\n')
-    region('refusal','Error(Fragment::new(format!($message)', ' }', 'fragment($code,&[$($arg.slot()),*],vec![$($arg.into()),*])')
+    # Restore &'static str from K's numeric code without leaking a String.
+    import re
+    declarations=(src/'refusal.rs').read_text()
+    codes=re.findall(r'= "E(\d{4})":',declarations)
+    assert len(codes)==119
+    arms=''.join(f'{int(c)}=>"E{c}",' for c in codes)
+    with (src/'refusal.rs').open('a') as f:
+        f.write("fn code_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
     region('cause','    match e.kind()','\n}', '''    let kind=match e.kind(){
         IntErrorKind::Empty=>0,IntErrorKind::InvalidDigit=>1,
         IntErrorKind::PosOverflow=>2,IntErrorKind::NegOverflow=>3,
@@ -213,3 +221,117 @@ def apply(src):
         955=>crate::refusal::utf8_incomplete(e.valid_up_to()).0,
         _=>unreachable!()
     }''')
+    region('text','            let (key, rest) = line.split_once', '            room(&w, bytes.len())?', '''            let plan=grbindings::ffi::gr_line(line.as_bytes(),current.unwrap_or_default(),current.is_some()).unwrap();
+            match plan.code{
+                0=>{},
+                945=>return Err(refusal::text_field()),
+                946=>return Err(refusal::text_number()),
+                948=>return Err(refusal::text_tick_first()),
+                950=>return Err(refusal::optional_payload()),
+                951=>return Err(refusal::text_part()),
+                _=>unreachable!()
+            }
+            let tag=plan.tag as u16;
+            let required=plan.required!=0;
+            let rest=&line[plan.body as usize..];
+            let bytes=match plan.format{
+                0=>vec![],
+                1=>{
+                    let mut v=rest.split_whitespace();
+                    let id=Identity{logic:parse(v.next())?,content:parse(v.next())?};
+                    if v.next().is_some(){return Err(refusal::identity_field());}
+                    data::encode(&id)
+                }
+                2=>payload(&w,rest)?,
+                3=>data::encode(&(plan.value as u32)),
+                4=>{
+                    if tag==20{current=Some(plan.value);}
+                    data::encode(&plan.value)
+                }
+                5=>frame(&w,plan.value,rest,&shapes)?,
+                _=>unreachable!()
+            };
+''')
+    swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
+    region('codec','    if source.len() > MAX_CAPSULE_BYTES', '    Ok(out)', '''    use data::DecodeError;
+    let mut out=Vec::new();
+    let mut at=0;
+    loop {
+        let part=grbindings::ffi::gr_next(source,at,crate::fault!(_options,TrailingParts),
+            crate::fault!(_options,IgnoreDigest)).unwrap();
+        let offset=part.at as usize;
+        match part.code{
+            900=>return Err(refusal::capsule_size(source.len(),MAX_CAPSULE_BYTES)),
+            901=>return Err(malformed(match part.detail{
+                0=>DecodeError::End{at:offset},
+                1=>DecodeError::Invalid{at:offset,what:"a bool"},
+                2=>DecodeError::Invalid{at:offset,what:"the end of the value"},
+                _=>unreachable!()
+            })),
+            902=>return Err(refusal::format()),
+            903=>return Err(refusal::suffix()),
+            904=>return Err(refusal::end_digest()),
+            0=>{},
+            _=>unreachable!()
+        }
+        if at!=0 {
+            out.push(Part{tag:part.tag as u16,required:part.required!=0,
+                bytes:source[part.body as usize..part.end as usize].to_vec()});
+        }
+        at=part.end;
+        if at as usize==source.len(){break;}
+    }
+''')
+    region('codec','        w.u16(self.tag);','\n    }','''        let mut bytes=vec![0;7+self.bytes.len()];
+        let n=grbindings::ffi::gr_write_part(&mut bytes,0,self.tag as u32,self.required,&self.bytes).unwrap();
+        assert_eq!(bytes.len(),n as usize);
+        w.raw(&bytes);''')
+    region('replay','        if h.identity != identity','        if !fault!(_options, IgnoreShapes)', '''        match grbindings::ffi::gr_replay_contract(h.identity==identity||fault!(_options,IgnoreIdentity),
+                h.schema==schema(&d)||fault!(_options,IgnoreSchema),0,true,true).unwrap(){
+            967=>return Err(refusal::identity()),
+            968=>return Err(refusal::schema()),
+            _=>{}
+        }
+''')
+    region('replay','        if h.chance != d.chance','        let args = exact_game_data', '''        match grbindings::ffi::gr_replay_contract(true,true,0,h.chance==d.chance||fault!(_options,IgnoreChance),
+                h.tick_rate==d.tick_rate||fault!(_options,IgnoreRate)).unwrap(){
+            969=>return Err(refusal::chance()),
+            970=>return Err(refusal::rate()),
+            _=>{}
+        }
+''')
+    region('replay','    let either = |name:', '    for (id, variants)', '')
+    region('replay','            if after.is_some_and(|before| at < before)', '                    let by_print =', '''            let action=grbindings::ffi::gr_compatible(after.unwrap_or_default(),at as u32,v.print,n.print,
+                v.name.as_bytes(),n.name.as_bytes(),_mode as u32).unwrap();
+            after=Some(at as u32);
+            match action{
+                1=>return Err(changed((input,&n.name))),
+                2=>{
+''')
+    region('replay','            } else if v.name.is_empty() || n.name.is_empty()', '        }\n    }\n    #[cfg(test)]','''                510=>return Err(refusal::unprinted()),
+                3=>return Err(changed((input,&v.name))),
+                _=>{}
+            }
+''')
+    # Transport payloads according to the frozen GcLoadError and GcRefused
+    # variant order. K selects the table row, including saved content class.
+    codes=[150,151,152,153,154,167,168,155,176,156,None,157,159,None,None,158]
+    literal=lambda code:f'"E{code:04d}"'
+    for kind,code in enumerate(codes,1):
+        if code: swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_load_cause({kind},false).unwrap())')
+    swap('cause','if *saved_content { "E0169" } else { "E0170" }',
+        'cause_literal(grbindings::ffi::gr_load_cause(11,*saved_content).unwrap())')
+    refused=[160,161,162,163,175,164,165,166]
+    for kind,code in enumerate(refused,1):
+        swap('cause',literal(code),f'cause_literal(grbindings::ffi::gr_refused_cause({kind}).unwrap())')
+    with (src/'cause.rs').open('a') as f:
+        arms=''.join(f'{c}=>{literal(c)},' for c in codes+refused+[169,170] if c)
+        f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
+    region('events','                let n = words\n                    .next()?', '                words.fits(w, 4)?;', '''                let result=grbindings::ffi::gr_sequence(words.next()?.as_bytes(),words.left as u32,least==0).unwrap();
+                let n=result.written as usize;
+                match result.code {
+                    956=>return Err(refusal::nothing_held(n,r.position())),
+                    936=>return Err(refusal::event_count()),
+                    _=>{}
+                }
+''')

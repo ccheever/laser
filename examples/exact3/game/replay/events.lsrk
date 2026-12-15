@@ -38,3 +38,18 @@ fn gr_event(edit r: GDReader, data: Slice[u8], contacts: bool) -> u32:
 	r.ty=at
 	r.tag=gr_category(kind:, player: as_u8(who))
 	return 0
+
+// Parse the sequence count before attempting to consume even one value.
+// Keep n on E0956 since the caller includes it in the typed refusal.
+@export_abi
+pub fn gr_sequence(word: Slice[u8], left: u32, empty: bool) -> GrToken:
+	var n: FixedArray[u64, 1]=fixed_new()
+	var p=GrToken(code: 936, written: 0, at: 0)
+	if base_integer(s: word, is_signed: false, edit dst: n.as_mut_slice())!=0: return p
+	if n[0]>4294967295: return p
+	p.written=as_u32(n[0])
+	if empty and p.written!=0:
+		p.code=956
+	else if p.written<=left:
+		p.code=0
+	return p

@@ -1,4 +1,4 @@
-envelope	return 903	return 902
+envelope	p.code=903	p.code=902
 envelope	!=gr_digest(src.take(at))	==gr_digest(src.take(at))
 digest	return gd_finish(v: v, rounds: 1, final_rounds: 3)	return gd_finish(v: v, rounds: 1, final_rounds: 2)
 pins	state.spacing=state.spacing*2	state.spacing=state.spacing*3
@@ -26,3 +26,15 @@ cause	if kind==1: return 953	if kind==1: return 500
 refusal	if ch==2 or ch==5: value=b	if ch==2 or ch==5: value=a
 token	if gr_plain(ch):	if not gr_plain(ch):
 pins	if old.tick==tick: return 4294967295	if old.tick!=tick: return 4294967295
+line	if body.len==0:	if body.len!=0:
+line	if tag==30: p.required=0	if tag==30: p.required=1
+line	p.code=948	p.code=947
+declaration	GrDeclaration(code: 901, args: 4)	GrDeclaration(code: 901, args: 3)
+nested	if kind==5: return 175	if kind==5: return 164
+nested	if kind==16: return 158	if kind==16: return 159
+nested	if incomplete: return 955	if incomplete: return 954
+sequence	if empty and p.written!=0:	if empty and p.written==0:
+example	if size>GR_MAX_CAPSULE_BYTES: return 900	if size>GR_MAX_CAPSULE_BYTES: return 901
+legacy	if error!=0 or end!=3:	if error!=0 or end!=4:
+limit	return as_i64(end)	return as_i64(end)+1
+start	return as_u32(n[0])	return as_u32(n[0])+1

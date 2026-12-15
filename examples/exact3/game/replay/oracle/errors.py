@@ -13,7 +13,7 @@ def prepare(r,s):
             v=['171','4','7'][len(args)]
             args.append({'String':'"Ray".into()', 'Fragment':'refusal::frame_messages().0',
                         "&'static str":'"Ray"'}.get(ty,v))
-        out.append(f'    sample(refusal::{name}({",".join(args)}));')
+        out.append(f'    sample("{name}",refusal::{name}({",".join(args)}));')
     assert len(out)==119
     (s/'declarations.rs').write_text('fn declarations(){\n'+'\n'.join(out)+'\n}\n')
     tests=(r/'tests/refusals.rs').read_text()
