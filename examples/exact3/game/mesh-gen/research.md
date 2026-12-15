@@ -35,33 +35,45 @@ and synthetic nonunit inputs to exercise both dot product clamps.
 The paired workload builds oriented boxes. It includes adapter traffic and
 validation and excludes foliage, callback time and large imported shapes.
 
-The separate kmutate scans initially refused 31 of 40 mesh changes, 26 of
-40 solid changes, 27 of 40 foliage changes and 32 of 40 composition changes.
-I reapplied the 26 behavior-changing survivors to the expanded replay, which
-refused each one. On ambiguous lines all matching operator positions were
-tested. The other 18 changes are listed in mutation-survivors.tsv. Private
-success sentinels do not control publication. K validates both emitted counts
-against the requested tail. The scan line numbers in oracle/km.tsv precede
-the 16-line face budget insertion at mesh.lsrk line 156. The new tests cover
-the exact axis and transport cutoffs, leaf clamping, individual storage
-shortages, incomplete index triples and exact degeneracy threshold. Lean
-refused a three-iteration test loop, so the three assertions are explicit.
+The separate kmutate scans initially refused 37 of 40 mesh changes, 34 of
+40 solid changes, 30 of 40 foliage changes and 39 of 40 composition changes.
+The three changes to dimension comparisons and foliage validation that
+survived are now refused by test_zero_dimension. Reapplying them tested all
+matching operator positions on each line. See oracle/km.tsv. The remaining
+17 changes are equivalent. See mutation-survivors.tsv. Private success
+sentinels do not control publication. K validates both emitted counts
+against the requested tail. The tests cover the axis and transport cutoffs,
+leaf clamping, individual storage shortages, incomplete index triples and
+exact degeneracy threshold. Lean refused a three-iteration test loop, so
+the three assertions are explicit.
+
+The largest test allocates 76,172 bytes of fixed arrays in a single
+function. The Wasm replay explicitly links a two MiB stack and compares
+the foliage digest. The library uses caller storage. No signed i64 slice,
+arena, eq_at, duplicate declaration or unresolved call was found. Decimal
+arithmetic in the vendored angle reduction is binary64. The binary32
+factors in primitive construction are typed locals.
 
 All three unmodified primitive tests and all three Storm tests passed.
-Storm builds a scene and validates shaders. Its original test returns on
-failure to create a device at fixtures/storm/tests/storm.rs lines 72–73.
-The host has no GPU adapter, so this pass gives no pixel evidence.
+Storm can return early on a host without a device. The new check captures
+its readback metrics and requires them on the software Vulkan path. This
+run used the existing Chromium SwiftShader driver. Storm reported the
+following after rendering.
+
+```
+storm 320x180 metrics: FrameMetrics { mean_luma: 110.14772, p5: 35.0, p50: 104.0, p95: 207.0, p99: 216.0, clipped_pct: 0.0, left_mean_luma: 127.95185, right_mean_luma: 92.34358 }
+```
 
 ## Baseline and evidence
 
 Six alternating optimized pairs had equal checksums. Median Rust time was
-35.274 ms and K time was 34.337 ms. Median process peak RSS was
-2176 KiB for Rust and 2176 KiB for K. This shared machine
+29.077 ms and K time was 35.548 ms. Median process peak RSS was
+2176 KiB for Rust and 2048 KiB for K. This shared machine
 was under variable load. These measurements do not isolate heap allocation.
 See oracle/bench.csv for every observation.
 
 Both Lean builds reported 396 approved and 96 residual sites each.
-All 59 groups passed the release, forced-check sanitizer and Pilot
+All 60 groups passed the release, forced-check sanitizer and Pilot
 comparison and ran again on Wasm. All 20 targeted mutations were
 rejected by Wasm replay. The evidence includes the compiler and Rust version
 for this run. Record arguments and floating fields still require joining

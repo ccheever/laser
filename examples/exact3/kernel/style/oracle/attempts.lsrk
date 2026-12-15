@@ -62,3 +62,11 @@ pub fn test_ks_attempt_bytes() -> bool:
 		else:
 			if css!= -1 or flat!= -1 or pretty!= -1: return false
 	return true
+
+@export_abi
+fn test_ks_word_boundaries() -> bool:
+	if ks_word(text: b"a", first: 1, end: 0, pattern: b""): return false
+	if ks_word(text: b"a", first: 0, end: 2, pattern: b"ax"): return false
+	if not ks_word(text: b"a", first: 1, end: 1, pattern: b""): return false
+	if not ks_word(text: b"AZ", first: 0, end: 2, pattern: b"az"): return false
+	return ks_word(text: b"@", first: 0, end: 1, pattern: b"@")

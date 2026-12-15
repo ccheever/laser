@@ -1,41 +1,41 @@
 file	line	class	was	became	initial	seconds	followup
-hulls.lsrk	5	1	and	or	refused	13	-
-hulls.lsrk	5	1	not (gm_finite(radius) and radius>0.0 and gm_finite(height) and height>0.0)	true	refused	26	-
-hulls.lsrk	25	1	dst.len<HU_WORDS	false	refused	12	-
-hulls.lsrk	53	1	ok	false	refused	14	-
-hulls.lsrk	89	1	>	>=	SURVIVED	26	refused
-hulls.lsrk	89	1	d>HU_EPS	false	refused	27	-
-hulls.lsrk	91	1	and	or	refused	21	-
-hulls.lsrk	93	1	not	(removed)	refused	29	-
-hulls.lsrk	96	1	hu_abs(ny)>=hu_abs(v)	false	refused	14	-
-hulls.lsrk	96	1	>=	>	SURVIVED	26	refused
-hulls.lsrk	103	1	<	<=	SURVIVED	24	see mutation-survivors.tsv
-hulls.lsrk	117	1	or	and	SURVIVED	15	refused
-hulls.lsrk	117	1	<=	<	SURVIVED	20	refused
-hulls.lsrk	117	1	<	<=	SURVIVED	27	refused
-hulls.lsrk	127	1	<	<=	refused	0	-
-hulls.lsrk	141	1	or	and	SURVIVED	13	refused
-hulls.lsrk	141	1	<	<=	refused	15	-
-hulls.lsrk	144	1	<	<=	refused	0	-
-hulls.lsrk	145	1	<	<=	SURVIVED	15	see mutation-survivors.tsv
-hulls.lsrk	149	1	face.rev	false	refused	26	-
-hulls.lsrk	157	1	not	(removed)	refused	16	-
-hulls.lsrk	159	1	<	<=	refused	0	-
-hulls.lsrk	163	1	not gm_finite(f)	false	refused	23	-
-hulls.lsrk	172	1	b>v[a]	true	refused	15	-
-hulls.lsrk	172	1	b>v[a]	false	refused	12	-
-hulls.lsrk	173	1	order!=0	true	refused	27	-
-hulls.lsrk	175	1	!=	==	refused	30	-
-hulls.lsrk	177	1	same	false	refused	18	-
-hulls.lsrk	192	1	v<lo	true	refused	24	-
-hulls.lsrk	194	1	>	>=	SURVIVED	20	see mutation-survivors.tsv
-hulls.lsrk	204	1	f<4	false	refused	10	-
-hulls.lsrk	219	1	!=	==	refused	28	-
-hulls.lsrk	222	1	not swap	false	refused	24	-
-hulls.lsrk	230	1	<	<=	refused	0	-
-hulls.lsrk	231	1	(used&hu_bit(i))==0	false	refused	14	-
-hulls.lsrk	248	1	!=	==	refused	13	-
-hulls.lsrk	259	1	<	<=	refused	23	-
-hulls.lsrk	269	1	face.mask==0	true	refused	24	-
-hulls.lsrk	274	1	==	!=	refused	25	-
-hulls.lsrk	278	1	f>=64	true	refused	17	-
+hulls.lsrk	5	1	and	or	refused	9	-
+hulls.lsrk	5	1	and	or	refused	9	-
+hulls.lsrk	24	1	!=	==	refused	21	-
+hulls.lsrk	93	1	d>HU_EPS	false	refused	10	-
+hulls.lsrk	96	1	hu_abs(d)<=HU_EPS	true	refused	9	-
+hulls.lsrk	100	1	>=	>	refused	10	-
+hulls.lsrk	106	1	pos	false	refused	10	-
+hulls.lsrk	106	1	pos	true	refused	10	-
+hulls.lsrk	115	1	<	<=	refused	0	-
+hulls.lsrk	118	1	>	>=	refused	19	-
+hulls.lsrk	121	1	and	or	refused	12	-
+hulls.lsrk	121	1	<	<=	refused	11	-
+hulls.lsrk	121	1	<=	<	refused	10	-
+hulls.lsrk	129	1	<	<=	refused	0	-
+hulls.lsrk	144	1	size>first	true	SURVIVED	14	refused
+hulls.lsrk	145	1	or	and	refused	10	-
+hulls.lsrk	148	1	<	<=	refused	0	-
+hulls.lsrk	149	1	<	<=	SURVIVED	20	see mutation-survivors.tsv
+hulls.lsrk	151	1	<	<=	refused	0	-
+hulls.lsrk	153	1	face.rev	false	refused	10	-
+hulls.lsrk	161	1	not pc_capacity(required: as_u64(n), limit: 64)	false	refused	9	-
+hulls.lsrk	161	1	not	(removed)	refused	10	-
+hulls.lsrk	165	1	<	<=	refused	0	-
+hulls.lsrk	177	1	order!=0	false	refused	10	-
+hulls.lsrk	177	1	order!=0	true	refused	19	-
+hulls.lsrk	178	1	order==0	true	refused	10	-
+hulls.lsrk	178	1	order==0	false	refused	16	-
+hulls.lsrk	179	1	order!=2	false	refused	11	-
+hulls.lsrk	179	1	!=	==	refused	11	-
+hulls.lsrk	196	1	v<lo	false	SURVIVED	13	refused
+hulls.lsrk	197	1	v>hi	true	SURVIVED	17	refused
+hulls.lsrk	208	1	f<4	true	refused	5	-
+hulls.lsrk	223	1	!=	==	refused	13	-
+hulls.lsrk	226	1	not swap	false	refused	19	-
+hulls.lsrk	237	1	<	<=	refused	0	-
+hulls.lsrk	252	1	!=	==	refused	11	-
+hulls.lsrk	252	1	or	and	refused	9	-
+hulls.lsrk	267	1	k==n	true	refused	10	-
+hulls.lsrk	273	1	face.mask==0	false	refused	19	-
+hulls.lsrk	278	1	==	!=	refused	9	-

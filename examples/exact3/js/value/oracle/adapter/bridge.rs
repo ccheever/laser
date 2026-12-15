@@ -127,7 +127,7 @@ pub fn same_shape(a: &Shape, b: &Shape) -> bool {
     let mut ids = Ids::new();
     let x = emit(a, &mut spec, &mut ids, false);
     let y = emit(b, &mut spec, &mut ids, false);
-    k::jv_same_shape(&spec, x as u32, y as u32).unwrap() != 0
+    k::jv_same_shape(&spec, u32::try_from(x).unwrap(), u32::try_from(y).unwrap()).unwrap() != 0
 }
 
 pub fn addresses(s: &Shape) -> (Vec<u8>, Vec<u8>) {

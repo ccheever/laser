@@ -1,5 +1,5 @@
 use crate::{frame, Ref, Scope, Shapes, Ty};
-use ct_ffi::{frame::ffi as rows, frames::ffi as k};
+use ct_ffi::frames::ffi as k;
 
 fn tag(t: &Ty) -> u32 {
     match t {
@@ -80,60 +80,15 @@ impl Scope {
     }
 }
 
-fn append(dst: &mut Vec<u32>, text: &[u8], entries: &[u32]) {
-    let start = dst.len();
-    dst.resize(start + frame::words(entries.len() / 4), 0);
-    let w = &mut dst[start..];
-    assert_eq!(rows::ct_frame_new(w, 0, text, entries), Ok(0));
-    assert_eq!(rows::ct_frame_prepare(w, text), Ok(0));
-}
-
 impl Shapes {
-    /// Borrow the field selected by K from the original shape map.
+    /// Resolve a member through the same K field index as record construction.
     pub fn member(&self, obj: &Ty, name: &str) -> Option<(usize, &Ty)> {
-        let mut text = Vec::new();
-        let mut entries = Vec::new();
-        let mut fields = Vec::new();
-        let mut types = Vec::new();
-        for (shape, decl) in &self.map {
-            entries.extend([
-                frame::key(&mut text, shape),
-                0,
-                0,
-                u32::try_from(fields.len()).unwrap(),
-            ]);
-            let mut row = Vec::new();
-            for (field, t) in decl {
-                row.extend([
-                    frame::key(&mut text, field),
-                    0,
-                    0,
-                    u32::try_from(types.len()).unwrap(),
-                ]);
-                types.push(t);
-            }
-            append(&mut fields, &text, &row);
-        }
-        let mut catalog = Vec::new();
-        append(&mut catalog, &text, &entries);
-        let shape = match obj {
-            Ty::Record(s) => s.as_bytes(),
-            _ => &[],
-        };
-        let result = k::ct_shapes_member(
-            tag(obj),
-            0,
-            0,
-            &text,
-            shape,
-            name.as_bytes(),
-            &catalog,
-            &fields,
-        )
-        .unwrap();
-        if result == u64::MAX {
+        if !k::ct_shapes_member_ready(tag(obj)).unwrap() {
             return None;
         }
-        Some(((result >> 32) as usize, types[result as u32 as usize]))
+        let Ty::Record(shape) = obj else {
+            unreachable!()
+        };
+        self.field(shape, name)
     }
 }

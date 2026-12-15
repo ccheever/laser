@@ -1,0 +1,17 @@
+file	families	seeded	refused	timed_out	survived
+outline.lsrk	outline opposite	40	39	0	1
+seam.lsrk	base64 reply	40	40	0	0
+utf8.lsrk	base64 reply	1	1	0	0
+types.lsrk	write	0	0	0	0
+geom.lsrk	matrix	40	40	0	0
+curves.lsrk	curve angle	40	37	0	3
+trig.lsrk	trig curve angle	40	39	0	1
+list.lsrk	scan list write opcode malformed	40	32	0	8
+describe.lsrk	layout scalars	40	35	0	5
+codes.lsrk	opcode	0	0	0	0
+escape_table.lsrk	layout	0	0	0	0
+font.lsrk	raw metrics text	40	24	0	16
+text.lsrk	text position	40	28	0	12
+attributes.lsrk	attribute spacing raw	40	32	0	8
+css.lsrk	font spacing	40	30	0	10
+serialize.lsrk	font	40	29	0	11

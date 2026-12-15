@@ -13,7 +13,7 @@ fn measure(laser: bool, inputs: &[Cells]) -> (u128, u64) {
             let n = if laser {
                 k::rg_count(x, y, u, v).unwrap()
             } else {
-                r.count() as u64
+                u64::try_from(r.count()).unwrap()
             };
             checksum = checksum.wrapping_add(black_box(n));
         }
@@ -23,7 +23,7 @@ fn measure(laser: bool, inputs: &[Cells]) -> (u128, u64) {
 fn main() {
     let mut inputs = [Cells::EMPTY; 4096];
     for (i, r) in inputs.iter_mut().enumerate() {
-        let k = i as i32;
+        let k = i32::try_from(i).unwrap();
         *r = Cells {
             first: [k - 2048, -k],
             last: [k * 2 - 2200, k - 64],

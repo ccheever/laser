@@ -1,0 +1,108 @@
+// The backing bytes stay with the caller. Validate before publishing the
+// row count. A trailing error string follows tag one.
+@export_abi
+fn canvas_image_array(bytes: u64,w,h: u32,has_height: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<5: return 0
+	dst[0]=1
+	if bytes==0 or bytes%4!=0: return canvas_copy(edit dst:,at: 1,s: b"InvalidStateError: The input data length is not a non-zero multiple of 4.")
+	let pixels=bytes/4
+	if w==0 or pixels%as_u64(w)!=0: return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The input data length is not a multiple of (4 * width).")
+	let rows=pixels/as_u64(w)
+	if rows>4294967295: return canvas_copy(edit dst:,at: 1,s: b"RangeError: Out of memory at ImageData creation.")
+	if has_height and rows!=as_u64(h): return canvas_copy(edit dst:,at: 1,s: b"IndexSizeError: The input data length is not equal to (4 * width * height).")
+	dst[0]=0
+	let _=canvas_le(edit dst:,at: 1,v: as_u32(rows))
+	return 5
+
+// Check arguments before the host acquires the image. A zero result
+// means no request is needed.
+@export_abi
+fn canvas_draw_request(a: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if a.len!=2 and a.len!=4 and a.len!=8: return false
+	for i in 0..<a.len:
+		if not canvas_finite(a[i]): return false
+	return true
+
+// After a successful image request, clip both axes. The image ID is
+// allocated by the recorder only if this publishes all eight operands.
+@export_abi
+fn canvas_draw_image(w,h: u32,a: Slice[f64],edit dst: Slice[f64]) -> bool:
+	facets no_gc, fuel
+	if dst.len<8 or w==0 or h==0 or not canvas_draw_request(a): return false
+	for i in 0..<2:
+		var bound=u32_to_f64(w)
+		if i==1: bound=u32_to_f64(h)
+		var start=0.0
+		var span=bound
+		var target=a[i]
+		var size=bound
+		if a.len==8:
+			start=a[i]
+			span=a[i+2]
+			target=a[i+4]
+			size=a[i+6]
+		else if a.len==4: size=a[i+2]
+		if span<0.0:
+			start+=span
+			span= -span
+		if size<0.0:
+			target+=size
+			size= -size
+		if size==0.0 or span==0.0: return false
+		let scale=size/span
+		var low=start
+		if low<0.0: low=0.0
+		var high=start+span
+		if high>bound: high=bound
+		if high<=low: return false
+		dst[i]=low
+		dst[i+2]=high-low
+		dst[i+4]=target+(low-start)*scale
+		dst[i+6]=(high-low)*scale
+	return true
+
+fn canvas_truncate(x: f64) -> f64:
+	let bits=f64_to_bits(x)
+	let e=as_u32((bits>>52)&2047)
+	if e>=1075: return x
+	if e<1023: return f64_from_bits(bits&0x8000000000000000)
+	let n=1075-e
+	return f64_from_bits((bits>>n)<<n)
+
+// A same-colour-space pixel transfer ignores transform, clip and style.
+// Zero means no pixels, -1 invalid long, -2 insufficient or malformed
+// storage. A positive result publishes four header words and RGBA pixels.
+@export_abi
+fn canvas_put_image(w,h,mode: u32,pixels: Slice[u8],a: Slice[f64],edit dst: Slice[f64]) -> i64:
+	facets no_gc, fuel
+	if a.len!=6 or dst.len<4 or as_u64(w)*as_u64(h)>as_u64(pixels.len/4): return -2
+	for j in 0..<6:
+		if not canvas_finite(a[j]): return -1
+	var origin: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		var x=canvas_truncate(a[2+i])
+		var size=canvas_truncate(a[4+i])
+		var limit=u32_to_f64(w)
+		if i==1: limit=u32_to_f64(h)
+		if size<0.0:
+			x+=size
+			size= -size
+		if x<0.0:
+			size+=x
+			x=0.0
+		if size>limit-x: size=limit-x
+		if size<=0.0: return 0
+		origin[i]=as_u32(f64_to_i64_sat(x))
+		dst[i]=canvas_truncate(a[i])+x
+		dst[2+i]=size
+	let width=as_u32(f64_to_i64_sat(dst[2]))
+	let height=as_u32(f64_to_i64_sat(dst[3]))
+	if width==0 or height>(dst.len-4)/width: return -2
+	for row in 0..<height:
+		for col in 0..<width:
+			let pos=((origin[1]+row)*w+origin[0]+col)*4
+			let value=(as_u32(pixels[pos])<<24)|(as_u32(pixels[pos+1])<<16)|(as_u32(pixels[pos+2])<<8)|as_u32(pixels[pos+3])
+			dst[4+row*width+col]=u32_to_f64(canvas_pixel_convert(pixel: value,mode:))
+	return as_i64(4+width*height)

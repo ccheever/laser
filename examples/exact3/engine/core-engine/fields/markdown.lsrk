@@ -1,0 +1,22 @@
+// Match the piece builder's default atom-free mode. Read each materialized
+// text interval in order, including synthetic separators and list glyphs.
+@export_abi
+pub fn ce_markdown_text(text: Slice[u8], edit w: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let status=md_init(s:text,arg:b"",edit w:)
+	if status!=0: return 0-as_i64(status)
+	let _=md_blocks(edit w:)
+	let _=md_figures(edit w:)
+	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
+	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
+	let count=w.read_u32_le(4*MD_NP)
+	var used: u32=0
+	for i in 0..<count:
+		let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
+		let a=w.read_u32_le(4*p)
+		let b=w.read_u32_le(4*(p+1))
+		if b-a>dst.len-used: return -1
+		for j in a..<b:
+			dst[used]=as_u8(w.read_u32_le(4*j))
+			used+=1
+	return as_i64(used)

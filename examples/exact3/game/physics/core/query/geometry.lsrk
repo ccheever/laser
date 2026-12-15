@@ -403,3 +403,12 @@ pub fn pc_sweep(a, b: Slice[u64], delta: PcPoint, edit work: PcQueryWork) -> PcW
 				let x=pc_point_add(a: p, b: pc_point_mul(a: delta, k: t))
 				s.best=pc_hit(s:, t:, a: x, b: q, normal: pc_point_zero())
 	return s.best
+
+// Merge a completed feature walk into the caller's query counters.
+pub fn pc_feature_count(debug: bool, prior, delta: PcQueryWork, single: bool) -> PcQueryWork:
+	var r=prior
+	if debug:
+		r.feature_tests+=delta.feature_tests
+		r.parts+=delta.parts
+		if single: r.feature_tests+=1
+	return r

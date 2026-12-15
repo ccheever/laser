@@ -25,4 +25,4 @@ viewport.lsrk
 host_facts.lsrk
 vendor/base/002/digest.lsrk
 kept.lsrk
-vendor/engine/core-eval/expressions.lsrk
+vendor/engine/core-eval/expressions.lsrk#ce_rem

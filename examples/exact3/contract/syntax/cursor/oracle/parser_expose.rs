@@ -239,3 +239,89 @@ pub fn after_else_capture(src: &str) -> (usize, Option<SyntaxError>) {
     let result = p.after_else("if");
     (p.pos, result.err())
 }
+
+/// Input ranges collected by the grammar before the line projection.
+pub fn margin_capture(src: &str) -> Vec<(Span, Span, Span)> {
+    let (tokens, errors) = Lexer::tokenize_recovering(src, Span::at(1, 1, 1, 47));
+    assert!(errors.is_empty());
+    let mut parser = Parser::for_file(tokens, src);
+    let _ = parser.file_all_raw();
+    parser.margin_ranges
+}
+
+/// Observe the error and edit paired by the original parser method.
+pub fn retired_capture(replacement: &str) -> (SyntaxError, (Span, Span, String)) {
+    let mut p = Parser::new(Lexer::tokenize("when", 1).unwrap());
+    let at = p.peek().span;
+    p.retired_view(at, replacement);
+    assert_eq!((p.retired.len(), p.edits.len()), (1, 1));
+    (
+        p.retired.pop().unwrap(),
+        crate::migrate::unpack(p.edits.pop().unwrap()),
+    )
+}
+
+/// Feed one pending call into the original file-finalization pass.
+/// Declaration parsing, hidden-name lookup, deferral and edit publication
+/// all run in the existing parser.
+pub fn resolve_capture(
+    name: &str,
+    declared: bool,
+    hidden: bool,
+    host: bool,
+    in_block: bool,
+    method: bool,
+) -> (Vec<SyntaxError>, Vec<Deferred>, Vec<String>) {
+    let mut s = String::from("fn unrelated() -> number = 1\n");
+    if declared {
+        s.push_str(&format!("fn {name}() -> number = 2\n"));
+    }
+    if host {
+        s.push_str("component App\n  members \"./m.contract\"\n  view\n    text \"ok\"\n");
+    }
+    let mut p = Parser::for_file(Lexer::tokenize(&s, 1).unwrap(), &s);
+    let span = Span::point(47, 3);
+    for key in [
+        "unrelated".to_owned(),
+        if hidden {
+            name.to_owned()
+        } else {
+            format!("{name}X")
+        },
+    ] {
+        p.hidden.push(Hidden {
+            name: key,
+            kind: "fn".into(),
+            component: None,
+            lines: None,
+        });
+    }
+    if method {
+        p.methods.push((name.into(), span, in_block));
+    } else {
+        let err = SyntaxError {
+            id: "syntax-method-form",
+            message: "captured free call".into(),
+            span,
+        };
+        let edits = ["first", "second"]
+            .map(|s| crate::migrate::Edit::new(span, span, s))
+            .into();
+        p.free.push((name.into(), err, edits, in_block));
+    }
+    let (file, errors) = match p.file_all_raw() {
+        Ok(file) => (file, vec![]),
+        Err(partial) => (
+            *partial.file.expect("expected partial root"),
+            partial.errors,
+        ),
+    };
+    assert!(errors.iter().all(|e| e.span == span), "{s:?} {errors:?}");
+    assert!(p.free.is_empty() && p.methods.is_empty());
+    let edits = p
+        .edits
+        .into_iter()
+        .map(|e| crate::migrate::unpack(e).2)
+        .collect();
+    (errors, file.deferred, edits)
+}

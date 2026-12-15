@@ -1,0 +1,13 @@
+fn ce_snapshot_load(data: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=data.len/4
+	for i in 0..<n: dst[i]=data.read_u32_le(i*4)
+	return n
+
+fn ce_snapshot_equal(got: Slice[u32], want: Slice[u8]) -> bool:
+	facets fuel
+	let n=want.len/4
+	for i in 0..<n:
+		if got[i]!=want.read_u32_le(i*4): return false
+	return true
+

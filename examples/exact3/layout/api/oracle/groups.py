@@ -11,6 +11,17 @@ import tempfile
 from run import API, OUT, SOURCES, build, verify
 
 
+def inventory():
+    # Only the assigned writer publishes a coverage row. This manifest
+    # also supplies line counts when building without a Rust source tree.
+    with open("oracle/scope.tsv") as f:
+        rows=list(csv.DictReader(f,delimiter="\t"))
+    files={row["rust_path"]:row for row in rows}
+    assert len(files)==len(rows)==61
+    assert sum(int(row["rust_lines"]) for row in rows)==26366
+    return files
+
+
 def assignments():
     with open("GROUPS.tsv") as f:
         rows = csv.DictReader(f, delimiter="\t")
@@ -26,8 +37,7 @@ def assignments():
             for path in row["paths"].split(","):
                 assert path not in files and path == path.strip()
                 files.add(path)
-    with open("coverage.csv") as f:
-        assert files == {row["rust_path"] for row in csv.DictReader(f)}
+    assert files == set(inventory())
     return groups
 
 
@@ -66,33 +76,39 @@ def names(sources):
 
 
 def coverage_summary():
-    """Summarize landed claims without modifying any writer's ledger."""
-    with open("coverage.csv") as f:
-        rows={r["rust_path"]:r for r in csv.DictReader(f)}
+    """Report one claim per assigned path, counting absent groups as untouched."""
+    rows=inventory()
+    for row in rows.values():
+        row.update(status="untouched",rung="0")
     with open("GROUPS.tsv") as f:
         groups=list(csv.DictReader(f, delimiter="\t"))
-    rank={"untouched":0,"adapter":1,"partial":2,"complete":3,"replayed":3}
-    def strength(row):
-        return int(row["rung"]),rank[row["status"]]
-    inputs=["coverage.csv"]
+    inputs=[]
     for group in groups:
-        path=Path(group["group"])/"coverage.csv"
-        if not path.is_file():
+        path=(Path(".") if group["group"]=="core" else Path(group["group"]))/"coverage.csv"
+        if not path.is_file() and group["group"]!="core":
             continue
         inputs.append(str(path))
         owned=set(group["paths"].split(","))
+        seen=set()
         with path.open() as f:
             for claim in csv.DictReader(f):
                 name=claim["rust_path"]
-                if name in owned and strength(claim)>strength(rows[name]):
-                    rows[name]=claim
+                assert name in owned and name not in seen,(path,name)
+                assert claim["rust_lines"]==rows[name]["rust_lines"],(path,name)
+                assert claim["kind"]==rows[name]["kind"],(path,name)
+                assert claim["rung"] in ("0","1","2","3","4"),(path,name)
+                seen.add(name)
+                rows[name]=claim
+        if group["group"]=="core":
+            assert seen==owned
     counts={}
     for claim in rows.values():
         level=counts.setdefault(claim["rung"],{})
         entry=level.setdefault(claim["status"],{"files":0,"lines":0})
         entry["files"]+=1
         entry["lines"]+=int(claim["rust_lines"])
-    return {"inputs":inputs,"by_rung":dict(sorted(counts.items()))}
+    return {"inputs":inputs,"by_rung":dict(sorted(counts.items())),
+            "by_path":{p:[r["status"],int(r["rung"])] for p,r in rows.items()}}
 
 
 def group_counts(report):

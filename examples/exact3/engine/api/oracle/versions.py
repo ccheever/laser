@@ -17,6 +17,6 @@ compiler=Path(os.environ.get('LASER_SOURCE',binary.parent))
 version=command('rustc','--version',cwd=rust)
 assert command('rustc','--version')==version, 'rustc differs between oracle and adapter'
 versions=dict(rustc=version,compiler=head(compiler),
-              rust=head(rust) if (rust/'.git').exists() else os.environ['EXACT3_PIN'])
+              rust=head(rust) if (rust/'.git').exists() else os.environ.get('EXACT3_PIN','unversioned tree'))
 print(versions)
 (Path(os.environ['EA_BUILD'])/'versions.json').write_text(json.dumps(versions))

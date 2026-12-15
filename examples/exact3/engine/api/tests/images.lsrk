@@ -13,6 +13,13 @@ pub fn test_ea_image_refusals() -> bool:
 	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
 	if ea_image_sizes(session: 0, revision: 1, native_button_sizing: true, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", captions: b"\x00")!=EA_APP_REFUSED: return false
 	if ea_image_sizes(session: 0, revision: 1, native_button_sizing: true, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x", captions: b"\x01")!=EA_ACCEPTED or live[5]!=0: return false
+	rows[5]=0x41a0000000000000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
+	rows[5]=0x0000000041a00000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
+	rows[5]=0x7fc0000141a00000
+	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
+	if ea_encode_image(words: rows.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())!=-2: return false
 	rows[5]=0x41a000007fc00001
 	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
 	if ea_encode_image(words: rows.as_slice(), bytes: b"x", edit dst: buf.as_mut_slice())!=-1: return false

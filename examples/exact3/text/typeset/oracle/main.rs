@@ -59,6 +59,18 @@ fn bench() {
 }
 mod audit;
 fn main() {
+    let mut probes = 0;
+    audit::missing_styles(|lines, flow, panic| {
+        let actual = audit::capture(|| port::law(lines, flow, &[], Direction::Ltr));
+        assert_eq!(
+            actual,
+            panic.map_or(Ok(Ok(())), |s| Err(s.to_owned())),
+            "{:?}",
+            flow.text
+        );
+        probes += 1;
+    });
+    println!("{probes} missing-style outcomes matched");
     unicode();
     long_lines();
     let mut cases = 0;
@@ -80,7 +92,9 @@ fn main() {
     let mut callbacks = 0;
     let mut laws = 0;
     let mut refused = 0;
+    let mut paragraphs = 0;
     for trial in 0..512 {
+        paragraphs += 1;
         let mut text = String::new();
         for _ in 0..trial % 43 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -182,7 +196,7 @@ fn main() {
             compare(&all);
         }
     }
-    println!("512 paragraphs, {refused} refusals, {compared} first or rewound line comparisons, {callbacks} exclusion calls, {laws} law comparisons");
+    println!("{paragraphs} paragraphs, {refused} refusals, {compared} first or rewound line comparisons, {callbacks} exclusion calls, {laws} law comparisons");
     if std::env::args().any(|s| s == "bench") {
         bench();
     }

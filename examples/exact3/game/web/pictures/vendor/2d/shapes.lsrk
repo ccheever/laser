@@ -1,0 +1,70 @@
+// No writes until the complete shape passes admission. The first four
+// words are center and half extents, the next four the distance parameters.
+@export_abi
+pub fn g2_geometry(kind, a, b, c, d: u32, edit words: Slice[u32]) -> u32:
+	if words.len<8: return 1
+	let half: f32=0.5
+	let x=f32_from_bits(a)
+	let y=f32_from_bits(b)
+	let radius=f32_from_bits(c)
+	var cx: f32=0.0
+	var cy: f32=0.0
+	var hx=x
+	var hy=x
+	var p=a
+	var q: u32=0
+	var r: u32=0
+	var s: u32=0
+	if kind==2:
+		if not g2_positive(a): return 205
+	else if kind==3 or kind==4:
+		if not g2_positive(a) or not g2_positive(b): return 203+kind
+		hx=x+y*half
+		hy=hx
+		q=f32_to_bits(y*half)
+		if kind==4:
+			if not g2_finite(c) or not g2_finite(d): return 207
+			r=c
+			s=d
+	else if kind==5:
+		if not g2_positive(a) or not g2_positive(b) or not g2_finite(c) or c>0x80000000 or radius>x or radius>y: return 208
+		hy=y
+		q=b
+		r=c
+	else if kind==6 or kind==7:
+		if not g2_finite(a) or not g2_finite(b) or not g2_positive(c): return 203+kind
+		cx=x*half
+		cy=y*half
+		q=b
+		r=c
+		let ax=gm_abs(cx)
+		let ay=gm_abs(cy)
+		if kind==7:
+			hx=ax+radius
+			hy=ay+radius
+		else:
+			let square=x*x+y*y
+			let hw=radius*half
+			r=f32_to_bits(hw)
+			if f32_to_bits(square)==0:
+				cx=0.0
+				cy=0.0
+				hx=hw
+				hy=hw
+				p=0
+				q=0
+			else:
+				let length=gm_sqrt(square)
+				hx=ax+gm_abs(y/length)*hw
+				hy=ay+gm_abs(x/length)*hw
+	else:
+		return 1
+	words[0]=f32_to_bits(cx)
+	words[1]=f32_to_bits(cy)
+	words[2]=f32_to_bits(hx)
+	words[3]=f32_to_bits(hy)
+	words[4]=p
+	words[5]=q
+	words[6]=r
+	words[7]=s
+	return 0
