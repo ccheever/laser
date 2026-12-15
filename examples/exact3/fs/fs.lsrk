@@ -87,6 +87,7 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 		if (required&1)!=0 and (rights&1)==0: return 1
 		if not copy and (required&2)!=0 and (rights&2)==0: return 10
 		if efs_doc_end(path)==0: return 102
+		if op==10 and (context&64)!=0: return 7
 		if copy and (context&1)==0: return 7
 		if (context&8)==0 or (not copy and efs_second(op)): return 103
 		if copy:
@@ -385,6 +386,7 @@ pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has,di
 		return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
 	if route==2 and status==6: return efs_app_error(path: to,edit dst:)
 	if route==2 and status==7:
+		if op==10 and not has and (context&64)!=0: return efs_doc_platform(op:,native: false,path:,edit dst:)
 		if has and op==9 and (direct or (efs_namespace(path)==2 and efs_namespace(to)==1)): return efs_path_error(code: 7,path:,edit dst:)
 		return gr_put(edit dst:,p: 0,s: b"unsupported: two-path document operation")
 	if route==3:

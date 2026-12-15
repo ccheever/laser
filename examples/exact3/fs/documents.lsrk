@@ -166,3 +166,58 @@ pub fn efs_doc_platform(op: u32,native: bool,path: Slice[u8],edit dst: Slice[u8]
 	if not gr_utf8(path): return gr_NONE
 	let n=gr_put(edit dst:,p: 0,s: b"NotSupportedError: realpath: this host has no native path for a document: ")
 	return gr_put(edit dst:,p: n,s: path)
+
+// A Windows host supplies the length from GetFinalPathNameByHandleW.
+// Zero reports a host error. A nonzero high word requests more UTF-16
+// storage. Otherwise the low word gives the number of units to decode.
+pub fn efs_win_extent(length,capacity: u32) -> u64:
+	facets no_gc
+	if length==0: return 0
+	if length>=capacity: return (as_u64(length)+1)<<32
+	return as_u64(length)
+
+pub fn efs_win_decode(units: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if units.len%2!=0: return gr_NONE
+	var i: u32=0
+	var n: u32=0
+	while i<units.len:
+		var cp=as_u32(units[i])|(as_u32(units[i+1])<<8)
+		i+=2
+		if cp>=55296 and cp<=57343:
+			if cp>=56320 or i==units.len: return gr_NONE
+			let low=as_u32(units[i])|(as_u32(units[i+1])<<8)
+			if low<56320 or low>57343: return gr_NONE
+			cp=65536+((cp-55296)<<10)+(low-56320)
+			i+=2
+		n=gr_utf8_put(edit dst:,p: n,cp:)
+		if n==gr_NONE: return gr_NONE
+	return n
+
+// Strip the handle prefix before asking the host to open the name.
+// After checking the returned identity, append guest components.
+pub fn efs_win_name(base: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(base): return gr_NONE
+	if gr_starts(s: base,p: b"\\\\?\\UNC\\"):
+		let n=gr_put(edit dst:,p: 0,s: b"\\\\")
+		return gr_put(edit dst:,p: n,s: base.tail(8))
+	if gr_starts(s: base,p: b"\\\\?\\"): return gr_put(edit dst:,p: 0,s: base.tail(4))
+	return gr_put(edit dst:,p: 0,s: base)
+
+pub fn efs_win_located(dev,ino,held_dev,held_ino: u64,base,relative: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dev!=held_dev or ino!=held_ino: return 0
+	if not gr_utf8(relative): return gr_NONE
+	var n=efs_win_name(base:,edit dst:)
+	if n==gr_NONE or n==0: return gr_NONE
+	if relative.len==0: return n
+	if not gr_sep(c: dst[n-1],win: true):
+		if n==dst.len: return gr_NONE
+		dst[n]=92
+		n+=1
+	if relative.len>dst.len-n: return gr_NONE
+	for i in 0..<relative.len:
+		dst[n+i]=relative[i]
+		if relative[i]==47: dst[n+i]=92
+	return n+relative.len

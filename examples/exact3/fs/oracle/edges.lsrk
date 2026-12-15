@@ -264,4 +264,41 @@ pub fn test_efs_private_decode_capacity() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,2]=fixed_new()
 	if efs_argument(s: b"\xff",edit dst: buf.as_mut_slice())!=efs_MAX: return false
-	return efs_argument(s: b"42",edit dst: buf.as_mut_slice())==as_u64(2)<<32
+	return efs_argument(s: b"42",edit dst: buf.as_mut_slice())==(as_u64(2)<<32)
+
+pub fn test_efs_private_no_native() -> bool:
+	facets no_gc, fuel
+	let path=b"doc:/x"
+	let status=efs_dispatch(op: 10,path:,to: b"",has: false,context: 64,rights: 1,other: 0,limit: 100,direct: true)
+	if status!=7: return false
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=efs_dispatch_error(route: 2,status:,op: 10,context: 64,path:,to: b"",has: false,direct: true,edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(n),b: b"NotSupportedError: realpath: this host has no native path for a document: doc:/x")
+
+pub fn test_efs_private_winpath() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	let n=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"\\\\?\\UNC\\server\\share",relative: b"",edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"\\\\server\\share"): return false
+	let m=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"\\\\?\\C:\\dir",relative: b"",edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(m),b: b"C:\\dir")
+
+pub fn test_efs_private_dirty() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	dst[5]=77
+	let n=efs_grant_components(s: b"C:/x",edit dst: dst.as_mut_slice())
+	return n==7 and gr_eq(a: dst.as_slice().take(n),b: b"win:C\x00x")
+
+pub fn test_efs_private_winunits() -> bool:
+	facets no_gc, fuel
+	if efs_win_extent(length: 0,capacity: 512)!=0: return false
+	if efs_win_extent(length: 512,capacity: 512)!=(as_u64(513)<<32): return false
+	if efs_win_extent(length: 511,capacity: 512)!=511: return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if efs_win_decode(units: b"\x00\xd8",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_win_decode(units: b"\x00\xdc",edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	let n=efs_win_decode(units: b"A\x00\x3d\xd8\x00\xde",edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"A\xf0\x9f\x98\x80"): return false
+	let m=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"C:\\",relative: b"a/b",edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(m),b: b"C:\\a\\b")
