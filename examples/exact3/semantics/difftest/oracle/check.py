@@ -1,0 +1,125 @@
+"""Rebuild from K and compare the committed streams with a fresh Rust harvest."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+
+env = os.environ
+tree = Path(env['RUST_TREE']).resolve()
+src = tree / 'semantics/difftest/src'
+root = Path.cwd()
+laser = env['LASER']
+build = Path(tempfile.mkdtemp(prefix='dt_', dir=env['TMPDIR']))
+evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
+                rustc=sp.check_output(['rustc','--version'],text=True).strip(),
+                host=platform.platform(), commands=[], modules={})
+
+def run(*cmd, reject=False, cwd=root):
+    text = ' '.join(map(str,cmd))
+    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root)]:
+        text = text.replace(str(val),'$'+name)
+    evidence['commands'].append(text)
+    result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)
+    if reject:
+        if result.returncode and b'"failed":' in result.stdout and json.loads(result.stdout)['failed']>0:
+            return
+    elif result.returncode == 0:
+        return result.stdout
+    print(result.stdout[-1500:].decode(errors='replace'), result.stderr[-2500:].decode(errors='replace'))
+    raise RuntimeError(text)
+
+def reference():
+    lib = build/'librng.rlib'
+    run('rustc','--edition','2021','--crate-name','rng','--crate-type','rlib','-O',
+        src/'rng.rs','-o',lib)
+    run('rustc','--edition','2021','-O','oracle/rng.rs','--extern',f'rng={lib}',
+        '-o',build/'rng_ref')
+    got = run(build/'rng_ref')
+    assert got == Path('oracle/rng.tsv').read_bytes(), 'Rust streams changed'
+    evidence['streams'] = len(got.splitlines())
+    evidence['stream_sha256'] = hashlib.sha256(got).hexdigest()
+
+faults = {
+    'rng': [('0x9e3779b97f4a7c15','0x9e3779b97f4a7c16'),
+            ('if n==0: return 0','if n==0: return dt_rng_next_u64(edit state:)'),
+            ('+(middle>>32)','+0'), ('<num','<=num'), ('count))','count-1))'),
+            ('lo)+%1','lo)+%2'), ('if r<weights','if r<=weights'),
+            ('return weights.len-1','return 0')]
+}
+
+def check_unit(name):
+    source = Path('lead', name+'.lsrk')
+    abi = build / ('abi_'+name)
+    obj = build / ('lib'+name+'.a')
+    result = json.loads(run(laser,'build',source,'--lean','--release','--emit-abi',abi,
+                            '--static-lib',obj,'--json'))
+    assert result['ok'] and result['verification_mode']=='lean4'
+    stats = evidence['modules'][name] = dict(approved=result['lean_approved'],
+        residual=result['lean_total']-result['lean_approved'],
+        source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+    if name == 'rng':
+        env['DT_RNG'] = str(abi/'rng.rs')
+        run('rustc','--edition','2021','oracle/guard.rs','-L',build,'-l','static=rng','-o',build/'guards')
+        run(build/'guards')
+        stats['guard_cases'] = 4
+    replay = build/(name+'_test.lsrk')
+    program = run('python3','oracle/replay.py',name).decode()
+    replay.write_text(program)
+    test = json.loads(run(laser,'test',replay,'--json'))
+    assert test['ok'] and test['passed'] and len(test['arms'])==3
+    stats.update(tests=test['passed'], arms=test['arms'])
+    wasm = replay.with_suffix('.wasm')
+    run(laser,'build',replay,'--target=wasm32','--release','--lean','-o',wasm,'--json')
+    stats['wasm_tests'] = int(run('node','oracle/wasm.js',wasm))
+    assert stats['wasm_tests'] == stats['tests']
+    stats['refused'] = []
+    for old,new in faults[name]:
+        assert program.count(old)==1,old
+        mutant = build/'mutant.lsrk'
+        mutant.write_text(program.replace(old,new))
+        run(laser,'test',mutant,'--json',reject=True)
+        stats['refused'].append([old,new])
+    print(name,stats,flush=True)
+
+def bench():
+    src = build/'speed.lsrk'
+    src.write_text(Path('lead/rng.lsrk').read_text()+Path('oracle/bench.lsrk').read_text())
+    run(laser,'build',src,'--lean','--release','--emit-abi',build/'speed',
+        '--static-lib',build/'libspeed.a')
+    env['DT_RNG'] = str(build/'speed/speed.rs')
+    run('rustc','--edition','2021','-O','oracle/bench.rs','--extern',f'rng={build}/librng.rlib',
+        '-L',build,'-l','static=speed','-o',build/'sample')
+    print('million_below pair arm ns max_rss_kib checksum')
+    checksums = set()
+    for i in range(10):
+        for arm in (['rust','k'] if i%2==0 else ['k','rust']):
+            log = build/'rss'
+            mac = platform.system() == 'Darwin'
+            args = ['-l'] if mac else ['-f','%M']
+            result = run('/usr/bin/time',*args,'-o',log,build/'sample',arm)
+            digest, ns = result.decode().split()
+            checksums.add(digest)
+            assert len(checksums)==1
+            rss = log.read_text().strip()
+            if mac:
+                rss = int(next(line.split()[0] for line in rss.splitlines() if 'maximum resident' in line))//1024
+            if i: print(i, arm, ns, rss, digest)
+
+def main():
+    reference()
+    if sys.argv[1:] == ['bench']:
+        return bench()
+    for unit in faults:
+        check_unit(unit)
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+if __name__ == '__main__':
+    try:
+        main()
+    finally:
+        shutil.rmtree(build)

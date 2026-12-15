@@ -1,0 +1,77 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "rustc --edition 2021 --crate-name rng --crate-type rlib -O $RUST_TREE/semantics/difftest/src/rng.rs -o $BUILD/librng.rlib",
+    "rustc --edition 2021 -O oracle/rng.rs --extern rng=$BUILD/librng.rlib -o $BUILD/rng_ref",
+    "$BUILD/rng_ref",
+    "$LASER build lead/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
+    "rustc --edition 2021 oracle/guard.rs -L $BUILD -l static=rng -o $BUILD/guards",
+    "$BUILD/guards",
+    "python3 oracle/replay.py rng",
+    "$LASER test $BUILD/rng_test.lsrk --json",
+    "$LASER build $BUILD/rng_test.lsrk --target=wasm32 --release --lean -o $BUILD/rng_test.wasm --json",
+    "node oracle/wasm.js $BUILD/rng_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json"
+  ],
+  "modules": {
+    "rng": {
+      "approved": 10,
+      "residual": 9,
+      "source_sha256": "71da8bbd2edd3befef34483db5def66696c15e8f38f54839a671cc54a9e060bb",
+      "guard_cases": 4,
+      "tests": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 16,
+      "refused": [
+        [
+          "0x9e3779b97f4a7c15",
+          "0x9e3779b97f4a7c16"
+        ],
+        [
+          "if n==0: return 0",
+          "if n==0: return dt_rng_next_u64(edit state:)"
+        ],
+        [
+          "+(middle>>32)",
+          "+0"
+        ],
+        [
+          "<num",
+          "<=num"
+        ],
+        [
+          "count))",
+          "count-1))"
+        ],
+        [
+          "lo)+%1",
+          "lo)+%2"
+        ],
+        [
+          "if r<weights",
+          "if r<=weights"
+        ],
+        [
+          "return weights.len-1",
+          "return 0"
+        ]
+      ]
+    }
+  },
+  "streams": 2004,
+  "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7"
+}

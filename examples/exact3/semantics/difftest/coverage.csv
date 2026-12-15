@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-semantics/difftest/src/rng.rs,59,src,untouched,0,,Awaiting implementation
+semantics/difftest/src/rng.rs,59,src,complete,2,lead/rng.lsrk,2004 seeded streams and empty and singleton slice guards. Release arithmetic.
 semantics/difftest/src/census.rs,210,src,untouched,0,,Awaiting implementation
 semantics/difftest/src/state_path.rs,162,src,untouched,0,,Awaiting implementation
 semantics/difftest/src/mirror.rs,221,src,untouched,0,,Awaiting implementation

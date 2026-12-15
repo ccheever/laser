@@ -97,6 +97,6 @@ and credits that file only once. Use lifted functions for seed_of, compile
 and clone_case before their callers when joining. Break callback cycles
 with explicit candidate/response pairs. No Rust callback decides a K
 predicate. Scripts and properties can replay captured observations before
-driver integration. Leave recorded tests unchanged. The package has no
-dependent in this workspace. Report the package tests separately from
-the missing dependent evidence.
+driver integration. Leave recorded tests unchanged. The brief counts
+zero normal dependents. Use the dev-dependency in exact-core-difftest
+for integrated evidence. Its operator fixtures directly call rng::Rng.

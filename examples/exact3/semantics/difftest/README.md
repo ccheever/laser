@@ -43,6 +43,19 @@ initializes fresh state. Equality and ordering use the represented values.
 | verify::Options (types, runner_only, prove, walks, steps, walk_seed, confirm), Default, run | DtOptions, dt_verify_default, dt_verify_run | Verification owns search, confirmation and final receipt |
 | difftest binary | dt_main | Command owns argv, stdout, stderr and exit status |
 
-The crate currently has no dependent package. The unchanged Rust tests
+The development dependent is exact-core-difftest. The unchanged Rust tests
 remain the oracle. The host retains all behavior until an implementation
 and adapter are recorded here. No scaffolding is counted as ported code.
+
+## Reproduction
+
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+K_PIN, EXACT3_PIN, RUST_TREE and CARGO_TARGET_DIR set. Use the pinned
+Rust toolchain, Node, Python 3, clang and wasm-ld. Run `./check.sh bench`
+for the paired bounded-draw workload. For the mutation sweep run
+`kmutate lead/rng.lsrk --root . --run './oracle/mutate.sh rng' --max 65`.
+The oracle and check scaffolding currently occupy 49 Rust lines,
+143 Python, 33 K, 16 JavaScript and 20 shell. Adapter lines so far are zero.
+K owns all seven random operations including advancement. The caller
+retains a single state word, the collection and the selected element.
+The first harness compiles the original rng.rs directly. Vectors are data.
