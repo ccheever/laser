@@ -55,15 +55,18 @@ pub fn asked() -> usize {
 }
 #[allow(dead_code)]
 pub fn waiting(size: usize) -> usize {
-    RESIDENT.with(|p| {
-        let mut state = [0, 0];
+    let count = RESIDENT.with(|p| {
+        // A refused layout leaves the caller's cursor unpublished.
+        let mut state = [0, u64::MAX];
         let mut more = ffi::ec_waiting(p, size as u64, 0, true, &mut state).unwrap();
         while more {
             let next = unsafe { *(state[0] as *const u64) };
             more = ffi::ec_waiting(p, size as u64, next, false, &mut state).unwrap();
         }
-        state[1] as usize
-    })
+        state[1]
+    });
+    assert_ne!(count, u64::MAX, "class outside resident pool");
+    count as usize
 }
 fn class(size: usize, align: usize) -> (usize, usize) {
     let c = ffi::ec_class(size as u64, align as u64).unwrap() as usize;
