@@ -1269,3 +1269,9 @@ The computed replay also detected all 40 selected changes at indices
 the reserved end cursor check. The first input failed the store_poison
 test. The earlier sampled mutation survivor and the explicit rerun
 are separate observations.
+
+The border slot change at e7fadb5df passed 225 focused tests with
+1,222 component vectors and 1,312 border vectors. The Rust capture
+still agreed byte for byte. Lean approved 5,290 of 8,361 sites for
+the native library. The entry named part in evidence.json describes
+that run, before the declaration cursor.
