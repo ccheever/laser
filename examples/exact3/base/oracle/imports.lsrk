@@ -3,7 +3,7 @@ from "pull.lsrk" import base_pull, base_read_number
 from "checksum.lsrk" import base_fnv64, base_crc32
 from "cursor.lsrk" import base_reserve, base_append, base_read_le, base_write_le
 from "radix.lsrk" import base_nibble, base_hex_digit, base_hex4, base_padded
-from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace
+from "text.lsrk" import base_compare, base_find, base_split, base_ascii, base_scalar, base_validate, base_case, base_encode_scalar, base_whitespace, base_char_case, base_alphabetic, base_numeric, base_alphanumeric, base_uppercase, base_lowercase, base_control
 from "vector.lsrk" import base_bytes, base_records
 from "number.lsrk" import base_integer, base_float, base_digits, base_display
 from "order.lsrk" import base_sort32, base_sort64, base_sort_signed, base_lower32, base_lower64, base_lower_signed
@@ -17,6 +17,10 @@ from "digest.lsrk" import base_sha256, base_sha512, base_sha384, crypto_digest
 pub fn test_base_imports() -> bool:
 	facets no_gc, fuel
 	var tmp: FixedArray[u8, 128]=fixed_new()
+	var letters: FixedArray[u32, 3]=fixed_new()
+	if base_char_case(x: 223, upper: true, edit dst: letters.as_mut_slice())!=2: return false
+	if not base_alphabetic(65) or not base_control(0) or not base_uppercase(65): return false
+	if not base_numeric(49) or not base_alphanumeric(49) or not base_lowercase(97): return false
 	var slots: FixedArray[u64, 8]=fixed_new()
 	var words: FixedArray[u32, 8]=fixed_new()
 	var p: FixedArray[u32, 8]=fixed_new()

@@ -205,21 +205,24 @@ def upstream_tests(manifest):
     print("upstream", report["upstream"], flush=True)
 
 
-def bulk():
+def bulk(group="bulk"):
     global commands
     commands = []
-    d = work / "bulk"
+    d = work / group
     d.mkdir()
-    src = d / "bulk.lsrk"
-    vectors = run(bin_dir / "vectors", "bulk")
+    src = d / (group+".lsrk")
+    vectors = run(bin_dir / "vectors", group)
     bodies = [Path(name + ".lsrk").read_text()
-              for name in ("text", "radix", "pull", "oracle/bulk")]
+              for name in (("text", "radix", "pull", "oracle/bulk") if group=="bulk" else ("text","oracle/allchars"))]
     src.write_text(re.sub(r"(?m)^from .*\n", "", "\n".join(bodies)) + "\n" + vectors)
     assert len(src.read_text().splitlines()) <= 1500
     info = {"commands": commands, "source_sha256": sha(src.read_text()),
             "joined_audit": audit([src]), "numeric_cases": 100000,
             "literal_cases": int(run(bin_dir / "vectors", "literal_count"))}
-    print("bulk", flush=True)
+    if group=="allchars":
+        del info["numeric_cases"], info["literal_cases"]
+        info["scalars"] = (0x110000-2048)
+    print(group, flush=True)
     result = json.loads(run(laser, "test", src, "--json"))
     assert result["ok"] and result["passed"] == vectors.count("pub fn test_base_replay_")
     assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
@@ -230,8 +233,8 @@ def bulk():
     result = run("node", "oracle/wasm.js", d / "test.wasm")
     info["wasm32"]["passed"] = int(result.split()[-1])
     assert info["wasm32"]["passed"] == info["tests"]
-    report["bulk"] = info
-    print("bulk passed", info["tests"], info["literal_cases"], info["numeric_cases"],flush=True)
+    report[group] = info
+    print(group, "passed", info["tests"], flush=True)
 
 
 if sys.argv[1:] == ["bench"]:
@@ -260,15 +263,16 @@ else:
         print(report["derive"],flush=True)
         run("rustc", "--edition=2024", "-O", "oracle/unicode.rs", "-o", work / "unicode")
         assert run(work / "unicode") in Path("text.lsrk").read_text()
-        report["case_tables_verified"] = 2
+        report["case_tables_verified"] = 4
     print("scratch", work, flush=True)
     for name in requested:
-        if name == "bulk":
-            bulk()
+        if name in ("bulk","allchars"):
+            bulk(name)
         else:
             check(name)
     if full:
         bulk()
+        bulk("allchars")
         commands = report["consumer_commands"] = []
         client = work / "client"
         client.mkdir()

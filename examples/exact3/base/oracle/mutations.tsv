@@ -45,7 +45,7 @@ radix	x*16+d	x*15+d
 radix	size>dst.len-at	size>=dst.len-at
 radix	v%10	v%9
 text	x>=0xd800	x>0xd800
-text	x<=0x200a	x<0x200a
+text	(base_flags(x)&4)!=0	(base_flags(x)&4)==0
 json	next[0]=at	next[0]=at-1
 json	code-1, at: n	code, at: n
 cursor	n>limit-c.pos	n>=limit-c.pos
@@ -83,3 +83,10 @@ ignore	s[i+3]==108	s[i+3]==109
 ignore	if s[i]!=44:	if s[i]==44:
 pull	n>2147483647: return	n>=2147483647: return
 pull	n < -2147483648	n <= -2147483648
+text	(base_flags(x)&1)!=0	(base_flags(x)&1)==0
+text	(base_flags(x)&2)!=0	(base_flags(x)&2)==0
+text	(base_flags(x)&3)!=0	(base_flags(x)&3)==0
+text	(base_flags(x)&8)!=0	(base_flags(x)&8)==0
+text	(base_flags(x)&16)!=0	(base_flags(x)&16)==0
+text	(base_flags(x)&32)!=0	(base_flags(x)&32)==0
+text	dst[j]=base_word24	dst[j]=1+base_word24

@@ -153,6 +153,7 @@ fn vector() {
         end();
     }
 }
+include!("allchars.rs");
 include!("shared_vectors.rs");
 include!("seed.rs");
 include!("pull_vectors.rs");
@@ -182,6 +183,7 @@ fn main() {
         "checksum" => checksum(),
         "ignore" => ignored_vectors(),
         "bulk" => bulk_vectors(),
+        "allchars" => allchars(),
         "vector" => vector(),
         "number" => number(),
         "order" => order(),
