@@ -279,3 +279,21 @@ ranges cross parity. This is a shared host with concurrent builds.
 No primary workload establishes parity. Keep shipping Rust and profile
 the full publication path separately, including constant input packing,
 scratch creation, DOM result reserve and duplicate version storage.
+
+## Linked reliability
+
+The full comparison added a million generated sets to the 15 native
+readers in the earlier harvest. All 16 million inputs agreed. The
+[linked suites](integration.json) failed 46 web and six dependent
+cases. All 52 failed in the [stock control](stock.json) at the same
+panic locations. The emitted values of the 11 web assertion cases
+that printed them also matched. Reproduction does not establish
+coverage of any omitted K body.
+
+The full mechanism matrix passed all ten tests. A separate probe
+reused owned-delayed-state with design-mode, including trials
+following design-token. It ran ten processes of ten publications per
+implementation. [Stock](matrix-repeats.json) reported BadColor for
+TextColor once, on step 5. All 100 linked trials passed. The earlier
+run at fbda96971 had observed it on the linked side. Neither result
+identifies the cause. Rust remains the implementation of record.
