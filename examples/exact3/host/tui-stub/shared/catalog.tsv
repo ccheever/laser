@@ -53,3 +53,4 @@ DigestCache	digest_cache	TuiDigestCacheRow
 KernelActorCmd	kernel_actor_cmd	TuiKernelActorCmdRow
 KernelVmState	kernel_vm_state	TuiKernelVmStateRow
 BudgetGuard	budget_guard	TuiBudgetGuardRow
+SurfaceBytes	surface_bytes	TuiSurfaceBytesRow
