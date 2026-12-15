@@ -81,6 +81,9 @@ def main():
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
     body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
                    for x in Path('modules').read_text().split())
+    from audit import audit,float_literals
+    ev['source_audit']=audit(body)
+    float_literals('\n'.join(Path(x).read_text() for x in Path('modules').read_text().split() if not x.startswith('vendor/')))
     src=s/'sc.lsrk'
     src.write_text(body)
     ev['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
@@ -95,7 +98,7 @@ def main():
     run('clang','-std=c11','-O3','-ffp-contract=off','-c',s/'abi/sc.c','-o',s/'sc.o')
     run('ar','rcs',s/'libsc.a',s/'sc.o')
     if sys.argv[1:]==['build']:
-        run(laser,'build',src,'--target=wasm32','--lean','--release','-o',s/'sc.wasm')
+        run(laser,'build',src,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'sc.wasm')
         return
     tests=rust()
     if bench: return
@@ -103,9 +106,10 @@ def main():
     tests['protocol']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
+    ev['suite_audit']=audit(suite.read_text())
     result=run(laser,'test',suite)
     print(result[-400:],flush=True)
-    run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
+    run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     count=suite.read_text().count('pub fn test_sc_')
     assert int(wasm.split()[0])==count
