@@ -114,3 +114,120 @@ pub fn test_la_tree_new_capacity() -> bool:
 	if m[0]!=99 or h[0]!=88: return false
 	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
 	return m[0]==0 and m[4]==1 and h[0]==2 and h[1]==0
+
+
+pub fn test_la_tree_move_limit() -> u32:
+	facets fuel
+	var ord: FixedArray[u64, 130]=fixed_new()
+	var list: FixedArray[u64, 130]=fixed_new()
+	var words: FixedArray[u64, 1]=fixed_new()
+	var data: FixedArray[u64, 11]=fixed_new()
+	var stats: FixedArray[u64, 2]=fixed_new()
+	for j in 0..<130:
+		ord[j]=as_u64(j%65)<<40
+	ord[0]=as_u64(65)<<32
+	ord[65]=as_u64(65)<<32
+	if la_tree_project_siblings(edit ord: ord.as_mut_slice(), edit list: list.as_mut_slice(), words: words.as_slice().take(0), count: 0, n: 130, op: 2, source: 0, target: 129, refused: false, edit data: data.as_mut_slice(), edit stats: stats.as_mut_slice()): return 1
+	let first=la_tree_ordinal(m: ord.as_slice(), slot: 1, dense: true)
+	let last=la_tree_ordinal(m: ord.as_slice(), slot: 65, dense: true)
+	if first.length!=64 or first.at!=0 or last.length!=66 or last.at!=64: return 2
+	if list[129]!=0 or list[0]!=1 or stats[1]!=130: return 3
+	return 0
+
+pub fn test_la_tree_import_limits() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 32]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	let table=LaCalcTable(count: 1, compare: false)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return 1
+	if la_tree_import_calc(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), data: rows.as_slice().take(6), table:): return 2
+	m[1]=1
+	if la_tree_import_calc(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), data: rows.as_slice(), table:): return 3
+	m[1]=0
+	m[16]=1
+	if la_tree_import_calc(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), data: rows.as_slice(), table:): return 4
+	m[16]=0
+	if h[0]!=2 or m[14]!=0: return 5
+	if not la_tree_import_calc(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), data: rows.as_slice(), table:): return 6
+	return 0
+
+pub fn test_la_tree_track_deps() -> u32:
+	facets fuel
+	var h: FixedArray[u64, 32]=fixed_new()
+	var value=la_tree_init_length_value()
+	value.tag=LA_LENGTH_VALUE_PERCENT
+	var track=la_tree_init_grid_track_size()
+	track.lengths=LaLengthPair(first: value, second: value)
+	for tag in 0..<8:
+		track.tag=tag
+		let _=la_tree_write_grid_track_size(edit m: h.as_mut_slice(), at: 0, v: track)
+		var d=la_tree_init_subtree_deps()
+		let _=la_tree_tracks(edit d:, h: h.as_slice(), table: la_tree_init_span(), axis: 1, span: LaSpan(start: 0, count: 1))
+		var expected: u64=0
+		if tag==3 or tag==6: expected=1
+		if tag==7: expected=2
+		if d.percentage.first!=0 or d.percentage.second!=expected: return tag+1
+	return 0
+
+pub fn test_la_tree_keyword_buckets() -> u32:
+	let passthrough=la_tree_project_uses(display: LA_DISPLAY_CONTENTS, position: 2, authored: true, items: 5, unread: 2)
+	if passthrough!=0x300000005: return 1
+	let flex=la_tree_project_uses(display: LA_DISPLAY_FLEX, position: 0, authored: true, items: 5, unread: 2)
+	if flex!=0x200000001: return 2
+	let block=la_tree_project_uses(display: LA_DISPLAY_BLOCK, position: 0, authored: true, items: 5, unread: 2)
+	if block!=0x700000001: return 3
+	let fixed=la_tree_project_uses(display: LA_DISPLAY_BLOCK, position: 2, authored: true, items: 5, unread: 2)
+	if fixed!=0x800000000: return 4
+	return 0
+
+pub fn test_la_tree_keyword_owner() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	let owner=LaNodeKey(index: 0, generation: 1)
+	let anon=LaNodeKey(index: 0, generation: 0x80000001)
+	m[1]=1
+	m[24]=1
+	m[25]=1
+	m[51]=as_u64(LA_DISPLAY_CONTENTS)
+	if la_layout_tree_has_unread_keywords(m: m.as_slice(), node: owner): return false
+	m[49]=1
+	if not la_layout_tree_has_unread_keywords(m: m.as_slice(), node: owner): return false
+	if la_layout_tree_has_unread_keywords(m: m.as_slice(), node: anon): return false
+	m[49]=0
+	m[50]=2
+	return la_layout_tree_has_unread_keywords(m: m.as_slice(), node: owner)
+
+pub fn test_la_tree_shared_bounds() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 256]=fixed_new()
+	var c: FixedArray[u64, 2]=fixed_new()
+	let _=la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1)
+	let id=la_tree_share_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), style: la_box_style_default())
+	let first=la_simple_tree_insert_shared(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: c.as_mut_slice(), local: false)
+	if not first.present or m[1]!=1 or h[id-1]!=2: return false
+	let extra=la_simple_tree_insert_shared(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), id:, edit crossed: c.as_mut_slice(), local: false)
+	return not extra.present and h[id-1]==2 and m[1]==1 and m[3]==1
+
+pub fn test_la_tree_local_crossing() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 136]=fixed_new()
+	var h: FixedArray[u64, 640]=fixed_new()
+	var c: FixedArray[u64, 8]=fixed_new()
+	let _=la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1)
+	var s=la_box_style_default()
+	let parent=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: s, edit crossed: c.as_mut_slice(), local: false)
+	s.display=LA_DISPLAY_CONTENTS
+	s.writing=LaWriting(mode: LA_WRITING_MODE_SIDEWAYS_RL, direction: 0)
+	let child=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent:, style: s, edit crossed: c.as_mut_slice(), local: false)
+	if not child.present: return 1
+	if not la_simple_tree_set_text(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: child.node, text: b" ", edit crossed: c.as_mut_slice(), local: false): return 2
+	let text=b"abcdefghijk"
+	if not la_simple_tree_set_text(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), key: child.node, text:, edit crossed: c.as_mut_slice(), local: true): return 3
+	if m[11]!=1 or c[0]!=la_tree_pack(parent.node): return 4
+	var dst: FixedArray[u8, 11]=fixed_new()
+	let src=la_layout_tree_text_source(m: m.as_slice(), node: child.node)
+	if la_tree_copy_text(h: h.as_slice(), span: src.bytes, start: 0, edit dst: dst.as_mut_slice())!=text.len: return 5
+	for i in 0..<text.len:
+		if dst[i]!=text[i]: return 6
+	return 0
