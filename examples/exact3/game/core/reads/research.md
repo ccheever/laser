@@ -176,3 +176,12 @@ tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected `u64`,
 The lead identifies two callers in Tree. The reads group uses neither.
 The failure occurred before the aggregate wasm32 build. The independent
 group check verifies both targets with the landed providers.
+
+[observed] The [merged clock sample](clock-merged.csv) ran the same
+420,000 calls per arm. Every count remained 90,000. Median elapsed
+times were 7,658,246 ns for Rust and 8,206,569 ns for K including the
+binding. The median paired difference was +45.85%, with a range from
+-74.61% to +579.02%. The one-minute system load average exceeded 290
+at the end. Peak process RSS remained 2,304 KiB. These timings are too
+variable to estimate the cost of the new join. The earlier 378c10b8
+measurement used the same predicate before the provider update.
