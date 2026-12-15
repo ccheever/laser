@@ -1,0 +1,11 @@
+// Sequential completions after staging. Only probe the Kotlin script if
+// build.gradle is absent. Return 0 on success, 11..17 on terminal failure.
+@export_abi
+pub fn at_gradle(request: u32, ok: bool) -> u32:
+	if request==0: return 1
+	if request==3 and ok: return 5
+	if request==3: return 4
+	if request>7: return 18
+	if not ok: return request+10
+	if request==7: return 0
+	return request+1

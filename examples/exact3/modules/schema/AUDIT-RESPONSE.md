@@ -105,3 +105,17 @@ panics. The run records counts by outcome and prints the first
 different input on failure. The audit supplied examples and aggregate
 counts without its generator. These results apply to the checked-in
 grammar. Other malformed-input diagnostics may still differ.
+
+## Verification on compiler 9d7587d8
+
+In a clean macOS arm64 archive, all 1,910 fixed comparisons and 12
+boundary tests passed on optimized native, ASan/UBSan, Pilot and Wasm.
+All 211 named mutations and 51 per-file samples were rejected. One
+earlier sample in toml.lsrk exposed a sign looking behind its token.
+The new boundary test checks signs with the preceding decimal point
+or exponent both inside and outside the span. The clean rerun refused
+that same mutation. All 11 million generated answers matched. The 34
+schema and six receipts tests passed through K. The Rust-only control
+was rejected. The K-only build passed with Rust sources unset. See
+evidence.json for the measured counts and research.md for prior
+failures, the dependency revisions and the remaining proof obligations.

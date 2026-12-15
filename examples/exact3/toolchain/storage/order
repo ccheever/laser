@@ -11,3 +11,6 @@ marker_read
 walk
 windows
 admission
+tree
+recheck
+winwrite

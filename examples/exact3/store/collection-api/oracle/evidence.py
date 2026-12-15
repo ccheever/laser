@@ -71,7 +71,7 @@ other={key:one(r'(\d+) '+key,'build.log') for key in
        ['rollback pairs','field digests','SHA-256 IDs','numeric conversions','structural packets']}
 other_commands=['python3 oracle/'+p+'.py' for p in ['replay','packets','traces','large','lexemes','oversize','pages','limit','retained']]
 commands=['source oracle/stock.sh','source oracle/harvest.sh',*other_commands,'python3 oracle/suites.py','python3 oracle/owner.py',
-          *['laser test '+name+'.lsrk --target=native64' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
+          *['laser test '+name+'.lsrk --target=native64 --pilot-fuel 200000000' for name in suites],'python3 oracle/mutate.py','python3 oracle/ordered_seeds.py']
 audit=json.loads(get('audit/summary.json'))
 assert all(r['result']=='refused' for file in audit['results'].values() for r in file)
 commands+=['gzip -dc oracle/vectors.gz | cmp - "$S/vectors"', 'cmp oracle/witness.lsrk "$S/witness.lsrk"',
@@ -91,8 +91,8 @@ evidence=dict(rust_pin=os.environ["EXACT3_PIN"],
            mutations=one(r'(\d+) mutants killed','mutations.log')+len(owner_faults)+len(work_faults),
            work_seed_sizes=work_faults,lease_seeds=owner_faults,
            replay_notes=["Stateless identical input and answer pairs share one run.",
-             "Public origin traces restart at complete Rust windows. The 4 MiB test uses the wide K module.",
-             "Private scale fixtures run in fragments in Pilot. Native and Wasm keep all rows for both modules.",
+             "Public origin traces replay continuously. The 4 MiB test uses the wide K module.",
+             "Pilot, native and Wasm retain both complete private histories, including all 8000 rows.",
              "Suite test counts include shared K tests in each compiled module."]),
     3:dict(commands=["source oracle/adapter/run.sh",
       "cargo test --release --offline --locked --no-fail-fast -p exact-collection-api -p exact-collection"],

@@ -1,0 +1,652 @@
+pub fn test_ios_lease_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x6e\x75\x6c\x6c", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	if n!=5: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"\x5b\x6e\x75\x6c\x6c\x5d")
+pub fn test_ios_lease_1() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x7b\x7d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	if n!=3: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"\x5b\x7b\x7d\x5d")
+pub fn test_ios_lease_2() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x7b\x22\x7a\x22\x3a\x30\x2c\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x74\x72\x75\x65\x5d\x7d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	if n!=24: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=25: return false
+	return dst.as_slice().eq_at(0,b"\x5b\x7b\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x74\x72\x75\x65\x5d\x2c\x22\x7a\x22\x3a\x30\x7d\x5d")
+pub fn test_ios_lease_3() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x31\x30\x2e\x30", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	if n!=5: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
+	return dst.as_slice().eq_at(0,b"\x5b\x31\x30\x2e\x30\x5d")
+pub fn test_ios_lease_4() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x7b", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-48 and diag.as_slice().eq_at(0,b"\x45\x4f\x46\x20\x77\x68\x69\x6c\x65\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x61\x6e\x20\x6f\x62\x6a\x65\x63\x74\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
+pub fn test_ios_lease_5() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x5b", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-45 and diag.as_slice().eq_at(0,b"\x45\x4f\x46\x20\x77\x68\x69\x6c\x65\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x61\x20\x6c\x69\x73\x74\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
+pub fn test_ios_lease_6() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x22\x5c\x75\x44\x43\x30\x30\x22", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-57 and diag.as_slice().eq_at(0,b"\x6c\x6f\x6e\x65\x20\x6c\x65\x61\x64\x69\x6e\x67\x20\x73\x75\x72\x72\x6f\x67\x61\x74\x65\x20\x69\x6e\x20\x68\x65\x78\x20\x65\x73\x63\x61\x70\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x37")
+pub fn test_ios_lease_7() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x78", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-35 and diag.as_slice().eq_at(0,b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x76\x61\x6c\x75\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
+pub fn test_ios_lease_8() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x5b\x31\x2c\x5d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-35 and diag.as_slice().eq_at(0,b"\x74\x72\x61\x69\x6c\x69\x6e\x67\x20\x63\x6f\x6d\x6d\x61\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x34")
+pub fn test_ios_lease_9() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x31\x65\x39\x39\x39\x39", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-40 and diag.as_slice().eq_at(0,b"\x6e\x75\x6d\x62\x65\x72\x20\x6f\x75\x74\x20\x6f\x66\x20\x72\x61\x6e\x67\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x36")
+pub fn test_ios_lease_10() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var diag: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,64]=fixed_new()
+	let n=ios_lease_json(s: b"\x74\x72\x75\x65\x0a\x20\x20\x3f", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	return n==-40 and diag.as_slice().eq_at(0,b"\x74\x72\x61\x69\x6c\x69\x6e\x67\x20\x63\x68\x61\x72\x61\x63\x74\x65\x72\x73\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x32\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x33")
+pub fn test_ios_response_0() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x62\x75\x73\x79\x22\x7d", edit spans: spans.as_mut_slice())==2
+pub fn test_ios_response_1() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x6e\x6f\x22\x2c\x22\x61\x74\x22\x3a\x6e\x75\x6c\x6c\x7d", edit spans: spans.as_mut_slice())==2
+pub fn test_ios_response_2() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x61\x74\x22\x3a\x7b\x22\x61\x70\x70\x6c\x69\x65\x64\x22\x3a\x30\x2c\x22\x70\x72\x65\x73\x65\x6e\x74\x65\x64\x22\x3a\x30\x7d\x2c\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x62\x61\x64\x22\x7d", edit spans: spans.as_mut_slice())==2
+pub fn test_ios_response_3() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x78\x22\x2c\x22\x65\x78\x74\x72\x61\x22\x3a\x31\x7d", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_4() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x78\x22\x2c\x22\x73\x65\x71\x22\x3a\x31\x7d", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_5() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x31\x7d", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_6() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x7d", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_7() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x61\x22\x2c\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x62\x22\x7d", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_8() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x6f\x72\x22\x3a\x22\x66\x6f\x6f\x22\x7d\x20\x74\x72\x61\x69\x6c\x69\x6e\x67", edit spans: spans.as_mut_slice())==0
+pub fn test_ios_response_9() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x65\x72\x72\x5c\x75\x30\x30\x36\x66\x72\x22\x3a\x22\x79\x22\x7d", edit spans: spans.as_mut_slice())==2
+pub fn test_ios_response_10() -> bool:
+	facets fuel
+	var spans: FixedArray[u32,8]=fixed_new()
+	return ios_response(s: b"\x7b\x22\x73\x65\x71\x22\x3a\x31\x2c\x22\x61\x74\x22\x3a\x7b\x22\x61\x70\x70\x6c\x69\x65\x64\x22\x3a\x31\x2c\x22\x70\x72\x65\x73\x65\x6e\x74\x65\x64\x22\x3a\x31\x7d\x2c\x22\x61\x70\x70\x43\x61\x6c\x6c\x73\x22\x3a\x7b\x22\x72\x65\x6c\x65\x61\x73\x65\x64\x22\x3a\x5b\x5d\x2c\x22\x63\x61\x6e\x63\x65\x6c\x6c\x65\x64\x22\x3a\x5b\x5d\x2c\x22\x76\x65\x72\x64\x69\x63\x74\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x77\x6f\x72\x6b\x22\x3a\x7b\x22\x6b\x65\x79\x73\x22\x3a\x30\x2c\x22\x74\x75\x72\x6e\x73\x22\x3a\x30\x2c\x22\x74\x69\x63\x6b\x65\x74\x5f\x76\x69\x73\x69\x74\x73\x22\x3a\x30\x7d\x2c\x22\x69\x6e\x73\x70\x65\x63\x74\x69\x6f\x6e\x22\x3a\x6e\x75\x6c\x6c\x7d\x7d", edit spans: spans.as_mut_slice())==1
+pub fn test_ios_disconnect_0() -> bool:
+	return ios_disconnected(0)==false
+pub fn test_ios_disconnect_1() -> bool:
+	return ios_disconnected(1)==true
+pub fn test_ios_disconnect_2() -> bool:
+	return ios_disconnected(2)==true
+pub fn test_ios_disconnect_3() -> bool:
+	return ios_disconnected(3)==true
+pub fn test_ios_disconnect_4() -> bool:
+	return ios_disconnected(4)==true
+pub fn test_ios_disconnect_5() -> bool:
+	return ios_disconnected(5)==true
+pub fn test_ios_disconnect_6() -> bool:
+	return ios_disconnected(6)==false
+pub fn test_ios_disconnect_7() -> bool:
+	return ios_disconnected(7)==false
+pub fn test_ios_disconnect_8() -> bool:
+	return ios_disconnected(8)==false
+pub fn test_ios_line_0() -> bool:
+	return ios_line(opened: true, failed: false, line: b"")==3
+pub fn test_ios_line_1() -> bool:
+	return ios_line(opened: true, failed: false, line: b"x")==3
+pub fn test_ios_line_2() -> bool:
+	return ios_line(opened: true, failed: false, line: b"\n")==0
+pub fn test_ios_line_3() -> bool:
+	return ios_line(opened: true, failed: false, line: b"{}\n")==0
+pub fn test_ios_line_4() -> bool:
+	return ios_line(opened: true, failed: false, line: b"x\r\n")==0
+pub fn test_ios_line_closed() -> bool:
+	return ios_line(opened: false, failed: false, line: b"")==1
+pub fn test_ios_row_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: false, path: false, idle: 18446744073709551615, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=102 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x35\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_1() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: false, path: false, idle: 18446744073709551614, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=109 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x34\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_2() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: true, path: false, idle: 18446744073709551613, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=120 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x33\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_3() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: true, path: false, idle: 18446744073709551612, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=127 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x32\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_4() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: false, path: true, idle: 18446744073709551611, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=109 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x31\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_5() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: false, path: true, idle: 18446744073709551610, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=116 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x30\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_6() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: true, path: true, idle: 18446744073709551609, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=127 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x39\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_7() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: true, path: true, idle: 18446744073709551608, disposable: false, edit dst: dst.as_mut_slice())
+	if n!=134 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x38\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_8() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: false, path: false, idle: 18446744073709551607, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=120 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x37\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_9() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: false, path: false, idle: 18446744073709551606, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=127 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x36\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_10() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: true, path: false, idle: 18446744073709551605, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=138 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x35\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_11() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: true, path: false, idle: 18446744073709551604, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=145 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x34\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_12() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: false, path: true, idle: 18446744073709551603, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=127 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x33\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_13() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: false, path: true, idle: 18446744073709551602, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=134 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x32\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_row_14() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: false, secondary: true, path: true, idle: 18446744073709551601, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=145 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x22\x2c\x22\x61\x70\x70\x22\x3a\x6e\x75\x6c\x6c\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x31\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:pending:exact3-session-pool-v1-a\"b")
+pub fn test_ios_row_15() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=ios_row(name: b"exact3-session-pool-v1-a\"b", id: b"phone", app: b"test", alternate: b"alt", container: b"/tmp/a\nb", primary: true, secondary: true, path: true, idle: 18446744073709551600, disposable: true, edit dst: dst.as_mut_slice())
+	if n!=152 or not dst.as_slice().eq_at(0,b"\x7b\x22\x6e\x61\x6d\x65\x22\x3a\x22\x65\x78\x61\x63\x74\x33\x2d\x73\x65\x73\x73\x69\x6f\x6e\x2d\x70\x6f\x6f\x6c\x2d\x76\x31\x2d\x61\x5c\x22\x62\x22\x2c\x22\x69\x64\x22\x3a\x22\x70\x68\x6f\x6e\x65\x22\x2c\x22\x61\x70\x70\x22\x3a\x22\x74\x65\x73\x74\x22\x2c\x22\x61\x6c\x74\x65\x72\x6e\x61\x74\x65\x22\x3a\x22\x61\x6c\x74\x22\x2c\x22\x63\x6f\x6e\x74\x61\x69\x6e\x65\x72\x22\x3a\x22\x2f\x74\x6d\x70\x2f\x61\x5c\x6e\x62\x22\x2c\x22\x69\x64\x6c\x65\x22\x3a\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x30\x30\x2c\x22\x64\x69\x73\x70\x6f\x73\x61\x62\x6c\x65\x22\x3a\x74\x72\x75\x65\x7d"): return false
+	if ios_resource(id: b"phone", name: b"exact3-session-pool-v1-a\"b", edit dst: dst.as_mut_slice())!=20: return false
+	return dst.as_slice().eq_at(0,b"simulator:pool:phone")
+pub fn test_ios_pool_time_0() -> bool:
+	return ios_expired(idle: 0, now: 0)==false
+pub fn test_ios_pool_time_1() -> bool:
+	return ios_expired(idle: 0, now: 2)==false
+pub fn test_ios_pool_time_2() -> bool:
+	return ios_expired(idle: 0, now: 3)==false
+pub fn test_ios_pool_time_3() -> bool:
+	return ios_expired(idle: 0, now: 4)==false
+pub fn test_ios_pool_time_4() -> bool:
+	return ios_expired(idle: 0, now: 600002)==false
+pub fn test_ios_pool_time_5() -> bool:
+	return ios_expired(idle: 0, now: 600003)==false
+pub fn test_ios_pool_time_6() -> bool:
+	return ios_expired(idle: 0, now: 18446744073709551615)==false
+pub fn test_ios_pool_boot_7() -> bool:
+	if ios_boot(prev: 0, booted: false, app: false, idle: 0)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: false, idle: 0)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: false, idle: 0)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: false, idle: 0)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: false, idle: 0)!=0: return false
+	return true
+pub fn test_ios_pool_boot_8() -> bool:
+	if ios_boot(prev: 0, booted: true, app: false, idle: 0)!=4: return false
+	if ios_boot(prev: 4, booted: true, app: false, idle: 0)!=5: return false
+	if ios_boot(prev: 5, booted: true, app: false, idle: 0)!=0: return false
+	return true
+pub fn test_ios_pool_boot_9() -> bool:
+	if ios_boot(prev: 0, booted: false, app: true, idle: 0)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: true, idle: 0)!=2: return false
+	if ios_boot(prev: 2, booted: false, app: true, idle: 0)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: true, idle: 0)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: true, idle: 0)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: true, idle: 0)!=0: return false
+	return true
+pub fn test_ios_pool_boot_10() -> bool:
+	if ios_boot(prev: 0, booted: true, app: true, idle: 0)!=0: return false
+	return true
+pub fn test_ios_pool_time_11() -> bool:
+	return ios_expired(idle: 1, now: 0)==false
+pub fn test_ios_pool_time_12() -> bool:
+	return ios_expired(idle: 1, now: 2)==false
+pub fn test_ios_pool_time_13() -> bool:
+	return ios_expired(idle: 1, now: 3)==false
+pub fn test_ios_pool_time_14() -> bool:
+	return ios_expired(idle: 1, now: 4)==false
+pub fn test_ios_pool_time_15() -> bool:
+	return ios_expired(idle: 1, now: 600002)==true
+pub fn test_ios_pool_time_16() -> bool:
+	return ios_expired(idle: 1, now: 600003)==true
+pub fn test_ios_pool_time_17() -> bool:
+	return ios_expired(idle: 1, now: 18446744073709551615)==true
+pub fn test_ios_pool_boot_18() -> bool:
+	if ios_boot(prev: 0, booted: false, app: false, idle: 1)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: false, idle: 1)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: false, idle: 1)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: false, idle: 1)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: false, idle: 1)!=0: return false
+	return true
+pub fn test_ios_pool_boot_19() -> bool:
+	if ios_boot(prev: 0, booted: true, app: false, idle: 1)!=0: return false
+	return true
+pub fn test_ios_pool_boot_20() -> bool:
+	if ios_boot(prev: 0, booted: false, app: true, idle: 1)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: true, idle: 1)!=2: return false
+	if ios_boot(prev: 2, booted: false, app: true, idle: 1)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: true, idle: 1)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: true, idle: 1)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: true, idle: 1)!=0: return false
+	return true
+pub fn test_ios_pool_boot_21() -> bool:
+	if ios_boot(prev: 0, booted: true, app: true, idle: 1)!=0: return false
+	return true
+pub fn test_ios_pool_time_22() -> bool:
+	return ios_expired(idle: 3, now: 0)==false
+pub fn test_ios_pool_time_23() -> bool:
+	return ios_expired(idle: 3, now: 2)==false
+pub fn test_ios_pool_time_24() -> bool:
+	return ios_expired(idle: 3, now: 3)==false
+pub fn test_ios_pool_time_25() -> bool:
+	return ios_expired(idle: 3, now: 4)==false
+pub fn test_ios_pool_time_26() -> bool:
+	return ios_expired(idle: 3, now: 600002)==false
+pub fn test_ios_pool_time_27() -> bool:
+	return ios_expired(idle: 3, now: 600003)==true
+pub fn test_ios_pool_time_28() -> bool:
+	return ios_expired(idle: 3, now: 18446744073709551615)==true
+pub fn test_ios_pool_boot_29() -> bool:
+	if ios_boot(prev: 0, booted: false, app: false, idle: 3)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: false, idle: 3)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: false, idle: 3)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: false, idle: 3)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: false, idle: 3)!=0: return false
+	return true
+pub fn test_ios_pool_boot_30() -> bool:
+	if ios_boot(prev: 0, booted: true, app: false, idle: 3)!=0: return false
+	return true
+pub fn test_ios_pool_boot_31() -> bool:
+	if ios_boot(prev: 0, booted: false, app: true, idle: 3)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: true, idle: 3)!=2: return false
+	if ios_boot(prev: 2, booted: false, app: true, idle: 3)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: true, idle: 3)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: true, idle: 3)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: true, idle: 3)!=0: return false
+	return true
+pub fn test_ios_pool_boot_32() -> bool:
+	if ios_boot(prev: 0, booted: true, app: true, idle: 3)!=0: return false
+	return true
+pub fn test_ios_pool_time_33() -> bool:
+	return ios_expired(idle: 600003, now: 0)==false
+pub fn test_ios_pool_time_34() -> bool:
+	return ios_expired(idle: 600003, now: 2)==false
+pub fn test_ios_pool_time_35() -> bool:
+	return ios_expired(idle: 600003, now: 3)==false
+pub fn test_ios_pool_time_36() -> bool:
+	return ios_expired(idle: 600003, now: 4)==false
+pub fn test_ios_pool_time_37() -> bool:
+	return ios_expired(idle: 600003, now: 600002)==false
+pub fn test_ios_pool_time_38() -> bool:
+	return ios_expired(idle: 600003, now: 600003)==false
+pub fn test_ios_pool_time_39() -> bool:
+	return ios_expired(idle: 600003, now: 18446744073709551615)==true
+pub fn test_ios_pool_boot_40() -> bool:
+	if ios_boot(prev: 0, booted: false, app: false, idle: 600003)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: false, idle: 600003)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: false, idle: 600003)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: false, idle: 600003)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: false, idle: 600003)!=0: return false
+	return true
+pub fn test_ios_pool_boot_41() -> bool:
+	if ios_boot(prev: 0, booted: true, app: false, idle: 600003)!=0: return false
+	return true
+pub fn test_ios_pool_boot_42() -> bool:
+	if ios_boot(prev: 0, booted: false, app: true, idle: 600003)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: true, idle: 600003)!=2: return false
+	if ios_boot(prev: 2, booted: false, app: true, idle: 600003)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: true, idle: 600003)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: true, idle: 600003)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: true, idle: 600003)!=0: return false
+	return true
+pub fn test_ios_pool_boot_43() -> bool:
+	if ios_boot(prev: 0, booted: true, app: true, idle: 600003)!=0: return false
+	return true
+pub fn test_ios_pool_time_44() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 0)==false
+pub fn test_ios_pool_time_45() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 2)==false
+pub fn test_ios_pool_time_46() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 3)==false
+pub fn test_ios_pool_time_47() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 4)==false
+pub fn test_ios_pool_time_48() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 600002)==false
+pub fn test_ios_pool_time_49() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 600003)==false
+pub fn test_ios_pool_time_50() -> bool:
+	return ios_expired(idle: 18446744073709551615, now: 18446744073709551615)==false
+pub fn test_ios_pool_boot_51() -> bool:
+	if ios_boot(prev: 0, booted: false, app: false, idle: 18446744073709551615)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: false, idle: 18446744073709551615)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: false, idle: 18446744073709551615)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: false, idle: 18446744073709551615)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: false, idle: 18446744073709551615)!=0: return false
+	return true
+pub fn test_ios_pool_boot_52() -> bool:
+	if ios_boot(prev: 0, booted: true, app: false, idle: 18446744073709551615)!=0: return false
+	return true
+pub fn test_ios_pool_boot_53() -> bool:
+	if ios_boot(prev: 0, booted: false, app: true, idle: 18446744073709551615)!=1: return false
+	if ios_boot(prev: 1, booted: false, app: true, idle: 18446744073709551615)!=2: return false
+	if ios_boot(prev: 2, booted: false, app: true, idle: 18446744073709551615)!=3: return false
+	if ios_boot(prev: 3, booted: false, app: true, idle: 18446744073709551615)!=4: return false
+	if ios_boot(prev: 4, booted: false, app: true, idle: 18446744073709551615)!=5: return false
+	if ios_boot(prev: 5, booted: false, app: true, idle: 18446744073709551615)!=0: return false
+	return true
+pub fn test_ios_pool_boot_54() -> bool:
+	if ios_boot(prev: 0, booted: true, app: true, idle: 18446744073709551615)!=0: return false
+	return true
+pub fn test_ios_pool_owner_55() -> bool:
+	return ios_authority(pending: false, disposable: false, valid_prefix: true, matched: true, same_name: true)==1
+pub fn test_ios_pool_owner_56() -> bool:
+	return ios_authority(pending: false, disposable: false, valid_prefix: true, matched: true, same_name: false)==2
+pub fn test_ios_pool_owner_57() -> bool:
+	return ios_authority(pending: false, disposable: false, valid_prefix: false, matched: true, same_name: false)==2
+pub fn test_ios_pool_owner_58() -> bool:
+	return ios_authority(pending: true, disposable: false, valid_prefix: true, matched: true, same_name: true)==1
+pub fn test_ios_pool_owner_59() -> bool:
+	return ios_authority(pending: true, disposable: false, valid_prefix: true, matched: false, same_name: false)==0
+pub fn test_ios_pool_owner_60() -> bool:
+	return ios_authority(pending: true, disposable: false, valid_prefix: false, matched: false, same_name: false)==2
+pub fn test_ios_pool_owner_61() -> bool:
+	return ios_authority(pending: false, disposable: true, valid_prefix: true, matched: true, same_name: true)==1
+pub fn test_ios_pool_owner_62() -> bool:
+	return ios_authority(pending: false, disposable: true, valid_prefix: true, matched: true, same_name: false)==2
+pub fn test_ios_pool_owner_63() -> bool:
+	return ios_authority(pending: false, disposable: true, valid_prefix: false, matched: true, same_name: false)==2
+pub fn test_ios_pool_owner_64() -> bool:
+	return ios_authority(pending: true, disposable: true, valid_prefix: true, matched: true, same_name: true)==0
+pub fn test_ios_pool_owner_65() -> bool:
+	return ios_authority(pending: true, disposable: true, valid_prefix: true, matched: false, same_name: false)==0
+pub fn test_ios_pool_owner_66() -> bool:
+	return ios_authority(pending: true, disposable: true, valid_prefix: false, matched: false, same_name: false)==0
+pub fn test_ios_pool_path_67() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"")==false
+pub fn test_ios_pool_path_68() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/outside/private")==false
+pub fn test_ios_pool_path_69() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"abc/data/Containers/Data/Application/x")==false
+pub fn test_ios_pool_path_70() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application/")==true
+pub fn test_ios_pool_path_71() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application/x")==true
+pub fn test_ios_pool_path_72() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application/..")==false
+pub fn test_ios_pool_path_73() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/../abc/data/Containers/Data/Application/x")==false
+pub fn test_ios_pool_path_74() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application/...")==true
+pub fn test_ios_pool_path_75() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application")==false
+pub fn test_ios_pool_path_76() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/def/data/Containers/Data/Application/x")==false
+pub fn test_ios_pool_path_77() -> bool:
+	facets fuel
+	return ios_container(id: b"abc", path: b"/abc/data/Containers/Data/Application/../y")==false
+pub fn test_ios_design_0() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"forma t\n\ntheme\n  ink = #1d4ed8  scheme=fixed\n", after: b"forma t\n\ntheme\n  ink = #b91c1c  scheme=fixed\n", restores: 1, line: 4, lines: 1, last: 29, edit extent: r.as_mut_slice())!=2: return false
+	if r[0]!=4: return false
+	if r[1]!=1: return false
+	if r[2]!=4: return false
+	if r[3]!=30: return false
+	return ios_prepare(path: true, held: true, params_failed: false, compile_failed: false, tokens_same: false, structure_same: true, phase: 2)==7
+pub fn test_ios_design_1() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"forma t\n\ntheme\n  ink = #b91c1c  scheme=fixed\n", after: b"forma t\n\ntheme\n  ink = #b91c1c  scheme=fixed\n", restores: 1, line: 4, lines: 1, last: 29, edit extent: r.as_mut_slice())!=0: return false
+	return ios_prepare(path: true, held: true, params_failed: false, compile_failed: false, tokens_same: true, structure_same: true, phase: 2)==0
+pub fn test_ios_design_2() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"forma t\n\ntheme\n  ink = #b91c1c  scheme=fixed\n", after: b"forma t\n\ntheme\n  ink = #1d4ed8  scheme=fixed\n", restores: 1, line: 4, lines: 1, last: 29, edit extent: r.as_mut_slice())!=2: return false
+	if r[0]!=4: return false
+	if r[1]!=1: return false
+	if r[2]!=4: return false
+	if r[3]!=30: return false
+	return ios_prepare(path: true, held: true, params_failed: false, compile_failed: false, tokens_same: false, structure_same: true, phase: 2)==7
+pub fn test_ios_design_3() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	if ios_change(before: b"forma t\n\ntheme\n  ink = #1d4ed8  scheme=fixed\n", after: b"forma t\n\ntheme\n  ink = #1d4ed8  scheme=fixed\n", restores: 1, line: 4, lines: 1, last: 29, edit extent: r.as_mut_slice())!=0: return false
+	return ios_prepare(path: true, held: true, params_failed: false, compile_failed: false, tokens_same: true, structure_same: true, phase: 2)==0
+pub fn test_ios_digest_0() -> bool:
+	facets fuel
+	var actual: FixedArray[u8,16]=fixed_new()
+	if ios_preimage(text: b"", expected: b"wrong", edit actual: actual.as_mut_slice())!=1: return false
+	return ios_preimage(text: b"", expected: b"0a99c907b6f64763", edit actual: actual.as_mut_slice())==0
+pub fn test_ios_digest_1() -> bool:
+	facets fuel
+	var actual: FixedArray[u8,16]=fixed_new()
+	if ios_preimage(text: b"\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x20\x41\x70\x70\x0a\x20\x20\x76\x69\x65\x77\x0a\x20\x20\x20\x20\x74\x65\x78\x74\x20\x22\x41\x22\x0a", expected: b"wrong", edit actual: actual.as_mut_slice())!=1: return false
+	return ios_preimage(text: b"\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x20\x41\x70\x70\x0a\x20\x20\x76\x69\x65\x77\x0a\x20\x20\x20\x20\x74\x65\x78\x74\x20\x22\x41\x22\x0a", expected: b"f7b6ab897cf516d8", edit actual: actual.as_mut_slice())==0
+pub fn test_ios_digest_2() -> bool:
+	facets fuel
+	var actual: FixedArray[u8,16]=fixed_new()
+	if ios_preimage(text: b"\x61\x00\x62", expected: b"wrong", edit actual: actual.as_mut_slice())!=1: return false
+	return ios_preimage(text: b"\x61\x00\x62", expected: b"7d100acbbf463380", edit actual: actual.as_mut_slice())==0
+pub fn test_ios_digest_3() -> bool:
+	facets fuel
+	var actual: FixedArray[u8,16]=fixed_new()
+	if ios_preimage(text: b"\xc3\xa1", expected: b"wrong", edit actual: actual.as_mut_slice())!=1: return false
+	return ios_preimage(text: b"\xc3\xa1", expected: b"88f3f265c5147387", edit actual: actual.as_mut_slice())==0
+pub fn test_ios_reply_0() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 0, opened: false)==6 and ios_deliver(0)==true
+pub fn test_ios_reply_1() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 1, opened: false)==0 and ios_deliver(1)==false
+pub fn test_ios_reply_2() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 2, opened: false)==0 and ios_deliver(2)==false
+pub fn test_ios_reply_3() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 3, opened: false)==0 and ios_deliver(3)==false
+pub fn test_ios_reply_4() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 4, opened: false)==0 and ios_deliver(4)==false
+pub fn test_ios_reply_5() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 5, opened: false)==0 and ios_deliver(5)==false
+pub fn test_ios_reply_6() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 6, opened: false)==0 and ios_deliver(6)==false
+pub fn test_ios_reply_7() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 7, opened: false)==0 and ios_deliver(7)==false
+pub fn test_ios_reply_8() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 8, opened: false)==0 and ios_deliver(8)==false
+pub fn test_ios_reply_9() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 9, opened: false)==0 and ios_deliver(9)==false
+pub fn test_ios_reply_10() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 10, opened: false)==0 and ios_deliver(10)==false
+pub fn test_ios_reply_11() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 11, opened: false)==0 and ios_deliver(11)==false
+pub fn test_ios_reply_12() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 12, opened: false)==0 and ios_deliver(12)==false
+pub fn test_ios_reply_13() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 13, opened: false)==0 and ios_deliver(13)==false
+pub fn test_ios_reply_14() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 14, opened: false)==0 and ios_deliver(14)==false
+pub fn test_ios_reply_15() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 15, opened: false)==6 and ios_deliver(15)==true
+pub fn test_ios_reply_16() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 16, opened: false)==0 and ios_deliver(16)==false
+pub fn test_ios_reply_17() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 17, opened: false)==0 and ios_deliver(17)==false
+pub fn test_ios_reply_18() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 18, opened: false)==0 and ios_deliver(18)==false
+pub fn test_ios_reply_19() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 19, opened: false)==0 and ios_deliver(19)==false
+pub fn test_ios_reply_20() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 20, opened: false)==0 and ios_deliver(20)==false
+pub fn test_ios_reply_21() -> bool:
+	return ios_outcome(tag: 13, kind: 1, verdict: 21, opened: false)==6 and ios_deliver(21)==true
+pub fn test_ios_reached_0() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==0
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==true
+pub fn test_ios_reached_1() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==0
+	return ios_request(bind: false, ticket: 17, fresh: 18, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==true
+pub fn test_ios_reached_2() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"joba", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==false
+pub fn test_ios_reached_3() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GETa", u: b"/stations", h: b"", b: b"x", f: false)==false
+pub fn test_ios_reached_4() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stationsa", h: b"", b: b"x", f: false)==false
+pub fn test_ios_reached_5() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"\x01\x00\x00\x00\x00\x00\x00\x00\x6b\x01\x00\x00\x00\x00\x00\x00\x00\x76", b: b"x", f: false)==false
+pub fn test_ios_reached_6() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"", f: false)==false
+pub fn test_ios_reached_7() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: true)==false
+pub fn test_ios_reached_8() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/a", count: 1, fresh: 1)
+	if status!=0: return status==1
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==false
+pub fn test_ios_reached_9() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 0)
+	if status!=0: return status==2
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==false
+pub fn test_ios_reached_10() -> bool:
+	facets fuel
+	let status=ios_compare(url: b"/", other: b"/", count: 1, fresh: 1)
+	if status!=0: return status==0
+	return ios_request(bind: false, ticket: 17, fresh: 17, target: b"job", method: b"GET", url: b"/stations", headers: b"", body: b"x", forced: false, t: b"job", m: b"GET", u: b"/stations", h: b"", b: b"x", f: false)==true

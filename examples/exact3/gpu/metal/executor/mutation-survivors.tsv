@@ -1,0 +1,10 @@
+line	mutation	reason
+5	> to >=	At equality addition yields the same maximum as saturation.
+11	< to <= or comparison threshold to 16666668	Assigning the default to itself leaves it unchanged.
+13	>= to >	A zero delta is already outside the measured interval.
+22	>= to > or boundary plus or minus one	At 1.0 and its adjacent encodings the duration rounds to one billion nanoseconds. This guard only inspects a zero conversion.
+33	> to >=	Equal start times give identical expiry.
+53	> to >=	An equal last update leaves the chosen maximum unchanged.
+54	> to >=	An equal resume leaves the chosen maximum unchanged.
+65	< to <=	An equal forecast leaves the chosen minimum unchanged.
+67	< to <=	An equal deadline leaves the chosen minimum unchanged.

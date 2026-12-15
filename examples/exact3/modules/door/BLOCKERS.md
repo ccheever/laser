@@ -6,7 +6,7 @@
 binding cannot run in Rust constant evaluation. The predicate is K at
 runtime. A const caller needs a const-capable binding for this pure K
 function. Checking [the minimal file](repro/const.lsrk) from repro with
-`$LASER check const.lsrk` on 2f0700f0 gives
+`$LASER check const.lsrk` on 9d7587d8 gives
 
 ```
 const.lsrk: K line 2: expected fn or pub fn
@@ -27,10 +27,10 @@ writer alone would change this API. A K request table can describe
 a closed set of operations but cannot implement the caller's open trait
 and its associated types. I want a generated trait binding for these
 public data declarations. The concrete blocker is shown in
-[serde.lsrk](repro/serde.lsrk). On 2f0700f0, `$LASER check serde.lsrk` gave
+[serde.lsrk](repro/serde.lsrk). On 9d7587d8, `$LASER check serde.lsrk` gave
 
 ```
-check serde.lsrk: FAILED (0.53 ms, 3 diags, 0/0 checks deleted)
+check serde.lsrk: FAILED (0.27 ms, 3 diags, 0/0 checks deleted)
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
@@ -51,7 +51,7 @@ No other handwritten runtime bodies are held back by these two limits.
 
 The remaining probes document host and target boundaries. The native
 runtime uses indexed loans for references and request/completion calls
-for callbacks. Only the portable subset runs in Wasm. See
+for callbacks. The full replay runs in Wasm with internal arenas. See
 [borrowed](repro/borrowed.lsrk), [generic](repro/generic.lsrk),
 [serde](repro/serde.lsrk) and [Wasm](repro/probe.lsrk).
 
@@ -69,13 +69,14 @@ owner DoorStream:
 	fn push(item: T) -> bool:
 		facets no_gc
 		return items.push(item)
-check generic.lsrk: FAILED (0.22 ms, 6 diags, 0/0 checks deleted)
+check generic.lsrk: FAILED (0.49 ms, 7 diags, 0/0 checks deleted)
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
   [LSR0102] Error line 3:2 (49..74): Arena requires a record, scalar or handle element type
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
   [LSR0102] Error line 3:2 (49..74): Arena requires a record, scalar or handle element type
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
+  [LSR0107] Error line 5:3 (92..115): unknown method `push` for this receiver
 ```
 
 Use opaque tokens for T and host projections for borrowed Rust types.
@@ -84,47 +85,38 @@ The adapter must physically retain, clone and drop T. Analogous Rust references
 include &SharedHandleRecord and &[DoorTraceEvent]. A K owner can only send
 copied messages. Keep these limitations visible in coverage.
 
-### Freestanding Wasm lacks the Arena runtime
+### Wasm arenas resolved in compiler update 4
 
-The lease.rs queue and handles.rs table need persistent, dynamically growing
-storage. I want owner methods to build for Wasm. Running
-`laser build probe.lsrk --target=wasm32 --lean -o probe.wasm` gives
+The earlier build of [probe.lsrk](repro/probe.lsrk) reported
+`error: unknown type name 'LaserArena'`. On 9d7587d8 the same
+`laser build probe.lsrk --target=wasm32 --lean -o probe.wasm` succeeds.
+That owner alone exports no runnable test. The additional stateful
+Wasm unit exercises the actual dispatch and arena algorithms in Node.
 
+### Native storage limits
+
+I wanted a dynamically growing native owner capable of the same
+large loans as the Rust host. From repro, run
+
+```sh
+"$LASER" build probe.lsrk --release --lean --owner DoorStore --emit-abi "$OUT" --static-lib "$OUT/libprobe.a"
 ```
-record DoorRow:
-	tag: u32
-	x: u64
 
-fn door_go(edit rows: Arena[DoorRow], op: u32, data: Slice[u64]) -> u64:
-	facets no_gc, fuel
-	if not rows.push(DoorRow(tag: op, x: data[0])): return 0
-	return as_u64(rows.len)
+With 9d7587d8, probe.rs line 129 checks
+`if arg_data.len() > i32::MAX as usize { return Err(Error::Bounds); }`.
+The slow path in probe.c line 1114 refuses an append at INT32_MAX
+elements. Even an unbudgeted arena has this limit. This cuts across
+the entire owner. It has no single Rust source line. One packet uses
+four length bytes plus one byte per payload byte. New tests force small
+budgets to check packet rollback, failed relocation and history growth.
+The session no longer keeps completed JSON trees in the active table.
+Live data, permanent names and required histories remain subject to the
+compiler limit. A failed general row append still invalidates the owner.
+The public Rust API has no matching resource error on infallible methods.
+I want a segmented native arena with a wider logical index and a way to
+propagate allocation failures through a generated owner method.
 
-owner DoorStore:
-	rows: Arena[DoorRow]=arena_new(0)
-	fn step(op: u32, data: Slice[u64]) -> u64:
-		facets no_gc, fuel
-		return door_go(edit rows:,op:,data:)
-wasm32 clang failed (exit status: 1):
-<stdin>:1305:24: error: unknown type name 'LaserArena'
- 1305 | uint32_t laser_door_go(LaserArena * l_0, uint32_t l_1, LaserSliceU64 l_2, uint64_t *out_ret);
-      |                        ^
-<stdin>:1306:42: error: unknown type name 'LaserArena'
- 1306 | uint32_t laser___ko9_DoorStore_call_step(LaserArena * l_0, uint32_t l_1, LaserSliceU64 l_2, uint64_t *out_ret);
-      |                                          ^
-<stdin>:1308:24: error: unknown type name 'LaserArena'
- 1308 | uint32_t laser_door_go(LaserArena * l_0, uint32_t l_1, LaserSliceU64 l_2, uint64_t *out_ret) {
-      |                        ^
-<stdin>:1317:19: error: call to undeclared function 'laser_arena_push_sized'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
- 1317 |     bool _apo_1 = laser_arena_push_sized(l_0, &_ap_1, (uint32_t)sizeof(DoorRow));
-      |                   ^
-<stdin>:1327:42: error: unknown type name 'LaserArena'
- 1327 | uint32_t laser___ko9_DoorStore_call_step(LaserArena * l_0, uint32_t l_1, LaserSliceU64 l_2, uint64_t *out_ret) {
-      |                                          ^
-5 errors generated.
-
-```
-Use native owners, test the portable scalar boundaries separately on Wasm.
+### Indexed writes and failed allocation
 
 A direct assignment `r[p].d=x[2]` gave
 `native K build: K line 332: use a simple index and bind the new field value before assignment`.
@@ -184,7 +176,7 @@ native K build: K line 3: expected an initialized owner field
 ```
 
 I use synchronous edit-slice outputs and Rust materializations for
-references and public containers. Clone transports the three arenas
+references and public containers. Clone transports the four arenas of cloneable stores
 between fresh owners by copying typed chunks. Private Debug text differs.
 ModuleDoor's public mutable fields and SessionGrants' BTreeMaps can be
 edited by Rust without a method call. The adapter loads the grants during

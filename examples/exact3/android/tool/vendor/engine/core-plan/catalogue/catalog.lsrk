@@ -1,0 +1,15 @@
+from "types.lsrk" import CpAdmissionHost
+
+// Columns follow exact_schema::metrics::Column. Absence uses the plan sentinel.
+@export_abi
+pub fn cp_catalogue_uikit_viewport(host, column: u32) -> bool:
+	if host>3 or (column>5 and column!=4294967295): return false
+	let presenter=CpAdmissionHost(tag: as_u8(host))
+	return presenter.tag==1 or (presenter.tag==0 and column==1)
+
+@export_abi
+pub fn cp_catalogue_current(appkit, android, ios: bool) -> u32:
+	if appkit: return 2
+	if android: return 3
+	if ios: return 1
+	return 0

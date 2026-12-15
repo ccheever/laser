@@ -97,32 +97,55 @@ an independent Rust model and returns K's answer. Rust owns the trace
 vectors, test schedules, temporary paths, host calls, error text and the
 surrounding store and disk. The native names and fault files are partial.
 
-The 1,059 lines of core K use the frozen 349-line shared schema.
-Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
+## Group boundaries
 
-| Scaffolding | Lines |
+The public interface above is the ownership plan. The following
+table lists decisions actually reached through the group adapters.
+The Rust crate still owns the store, persistent maps, descriptors,
+visitor and admission callbacks, and platform effects. Use the
+linked tables for the boundary of each file.
+
+| Group | K ownership |
+|---|---|
+| [Core](core/coverage.csv) | Request measurement, admission, worker charges, individual file effects and fault replay |
+| [Identity](identity/coverage.csv) | Marker, version and byte checks, ancestor publication and rollback |
+| [Disk](disk/coverage.csv) | Numbered directory parser, lock order and accounting |
+| [Handles](handles/coverage.csv) | Reopen identity, eviction, gathered reads and retirement |
+| [Log](log/coverage.csv) | Header fields, physical growth, repair cutoff and close barriers |
+| [Segments](segments/coverage.csv) | Extents, frame coverage, replacement and sync decisions |
+| [Recovery](recovery/coverage.csv) | Head slots and generations, certified ends and reopen choices |
+| [Fill](fill/coverage.csv) | Written-room bounds, witness windows and deadlines |
+| [Volume](volume/coverage.csv) | Log and run names, reservations, admission and failure precedence |
+| [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, stage and resume checks |
+| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control |
+| [Probes](probes/coverage.csv) | Power-cut edit parsing, ordered recovery findings and reader verdicts |
+
+## Code size
+
+`python3 -B checks/summary.py` counts source lines, including comments
+and blank lines. Python adapter files include embedded Rust fragments.
+The counts exclude fixtures, manifests, generated bindings and vendors.
+
+| Source | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,815 |
-| Rust adapter and constant exporter | 1,098 |
-| K replay decoder and tests | 877 |
-| Python capture, replay, integration, measurement and runner | 1,079 |
-| Darwin compiler driver | 8 |
-| Node wasm32 test runner | 21 |
-| Shell entry points | 24 |
+| K implementation | 1,733 |
+| K oracle | 877 |
+| Python adapter | 690 |
+| Python oracle and checks | 1,721 |
+| Rust adapter | 1,236 |
+| Rust oracle and checks | 1,927 |
+| Shared declarations | 349 |
+| Shell and Node | 102 |
 
 ## Joined check
 
-[GROUPS.tsv](GROUPS.tsv) is the launch order. Core includes the former A
-and B groups. Start each subsequent group on the shared types and loans
-in PLAN.md. Run checks in the group directory and commit that group's
-own coverage. Core has its own [coverage table](core/coverage.csv). The remaining
-assignments stay in pending.csv until their own ledger arrives. The combined check reads
-the union of these files. Read [LEAD-NOTES.md](LEAD-NOTES.md) for merge decisions.
-The root check validates all paths, compiles the shared schema import
-probe for arguments and returns across modules, verifies and builds
-the joined production source, then runs the available group scripts in dependency order. Other writers' checks run
-in isolated copies in scratch. Group failures and the joined build are
-recorded separately. Missing groups stay pending.
+[GROUPS.tsv](GROUPS.tsv) gives the launch order. Core includes the
+former A and B groups. Every Rust file has one row in one group's
+coverage.csv. The header-only pending.csv has no assignments left.
+The root check validates the inventory, compiles argument and return
+probes for the frozen records, then verifies and builds one production
+library. It runs the group checks in dependency order and records
+each evidence hash separately. See [LEAD-NOTES.md](LEAD-NOTES.md).
 
 ### Additional groups
 
@@ -178,17 +201,24 @@ toolchain. On macOS it also uses xcrun for the system linker.
 * `./check.sh wasm` runs an additional freestanding replay with
   Node.js and the compiler's unoptimized wasm32 target. It reads
   the committed vectors without a Rust tree and records the exact
-  exclusions in [wasm.json](wasm.json). The numbered file model
-  requires arena support. The optimized wasm build of the remaining
-  code fails to link a guarded product. This check supplies no
-  integrated Unix host evidence.
+  exclusions in [wasm.json](wasm.json). Run
+  `python3 -B checks/wasm.py` for the full core, including arena
+  histories supported since 9d7587d8. It writes wasm-all.json.
+  Neither wasm run supplies integrated Unix host evidence.
+* `python3 -B checks/overlay.py` links all group replacements
+  to one library. It runs file-host and SQLite, checks every
+  additional binding for successful calls, and exercises the
+  files and descriptors targets with observe enabled. It writes
+  overlay.json. Pass `preflight` to check just the source splices.
+* `python3 -B checks/summary.py` verifies group evidence hashes,
+  toolchain consistency and omission coverage after the full check.
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).
 
 Each run uses a disposable store workspace with a projected lockfile.
 The source tree stays unchanged. The observer, answer oracle and
-integration adapter use separate copies. The adapter bypasses debt.rs,
+integration adapter use separate copies. The core adapter bypasses debt.rs,
 pool.rs and selected methods of fault.rs and native/names.rs. See
 [research.md](research.md) for limitations and failed trials.
 

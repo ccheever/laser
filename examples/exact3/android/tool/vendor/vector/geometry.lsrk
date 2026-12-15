@@ -1,0 +1,184 @@
+// Compact geometries become an interleaved path. The first word is the
+// segment count. A zero return rejects malformed input or insufficient space.
+@export_abi
+fn vector_geometry_segments(g: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if g.len==0: return 0
+	if g[0]==1:
+		if g.len<2 or dst.len<g.len-1: return 0
+		var p=2
+		let n=g[1]
+		for i in 0..<n:
+			if p>=g.len or g[p]>3: return 0
+			let v=g[p]
+			p+=1
+			var k=2
+			if v==2: k=6
+			if v==3: k=0
+			if k>g.len-p: return 0
+			p+=k
+		if p!=g.len: return 0
+		for i in 1..<p:
+			dst[i-1]=g[i]
+		return p-1
+	let k: f32=0.5522848
+	if g[0]==2 and g.len==5:
+		let cx=f32_from_bits(g[1])
+		let cy=f32_from_bits(g[2])
+		let rx=f32_from_bits(g[3])
+		let ry=f32_from_bits(g[4])
+		let kx=rx*k
+		let ky=ry*k
+		if dst.len<33: return 0
+		dst[0]=6
+		dst[1]=0
+		dst[2]=f32_to_bits(cx + rx)
+		dst[3]=f32_to_bits(cy)
+		dst[4]=2
+		dst[5]=f32_to_bits(cx + rx)
+		dst[6]=f32_to_bits(cy + ky)
+		dst[7]=f32_to_bits(cx + kx)
+		dst[8]=f32_to_bits(cy + ry)
+		dst[9]=f32_to_bits(cx)
+		dst[10]=f32_to_bits(cy + ry)
+		dst[11]=2
+		dst[12]=f32_to_bits(cx - kx)
+		dst[13]=f32_to_bits(cy + ry)
+		dst[14]=f32_to_bits(cx - rx)
+		dst[15]=f32_to_bits(cy + ky)
+		dst[16]=f32_to_bits(cx - rx)
+		dst[17]=f32_to_bits(cy)
+		dst[18]=2
+		dst[19]=f32_to_bits(cx - rx)
+		dst[20]=f32_to_bits(cy - ky)
+		dst[21]=f32_to_bits(cx - kx)
+		dst[22]=f32_to_bits(cy - ry)
+		dst[23]=f32_to_bits(cx)
+		dst[24]=f32_to_bits(cy - ry)
+		dst[25]=2
+		dst[26]=f32_to_bits(cx + kx)
+		dst[27]=f32_to_bits(cy - ry)
+		dst[28]=f32_to_bits(cx + rx)
+		dst[29]=f32_to_bits(cy - ky)
+		dst[30]=f32_to_bits(cx + rx)
+		dst[31]=f32_to_bits(cy)
+		dst[32]=3
+		return 33
+	if g[0]!=3 or g.len!=7: return 0
+	let x=f32_from_bits(g[1])
+	let y=f32_from_bits(g[2])
+	let w=f32_from_bits(g[3])
+	let h=f32_from_bits(g[4])
+	let rx=f32_from_bits(g[5])
+	let ry=f32_from_bits(g[6])
+	if rx<=0.0 or ry<=0.0:
+		if dst.len<14: return 0
+		dst[0]=5
+		dst[1]=0
+		dst[2]=f32_to_bits(x)
+		dst[3]=f32_to_bits(y)
+		dst[4]=1
+		dst[5]=f32_to_bits(x + w)
+		dst[6]=f32_to_bits(y)
+		dst[7]=1
+		dst[8]=f32_to_bits(x + w)
+		dst[9]=f32_to_bits(y + h)
+		dst[10]=1
+		dst[11]=f32_to_bits(x)
+		dst[12]=f32_to_bits(y + h)
+		dst[13]=3
+		return 14
+	let kx=rx*k
+	let ky=ry*k
+	let r=x+w
+	let b=y+h
+	if dst.len<45: return 0
+	dst[0]=10
+	dst[1]=0
+	dst[2]=f32_to_bits(x + rx)
+	dst[3]=f32_to_bits(y)
+	dst[4]=1
+	dst[5]=f32_to_bits(r - rx)
+	dst[6]=f32_to_bits(y)
+	dst[7]=2
+	dst[8]=f32_to_bits(r - rx + kx)
+	dst[9]=f32_to_bits(y)
+	dst[10]=f32_to_bits(r)
+	dst[11]=f32_to_bits(y + ry - ky)
+	dst[12]=f32_to_bits(r)
+	dst[13]=f32_to_bits(y + ry)
+	dst[14]=1
+	dst[15]=f32_to_bits(r)
+	dst[16]=f32_to_bits(b - ry)
+	dst[17]=2
+	dst[18]=f32_to_bits(r)
+	dst[19]=f32_to_bits(b - ry + ky)
+	dst[20]=f32_to_bits(r - rx + kx)
+	dst[21]=f32_to_bits(b)
+	dst[22]=f32_to_bits(r - rx)
+	dst[23]=f32_to_bits(b)
+	dst[24]=1
+	dst[25]=f32_to_bits(x + rx)
+	dst[26]=f32_to_bits(b)
+	dst[27]=2
+	dst[28]=f32_to_bits(x + rx - kx)
+	dst[29]=f32_to_bits(b)
+	dst[30]=f32_to_bits(x)
+	dst[31]=f32_to_bits(b - ry + ky)
+	dst[32]=f32_to_bits(x)
+	dst[33]=f32_to_bits(b - ry)
+	dst[34]=1
+	dst[35]=f32_to_bits(x)
+	dst[36]=f32_to_bits(y + ry)
+	dst[37]=2
+	dst[38]=f32_to_bits(x)
+	dst[39]=f32_to_bits(y + ry - ky)
+	dst[40]=f32_to_bits(x + rx - kx)
+	dst[41]=f32_to_bits(y)
+	dst[42]=f32_to_bits(x + rx)
+	dst[43]=f32_to_bits(y)
+	dst[44]=3
+	return 45
+
+// A validated tape stores points beside each verb, whereas the wire
+// groups verbs first. Accumulate each cubic as one control polygon.
+@export_abi
+fn vector_estimate_path_length(g: Slice[u32]) -> f32:
+	facets no_gc, fuel
+	if g.len<2: return 0.0
+	if g[0]!=1:
+		if g.len<5: return 0.0
+		return vector_shape_length(kind: g[0],w: f32_from_bits(g[3]),h: f32_from_bits(g[4]))
+	var p=2
+	var x: f32=0.0
+	var y: f32=0.0
+	var sx: f32=0.0
+	var sy: f32=0.0
+	var length: f32=0.0
+	let count=g[1]
+	for i in 0..<count:
+		if p>=g.len: return 0.0
+		let verb=g[p]
+		p+=1
+		if verb==3:
+			length+=vector_hypot(x: sx-x,y: sy-y)
+			x=sx
+			y=sy
+			continue
+		var n=1
+		if verb==2: n=3
+		var delta: f32=0.0
+		for j in 0..<n:
+			if g.len-p<2: return 0.0
+			let a=f32_from_bits(g[p])
+			let b=f32_from_bits(g[p+1])
+			if verb==0:
+				sx=a
+				sy=b
+			else:
+				delta+=vector_hypot(x: a-x,y: b-y)
+			p+=2
+			x=a
+			y=b
+		length+=delta
+	return length

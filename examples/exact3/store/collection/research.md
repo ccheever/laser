@@ -775,3 +775,93 @@ stale selector after guarding the u64 successor. The archive gate
 stopped with `AssertionError: return batch+1==next`. The selector
 now changes the same addition following the guard. The gate insists
 on exactly one site per fixed change and a failed test for each one.
+
+[The automatic sample](oracle/sampled.tsv) lists the 40 seeded faults
+per implementation in file order. The first column of results gives
+the initial disposition for that file. The first runs were staggered
+as tests were added. The final column includes directed replays of
+the survivors with the new tests. The two coverage timeouts became
+ordinary failures of test_col_mark_steps. The final 22 equivalences
+are explained by location in [the register](mutation-survivors.tsv).
+On the line with two false arguments in col_ticket_retired, switching
+query changes the result for intersecting intervals. Switching forward
+has no effect when query is false. The directed check tried both sites.
+
+The compiler changed during the first positions baseline. The pin
+assertion stopped that run before any faults were seeded. The final
+sample uses the new compiler for point_apply and positions. Earlier
+files were sampled with 2f0700f0. A separate ticket run on the new
+pin stalled when a modified loop read the unoccupied tail of a test
+buffer. I stopped those two test executables, passed the exact live
+book extent to the fixture, and repeated the whole ticket sample.
+That repeat completed with 38 rejected, two equivalent and no timeouts.
+The interrupted repeat contributes no results.
+
+## Update 4
+
+The compiler pin moved to 9d7587d8 during the audit. The dedicated
+Wasm modules now compile and run the span and pending-write traces
+with call-local arenas. Each exposes three replay tests. The first
+write module failed Lean's loop cutpoint check. Extracting the
+per-entry comparison into col_check_entries kept every comparison
+while separating the nested loops. The standalone build uses the
+committed traces. The ordinary check also regenerates the vectors
+from Rust before those replays. The multi-call native sessions
+remain host-owned. Wasm can retain the explicit buffers across calls.
+
+The native and Wasm engine checks each have 3,516 approved sites
+and 3,062 residuals. Comparing the JSON by function and site kind
+against 2f0700f0 shows new arithmetic and bounds checks at sapi_resize
+and a new arithmetic check at ca_push. Seven sites left the residual
+set across col_job_remove, sapi_entry, ca_catalog, col_stage_apply
+and the two ticket helpers. Both vendor files remain unchanged. The
+same store code is used by the pending-write and buffer builds,
+where one fewer site is approved. The residual sites keep their
+runtime checks. The implementation totals 5,844 K lines including
+types, excluding vendor and oracle code.
+
+[The updated prefix sample](oracle/prefix-9d7587d8.txt) uses the same
+ten alternating pairs. Median time for one million prefixes was
+3.312 ms for Rust and 4.031 ms for K. Peak child RSS was 2,064,384
+bytes. The two arms produced the same checksum in every pair. This
+shared-host result covers only prefix formation and the call boundary.
+
+The initial sample records 970 refusals, 188 survivors and two timeouts.
+On 9d7587d8 the ticket run covered all 40 sites, including its 13
+initial survivors. I separately replayed the remaining 177 survivors
+and timeouts against the new tests. When the sampled token occurred
+more than once in a source line, the directed replay tried each
+matching position. These rechecks agreed with all final dispositions.
+The other initial refusals are credited to the initial sample.
+Running `./check.sh audit` repeats the entire sample on the installed
+compiler and writes a fresh table in the scratch directory.
+
+The checked guarded multiplication reproducer still fails at link
+time on 9d7587d8 with `undefined symbol: __multi3`. The split product
+in col_probe_wait remains covered by arithmetic and limit tests.
+A fixed local array of five numeric ColSpan records passed to a
+Slice[ColSpan] reader built and ran on Wasm with 3 of 3 sites approved.
+
+## Enabled archive result
+
+I ran the default gate from a git archive of ccad7951a on macOS
+arm64. SHA-256 hashes of all 37,234 extracted files were unchanged.
+The installed compiler was 9d7587d8 and rustc was 1.100.1. The
+standalone gate also passed there without either Rust tree variable.
+The same implementation and test sources are in this checkout.
+
+The default check passed 5,691 fixed vectors and 20,000,000 generated
+comparisons. Three-arm parity covered 144 engine tests, five buffer
+tests and six owner tests. Wasm ran 143 engine exports, five buffer
+exports and six arena exports. The extra native engine case is a
+vendor self-test. All 588 deterministic changes failed their checks.
+
+The adapter passed 313 collection, 16 collection-host, 322 file-host
+collection, 14 probe and three native mark cases. These are 668 enabled
+instances and the same 64 ignored instances as before. CLI help,
+stock and adapter origin confirmation and four supplementary ABI
+tests passed. All 324 early returns were observed and rejected, with
+294 witnesses from the existing suites and 30 supplementary witnesses.
+See [the generated evidence](evidence.json) for the exact cases.
+The extended schedules above are historical results on the earlier
+compiler. Linux execution was unavailable on this host.

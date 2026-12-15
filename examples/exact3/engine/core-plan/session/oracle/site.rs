@@ -131,3 +131,103 @@ fn site_views() {
         }
     }
 }
+
+fn delivered_args() {
+    use exact_plan::EventKind::{
+        Change, Input, Pointerdown, Pointermove, Pointerup, Press, Reorderdrop,
+    };
+    let extras = [
+        Value::str("extra"),
+        Value::str("second"),
+        Value::str("record"),
+    ];
+    for (n, params, expr) in [
+        (0, "", "\"called\""),
+        (1, "(a: string)", "a"),
+        (2, "(a: string, b: string)", "b"),
+        (3, "(a: string, b: string, c: string)", "c"),
+        (4, "(a: string, b: string, c: string, d: string)", "d"),
+    ] {
+        let call = if n == 0 {
+            "fire".to_owned()
+        } else {
+            format!("fire({})", vec!["result"; n].join(","))
+        };
+        let source = format!(
+            "component App\n  state result = \"initial\"\n  action fire{params}\n    result = {expr}\n  view\n    button \"Go\" press={call} testId=\"go\"\n"
+        );
+        let p = contract::compile(&source).unwrap();
+        let portable = [
+            (0, Press, 1),
+            (1, Change, 2),
+            (1, Input, 2),
+            (2, Reorderdrop, 3),
+        ];
+        let pointer = [(0, Pointerdown, 2), (0, Pointerup, 1), (0, Pointermove, 3)];
+        let cases: &[_] = if cfg!(cp_appkit) { &pointer } else { &portable };
+        for &(mode, kind, available) in cases {
+            for bound in 0..=n {
+                let mut p = p.clone();
+                p.handlers[0].event = kind;
+                // Preserve the compiled arguments as a prefix and supply the
+                // remaining parameters through the real delivery code.
+                p.handlers[0].args.len = bound as u32;
+                let name = format!("deliver_{n}_{bound}_{}", kind as u8);
+                let mut s = launch(&name, &p, 0., true).unwrap();
+                let id = s.target("go").unwrap();
+                let supplied = &extras[..available];
+                let out = match mode {
+                    0 => s.dispatch_at_args(id, kind, supplied, Some(18.)),
+                    1 => s.dispatch_control_event(
+                        id,
+                        kind,
+                        extras[0].clone(),
+                        extras[1].clone(),
+                        Some(18.),
+                    ),
+                    _ => s.dispatch_reorder_drop(
+                        id,
+                        extras[0].clone(),
+                        extras[1].clone(),
+                        extras[2].clone(),
+                        Some(18.),
+                    ),
+                };
+                let taken = match out {
+                    Ok(changed) => {
+                        assert_eq!(changed.len(), usize::from(n == 0 || n > bound));
+                        let expected = if n == 0 {
+                            Value::str("called")
+                        } else {
+                            if n == bound {
+                                Value::str("initial")
+                            } else {
+                                extras[n - bound - 1].clone()
+                            }
+                        };
+                        assert_eq!(s.slot(SlotsId(0)), Some(&expected));
+                        assert_eq!(s.now(), 18.);
+                        n
+                    }
+                    Err(ActionError::Arity {
+                        expected, actual, ..
+                    }) => {
+                        assert_eq!(expected, n);
+                        assert_eq!(s.now(), 0.);
+                        actual
+                    }
+                    Err(e) => panic!("{name} {e:?}"),
+                };
+                record(
+                    &name,
+                    57,
+                    "",
+                    &[],
+                    &[mode, kind as u64, bound as u64, n as u64, available as u64],
+                    0,
+                    &[(taken - bound) as u64],
+                );
+            }
+        }
+    }
+}

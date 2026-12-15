@@ -60,6 +60,8 @@ def harvest():
     stock+=''.join(line+'\n' for line in cache.splitlines() if line.startswith(('const ENTRY:', 'const STAGE:')))
     for prefix in ('pub fn differs(', 'pub fn unread(', 'fn stamps(', 'fn read_marker(', 'pub fn sweep(', 'fn names<A, B>', 'fn listed(', 'pub fn fast(', 'pub(crate) fn without_archive(', 'impl Complete {'):
         stock+=body(cache,prefix)
+    for prefix in ('fn private_dir(', 'pub(crate) fn write_private(', 'fn write_files(', 'pub fn write_tree('):
+        stock+=body(cache,prefix)
     (work/'cache_reference.rs').write_text(stock)
     validate=body(lib,'fn refuse(')+body(lib,'fn hex(')
     validate+=next(line for line in lib.splitlines() if line.startswith('const LIMIT:'))+'\n'
@@ -70,8 +72,9 @@ def harvest():
     windows+=body(nt,'fn open_error(')+body(win,'fn timestamp(')+body(win,'fn visit(')
     windows+=cache[cache.index('#[derive(Debug, Serialize'):cache.index('#[derive(Serialize, Deserialize)]')]
     (work/'win_reference.rs').write_text(windows)
+    (work/'winwrite_reference.rs').write_text(body(lib,'fn refuse(')+body(lib,'fn io(')+body(win,'pub(super) fn write_files('))
     (work/'reference.rs').write_text(reference)
-    for name in ['admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
@@ -82,6 +85,8 @@ def harvest():
     print(report['rungs']['2']['walk_pairs'],'cache walk comparisons',flush=True)
     report['rungs']['2']['admit_pairs']=int(run(2,[exe,'admit']))
     print(report['rungs']['2']['admit_pairs'],'cache admission comparisons',flush=True)
+    report['rungs']['2']['tree_pairs']=int(run(2,[exe,'tree']))
+    print(report['rungs']['2']['tree_pairs'],'cache tree comparisons',flush=True)
     if mode=='walk':return
     if mode=='marker':
         run(2,[exe])
@@ -114,6 +119,9 @@ def check_case(row):
     if k=='difference':
         name,what,tag,reason=args
         return f'return xtc_difference_trial(name: {lit(name.encode())}, extra: {lit(what.encode())}, tag: {tag}, expected: {lit(reason.encode())})'
+    if k=='winwrite':
+        count,inputs,tape,status=args
+        return f'return xtc_winwrite_trial(count: {count}, inputs: {lit(inputs)}, tape: {lit(tape)}, status: {status})'
     if k=='win_error':
         raw,bad,code,_=args
         return f'return xtc_win_open_invalid(raw: {str(raw).lower()}, not_directory: {str(bad).lower()})=={str(code=="invalid").lower()}'
