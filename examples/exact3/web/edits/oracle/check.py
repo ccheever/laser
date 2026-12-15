@@ -2,6 +2,8 @@ import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from native import grammar,link,native
 from integration import integrate, negative, feed_probe
+from gate import assess
+from gate_tests import gate_tests
 from modules import modules, wasm_tests
 from mutate import sample
 from targeted import targeted
@@ -124,7 +126,10 @@ def main():
     def write():
         (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     write()
+    evidence['gate_tests']=gate_tests(work)
     evidence['integration']=integrate(work,tree,lib)
+    evidence['integration_gate']=assess(evidence['integration'])
+    print('integration gate',evidence['integration_gate'],flush=True)
     write()
     evidence['feed']=feed_probe(work,work/'linked',lib)
     write()
@@ -143,8 +148,13 @@ def main():
         raise SystemExit('surviving mutations')
     if evidence['feed']['exit'] or not evidence['feed']['passed']:
         raise SystemExit('feed probe failed')
-    if any(m['exit'] for k,m in evidence['integration'].items() if k.startswith('linked-')):
-        raise SystemExit('integration failed, see evidence.json and oracle/failures')
+    gate=evidence['integration_gate']
+    if not gate['passed']:
+        raise SystemExit('integration regression: '+', '.join(gate['errors']))
+    if not gate['rung3']:
+        print('Stock controls reproduced the linked failures. Rung 3 remains blocked.',flush=True)
+        if 'strict' in sys.argv:
+            raise SystemExit('strict integration requires clean suites')
 
 if __name__=='__main__':
     main()
