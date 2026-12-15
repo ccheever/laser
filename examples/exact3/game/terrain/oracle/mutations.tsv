@@ -1,1 +1,23 @@
 curve	=0.015	=0.016
+verge	r.verge<0.0	r.verge<=0.0
+finite	gm_finite(r.verge)	true
+half	r.half<=0.0	r.half<0.0
+rut	r.width<=0.0	r.width<0.0
+clamp	r.width, b: 0.05	r.width, b: 0.04
+crown	=0.045	=0.04
+hills	=1.9	=1.8
+bounds	g.back>g.z): return 4	g.back>g.z): return 5
+spans	return 5	return 4
+segments	return 6	return 4
+step	gm_finite(two*dz)): return 11	gm_finite(two*dz)): return 6
+coord	return 12	return 5
+vertex-limit	count>as_u64(TR_MAX)	count>=as_u64(TR_MAX)
+overflow	0xffffffff: return 9	0xffffffff: return 8
+normal	y: 1.0, z: -gz	y: 1.0, z: gz
+indices	idx[p+5]=a+nx+1	idx[p+5]=a+nx
+height	gm_finite(h)): return 14	gm_finite(h)): return 13
+lighting	a[36]=0.23	a[36]=0.24
+shader-version	TR_VERSION: u32=0xa00d11af	TR_VERSION: u32=1
+sync	ops=ops|4	ops=ops|1
+deadline	>threshold	<threshold
+pass	and reads: return 3	and reads: return 2
