@@ -58,7 +58,15 @@ def schema():
     r = json.loads(run(laser,"build","probe.lsrk","--release","--lean","--static-lib",
                        tmp/"libschema.a","--json",cwd=directory))
     assert r["ok"] and r["modules"]==2
-    return dict(imported_records=len(names), sha256=digest)
+    shutil.copyfile("bands/edges.lsrk",directory/"edges.lsrk")
+    tests = [probe[0], 'from "edges.lsrk" import lb_band_pack', *probe[1:],
+             "pub fn test_lb_imports() -> bool:", "\tif not lb_schema_probe(): return false",
+             "\tlet v=LbBandEdges(left: 3,right: 4)",
+             "\treturn lb_band_pack(left: v.left,right: v.right)==12884901892"]
+    (directory/"check.lsrk").write_text("\n".join(tests)+"\n")
+    result = json.loads(run(laser,"test","check.lsrk","--json",cwd=directory))
+    assert result["passed"]==1 and result["failed"]==0 and len(result["arms"])==3
+    return dict(imported_records=len(names), sha256=digest, passed=result["passed"], arms=result["arms"])
 
 
 def production_paths(folder):
@@ -75,11 +83,15 @@ def production_paths(folder):
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk"]
-    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in ("budget","ratio","types","host")]
+    sources += ["vendor/layout/api/core/"+name+".lsrk" for name in ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots")]
+    for part in ("lengths","text","lists","tree","graph"):
+        folder = Path("vendor/layout/api")/part
+        sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines() if name]
     sources += ["vendor/base/002/text.lsrk", "vendor/text/tables/trie.lsrk",
                 "vendor/text/tables/gen_grapheme.lsrk", "vendor/text/tables/grapheme.lsrk",
+                "vendor/text/tables/gen_lb.lsrk", "vendor/text/tables/lb.lsrk",
                 "vendor/text/engine/shared.lsrk", "vendor/text/engine/core/work.lsrk",
-                "vendor/text/engine/core/grapheme.lsrk", "shared.lsrk"]
+                "vendor/text/engine/core/grapheme.lsrk", "vendor/text/engine/core/linebreak.lsrk", "shared.lsrk"]
     included, checked = {}, []
     for name in ["bands", *groups]:
         folder = Path(name)

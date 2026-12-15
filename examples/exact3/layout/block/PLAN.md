@@ -33,8 +33,10 @@ the group build directory alongside each consumer, for example
 cross this boundary, and signatures between files still take scalars and
 slices. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 Shared sums are tagged integer rows. Use checked constructors in the owner.
-For record calls, edited records, arenas, nested La types, owner exports,
-three-arm replay and Wasm, join in scratch. Include the layout/api schema
+Run native three-arm tests on the sibling graph directly where possible.
+An import between two consumers of LbBandEdges passed all three arms.
+For record arguments and results, edited records, arenas, nested La types,
+owner exports and Wasm, join in scratch. Include the layout/api schema
 once, unit and needed API core per its plan, then the text/engine schema and
 used services per its plan, block shared once, group sources below, finally
 tests or host adapter exports. Skip unused dependencies. Omit only resolved
