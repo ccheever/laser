@@ -307,6 +307,7 @@ pub fn vectors() {
     crate::maintenance::maint_vectors();
     crate::maintenance::rewrite_vectors();
     crate::maintenance::seal_vectors();
+    crate::maintenance::turn_vectors();
     directory_vectors();
     crate::native::runs::capture();
     append_vectors();

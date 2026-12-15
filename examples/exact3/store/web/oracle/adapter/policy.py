@@ -58,4 +58,6 @@ def change_policy(src,forward):
     text=maintenance(text,forward)
     from adapter.seal import seal
     text=seal(text,forward)
+    from adapter.turn import turn
+    text=turn(text,forward)
     path.write_text(text+"\n"+Path(__file__).with_name("policy.rs").read_text())

@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 11,109 lines and the benchmark has 32. The adapter
-has 7,243 lines including its overlay scripts. Python and JS runners
-add 586 lines. K replay helpers use 2,166 lines. These counts exclude
+The Rust harness has 11,308 lines and the benchmark has 32. The adapter
+has 7,469 lines including its overlay scripts. Python and JS runners
+add 586 lines. K replay helpers use 2,350 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -718,3 +718,14 @@ preserves the learned delete count up to the number of deletes
 left. A call that syncs an output returns before publication.
 The host applies the retiring handles and charge changes only
 after the new slot is durable.
+
+### Job turns, cleaning and native chain reads
+
+G/turn decides when to check a writer, issue a slice or publish.
+It distinguishes a failed operation that stops the store from a
+full flush that leaves the next call available. J/cleaning uses the
+active victim's saved charge, checks table references and projects
+copy handles from J/jobpins. I/fill keeps the part and cursor
+separate. It retries the part if opening fails and keeps an open
+cursor if a forward read runs out of credit. Rust lends file and
+page handles, stores pending job objects and performs callbacks.

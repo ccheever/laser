@@ -908,3 +908,15 @@ passed on the three builds and Wasm, rejecting 31 mutations.
 The combined scratch overlay verified 4,164 out of 6,644 sites
 on both targets with 2,480 residual. All 456 ordinary tests and
 457 profiling tests passed.
+
+## Job turns and part reads
+
+[observed] The first turn and cleaning replays used the reserved
+parameter fail (LSR0002 in tuprobe1 and clprobe1). Renaming it to
+faulted let both run. The combined 76 turn, 174 cleaning and 96
+chain comparisons passed on all three builds and Wasm. Of those,
+134 extend existing comparisons. All 41 mutations were refused,
+including an early block release and a lost retry. The combined
+build verified 4,221 of 6,706 sites on both targets.
+The scratch integration passed 456 ordinary cases and 457 profiling
+cases, including the dependent host.

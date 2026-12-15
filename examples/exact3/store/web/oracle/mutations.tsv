@@ -1257,3 +1257,44 @@ sereason	seMemory	if levels.len==0: return 1	if levels.len==0: return 2
 sereason	seLimit	if runs==limit: return 2	if runs==limit: return 0
 sereason	seLevel	levels[0]>=levels[1]	levels[0]<levels[1]
 sereason	seDeletes	if levels.len>=3: return 3	if levels.len>=2: return 3
+turnjob	turnEmpty	if not present: return 0	if not present: return 1
+turnjob	turnReady	if written: return 1	if written: return 0
+turnjob	turnStart	if offset==0:	if offset!=0:
+turnjob	turnWait	if s[0]==2 and not ready: return 3	if s[0]==2 and ready: return 3
+turnjob	turnFence	if s[0]<4:	if s[0]<2:
+turnjob	turnSlice	if s[0]==4:	if s[0]==3:
+turnjob	turnCharge	s[4]=offset-s[3]	s[4]=offset
+turnclaim	turnStop	if stopped: return 0	if not stopped: return 0
+turnclaim	turnRetain	if again: return 11	if not again: return 11
+turnclaim	turnCheck	if request==0: return 1	if request==0: return 2
+turnfail	turnOrdinary	if request==1: return 2	if request==1: return 3
+turnfail	turnInline	if request==2: return 3	if request==2: return 2
+turnfail	turnFailure	if failed:	if not failed:
+turnforce	turnLog	if request==3 and end<=4096	if request==3 and end>4096
+turnforce	turnFull	if result==3: return 8	if result==3: return 9
+turnforce	turnMore	if result!=0 or end>4096	if result!=0 and end>4096
+reclaimclean	cleanVictimLive	return s[4]	return s[3]
+reclaimclean	cleanActiveLive	s[4] = live	s[4]=used
+cleanpage	cleanReach	if sw_tree_visit_file(moving: as_u64(target), file: files[i])==1	if sw_tree_visit_file(moving: as_u64(target), file: files[i])==2
+cleanpage	cleanRootOnly	for i in 0..<files.len:	for i in 0..<1:
+cleanpage	cleanMoving	if parts_only: return 0	if not parts_only: return 0
+cleanturn	cleanHandle	handles[i]=id	handles[i]=SW_NONE
+cleanturn	cleanHandleOrder	offset: sources[at+1]	offset: sources[at]
+fillblock	fillEnd	s[1]=1	s[1]=0
+fillblock	fillOpen	if not open_part: s[0]=1	if open_part: s[0]=1
+fillblock	fillRange	s[2]=reply	s[2]=0
+fillblock	fillCached	if cached and pointers: s[0]=6	if not cached and pointers: s[0]=6
+fillblock	fillYield	if reply==1 and not cached: return 0	if reply==2 and not cached: return 0
+fillblock	fillRelease	if reply==2 and not cached: s[0]=9	if reply==0 and not cached: s[0]=9
+fillblock	fillLimit	s[0]=8	s[0]=7
+filljob	fillResident	if bounded and not resident: s[0]=5	if bounded and resident: s[0]=5
+filljob	fillRetry	if reply==0: return 11	if reply==0: return 12
+filljob	fillCursor	if prior==5 and reply==0: return 12	if prior==5 and reply==0: return 11
+filljob	fillChunk	if reply==2:	if reply==3:
+filljob	fillRewind	return next-1	return next
+filljob	fillRoom	room<4152+header	room<=4152+header
+filljob	fillCredit	if size>room: return SW_LIMIT	if size>room: return 0
+fillrows	fillRowsPause	if not filled: return 0	if not filled: return 1
+fillrows	fillRowsTake	if not present:	if present:
+fillrows	fillRowsSize	s[1]=n	s[1]=n+1
+fillrows	fillRowsPush	s[0]+=1	s[0]+=2

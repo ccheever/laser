@@ -130,3 +130,4 @@ pub(crate) fn maint_vectors() {
 }
 include!("rewrite_vectors.rs");
 include!("seal_vectors.rs");
+include!("turn_vectors.rs");

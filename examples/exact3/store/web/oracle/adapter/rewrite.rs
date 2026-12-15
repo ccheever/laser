@@ -31,7 +31,9 @@
             match op{
                 0|4=>break,
                 1=>{
-                    self.out.extend_from_slice(&self.pending[at..at+s[13] as usize]);
+                    let pos=self.out.len();
+                    self.out.resize(s[14] as usize,0);
+                    assert!(k::sw_run_copy(&self.pending,at as u64,&mut self.out[pos..]).unwrap());
                     continue
                 }
                 2=>(),
