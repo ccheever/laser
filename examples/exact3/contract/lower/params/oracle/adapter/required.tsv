@@ -53,3 +53,5 @@ word.rs	cl_params_rewrite	contract-lower
 word.rs	cl_params_words
 vars.rs	cl_var_tokens_call_name	contract-lower
 motion.rs	cl_motion_helper_literal
+probe.rs	cl_params_probe
+probe.rs	cl_params_stem

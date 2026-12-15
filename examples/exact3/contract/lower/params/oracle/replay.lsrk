@@ -803,3 +803,39 @@ pub fn test_cl_params_retained_bounds() -> bool:
   if cl_var_tokens_completed(parts: bad, names:, edit retained: rows.as_mut_slice())!=CL_NONE: return false
   let tag=b"\x01\x00\x00\x00\x06\x00\x00\x00tvar(--\x01\x00\x00\x00\x00\x00\x00\x00x\x01\x00\x00\x00\x01\x00\x00\x00t)"
   return cl_var_tokens_completed(parts: tag, names:, edit retained: rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_probe_tables() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  ids[0]=2
+  ids[2]=2
+  if cl_params_probe(generation: 7, changes: ids.as_slice(), edit plan: rows.as_mut_slice())!=1: return false
+  if rows[0]!=1 or rows[1]!=1 or rows[2]!=1 or rows[3]!=CL_NONE or rows[4]!=2: return false
+  if cl_params_probe(generation: 7, changes: ids.as_slice(), edit plan: rows.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_params_probe(generation: 7, changes: ids.as_slice().take(0), edit plan: rows.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  return cl_params_probe(generation: 7, changes: ids.as_slice().take(0), edit plan: rows.as_mut_slice().take_mut(2))==1
+
+pub fn test_cl_params_stem() -> bool:
+  facets fuel
+  var used: FixedArray[u8,16]=fixed_new()
+  var dst: FixedArray[u8,22]=fixed_new()
+  let names=b"\x0c\x00\x00\x00\x00\x00\x00\x00exact.probe0\x0e\x00\x00\x00\x00\x00\x00\x00exact.probe1.x\x0d\x00\x00\x00\x00\x00\x00\x00exact.probe2x"
+  if cl_params_stem(names:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+  if not dst.as_slice().eq_at(0,b"exact.probe2"): return false
+  if cl_params_stem(names:, edit used: used.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_stem(names: b"z", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_stem(names: b"", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  return cl_params_stem(names: b"", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(12))==12 and dst.as_slice().eq_at(0,b"exact.probe0")
+
+pub fn test_cl_params_stem_boundaries() -> bool:
+  facets fuel
+  var used: FixedArray[u8,2]=fixed_new()
+  var result: FixedArray[u8,21]=fixed_new()
+  if cl_params_stem(names: b"\x0c\x00\x00\x00\x00\x00\x00\x00other.probe0", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0b\x00\x00\x00\x00\x00\x00\x00exact.probe", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0e\x00\x00\x00\x00\x00\x00\x00exact.probe.zz", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0d\x00\x00\x00\x00\x00\x00\x00exact.probe00", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0c\x00\x00\x00\x00\x00\x00\x00exact.probe2", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x29\x00\x00\x00\x00\x00\x00\x00exact.probe999999999999999999999999999999", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  return true

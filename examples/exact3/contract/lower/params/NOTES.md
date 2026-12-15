@@ -6,6 +6,19 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+On 335a4d45 the params installer is callable with
+`runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
+It returns the required receipt map and ABI helper text. Replace the
+parent projection with this call so new sites stay synchronized.
+
+* params.rs uses shared/design.lsrk for each written_ranges probe.
+  cl_design_probe selects new params and token table handles. Please
+  supply access to the immutable Forma token/when and dial tables,
+  creation of replacement tables and a checked laid design with
+  profile stand-ins, tuple values and icons. The handles alone cannot
+  perform folded_in or materialize the replacement values.
+
+
 R6 is resolved. The lead ledger now contains just the four foundation
 rows. The five assigned files each have one group row.
 

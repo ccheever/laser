@@ -506,7 +506,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -812,7 +812,24 @@ fn declarations(
     );
 }
 
+mod probes {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    pub fn compare(s:&str,i:usize) {
+        let candidate=format!("exact.probe{}{}",i%8,s);
+        let names=["exact.probe0","exact.probe1.dial2","exact.probe03",s,&candidate];
+        let expected=(0..).map(|n|format!("exact.probe{n}"))
+            .find(|stem| !names.iter().any(|n| n==stem || n.starts_with(&format!("{stem}.")))).unwrap();
+        assert_eq!(probe_stem(names.into_iter()),expected,"{names:?}");
+        let changes=[(i%7) as u32,3,(i%5) as u32];
+        let mut want=[u32::MAX;9];
+        want[..2].fill(1);
+        for (ordinal,&index) in changes.iter().enumerate() {want[2+index as usize]=ordinal as u32;}
+        assert_eq!(probe_plan(7,&changes),want,"{changes:?}");
+    }
+}
 fn selections(s: &str, i: usize) {
+    probes::compare(s,i);
     let declarations = [s, "param.x", "ink", "duration.fast"];
     let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
     let mut rows = [0; 8];

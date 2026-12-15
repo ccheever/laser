@@ -25,6 +25,11 @@ def required(adapter):
     return suites
 
 
+altered={
+    "cl_params_probe":"plan[0] ^= 1;",
+    "cl_params_stem":"dst[0] ^= 1;",
+}
+
 def instrument(work, adapter):
     calls=sorted(required(adapter))
     abi=(work/'abi/params.rs').read_text()
@@ -47,6 +52,14 @@ def instrument(work, adapter):
         eprintln!("altered token");
         dst[0] ^= 1;
     }""")
+        if name in altered:
+            mark=f'crate::observed({i});'
+            assert abi.count(mark)==1
+            abi=abi.replace(mark,mark+f"""
+    if crate::skipping("alter-{name}") {{
+        eprintln!("altered {name}");
+        {altered[name]}
+    }}""")
         signature=re.search(r'(?m)^pub fn '+name+r'\(.*? \{$',abi)[0]
         # Return a successful default without writing the output slices.
         # Never alter the reference, the library or the integration build.
@@ -70,6 +83,11 @@ def check(work, calls):
     if not corrupt.returncode or 'altered token' not in corrupt.stderr or 'assertion' not in corrupt.stderr:
         raise RuntimeError('Adapter ignored the altered token name')
     print('Altered token result rejected',flush=True)
+    for name in altered:
+        result=run('alter-'+name)
+        if not result.returncode or 'altered '+name not in result.stderr or 'assertion' not in result.stderr:
+            raise RuntimeError('Ignored changed K answer for '+name)
+    print('Altered shared results rejected',len(altered),flush=True)
     survived=[]
     for name in calls:
         result=run(name)

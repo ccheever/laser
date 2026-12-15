@@ -10,3 +10,6 @@ motion.lsrk	7	>= -> >	At length ten an exact transition already returned true. E
 index.lsrk	73	at==CL_NONE or slots[at]==0 -> true	After a full-name miss this routes every short query through cl_params_resolve. For admitted bindings it returns the same status, ordinal, name flag and diagnostic, with a linear scan.
 columns.lsrk	64	n==CL_NONE -> false	Once n is CL_NONE all subsequent cl_put calls propagate it. A new tuple stops the scan and the final append still returns CL_NONE.
 literals.lsrk	41	>= -> >	At byte length four, start already equals four. Skipping whitespace from the end also returns four, producing the same empty range.
+probe.lsrk	22	<= -> <	An eleven-byte prefix without digits still fails the i==11 test.
+probe.lsrk	29	>= -> >	At the exact bound the digit loop breaks without advancing i. That digit is neither a dot nor the end and cannot mark a bucket.
+probe.lsrk	47	true -> false	The merged handle is present in either case. Probe cloning reads only that handle and generation, never the motion reuse bit.

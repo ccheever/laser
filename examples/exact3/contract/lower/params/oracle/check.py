@@ -49,7 +49,7 @@ def run_generated():
     refused=skip.check(work,calls)
     result=run('generated','./generated')
     print(result,flush=True)
-    return dict(altered_result_refused="cl_params_token_name",skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
+    return dict(altered_shared_refused=sorted(skip.altered),altered_result_refused="cl_params_token_name",skips_refused=refused, removed_calls_refused=removed,counts=dict((k,int(n)) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)))
 
 def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'

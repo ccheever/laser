@@ -13,13 +13,17 @@ def read(path):
         m = re.match(r'\s*Running (\S+)', line)
         if m:
             target = m[1]
-        result = re.match(r'test (\S+) \.\.\. (ok|FAILED|ignored)(?:, .*)?$', line)
+        result = re.match(r'test (.+?) \.\.\. (ok|FAILED|ignored)(?:, .*)?$', line)
         if result:
             observed[(target, result[1])] = result[2]
         if line.startswith('error: test failed, to rerun pass'):
             targets.append(line.split('pass ')[1].strip('`'))
+    summaries=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+    totals=[sum(map(int,col)) for col in zip(*summaries)]
+    if 'fatal runtime error: stack overflow' not in log and summaries:
+        assert totals==[list(observed.values()).count(k) for k in ['ok','FAILED','ignored']], (path,totals)
     assert observed
-    return observed, dict(failed_targets=targets,
+    return observed, dict(failed_targets=targets,completed_summaries=len(summaries),summary_totals=totals,
         stack_abort='fatal runtime error: stack overflow' in log,
         notes=re.findall(r'apps/notes/app.contract: (\d+ instructions exceed \d+)',log),
         reported={k:list(observed.values()).count(k) for k in ['ok','FAILED','ignored']})

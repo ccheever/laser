@@ -1,24 +1,25 @@
-"""Append this group after the lead's foundation build."""
 from pathlib import Path
-import sys
-import runpy
+import os, runpy, sys
 
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
-
 vendored = (root/'vendor.txt').read_text().splitlines()
-
+services = ['design']
 def body(standalone=False):
     files = vendored+parts if standalone else parts
     return '\n'.join((root / p).read_text().expandtabs(2) for p in files)
 
-def library():
-    lead = runpy.run_path(str(root.parent/'oracle/join.py'))
-    return lead['library']() + '\n' + body(standalone=True)
+def library(parent=None):
+    """Use the lead's production join, including its shared service definitions once."""
+    parent = parent or root.parent
+    lead = runpy.run_path(str(parent/'oracle/join.py'))
+    files = [parent/'vendor/forma/types.lsrk']
+    files.extend(parent/'shared'/(name+'.lsrk') for name in services)
+    files.extend(root/name for name in vendored+parts)
+    return lead['library'](extra=['table'])+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
 
-if __name__ == '__main__':
+if __name__=='__main__':
     print(body() if sys.argv[1:] == ['--body'] else library())
-
 
 def check_snapshots():
     """Require the published snapshot used by the shared foundation."""
