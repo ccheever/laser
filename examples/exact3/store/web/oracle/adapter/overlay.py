@@ -410,6 +410,8 @@ def install(lane,work):
     change_reads(src,forward)
     from adapter.native_jobs import change_native_jobs
     change_native_jobs(src,forward)
+    from adapter.extent import change_extent
+    change_extent(src,forward)
     from adapter.pins import change_pins
     change_pins(src,forward,replace)
     from adapter.blocks import change_blocks

@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 10,168 lines and the benchmark has 32. The adapter
-has 6,325 lines including its overlay scripts. Python and JS runners
-add 582 lines. K replay helpers use 1,670 lines. These counts exclude
+The Rust harness has 10,327 lines and the benchmark has 32. The adapter
+has 6,412 lines including its overlay scripts. Python and JS runners
+add 582 lines. K replay helpers use 1,725 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -642,3 +642,21 @@ retries its values separately. A short singleton fails at its
 turn in the original order. In a scan the last borrower marks
 the extent for release after the visitor returns. Rust keeps the
 file buffers and performs the reads and releases.
+
+## Run file checks
+
+K validates the descriptor and file kind on every use. It asks for
+the published length check on the first measured use, even if an
+earlier unmeasured use verified the header. Each successful query
+can raise the known logical length and allocated bytes independently.
+The K cursor charges header reads before checksum verification
+and publishes a checked file only on success. A refused check
+retains a successful extent measurement. A retry asks for the
+header again.
+
+A maintenance call examines up to 64 file descriptors and uses
+the next descriptor as its resume key. It checks files with no
+references, including their headers. Files with references need
+only a length query when still unmeasured. Rust lends ordered
+descriptors and stores the returned lengths and verified handles.
+It applies the resume key after every operation in the pass succeeds.

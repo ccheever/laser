@@ -1082,3 +1082,25 @@ treewrite	frameReaches	if op==2:	if op==1:
 treewrite	frameSibling	s[2]=f[12]	s[2]=0
 treewrite	frameNew	s[5]=f[4]+f[10]	s[5]=f[4]
 treewrite	frameExpected	let below=f[0]-1	let below=f[0]
+runextent	extentFloor	length<published	length<=published
+runextent	extentBytes	length>known[0]	length<known[0]
+runextent	extentCharged	allocated>known[1]	allocated<known[1]
+runextent	extentMeasure	known[1]=allocated	known[1]=length
+runready	extentMissing	if error==1: return 0	if error==1: return 1
+runready	extentFault	if error!=0: return 3	if error!=0: return 2
+runready	extentEmpty	if length!=0: return 2	if length==0: return 2
+runcheck	extentNamed	if not named: return 5	if not named: return 6
+runcheck	extentTyped	if kind!=0 and (kind==2)!=values	if kind==0 and (kind==2)!=values
+runcheck	extentKind	(kind==2)!=values	(kind==1)!=values
+runcheck	extentMeasured	if measuring and not measured	if measuring and measured
+runcheck	extentSkip	if checked: return 0	if not checked: return 0
+runcheck	extentRead	if c[0]<2:	if c[0]<1:
+runcheck	extentCharge	c[1]+=as_u64(SW_RUN_HEADER)	c[1]+=as_u64(SW_RUN_HEADER)-1
+runcheck	extentVerify	if c[0]==2:	if c[0]==4:
+runcheck	extentPin	if c[0]==3:	if c[0]==5:
+runtails	tailEnd	if not present: return 0	if not present: return 4
+runtails	tailCount	pass[0]>=64	pass[0]>64
+runtails	tailContinue	pass[1]=number	pass[1]=number+1
+runtails	tailPass	pass[0]+=1	pass[0]+=2
+runtails	tailUnlisted	if references==0: return 3	if references!=0: return 3
+runtails	tailKnown	if measured: return 1	if not measured: return 1

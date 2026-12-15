@@ -1,3 +1,4 @@
+include!("extent_vectors.rs");
 use crate::space::{case, Fixture};
 use exact_store_files::Refusal as DiskError;
 
@@ -23,7 +24,7 @@ impl RunFiles for Fixture {
     }
     fn run_extent(&mut self, file: u32) -> Result<(u64, u64), DiskError> {
         let length = self.len(file)?;
-        Ok((length, length))
+        Ok((length, self.allocated.get().unwrap_or(length)))
     }
     fn check_run(&mut self, _: u32) -> Result<(), DiskError> {
         Ok(())
@@ -67,6 +68,7 @@ fn describe(job: Option<crate::maintenance::Job>) -> [u32; 3] {
     })
 }
 pub(crate) fn capture() {
+    extent_vectors();
     spare::cases();
     write::cases();
     spare::registrations();

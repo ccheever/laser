@@ -827,3 +827,15 @@ references remain valid for the duration of a request and are
 released as K returns to the parent. The focused traces use an
 inner page with three leaves. Deeper trees are exercised through
 the integration adapter.
+
+## Extent and first-use trace
+
+[observed] The recorder varies allocated bytes independently of file
+length. It captures a second call after each kind mismatch, truncated
+read, bad checksum and identity failure as well as after valid reads.
+A checked file can still owe a measurement. The deferred scan includes
+63, 64, 65, 128 and 129 descriptors and gaps between numbers. The
+tests compare the exact order of host queries and the number of
+headers read. All 209 cases passed on the three builds and Wasm,
+rejecting 22 mutations. The scratch overlay approved 3,860 sites of
+6,238 on both targets and passed 456 ordinary and 457 profiling tests.
