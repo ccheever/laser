@@ -155,6 +155,7 @@ Lean certify gate failed on `cutpoint` (3 residual site(s)): cutpoint.web_assets
 
 I extracted web_images_seen so the collector still owns the scan and
 the diagnostic disappears without changing the order of the sources.
+
 ## Unmodified dependent
 
 The final exact-session-verify run passed 114 tests, failed six, and

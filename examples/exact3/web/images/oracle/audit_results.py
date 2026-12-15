@@ -87,6 +87,16 @@ def assemble(work,integrated=True):
         Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
         return
     out['rung3']=whole['rung3']
+    from integration import target_counts
+    for name in ('exact-session-verify','exact-static-web'):
+        if name in out['rung3']:
+            raw=(work/(name+'.log')).read_text(errors='replace')
+            suite=out['rung3'][name]
+            suite.update(target_counts(raw))
+            if name in out['rung3']['failed_suites']:
+                suite['output']='oracle/failures/'+name+'.txt'
+            elif name=='exact-static-web':
+                assert suite['summaries']==88
     if not {'unit','root-assets'}.intersection(out['rung3'].get('failed_suites',[])):
         check_trace(out['rung3'])
     if (work/'doc-retry.json').exists():

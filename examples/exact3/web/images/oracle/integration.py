@@ -37,6 +37,19 @@ def prepare(work,run):
     asset.write_text(body+'\n'+original[original.index('#[test]\nfn conditional_photos'):])
     return root
 
+def target_counts(output):
+    # browser_fixture spawns itself and prints the child's summary inside
+    # a failed assertion. Only the enclosing test binary contributes counts.
+    parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]
+    totals=dict(passed=0,failed=0,ignored=0,summaries=0)
+    for part in parts:
+        rows=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
+        if rows:
+            totals['summaries']+=1
+            for key,n in zip(('passed','failed','ignored'),rows[-1]):
+                totals[key]+=int(n)
+    return totals
+
 def run_suites(work,run,stage,clean,full):
     root=prepare(work,run)
     env=dict(os.environ,IMAGE_WORK=str(work),NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve()))
@@ -80,13 +93,12 @@ def run_suites(work,run,stage,clean,full):
                         any(re.fullmatch(re.escape(t.replace('-','_'))+r'-[0-9a-f]+',exe.name) for t in args[2::2])):
                         exe.unlink(missing_ok=True)
         output=log.read_text(errors='replace')
-        summaries=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
-        counts=[sum(map(int,col)) for col in zip(*summaries)]
+        counts=target_counts(output)
         calls=collections.Counter(trace.read_text().splitlines())
-        stage[name]=dict(zip(['passed','failed','ignored'],counts),exits=codes,calls=sum(calls.values()),summaries=len(summaries))
+        stage[name]=dict(counts,exits=codes,calls=sum(calls.values()))
         print(name,stage[name],flush=True)
         if name in ('unit','root-assets'): stage[name]['observed']=dict(sorted(calls.items()))
-        if any(codes) or not counts or not counts[0] or not calls or (name==target and len(summaries)!=88):
+        if any(codes) or not counts['passed'] or not calls or (name==target and counts['summaries']!=88):
             failures.append(name)
             print(output[-1000:],flush=True)
             parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)
