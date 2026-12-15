@@ -52,14 +52,21 @@ def read_group(name,row):
     stats=dict(path=str(evidence),sha256=hashlib.sha256(evidence.read_bytes()).hexdigest(),
                command=f"./{name}/check.sh",rungs=Counter(item["rung"] for item in coverage),
                status=Counter(item["status"] for item in coverage))
-    if name=="checks":
+    lines=Counter()
+    for item in coverage:
+        assert item["rung"] in ("0","1","2","3","4")
+        lines[item["rung"]]+=int(item["rust_lines"])
+    stats["rust_lines_by_rung"]=lines
+    if name in ("checks","sources"):
         assert data["compiler_pin"]==os.environ["K_PIN"]
         assert data["rust_pin"]==os.environ["EXACT3_PIN"]
         stats.update(rung1=data["rung1"],rung2={k:v for k,v in data["rung2"].items() if k not in ("commands","rejected")},
                      seeds_rejected=len(data["rung2"]["rejected"]))
+    if name=="checks":
+        stats["adapter_groups"]=data["rung3"].get("joined_groups",["checks"])
         for phase in ["stock","rung3"]:
             stats[phase]={pkg:{k:v for k,v in result.items()
-                if k in ("passed","failed","ignored","exit","only_with_k","only_in_stock")}
+                if k in ("passed","failed","ignored","exit","only_with_k","only_in_stock","pinned_cases")}
                 for pkg,result in data[phase].items() if isinstance(result,dict)}
     return stats
 
@@ -80,10 +87,12 @@ def check(rows,mode,library):
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
     totals=Counter()
+    lines=Counter()
     for name,row in rows.items():
         entry=summary["groups"][name]
         if name not in landed:
             totals["0"]+=entry["files"]
+            lines["0"]+=entry["lines"]
             continue
         try:
             path=Path(name,"evidence.json")
@@ -105,12 +114,16 @@ def check(rows,mode,library):
             else:
                 entry["evidence"]=stats
             totals.update(stats["rungs"])
+            lines.update(stats["rust_lines_by_rung"])
         except (OSError,ValueError,AssertionError,KeyError,RuntimeError) as e:
             entry["error"]=str(e) or "group inventory or evidence mismatch"
             print(name,entry["error"],flush=True)
             totals["0"]+=entry["files"]
+            lines["0"]+=entry["lines"]
             ok=False
+    assert sum(totals.values())==summary["files"] and sum(lines.values())==summary["lines"]
     summary["rungs"]=totals
+    summary["rust_lines_by_rung"]=lines
     summary["crate_rung3"]=False
     Path("evidence.json").write_text(json.dumps(summary,indent=2)+"\n")
     return ok

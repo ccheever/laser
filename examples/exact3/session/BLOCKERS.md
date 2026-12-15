@@ -33,13 +33,20 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The 17 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. They are ready to start. The lead retains the checks row.
+The 16 open rows in GROUPS.tsv are reserved for the coordinator's
+writers. They are ready to start. The lead retains checks and sources.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
 u32 elements per individual tape or packet. A segmented interface
 would be needed for larger documents. See research.md for details.
+
+The source reader still uses the contract compiler for discovery, package
+names, syntax and publication labels. Host paths and I/O are Rust slots.
+The engine owns development tables and scene objects. Two style fixtures
+exercise the engine and style crates directly. They do not enter session
+code. One needs a macOS retired-instructions counter and is ignored on
+its target. Neither receives session replay credit.
 
 ## Friction
 

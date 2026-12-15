@@ -20,3 +20,12 @@ individual failing names against the control. See BLOCKERS.md.
 The group will supply source snapshots, edit shifts and the development
 location bridge. Editing, selection and history may use the frozen
 SesSources, SesShift, SesLocations and SesSite projections now.
+
+## Coordinator merge 3b5476346
+
+No group requests in this merge. The checks and sources providers
+build together on native64 and wasm32. Both sets of Rust projections
+use the same archive. The pinned checkout case passed. The stock
+session and verifier failures remain unchanged with the joined adapter.
+The [source interface](sources/README.md) describes the retry and
+publication rules for shifts and source loans.

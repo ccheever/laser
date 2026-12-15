@@ -1,27 +1,31 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead implemented the checks group. The coordinator has 17 open
-groups in dependency order. All are ready to start. No other group has
-been credited or modified here.
+The lead owns checks and sources. The other 16 groups remain ready
+for their writers. No other session group directory was present at
+the merge of 3b5476346. The adjacent api, host, ios and verify crates
+have separate writer assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 106 | 45,844 | Open groups |
-| 1 | 0 | 0 | No build-only rows |
-| 2 | 3 | 732 | Two partial source files, one replayed test file |
+| 0 | 103 | 45,034 | Open groups and two engine style tests |
+| 1 | 1 | 102 | Partial provenance bridge |
+| 2 | 5 | 1,440 | Three partial sources and two replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-The individual rows are in checks/coverage.csv. GROUPS.tsv is the
+The rows are in checks/coverage.csv and sources/coverage.csv. GROUPS.tsv is the
 writer inventory. The root check audits the partition and calls the
-lead check. Its summary is evidence.json. The commands, pins, counts,
+group checks in dependency order. Its summary is evidence.json. The commands, pins, counts,
 cases and failure output are in checks/evidence.json.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
-  All 49 shared declarations passed laser check for native64 and wasm32.
-* Native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
+  Compiler 9d7587d8 passed the 49 cross-file record calls on all
+  three native test arms, wasm32 and through generated Rust bindings.
+  The joined library had 378 Lean approvals and 358 residual sites
+  per target.
+* For checks, native64 and wasm32 each had 247 Lean approvals and 252 residual sites.
   All 283 tests passed on native O3, ASan/UBSan, Pilot and wasm32 via Node.
   There were 273 regenerated Rust vectors and ten private checks.
 * All three request entry points matched one million generated inputs
@@ -30,9 +34,15 @@ cases and failure output are in checks/evidence.json.
   The separate kmutate sample refused 19 of 20. The equivalent
   survivor is accounted for in checks/mutation-survivors.tsv.
 * The 11 paired samples for owned failure messages gave a median
-  paired overhead of 54.1% for K. Each process peaked at 1.5 MiB RSS.
+  paired overhead of 58.1% for K. Each process peaked at 1.5 MiB RSS.
   See checks/bench.json for raw samples.
-* The repository gate passed all seven budget categories, 22 cap tests,
+* The source suite regenerated 157 stock vectors and ran 156 cases
+  per arm, including wasm32. Lean approved 131 sites and left 106
+  residual checks per target. The reader, index and shift mutation
+  samples refused 18 of 18 after three reader regressions were added.
+  The range workload gave medians of 43.11 ms for Rust and 92.23 ms
+  for K. Each peaked at 1.5 MiB. See sources/bench.json.
+* The previous repository gate passed all seven budget categories, 22 cap tests,
   issue format and 1,709 references with zero errors or unchecked items.
 
 ## Open integration gate
@@ -42,7 +52,8 @@ exact-session had 428 passes, 16 failures and 73 ignored. The dependent
 exact-session-verify had 114 passes, six failures and 16 ignored.
 The failure names match on both paths. A filtered child failure
 captured in the output of one failed parent is reported separately.
-The four unmodified test_faults tests passed on both paths.
+The four unmodified test_faults tests and pinned_sources passed on
+both paths with the joined adapter over checks and sources.
 
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison

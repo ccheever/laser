@@ -39,6 +39,7 @@ def module(group, dest):
 
 
 def assemble(groups,dest,report):
+    shutil.copyfile("types.lsrk",dest/"types.lsrk")
     imports=defaultdict(list)
     bodies=[]
     exports={}
