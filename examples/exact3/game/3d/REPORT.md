@@ -1357,3 +1357,15 @@ and rejected all 431 seeded early returns. Its producer adapter passed
 55 unchanged development cases, including five additional seeded
 shader checks. The release and ignored-case results are tracked
 separately.
+
+## Shared measurement filter
+
+The first complete producer selection stopped at the harness assertion
+`AssertionError: 70` after 55 development, ten release and five ignored
+cases passed. The filter `measure::` also selects
+`cluster_measure::frame_cpu` and
+`model_measure::rigid_models_sync_and_frame`. Both passed. The harness
+now requires both names and 68 other distinct passing cases, including
+the seven numerical cases. The two overlapping cases are also recorded
+by their original groups. The 12:27 aggregate snapshot predates this
+fix and retains the original assertion.

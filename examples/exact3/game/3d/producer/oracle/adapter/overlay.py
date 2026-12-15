@@ -54,7 +54,8 @@ def scenes(run,work,game):
         'glossy::seeded_pair_clamped_term_by_term_is_refused','lobe::the_direct_term_keeps_energy',
         'lobe::seeded_one_angle_coupling_is_refused'}
     assert {t for t,v in entries.items() if not v}==numeric,sorted(t for t,v in entries.items() if not v)
-    assert len(entries)==68,len(entries)
+    overlap={'cluster_measure::frame_cpu','model_measure::rigid_models_sync_and_frame'}
+    assert overlap<=entries.keys() and len(entries.keys()-overlap)==68,sorted(entries)
     calls=set().union(*entries.values())
     assert {'g3_solids_fault','g3_solids_inject','g3_solids_fault_text','g3_solids_new','g3_solids_shape',
             'g3_solids_material','g3_solids_fit','g3_solids_publish_fit','g3_solids_register','g3_solids_frame',
@@ -68,7 +69,7 @@ def scenes(run,work,game):
     else:
         assert 'test every_test_file_is_registered ... ok' in report
     return dict(passed=len(entries),entries={k:sorted(v) for k,v in sorted(entries.items())},
-                numerical=sorted(numeric),registration=dict(bun=pin,passed=not old),clients=pages(run,work,game))
+                numerical=sorted(numeric),also_in_other_groups=sorted(overlap),registration=dict(bun=pin,passed=not old),clients=pages(run,work,game))
 
 def pages(run,work,game):
     import shutil
