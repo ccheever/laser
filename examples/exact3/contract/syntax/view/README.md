@@ -49,7 +49,7 @@ error location. Cancel discards scratch and a retry starts with fresh lengths.
 
 ## Runtime contract
 
-`sources.txt` selects 19 production files, 1,967 lines. The lead join
+`sources.txt` selects 19 production files, 1,985 lines. The lead join
 supplies the shared rows, snapshot 004 base helpers, lexer tokens, tree
 vocabulary, members and cursor. There is no separate runtime dependency
 on exact-motion in the nine Rust modules. The group builds without Rust
@@ -74,7 +74,7 @@ rows. Use the same token stream and source ID throughout a frame.
 
 A zero status returns the result or publication handle. Status 101 through
 145 requests a child production or delivery of an intermediate row. A
-failed child propagates immediately. Diagnostics 401 through 429 carry a
+failed child propagates immediately. Diagnostics 401 through 429 (428 is reserved) carry a
 token, child span or attribute index. Low nonzero statuses signal a failed
 loan. Drop an unfinished frame on cancellation or refusal. Retry with
 fresh scratch. Only a trusted driver may provide saved phases and name

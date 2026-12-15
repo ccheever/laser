@@ -3,13 +3,25 @@
 ## Results
 
 Lean approved 3,355 of 5,370 check sites on both the single-file join
-and the two-module graph. Runtime checks remain at 2,015 sites. The 21,326 returning raw inputs matched,
-including a CST comparison on 447. Three-arm parity passed 3,906 tests.
-Wasm passed 224 suffixes and 3,886 parser calls. The nine modules were
-bypassed for all 167 syntax tests and the dependent validate test. Eighteen
-other inputs have no reference answer and are listed separately below.
+and the two-module graph. Runtime checks remain at 2,015 sites.
+All 21,326 returning raw inputs in the fixed corpus matched, including
+447 CST comparisons. Three-arm parity passed 4,111 tests. Each Wasm
+build passed 224 suffixes and 3,886 parser calls. The adapter replaced
+the nine modules for all 167 syntax tests and the dependent validate test.
+Eighteen other inputs have no reference answer and are listed separately
+below.
 See [evidence.json](evidence.json) for the recorded pins, commands, counts
 and output hashes.
+
+The full Linux x86-64 check ran on a `git archive` of `fd862fe6a`.
+All 30,202 extracted files retained their SHA-256 digests. Native and
+Wasm builds also passed without `RUST_TREE`. macOS arm64 was not run.
+The generator compared one million documents reaching all 30 operations
+and another million mixed raw inputs. Rust returned errors on 466,955
+and 773,253 respectively. Both parsers also agreed on one million mixed
+CST results, one million lookahead and extent tuples and one million byte
+checks, including 677,851 invalid UTF-8 inputs. All 34 skipped calls
+changed a result. The separate mutation pass rejected all 50 faults.
 
 ## Scope and ownership
 
