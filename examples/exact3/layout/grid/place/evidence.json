@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
@@ -16,6 +16,8 @@
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
+    "node ../oracle/table.js $WORK/arena_replay.wasm",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -88,6 +90,9 @@
     "steps": 5492
   },
   "wasm": 227,
+  "targets": {
+    "arena_tests": 472
+  },
   "rung2": {
     "tests": 472,
     "arms": [

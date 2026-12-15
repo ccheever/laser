@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/support.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libsupport.a --json",
@@ -14,6 +14,8 @@
     "rustc --edition=2021 -O $WORK/abi/owner.rs -Lnative=$WORK/abi -lstatic=holds -o $WORK/owner",
     "$WORK/owner",
     "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
+    "node oracle/table.js $WORK/arena_replay.wasm",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/support.wasm",
     "node support/oracle/wasm.js $WORK/support.wasm",
     "$LASER test $WORK/portable.lsrk --json",
@@ -67,8 +69,8 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 1123,
-    "residual": 341,
+    "approved": 1116,
+    "residual": 348,
     "source_sha256": "61fa84855d9c539dd1236ce9c0a7877bfc9606cccdc53552a2482b762275da56",
     "holds": {
       "approved": 6,
@@ -78,6 +80,9 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner_cycles": 35,
+  "targets": {
+    "arena_tests": 111
+  },
   "rung2": {
     "vectors": 2487,
     "tests": 111,
