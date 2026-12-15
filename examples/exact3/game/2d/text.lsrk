@@ -156,6 +156,10 @@ pub fn g2_builtin_layout(text: Slice[u8], size, gap, align, seed, advance: u32, 
 pub fn g2_validate_set(w, h: u32, bytes: u64, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
 	facets fuel
 	if g2_atlas_new(w:, h:, cols: 1, rows: 1, bytes:)!=0: return 284
+	return g2_validate_rows(w:, h:, line:, base:, glyphs:, pairs:)
+
+fn g2_validate_rows(w, h, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
+	facets fuel
 	if not g2_positive(line) or not g2_finite(base): return 285
 	if glyphs.len%8!=0 or pairs.len%3!=0: return 1
 	let n=glyphs.len/8
