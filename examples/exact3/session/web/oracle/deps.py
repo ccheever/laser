@@ -4,6 +4,7 @@ def dependency_sources():
     files=list(Path('vendor/base').glob('*.lsrk'))+list(Path('vendor/host').glob('*.lsrk'))
     files+=list(Path('vendor/sources').glob('*.lsrk'))
     files+=list(Path('vendor/forma').rglob('*.lsrk'))
+    files.append(Path('generated/roles.lsrk'))
     symbols={}
     for f in sorted(files):
         parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|record|const|sum) )',f.read_text())

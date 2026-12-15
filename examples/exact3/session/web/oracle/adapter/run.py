@@ -28,9 +28,17 @@ def compare(work,src,args,run,expected):
     overlay,code=prepare(work,src,run)
     for name in ('lookup.rs','pipe.rs','undo_cases.rs'):
         shutil.copyfile('oracle/'+name,overlay/name)
+    # The stock probe reads the private revision field. The overlay's
+    # corresponding value now lives exclusively in the K session record.
+    pipe=overlay/'pipe.rs'
+    probe=pipe.read_text()
+    for name in ['web','restart']:
+        assert probe.count(name+'.at')==1
+        probe=probe.replace(name+'.at',name+'.live()')
+    pipe.write_text(probe)
     cases=Path('oracle/restore_cases.rs').read_text()
     assert cases.count('exact_session::edit::restored_token_value(text, name)')==1
-    (overlay/'restore_cases.rs').write_text(cases.replace('exact_session::edit::restored_token_value(text, name)','undo::restore(text,name,&undo::role_bytes())'))
+    (overlay/'restore_cases.rs').write_text(cases.replace('exact_session::edit::restored_token_value(text, name)','undo::restore(text,name)'))
     (overlay/'trace.rs').write_text(code+'\n'+Path('oracle/stock.rs').read_text())
     run(*args,'--extern','sw_abi='+str(work/'libsw_abi.rlib'),overlay/'trace.rs','-o',work/'trace')
     got=run(work/'trace').stdout

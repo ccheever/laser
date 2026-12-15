@@ -7,18 +7,26 @@ def session(src,here):
         start=src.index(a)
         change(src[start:src.index(b,start)],repl)
     span('        self.ready()?;\n        self.sources.check_files_except(None)?;', '\n    }\n}\nimpl Web {','        self.sw_replay_driver(replay)')
-    change('    next_offer: u64,','    session: [u64;12],')
-    change('            next_offer: 0,','            session: [0;12],')
+    change('    next_offer: u64,','    session: k::SwSession,')
+    change('            next_offer: 0,','            session: k::SwSession::default(),')
     change('        let ready = host.read()?;', '        assert_eq!(host.tick(0,0,host.at),1);\n        let ready = host.read()?;')
-    change('let n=k::sw_next(self.next_offer).unwrap();','let n=self.tick(1,0,self.at);')
+    change('let n=k::sw_next(self.next_offer).unwrap();','let n=self.tick(1,0,Revisions::default());')
     change('            self.next_offer=n;\n            Some(self.next_offer)','            Some(n)')
     change('                self.offer = Some(Offer {','''                assert_eq!(self.tick(2,id,answer.at),id);
                 self.offer = Some(Offer {''')
+    change('    at: Revisions,\n    closed: bool,','    closed: bool,')
+    change('    replaying: bool,','')
+    change('struct Offer {\n    id: u64,','struct Offer {')
+    change('    at: Revisions,\n    url: String,','    url: String,')
+    change('                self.offer = Some(Offer {\n                    id,','                self.offer = Some(Offer {')
+    change('                    at: answer.at,\n                    url,','                    url,')
+    change('        let Offer {\n            id,','        let id = self.session.offer;\n        let Offer {')
+    change('            input,\n            at,\n            url,','            input,\n            url,')
     change('    opened: bool,','')
     change('            opened: false,','')
-    change('if self.opened {','if self.tick(6,0,self.at)==2 {')
+    change('if self.opened {','if self.tick(6,0,Revisions::default())==2 {')
     change('            self.opened = true;','')
-    change('            self.opened = false;','            assert_eq!(self.tick(7,0,self.at),1);')
+    change('            self.opened = false;','            assert_eq!(self.tick(7,0,Revisions::default()),1);')
     span('        if !accept {\n            return self.refuse_offer(id);','\n    }\n\n    fn refused(', (here/'adopt.rs').read_text())
     span('            if matches!(\n                (record, &answer.result),', '                let action=k::sw_offer', '''            let answer_kind=match &answer.result{Ok(Answered::StyleSet(_))=>5,Ok(Answered::TokenSet(_))=>6,_=>0};
             if k::sw_attach(sw_kind(record),answer_kind).unwrap(){
@@ -31,18 +39,18 @@ def session(src,here):
                 let id=offer_id.unwrap();
                 let answer=received.unwrap();''')
     change('            (_, result) => result?,','            _=>received?,')
-    span('        if self.offer.is_some() {\n            if !offering {','            if self.tick(6,0,self.at)==2 {','''        let next=k::sw_after(self.offer.is_some(),offering,sw_kind(record)==1,answer.result.is_ok()).unwrap();
+    span('        if self.offer.is_some() {\n            if !offering {','            if self.tick(6,0,Revisions::default())==2 {','''        let next=k::sw_after(self.offer.is_some(),offering,sw_kind(record)==1,answer.result.is_ok()).unwrap();
         if next==1 {
             if let Some(at)=self.decide(true)?{answer.edit_reloaded(at);}
         }else if next==2 {
 ''')
     change('        self.at = at;\n        Ok(Some(at))','        self.record_position(at);\n        Ok(Some(at))')
     change('            self.at = frame.at;','            self.record_position(frame.at);')
-    change('            if frame.at != offer.at {','            if k::sw_position(true,frame.at==offer.at,true).unwrap()==1 {')
+    change('            if frame.at != offer.at {','            if k::sw_position(true,frame.at.applied==self.session.offer_applied && frame.at.presented==self.session.offer_presented,true).unwrap()==1 {')
     change('if exact_session::authored::design_path(self.design.app()).as_deref() != selected {','if k::sw_position(true,true,exact_session::authored::design_path(self.design.app()).as_deref()==selected).unwrap()==2 {')
     change('if self.offer.is_none() && !matches!(record, Record::SelectNode(_)) {\n                    self.at = answer.at;', '''if k::sw_publish_position(self.offer.is_some(),matches!(record,Record::SelectNode(_))).unwrap() {
                     self.record_position(answer.at);
-                    if self.closed {assert_eq!(self.tick(11,0,self.at),1);}''')
+                    if self.closed {assert_eq!(self.tick(11,0,Revisions::default()),1);}''')
     span('        let restarted = self.pipe_failed;', '        if let Some(error) = reply["error"].as_str() {','''        let mut req=k::sw_reload(true,self.pipe_failed,0,true).unwrap();
         let mut first=None;
         let reply=loop {

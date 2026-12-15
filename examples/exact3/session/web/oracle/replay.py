@@ -343,7 +343,7 @@ def restore_cases(rows):
             buf='slots' if field=='rows' else field
             take=f'.take_mut({size})' if short==field else ''
             args.append(f'edit {field}: {buf}.as_mut_slice(){take}')
-        checks.append(f'sw_restore(text: {literal(text)},roles: b"",name: {literal(name)},'+','.join(args)+f')!={expected}')
+        checks.append(f'sw_restore(text: {literal(text)},name: {literal(name)},'+','.join(args)+f')!={expected}')
     for row in rows:
         if row[0]!='restore':continue
         _,text,name,answer=row

@@ -47,13 +47,12 @@
                 9 => self.shifts.clear(),
                 10 => {
                     build::edited(&mut self.build, key.take().unwrap(), input.take(), baseline.is_some());
-                    assert_eq!(self.tick(3, id, at), id);
-                    self.at = self.live();
+                    assert_eq!(self.tick(3, id, Revisions::default()), id);
                     self.refresh_revision();
                 }
                 11 => return self.settle_offer(id, true, Some(url), baseline, port),
                 12 => {
-                    assert_eq!(self.tick(4, id, at), id);
+                    assert_eq!(self.tick(4, id, Revisions::default()), id);
                     return self.refuse_offer(id);
                 }
                 _ => unreachable!()

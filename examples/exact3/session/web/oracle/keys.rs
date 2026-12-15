@@ -6,6 +6,17 @@ use serde_json::{json, Value};
 
 include!("changes.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--roles") {
+        let mut bytes = Vec::new();
+        let vocab = contract_lower::forma_vocab();
+        for role in &vocab.roles {
+            bytes.push(role.system as u8);
+            bytes.extend(u32::try_from(role.name.len()).unwrap().to_le_bytes());
+            bytes.extend(role.name.as_bytes());
+        }
+        println!("{}",json!([vocab.roles.len(),bytes]));
+        return;
+    }
     changes();
     reply_vectors();
     let mut values = vec![Value::Null, json!({}), json!(123), json!("")];

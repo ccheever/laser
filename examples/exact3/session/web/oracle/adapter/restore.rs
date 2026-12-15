@@ -1,16 +1,4 @@
-// The contract vocabulary is a host-provided list of role spellings.
-// The K declaration index matches qualified names and resolves aliases.
-pub(super) fn role_bytes() -> Vec<u8> {
-    let mut bytes = Vec::new();
-    for role in contract_lower::forma_vocab().roles {
-        bytes.push(role.system as u8);
-        bytes.extend(u32::try_from(role.name.len()).unwrap().to_le_bytes());
-        bytes.extend(role.name.as_bytes());
-    }
-    bytes
-}
-
-pub(super) fn restore(text: &str, name: &str, roles: &[u8]) -> Option<String> {
+pub(super) fn restore(text: &str, name: &str) -> Option<String> {
     let text = text.as_bytes();
     let count = usize::try_from(k::sw_restore_lines(text).unwrap()).unwrap();
     let mut packet = vec![0; text.len() + 40 * count + 256];
@@ -23,7 +11,6 @@ pub(super) fn restore(text: &str, name: &str, roles: &[u8]) -> Option<String> {
     loop {
         let n = k::sw_restore(
             text,
-            roles,
             name.as_bytes(),
             &mut lines,
             &mut words,

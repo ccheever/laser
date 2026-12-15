@@ -198,3 +198,27 @@ pub fn test_sw_role_identity() -> bool:
 	if forma_edit_role(roles: same,name: b"INK")!=0: return false
 	if forma_edit_role(roles: folded,name: b"INK")!=1: return false
 	return forma_edit_role(roles: folded,name: b"-exact-ink")==0
+
+// Start with a dirty loan. Reset must clear every word, including parked
+// revisions. Use different applied/presented and live/offered values.
+pub fn test_sw_session_storage() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,13]=fixed_new()
+	for i in 0..<13:
+		s[i]=as_u64(i)+10
+	if sw_session(edit state: s.as_mut_slice(),event: 0,id: 0,applied: 0,presented: 0)!=1: return false
+	for i in 0..<12:
+		if s[i]!=0: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 5,id: 0,applied: 77,presented: 33)!=1: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 6,id: 0,applied: 0,presented: 0)!=1: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 8,id: 0,applied: 0,presented: 0)!=1: return false
+	if s[4]!=0 or s[5]!=0 or s[6]!=0 or s[7]!=1 or s[8]!=77 or s[9]!=33 or s[10]!=1: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 10,id: 0,applied: 0,presented: 0)!=1: return false
+	if s[4]!=77 or s[5]!=33 or s[6]!=1 or s[7]!=0 or s[8]!=0 or s[9]!=0 or s[10]!=0: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 1,id: 0,applied: 0,presented: 0)!=1: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 2,id: 1,applied: 91,presented: 51)!=1: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=91 or s[3]!=51 or s[4]!=77 or s[5]!=33: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 4,id: 1,applied: 0,presented: 0)!=1: return false
+	if s[1]!=0 or s[2]!=0 or s[3]!=0 or s[4]!=77 or s[5]!=33: return false
+	if sw_session(edit state: s.as_mut_slice(),event: 11,id: 0,applied: 0,presented: 0)!=1: return false
+	return s[11]==1 and s[12]==22
