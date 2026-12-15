@@ -320,3 +320,25 @@ files, 20 partial files and one replayed test file. At rung zero are the
 remaining 27. No row is at 1, 2 or 4. See [evidence](evidence.json) for the
 commands, source hash, counts and witnesses. Full crate replacement is blocked.
 Keep shipping Rust.
+
+## Update 2 audit
+
+The lane script exports the obsolete dc92ac9b label. The machine pin file
+identifies 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. A deliberately unbound call
+received LSR0102. The harness reads the active pin files and hashes the
+executable it invokes. Rust reports 1.100.1. Checking the fixed joins
+found no duplicate declarations, unresolved names, signed i64 slices,
+dynamic eq_at needles or arena budgets. The sole production eq_at has a
+length check and literal magic. The largest production local in the session
+join is 20 bytes, in the input join 588. Pixel and raster arithmetic already
+binds binary32 constants to typed locals. The silent findings report does
+not list game/session. The previous 995 checks passed on this compiler.
+
+The independent mutation command is kmutate with its default 40-fault
+sample, seed 1, one worker and a timeout of 90 seconds. It copies the crate.
+The command in that copy is `python3 -B oracle/recheck.py MODULE` where
+MODULE is the implementation stem. It joins each dependency subset and
+checks committed observations with laser test. Machine-specific invocation
+prefixes the command with sourcing the lane environment. See oracle/kmutate
+for individual results. A separate tag check compares every seed constant
+with its ordinal in the original Rust declaration. Seed refused all 40.

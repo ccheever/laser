@@ -2,6 +2,13 @@
 from pathlib import Path as P
 import re
 
+def seed_test(seeds):
+    code='pub fn test_gs_seed_tags() -> bool:\n'
+    for i,name in enumerate(seeds):
+        symbol=re.sub('([a-z])([A-Z])',r'\1_\2',name).upper()
+        code+=f'\tif GS_SEED_{symbol}!={i}: return false\n'
+    return code+'\treturn true\n'
+
 def harvest(src,w):
     def file(name):
         return (src/(name+'.rs')).read_text()
@@ -18,6 +25,7 @@ def harvest(src,w):
     code+=body(file('origin'),'fn split_supplied_blob(')
     code+='impl Keys {\n'+body(file('keys'),'    pub fn record_shader_selections(')+'}\n'
     seeds=re.findall(r'^    (\w+),$',file('seed'),re.M)
+    assert seed_test(seeds)==P('oracle/seed.lsrk').read_text()
     code+='const SEEDS:&[Seed]=&['+','.join('Seed::'+x for x in seeds)+'];\n'
     # Keep the expressions unchanged. Fixtures supply only the fields they read.
     arrive=file('arrive')
