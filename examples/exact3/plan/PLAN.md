@@ -23,10 +23,12 @@ u32s. K type privacy applies at the joined module boundary.
 
 ## Build and state
 
-Join sources into **one** scratch .lsrk in the order below. K sibling
-imports do not carry records. Begin with types.lsrk then the lead's
-entry.lsrk, reader.lsrk, writer.lsrk and pool.lsrk. Add only the group
-dependencies needed, with constructors before callers. Put tests last.
+Join sources into **one** scratch .lsrk in the order below. Native
+imports at dc92ac9b cover flat integer records. The shared types include
+nested records and booleans. Begin with types.lsrk then the lead's
+entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk.
+Add only the group dependencies needed, with constructors before
+callers. Put tests last.
 Every declaration starts with Plan, PLAN_ or plan_ (test_plan_ for the
 test runner). Private helpers include the group name. Use explicit
 arguments for every store. No module-level mutable state.
