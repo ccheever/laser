@@ -34,10 +34,10 @@ pub fn ai_interval(present: bool, from_ms, now: f64, edit delta: Slice[u64]) -> 
 // issue 0 leaves every output unchanged. The other bits publish time,
 // leeway and ownership of the armed token, respectively.
 @export_abi
-pub fn ai_issue(armed, when, leeway, token: bool) -> u32:
+pub fn ai_issue(armed, write_time, leeway, token: bool) -> u32:
 	if not armed: return 0
 	var result: u32=8
-	if when: result=result|1
+	if write_time: result=result|1
 	if leeway: result=result|2
 	if token: result=result|4
 	return result
