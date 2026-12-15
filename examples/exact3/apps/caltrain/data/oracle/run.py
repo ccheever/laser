@@ -49,7 +49,7 @@ if not build_only:
         e['compiler_checkout']=head
     e['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     if not e['rustc'].startswith('rustc 1.100.1 '): raise SystemExit(e['rustc'])
-base=Path('vendor/base/002/text.lsrk').read_text()
+base=Path('vendor/base/006/text.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
 e['declarations']=audit(src)

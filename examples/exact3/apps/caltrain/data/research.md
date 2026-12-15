@@ -1,6 +1,6 @@
 # Single train progress
 
-The first slice uses base snapshot 002 for UTF-8 where needed. Check the Rust
+The first slice used base snapshot 002 for UTF-8 where needed. Check the Rust
 answer first, then time 10,000 calls per arm in alternating order. Pair zero
 warms the code. Record elapsed nanoseconds and joint process peak RSS on Linux.
 Storage is borrowed and the K function allocates no heap. This comparison
@@ -51,7 +51,7 @@ wire format carries the subset of plan values consumed by this app.
 Its string lengths and collection offsets must fit u32. Values the app
 cannot consume are represented by a nonmatching tag. Raw library inputs
 are internal encodings from the adapter. The stand-alone build only
-uses K and includes the unmodified snapshot 002 text helper.
+uses K and includes the unmodified snapshot 006 text helper.
 
 The pinned compiler can import integer-only records. The private writer
 has a boolean failure latch and crosses internal function boundaries.
@@ -103,3 +103,11 @@ These are samples. They cannot establish full branch coverage.
 A strict comparison preserves input order on ties. The nine-station
 query at (16.505399501226634, -180) places San Francisco before 22nd
 Street at exactly the same distance. The changed comparator reversed them.
+
+## Unicode audit
+
+The all-scalar comparison against the pinned Rust toolchain rejected
+snapshot 002 at U+A7DD. It emitted EA 9F 9D instead of C9 B7. The search
+path now uses unchanged base snapshot 006 and an exact-size private test
+covers this mapping. The generator compares lowercase output for every
+Unicode scalar on each run.
