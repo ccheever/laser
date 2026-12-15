@@ -256,3 +256,9 @@ pub fn test_se_note_76() -> bool:
 
 pub fn test_stage_record_kind() -> bool:
 	return not se_stage_record(20) and se_stage_record(21) and not se_stage_record(22)
+
+pub fn test_se_find_bounds() -> bool:
+	if se_find(count: SE_INVALID, previous: 0, matched: false)!=SE_INVALID: return false
+	if se_find(count: 4294967294, previous: 0, matched: false)!=1: return false
+	if se_find(count: 1, previous: 2, matched: true)!=SE_INVALID: return false
+	return se_find(count: 1, previous: 1, matched: true)==0
