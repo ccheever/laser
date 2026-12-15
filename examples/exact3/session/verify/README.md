@@ -210,3 +210,14 @@ copy of the verifier sources with a probe appended to its crate root.
 The reference journal and both probes share the original Reached type.
 The integrated build uses the adapter's type. Run replay replay for the
 step, directory, policy and drive cases.
+
+## App-call failure probes
+
+Each ticket presents its cancellation at release and its current state.
+K chooses which applies and schedules the three failure kinds in order.
+The adapter supplies a fresh engine and stops it at the requested ticket.
+K checks the observed release and delivery, selects the first gap or a
+candidate and updates six counters. The engine owns opaque capabilities.
+The call_failures group checks the work bound for one and eight independent
+and dependent releases. The private oracle also runs both cancellation
+policies and skips presentation under a seed.

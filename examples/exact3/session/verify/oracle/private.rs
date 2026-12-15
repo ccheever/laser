@@ -1,3 +1,4 @@
+mod calls;
 use crate::{child::Journal, replay as original, walk::Input};
 use serde_json::json;
 #[allow(dead_code, unused_imports)]
@@ -116,12 +117,14 @@ fn replay() {
 pub fn run() {
     match std::env::args().nth(1).unwrap().as_str() {
         "replay" => replay(),
+        "call_failures" => calls::run(),
         "bench" => bench(),
         _ => panic!(),
     }
 }
 
 fn bench() {
+    calls::bench();
     use std::{hint::black_box, time::Instant};
     let items: Vec<String> = [
         "open /",

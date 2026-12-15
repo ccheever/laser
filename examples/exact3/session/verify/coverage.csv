@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/verify/src/authored.rs,278,src,untouched,0,,Rust owns module
 session/verify/src/authored_tests.rs,97,test,untouched,0,,Rust oracle only
-session/verify/src/call_failures.rs,138,src,untouched,0,,Rust owns module
+session/verify/src/call_failures.rs,138,src,complete,1,call_failures.lsrk,"K selects cancellations, failure schedule, replay checks, witnesses, gaps and counters. Rust executes engine requests. Full three-arm comparison pending."
 session/verify/src/call_ordering.rs,314,src,untouched,0,,Rust owns module
 session/verify/src/canonical.rs,327,src,complete,2,canonical.lsrk index.lsrk statics.lsrk inventory.lsrk,"K owns projection, exact index, source scan and inventory. Rust lends buffers and performs directory and file operations. Six unmodified reference failures block rung 3."
 session/verify/src/child.rs,230,src,complete,2,child.lsrk journal_io.lsrk,"K owns records, lookup, panic extraction, retry and session protocol. K selects journal open and write policy. Rust owns system handles."
