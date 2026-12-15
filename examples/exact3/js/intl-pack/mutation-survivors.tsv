@@ -1,0 +1,2 @@
+file	line	was	became	reason
+tags.lsrk	69	false	true	jp_language already proved the first subtag contains two or three letters. At ext=0 and stage=0 that subtag clears pending at line 144 before any read of it.
