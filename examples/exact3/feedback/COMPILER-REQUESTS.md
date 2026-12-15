@@ -1,6 +1,6 @@
 # Laser K compiler requests from the Exact3 port
 
-[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [New cases](#additional-requests)
+[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
 
 ## Status on compiler 9d7587d8
 
