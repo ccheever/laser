@@ -14,9 +14,9 @@ The coordinator needs a corrected oracle pin. No source or test changed.
 Trying exact-core-link also failed while building the stock product_grid
 example with E0063, missing field `clipboard` in initializer of `Links`
 at engine/core-link/examples/../tests/fixtures/products/grid.expr:1:1.
-Use exact-core-plan as the dependent.
+The complete exact-core-cost package passes as a dependent.
 
-## Friction
+## Other pinned failures
 
 K uses fixed word slices in place of Track::MinMax(Breadth, Breadth).
 I would use a payload variant with a typed borrowed sequence if available.
@@ -49,112 +49,98 @@ The first adapter build gave E0463, can't find crate for exact_core_layout
 in engine/core-link/src/grid.rs. Passing -Ldependency for the generated
 rlib to downstream crates fixed this build failure.
 
-## Callback and payload boundaries at dc92ac9b
+## Remaining implementation boundaries at 378c10b8
 
-Run laser check on each standalone example. These forms come from
-flush_at's emit loan, DriverText's retained UTF-8 and DriverUndo.
+K now owns the template directory, select protocol, reservation versions,
+tagged undo records and edit protocol. There is no remaining compiler
+block on representing those payloads, callbacks or loans.
 
-    pub fn cl_flush(emit: fn(u32) -> bool) -> bool:
-        return emit(1)
+The 12 other files lack a linked K operation. Each row gives one required
+operation, the Rust call site and the upstream implementation or trait
+declaration. Paths starting with api refer to layout/api and core to
+engine/core. The ranges count physical Rust lines with corresponding
+K work. The fraction is the rest of the file divided by its full size
+at the pin. It includes comments, embedded tests and surrounding Rust
+glue. It bounds the unfinished scope of the file, not how many lines
+would be solved by adding that one operation. Some of that work could
+proceed independently.
 
-    callback.lsrk: K line 1: [LSR0005] expected type; found `fn`
+| Source and probe | K ranges | Still outside K | Missing operation |
+|---|---|---:|---|
+| [convert.rs](repro/convert.lsrk) | 97–100, 137–151 | 370/389 (95.1%) | L31 must intern a linear length in this turn. See api/src/incremental.rs:349. |
+| [flush.rs](repro/flush.lsrk) | 216–239 | 225/249 (90.4%) | L103 must resume root validation and return the receipt batch. See api/src/incremental/revalidate.rs:11. |
+| [inline.rs](repro/inline.lsrk) | 341–357 | 1000/1017 (98.3%) | L661 must install text style and invalidate a paragraph transactionally. See api/src/incremental.rs:730. |
+| [leaf.rs](repro/leaf.lsrk) | 522–531, 559–573 | 1454/1479 (98.3%) | L472 must resolve intrinsic text through the session source, including point geometry. See core/src/layout_seam.rs:152. |
+| [lib.rs](repro/lib.lsrk) | 370–378, 405–413 | 1428/1446 (98.8%) | L359 must transfer a live job to a bounded release queue. See api/src/retirement.rs:123. |
+| [math.rs](repro/math.lsrk) | 349–371 | 846/869 (97.4%) | L736 must intern nonlinear calculation nodes with rollback. See api/src/incremental.rs:363. |
+| [modal.rs](repro/modal.lsrk) | 378–389 | 421/433 (97.2%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
+| [observations.rs](repro/observations.lsrk) | 185, 192, 344–350 | 590/599 (98.5%) | L47 must retrieve the committed fragment for an observed owner. See api/src/incremental.rs:1218. |
+| [state.rs](repro/state.lsrk) | 185–186 | 200/202 (99.0%) | L148 must serialize accepted job state for rollback comparison. See api/src/incremental/state.rs:22. |
+| [table.rs](repro/table.lsrk) | 715–799, 1275–1295 | 1208/1314 (91.9%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |
+| [terminal.rs](repro/terminal.lsrk) | 16–130 | 163/278 (58.6%) | L276 must forward a synchronous flush into a K layout driver. See core/src/layout_seam/driver.rs:336. |
+| [unmount.rs](repro/unmount.lsrk) | 7–8, 84 | 157/160 (98.1%) | L70 must step job removal with the undo journal and orphan progress. See api/src/incremental.rs:873. |
 
-    record ClText:
-        data: Slice[u8]
-    pub fn cl_count(text: ClText) -> u32:
-        return text.data.len
+Run `python3 repro/check.py` with the lane environment. The 12 small
+negative probes join frozen declarations with one proposed K call,
+and the script also looks for implementations throughout the vendor
+snapshot. Exact output is in [repro/diagnostics.txt](repro/diagnostics.txt).
+Each gets LSR0102. These names follow the upstream Rust methods with a
+K prefix and illustrative word loans. A missing spelling alone cannot
+establish a compiler limitation. These are integration gaps and the
+probes never enter a production or oracle join.
 
-    check loan.lsrk: FAILED (0.22 ms, 1 diags, 0/0 checks deleted)
-      [LSR1001] Error line 1:1 (0..14): record `ClText` field `data` stores a second-class view type (violates Law 1/2)
-        hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+The ff3c572c6 snapshot has layout/api budget creation and charging.
+Its ledger marks incremental.rs, incremental/revalidate.rs,
+incremental/state.rs and retirement.rs untouched. The simple tree can
+orphan children, reparent a node and print its own state. It cannot
+replace the enclosing job's transaction with its fragment lifetime,
+invalidation, memo and receipt state. Likewise la_pages_retire,
+la_graph_retire, la_scene_retire and la_line_retire cover individual
+resources. Returning success for the missing steps would lose state
+that the rollback and bounded release tests observe.
 
-    sum ClUndo:
-        RootAdded(slot: u32)
-    pub fn cl_read(slot: u32) -> u32:
-        return slot
+The core snapshot has a CoreRoot index for a style, CoreText handles
+and measurement and delta records. Its layout_seam/session.rs is
+untouched. Its driver.rs supplies data with delegation still in Rust.
+A shaper or emitter can answer an explicit request, but the driver
+must still own the running job, its accepted results and the order of
+publication. The current adapter keeps those duties in Rust. Calling
+that adapter from a K request loop would leave the work there.
 
-    undo.lsrk: K line 2: expected one fieldless variant per line
+The other 32 test files still need complete replay of live driver,
+allocation, census, drop or generated case inputs. Passing a test
+through the mixed adapter does not show that every case ran in K.
 
-A request/completion protocol can replace callbacks. Driver integration
-requires the layout job and session to speak that protocol through a
-yield, release the retained solver objects on cancellation and preserve
-the exact charge. The snapshots lack those operations. K uses owned
-cursor words and loans per step. Rust retains the existing session,
-unpublished payloads, retirement and call guards. No compiler changes.
+## Friction
 
-### Further friction
-
-The font evaluator uses an explicit stack of four words per depth.
-A verified traversal of a bounded acyclic table would avoid manually
-packing f64 values. A UTF-8 mutation lost an advance and both native test
-arms stalled without an automatic fuel cut-off. I stopped those two PIDs
-and now mutate the returned error status. Prefer a bounded test runner
-with the failing test name. The pinned compiler reports only counts in
-the JSON form.
-
-## Remaining ownership by file
-
-The merge from port/exact3 at e1c90be60 supplied tree undo, core storage,
-individual solver operations and receipt types. I copied those sources
-and used the actual orphan operation in replay. The layout/api ledger
-still lists job.rs as budget only, and job/cold.rs, job/shaping.rs,
-job_tree.rs and retirement.rs as untouched. The engine/core ledger
-lists layout_seam/driver.rs as data only. The runtime protocol has to
-carry a live job, holds, generation checks and exact budget across
-suspension. Returning success from an inert stand-in would invalidate
-both the allocation and rollback tests.
-
-| File under src | Part requiring the missing owner |
-|---|---|
-| lib.rs | Construct and retire solver registries, run every LayoutDriver call, restore or drop the transaction |
-| state.rs | Hold typed style, button, text and receipt payloads keyed by generation |
-| undo.rs | Store DriverUndo variants, transfer the captured Solver, retire holds in the arena |
-| unmount.rs | Resume job removal with its journal open, promote retained keys and restore old root order |
-| convert.rs | Read the core ComputedStyle, resolve deferred lengths and install grid and button solver data |
-| flush.rs | Hold a job across charge points, revalidate, emit in order and unwind on refusal |
-| observations.rs | Invalidate live readers after layout and apply expansion to the same job |
-| modal.rs | Hold viewport fragments, read placed geometry and transfer scroll receipts |
-| table.rs | Traverse the mounted DOM, construct anonymous nodes and transact changes in the job |
-| inline.rs | Retain the installed shaper, line caches, paragraph fragments and pending work |
-| leaf.rs | Acquire and cache measurements from TextSource and install live leaf callbacks |
-| leaf/reservation.rs | Retain the optional Rc text snapshot and restore the same leaf on rollback |
-| leaf/select.rs | Materialize labels from live captions, invalidate the parent and cache host measurements |
-| text_edit.rs | Guard call and input identity across polls, publish DriverText, release abandoned strings |
-| math.rs | Resolve non-font expressions against live local readers and intern CalcValue via a mutable callback |
-| templates.rs | Downcast a boxed driver and retain its ID map and resolver closure |
-| terminal.rs | Preserve the wrapped driver's identity, typography, text source and retirement through delegation |
-
-The remaining 32 test files exercise the live driver, call census, fixture
-generator, growth instrumentation, drop timing or rollback. Running them
-against a mixed adapter does not establish complete differential replay.
-Porting the remaining independent helpers would narrow these gaps but
-would leave the owning API and the three pinned failures unresolved.
-
-## Additional diagnostics and resolutions
-
-The first box conversion probe reached a linked anonymous button and
-panicked at the scratch lib.rs:1563 with “internal error: entered unreachable
-code”. The probe now isolates the unlinked conversion. The linked driver
-still configures the anonymous button in integration.
-
-The first tree replay put all child rows on the Wasm stack and trapped
-with “RuntimeError: memory access out of bounds”. The harness now keeps
-a window of 64 child rows. A sliced result in the poll loop then produced
-“turnnew.cl_turn_cases (function 16), declared on K line 1454: Lean
-cutpoint check failed. Function not proved.” Exact three-word buffers
-are now tested separately and the loop reuses a four-word buffer.
-Both targets passed. A stack-size diagnostic and a smaller counterexample
-for the failed cutpoint would have saved repeated attempts.
-
-The initial exact-core-cost documentation test failed with E0463,
-“can't find crate for exact_core_engine”. Rustdoc needs the generated
-library search directory as well. RUSTDOCFLAGS=-Ldependency=$work/linked
-fixed it. The full package rerun succeeded. The Python 3.9 mutation
-runner also required removing the unsupported strict keyword to zip.
-The guard selection is checked by native and Wasm test counts.
-
-The compiler's --version command reports “unknown subcommand” and its
-generated header says “git unknown”. The receipt uses the compiler pin
-exported by the lane and runs rustc --version. COMPILER.md mentions
-378c10b8 lower down but the lane still selects dc92ac9b. No compiler
-was changed here.
+* The first private undo payload experiment used a payload sum and the
+  first text holder stored a Slice. Both were rejected. Eight words
+  plus a stable metadata index now encode each undo item. Text uses
+  checked byte offsets for the life of one version. Typed payload
+  constructors with an explicit transfer of a handle would simplify
+  validation and make invalid combinations harder to represent.
+* A function-typed emitter was rejected. K now returns actions and
+  consumes typed results through explicit stages. A checked request
+  enum with a payload type per reply would reduce manual tag checks.
+* A joined library could previously compile with missing names. The
+  checker now rejects a deliberate missing call and the harness scans
+  joined names for duplicates. I would like duplicate diagnostics on
+  the joined source, with both original file locations.
+* A first direct public probe with LaCalcTerm also got LSR0105,
+  “nested outcome has no checked foreign mirror”. A private function
+  can use the shared type. The cross-language data uses scalar words
+  and slices. A checked nested mirror would reduce manual conversion.
+* The f32 comparison uses typed zero and signed-zero fixtures.
+  Mutation testing needed explicit malformed input and scratch
+  canaries to detect a write past a zero-length result. I would like
+  compile-time diagnostics on inline floating expressions that infer
+  an unintended precision.
+* The first full tree fixture trapped on WebAssembly with “RuntimeError:
+  memory access out of bounds”. Keep a window of 64 child rows and
+  request a 1 MiB stack. A sliced poll result failed the Lean cutpoint
+  check. The loop uses four words and separate tests exercise exact
+  three-word results. A per-function stack estimate and a smaller
+  cutpoint counterexample would help diagnose both cases.
+* The first adapter and rustdoc links failed with E0463. Downstream
+  compiles and rustdoc now receive the generated rlib search path.
+  A generated Cargo link manifest would simplify this step.
