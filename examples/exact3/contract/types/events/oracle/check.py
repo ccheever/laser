@@ -13,9 +13,13 @@ oracle=group/"oracle"
 
 def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
+    files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk","algebra/escape.lsrk"])
+    import pieces
+    extras=[*pieces.ACCOUNT,*list(pieces.LITERAL.items())[:3],(pieces.SYNTAX/"lex/lib.lsrk",["cs_typed_event"]),(Path("algebra/ids.lsrk"),["ct_ag_quote","ct_ag_decimal"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
-    return "\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
+    report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in extras})
+    return pieces.select(extras)+"\n"+"\n".join(re.sub(r"(?m)^from .*\n","",p.read_text().replace("@export_abi\n","")) if not p.is_relative_to(group) else p.read_text() for p in files)
 
 def harvest():
     ctx.step("reference")
@@ -25,6 +29,11 @@ def harvest():
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     shutil.copy(oracle/"harvest.rs",src)
+    shutil.copy(oracle/"command_input.rs",src)
+    shutil.copy(oracle/"message_input.rs",src)
+    shutil.copy(oracle/"payload_cases.rs",src)
+    shutil.copy(oracle/"resource_cases.rs",src)
+    shutil.copy(oracle/"resource_input.rs",src)
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
@@ -45,6 +54,14 @@ fn ct_ev_test_{name}(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edi
 	return ct_ev_same(got:, code:, expected:, dst:)
 """
     for i,(op,p,a,b,c,d,code,out) in enumerate(rows):
+        if op=="record" or (op=="handler" and p.startswith("01000000")):
+            terms=re.search('CT_EV_TERMS: Slice\\[u8\\]=b"([^"]+)"',(group/"roster.lsrk").read_text())[1].split('|')
+            code=terms.index(bytes.fromhex(out.removesuffix("!")).decode())
+        if op=="handler" and p.startswith("04000000") and code!="0":
+            terms=re.search('CT_EV_TERMS: Slice\\[u8\\]=b"([^"]+)"',(group/"roster.lsrk").read_text())[1].split('|')
+            name,ty=bytes.fromhex(out[:-1]).decode().split(" ")
+            code=terms.index(name)+(terms.index(ty)<<16)
+            out="!"
         if i%6==0:
             if i:body+="\treturn true\n"
             body+=f"\npub fn test_ct_ev_{i}() -> bool:\n\tvar dst: FixedArray[u8, 1024]=fixed_new()\n"

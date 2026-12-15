@@ -1,16 +1,17 @@
 # Contract types integration
 
-**Lead and algebra passed rung 3.** The combined library also passed
-the type, analyzer and lower suites. Eleven groups remain. Keep shipping
+**Lead and algebra passed rung 3.** Six events files also reached
+rung 3 in a separate run. The full events group is under test.
+The lead and algebra library passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 50 | 23,151 |
+| 0 | 44 | 22,168 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 17 | 3,572 |
+| 3 | 23 | 4,555 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -87,6 +88,13 @@ approved and 648 residual sites in the native provider. Wasm with
 tests approved 2,925 and retained 764. Each of 26 suppressed exports
 changed at least one of 1,616 observations or stopped execution.
 All 78 type and two analyzer tests passed with only algebra installed.
+
+### Events in progress
+
+The command trial passed 693 observations in 117 tests per arm
+including Wasm, 27 directed mutations, 78 type tests and two analyzer
+tests. All four skipped bindings were detected. See events/evidence.json
+for this intermediate check. Five more files await the full group run.
 
 ### Follow-up at compiler update 3
 
@@ -216,3 +224,17 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   1500.” Split the list cases into an included Rust file. The replay
   still checks all vectors. All six former mutation survivors named
   above failed on a targeted rerun with the strengthened tests.
+
+* The first events harness reported `FileNotFoundError` for
+  events/support.lsrk. Point it at the shared algebra byte writers.
+  The first selector mutation unexpectedly passed 32 of 32 tests.
+  A longer name isolates the empty value from the minimum input size.
+  `AssertionError: ('letter', 'x>=97 and x<=122')` matched both vendor
+  and group sources. A longer selector fixes the ambiguity.
+* The independent event mutation scans reported surviving changes at
+  geometry lines 7 and 28 and commands lines 12, 14, 32 and 155.
+  Isolated loan and request tests now reject four. The two remaining
+  equivalent changes are in events/mutation-survivors.tsv.
+* Formatting ev.rs directly reported `couldn't find file
+  oracle/adapter/command_input.rs`. The shared projection is beside
+  the adapter in scratch. Format the checked-in modules individually.

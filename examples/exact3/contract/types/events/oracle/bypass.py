@@ -22,6 +22,8 @@ def compare(ctx,oracle,tree):
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
     for folder,name in [(work/"reference","before"),(src,"after")]:
         shutil.copy(oracle/"harvest.rs",folder)
+        shutil.copy(oracle/"payload_cases.rs",folder)
+        shutil.copy(oracle/"resource_cases.rs",folder)
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")
         path.write_text(code+"\nmod harvest;\n\nfn main(){harvest::run();}\n")

@@ -42,7 +42,7 @@ See the plan for storage, rollback and release rules.
 | url::UrlRefusal (ForbiddenScheme, DisallowedDataUrl, SchemeRelative, UndeclaredScheme, ControlCharacter) | CtUrlRefusal | result with copied text |
 | MAX_REFUSALS | CT_MAX_REFUSALS (20) | constant |
 | MAX_TYPE_DEPTH | CT_AG_LIMIT (64) | constant |
-| HANDLERS | CT_HANDLERS | event roster |
+| HANDLERS | CT_EV_HANDLERS | event roster |
 | records::COMPILER_RECORDS | CT_COMPILER_RECORDS | records roster |
 | placeholder::EMPTY | CT_EMPTY | literal |
 | url::RASTER_DATA_IMAGE_PREFIXES | ct_raster_data_image_prefix | URL literals |
@@ -60,8 +60,8 @@ See the plan for storage, rollback and release rules.
 | Scope::in_action | ct_scope_in_action | branch |
 | Scope::leave_action | ct_scope_leave_action | branch |
 | Scope::lookup | ct_scope_lookup | branch |
-| Scope::page_args | ct_scope_page_args | branch |
-| Scope::page_next | ct_scope_page_next | branch |
+| Scope::page_args | ct_ev_pages | branch |
+| Scope::page_next | ct_ev_pages | branch |
 | Scope::pop | ct_scope_pop | branch |
 | Scope::push | ct_scope_push | branch |
 | Scope::push_each | ct_scope_push_each | branch |
@@ -72,7 +72,7 @@ See the plan for storage, rollback and release rules.
 | Scope::push_some_of | ct_scope_push_some_of | branch |
 | Scope::push_write_id | ct_scope_push_write_id | branch |
 | Scope::region_depth | ct_scope_region_depth | branch |
-| Scope::status_ref | ct_scope_status_ref | branch |
+| Scope::status_ref | ct_ev_status | branch |
 | Scope::suggest | ct_scope_suggest | branch |
 | Scope::write_id | ct_scope_write_id | branch |
 | Shapes::bounded | ct_ag_depth | shape store |
@@ -82,7 +82,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
 | Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
-| Shapes::page_cursor | ct_shapes_page_cursor | shape store |
+| Shapes::page_cursor | ct_ev_pages | shape store |
 | Shapes::prints_id_to_string | ct_ag_mark | shape store |
 | Shapes::reads_length_field | ct_ag_mark | shape store |
 | Shapes::record_update_shape | ct_shapes_record_update_shape | shape store |
@@ -102,7 +102,7 @@ See the plan for storage, rollback and release rules.
 | Ty::matches_roster | ct_ag_roster | type store |
 | Ty::unify | ct_ag_unify | type store |
 | Types::component_scope | ct_types_component_scope | branch |
-| activity_option_type | ct_activity_option_type | inference result |
+| activity_option_type | ct_ev_command | inference result |
 | ascribe | ct_ascribe | inference result |
 | check | ct_check | check result |
 | check_all | ct_check_all | check result |
@@ -111,17 +111,17 @@ See the plan for storage, rollback and release rules.
 | check_all_with_holes | ct_check_all_with_holes | check result |
 | check_declarations | ct_check_declarations | check result |
 | collection_count_error | ct_collection_count_error | inference result |
-| event_record | ct_event_record | event roster or output |
-| handler_accepts | ct_handler_accepts | event roster or output |
-| handler_arity | ct_handler_arity | event roster or output |
-| handler_arity_message | ct_handler_arity_message | event roster or output |
-| handler_parameters | ct_handler_parameters | event roster or output |
-| handler_payload | ct_handler_payload | event roster or output |
-| handler_signature | ct_handler_signature | event roster or output |
+| event_record | ct_ev_record | event roster or output |
+| handler_accepts | ct_ev_handler | event roster or output |
+| handler_arity | ct_ev_handler | event roster or output |
+| handler_arity_message | ct_ev_message | event roster or output |
+| handler_parameters | ct_ev_handler | event roster or output |
+| handler_payload | ct_ev_handler | event roster or output |
+| handler_signature | ct_ev_handler | event roster or output |
 | infer | ct_infer | inference result |
 | infer_recording_ternaries | ct_infer_recording_ternaries | inference result |
-| is_handler | ct_is_handler | event roster or output |
-| page_status | ct_page_status | inference result |
+| is_handler | ct_ev_handler | event roster or output |
+| page_status | ct_ev_pages | inference result |
 | placeholder::materialize | ct_placeholder_materialize | value result |
 | placeholder::zero | ct_placeholder_zero | value result |
 | records::base | ct_records_base | shape store |
@@ -365,6 +365,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1369 |
+| Python runners | 1381 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runner | 23 + 11 |

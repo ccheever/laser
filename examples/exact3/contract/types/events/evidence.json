@@ -10,7 +10,9 @@
     "../shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
     "../algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
     "declarations.lsrk": "45c857a3fc939dd1844214d7178627e741fbb1bf03d0e93502ab22418ab60871",
-    "geometry.lsrk": "e33681c7177dd32150ac0e78ff680adef7ed23ac3e490e7e3612ba2bf7cc4898"
+    "geometry.lsrk": "e33681c7177dd32150ac0e78ff680adef7ed23ac3e490e7e3612ba2bf7cc4898",
+    "commands.lsrk": "b6d00669a64895eb86287e47e29dbc06e22f8c23065905b2777876e10bcbd0dc",
+    "roster.lsrk": "e48c789a6f473e6d536f24fc08d41f420ebdd05c400728e1e09b0f4d1c0d9ada"
   },
   "reference": {
     "commands": [
@@ -33,10 +35,27 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 226,
-    "tests": 38,
+    "vectors": 693,
+    "tests": 117,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -52,9 +71,26 @@
       "letter",
       "digit",
       "separator",
-      "control"
+      "control",
+      "select",
+      "selection",
+      "popover",
+      "frame_name",
+      "frame_arg",
+      "frame_clip",
+      "reload",
+      "media",
+      "window",
+      "repeat",
+      "option",
+      "activity_result",
+      "activity_arity",
+      "activity_type",
+      "activity_end",
+      "option_type",
+      "record"
     ],
-    "sha256": "5ffd15dcbc15b44efab8958fcaf8bffe88e83c8e88f661f6e50de00574414faa"
+    "sha256": "03a02a6fa6b3e55e9f4fff2115c73cb4564b9ebd858c6cd04f939212eb9b09d7"
   },
   "target": {
     "commands": [
@@ -64,9 +100,9 @@
     ]
   },
   "wasm": {
-    "approved": 419,
-    "residual": 62,
-    "passed": 38
+    "approved": 1158,
+    "residual": 142,
+    "passed": 117
   },
   "rung1": {
     "commands": [
@@ -75,8 +111,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name events_ffi -O $WORK/abi/events.rs -Lnative=$WORK -lstatic=events -o $WORK/libevents_ffi.rlib)"
     ],
     "native": {
-      "approved": 177,
-      "residual": 58
+      "approved": 436,
+      "residual": 136
     }
   },
   "bypass": {
@@ -87,9 +123,11 @@
       "(cd $WORK && ./before)",
       "(cd $WORK && ./after)",
       "CT_SUPPRESS=ct_ev_declare ./after",
-      "CT_SUPPRESS=ct_ev_geometry ./after"
+      "CT_SUPPRESS=ct_ev_geometry ./after",
+      "CT_SUPPRESS=ct_ev_command ./after",
+      "CT_SUPPRESS=ct_ev_record ./after"
     ],
-    "observations": 226,
+    "observations": 693,
     "mismatches": [
       {
         "export": "ct_ev_declare",
@@ -97,6 +135,14 @@
       },
       {
         "export": "ct_ev_geometry",
+        "exit": 0
+      },
+      {
+        "export": "ct_ev_command",
+        "exit": 0
+      },
+      {
+        "export": "ct_ev_record",
         "exit": 0
       }
     ]
@@ -117,13 +163,21 @@
       "(cd $WORK/integration && cargo test --offline --locked -p contract-analyze)"
     ],
     "bypassed": [
+      "activities.rs",
       "decorations.rs",
-      "geometry.rs"
+      "frame_commands.rs",
+      "geometry.rs",
+      "media.rs",
+      "selection.rs"
     ],
     "adapter": {
+      "activities.rs": "48bc090da58e9c6a6afd39ad06dff0db7b3ecdb1201a3f74725eeb1bb15776d2",
       "decorations.rs": "582d89858c5a2e79a0e0af4490d95312decd4f7f151ee263ac5ebeefea553646",
-      "ev.rs": "0c7fd61ff25f33bf2936451a6d2490df46b1faf7748cdca5c3a44f2d07564afe",
-      "geometry.rs": "4dfdbfd9b4754bc58246243a8a786dc908a6eb6fd6852e99a5f32c1427674c73"
+      "ev.rs": "4637de897f197b2008a7e60b70c766844f9d305d8ffdb3093160ca5d94eef87f",
+      "frame_commands.rs": "c6418b2b488ceead48378d71c505f263b273be55bfdc5e3a2227943c0926a24e",
+      "geometry.rs": "4dfdbfd9b4754bc58246243a8a786dc908a6eb6fd6852e99a5f32c1427674c73",
+      "media.rs": "4d114822d484c8153afe9e6d778d764bbde6f2cb614679d22379928ca37aa3aa",
+      "selection.rs": "9f35867194d5a74bd1a79d2adf8e78f4b8307832bf5f15c9b4c2f6f68b8a394b"
     },
     "contract-types": 78,
     "contract-analyze": 2

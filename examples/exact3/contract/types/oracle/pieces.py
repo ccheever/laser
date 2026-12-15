@@ -23,8 +23,10 @@ LITERAL={
 }
 SPELLING=SYNTAX/"tree/spelling.lsrk"
 
+ACCOUNT=[(Path("vendor/plan/types.lsrk"),["PLAN_NONE"]),(Path("vendor/plan/semantics/sources.lsrk"),["plan_semantics_words","plan_account_field"])]
+
 def inputs():
-    return [*PLAN,SCHEMA,*LITERAL,SPELLING]
+    return [*PLAN,SCHEMA,*LITERAL,SPELLING,ACCOUNT[1][0]]
 
 def select(names_by_file):
     units=[]
@@ -46,6 +48,10 @@ def vocabulary():
 
 def source(path):
     s=path.read_text()
+    if path==Path("events/account.lsrk"):
+        return select(ACCOUNT)+"\n"+s
+    if path==Path("events/message.lsrk"):
+        return select([(SYNTAX/"lex/lib.lsrk",["cs_typed_event"])])+"\n"+s
     if path==Path("algebra/enums.lsrk"):
         return select([(SPELLING,["cs_suggestion"])])+"\n"+s
     if path==Path("lead/strings.lsrk"):
