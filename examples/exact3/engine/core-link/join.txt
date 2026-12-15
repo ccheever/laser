@@ -56,3 +56,4 @@ vendor/kernel/schema/scroll_edge.lsrk
 vendor/engine/core-plan/native/presentation.lsrk
 surface.lsrk
 configure.lsrk
+terminal.lsrk

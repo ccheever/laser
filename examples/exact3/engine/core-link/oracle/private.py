@@ -23,6 +23,7 @@ pub(crate) fn probe_blur(v:&[Option<f32>])->Option<f32> {
 ''',
         'lib':'''
 pub use grid::configured;
+pub fn terminal_parts(p:&Plan)->Result<(String,bool),String>{emit_for(p,true,false,false,None,false,false)}
 pub fn box_supports(id:u16)->bool{style::probe_box(id)}
 pub fn returns(code:&[u8],start:usize)->bool{style::probe_returns(code,start)}
 pub fn blur(v:&[Option<f32>])->Option<f32>{style::paint_values::probe_blur(v)}

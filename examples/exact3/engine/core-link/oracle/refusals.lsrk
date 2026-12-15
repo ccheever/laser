@@ -302,3 +302,12 @@ pub fn test_cl_cli_query_spans() -> bool:
 	if cl_step(args: b"", ends: ends.as_slice(), result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())!=CP_DISPLAY_NONE: return false
 	ends[0]=2
 	return cl_step(args: b"ab", ends: ends.as_slice(), result: 0,edit state: st.as_mut_slice(),edit answers: answers.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_terminal_profiles() -> bool:
+	for tag in 0..<4:
+		if cl_emit_profile(tag:,images: false)!=tag: return false
+		if cl_emit_profile(tag:,images: true)!=(tag|1): return false
+	if cl_emit_profile(tag: 4,images: true)!=4: return false
+	if cl_emit_profile(tag: 5,images: false)!=12: return false
+	return cl_emit_profile(tag: 6,images: false)==CP_DISPLAY_NONE

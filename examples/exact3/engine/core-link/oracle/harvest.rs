@@ -1,3 +1,4 @@
+mod terminal;
 mod configure;
 mod more;
 mod targets;
@@ -40,6 +41,7 @@ fn main() {
     }
     let mut p = contract::compile("component App\n  view\n    text \"Hello\"\n").unwrap();
     configure::cases();
+    terminal::cases();
     more::cases();
     manifest::cases();
     targets::cases();

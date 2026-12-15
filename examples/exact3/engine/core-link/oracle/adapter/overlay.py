@@ -20,6 +20,9 @@ def prepare(root,rust,work):
     lib=lib[:start]+(adapter/'driver.rs').read_text()+lib[end:]
     from .product import product
     lib=product(lib)
+    for i,name in enumerate(['emit','emit_images','emit_tier2','emit_images_tier2','emit_terminal','emit_terminal_module']):
+        lib=body(lib,name,f'selected_emit(p,{i})')
+    lib+='\n'+(adapter/'terminal.rs').read_text()
     lib=body(lib,'emit_collection',"""
     let mut dst=[0;160];
     let n=bridge::ffi::cl_emit_collection(&bridge::product::collection(plan),&mut dst).unwrap();
