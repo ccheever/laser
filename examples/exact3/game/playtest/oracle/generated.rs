@@ -227,7 +227,35 @@ mod fixture {
         assert_eq!(b.t[p], tag)
     }
 
+    fn capacity() -> usize {
+        let (mut a, mut b) = pair();
+        a.set_max_step_budget(u64::MAX).unwrap();
+        b.set_max_step_budget(u64::MAX).unwrap();
+        macro_rules! flick {
+            ($session:ident, $x:expr) => {
+                $session.flick_leased(Player(0), ViewId(0), [$x, 0.], [1., 1.],
+                                      u64::MAX, true, [2, 2], 1., None)
+            };
+        }
+        let invalid = flick!(a, f32::NAN).unwrap_err();
+        assert_eq!(format!("{invalid:?}"), format!("{:?}", flick!(b, f32::NAN).unwrap_err()));
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let stock = catch_unwind(AssertUnwindSafe(|| flick!(a, 0.)));
+        let mixed = catch_unwind(AssertUnwindSafe(|| flick!(b, 0.)));
+        std::panic::set_hook(hook);
+        let mut checked = 0;
+        for payload in [stock.unwrap_err(), mixed.unwrap_err()] {
+            let text = payload.downcast_ref::<&str>().copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
+            assert_eq!(text, Some("capacity overflow"));
+            checked += 1;
+        }
+        checked
+    }
+
     pub(super) fn compare() {
+        let panics = capacity();
         const SEED: u64 = 0xc0de3ead;
         let mut r = Rng(SEED);
         let (mut a, mut b) = pair();
@@ -391,7 +419,7 @@ mod fixture {
                 std::process::exit(1)
             }
         }
-        println!(r#"{{"seed":{SEED},"calls":{calls:?},"refusals":{refusals:?}}}"#);
+        println!(r#"{{"seed":{SEED},"capacity_panics":{panics},"calls":{calls:?},"refusals":{refusals:?}}}"#);
     }
 }
 fn main() {
