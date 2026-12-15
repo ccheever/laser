@@ -13,12 +13,19 @@ if [[ "${1:-}" != build ]]; then
     grep -q '^rustc 1\.100\.1 ' "$S/rustc"
 fi
 cd "$(dirname "$0")"
-export K_PIN="${K_PIN:-dc92ac9bdf9c69cb80b57c2959c232341494323a}"
+compiler_commit() {
+    # Prefer the actual compiler checkout. Packaged binaries use the
+    # revision supplied by the builder.
+    git -C "$(dirname "$LASER")" rev-parse HEAD 2>/dev/null || printf '%s\n' "${K_PIN:?set K_PIN}"
+}
+export K_PIN="$(compiler_commit)"
+[[ "$K_PIN" =~ ^[0-9a-f]{40}$ ]]
 printf '%s\n' "$K_PIN" >"$S/run-pin"
-printf '%s\n' "${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}" >"$S/exact-pin"
+sha256sum "$LASER" "$LASER_LEAN_CHECK" >"$S/tools.sha256"
 cat $(cat sources.order) >"$S/device.lsrk"
 bash oracle/check-native.sh
 if [[ "${1:-}" == build ]]; then exit 0; fi
+printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN}" >"$S/exact-pin"
 cargo build --manifest-path "$R/Cargo.toml" --locked --offline --release --lib
 compile_oracle() {
     rustc --edition=2021 -O "oracle/$1.rs" --extern exact_gpu_device="$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib" -L "$S" -l static=gd -o "$S/$1"
@@ -34,11 +41,11 @@ cargo build --offline --locked --manifest-path "$R/Cargo.toml" --lib
 rustc --edition 2021 -O oracle/vectors.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib" -o "$S/vectors-bin"
 "$S/vectors-bin" | tee "$S/vectors.log"
 CARGO_MANIFEST_DIR="$S/file-trace/device" rustc --edition=2024 "$R/src/bin/frames.rs" --extern exact_gpu_device="$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib" -o "$S/stock-frames"
-for case in metrics life codec frames play compact record size file_failures; do
+for case in metrics life codec frames play compact record stress size file_failures; do
     compile_oracle "$case"
     "$S/$case" | tee "$S/$case.log"
 done
-cp "$S/size.log" "$S/loans"
+cmp "$S/refusals.tsv" oracle/refusals.tsv
 bash oracle/forced.sh | tee "$S/forced-result"
 "$LASER" test "$S/device.lsrk" --target=native64 | tee "$S/direct.log"
 for case in browser session; do
@@ -60,4 +67,6 @@ python3 oracle/mutate.py | tee "$S/mutations.log"
 bash oracle/adapter/run.sh 2>&1 | tee "$S/adapter.log"
 bash oracle/adapter/native.sh
 
+test "$(compiler_commit)" = "$K_PIN"
+sha256sum --check "$S/tools.sha256"
 python3 oracle/evidence.py

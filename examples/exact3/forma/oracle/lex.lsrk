@@ -100,3 +100,24 @@ pub fn test_forma_lex_loans() -> bool:
 	if forma_tight_equals(s: b"x=y", edit dst: dst.as_mut_slice().take_mut(1))!=0x200000003: return false
 	if forma_rewrite_append(prefix: b"a", answer: b"b", edit dst: dst.as_mut_slice().take_mut(1))!=0x200000002: return false
 	return dst[0]==105
+
+@export_abi
+pub fn test_forma_lex_boundaries() -> bool:
+	var rows: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	if forma_after_line(at: 0xffffffff, end: 0xffffffff)!=0xffffffff: return false
+	if forma_after_line(at: 8, end: 9)!=9 or forma_after_line(at: 9, end: 9)!=9: return false
+	if forma_words(s: b"\xff", edit rows: rows.as_mut_slice())!=0xffffffffffffffff: return false
+	if forma_rewrite_request(s: b"a\xff", start: 0, previous: 0xffffffff)!=0xffffffffffffffff: return false
+	if forma_rewrite_append(prefix: b"\xff", answer: b"a", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if forma_rewrite_append(prefix: b"a", answer: b"\xff", edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if forma_tight_equals(s: b"x=y", edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==120 and dst[1]==61 and dst[2]==121
+
+@export_abi
+pub fn test_forma_unquote_room() -> bool:
+	var dst: FixedArray[u8,48]=fixed_new()
+	if forma_unquote(s: b"abc", edit dst: dst.as_mut_slice().take_mut(47))!=0x200000030: return false
+	if dst[0]!=0: return false
+	if forma_unquote(s: b"abc", edit dst: dst.as_mut_slice())!=3: return false
+	return dst[0]==97 and dst[1]==98 and dst[2]==99

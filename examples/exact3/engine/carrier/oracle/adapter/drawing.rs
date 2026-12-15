@@ -24,6 +24,13 @@ pub struct DrawCarrier<C> {
     stopped: Arc<AtomicBool>,
     room: Arc<AtomicUsize>,
 }
+fn diagnostic(code: u32, text: &str, expected: usize, actual: u32) -> String {
+    let mut bytes = vec![0; text.len() + 96];
+    let n =
+        ffi::ec_draw_message(code, text.as_bytes(), expected as u64, actual, &mut bytes).unwrap();
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 fn worker(event: u32, stop: bool, err: bool) -> u32 {
     ffi::ec_worker(event, stop, err).unwrap()
 }
@@ -78,8 +85,13 @@ impl<C: Send + 'static> DrawCarrier<C> {
                             }
                         }
                         DrawWork::Draw(req) => {
-                            let unavailable = |msg: &str| {
-                                Err(DrawFailure::Unavailable(format!("{}: {msg}", req.surface)))
+                            let unavailable = |code| {
+                                Err(DrawFailure::Unavailable(diagnostic(
+                                    code,
+                                    &req.surface,
+                                    0,
+                                    0,
+                                )))
                             };
                             let result = match worker(1, stop.load(Acquire), false) {
                                 1 => catch_unwind(AssertUnwindSafe(|| {
@@ -96,16 +108,16 @@ impl<C: Send + 'static> DrawCarrier<C> {
                                     if worker(5, false, false) == 3 {
                                         stop.store(true, Release)
                                     }
-                                    unavailable("drawer panicked")
+                                    unavailable(5)
                                 }),
-                                _ => unavailable("drawing executor stopped"),
+                                _ => unavailable(4),
                             };
                             settle(req.capability, Reply::Drawn(result))
                         }
                     }
                 }
             })
-            .map_err(|e| format!("the drawing worker did not start: {e}"))?;
+            .map_err(|e| diagnostic(0, &e.to_string(), 0, 0))?;
         Ok(Self {
             send,
             reply,
@@ -147,18 +159,18 @@ impl<C: Send + 'static> DrawCarrier<C> {
                 }
                 19 => return Err(TrySendError::Full(work)),
                 _ => {
-                    if self
+                    let reserved = self
                         .room
                         .compare_exchange_weak(n, op as _, AcqRel, Acquire)
-                        .is_ok()
-                    {
+                        .is_ok();
+                    if ffi::ec_post(false, reserved).unwrap() == 2 {
                         break;
                     }
                 }
             }
         }
         let sent = self.send.try_send(work);
-        if sent.is_err() {
+        if ffi::ec_post(true, sent.is_ok()).unwrap() == 3 {
             self.room.fetch_add(1, Release);
         }
         sent
@@ -183,14 +195,13 @@ fn record<D: DataSource, C>(
         match ffi::ec_draw(entry.is_some(), arity as _, argc, r.names.len() as _, cause).unwrap() {
             256 => return Err(DrawFailure::UnknownSurface(r.surface.clone())),
             257 => {
-                return Err(DrawFailure::Unavailable(
-                    "draw arguments are not a list".into(),
-                ))
+                return Err(DrawFailure::Unavailable(diagnostic(
+                    257, &r.surface, arity, argc,
+                )))
             }
             258 => {
-                return Err(DrawFailure::Drawer(format!(
-                    "{} expects {arity} arguments, received {argc}",
-                    r.surface
+                return Err(DrawFailure::Drawer(diagnostic(
+                    258, &r.surface, arity, argc,
                 )))
             }
             n => n,
@@ -210,28 +221,24 @@ fn record<D: DataSource, C>(
         r.names.len() as u64,
     ];
     fields.extend(r.names.iter().map(|s| span(s.as_bytes())));
-    let width = f64::from(r.content.width);
-    let height = f64::from(r.content.height);
-    fields.extend([
+    let mut frame = [0; 15];
+    let count = ffi::ec_frame(
         r.time_ms.to_bits(),
         r.mounted_ms.to_bits(),
-        cause.into(),
-        width.to_bits(),
-        height.to_bits(),
-        ffi::ec_pixel(width, r.scale).unwrap().into(),
-        ffi::ec_pixel(height, r.scale).unwrap().into(),
-        r.scale.to_bits(),
-        r.environment.current_color.is_some().into(),
-    ]);
-    if let Some([red, green, blue, alpha]) = r.environment.current_color {
-        fields.extend([
-            red.into(),
-            green.into(),
-            blue.into(),
-            ffi::ec_alpha(alpha).unwrap().to_bits(),
-        ]);
-    }
-    fields.extend([u64::from(r.environment.rtl), u64::from(r.environment.p3)]);
+        cause,
+        r.content.width.into(),
+        r.content.height.into(),
+        r.scale,
+        r.environment
+            .current_color
+            .as_ref()
+            .map_or(&[][..], |v| &v[..]),
+        r.environment.rtl,
+        r.environment.p3,
+        &mut frame,
+    )
+    .unwrap();
+    fields.extend_from_slice(&frame[..count as usize]);
     let length = ffi::labi_encode(1, &fields, &spans, &mut []).unwrap();
     if length >> 32 != 0 {
         return Err(abi_error(length));

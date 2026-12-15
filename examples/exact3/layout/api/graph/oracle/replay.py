@@ -31,6 +31,21 @@ def tests(data, cases):
     source+=Path("oracle/extra.lsrk").read_text()
     source+=f"\npub fn test_la_graph_child() -> bool:\n\tfacets fuel\n\treturn la_graph_test_child({literal})\n"
     counts["child_list_column"]=len(extra)
+    tree=Path("oracle/reuse.txt").read_text().splitlines()
+    buf=b"".join(struct.pack("<Q",int(v)) for row in tree for v in row.split())
+    assert len(buf)==144
+    literal='b"'+''.join(f'\\x{x:02x}' for x in buf)+'"'
+    counts["tree"]=len(tree)
+    source+=Path("oracle/reuse.lsrk").read_text()
+    for case in ("epoch","reparent"):
+        source+=f"""
+pub fn test_la_graph_tree_{case}() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var crossed: FixedArray[u64, 16]=fixed_new()
+	return la_graph_{case}_case(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit crossed: crossed.as_mut_slice(), expect: {literal})
+"""
     for path in sorted(Path("tests").glob("*.lsrk")):
         source+="\n"+path.read_text()
     names=re.findall(r"^pub fn (test_la_\w+)\(",source,re.M)

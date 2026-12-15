@@ -134,14 +134,16 @@ impl<V> Pages<V> {
         })
     }
     pub(crate) fn nodes(&self) -> impl Iterator<Item = (NodeKey, &V)> {
-        self.iter().map(|(bits, v)| {
-            (
+        let mut cursor = [0; 3];
+        core::iter::from_fn(move || {
+            let i = token(layout_k::la_pages_nodes(&self.meta, &self.pool, &mut cursor).unwrap())?;
+            Some((
                 NodeKey {
-                    index: bits as u32,
-                    generation: (bits >> 32) as u32,
+                    index: cursor[1] as u32,
+                    generation: cursor[2] as u32,
                 },
-                v,
-            )
+                self.values[i].as_ref().unwrap(),
+            ))
         })
     }
     pub fn len(&self) -> usize {

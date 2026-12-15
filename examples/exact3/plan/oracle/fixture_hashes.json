@@ -119,5 +119,26 @@
       "sha256": "c1b0000d14dff4edf796821c38b5f11bf9ee0da0fda4030010cd6e1885703b5c",
       "tests": 2
     }
+  },
+  "launch_work": {
+    "constructed": 4,
+    "held": 18,
+    "law": 26,
+    "linear": 14,
+    "sha256": "b2f4e5e173e34deddfc205690d95be73570f4ce1530d3a130ea98cc7275d6da9"
+  },
+  "projections": {
+    "counts": {
+      "decode": 41,
+      "decode_refusals": 431,
+      "encode": 365,
+      "launch": 116,
+      "matched": 251,
+      "refusals": 4221,
+      "rows": 159,
+      "sites": 3548,
+      "terms": 5945
+    },
+    "sha256": "cc837f8d07cba0bbb2bfc51d298aee6ac7be237c7c7d5fd03eb1709f4ab6ebb4"
   }
 }

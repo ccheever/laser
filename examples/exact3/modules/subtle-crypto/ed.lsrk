@@ -78,3 +78,43 @@ pub fn sc_ed_sign(seed,key,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
 pub fn sc_ed_verify(key,msg,sig: Slice[u8]) -> bool:
   facets no_gc, fuel
   return trust_ed25519(key:,msg:,sig:)
+
+// A successful constructor publishes seed || compressed point in one loan.
+// Only the public span may be returned by the borrowed key accessor.
+@export_abi
+pub fn sc_pair_new(ok: bool,seed: Slice[u8],edit pair: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not ok: return 9
+  if seed.len!=32: return 10
+  if pair.len!=64: return 99
+  let status=sc_seed(ok:,seed:,edit dst: pair.tail_mut(32))
+  if status!=0: return status
+  for i in 0..<32:
+    pair[i]=seed[i]
+  return 0
+
+@export_abi
+pub fn sc_pair_public(pair: Slice[u8]) -> u64:
+  if pair.len!=64: return 0
+  return (as_u64(32)<<32)|32
+
+@export_abi
+pub fn sc_pair_sign(pair,msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let span=sc_pair_public(pair)
+  if span==0: return 10
+  let n=as_u32(span>>32)
+  return sc_ed_sign(seed: pair.take(n),key: pair.tail(n),msg:,edit dst:)
+
+@export_abi
+pub fn sc_pair_debug(pair: Slice[u8],pretty: bool,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let span=sc_pair_public(pair)
+  if span==0: return 4294967295
+  var p=sc_text(edit dst:,at: 0,s: b"Ed25519SeedKeyPair {")
+  if pretty:
+    p=sc_text(edit dst:,at: p,s: b"\n   ")
+  p=sc_text(edit dst:,at: p,s: b" public_len: ")
+  p=sc_decimal(edit dst:,at: p,x: as_u64(as_u32(span)))
+  if pretty: return sc_text(edit dst:,at: p,s: b",\n}")
+  return sc_text(edit dst:,at: p,s: b" }")

@@ -4,8 +4,11 @@ from pathlib import Path
 d = Path(os.environ["TMPDIR"])
 stock = d/"stock"
 laser = os.environ["LASER"]
-pin = (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
-assert pin=="dc92ac9bdf9c69cb80b57c2959c232341494323a"
+pin = "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+def check_pin():
+    if os.environ.get("KPORT"):
+        assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+check_pin()
 binary=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 bench = sys.argv[1:] == ["bench"]
 evidence = Path("evidence.json")
@@ -14,7 +17,7 @@ if not bench:
 log = []
 def run(*args, bad=False):
     cmd = list(map(str,args))
-    log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER"))
+    log.append(shlex.join(cmd).replace(str(d),"$TMPDIR").replace(laser,"$LASER").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
     p = subprocess.run(cmd, text=True, capture_output=True)
     if (p.returncode != 0) != bad:
         print(log[-1],p.stdout[-1800:],p.stderr[-1800:])
@@ -72,7 +75,7 @@ fixture.prepare(d)
 rust("vectors")
 vectors=run(d/"vectors")
 Path("oracle/vectors.txt").write_text(vectors)
-native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
+native_lines=[x for x in vectors.splitlines() if x.startswith(("seam_request_socket_error(", "seam_test_untyped(", "seam_test_declared(", "seam_test_projection(", "seam_test_pointer("))]
 lines=[x for x in vectors.splitlines() if x not in native_lines]
 source+="\n"+Path("oracle/tests.lsrk").read_text()
 def render(lines):
@@ -112,10 +115,26 @@ integrated=run("cargo","test","--offline","--locked","--manifest-path",d/"integr
 integrated_counts=[int(x) for x in re.findall(r"test result: ok. (\d+) passed",integrated)]
 assert integrated_counts==[60,2,31,1,0],integrated_counts
 print("Integration",len(bindings),integrated_counts)
+# Send the same inputs through the adapter and compare complete records.
+messages=run("cargo","build","--manifest-path",d/"integrated/Cargo.toml",
+             "--offline","--locked","--message-format=json","-p","exact-data-seam")
+libraries={j["target"]["name"]:f for j in map(json.loads,messages.splitlines())
+           for f in j.get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))}
+args=["rustc","--edition=2021","-Awarnings","-L",d]
+for directory in sorted({str(Path(f).parent) for f in libraries.values()}):
+    args.extend(["-L","dependency="+directory])
+for name in ("exact_data_seam","serde_json","exact_plan"):
+    args.extend(["--extern",name+"="+libraries[name]])
+run(*args,"oracle/vectors.rs","-o",d/"overlay-vectors")
+paired=run(d/"overlay-vectors")
+if paired!=vectors:
+    (d/"overlay-vectors.txt").write_text(paired)
+    raise SystemExit("Adapter mismatch. Compare oracle/vectors.txt with $TMPDIR/overlay-vectors.txt")
+print("Adapter matched",len(paired.splitlines()))
 import mutate
 refused=mutate.check(d,files,lines,render,run,laser,native_files,native_lines)
 print("Mutations refused",len(refused))
-assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+check_pin()
 assert binary==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler=pin,
@@ -123,5 +142,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

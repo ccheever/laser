@@ -302,7 +302,7 @@ pub fn ms_interface(s: Slice[u8], edit work: Slice[u8], edit cache: Slice[u8], e
 	let raw=ms_next(s:, p: id)
 	let nodes=ms_next(s:, p: raw)
 	let size=ms_document(s:, raw:, edit work:)
-	if size==-2: return ms_parse_fail(msg: b"app.json: invalid JSON", edit dst:)
+	if size==-2: return ms_bad_doc(s:, raw: raw, prefix: b"app.json: ", edit dst:)
 	if size<0: return size
 	let doc=work.take(as_u32(size))
 	return ms_visit(s: doc, id:, packages: ms_get(s: doc, obj: s.len, key: b"packages"), nodes:, edit cache:, edit dst:)

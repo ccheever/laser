@@ -13,13 +13,19 @@ def bindings(work, run, stage):
     return ["--extern", "fh_k="+str(rlib), "-Ldependency="+str(work)]
 
 
-def prepare(work, workspace, run):
+def prepare(work, workspace, run, info=None):
     root = work/"integration"
     crate = workspace(root)
     core.adapt(crate)
     extern = bindings(work, run, "rung3")
     run("rung3", "rustc", "--edition=2021", "-O", *extern,
         Path("oracle/adapter/constants.rs").resolve(), "-o", work/"constants")
+    run("rung3", "rustc", "--edition=2021", "-O", *extern,
+        Path("core/oracle/stages.rs").resolve(), "-o", work/"stages")
+    out = run("rung3", work/"stages").strip()
+    assert out == "cases 87381 different 0",out
+    if info is not None:
+        info["stage_paths"] = int(out.split()[1])
     unit, *constants = run("rung3", work/"constants").splitlines()
     (crate/"src/pool.rs").write_text(unit+"\n")
     debt = crate/"src/debt.rs"

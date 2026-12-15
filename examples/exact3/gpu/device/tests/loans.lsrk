@@ -1,0 +1,41 @@
+pub fn test_gd_reply_loans() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 768]=fixed_new()
+	var tiny: FixedArray[u32, 128]=fixed_new()
+	var src: FixedArray[u8, 39]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gd_example(edit w: w.as_mut_slice(), ordinal: 23, mode: 0, web: false)!=0: return false
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: src.as_mut_slice(), mode: 0, web: false)!=0: return false
+	if gd_init(edit w: tiny.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_submit(edit w: tiny.as_mut_slice(), id: 1, src: src.as_slice(), web: false)!=113: return false
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	w[56]=4294967295
+	w[57]=4294967295
+	if gd_submit_next(edit w: w.as_mut_slice(), src: src.as_slice(), web: false)!=0 or w[49]!=0: return false
+	w[56]=4294967295
+	w[57]=0
+	if gd_submit_next(edit w: w.as_mut_slice(), src: b"", web: false)!=0 or w[56]!=4294967295: return false
+	if gd_submit_next(edit w: w.as_mut_slice(), src: src.as_slice(), web: false)!=4294967296: return false
+	if gd_reset(edit w: w.as_mut_slice(), generation: 3): return false
+	if gd_frame(edit w: w.as_mut_slice(), index: 0, edit dst: dst.as_mut_slice(), web: false)!=113: return false
+	let used=w[54]
+	let mark=w[0]
+	w[0]=768-used-1
+	if gd_poll(edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice(), web: false)!=112 or w[49]!=1: return false
+	w[0]=768-used-11
+	if gd_reply(edit w: w.as_mut_slice(), id: 2, tag: 0, value: 0, text: 0)!=0 or w[54]!=used: return false
+	w[0]=768-used-12
+	if gd_reply(edit w: w.as_mut_slice(), id: 2, tag: 0, value: 0, text: 0)!=w[0]: return false
+	w[54]=used
+	w[0]=mark
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=0: return false
+	if gd_visible(edit w: w.as_mut_slice(), shown: false): return false
+	if gd_submit(edit w: w.as_mut_slice(), id: 1, src: src.as_slice(), web: false)!=113: return false
+	if gd_poll(edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice(), web: false)!=113: return false
+	if gd_abort_replies(edit w: w.as_mut_slice(), reserved: used)!=112 or w[55]!=768: return false
+	if gd_poll(edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice(), web: false)!=0: return false
+	if w[0]!=mark or w[54]!=0 or w[55]!=0: return false
+	if gd_prepare(edit w: w.as_mut_slice(), native: false, runs: true, web: false)!=0: return false
+	if gd_reply(edit w: w.as_mut_slice(), id: 3, tag: 0, value: 0, text: 0)==0: return false
+	if gd_abort_replies(edit w: w.as_mut_slice(), reserved: 0)!=112: return false
+	return w[0]==mark and w[54]==0 and w[55]==0

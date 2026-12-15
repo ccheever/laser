@@ -6,9 +6,13 @@ Rust supplies the public const builders, random calls, error delivery, pose colu
 
 ## Reproduction
 
-Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, regenerates Rust vectors, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every mutation and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. Use RUST_TREE for the pinned checkout, CARGO_TARGET_DIR and LASER_CACHE_DIR for scratch output, and LASER and LASER_LEAN_CHECK for the tools. The overlay copies the source into scratch. On this Mac the linker uses the 26.5 SDK. Run `./check.sh build` with RUST_TREE unset to check the two K library builds in isolation.
+Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, compares regenerated Rust vectors to the committed corpus, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every change in `oracle/mutations.tsv` and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. Use RUST_TREE for the pinned checkout, CARGO_TARGET_DIR and LASER_CACHE_DIR for scratch output, and LASER and LASER_LEAN_CHECK for the tools. The overlay copies the source into scratch. On this Mac the linker uses the 26.5 SDK. Run `./check.sh build` with RUST_TREE unset to check the two K library builds in isolation.
 
-The oracle and check driver contain 614 physical lines and the adapter contains 434. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
+The oracle and check driver contain 915 physical lines and the adapter contains 455. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
+
+## Mutation replay
+
+Use `./check.sh harvest` to deliberately refresh the Rust corpus. The ordinary check refuses drift. For a sampled run set TMPDIR to scratch and use `kmutate FILE.lsrk --root "$PWD" --run './check.sh replay'` from this directory with the tool environment exported. Replay writes to `.replay` in the temporary copy and needs no Rust source. The sampled files were `behaviours.lsrk`, `blend.lsrk`, `digest.lsrk`, `dispatch.lsrk`, `motion.lsrk`. The [sample log](oracle/kmutate.tsv) retains the original line, program fragment and outcome. The last column names the follow-up test or [equivalence argument](mutation-survivors.tsv). Line numbers refer to the sampled revision.
 
 ## Interface
 
@@ -61,3 +65,5 @@ The last column describes the owner. An entry marked host remains in the origina
 ## Delivery wire format
 
 `st_receipt` writes tagged arguments into a caller-owned byte slice. The input is a preorder sequence with a root marker, five-byte codes, nested markers, eight-byte numeric slots and length-prefixed text. Text passes through the vendored data UTF-8 check. A return of u32::MAX discards the unpublished bytes. This writer has direct differential evidence. The overlay retains Rust panic payloads and caller tracking.
+
+K selects `st_debug_mask` and assembles 18 templates with `st_message`. Rust formats individual tokens and delivers the typed panic.

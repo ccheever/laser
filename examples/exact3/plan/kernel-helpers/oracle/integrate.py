@@ -24,7 +24,7 @@ def overlay(rust,work):
         elif f.stem=='activation':
             s=source[source.index('use exact_plan::{'):source.index('/// The viewport comparisons')].replace('{Media, Reads}','Media').replace('BindingKind, ','')+s
         elif f.stem=='head':
-            s=source[:source.index('/// Whether `id` lies')]+s
+            s=source[:source.index('impl Head {')]+source[source.index('/// A node as the head'):source.index('/// Whether `id` lies')]+s
         elif f.stem=='design':
             s=source[source.index('/// One token'):source.index('impl Scrub')]+s
         elif f.stem=='uses':

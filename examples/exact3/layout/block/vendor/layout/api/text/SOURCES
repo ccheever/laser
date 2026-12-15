@@ -1,1 +1,7 @@
+vendor/base/text.lsrk
+paragraph.lsrk
+debug.lsrk
+shaper.lsrk
+index.lsrk
 lines.lsrk
+intern.lsrk

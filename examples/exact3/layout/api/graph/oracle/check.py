@@ -7,19 +7,18 @@ import sys
 
 HERE = Path.cwd()
 sys.path.append(str(HERE.parent/"oracle"))
-from run import LASER, RUST, SOURCES, build, run, rust, verify
-from groups import production, names as check_names
-sources=list(SOURCES)
-for group in ("lengths","text","lists","tree"):
-    sources.extend(production(group))
-os.chdir(HERE)
+from join import sources, prod, paths, abi_source, peer_abi, names as check_names
+from run import LASER, RUST, build, run, rust, verify
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
-PIN = Path(os.environ["KPORT"])/"compiler-pin" if "KPORT" in os.environ else HERE.parent/"oracle/compiler-pin"
+import subprocess
+git = subprocess.run(["git","-C",str(Path(LASER).resolve().parent),"rev-parse","HEAD"],text=True,capture_output=True)
+if git.returncode:
+    compiler = (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()
+else:
+    compiler = git.stdout.strip()
 e = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-         laser=PIN.read_text().strip(), host=platform.platform())
-paths = Path("SOURCES").read_text().split()
-prod = "\n".join(p.read_text() for p in [*(HERE.parent/s for s in sources), *map(Path, paths)])
+         laser=compiler, host=platform.platform(),peer_abi=peer_abi)
 src = OUT/"graph.lsrk"
 src.write_text(prod)
 check_names([src])
@@ -31,7 +30,8 @@ e["rung1"].update(sources=sources+["graph/"+p for p in paths],
     "laser build graph_api.lsrk --target=native64 --release --lean --static-lib libgraph.a --emit-abi . --json",
     "laser build graph_api.lsrk --target=wasm32 --release --lean -o graph.wasm --json"])
 abi=OUT/"graph_api.lsrk"
-abi.write_text(prod+"\n"+Path("oracle/adapter/abi.lsrk").read_text())
+abi.write_text(abi_source)
+check_names([abi])
 build(abi,"native64",["--static-lib",OUT/"libgraph.a","--emit-abi",OUT])
 build(abi,"wasm32",["-o",OUT/"graph.wasm"])
 if sys.argv[1:]==["build"]:
@@ -42,7 +42,10 @@ if sys.argv[1:]==["bench"]:
     sys.exit(0)
 if not os.environ.get("RUST_TREE"):
     raise RuntimeError("set RUST_TREE to the Exact3 checkout")
+e["rustc"]=run("rustc","--version",cwd=RUST,capture=True).strip()
 flags = rust()
+from reuse import observe
+assert observe(flags,OUT)==Path("oracle/reuse.txt").read_text()
 run("rustc",*flags,HERE/"oracle/trace.rs","-o",OUT/"trace",cwd=RUST)
 data = run(OUT/"trace",capture=True)
 assert data == Path("oracle/vectors.txt").read_text()
@@ -63,6 +66,7 @@ print(result)
 e["rung2"] = dict(commands=["cargo build --offline --locked --release -p exact-layout",
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort --extern exact_layout=<rlib> oracle/trace.rs -o trace",
     "repeat compilation for oracle/cases.rs and oracle/extra.rs",
+    "rustc observation copy of two reuse tree fixtures and compare with oracle/reuse.txt",
     "./trace, ./cases and ./extra compared to committed text vectors",
     "laser test replay.lsrk --json",
     "laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
@@ -80,5 +84,5 @@ from harvest import harvest
 e["rung2"]["fixture_trace"]=harvest()
 from adapter.integrate import integrate
 e["rung2"]["mutations_rejected"]=len(e["rung2"]["mutations"])
-e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"Partial graph overlay. Rust still supplies interning, child-list, tree and external cursor payloads."}
+e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"Graph with K list and line services. Separate graph-only trace comparison."}
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

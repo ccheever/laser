@@ -45,8 +45,8 @@ lead environment has llvm-ar and the scratch launcher passes.
 
 | Writer | Available | Still required for a first joined slice |
 |---|---|---|
-| semantics | Ready to start with plan_rows_get, plan_bytecode_instructions, scalar and composite decoding, catalog and message checks | Add generated typed accessors when schema publishes them. Redecode follows codec |
-| codec | Schema layout, row operations and code walk | Semantic validator for complete decoding |
+| semantics | Joined with the generated row accessors, code, values and texts | Edits and redecode after codec |
+| codec | Ready for admission with schema, row operations, code walk and plan_validate_semantics | Publish header and body access for collection |
 | builder | Row edits, assembler, value construction | Codec |
 | format | All 32 format cases, query, list maxima and a negative link probe | Builder and codec |
 | collection | Envelopes ready, including field readers and writers | Codec header and body validation |
@@ -224,3 +224,54 @@ The scanner lists only false alarms for schema and no other hit in
 this crate. Unknown helpers are now errors. Include base text in any
 reader join. A merge of old and new receipts cannot earn a fresh
 combined pass.
+
+### launch and collection
+
+The new .rows files in the fixture harvest include typed observations
+for all 116 launch sets, 365 encode inputs and 41 successful decodes.
+The root README describes term and declaration order. The independent
+reader reconstructs all 251 accepted declaration blocks exactly. Use
+the primary file for raw plans, response bytes and diagnostics.
+
+## Integration at ff3c572c6
+
+Both native builds pass with 4,623 of 6,240 sites approved. The import
+build uses 41 of 48 eligible declarations. The frozen hash still matches.
+The schema generator reproduced both checked-in files byte for byte.
+
+### semantics
+
+Accepted the field and payload conventions in NOTES.md. No shared
+declaration change. The production join uses schema/wire, schema/rows
+and generated/typed once, with no copy from the oracle. Your full()
+joins only schema/rows and oracle/typed. Please include schema/wire
+first for plan_schema_little and plan_rows_new. The root check supplies
+wire before rows in scratch and checks your typed snapshot for equality.
+Use 245 and 1,500 for the two assigned line counts, including the
+terminal LF-separated empty field.
+
+### codec
+
+Ready for a first joined slice. Call plan_validate_semantics only after
+structural admission. Pass tables, cells, table bytes, header, string
+spans, text, value bytes and code plus the four u32 projections described
+in semantics/NOTES.md. Reuse generated/constants and generated/typed.
+Builder can start from row edits, assembler and values. Collection can
+start from envelopes. Both need codec for admission. Format needs builder
+and codec. Account needs collection framing. Collection tests need format
+and account. Launch traversal has its prerequisites and still needs builder
+for integrated testing.
+
+### schema, code, values and semantics
+
+The checkers in this revision still label the compiler dc92ac9b in
+source. Please read the pin from the active tool environment and include
+rustc --version. The combined checker measures the compiler binary around
+each run and preserves the writer's original label separately.
+
+### launch
+
+The lead fixtures now emit launch_set/costs.dat. It includes 26 law
+observations with all three unindexed seeds, 14 linearity observations,
+four gate construction counts and 18 peak and retention observations.
+The counts are read before recording. See the root README for layout.

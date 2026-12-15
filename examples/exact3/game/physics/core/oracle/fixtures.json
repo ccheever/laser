@@ -1,0 +1,500 @@
+{
+  "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+  "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
+  "2d": {
+    "prescribed": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--lib",
+        "--",
+        "--ignored",
+        "--test-threads=1",
+        "spinning_carries",
+        "thin_prescribed_solids"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          2,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "sweep_families::generated::spinning_carries",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_prescribed_solids",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          2,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "sweep_families::generated::spinning_carries",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_prescribed_solids",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "scene": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--test",
+        "durable_save",
+        "--",
+        "--ignored",
+        "record_scene"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "shared::record_scene",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "shared::record_scene",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "retained": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--release",
+        "--test",
+        "retained_allocation",
+        "--",
+        "--test-threads=1"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          7,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+            "ok"
+          ],
+          [
+            "heap::a_warm_tick_retains_no_additional_allocation",
+            "ok"
+          ],
+          [
+            "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+            "ok"
+          ],
+          [
+            "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+            "ok"
+          ],
+          [
+            "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+            "ok"
+          ],
+          [
+            "heap::seeded_retention_is_refused_by_the_allocator",
+            "ok"
+          ],
+          [
+            "heap::seeded_unreleased_rollback_window_is_refused",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          7,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+            "ok"
+          ],
+          [
+            "heap::a_warm_tick_retains_no_additional_allocation",
+            "ok"
+          ],
+          [
+            "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+            "ok"
+          ],
+          [
+            "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+            "ok"
+          ],
+          [
+            "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+            "ok"
+          ],
+          [
+            "heap::seeded_retention_is_refused_by_the_allocator",
+            "ok"
+          ],
+          [
+            "heap::seeded_unreleased_rollback_window_is_refused",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "profile": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-2d",
+        "--test",
+        "benchmark",
+        "--",
+        "--ignored",
+        "benchmark_seeded_skipped_solver"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "benchmark_seeded_skipped_solver_row_is_refused - should panic",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "benchmark_seeded_skipped_solver_row_is_refused - should panic",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true,
+      "extra_rustflags": "--cfg physics_profile"
+    }
+  },
+  "3d": {
+    "prescribed": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--lib",
+        "--",
+        "--ignored",
+        "--test-threads=1",
+        "spinning_carries",
+        "thin_prescribed_solids"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          2,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "sweep_families::generated::spinning_carries",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_prescribed_solids",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          2,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "sweep_families::generated::spinning_carries",
+            "ok"
+          ],
+          [
+            "sweep_families::generated::thin_prescribed_solids",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "scene": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--test",
+        "durable_save",
+        "--",
+        "--ignored",
+        "record_scene"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "shared::record_scene",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "shared::record_scene",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "retained": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--release",
+        "--test",
+        "retained_allocation",
+        "--",
+        "--test-threads=1"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          7,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+            "ok"
+          ],
+          [
+            "heap::a_warm_tick_retains_no_additional_allocation",
+            "ok"
+          ],
+          [
+            "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+            "ok"
+          ],
+          [
+            "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+            "ok"
+          ],
+          [
+            "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+            "ok"
+          ],
+          [
+            "heap::seeded_retention_is_refused_by_the_allocator",
+            "ok"
+          ],
+          [
+            "heap::seeded_unreleased_rollback_window_is_refused",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          7,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "heap::a_rollback_window_of_the_packed_pile_stays_within_its_bar",
+            "ok"
+          ],
+          [
+            "heap::a_warm_tick_retains_no_additional_allocation",
+            "ok"
+          ],
+          [
+            "heap::a_window_of_scattered_impulses_retains_its_eight_hot_pages_an_input",
+            "ok"
+          ],
+          [
+            "heap::seeded_bytes_held_across_one_checkpoint_of_the_slide_are_refused",
+            "ok"
+          ],
+          [
+            "heap::seeded_map_rebuild_exceeds_the_scattered_bar",
+            "ok"
+          ],
+          [
+            "heap::seeded_retention_is_refused_by_the_allocator",
+            "ok"
+          ],
+          [
+            "heap::seeded_unreleased_rollback_window_is_refused",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true
+    },
+    "profile": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--no-fail-fast",
+        "-p",
+        "exact-game-physics-3d",
+        "--test",
+        "benchmark",
+        "--",
+        "--ignored",
+        "benchmark_seeded_skipped_solver"
+      ],
+      "stock": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "benchmark_seeded_skipped_solver_group_is_refused - should panic",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "overlay": {
+        "exit": 0,
+        "totals": [
+          1,
+          0,
+          0
+        ],
+        "tests": [
+          [
+            "benchmark_seeded_skipped_solver_group_is_refused - should panic",
+            "ok"
+          ]
+        ],
+        "failures": []
+      },
+      "matched": true,
+      "extra_rustflags": "--cfg physics_profile"
+    }
+  }
+}
