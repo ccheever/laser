@@ -31,3 +31,14 @@ and test sizes on Wasm stay within 4,096 rows. This is a portability limit.
 The floating defect fixture keeps the inferred local, square root and
 wide intermediate for the diagonal in K. The actual audit still requires
 the original Rust source and its typed dump as input.
+
+## Measurement rule
+
+Use one native flex workload, 20,000 cumulative-floor resolutions of a
+32-item line with mixed grow, shrink and maximum constraints. Inputs are
+prepared before the timer in the layout each implementation accepts.
+Allocate a fresh result each time, compare every size and diagnostic,
+and include cleanup. Alternate process order across five pairs. Print
+elapsed nanoseconds, checksum and peak process RSS in bytes. Compare
+medians descriptively. This is a baseline only. It omits integration
+packing and does not establish replacement parity.

@@ -19,4 +19,8 @@ cat "$LANE_ROOT/rust/layout/unit/Cargo.toml" >layout/unit/Cargo.toml
 printf '\n[lib]\npath = "../../adapter/lib.rs"\n' >>layout/unit/Cargo.toml
 export RUSTFLAGS="-Ldependency=$d --extern laser_unit=$d/liblaser_unit.rlib -C link-arg=$d/lib.o"
 export RUSTDOCFLAGS="$RUSTFLAGS"
-cargo test --offline --locked --release -p exact-layout-unit -p exact-layout-shapes -p exact-layout
+for package in exact-layout-unit exact-layout-shapes exact-layout; do
+    cargo test --offline --locked --release -p "$package" >"$d/$package.log" 2>&1 || { cat "$d/$package.log"; exit 1; }
+    echo "$package"
+    grep 'test result:' "$d/$package.log"
+done
