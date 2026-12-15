@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
@@ -68,7 +68,7 @@
     "approved": 256,
     "residual": 171,
     "owner": "GdNames",
-    "source_sha256": "a0f6c47067d903a49dcdfca5b1caf83d137c1a58602b7247934efefb145a90cc"
+    "source_sha256": "da4470d21da34877f1efdeda0e08c11d986438232cfaf119a6e45caf21715fd6"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "support_handoffs": {

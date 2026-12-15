@@ -63,7 +63,7 @@ arrays and a node with children at depth zero. The rerun rejected all
 
 ## Cost
 
-[Column selection](oracle/columns.csv) gives the Rust body and K adapter
+[Column selection](../oracle/baselines/before-record-calls/support/oracle/columns.csv) gives the Rust body and K adapter
 the same authored line pairs, spans, implicit columns and row constraints.
 Each arm executes 262,144 calls. A checked rolling hash covers every
 answer. The first arm alternates over 15 pairs followed by a Rust control.
@@ -72,5 +72,13 @@ K took 188.05% longer at the median. Ranks 4 and 12 were +176.91% and
 -37.90% to +0.07% at those ranks. Median peak process RSS over three
 launches per arm was 2,490,368 bytes for Rust and 2,506,752 for K.
 The native call and representation conversions are part of this cost.
-The [joined solve](../oracle/joined-solve.csv) includes the other groups.
+The [joined solve](../oracle/baselines/before-record-calls/oracle/joined-solve.csv) includes the other groups.
 Neither comparison establishes parity. Keep Rust in production.
+
+### Record-call compiler rerun
+
+At 793aebcc1 on compiler 2f0700f0 the [same 15 pairs](oracle/columns.csv)
+gave +186.41% median K time with ranks 4 and 12 of +163.90% and
++187.63%. Median peak RSS was unchanged at 2,490,368 bytes for Rust
+and 2,506,752 for K. The [joined solver](../oracle/joined-solve.csv)
+took 37.51% longer at the median. Keep the shipping implementation.

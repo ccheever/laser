@@ -124,13 +124,13 @@ solver for that comparison.
 | Workload and raw pairs | Median paired K change, ranks 4 and 12 | Rust repeat control, same ranks | Median peak RSS bytes, Rust / K |
 |---|---|---|---|
 | [Section before adding block to the binary](oracle/section-first.csv) | −21.41% [−26.75, +10.42] | −0.60% [−14.68, +17.41] | 2,818,048 / 2,605,056 |
-| [Repeat template](oracle/repeat-template.csv) | −15.85% [−35.27, +4.32] | −0.77% [−21.89, +34.33] | 3,080,192 / 2,736,128 |
-| [Block edit](oracle/block.csv) | −1.75% [−30.17, +12.89] | −1.36% [−30.97, +104.54] | 5,111,808 / 5,079,040 |
+| [Repeat template](oracle/baselines/before-record-calls/oracle/repeat-template.csv) | −15.85% [−35.27, +4.32] | −0.77% [−21.89, +34.33] | 3,080,192 / 2,736,128 |
+| [Block edit](oracle/baselines/before-record-calls/oracle/block.csv) | −1.75% [−30.17, +12.89] | −1.36% [−30.97, +104.54] | 5,111,808 / 5,079,040 |
 
 [observed] Each series has 15 pairs with equal checksums. The ranges
 are order statistics of paired ratios. The three process high-water
-samples per arm include runtime and executable costs. Live heap counts remain unmeasured. The [repeat](oracle/repeat-template.json) and
-[block](oracle/block.json) summaries retain the samples. The control
+samples per arm include runtime and executable costs. Live heap counts remain unmeasured. The [repeat](oracle/baselines/before-record-calls/oracle/repeat-template.json) and
+[block](oracle/baselines/before-record-calls/oracle/block.json) summaries retain the samples. The control
 alone varied by over 100% on the integrated workload.
 
 [inferred] Keep shipping Rust. The results do not establish parity.
@@ -385,8 +385,8 @@ separate process launches in bytes. Lower is better.
 
 | Workload | Change | Ranks 4 to 12 | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|
-| [Repeat template and lookup](oracle/repeat-template.csv) | -26.87% | -30.08 to -12.61% | 3080192 | 2736128 |
-| [Block edit](oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
+| [Repeat template and lookup](oracle/baselines/before-record-calls/oracle/repeat-template.csv) | -26.87% | -30.08 to -12.61% | 3080192 | 2736128 |
+| [Block edit](oracle/baselines/before-record-calls/oracle/block.csv) | +10.07% | -5.73 to +30.30% | 5095424 | 5144576 |
 | [Alignment](oracle/baselines/geometry/alignment.csv) | +204.07% | +110.03 to +208.84% | 2605056 | 2605056 |
 | [Geometry substitutions only](oracle/baselines/geometry/solve.csv) | +5.68% | +4.15 to +6.24% | 3817472 | 3866624 |
 | [Joined grid solve](oracle/baselines/occupancy/joined-solve.csv) | +26.29% | +15.75 to +33.77% | 3817472 | 3833856 |
@@ -481,7 +481,7 @@ the first cap is exhausted. All 222 tracks and 91 sizing tests passed.
 
 | Workload | Median change | Ranks 4 to 12 | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|
-| [48-child placement](place/oracle/placement.csv) | +71.08% | +7.06 to +84.55% | 3096576 | 3031040 |
+| [48-child placement](oracle/baselines/before-record-calls/place/oracle/placement.csv) | +71.08% | +7.06 to +84.55% | 3096576 | 3031040 |
 | [16-child grid solve](oracle/baselines/placement/joined-solve.csv) | +32.89% | +30.61 to +34.16% | 3817472 | 3915776 |
 
 Peak process RSS is in bytes, median of three launches. For the joined
@@ -581,8 +581,8 @@ were byte-identical between runs, with SHA-256
 
 | Workload with the new geometry adapter | Median time change | Ranks 4 to 12 | Rust RSS | K RSS |
 |---|---:|---:|---:|---:|
-| [Alignment](geometry/oracle/alignment.csv) | +210.18% | +209.40 to +222.27% | 2572288 | 2572288 |
-| [Geometry only](geometry/oracle/solve.csv) | +7.58% | +5.62 to +13.38% | 3801088 | 3817472 |
+| [Alignment](oracle/baselines/before-record-calls/geometry/oracle/alignment.csv) | +210.18% | +209.40 to +222.27% | 2572288 | 2572288 |
+| [Geometry only](oracle/baselines/before-record-calls/geometry/oracle/solve.csv) | +7.58% | +5.62 to +13.38% | 3801088 | 3817472 |
 | [Joined solve](oracle/baselines/geometry-bounds/joined-solve.csv) | +35.52% | +33.51 to +36.12% | 3866624 | 3948544 |
 
 These are 15 alternating pairs with three peak RSS launches per arm,
@@ -636,8 +636,8 @@ identical dumps. We did not run the other 19 ignored tests.
 
 | Workload | Median time change | Ranks 4 to 12 | Median Rust RSS in bytes | Median K RSS in bytes |
 |---|---:|---:|---:|---:|
-| [262,144 placement decisions](support/oracle/columns.csv) | +188.05% | +176.91 to +235.63% | 2490368 | 2506752 |
-| [128 solves, 16 children each](oracle/joined-solve.csv) | +37.91% | +35.77 to +39.07% | 3866624 | 3964928 |
+| [262,144 placement decisions](oracle/baselines/before-record-calls/support/oracle/columns.csv) | +188.05% | +176.91 to +235.63% | 2490368 | 2506752 |
+| [128 solves, 16 children each](oracle/baselines/before-record-calls/oracle/joined-solve.csv) | +37.91% | +35.77 to +39.07% | 3866624 | 3964928 |
 
 Each row includes 15 alternating pairs. The three process launches per
 arm include runtime and bindings. The joined Rust control changed by
@@ -732,3 +732,43 @@ in BLOCKERS.md. These limits keep the ordinary production owner join.
 The aggregate native archive retained 1,964 approved and 805 residual
 sites. Three updated source files received fresh four-fault samples.
 The equality case for the signed count clamp is still equivalent.
+
+### Matched Rust comparisons after the rollout
+
+[observed] The run used 793aebcc1, compiler 2f0700f0 and rustc 1.100.1.
+The [native adapter](oracle/handoffs.json) retained 65 grid and 192
+enabled block passes with zero failures. The extra ignored incremental
+test still failed on both trees. All 2,396 adapter comparisons, 56
+frame probes and 35 release traces passed. Both placement versions
+completed 3,637 trees and refused 459 in 478,914 matching calls.
+
+| Workload | Median K time change | Paired ranks 4 to 12 | Median Rust control | Median peak RSS bytes, Rust / K |
+|---|---:|---:|---:|---:|
+| [Repeated names](oracle/repeat-template.csv) | -20.09% | -24.23 to -17.13% | +17.60% | 3063808 / 2736128 |
+| [Block edit](oracle/block.csv) | -0.01% | -14.15 to +21.84% | -1.45% | 5111808 / 5177344 |
+| [Alignment](geometry/oracle/alignment.csv) | +207.89% | +177.18 to +208.93% | +0.04% | 2572288 / 2572288 |
+| [Geometry solve](geometry/oracle/solve.csv) | +7.41% | +6.98 to +8.34% | +0.08% | 3801088 / 3817472 |
+| [Placement](place/oracle/placement.csv) | +71.75% | +63.13 to +91.03% | -1.58% | 3063808 / 3031040 |
+| [Column selection](support/oracle/columns.csv) | +186.41% | +163.90 to +187.63% | -0.01% | 2490368 / 2506752 |
+| [Joined solve](oracle/joined-solve.csv) | +37.51% | +36.23 to +52.17% | -0.80% | 3817472 / 3964928 |
+
+Each row has 15 alternating pairs and three RSS samples per arm.
+The 105 pairs preserved their respective checksums. Joined and
+geometry-only solves both returned 497889993107205888. The separate
+[ten line-placement pairs](place/oracle/bench.csv) took 144.06% longer
+at the median. These measurements include transport.
+
+The two group benchmarks ran in isolated copies, preserving the other
+writers' files. The [tracks comparison](oracle/baselines/providers-2f0700f0/tracks.json)
+used 524,288 calls. K changed by +122.95% at the median of 11 pairs
+with ranks 3 and 9 of +72.42% and +163.18%. Both median peak RSS
+values were 2,480 KiB. The [sizing comparison](oracle/baselines/providers-2f0700f0/sizing.csv)
+ran 2,000 jobs per sample with one-credit polls. Median K time changed
+by +30.52% with ranks 3 and 9 of +7.09% and +239.89%.
+Median peak RSS was 3,735,552 bytes for Rust and 3,751,936 for K.
+
+[inferred] Keep Rust. Repeated names ran faster in this sample but the
+same-implementation control moved by 17.60%. The block edit was noisy.
+The joined solve regressed in both compiler runs. We changed the
+compiler and the sizing owner together, so the change between the
+two joined medians cannot be attributed to either alone.
