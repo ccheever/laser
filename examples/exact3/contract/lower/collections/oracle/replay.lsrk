@@ -189,6 +189,8 @@ fn cl_col_test_overflow(n, descriptor, admission: u32) -> bool:
 pub fn test_cl_col_cancel() -> bool:
   facets no_gc, fuel
   var a: FixedArray[u64,3]=fixed_new()
+  if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: true, cancel: false, completion: 0)!=5: return false
+  if a[0]!=0: return false
   if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 7, account: true, installed: true, cancel: false, completion: CL_NONE)!=3: return false
   if cl_col_finalize(edit job: a.as_mut_slice(), generation: 2, serial: 7, account: true, installed: false, cancel: false, completion: 0)!=5: return false
   if cl_col_finalize(edit job: a.as_mut_slice(), generation: 3, serial: 8, account: true, installed: false, cancel: false, completion: 0)!=5: return false
@@ -858,3 +860,66 @@ pub fn test_cl_col_flow_edges() -> bool:
   if cl_col_reach(s: b"\xff", literal: true, virtualized: true, edit lower: buf.as_mut_slice())!=5: return false
   if cl_col_reach(s: b"\xff", literal: false, virtualized: true, edit lower: buf.as_mut_slice())!=3: return false
   return cl_col_reach(s: b"\xff", literal: false, virtualized: false, edit lower: buf.as_mut_slice())==1
+
+pub fn test_cl_col_pointer_limit() -> bool:
+  facets no_gc, fuel
+  var path: FixedArray[u8,256]=fixed_new()
+  var fields: FixedArray[u32,4]=fixed_new()
+  var keys: FixedArray[u32,257]=fixed_new()
+  var idx: FixedArray[u32,2]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  for i in 0..<128:
+    path[2*i]=47
+    path[2*i+1]=97
+  fields[2]=1
+  fields[1]=254
+  if cl_col_paths(text: path.as_slice().take(254), fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())!=0: return false
+  if idx[1]!=254 or keys[252]!=98 or keys[253]!=0: return false
+  fields[1]=256
+  return cl_col_paths(text: path.as_slice(), fields: fields.as_slice(), edit keys: keys.as_mut_slice(), edit idx: idx.as_mut_slice(), edit order: order.as_mut_slice())==1
+
+pub fn test_cl_col_end_column() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,12]=fixed_new()
+  var key: FixedArray[u32,4]=fixed_new()
+  rows[1]=1
+  rows[2]=5
+  rows[3]=10
+  rows[7]=1
+  rows[8]=5
+  rows[9]=20
+  rows[10]=1
+  rows[11]=1
+  key[1]=1
+  key[2]=5
+  key[3]=10
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=0: return false
+  key[3]=9
+  if cl_origin_has_write(table: rows.as_slice().take(6), at: key.as_slice())!=CL_NONE: return false
+  key[3]=11
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=CL_NONE: return false
+  key[3]=20
+  if cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())!=1: return false
+  key[3]=21
+  return cl_origin_has_write(table: rows.as_slice(), at: key.as_slice())==CL_NONE
+
+pub fn test_cl_col_finite_points() -> bool:
+  if cl_col_points(kind: 3, bits: 0x7fefffffffffffff)!=22: return false
+  if cl_col_points(kind: 3, bits: 0x7ff0000000000000)!=16: return false
+  if cl_col_points(kind: 3, bits: 0xfff0000000000000)!=0: return false
+  if cl_col_points(kind: 3, bits: 0x7ff8000000000000)!=0: return false
+  if cl_col_points(kind: 3, bits: 0x8000000000000000)!=5: return false
+  return cl_col_points(kind: 3, bits: 1)==22
+
+pub fn test_cl_col_draft_key() -> bool:
+  facets no_gc, fuel
+  var cache: FixedArray[u32,9]=fixed_new()
+  var first: FixedArray[u32,2]=fixed_new()
+  first[0]=1
+  first[1]=2
+  if cl_col_draft(numbers: first.as_slice(), next: 10, edit cache: cache.as_mut_slice())!=0x10000000a: return false
+  first[0]=3
+  if cl_col_draft(numbers: first.as_slice(), next: 11, edit cache: cache.as_mut_slice())!=0x10000000b: return false
+  if cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice())!=11: return false
+  first[0]=1
+  return cl_col_draft(numbers: first.as_slice(), next: 12, edit cache: cache.as_mut_slice())==10

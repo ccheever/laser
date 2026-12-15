@@ -223,6 +223,11 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('served','count>127','count>=127'),
+    ('actions','table[p+3]<at[3]', 'at[3]<table[p+3]'),
+    ('actions','0..<4:\n    if table[(lo*6)+i]', '0..<3:\n    if table[(lo*6)+i]'),
+    ('flow','if (bits&0x7ff0000000000000)==0x7ff0000000000000: return 16','if false: return 16'),
+    ('writes','0..<numbers.len:\n    if numbers[i]!=cache[p+i]', '1..<numbers.len:\n    if numbers[i]!=cache[p+i]'),
     ('flow','if outer>=depth:', 'if outer>depth:'),
     ('flow','if not math_done and depth<8:', 'if not math_done and depth<=8:'),
     ('flow','if depth>=8: return 0','if depth>8: return 0'),
