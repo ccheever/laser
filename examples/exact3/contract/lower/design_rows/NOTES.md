@@ -9,17 +9,27 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
-The remaining ownership dependency for theme/rows.rs is the live
-ClDesignScan and bound ClLowerCx from design. That group currently
-publishes the interface for cl_theme_retained_scan, cl_theme_profiles,
-cl_theme_fold, cl_theme_bind, cl_theme_leaves and cl_theme_scan_words.
-The scan must own the syntax and type identities, declared file list,
-class expansions, contexts, synthetic values and saved parameter names
-until the final update. Preserve one generation across all row requests.
-The available cl_values_check_style_value returns producer requests.
-cl_styles_tokens_named consumes leaf and measure responses from that
-same theme. Standalone fixtures borrow these services from the pin.
-The joined runner picks up the parent's landed adapters.
+Please add theme/rows.rs (1,211 lines) to the inventory of consumers of
+the retained ClDesignScan generation. This group uses the landed
+cl_theme_scan_words and cl_theme_leaves directly. The reuse decision,
+synthetic survivor compaction and CSS tuples in design do not yet
+produce a bound ClLowerCx. We need the following loans under one
+ClLowerCapture generation, with IDs valid until the last preview.
+
+* Supply ClDesignSaid.attr and ClFonts.attrs as indices into the same
+  Attr and Expr tables used by class expansion, values and styles.
+  Preserve source spans, the declared font and file tables, enclosing
+  font lists and the identity of each scope and shapes pair in ClTyping.
+* On profile, fold and bind, return the bound context, dial entries,
+  synthetic names and parameter mapping for that generation. Provide
+  the matching scope lookup, let push, member and unify operations,
+  font reads, tokens_named and check_style_value on those IDs. Return
+  the diagnostic span and shown error under the same context. A before
+  request must be able to obtain its own binding lazily.
+
+The existing records in types.lsrk suffice for handles. No second
+declaration is needed here. Until that producer exists, the scratch
+overlay lends the live Rust payloads and an isolated Quiet sink.
 
 ## Calling convention
 
@@ -40,6 +50,18 @@ Discard tentative outputs after any failed call.
   target descriptions. K traverses parents and branches, consults the
   schema and returns warning kind, span and exclusive byte end triples.
   CL_NONE asks for more space and CL_NONE minus one refuses the view.
+* cl_rows_identify takes two u64 words per cell plus exclusive cell
+  ends. Tags 0, 1 and 2 mean exact bits, expression equality and
+  formatted numeric identity. Strings include byte lengths. The result
+  is the first matching ordinal. cl_rows_capture resolves the name,
+  font context, type and expression ordinals before grouping.
+* cl_rows_select takes touched names, reference and owner pairs, then
+  literal spellings in one byte slice. Give each string an exclusive
+  byte end. Each row has flags, style end and text ordinal end. Reserve
+  the prefix length for IDs and hit bits and at least the longest
+  literal length plus one word for scanning. cl_rows_leaf_order takes
+  four words per postorder node. The high word reports all-numeric,
+  the low word the leaf count. CL_NONE requests a larger work buffer.
 * Occurrence keys hold name, context, type, site kind, value span and
   value ID. Site kind 0 uses a whole expression, 1 an arm, 2 a plain
   literal. Each eight-word offer has the ClDesignSaid fields plus the
@@ -51,10 +73,19 @@ Discard tentative outputs after any failed call.
   An opcode and node ordinal request root load validation (10), shape
   evaluation (kind), let push (6) or pop (11). Zero instructions reject
   unsupported shapes. CL_NONE rejects malformed input or capacity.
+  cl_rows_calls combines the program with operand and scope allocation.
+  Give it another ten words per node for five-word requests. The first
+  two fields name the operation and expression, followed by scope and
+  two operand slots. Slot zero is the root, slot i+1 the reply to i.
+  The high result word selects the final type, the low word the count.
 * cl_rows_font_step issues canonicalize then metadata for a single
   file. The next phase echoes generation and serial. A retargeted path
   finishes before metadata. Status 0 means current, 1 stale, 2 short,
   3 pending, 4 canceled, 5 invalid. There are no owned file handles.
+* cl_rows_service asks for an ancestor font read (8), own font read
+  (9) or leaf classification (10) before issuing the judge operation.
+  cl_rows_review interns spans, relocates places and errors, and
+  returns the next request with its before count in the high word.
 * Query places prepend the representative ordinal to ClPlace. A span
   ID preserves expression identity even when the four coordinate words
   match. Verdicts are outside, pass, deferred (CL_NONE, CL_NONE minus
@@ -66,24 +97,12 @@ Discard tentative outputs after any failed call.
 
 ## Aggregate observations for the lead
 
-In this join the inventory audit stops with
-`AssertionError: contract/lower/src/termination.rs`. GROUPS.tsv lists
-term as done and its own ledger has partial entries. The standalone
-project() membership and path checks on design_rows pass. This ledger
-uses 575, 551 and 1,211 physical lines. The aggregate counts the empty
-line after the final newline and returns 576, 552 and 1,212.
+At 549c1a092f the shared inventory stops at bundled.rs. GROUPS.tsv
+marks assets done and its ledger lists bundled.rs as partial. The
+design_rows projection covers all three paths and counts 2,340 newline
+segments, or 2,337 physical lines.
 
-The first parent installer run stopped in install_styles.py line 57 on
-`assert 'omitted_styles' not in text`. Expressions' eval.rs emits both
-style maps with Default::default(), while the installer matches the
-BTreeMap::new() spelling. The joined harness normalizes only the two
-empty map expressions in the scratch copy before invoking the parent.
-Please accept both spellings in the shared installer.
-
-The joined runner completes the lower and exact-engine-origin stock
-suites, then stops at run.py's locale trace check with
-`dependent did not reach locale modules ['intersect']`. The latter
-suite completed 199 distinct bindings. Its observed locales are frames,
-live_time, media and strings. No cl_intersect binding was observed. The
-scratch attrs.rs still calls the installed margin adapter. The trace
-requirement remains enabled. See joined.json for the actual lists.
+The joined parent rejects different copies of vendor/color/common.lsrk
+under groups and warnings_content during assembly. See joined.json.
+The scratch installer still accommodates the two empty map spellings
+in the expressions template when assembly reaches that stage.

@@ -10,17 +10,17 @@
       "contract-lower": [
         "cl_control_roles",
         "cl_control_roles_note_accent",
-        "cl_rows_before",
         "cl_rows_check",
         "cl_rows_expanded",
         "cl_rows_font_step",
-        "cl_rows_judge",
+        "cl_rows_leaf_order",
         "cl_rows_literal_ty",
         "cl_rows_plain",
-        "cl_rows_reach",
-        "cl_rows_reached",
         "cl_rows_refold",
         "cl_rows_request",
+        "cl_rows_review",
+        "cl_rows_select",
+        "cl_rows_service",
         "cl_theme_inherit",
         "cl_theme_inherit_dials",
         "cl_theme_inherit_kind",
@@ -32,24 +32,24 @@
       ],
       "supplemental": [
         "cl_control_roles_all",
-        "cl_rows_before",
+        "cl_rows_calls",
+        "cl_rows_capture",
         "cl_rows_check",
         "cl_rows_component",
         "cl_rows_expanded",
         "cl_rows_first_failing",
         "cl_rows_font_row",
         "cl_rows_fonts_of",
-        "cl_rows_judge",
+        "cl_rows_identify",
         "cl_rows_kept",
-        "cl_rows_left_reaches",
+        "cl_rows_leaf_order",
         "cl_rows_literal_ty",
-        "cl_rows_materialize",
         "cl_rows_occurrences",
-        "cl_rows_program",
-        "cl_rows_reach",
-        "cl_rows_reached",
         "cl_rows_refold",
         "cl_rows_request",
+        "cl_rows_review",
+        "cl_rows_select",
+        "cl_rows_service",
         "cl_rows_typed",
         "cl_rows_typing_eq",
         "cl_theme_inherit",
@@ -58,14 +58,132 @@
     },
     "contract-lower": 205,
     "exact-core-eval": 25,
-    "supplemental": 1
+    "supplemental": 1,
+    "bypasses": {
+      "cl_control_roles": [
+        "a_keyed_reveal_requires_a_possible_virtualized_target",
+        "missing completed call"
+      ],
+      "cl_control_roles_all": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_control_roles_note_accent": [
+        "a_literal_condition_in_the_root_keeps_its_child_state_region",
+        "test failure"
+      ],
+      "cl_rows_calls": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_capture": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_check": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_component": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_expanded": [
+        "dr_provider_test::retained_query",
+        "missing completed call"
+      ],
+      "cl_rows_first_failing": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_font_row": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_font_step": [
+        "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+        "test failure"
+      ],
+      "cl_rows_fonts_of": [
+        "dr_provider_test::retained_query",
+        "output mismatch"
+      ],
+      "cl_rows_identify": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_kept": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_leaf_order": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_literal_ty": [
+        "dr_provider_test::retained_query",
+        "missing completed call"
+      ],
+      "cl_rows_occurrences": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_plain": [
+        "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+        "test failure"
+      ],
+      "cl_rows_refold": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_request": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_review": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_select": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_service": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_typed": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_rows_typing_eq": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
+      "cl_theme_inherit": [
+        "dr_provider_test::retained_query",
+        "missing completed call"
+      ],
+      "cl_theme_inherit_dials": [
+        "dr_provider_test::retained_query",
+        "missing completed call"
+      ],
+      "cl_theme_inherit_kind": [
+        "theme::inherit::tests::inherited_name_lookup_ignores_authored_declarations",
+        "test failure"
+      ],
+      "cl_theme_inherit_partition": [
+        "removing_the_owner_region_is_refused_for_missing_child_state_region",
+        "missing completed call"
+      ]
+    }
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 1669,
-    "residual": 901,
-    "sha256": "c254734541bc0f9a6ddabcf24b948473dadf6b6e6864840d96c02fdbf9ac629a"
+    "approved": 1966,
+    "residual": 1088,
+    "sha256": "53002c7223b361c3ca71166915614dca65ab90138f8eb3b00549c64babbf0367"
   },
   "rung2": {
     "oracle_tests": 111,
@@ -80,8 +198,21 @@
       "theme::rows::tests::a_style_row_is_judged_per_element_and_refused_once",
       "theme::rows::tests::a_written_values_type_is_the_compilers"
     ],
-    "refused": 32,
+    "refused": 41,
     "kmutate": {
+      "pins": {
+        "calls": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "control_roles": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "diagnostics": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "identity": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inherit": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "query": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "retention": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "rows": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "services": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "storage": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "tokens": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      },
       "seed": 71,
       "per_file": 8,
       "refused": {
@@ -91,17 +222,21 @@
         "diagnostics": 7,
         "retention": 8,
         "query": 8,
-        "storage": 8
+        "storage": 8,
+        "identity": 8,
+        "tokens": 8,
+        "calls": 8,
+        "services": 8
       },
       "mode": "recorded",
       "reproduce": "./check.sh sweep",
       "exceptions": "mutation-survivors.tsv"
     },
-    "suite_sha256": "96adb99b47b65c434b3f6e532ecc37af32d6f651499af6955996c10ff1d7ab0a",
-    "vectors": 614,
-    "sha256": "ba3917e43cca4de24d4dfb9a5332f6c4da6471e02977ae6e1f37bb05b730951d",
-    "three_arm": 630,
-    "wasm": 626
+    "suite_sha256": "42d7b64f0688ce89f356d21d72e77ffb7691f0c93f55811bd6e84a3b79da1098",
+    "vectors": 679,
+    "sha256": "35920610d4db2bd09fd7f2cda12175d653c468ed5311841dcd684502b7d75257",
+    "three_arm": 701,
+    "wasm": 697
   },
   "commands": [
     "cargo test --offline --locked -p contract-lower --lib -- --test-threads=1",
@@ -110,7 +245,7 @@
     "$LASER test suite.lsrk --pilot-fuel 200000000",
     "$LASER test faults.lsrk --pilot-fuel 200000000",
     "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 626",
+    "node wasm.js 697",
     "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi observed.rs -O -L . -l static=rows",
     "cargo test --offline --locked -p contract-lower",
     "cargo test --offline --locked -p exact-core-eval",

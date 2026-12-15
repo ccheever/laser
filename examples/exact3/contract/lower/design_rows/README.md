@@ -8,14 +8,14 @@ and folded entries. No handle or edit loan crosses generations.
 
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
-| rows::Left, words, roles, computed, reaches, reach | ClLeft, cl_rows_left_reaches, cl_rows_reach | Capture owns retained sets. Each query owns its closure |
-| Row, attr, places, fonts, computed, within | ClRow, cl_rows_materialize | Scan owns representative rows and ordered place lists until capture transfers them |
-| Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program | Scan lends occurrences. K selects representatives and typing requests |
+| rows::Left, words, roles, computed, reaches, reach | ClLeft, cl_rows_select, cl_rows_left_reaches, cl_rows_reach | Capture owns retained sets. Each query owns its closure |
+| Row, attr, places, fonts, computed, within | ClRow, cl_rows_capture, cl_rows_materialize | Scan owns representative rows and ordered place lists until capture transfers them |
+| Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
 | Fonts, of, font_row | ClFonts, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
 | Declared, new, FontFile | ClDesignDeclared, cl_rows_declared_new, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
-| Broken, row, error, check, first_failing | ClBroken, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
+| Broken, row, error, check, first_failing | ClBroken, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
 | Lowerer::inherited_attr, without_inherited, partition_inherited | cl_theme_inherit, cl_theme_inherit_partition | Lowerer owns stable kept and optional omitted attribute IDs |
 | control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all | Per-element branch storage is private. Class and own attributes borrow syntax |
@@ -34,8 +34,10 @@ end with the invocation. The caller publishes only a successful prefix.
 
 The rows port is partial. In the integration overlay the Rust capture
 still stores the long-lived scopes, shapes, expressions, font declarations
-and contexts. Rust interns these objects, runs the emitted scope and
-provider requests and implements the quiet sink. A real design scan and
+and contexts. K interns their encoded values, selects
+leaves through the design visitor and maintains the scope and operand
+stacks. Rust supplies answers from live provider objects and implements
+the quiet sink. A real design scan and
 bound theme generation are needed to move those lifetimes into the job.
 The standalone overlay calls the original sibling implementations of
 tags, classes, icons, theme, values, fonts and type services. Joined mode
@@ -52,10 +54,12 @@ order as the parent.
 
 * ./check.sh freshly harvests Rust, compares the committed JSON lines,
   verifies and builds K, runs three-arm replay, targeted fault injections,
-  Wasm and the two Cargo suites, validates the sampled fault logs and
+  Wasm and the two Cargo suites. It requires completed calls for every
+  binding in oracle/adapter/entries.txt, reruns one witness per binding
+  with that call skipped, validates the sampled fault logs and
   writes evidence.json. Cargo always uses offline locked resolution.
 * ./check.sh sweep additionally runs kmutate on every production file.
-  A recorded equivalent survivor is allowed. All targeted injections
+  The one recorded equivalent survivor is documented in mutation-survivors.tsv. All targeted injections
   remain mandatory in the default check.
 * ./check.sh joined assembles every landed group and runs the parent's
   own adapter runner with this group's install hook in a private input
@@ -66,8 +70,8 @@ order as the parent.
 * ./check.sh harvest intentionally refreshes the vector file and reruns
   the default checks. Keep ordinal selectors in oracle/seeds.py in sync.
 
-The seven production files contain 1,103 K lines, excluding unchanged
-vendor copies. Scaffolding is separate. The top-level oracle programs,
-including private K probes and the benchmark, have 1,699 lines. The
-adapter directory has 1,189 lines including its installer. Counts exclude
-check.sh, generated bindings, vectors and measurement data.
+The eleven production files contain 1,381 K lines, excluding unchanged
+vendor copies. The top-level oracle programs, including private K probes
+and the benchmark, have 2,166 lines. The adapter directory has 1,652 lines
+including its installer. Counts exclude check.sh, generated bindings,
+vectors, the entry list, the reproducer and measurement data.

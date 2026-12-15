@@ -29,42 +29,56 @@
   The trimmed mutation runner now excludes comments. A generated
   import list based on lexical uses would save this pass.
 
-## Remaining producer dependency
+* Putting validation, symbol lookup and literal scanning into the same
+  cl_rows_select loop caused a Lean cutpoint failure. Splitting the
+  walk into cl_dr_candidates, cl_dr_any_word and cl_dr_literal_hit
+  verified. An invariant diagnostic at the offending edge would help.
 
-The design group has an interface and no landed K body for the
-retained scan, profiles, folding, binding and theme leaf traversal.
-A concrete call that still needs that producer is the Rust
-theme/rows.rs judged path, which first binds a folded design and
-then asks values to judge each reached row in that same LowerCx.
-A K call to cl_theme_bind has no definition to link in this join.
-That code belongs to the design writer. The contract forbids this
-lane from installing a second writer in the shared group.
+## Retaining the bound design generation
 
-K already owns the retained row and place buffers, file request
-protocol, type program, candidate and ordering decisions. Until
-the generation is available the adapter supplies pinned Rust
-capture and service objects, drives the type operations and lends
-a quiet sink. Captures stored after returning to Rust still keep
-Rust-owned scope, shape, font and AST payloads. This leaves rows.rs
-partial. There is no unresolved compiler failure.
+One capability holds theme/rows.rs at partial, 1,211 physical lines
+counted once. The capture needs to keep a typed design generation
+from scan through later calls to check and first_failing. That includes
+the live syntax, typing, declared fonts and bound context addressed by
+ClRow. The file size is the credit held back, not a measure of Rust
+work remaining. The other two assigned files have no such dependency.
 
-## Shared check observations
+The design writer now supplies the K leaf visitor and word scanner.
+Its retained scan and bind functions still lack a callable generation
+carrying these payloads. Scope and shape services, the quiet sink and
+the provider objects still live in Rust. See NOTES.md for the requested
+producer interface. File observations are Path::canonicalize,
+std::fs::metadata and Metadata::modified. K issues and checks each
+request and short-circuits on a changed resolution.
 
-The parent coverage audit reports
-`AssertionError: contract/lower/src/termination.rs` at inventory.py:41.
-The manifest marks term done while its own coverage file still has
-partial entries. The projection of the three assigned rows succeeds.
-Only the lead and term writer can reconcile that shared state.
+[The small case](repro/capture.lsrk) isolates the direct Rust bridge.
+From this group with the lane environment loaded, run
 
-The shared styles installer stopped with `AssertionError` on
-`assert 'omitted_styles' not in text` at install_styles.py:57.
-The joined harness adjusts the empty map spelling in the private
-copy of expressions' eval.rs, leaving the shared checkout unchanged.
-This allowed the assembled contract-lower suite to pass.
+    mkdir -p "$LANE_ROOT/scratch/repro"
+    cp ../types.lsrk repro/capture.lsrk "$LANE_ROOT/scratch/repro/"
+    cd "$LANE_ROOT/scratch/repro"
+    "$LASER" build capture.lsrk --release --lean --static-lib libcapture.a --emit-abi abi
+    grep cl_rows_store abi/capture.{h,rs}
 
-The optional parent runner stopped after the dependent suite with
-`dependent did not reach locale modules ['intersect']`. Both Cargo
-suites passed, but the origin tests reached frames, live_time, media
-and strings only. The expected intersect trace is outside these three
-paths. The check remains enabled and exits nonzero. The lead can
-inspect the missing call and the recorded traces in joined.json.
+On 335a4d4504ee the build succeeds. The two generated lines are
+
+    abi/capture.h:uint32_t laser_cl_rows_store(LaserArena * rows, uint32_t attr, bool *out_ret);
+    abi/capture.rs:    // C only. No Rust ABI for cl_rows_store.
+
+A generated Rust owner with typed generation loans would enable the
+direct arena route. Borrowed arenas already work inside K. An owner
+entry on its own cannot materialize the missing provider payloads.
+The actual integration dependency is the shared producer described
+above. The repro only shows why exporting its arena directly to the
+current Rust caller does not provide that bridge. The overlay uses
+disjoint slices and invocation-local arenas for now.
+
+## Shared checks at 549c1a092f
+
+* The parent coverage audit stops at inventory.py:41 with
+  `AssertionError: contract/lower/src/bundled.rs`. Its group is marked
+  done while the assets ledger still reports partial.
+* Parent assembly stops at groups.py:86 with
+  `ValueError: groups/vendor/color/common.lsrk differs from shared warnings_content/vendor/color/common.lsrk`.
+  These copies differ in colour comparisons. The shared gate stays
+  enabled. No joined test count is claimed at this revision.
