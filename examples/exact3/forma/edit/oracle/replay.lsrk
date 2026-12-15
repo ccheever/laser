@@ -577,3 +577,61 @@ pub fn test_forma_edit_list_at_end() -> bool:
 	if forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT: return false
 	let count=forma_write(edit dst: restore.as_mut_slice(), pos: n-8, v: 2)
 	return forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT
+
+// The same for the list of new `when` lines.
+@export_abi
+pub fn test_forma_edit_whens_at_end() -> bool:
+	var add: FixedArray[u8,160]=fixed_new()
+	let n=forma_edit_test_packet(edit p: add.as_mut_slice(), tag: 3, name: b"newtoken", value: b"#123")
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	// Point the whens field at a list of one item that ends the packet.
+	let count=forma_write(edit dst: add.as_mut_slice(), pos: n, v: 1)
+	let field=forma_write(edit dst: add.as_mut_slice(), pos: 4+32, v: n)
+	return forma_edit_valid(p: add.as_slice().take(n+4), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT
+
+// Two dial writes: `a` then `b`, both to `zoom`.
+fn forma_edit_test_dials(edit p: Slice[u8], a, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<p.len: p[i]=0
+	var n=forma_write(edit dst: p, pos: 0, v: 2)
+	for r in 0..<2:
+		n=forma_write(edit dst: p, pos: 4+68*r, v: 0)
+		for j in 1..<17: n=forma_write(edit dst: p, pos: 4+68*r+4*j, v: FORMA_SHORT)
+	let name=140
+	n=forma_write(edit dst: p, pos: name, v: 4)
+	n=forma_add(edit dst: p, pos: n, s: b"zoom")
+	let x=n
+	n=forma_write(edit dst: p, pos: x, v: a.len)
+	n=forma_add(edit dst: p, pos: n, s: a)
+	let y=n
+	n=forma_write(edit dst: p, pos: y, v: b.len)
+	n=forma_add(edit dst: p, pos: n, s: b)
+	let w=forma_write(edit dst: p, pos: 8, v: name)
+	let v=forma_write(edit dst: p, pos: 16, v: x)
+	let u=forma_write(edit dst: p, pos: 76, v: name)
+	let t=forma_write(edit dst: p, pos: 84, v: y)
+	return n
+
+// A run whose overwritten dial line no longer parses asks for one
+// ordinary step (status 7); retried with `single`, the job takes exactly
+// one operation and reports one remaining.
+@export_abi
+pub fn test_forma_edit_single_retry() -> bool:
+	var pk: FixedArray[u8,256]=fixed_new()
+	let n=forma_edit_test_dials(edit p: pk.as_mut_slice(), a: b"x=y z", b: b"2")
+	let p=pk.as_slice().take(n)
+	let src=b"forma t\n\ndials\n  zoom: number = 1 in 0..2\n"
+	var scan: FixedArray[u32,64]=fixed_new()
+	var words: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u8,2048]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var inv: FixedArray[u8,512]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var res: FixedArray[u64,7]=fixed_new()
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: false, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=7: return false
+	if forma_apply_all_with(src:, p:, roles: b"", start: 0, mode: 0, single: true, edit scan: scan.as_mut_slice(), edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit tape: tape.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit inverse: inv.as_mut_slice(), edit err: err.as_mut_slice(), edit result: res.as_mut_slice())!=0: return false
+	return res[0]==1 and res[1]==1 and res[6]==0

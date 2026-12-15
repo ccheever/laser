@@ -62,11 +62,13 @@ at a time: they share staging directories under `CARGO_TARGET_DIR`.
 
 ## Scaffolding
 
-The Rust adapter has 397 lines. Another 191 lines serialize the shared
-operation packet for both adapter and oracle. The Rust harvest and role
-probes have 631 lines, with 57 more for timing. The K replay harness
-has 280 lines. The Python drivers have 298 lines and the shell launcher
-has 18. These counts exclude the lead's shared build machinery,
+The Rust adapter has 438 lines (oracle/adapter). Another 199 lines
+serialize the shared operation packet for both adapter and oracle. The
+Rust harvest, guard vectors, generated-input probe and role probes have
+1,935 lines (harvest.rs 579, guards.rs 863, generated.rs 437, roles.rs
+56), with 57 more for timing. The K replay harness has 579 lines. The
+Python drivers have 536 lines and the shell launcher has 35. These
+counts (`wc -l`) exclude the lead's shared build machinery,
 the sibling projection codecs, generated bindings, generated test
 wrappers and copies of stock tests. None count as ported source.
 
