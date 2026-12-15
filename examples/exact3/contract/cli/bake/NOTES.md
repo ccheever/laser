@@ -30,3 +30,10 @@ The group check uses the lead's stock scratch-copy helper and compiler.py.
 [Six minimal callers](repro/check.py) track the missing style and
 driver operations. Full session boot, layout and driver replay remain
 open. See [the report](REPORT.md) for the stock and adapted failures.
+
+Please update the Monospace entry in NEEDS.md. Bake now calls the
+existing ks_pt_measure from kernel/style/properties_text/mono.lsrk.
+The remaining style lookup needed by layout is
+`ks_style_node_ref_computed_row` (direction and inherited font size).
+The K text writer takes two extra scratch slices, marks and glyphs,
+as described in README.md. The adapter supplies the initialized loans.
