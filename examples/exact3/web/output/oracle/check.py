@@ -44,14 +44,16 @@ wasm=(work/'replay.lsrk').read_text().replace('pub fn test_web_', '@export_abi\n
 run(laser,'build',work/'webtests.lsrk','--lean','--release','--target=wasm32','-o',work/'webtests.wasm')
 report['wasm_passed']=int(run('node','oracle/wasm.cjs',work/'webtests.wasm'))
 assert report['wasm_passed']==r['passed']
-if mode in ('check','record','bench'):
-    import shutil
-    shutil.copy('oracle/fuzz.rs',work)
-    run('rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz')
-    report['native_fuzz']=dict(zip(['local','html','module_bytes'],map(int,run(work/'fuzz').split())))
+from supplement import native,prior,verify_trace
+if mode in ('check','record'):
+    native(work,report)
+    from skip import bypass
+    report["refused_bypasses"]=bypass(work)
+    report["commands"].append("python3 -B oracle/skip.py")
 if mode=='bench':
     from bench import benchmark
     benchmark(run,work,report)
+    sys.exit(0)
 elif mode=='check':
     from integration import integrate
     contract.build(work)
@@ -62,7 +64,15 @@ elif mode=='check':
     report['dependencies']=['contract/cli agent', 'delivery startup', 'trust']
     report['commands'].append('python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py')
     integrate(tree,work,report)
-P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    prior(report)
+    passed=verify_trace(report)
+    import sweep,join_check
+    report['joined']=join_check.verify(work)
+    report['commands'].append('python3 -B oracle/join_check.py')
+    report['mutations']=sweep.run(work,sweep.files)
+    report['commands'].append('python3 -B oracle/sweep.py')
+destination=P('evidence.json') if mode=='check' else work/'standalone.json'
+destination.write_text(json.dumps(report,indent=2)+'\n')
 
 if mode=='check':
-    assert all(row['exit']==0 and row['calls'] and row['passed'] for row in report['integrated'].values())
+    assert passed and not report['mutations']['unexplained'], 'see evidence.json and captured failures'

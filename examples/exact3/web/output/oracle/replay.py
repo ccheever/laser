@@ -10,6 +10,9 @@ def tests(report):
         kind,*args=line.split(' ')
         expected=args.pop()
         prefix=''
+        if kind=='paths':
+            yield collisions(i,args,expected)
+            continue
         a=literal(args[0])
         if kind=='config':
             prefix="""	var ends: FixedArray[u32,9]=fixed_new()
@@ -43,3 +46,32 @@ def tests(report):
 	return n=={n} and dst.as_slice().eq_at(0,{literal(expected)})
 '''
     yield P('oracle/private.lsrk').read_text()
+
+def collisions(i, args, expected):
+    mode,raw,folded=args
+    def packed(label,data):
+        words=data.split(',')
+        code=f'\tlet {label}={literal("".join(words))}\n'
+        code+=f'\tvar {label}_ends: FixedArray[u32,{len(words)}]=fixed_new()\n'
+        end=0
+        for j,s in enumerate(words):
+            end+=len(s)//2
+            code+=f'\t{label}_ends[{j}]={end}\n'
+        return code
+    body=f'pub fn test_web_output_{i}() -> bool:\n'+packed('names',raw)
+    cap=max(1,len(expected)//2)
+    body+=f'\tvar dst: FixedArray[u8,{cap}]=fixed_new()\n'
+    if mode=='agent':
+        body+='\tlet n=web_output_agent_attach(names:, ends: names_ends.as_slice(), edit dst: dst.as_mut_slice())\n'
+    else:
+        body+=packed('keys',folded)
+        body+='\tvar pair: FixedArray[u32,2]=fixed_new()\n'
+        assets,publishing={'publish':(0,'true'),'assets':(2,'false')}[mode]
+        body+=f'\tlet kind=web_check_document_assets(keys:, ends: keys_ends.as_slice(), assets: {assets}, publishing: {publishing}, edit pair: pair.as_mut_slice())\n'
+        if expected=='-': return body+'\treturn kind==0\n'
+        body+='\tif kind==0: return false\n'
+        for index,label in enumerate(['previous','name']):
+            body+=f'\tlet off{index}=web_output_start(ends: names_ends.as_slice(), i: pair[{index}])\n'
+            body+=f'\tlet {label}=names.tail(off{index}).take(names_ends[pair[{index}]]-off{index})\n'
+        body+='\tlet n=web_output_conflict(kind:, previous:, name:, edit dst: dst.as_mut_slice())\n'
+    return body+f'\treturn n=={cap} and dst.as_slice().eq_at(0,{literal(expected)})\n'

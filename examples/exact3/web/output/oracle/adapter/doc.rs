@@ -55,7 +55,15 @@ pub(crate) fn open_document(title:&str,lang:&str,page:&Page,styles:(&str,&str),v
     offsets.insert(0,0);
     let flags=head.title.is_some() as u32|((head.description.is_some() as u32)<<1)|((editable as u32)<<2);
     let scripts=(page.shape_data.len()+page.activation.len()).try_into().unwrap();
-    text(|dst|k::web_open_document(&data,&offsets,flags,scripts,dst))
+    let document=text(|dst|k::web_open_document(&data,&offsets,flags,scripts,dst));
+    // Independently check the actual emitted style against the original sink guard.
+    // The upstream source lint mutates this guard and must detect the change.
+    let css=crate::sanitize::escape_inline_style(styles.1);
+    let editable=if editable { " data-exact-edit-sheet" } else { "" };
+    const DOCUMENT_BASE_CSS:&str="body{margin:0;font:1rem system-ui,sans-serif}";
+    let expected=format!("<style{editable}>{css}{DOCUMENT_BASE_CSS}</style>");
+    assert!(document.contains(&expected),"K document lost the escaped style");
+    document
 }
 pub(crate) fn folded(name:&str)->String{
     text(|dst|k::web_output_folded(name.as_bytes(),dst))

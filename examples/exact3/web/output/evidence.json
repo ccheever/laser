@@ -8,13 +8,22 @@
     "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
     "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
-    "node oracle/wasm.cjs $TMPDIR/webtests.wasm"
+    "node oracle/wasm.cjs $TMPDIR/webtests.wasm",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_harvest",
+    "cargo run --offline --locked --profile test -p exact-static-web --example output_unicode",
+    "python3 -B oracle/adapter/contract.py",
+    "python3 -B oracle/adapter/bootstrap.py",
+    "python3 -B oracle/join_check.py",
+    "python3 -B oracle/skip.py",
+    "python3 -B oracle/supplement.py",
+    "kmutate FILE.lsrk --root . --max 3 --run ./check.sh replay (using isolated environment, see oracle/sweep.py)",
+    "cargo test --offline --locked -p exact-static-web --lib -- --test-threads=2 output:: agent_manifest_tests::"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 211,
+  "vectors": 236,
   "test": {
     "ok": true,
-    "passed": 220,
+    "passed": 246,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -24,7 +33,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 18790.846
+    "elapsed_ms": 28661.81
   },
   "native64": {
     "approved": 1029,
@@ -34,5 +43,140 @@
     "approved": 1029,
     "residual": 676
   },
-  "wasm_passed": 220
+  "wasm_passed": 246,
+  "provenance": "Stages run individually. check.sh repeats the pipeline in one invocation.",
+  "harvest": "207 Cargo vectors plus four pinned DeliveryBootstrap serde cases and 25 private Rust collision cases compiled separately using rustc and pinned dependencies",
+  "unicode": "all scalar mappings compared",
+  "vector_types": {
+    "local": 64,
+    "fold": 24,
+    "script": 4,
+    "css": 2,
+    "scheme": 8,
+    "sheet": 8,
+    "sha": 8,
+    "document": 16,
+    "config": 4,
+    "html": 73,
+    "paths": 25
+  },
+  "joined": {
+    "groups": [
+      "chunks",
+      "sanitize",
+      "images",
+      "records",
+      "output"
+    ],
+    "sources": 62,
+    "sha256": "7b541bf6033aecb1088a0b9df0e0f6850b46e313c0bc8dbb92777afc36a2a435"
+  },
+  "native_fuzz": {
+    "local": 1000000,
+    "html": 1000000,
+    "module_bytes": 59218
+  },
+  "refused_bypasses": [
+    "web_build_with_agent_manifest",
+    "web_build_recorded_with_agent_manifest",
+    "web_output_agent_attach",
+    "web_output_config",
+    "web_delivery_attach_prepared",
+    "web_output_delivery_file",
+    "web_delivery_prepare",
+    "web_delivery_prepare_for_build",
+    "web_is_tabpanel",
+    "web_plan_has_tabpanel",
+    "web_covering_css",
+    "web_covering_script_if",
+    "web_append_scheme",
+    "web_document_sheet",
+    "web_open_document",
+    "web_output_folded",
+    "web_local_delivery_check",
+    "web_output_revision",
+    "web_brotli_bytes",
+    "web_measure_brotli_parallel",
+    "web_check_document_assets",
+    "web_output_conflict",
+    "web_output_write"
+  ],
+  "mutations": {
+    "counts": {
+      "agent_manifest": {
+        "refused": 3
+      },
+      "config": {
+        "refused": 3
+      },
+      "delivery": {
+        "refused": 2,
+        "SURVIVED": 1
+      },
+      "document": {
+        "refused": 3
+      },
+      "folded": {
+        "refused": 3
+      },
+      "local_delivery": {
+        "refused": 3
+      },
+      "measure": {
+        "refused": 3
+      },
+      "paths": {
+        "refused": 3
+      },
+      "publish": {
+        "refused": 3
+      }
+    },
+    "unexplained": []
+  },
+  "earlier_attempts": [
+    {
+      "stage": "Contract overlay",
+      "exit": 101,
+      "output": "oracle/initial-build.txt",
+      "resolution": "documented web_bytes and rebuilt"
+    },
+    {
+      "package": "exact-session-web",
+      "exit": 101,
+      "output": "oracle/exact-session-web.txt",
+      "summary": "sandbox denied ps and loopback. Interrupted nested exact-cli builds without offline and locked flags."
+    }
+  ],
+  "dependencies": [
+    "contract/cli agent",
+    "delivery startup",
+    "trust"
+  ],
+  "gates": {
+    "npm run check": "timeout 60s, oracle/gate.txt",
+    "components": [
+      "caps 0",
+      "caps tests 0",
+      "issues 0",
+      "ref 0"
+    ]
+  },
+  "focused": {
+    "passed": 11,
+    "failed": 0,
+    "calls_by_thread": {
+      "agent_manifest_tests::seeded_agent_manifest_sidecar_is_opt_in_and_zero_js": 83,
+      "-": 41,
+      "output::list_maximum_tests::a_generated_route_cannot_replace_a_referenced_asset": 18,
+      "output::list_maximum_tests::a_route_directory_cannot_overlap_a_referenced_file": 45,
+      "output::list_maximum_tests::folded_names_ignore_case_and_canonical_equivalence_only": 10,
+      "output::list_maximum_tests::reply_only_list_maximum_stays_within_its_brotli_ceiling": 147,
+      "output::list_maximum_tests::unicode_case_aliases_cannot_replace_referenced_assets": 156,
+      "output::tests::hello_and_notes_build_without_a_runtime_on_path": 121,
+      "output::tests::identical_artifacts_share_brotli_measurement": 26,
+      "output::tests::parallel_measure_matches_sequential": 13,
+      "output::tests::unmeasured_publication_compresses_nothing": 18
+    }
+  }
 }

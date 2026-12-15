@@ -29,6 +29,9 @@ def harvest(run,work,rust,record):
     cmd=['cargo','run','--offline','--locked','--profile','test','-p','exact-static-web','--example']
     data=run(*cmd,'output_harvest',cwd=tree)
     assert run(*cmd,'output_unicode',cwd=tree)==P('unicode.lsrk').read_text()
+    import collisions
+    collisions.prepare(work,rust)
+    data+=run(*cmd,'output_harvest',cwd=tree)
     if record:P('oracle/vectors').write_text(data)
     assert data==P('oracle/vectors').read_text(), 'Rust vectors differ'
     shutil.rmtree(work)
