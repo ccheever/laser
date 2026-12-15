@@ -3,7 +3,7 @@ gpu/wgpu/examples/matched_wgpu.rs,10,example,untouched,0,,Pending
 gpu/wgpu/src/browser.rs,107,src,partial,1,browser.lsrk,Canvas dimensions and copy checks. WebGPU platform unavailable.
 gpu/wgpu/src/checks.rs,636,src,untouched,0,,Pending
 gpu/wgpu/src/convert.rs,259,src,partial,2,convert.lsrk,All converters. Host constructs typed descriptors and formats errors. 40 mutations refused.
-gpu/wgpu/src/execute.rs,1000,src,untouched,0,,Pending
+gpu/wgpu/src/execute.rs,1000,src,partial,1,execute.lsrk,Timing source positions layout and unpadding. Host owns command objects callbacks and diagnostics.
 gpu/wgpu/src/lib.rs,604,src,untouched,0,,Pending
 gpu/wgpu/src/submit.rs,591,src,untouched,0,,Pending
 gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk,Canvas actions and attachment edit gate. Host retains attachments and diagnostics.

@@ -15,3 +15,21 @@ pub fn test_wg_browser() -> bool:
 	if wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 1, fmt: 0, usage: 1): return false
 	if wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 2, fmt: 1, usage: 1): return false
 	return not wg_canvas_copy(present: true, width: 1, height: 2, tw: 1, th: 2, fmt: 0, usage: 2)
+
+pub fn test_wg_unpad() -> bool:
+	var data: FixedArray[u8, 4]=fixed_new()
+	if wg_unpad(mapped: b"abc", edit dst: data.as_mut_slice(), row: 2, pitch: 0): return false
+	if wg_unpad(mapped: b"abcd", edit dst: data.as_mut_slice(), row: 4, pitch: 3): return false
+	if wg_unpad(mapped: b"abcde", edit dst: data.as_mut_slice(), row: 2, pitch: 2): return false
+	if wg_unpad(mapped: b"abc", edit dst: data.as_mut_slice(), row: 2, pitch: 3): return false
+	if not wg_unpad(mapped: b"ab.cd.", edit dst: data.as_mut_slice(), row: 2, pitch: 3): return false
+	if data[0]!=97 or data[1]!=98 or data[2]!=99 or data[3]!=100: return false
+	return wg_unpad(mapped: b"abcd", edit dst: data.as_mut_slice(), row: 2, pitch: 2)
+
+pub fn test_wg_views() -> bool:
+	if wg_layers(0)!=1 or wg_layers(1)!=1 or wg_layers(2)!=2: return false
+	if wg_array(layers: 0, seed: 0) or wg_array(layers: 1, seed: 2): return false
+	if not wg_array(layers: 1, seed: 1) or not wg_array(layers: 2, seed: 0): return false
+	if wg_excerpt(column: 81, count: 200)!=0 or wg_excerpt(column: 82, count: 200)!=1: return false
+	if wg_excerpt(column: 160, count: 160)!=0 or wg_excerpt(column: 161, count: 161)!=1: return false
+	return wg_position(source: b"\xff", offset: 0, length: 1, line: 1, column: 1)==0

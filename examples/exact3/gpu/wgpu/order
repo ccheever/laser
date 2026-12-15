@@ -2,3 +2,7 @@ surfaces.lsrk
 convert.lsrk
 browser.lsrk
 window.lsrk
+vendor/device/types.lsrk
+vendor/base/005/text.lsrk
+types.lsrk
+execute.lsrk

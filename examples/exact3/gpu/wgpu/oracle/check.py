@@ -41,6 +41,7 @@ if mode=='replay':
     lines=vectors.read_text().splitlines()
     if 'WG_FILE' in env:
         impl=Path(env['WG_FILE']).read_text()
+        if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/005/text.lsrk"])+impl
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
         lines=[v for v in lines if v.split('(')[0] in names]
     import tempfile
@@ -68,6 +69,7 @@ if mode=='bench':
     Path('oracle/bench.csv').write_text(csv)
     sys.exit()
 with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
+with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
 for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
 with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']

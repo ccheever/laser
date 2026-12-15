@@ -5,6 +5,7 @@ use std::cell::Cell;
 #[test]
 fn vectors() {
     window::collect(); edits();
+    execute::collect();
     crate::conversions::collect(); crate::conversions::descriptors(); masks();
     use surfaces::{CanvasGot, CanvasStep, canvas_step};
     use wgpu::CurrentSurfaceTexture as Got;

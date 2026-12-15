@@ -38,3 +38,15 @@ publication. Acquisition errors on a live swapchain and WebGPU size checks
 have private K tests only. The host still owns the native window map,
 context, pipeline, blit and platform calls. The first integrated run
 through the generated library reproduced the reference timestamp failure.
+
+## Execution
+
+K computes timestamp validity and duration, UTF-8 byte range and scalar
+column, excerpt start, array view selection, aligned dimensions, pitches,
+upload credit and removal of row padding. It uses the unchanged device
+format functions and base snapshot 005 text validator. The two halves of
+a u64 widen exactly. No sentinel can encode an absent timestamp because
+the unit period admits every u64. The first 1,911 vectors agreed. The
+clock mismatch in the GPU test is visible before conversion. A host
+trace recorded (4934327748291, 0, 1.0) for the render pass and (0, 0,
+1.0) for compute. Both Rust and K refuse reversed ticks.

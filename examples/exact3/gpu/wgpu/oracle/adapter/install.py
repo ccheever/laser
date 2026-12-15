@@ -96,3 +96,31 @@ def install(src):
         _=>Err((Presented::Again,Some(format!("{got:?}"))))
     }''')
     p.write_text(s)
+    p=src/'execute.rs'
+    s=body(p.read_text(),'ticks_to_nanos(','''
+    let call=|presence|crate::k::wg_ticks(start,end,period_ns.to_bits(),presence).unwrap();
+    (call(true)!=0).then(||call(false))''')
+    s=body(s,'position(','''
+    let p=crate::k::wg_position(source.as_bytes(),at.offset,at.length,at.line_number,at.line_position).unwrap();
+    (p!=0).then_some(((p>>32) as usize,p as u32 as usize))''')
+    a=s.index('let start = (column - 1)')
+    b=s.index('let mut chars =',a)
+    s=s[:a]+'''let start=crate::k::wg_excerpt(column as u64,row.chars().count() as u64).unwrap() as usize;
+        '''+s[b:]
+    s=replace(s,'d.layers.max(1)','crate::k::wg_layers(d.layers).unwrap()')
+    s=replace(s,'''let dimension = (d.layers > 0).then_some(wgpu::TextureViewDimension::D2Array);
+                #[cfg(debug_assertions)]
+                let dimension = dimension.filter(|_| self.seed_layers != 2);''','''#[cfg(debug_assertions)] let seed=self.seed_layers;
+                #[cfg(not(debug_assertions))] let seed=0;
+                let dimension=crate::k::wg_array(d.layers,seed).unwrap().then_some(wgpu::TextureViewDimension::D2Array);''')
+    s=replace(s,'let (bw, bh) = d.format.block_size();','let extent=|n|crate::k::wg_extent(d.format as u32,n).unwrap() as u32;')
+    s=replace(s,'r.width.next_multiple_of(bw)','extent(r.width)')
+    s=replace(s,'r.height.next_multiple_of(bh)','extent(r.height)')
+    s=replace(s,'d.format.row_bytes(r.width) * u64::from(block_rows)','crate::k::wg_texture_bytes(d.format as u32,r.width,r.height).unwrap()')
+    s=replace(s,'let pitch = row.div_ceil(256) * 256;', 'let pitch=crate::k::wg_pitch(d.size.width,d.format as u32).unwrap() as u32;')
+    s=replace(s,'''let bytes = data
+                        .chunks_exact(pitch as usize)
+                        .flat_map(|r| r[..row as usize].iter().copied())
+                        .collect();''','''let mut bytes=vec![0;row as usize*desc.size.height as usize];
+                    assert!(crate::k::wg_unpad(&data,&mut bytes,row,pitch).unwrap());''')
+    p.write_text(s)
