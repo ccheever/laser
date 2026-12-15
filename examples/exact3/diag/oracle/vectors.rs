@@ -205,6 +205,18 @@ fn extra() {
         .consequence(Diagnostic::new(rust::ids::CLI_UNKNOWN_VERB, "child"));
     render(&d);
     builders();
+    let mut inventory = vec![];
+    let mut schedule = vec![];
+    for row in ENTRIES {
+        part(&mut inventory, row.id.name.as_bytes());
+        part(&mut schedule, row.id.name.as_bytes());
+        for (kind, path) in [(2, "input"), (1, "record.json"), (2, "repaired")] {
+            schedule.push(kind);
+            part(&mut schedule, format!("{}/{path}", row.id.name).as_bytes());
+        }
+    }
+    send(22, &inventory, b"", b"");
+    send(24, b"", b"", &schedule);
     render_argv(&["09AZaz".into()]);
     render(
         &d.clone()

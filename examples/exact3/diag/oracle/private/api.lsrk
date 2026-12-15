@@ -12,3 +12,13 @@ pub fn test_dg_dispatch_invalid() -> bool:
 	var b: FixedArray[u8,32]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
 	return dg_run(op: 1, s: b"", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)
+
+pub fn test_dg_dispatch_boundaries() -> bool:
+	facets no_gc, fuel
+	if not dg_refusal(op: 23, s: b"[\"a\",\"usage\",\"error\",\"x\"]", aux: b""): return false
+	if not dg_refusal(op: 19, s: b"\x01\x01", aux: b""): return false
+	if not dg_refusal(op: 2, s: b"{}", aux: b""): return false
+	var t: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return dg_run(op: 1, s: b"", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)
