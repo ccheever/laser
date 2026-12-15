@@ -9,7 +9,7 @@ macro_rules! shader {
 #[cfg(exact_baked_shaders)]
 macro_rules! shader {
     ($path:literal) => {
-        ""
+        include_str!("kept/baked.txt")
     };
 }
 pub(crate) use shader;

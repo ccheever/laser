@@ -26,6 +26,9 @@ fn main() {
     fs::create_dir(path.join("kept")).unwrap();
     fs::write(path.join("kept/fixture.src"), SOURCE).unwrap();
     files.push(path.join("kept/fixture.src"));
+    let n = k::g3_shader(SOURCE.as_bytes(), true, &mut []).unwrap();
+    assert_eq!(n, 0);
+    fs::write(path.join("kept/baked.txt"), vec![0u8; n as usize]).unwrap();
     for file in files {
         let src = fs::read(&file).unwrap();
         let n = usize::try_from(k::g3_keep(&src, &mut []).unwrap()).unwrap();
@@ -35,7 +38,26 @@ fn main() {
         let name = file.file_name().unwrap().to_str().unwrap();
         fs::write(path.join("kept").join(format!("{name}.txt")), buf).unwrap();
     }
-    for i in 0..6 {
-        println!("{}", k::g3_list(i).unwrap());
+    for i in 0..=k::g3_list_count().unwrap() {
+        let mut buf = [0u8; 32];
+        let n = k::g3_list_name(i, &mut buf).unwrap() as usize;
+        println!(
+            "look {} {}",
+            k::g3_list(i).unwrap(),
+            std::str::from_utf8(&buf[..n]).unwrap()
+        );
+    }
+    let mut i = 0;
+    loop {
+        let mut buf = [0u8; 32];
+        let n = k::g3_override_name(i, &mut buf).unwrap() as usize;
+        let name = std::str::from_utf8(&buf[..n]).unwrap();
+        let width = k::g3_override_width(i).unwrap();
+        if width == 0 {
+            println!("type {} {}", k::g3_override_id().unwrap(), name);
+            break;
+        }
+        println!("field {width} {name}");
+        i += 1;
     }
 }

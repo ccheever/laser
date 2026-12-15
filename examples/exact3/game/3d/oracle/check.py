@@ -14,15 +14,16 @@ info = dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
             exact3=os.environ['EXACT3_PIN'], host=platform.platform(), commands=[], rungs={})
 print(work, flush=True)
 
-def run(*args, cwd=work, refuse=False, binary=False):
+def run(*args, cwd=work, refuse=False, binary=False, merged=False):
     cmd = list(map(str,args))
     short = ' '.join(cmd)
     for a,b in [(laser,'$LASER'),(str(work),'$WORK'),(str(tree),'$RUST_TREE'),
                 (str(target),'$CARGO_TARGET_DIR'),(str(root),'$CRATE')]:
         short = short.replace(a,b)
     log = work/f'run{len(info["commands"])}.log'
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    log.write_bytes(p.stdout+p.stderr)
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merged else subprocess.PIPE,
+                       timeout=15 if args[0]=='node' else None)
+    log.write_bytes(p.stdout+(p.stderr or b''))
     info['commands'].append(dict(command=short, exit=p.returncode))
     if bool(p.returncode) != refuse:
         sys.exit(short[:260]+'\n'+log.read_text(errors='replace')[-2400:])
@@ -56,7 +57,9 @@ def harvest():
     if mode=='harvest':
         (oracle/'text.hex').write_text(result.hex()+'\n')
     assert bytes.fromhex((oracle/'text.hex').read_text())==result,'Rust oracle drift'
-    for key in ['surface','light','finish','defaults']:
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,oracle/'wire.rs','-o','wire')
+    run('./wire')
+    for key in ['surface','light','finish','defaults','wire','metadata']:
         raw=(work/(key+'.bin')).read_bytes()
         path=oracle/(key+'.hex')
         if mode=='harvest':
@@ -74,6 +77,14 @@ def join():
     digest=Path('vendor/game/data/digest.lsrk').read_text()
     for fn in ['gd_fnv','gd_fnv1a']:
         util+='pub fn '+fn+'('+digest.split('pub fn '+fn+'(',1)[1].split('\n\n',1)[0]+'\n'
+    data=Path('vendor/game/data')
+    util+=re.search(r'(?m)^const GD_NONE:.*$',(data/'text.lsrk').read_text())[0]+'\n'
+    for file,marker in [('types','record GDReader:'),('codec','fn gd_reader('),
+            ('codec','fn gd_error('),('codec','fn gd_take('),('codec','fn gd_width('),
+            ('codec','pub fn gd_canonical32('),('codec','pub fn gd_canonical64('),
+            ('codec','fn gd_read('),('codec','pub fn gd_put(')]:
+        text=(data/(file+'.lsrk')).read_text()
+        util+=marker+text.split(marker,1)[1].split('\n\n',1)[0]+'\n'
     for file,marker in [('types','record GMV3:'),('vector','pub fn gm_v3_dot(')]:
         text=Path(f'vendor/game/math/{file}.lsrk').read_text()
         util+=marker+text.split(marker,1)[1].split('\n\n',1)[0]+'\n'
@@ -110,8 +121,9 @@ def verify():
 def wasm(tests):
     names=re.findall(r'(?m)^pub fn (test_g3_\w+)',tests)
     assert names
+    names.sort(key=lambda n:n!='test_g3_full_width_cursor')
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm',
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+        '--wasm-ld-arg','-zstack-size=1048576')
     run('node',oracle/'wasm.mjs',*['laser_'+n for n in names])
     return len(names)
 
@@ -134,6 +146,14 @@ def replay(code,tests):
         ('(trans<<19)','(trans<<18)'),
         ('slots[31]=m.rim','slots[31]=m.sway'),
         ('word>>24','word>>23'),
+        ('name: b"pattern_strength"','name: b"patternStrength"'),
+        ('name: b"ModelLook"','name: b"ModelLooks"'),
+        ('if v.mask>255','if v.mask>=255'),
+        ('at:, kind: 9, bits:', 'at:, kind: 3, bits:'),
+        ('if not skip and dst.len<14','if not skip and dst.len<=14'),
+        ('status: 1, detail: r.code','status: 1, detail: 1'),
+        ('w[0]=w[0]|','w[0]=w[0]&'),
+        ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     for i,(old,new) in enumerate(edits):
         assert code.count(old)==1
@@ -144,8 +164,10 @@ def replay(code,tests):
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
 if mode not in ('build','replay','check','harvest','integrate','bench'):
-    sys.exit('usage: check.sh [build|replay|harvest]')
+    sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
 if mode in ('harvest','check'):
+    from schema import audit
+    info['handoff']=audit(tree,work,run,laser)
     flags=harvest()
 code,tests=join()
 if mode=='replay':
@@ -153,6 +175,8 @@ if mode=='replay':
     shutil.rmtree(work)
     sys.exit()
 verify()
+from modules import modules
+info['module_graph']=modules(work,run,laser,code)
 if mode=='build': sys.exit()
 if mode=='bench':
     from bench import measure

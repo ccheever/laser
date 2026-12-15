@@ -301,3 +301,9 @@ pub(crate) fn from_environment(v: k::G3Environment) -> Environment {
         },
     }
 }
+
+impl Default for ShadowQuality {
+    fn default() -> Self {
+        [Self::Standard, Self::High][k::g3_shadow_quality_default().unwrap() as usize]
+    }
+}

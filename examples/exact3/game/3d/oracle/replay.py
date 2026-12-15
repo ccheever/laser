@@ -13,13 +13,13 @@ def generate(oracle,counts,literal):
         code.append(f'fn g3_same_{name}(v: G3{name}, row: Slice[u8]) -> bool:')
         code.extend(f'\tif v.{f}!=row.read_u32_le({4*i}): return false' for i,f in enumerate(fields))
         code.append('\treturn true')
-    for name,size in [('defaults',568),('finish',72),('light',100),('surface',400)]:
+    for name,size in [('defaults',568),('finish',72),('light',100),('surface',400),('wire',192),('metadata',48)]:
         data=bytes.fromhex((oracle/(name+'.hex')).read_text())
         assert len(data)%size==0 and len(data)>0
         counts[name]=len(data)//size
         table='G3_'+name.upper()+'_CASES'
         code.append(literal(table,data))
-        if name in ('light','surface'):
+        if name in ('light','surface','wire'):
             for start in range(0,counts[name],48):
                 end=min(start+48,counts[name])
                 code.extend(['@export_abi', f'pub fn test_g3_{name}_{start}() -> bool:',

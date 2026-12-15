@@ -8,7 +8,7 @@ mod text;
 #[inline(never)]
 fn process(path: u32, input: &str, dst: &mut [u8]) -> usize {
     match path {
-        0 => text::keep(std::str::from_utf8(input.as_bytes()).unwrap(), dst),
+        0 => text::keep(std::str::from_utf8(black_box(input.as_bytes())).unwrap(), dst),
         1 => k::g3_keep(input.as_bytes(), dst).unwrap() as usize,
         _ => text::keep(input, dst),
     }

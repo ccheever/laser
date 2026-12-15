@@ -47,15 +47,45 @@ def builders(source):
         pos=source.index('pub struct '+label+' {')
         start=source.rindex('#[derive(',0,pos)
         source=source[:start]+source[start:pos].replace('Default, ','')+source[pos:]
-    return source
+    return (source.replace(', exact_game_core::Data)]', ')]')
+            .replace('Debug, Default, PartialEq, Eq)]\npub enum ShadowQuality',
+                     'Debug, PartialEq, Eq)]\npub enum ShadowQuality').replace('    #[default]\n',''))
 
-def registry(ids):
+def declaration(rows):
+    # The generic Cursor API requires a statically typed field at each slot.
+    slots=[]
+    told=[]
+    fields=[]
+    for i,(_,width,name) in enumerate(r for r in rows if r[0]=='field'):
+        ty='Option<f32>' if width=='1' else f'Option<[f32;{width}]>'
+        slots.append(f'd::Slot{{tag:{i},name:"{name}",shape:<{ty} as Data>::shape,skip:d::skip::<{ty}>,default:None}}')
+        told.append(f'd::Told{{unit:"",default:None,about:<{ty} as Data>::about}}')
+        fields.append(f'{name}: c.field(r)?')
+    (_,key,label),=[r for r in rows if r[0]=='type']
+    return f"""
+    static SLOTS:&[d::Slot]=&[{','.join(slots)}];
+    const DECLARED_ID:u64={key};
+    impl d::Named for {label} {{ const NAME:&'static str="{label}"; }}
+    impl d::SavedField for {label} {{ const INLINE:bool=true; }}
+    static ABOUT:d::About=d::About::Record("{label}",d::Fields{{
+        form:d::Form::Named,fields:&[{','.join(told)}],marked:&d::DESCRIBED
+    }});
+    fn saved(r:&mut Reader,id:u64)->Result<{label},DecodeError>{{
+        let mut c=d::Cursor::default();
+        c.plan(r,id,SLOTS)?;
+        let value={label}{{{','.join(fields)}}};
+        c.finish(r);
+        Ok(value)
+    }}
+    """
+
+def registry(entries):
     # Associated constants and the static list use K's ordered ID table.
     # The runtime call verifies the actual static against the linked module.
-    assert len(ids)==6
-    names=['Solid','Sun','Fill','Environment','ModelLook']
+    ids=[key for kind,key,_ in entries if kind=='look']
+    label,*names=[name for kind,_,name in entries if kind=='look']
     rows=[]
-    code=['mod bridge;','use exact_game_core::{Class,Component,Listed,ListId,List,Look,LookEntry};',
+    code=['mod bridge; mod values_data;','use exact_game_core::{Class,Component,Listed,ListId,List,Look,LookEntry};',
           f'const LIST_ID: ListId=ListId({ids[0]});']
     for i,ty in enumerate(names):
         code.append(f'''impl Component for {ty} {{
@@ -69,7 +99,7 @@ def registry(ids):
         rows.append(f'LookEntry{{id:<{ty} as Component>::ID,name:exact_game_core::data::shown("{ty}")}}')
     code.append('''pub fn list() -> &'static List {
         static LIST: List=List {
-            id:LIST_ID, name:exact_game_core::data::shown("exact-game-3d::exact_game_3d"),
+            id:LIST_ID, name:exact_game_core::data::shown("G3_LIST_NAME"),
             #[cfg(not(all(target_arch="wasm32",not(debug_assertions))))]
             path:module_path!(),columns:&[],looks:&['''+','.join(rows)+'''],
             resources:&[],cues:&[],deadlines:None,
@@ -80,7 +110,7 @@ def registry(ids):
         }
         &LIST
     }''')
-    return '\n'.join(code)+'\n'
+    return '\n'.join(code).replace('G3_LIST_NAME',label)+'\n'
 
 def prepare(run,work,tree):
     dest=work/'overlay'
@@ -121,10 +151,12 @@ path = "lib.rs"
     (work/'source.rs').write_text(fixture)
     shutil.copy(here/'constants.rs',work)
     run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib','constants.rs','-o','constants')
-    ids=list(map(int,run('./constants').splitlines()))
+    entries=[s.split() for s in run('./constants').splitlines()]
+    (src/'declaration.rs').write_text(declaration(entries))
+    shutil.copy(here/'data.rs',src/'values_data.rs')
     lib=src/'lib.rs'
     source=builders(lib.read_text().split('components! {')[0])
-    lib.write_text(source.replace('use exact_game_core::components;','')+registry(ids))
+    lib.write_text(source.replace('use exact_game_core::components;','')+registry(entries))
     for file in ['bridge.rs','finishes.rs','encode.rs','text.rs']:
         shutil.copy(here/file,src)
     for sub in ['3d/tests','3d/examples','sky/tests','3d/src/text']:
@@ -133,17 +165,41 @@ path = "lib.rs"
     for p in (tree/'game/3d/src').rglob('*.rs'):
         if p.name not in ['lib.rs','finishes.rs','encode.rs','text.rs']:
             assert p.read_bytes()==(dest/p.relative_to(tree)).read_bytes()
-    return game
+    shutil.copy(tree/'game/3d/src/text.rs',work)
+    shutil.copy(here.parent/'shaders.rs',work)
+    run('rustc','--edition=2021','-O','--extern','k=libg3_native.rlib','shaders.rs','-o','shaders')
+    shaders,cases=map(int,run('./shaders',tree/'game/3d/src').split())
+    assert shaders==16 and cases==96
+    return game,dict(shaders=shaders,capacities=cases)
 
 def integrate(run,work,tree):
-    game=prepare(run,work,tree)
+    game,shader_check=prepare(run,work,tree)
     print('Testing unmodified 3D and sky against the K library',flush=True)
     output=run('cargo','test','--offline','--locked','--release','--no-fail-fast',
-        '-p','exact-game-3d','-p','exact-game-sky','--','--test-threads=2',cwd=game)
+        '-p','exact-game-3d','-p','exact-game-sky','--','--test-threads=2',cwd=game,merged=True)
+    counts={}
+    for line in output.splitlines():
+        if 'Running ' in line or 'Doc-tests ' in line:
+            m=re.search(r'exact[-_]game[-_](3d|sky)',line)
+            if m: owner='exact-game-'+m[1]
+        match=re.match(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',line)
+        if match:
+            count=counts.setdefault(owner,dict(passed=0,ignored=0,programs=0))
+            count['passed']+=int(match[1])
+            count['ignored']+=int(match[2])
+            count['programs']+=1
+    assert counts['exact-game-3d']['passed']>=232 and counts['exact-game-sky']['passed']>=5
     results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',output)
     assert results and 'finishes_preserve_the_surface_pattern_and_inherited_light ... ok' in output
     assert 'seeded_crlf_keeps_the_same_shader_bytes ... ok' in output
     assert 'sky_and_vortex_validate_coexist_with_bloom_and_occlude_foreground ... ok' in output
-    return dict(profile='release', packages=['exact-game-3d','exact-game-sky'],
+    # Re-run the very same wire harness against the integrated public API.
+    # Use a separate example only after the unchanged package tests finish.
+    shutil.copy(here.parent/'wire.rs',game/'3d/examples/g3_values_wire.rs')
+    run('cargo','run','--offline','--locked','--release','-p','exact-game-3d',
+        '--example','g3_values_wire',cwd=game)
+    for name in ['wire','metadata']:
+        assert (game/(name+'.bin')).read_bytes()==bytes.fromhex((here.parent/(name+'.hex')).read_text())
+    return dict(profile='release', packages=counts,shader_check=shader_check,wire_cases=325,evolved_cases=258,
                 passed=sum(int(a) for a,b in results), ignored=sum(int(b) for a,b in results),
                 programs=len(results), archive_sha256=hashlib.sha256((work/'libg3.a').read_bytes()).hexdigest())

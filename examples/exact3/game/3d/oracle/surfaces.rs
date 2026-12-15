@@ -274,6 +274,7 @@ fn surfaces(seed: &mut u32) {
         word(&mut defaults, s.quality as u32);
         word(&mut defaults, s.filter_radius.to_bits());
     }
+    assert_eq!(ShadowQuality::default(), Shadows::default().quality);
     let fog = Fog::default();
     floats(&mut defaults, &[fog.density, fog.falloff, fog.base]);
     defaults.extend(list().id.0.to_le_bytes());

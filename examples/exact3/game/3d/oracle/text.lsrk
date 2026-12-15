@@ -39,4 +39,5 @@ pub fn test_g3_shader_modes() -> bool:
 
 @export_abi
 pub fn test_g3_full_width_cursor() -> bool:
+	if g3_values_next_line(end: 0, size: 1)!=1: return false
 	return g3_values_next_line(end: 0xffffffff, size: 0xffffffff)==0xffffffff

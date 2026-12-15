@@ -184,9 +184,13 @@ pub fn g3_sun_shadows(value: G3Sun, shadows: u32) -> G3Sun:
 	return v
 
 @export_abi
+pub fn g3_shadow_quality_default() -> u32:
+	return 0
+
+@export_abi
 pub fn g3_shadows_new() -> G3Shadows:
 	facets no_gc
-	return G3Shadows(cascades: 3, size: 2048, distance: 0x42480000, quality: 0, filter_radius: 0x40200000)
+	return G3Shadows(cascades: 3, size: 2048, distance: 0x42480000, quality: g3_shadow_quality_default(), filter_radius: 0x40200000)
 
 @export_abi
 pub fn g3_shadows_default() -> G3Shadows:
@@ -248,4 +252,25 @@ pub fn g3_list(slot: u32) -> u64:
 	if slot==3: return gd_fnv1a(b"Fill")
 	if slot==4: return gd_fnv1a(b"Environment")
 	if slot==5: return gd_fnv1a(b"ModelLook")
+	return 0
+
+@export_abi
+pub fn g3_list_count() -> u32:
+	return 5
+
+pub fn g3_values_name(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len>dst.len: return 0
+	for i in 0..<name.len:
+		dst[i]=name[i]
+	return name.len
+
+@export_abi
+pub fn g3_list_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d", edit dst:)
+	if slot==1: return g3_values_name(name: b"Solid", edit dst:)
+	if slot==2: return g3_values_name(name: b"Sun", edit dst:)
+	if slot==3: return g3_values_name(name: b"Fill", edit dst:)
+	if slot==4: return g3_values_name(name: b"Environment", edit dst:)
+	if slot==5: return g3_values_name(name: b"ModelLook", edit dst:)
 	return 0
