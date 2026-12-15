@@ -230,3 +230,9 @@ pub fn test_st_contact_rounding() -> bool:
 	let small=GMV3(x: 0.01,y: 0.0,z: 0.0)
 	let bounded=st_guard(v:,start: zero,goal: small,l:,avoid: false,radius: 0.0)
 	return bounded.x<small.x and bounded.x>0.00999
+
+pub fn test_st_digest_partial() -> bool:
+	var partial: FixedArray[u32,6]=fixed_new()
+	if st_digest_tick(previous: 1,words: partial.as_slice())!=0: return false
+	var dst: FixedArray[u8,18]=fixed_new()
+	return st_print_digest(value: 0,edit dst: dst.as_mut_slice())==19 and dst[0]==0
