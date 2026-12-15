@@ -221,3 +221,23 @@ and style/children.rs. All four comparisons matched. These files
 contain 12, 10, 2 and 1 test cases respectively. The adapter build
 warns about unused Rust helpers, an unused order import and taking
 mutable references to temporary maximum budgets.
+
+## Compiler change during the 57ddbe47c run
+
+The previous pin passed the main 149 checks, 23 seeded mutations, the
+112 and 67 release tests and six journal and boundary checks. The
+compiler changed between the first and last checksum reads. The
+evidence writer correctly stopped at the following assertion.
+
+```
+File "oracle/limits.py", line 21, in <module>
+    assert data["compiler_sha256"]==tree.run("sha256sum",tree.laser).split()[0]
+AssertionError
+```
+
+The new run starts at 9a723f226 with compiler 2f0700f0. It regenerates
+the evidence from the Rust oracle and keeps both checksum and joined
+source assertions. The transaction group added a fourth tree test
+requiring an observation record to stay live when a tree-only restore
+is refused. The second suite counts all the transaction tests it joins
+and explicitly requires the new guard.

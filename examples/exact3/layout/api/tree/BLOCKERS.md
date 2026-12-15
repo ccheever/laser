@@ -150,3 +150,10 @@ projection for frequently read dependencies.
 The compiler examples above explain the current representation. The
 shared session can use explicit handles and request loops on this pin.
 It still needs a single lifetime protocol across the group boundaries.
+
+## Compiler 2f0700f0
+
+The three small probes still fail on this pin. The loan, callback and
+import checks exit with codes 1, 2 and 2 respectively and the same
+diagnostics as on 378c10b8. New support for cross-file calls does
+not extend the public record form to the boolean field in this probe.
