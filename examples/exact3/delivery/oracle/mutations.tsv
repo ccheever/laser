@@ -71,3 +71,9 @@ files	done==0 and embedded	done==0 and not embedded
 files	not found: op=11	not found: op=12
 files	hashes[i*32+j]	hashes[j]
 files	if transaction: return 3	if transaction: return 2
+startup	ch+=32	ch+=31
+startup	length>32768	length>32769
+startup	not domain or	not domain and
+startup	writes<floor	writes>floor
+startup	abi>binary_abi	abi<binary_abi
+startup	boot_time>j[1]	boot_time<j[1]

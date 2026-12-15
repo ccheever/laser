@@ -1,3 +1,4 @@
+mod startup;
 mod files;
 mod boot_bytes;
 include!(env!("MAX_BOOT"));
@@ -56,6 +57,7 @@ fn main() {
         "assets" => assets::replay(),
         "manifest" => manifest::replay(),
         "files" => files::replay(),
+        "startup" => startup::replay(),
         "boot_bytes" => boot_bytes::replay(),
         "trust" => trust::replay(),
         "signature" => trust::signatures(),

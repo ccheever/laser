@@ -185,3 +185,26 @@ The same mutation was caught. Other earlier build errors included E0107
 from importing the delivery Result alias into the fault recorder and
 `K line 215: index a named slice` in the frame comparison. Explicit
 std::result::Result and passing a count alongside the fixed array fixed them.
+
+## Startup and replay audit
+
+[observed] The startup continuation orders owner and binary hashing,
+directory setup, lease acquisition, embedded initialization, clock-only
+changes and advancing stored trust. A separate continuation releases the
+lock to inspect active and recovery receipts, reacquires it and checks for
+staleness. K rejects reserved bundle components and checks the bootstrap
+size before calling the Rust JSON decoder. A changed schema-floor test
+survived when both the read and write constraints failed at once.
+`{"ok":true,"passed":27,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":522.701}`
+Adding an independently readable lower write and valid higher write exposed
+the change. Six startup mutations are now detected.
+
+[observed] Paired Cargo runs compare passed case names. A typed forwarding
+layer records the set of completed K calls on each named test thread in
+the mixed run only. [cases.tsv](oracle/cases.tsv) omits anonymous workers
+and includes named subprocesses. First reporting missed a multiline
+should_panic attribute. The extractor now checks the number of declarations
+in each file. Hits demonstrate execution of those functions. A hit alone
+cannot show that K owns the entire behavior under test. Mixed-only test
+rows conservatively stay at rung 1. K symbols used in tests are recorded
+separately from the uninstrumented syscall histories.

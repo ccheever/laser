@@ -448,6 +448,72 @@
         "wasm32": 12
       }
     },
+    "startup": {
+      "rung1": {
+        "commands": [
+          "$LASER verify $LANE_ROOT/scratch/delivery/startup.lsrk --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/startup.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libstartup.a"
+        ],
+        "approved": 40,
+        "residual": 1,
+        "sha256": "d018a87d24eecaaf0152692392ec2fe3f355da9cefb2177a65b57e21d6d32820"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors startup",
+          "$LASER test $LANE_ROOT/scratch/delivery/startup_suite.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsrk --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/startup_suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/startup.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/startup.wasm"
+        ],
+        "rejected": [
+          [
+            "ch+=32",
+            "ch+=31",
+            4
+          ],
+          [
+            "length>32768",
+            "length>32769",
+            1
+          ],
+          [
+            "not domain or",
+            "not domain and",
+            1
+          ],
+          [
+            "writes<floor",
+            "writes>floor",
+            2
+          ],
+          [
+            "abi>binary_abi",
+            "abi<binary_abi",
+            1
+          ],
+          [
+            "boot_time>j[1]",
+            "boot_time<j[1]",
+            1
+          ]
+        ],
+        "vectors": 27,
+        "tests": 28,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "d2a4ed2efe4fd01acacb2327f1d5a82071236309face742c5e2d9c4bfbfc031d",
+        "wasm32": 28
+      }
+    },
     "files": {
       "rung1": {
         "commands": [
@@ -947,9 +1013,9 @@
         "observed": 11
       },
       "delivery/tests/launch_work.rs": {
-        "declared": 12,
-        "passed": 12,
-        "observed": 12
+        "declared": 13,
+        "passed": 13,
+        "observed": 13
       },
       "delivery/tests/repair/mod.rs": {
         "declared": 33,
