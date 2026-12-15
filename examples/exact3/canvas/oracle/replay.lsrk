@@ -457,7 +457,7 @@ fn canvas_replay_attribute(s,want: Slice[u8]) -> bool:
 
 fn canvas_replay_spacing(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var dst: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,544]=fixed_new()
 	var terms: FixedArray[f64,2]=fixed_new()
 	var attrs: FixedArray[f64,11]=fixed_new()
 	var cmd: FixedArray[f64,32]=fixed_new()

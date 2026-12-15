@@ -32,7 +32,7 @@ fn test_canvas_private_font() -> bool:
 	if not canvas_finite(canvas_length_px(s: b"1e2q",percent: false)): return false
 	if canvas_serialize_font(s: b"",families: true,edit dst: dst.as_mut_slice())!=0: return false
 	if canvas_size_string(size: 1.0,edit dst: dst.as_mut_slice().take_mut(31))!=0: return false
-	if canvas_size_string(size: -1.0,edit dst: dst.as_mut_slice())!=0: return false
+	if canvas_size_string(size: -1.0,edit dst: dst.as_mut_slice())!=2: return false
 	if canvas_size_string(size: f64_from_bits(0x7ff0000000000000),edit dst: dst.as_mut_slice())!=8: return false
 	let n=canvas_parse_font(s: b"1px/120% SANS-SERIF,MONOSPACE,CURSIVE,UI-ROUNDED",edit dst: font.as_mut_slice())
 	if n==0: return false
