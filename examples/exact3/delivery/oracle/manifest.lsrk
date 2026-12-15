@@ -80,3 +80,26 @@ pub fn test_del_fallback_and_commit() -> bool:
   if del_recovery(activation: 7,before: 7,active: true,healthy: true,stable: false,was_stable: true): return false
   if not del_recovery(activation: 7,before: 7,active: true,healthy: true,stable: true,was_stable: true): return false
   return del_verify_recovery(done: 5,failed: false,missing: false)==6
+
+@export_abi
+pub fn test_del_radix_order() -> bool:
+  facets no_gc, fuel
+  var order: FixedArray[u32,9]=fixed_new()
+  var hashes: FixedArray[u8,128]=fixed_new()
+  var sizes: FixedArray[u64,4]=fixed_new()
+  hashes[0]=255
+  hashes[63]=2
+  hashes[95]=1
+  hashes[127]=2
+  if del_insert(digests: hashes.as_slice(),sizes: sizes.as_slice(),edit order: order.as_mut_slice())!=1: return false
+  if order[8]!=3 or order[0]!=2 or order[1]!=1 or order[2]!=0: return false
+  sizes[3]=1
+  return del_insert(digests: hashes.as_slice(),sizes: sizes.as_slice(),edit order: order.as_mut_slice())==2
+
+@export_abi
+pub fn test_del_set_cursor() -> bool:
+  facets no_gc, fuel
+  let s: Slice[u8]=b"\x01\x00\x00\x00\x01\x00\x00\x00b\x01\x00\x00\x00\x01\x00\x00\x00a"
+  if del_first_missing(s:,required: 0,available: 9)!=4: return false
+  if del_first_missing(s:,required: 9,available: 0)!=13: return false
+  return del_first_missing(s:,required: 0,available: 0)==0
