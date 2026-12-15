@@ -469,3 +469,12 @@ refusals. The contact-limit checks distinguished five further edits.
 Seven equivalent changes are listed in geometry/owned-survivors.tsv.
 All 61 targeted broad-phase edits were rejected. The additional sparse
 traces caught the reversed pair order on the 420-vector projection.
+
+The integrated broad projection passed 11 tree, ten refresh and ten
+topology cases. Four dependent tests passed with one ignored. The run
+used the proxy rows and the K-owned contact workspace in its geometry
+provider. GeoScratch and Proxy now have checked consumers. Adoption
+marks the first working consumer, while the respective file statuses
+continue to reflect the remaining storage and transaction boundaries.
+The refreshed body projection again passed 35 authoring and motion
+tests, 30 unit tests and four dependent tests with one ignored.

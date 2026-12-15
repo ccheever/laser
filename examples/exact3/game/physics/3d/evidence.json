@@ -90,10 +90,17 @@
         "integrated"
       ],
       "exit": 0
+    },
+    "bodies": {
+      "command": [
+        "bash",
+        "check.sh",
+        "integrated"
+      ],
+      "exit": 0
     }
   },
   "pending": [
-    "bodies",
     "broad",
     "terrain",
     "rows",
