@@ -1,0 +1,53 @@
+@export_abi
+pub fn test_g3_sky_patches() -> bool:
+	facets fuel
+	var raw: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	for i in 0..<48:
+		let b=G3_SKY_PATCHES.tail(260*i)
+		for j in 0..<32: raw[8+j]=b.read_u32_le(4*j)
+		for j in 0..<128: dst[j]=0
+		let code=g3_bounce_encode(light: G3DiffuseBounce(patch_first: 1), patches: raw.as_slice(), edit dst: dst.as_mut_slice())
+		if code!=b.read_u32_le(128) or not dst.as_slice().eq_at(0,b.tail(132).take(128)): return false
+	let light=G3DiffuseBounce(patch_first: 0)
+	if g3_bounce_encode(light:, patches: raw.as_slice().take(31), edit dst: dst.as_mut_slice())!=3: return false
+	if g3_bounce_encode(light:, patches: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(127))!=3: return false
+	return g3_bounce_encode(light: G3DiffuseBounce(patch_first: 2), patches: raw.as_slice(), edit dst: dst.as_mut_slice())==3
+
+@export_abi
+pub fn test_g3_sky_bounce_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	let b=G3_SKY_BOUNCE
+	var pos: u32=0
+	for i in 0..<8:
+		let slot=b.read_u32_le(pos)
+		let n=b.read_u32_le(pos+4)
+		let src=b.tail(pos+8).take(n)
+		let size=b.read_u32_le(pos+8+n)
+		let end=g3_bounce_text(src:, shader: b"", slot:, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+		if end!=size or not dst.as_slice().eq_at(0,b.tail(pos+12+n).take(size)): return false
+		pos+=12+n+size
+	let s=b"c += ambient * l[4].w;"
+	if g3_bounce_text(src: b"", shader: b"", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=GD_NONE: return false
+	if g3_bounce_text(src: s, shader: b"end", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice().take_mut(s.len))!=GD_NONE: return false
+	let end=g3_bounce_text(src: s, shader: b"end", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+	if end==GD_NONE or end<3: return false
+	return dst.as_slice().eq_at(end-3,b"end")
+
+@export_abi
+pub fn test_g3_sky_bounce_state() -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	let label=b"exact-game-3d::exact_game_3d::bounce"
+	if g3_bounce_list(0)!=G3_SKY_LISTS.read_u64_le(0) or g3_bounce_list(1)!=G3_SKY_LISTS.read_u64_le(8) or g3_bounce_list(2)!=0: return false
+	if g3_bounce_name(slot: 0, edit dst: name.as_mut_slice())!=label.len or not name.as_slice().eq_at(0,label): return false
+	if g3_bounce_name(slot: 1, edit dst: name.as_mut_slice())!=13 or not name.as_slice().eq_at(0,b"DiffuseBounce"): return false
+	if g3_bounce_name(slot: 2, edit dst: name.as_mut_slice())!=0: return false
+	let choices=b"\x00\x02\x01\x01\x00\x00\x00\x00"
+	for i in 0..<8:
+		if g3_bounce_sync(view: i>=4, present: (i&2)!=0, same: i%2==1)!=as_u32(choices[i]): return false
+	let q=g3_bounce_register(light: false, slot: 14)
+	if q.op!=21 or q.target!=14 or q.count!=128 or q.generation!=1 or q.first!=1: return false
+	return g3_bounce_register(light: true, slot: 4).first==0

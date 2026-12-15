@@ -145,6 +145,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./models/check.sh` | Check model effects, catalogue admission, texture pools, uploads, rigid sync and browser encoding |
 | `./animation/check.sh` | Replay clock intervals, slot revisions, weights, palette ranges and crowd work |
 | `./sockets/check.sh` | Compare host admission, paired poses, joint transforms, placement and vertex expansion |
+| `./sky/check.sh` | Check diffuse patch bytes, list identity, owner changes and shader assembly |
 | `./maps/check.sh` | Compare material shaders, registration, draw commands and projected bounds |
 | `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
@@ -193,9 +194,10 @@ Models currently adds 884.
 Animation currently adds 846.
 Sockets currently adds 398.
 Maps currently adds 385.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets and maps oracles outside the adapters contain 7,750
-Rust, 2,696 Python, 4,705 K and 14 JavaScript lines. The adapters contain
-5,814 Rust and 1,355 Python lines including templates and observers.
-The ten shell drivers have 80 lines. Scaffolding,
+Sky currently adds 78.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets, maps and sky oracles outside the adapters contain 7,823
+Rust, 2,763 Python, 4,758 K and 14 JavaScript lines. The adapters contain
+5,885 Rust and 1,391 Python lines including templates and observers.
+The eleven shell drivers have 87 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

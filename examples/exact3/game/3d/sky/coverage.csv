@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/3d/src/bounce.rs,121,src,untouched,0,,Interface published
-game/3d/src/bounce_tests.rs,41,test,untouched,0,,Interface published
+game/3d/src/bounce.rs,121,src,complete,2,bounce.lsrk,"K owns four-patch validation, payload bytes, list identity, global owner actions, registration and shader edits. 48 patch rows and eight shader suffixes."
+game/3d/src/bounce_tests.rs,41,test,replayed,2,bounce.lsrk,Both original unit tests ran through the native K encoder and shader expansion. Awaiting aggregate receipt.
 game/3d/src/cloud_shadow.rs,283,src,untouched,0,,Interface published
 game/3d/src/ibl.rs,196,src,untouched,0,,Interface published
 game/3d/src/presets.rs,336,src,untouched,0,,Interface published

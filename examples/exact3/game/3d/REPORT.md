@@ -8,9 +8,9 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 29 | 8,883 | 9 sources (3,322), 19 test files (5,526), 1 examples (35) |
+| Awaiting evidence | 27 | 8,721 | 8 sources (3,201), 18 test files (5,485), 1 examples (35) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 14 | 3,267 | 1 sources (747), 10 test files (2,467), 3 examples (53) |
+| 2 only | 16 | 3,429 | 2 sources (868), 11 test files (2,508), 3 examples (53) |
 | 3, integrated | 99 | 25,223 | 31 sources (9,331), 64 test files (15,795), 4 examples (97). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1158,3 +1158,14 @@ Following extraction of the maximum-size check, a fresh vertex
 mutation sample detected 36 changes out of 40. It hit three more
 workspace checks and the redundant used-offset check. The expanded
 socket gate passed 20 batches and all 110 directed changes at 11:06.
+
+## Diffuse sky lighting
+
+The first sky gate passed three batches and detected 27 directed edits.
+Lean recorded 212 approvals and 91 residual checks per target.
+The unmodified bounce tests both passed in the native overlay. The
+first early-return build passed a reference for a one-field ABI
+value. After correcting that, an all-zero patch and zero destination
+made a skipped writer indistinguishable from success. The test now
+poisons all 128 destination bytes and also asserts rejection of a
+short patch range. All 354 native early returns failed at 11:12.
