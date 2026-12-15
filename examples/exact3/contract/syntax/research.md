@@ -1546,3 +1546,31 @@ twenty-third merges were up to date at 49a000de2. Rebuilt and
 compared the ledger, both forms, shared fields, assembly, group
 list, test inputs and pins with a8f5b5be5. They matched, so these
 revisions share the same running combined check.
+
+## Joining pending calls to resolution
+
+The expression builder records a method inside its enclosing free
+call before it records the outer call. File close needs a stable
+partition into free calls then methods. cs_p_collect_calls retains
+the original indices and block flags, rebuilds edits from the
+argument list and closing cursor, and relocates replacement offsets
+while copying each payload. The counts commit together. The joint
+test follows length(x.length) + length(y) through the lexer, expression
+log, partition, edit selection and deferred diagnostics. The second
+test covers invalid list IDs, busy state, tags and short loans.
+
+The first test build reported LSR1003, aliasing conflict on plans,
+because the empty key loan shared storage with the output. Borrowed
+an empty token prefix instead. All three builds then rejected the
+second fixture's expected buffer. The expected bytes omitted the
+closing parenthesis that begins the second independent replacement.
+Checked both seven-byte segments and corrected that fixture. The
+first mutation preparation stopped at “collect_free, 2” because
+a separate ABI projection also computes the method count. Used
+the adjacent return line to select the intended assignment.
+
+The aggregate verified with 6,997 of 11,036 sites approved, 4,039
+residual. All 18 joint tests and the 14 new targeted mutations passed.
+The preflight selected all 59 mutation families. The K partition
+is exercised by the joint parser tests. The installed Rust adapter
+still supplies separate call lists to the K resolver.

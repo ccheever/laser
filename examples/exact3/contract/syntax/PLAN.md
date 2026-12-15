@@ -475,3 +475,10 @@ buffers. Commit their lengths together, retaining the expression
 builder until all call argument lists and repair text handles have
 been resolved. Discard the unpublished suffixes on failure. See
 [cursor/README.md](cursor/README.md) for tag translations.
+
+At file close, call cs_p_collect_calls with the complete pending
+prefix from expression children, the matching published tree ranges
+and kinds, and the original token and text loans. This produces the
+two ordered sections that cs_p_finish_calls expects. Use links to
+recover the diagnostic token after partitioning. Keep the pending
+edit buffer separate from the published order until resolution.
