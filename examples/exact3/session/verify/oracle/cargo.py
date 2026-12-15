@@ -54,6 +54,16 @@ with (private/'requests.rs').open('a') as f:
     print('\nimpl Checks {pub fn oracle_candidates(&self)->&[Candidate]{&self.candidates}}',file=f)
 with (private/'results.rs').open('a') as f:
     print('\npub fn oracle_packet<C>(plan:&Plan,w:&Work<C>,earlier:bool)->Reply{packet(plan,w,earlier)}',file=f)
+with (private/'properties.rs').open('a') as f:
+    print("""
+pub fn oracle_written(s:&str)->(u32,u64,String){
+    match parse_written(s){
+        Val::Num(n)=>(1,n.to_bits(),String::new()), Val::Str(s)=>(4,0,s),
+        Val::Bool(b)=>(2+b as u32,0,String::new()), Val::None=>(5,0,String::new())
+    }
+}
+pub fn oracle_debug(s:&str)->String{format!("{:?}",parse_written(s))}
+""",file=f)
 with (private/'lib.rs').open('a') as f:
     probes=json.dumps(str(Path('oracle/private.rs').resolve()))
     print(f'\n#[path={probes}] mod probes; fn main() {{ probes::run() }}',file=f)
