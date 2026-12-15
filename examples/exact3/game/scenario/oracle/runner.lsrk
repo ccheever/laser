@@ -139,7 +139,40 @@ fn sc_check_wire(row: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,512]=fixed_new()
 	let used=sc_encode(args: args.take(length),seed: row.read_u64_le(0),logic: row.read_u64_le(8),content: row.read_u64_le(16),inputs: inputs.take(size),pins: data.take(n),edit dst: buf.as_mut_slice())
 	let bytes=buf.as_slice()
-	return used==expected.len and base_compare(a: bytes.take(used),b: expected)==0
+	if used!=expected.len or base_compare(a: bytes.take(used),b: expected)!=0: return false
+	return sc_readback(row:,expected:,inputs: inputs.take(size),data: data.take(n),length:)
+
+fn sc_readback(row,expected,inputs: Slice[u8], data: Slice[u64], length: u32) -> bool:
+	let size=inputs.len
+	let n=data.len
+	let used=expected.len
+	var state: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	var cursor: u32=0
+	var end: u32=0
+	while cursor<size:
+		let req=sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: expected,end:,ok: true)
+		if req!=1 or size-cursor<12: return false
+		if values[3]!=inputs.read_u64_le(cursor+4): return false
+		let event_size=inputs.read_u32_le(cursor)
+		end=state[1]+event_size
+		let a=inputs.tail(cursor+12)
+		let b=expected.tail(state[1])
+		if base_compare(a: a.take(event_size),b: b.take(event_size))!=0: return false
+		cursor+=12+event_size
+	if sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: expected,end:,ok: true)!=0: return false
+	if state[0]!=2 or state[2]!=4+length or cursor!=size or state[4]+8*n!=used: return false
+	for i in 0..<3:
+		if values[i]!=row.read_u64_le(8*i): return false
+	return sc_readback_pins(expected:,data:,start: state[4])
+
+fn sc_readback_pins(expected: Slice[u8], data: Slice[u64], start: u32) -> bool:
+	var pin: FixedArray[u64,2]=fixed_new()
+	let count=data.len/2
+	for i in 0..<count:
+		if not sc_read_pin(src: expected,at: start+16*i,edit pin: pin.as_mut_slice()): return false
+		if pin[0]!=data[i*2] or pin[1]!=data[i*2+1]: return false
+	return true
 
 fn sc_check_pair(row: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
@@ -166,3 +199,15 @@ fn sc_check_cli(row: Slice[u8]) -> bool:
 	let n=sc_cli_message(code:,path: path.take(p),error: detail.take(e),edit dst: buf.as_mut_slice())
 	let text=buf.as_slice()
 	return n==detail.len-e and base_compare(a: text.take(n),b: detail.tail(e))==0
+
+fn sc_check_decode(row: Slice[u8]) -> bool:
+	let n=as_u32(row[0])
+	let rest=row.tail(1)
+	let wire=rest.take(n)
+	let expected=rest.tail(n)
+	var state: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u64,4]=fixed_new()
+	let code=sc_decode(edit state: state.as_mut_slice(),edit values: values.as_mut_slice(),src: wire,end: 0,ok: true)
+	var dst: FixedArray[u8,96]=fixed_new()
+	let size=sc_decode_error(code:,at: state[1],size: n,edit dst: dst.as_mut_slice())
+	return size==expected.len and sc_test_prefix(data: dst.as_slice(),n: size,expected:)==0
