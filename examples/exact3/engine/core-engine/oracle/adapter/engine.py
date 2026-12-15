@@ -65,7 +65,8 @@ def lifecycle(path):
 ''')
     src = splice(src, '    fn reconcile_posted_events(', 'impl<E: CoreLifecycle, P: LifecyclePublisher<E>> Engine for',
                  Path('oracle/adapter/lifecycle.rs').read_text() + '\n')
-    path.write_text(src)
+    from . import requests
+    path.write_text(requests.install(src, replace))
 
 
 def install(package):

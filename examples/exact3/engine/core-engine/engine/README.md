@@ -216,3 +216,24 @@ means invalid input. Tags 1 through 7 select viewport, font, tabs,
 unknown URL, already open, projection failure and suspension in order.
 Only the two URL cases read the URL. The adapter lends valid Rust str
 bytes and transports the result as a String.
+
+## Suspended requests
+
+ce_lifecycle_request reads the wrapper state before the engine or
+publisher sees an event. Zero signals an invalid request or loan.
+
+| Operation | Running | Suspended |
+| --- | --- | --- |
+| 0 run | 1 run next | 4 suspended |
+| 1 sync, 2 resize, 3 recorded, 4 insets, 5 sample | 2 drain then drive | 4 suspended |
+| 6 open | 3 forward | 5 table refusal |
+| 7 work, 8 calls | 3 forward | 6 empty |
+| 9 live clock | 3 forward | 4 suspended |
+| 10 read arm | 3 forward | 7 absent |
+| 11 reply, 12 wake | 3 forward | 8 check session before recording |
+| 13 held | 10 released | 9 held |
+| 14 cancelled, 15 query deadline | 3 forward | 3 forward |
+
+The adapter translates the action to the appropriate typed result.
+A failed drain stops before invoking the requested direct call. A
+refused recorded resize has no arrival.

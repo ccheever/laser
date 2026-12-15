@@ -1076,3 +1076,20 @@ short destination must remain untouched. The typed adapter lends the
 K result to String::from_utf8 and still supplies Rust reason and fix
 constants, layout refusals and verdict formatting. The check is
 recorded in engine/oracle/selection-comparison.json.
+
+## Suspended requests
+
+The public probe calls sixteen methods in each state with a custom
+publisher, one pending event and scoped input. The stock engine
+reported 10 for one run and 4,748 for a successful direct drain in
+the octal trace encoding. The latter is 11214 in base eight. It reads
+the count twice, runs the publisher, reads once more, then invokes
+the direct call. A suspended direct call reads nothing. Cancellation
+and the passive deadline query still reach the wrapped engine.
+Suspended delivery and wake each produced one journal row. The open
+refusal also matches the table reason, detail and fix.
+
+The K tests use the same event count trace for all five direct
+operations. ce_lifecycle_request selects each result before Rust
+materializes the typed value. The adapter holds the borrowed clock,
+reply or viewport only for this invocation.

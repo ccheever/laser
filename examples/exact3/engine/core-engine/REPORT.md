@@ -548,7 +548,7 @@ is recorded in oracle/index-audit.json with the implementation hash.
 
 ## Compiler change during verification
 
-The 107-input graph verified and built on 2f0700f0 with 8,983
+The 108-input graph verified and built on 2f0700f0 with 8,983
 approvals and 7,763 residuals on each target. The concurrent engine
 run reported 31 passes per arm and Wasm and 126 rejected mutations.
 The compiler changed during its mutations. The initial selection
@@ -565,3 +565,29 @@ On 9d7587d8 the engine built for both targets with 251 approvals and
 traces matched. All 33 tests passed per native arm and Wasm. All seven
 selection and refusal mutations were rejected. See
 engine/oracle/selection-comparison.json.
+
+The earlier run named all107 actually joined 108 inputs. The hash of
+the reassembled source agrees with the built file. I stopped both
+obsolete full checks between groups after the compiler changed.
+The old state and snapshot commands both exited 1 on E0063. Snapshot
+passed 7 dependent tests, 94 engine library tests with four ignored
+and 160 other engine tests with two ignored. The new full check
+started again from state with one compiler.
+
+The joined run at a03da54d6 passed 242 tests on each arm and Wasm
+and rejected 131 mutations. Its adapters matched 519 observations
+and passed 41 worker tests plus 89 library tests with four ignored.
+The unchanged external contract failed E0063 on both paths. The
+regenerated diagnostic passed 326 with six ignored. The command exited
+1 at the final pin assertion after the compiler changed. The archived
+oracle/join-a03da54d6.json lacks this last exception because that
+runner did not yet record exceptions. Its overall passed field is false.
+
+The first 109-input build on 9d7587d8 verified and built on both
+targets with 9,123 approved checks and 7,967 residuals per target.
+Both consumers passed the 68-record import and return probe. The
+lifecycle extension adds 32 request rows for 551 stock observations.
+The probe initially failed E0433 on Reason. Using exact_location
+from the pinned Cargo artifacts fixed the import. The three native
+arms and Wasm passed all 35 engine tests. The joined adapter and
+mutation checks are still running.

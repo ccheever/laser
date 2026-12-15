@@ -26,7 +26,7 @@ def harvest():
     stock.artifacts(c)
     src = c.scratch / 'capture.rs'
     shutil.copy(base / 'capture.rs', src)
-    return driver(c, src)
+    return driver(c, src, extra=('exact_location',))
 
 
 def suite(text):
@@ -37,6 +37,7 @@ def suite(text):
     queue = bytearray()
     samples = []
     reads = bytearray()
+    requests = []
     for kind, *args in cases:
         if kind == 'product':
             width, height, font, error = args
@@ -51,6 +52,9 @@ def suite(text):
                       f'tabs:ce_test_tabs(flags:{literal(bytes(flags))}))!={2 if error else 0}: return false\n')
             if error:
                 tests += f'\tif not ce_test_detail(tag:3,url:b"",expected:{literal(error.encode())}): return false\n'
+        elif kind == 'request':
+            held, op, status, trace, records = args
+            requests.append(f'\tif not ce_request_probe(held:{boolean(held)},op:{op},expected:{status},trace:{trace},records:{records}): return false\n')
         elif kind == 'reads':
             reads.extend(struct.pack('<IQIQ', *args))
         elif kind == 'admit':
@@ -96,6 +100,8 @@ def suite(text):
         tests += (f'\tif ce_lifecycle_post_viewport(edit q:q.as_mut_slice(),pending:0,'
                   f'width:{width},height:{height},font:{font})!={expected}: return false\n')
     tests += '\treturn q[2]==16\n'
+    assert len(requests) == 32
+    tests += '\n@export_abi\nfn test_ce_requests() -> bool:\n\tfacets fuel\n' + ''.join(requests) + '\treturn true\n'
     assert len(reads) == 212 * 24
     tests += f"""
 @export_abi
@@ -111,7 +117,18 @@ fn test_ce_life_read_effects() -> bool:
 
 
 def mutations():
-    return selection.mutations() + resources.mutations() + turn.mutations() + [
+    return [
+        ('request extent', 'or op>15: return 0', 'or op>16: return 0'),
+        ('passive deadline', 'if q[0]==0 or op>=14:', 'if q[0]==0 or op>=15:'),
+        ('scoped sample', 'if op<=5: return 2 // drain', 'if op<5: return 2 // drain'),
+        ('release completions', 'if op==13: return 10', 'if op==13: return 9'),
+        ('suspended live clock', 'if op<=5 or op==9:', 'if op<=5 or op==10:'),
+        ('suspended open', 'if op==6: return 5 // launch', 'if op==6: return 4 // launch'),
+        ('suspended calls', 'if op==7 or op==8:', 'if op==7 or op==9:'),
+        ('suspended arm', 'if op==10: return 7 // no arm', 'if op==10: return 3 // no arm'),
+        ('suspended reply', 'return 8 // session check', 'return 4 // session check'),
+        ('hold completions', 'if op==13: return 9 // hold', 'if op==13: return 10 // hold'),
+    ] + selection.mutations() + resources.mutations() + turn.mutations() + [
         ('session tag', 'if tag==3: return 9', 'if true: return 9'),
         ('reserve sentinel', 'if start>=SC_NONE-size:', 'if start>SC_NONE-size:'),
         ('double or copy', 'capacity<2147483647 and capacity*2>=end', 'capacity<2147483647 or capacity*2>=end'),
@@ -264,7 +281,7 @@ def main():
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(selection_traces=len(chosen.splitlines()), resource_traces=len(saved.splitlines()), journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+    entry.update(lifecycle_requests=counts.count("request"), selection_traces=len(chosen.splitlines()), resource_traces=len(saved.splitlines()), journal_traces=len(journals.splitlines()), clock_traces=len(turns.splitlines()), post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
                  read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['rustc engine/oracle/selection.rs with stock product and projection then adapter',
