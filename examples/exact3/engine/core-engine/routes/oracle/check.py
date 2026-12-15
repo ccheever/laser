@@ -70,6 +70,19 @@ def replay():
         body+='\treturn true\n'
     return body
 
+def lifecycle(stage):
+    body=(rust/pkg/'src/dialogs.rs').read_text()
+    state=body[body.index('#[derive(Default)]'):body.index('enum BackGuard')]
+    state+=body[body.index('impl DialogState'):body.index('impl<const DATA')]
+    methods=''
+    for name in ['pending_dialog_command_count','has_pending_dialog_commands','has_resolved_dialog_commands','bind_dialog_revision','has_pending_dialog_show','clear_dialog_flight','acknowledge_dialogs']:
+        pos=body.index('fn '+name+'(')
+        methods+=body[body.rindex('\n',0,pos):body.index('\n    }',pos)+6]+'\n'
+    (work/'lifecycle.rs').write_text(P('oracle/lifecycle.rs').read_text().replace('// STATE',state).replace('// METHODS',methods))
+    run('rustc','--edition=2021','-O','lifecycle.rs','-L','abi','-lstatic=routes')
+    refused,stale,consumed=map(int,run('./lifecycle').split())
+    stage['lifecycle']=dict(seed=1209,count=1000000,refused=refused,stale=stale,consumed=consumed)
+
 def live(stage):
     text=(rust/pkg/'src/covered.rs').read_text()
     stock=text[text.index('fn number('):text.index('/// The nodes of the entries')]
@@ -88,6 +101,7 @@ def live(stage):
 
 def compare(stage):
     live(stage)
+    lifecycle(stage)
     import harvest
     (work/'keys.rs').write_text(P('oracle/keys.rs').read_text())
     run('rustc','--edition=2021','-O','keys.rs','-L','abi','-lstatic=routes')
@@ -185,6 +199,10 @@ def main():
     (work/'packet_probe.rs').write_text(P('oracle/packet_probe.rs').read_text())
     run('rustc','--edition=2021','packet_probe.rs','-L','abi','-lstatic=provider')
     run('./packet_probe')
+    (work/'reader.rs').write_text(P('oracle/reader.rs').read_text())
+    run('rustc','--edition=2021','-O','reader.rs','-L','abi','-lstatic=routes')
+    stage['reader']=dict(keys=1000000,positions=int(run('./reader')))
+    assert stage['reader']['positions']==2295
     (work/'book.rs').write_text(P('oracle/book.rs').read_text())
     run('rustc','--edition=2021','-O','book.rs','-L','abi','-lstatic=routes')
     run('./book')

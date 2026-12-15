@@ -6,6 +6,8 @@ def verify(src):
     # Rebuild deterministic changes in one test graph. Each private
     # clone has the same inputs as its unchanged control.
     changes=[
+        ('flight.lsrk','state.flying=n','state.flying=0'),
+        ('reader.lsrk','return value==0','return value!=0'),
         ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),
         ('mounts.lsrk','if not available: return 1','if not available: return 0'),
         ('visits.lsrk','or start>end-2','or start>=end-2'),
@@ -29,7 +31,7 @@ def results():
     with open('mutation-survivors.tsv') as stream:
         known=Counter((r['file'],r['line']) for r in csv.DictReader(stream,delimiter='\t'))
     for file in P('join.list').read_text().splitlines()+['packet.lsrk']:
-        if file=='rows.lsrk': continue  # declarations only
+        if file in ('rows.lsrk','flight_row.lsrk','reader_row.lsrk'): continue  # declarations only
         path=P('oracle',P(file).stem+'.tsv')
         with path.open() as stream:
             rows=list(csv.DictReader(stream,delimiter='\t'))
