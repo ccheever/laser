@@ -24,8 +24,9 @@ laser = env['LASER']
 bench = sys.argv[1:] == ['bench']
 only_groups = sys.argv[1:] == ['joined']
 only_adapter = sys.argv[1:] == ['adapter']
-if not (bench or only_groups or only_adapter) and sys.argv[1:]:
-    sys.exit('usage: ./check.sh [bench|joined|adapter]')
+only_foundation = sys.argv[1:] == ['foundation']
+if not (bench or only_groups or only_adapter or only_foundation) and sys.argv[1:]:
+    sys.exit('usage: ./check.sh [bench|joined|adapter|foundation]')
 print('scratch', work, flush=True)
 initial=identity()
 print('compiler',initial['pins']['laser'],initial['compiler_sha256'],
@@ -67,7 +68,7 @@ if only_adapter:
     print('Targeted adapter report', work/'adapter.json', flush=True)
     sys.exit(0)
 
-if not bench:
+if not bench and not only_foundation:
     from groups import check
     combined = check(run,work,laser)
     require_unchanged(initial, 'joined build')
@@ -206,9 +207,8 @@ wasm=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
          *[x for name in entrypoints for x in ('--wasm-export','laser_'+name)],log='wasm_suite').stdout
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
 print(run('node',oracle/'wasm.js',str(total),log='wasm_run').stdout,flush=True)
-rung3=run_adapter()
-require_unchanged(initial, 'foundation and adapter')
-ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
+require_unchanged(initial, 'foundation')
+ev = dict(**initial, inventory=inventory, host=platform.platform(), rust=run('rustc','--version',cwd=tree).stdout.strip(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),
           vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
           rung1=dict(commands=['laser verify lower.lsrk --lean',
@@ -221,8 +221,14 @@ ev = dict(**initial, inventory=inventory, combined=combined, host=platform.platf
                                './vectors','laser test parity.lsrk','laser test mutN.lsrk'],
                      generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
                      mutations_refused=len(mutations),
-                     wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa),
-          rung3=rung3)
+                     wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa))
+if only_foundation:
+    ev['scope']='Foundation only. Group drivers, joined library and adapter excluded.'
+    (work/'foundation.json').write_text(json.dumps(ev,indent=2)+'\n')
+    print('Foundation report',work/'foundation.json',flush=True)
+    sys.exit(0)
+ev.update(combined=combined, rung3=run_adapter())
+require_unchanged(initial, 'foundation and adapter')
 report = json.dumps(ev,indent=2)+'\n'
 if failed_groups:
     (work/'partial.json').write_text(report)

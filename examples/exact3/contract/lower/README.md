@@ -474,6 +474,11 @@ still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
 
+Run `./check.sh foundation` to repeat the foundation tests on a new
+compiler without waiting for the group drivers. It includes Rust
+capture, generated inputs, bypass and mutation checks, and native
+and Wasm replay. It writes only a scratch `foundation.json`.
+
 For a focused replay run `./check.sh adapter`. This tests the record
 imports, builds the full joined library and runs the same adapter
 suites as the default check. It leaves `adapter.json` in the printed
@@ -493,7 +498,7 @@ Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 921 | 220 | 36 | 26 |
+| oracle | 824 | 927 | 220 | 36 | 26 |
 | oracle/adapter | 267 | 772 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
