@@ -22,7 +22,10 @@
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
     "$LASER test $WORK/mutant.lsrk",
-    "$LASER test $WORK/mutant.lsrk"
+    "$LASER test $WORK/mutant.lsrk",
+    "python3 oracle/adapter/prepare.py $RUST_TREE $WORK/overlay",
+    "cargo test --offline --locked -p exact-game-session",
+    "cargo test --offline --locked -p exact-game-hosted"
   ],
   "rung1": {
     "functions": 13,
@@ -48,5 +51,15 @@
       "overflow"
     ],
     "three_arm": 38
+  },
+  "rung3": {
+    "exact-game-session": {
+      "passed": 261,
+      "ignored": 0
+    },
+    "exact-game-hosted": {
+      "passed": 37,
+      "ignored": 0
+    }
   }
 }

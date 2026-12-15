@@ -46,3 +46,9 @@ This shared-machine run has large outliers. No adoption claim.
 [inferred] Returning the phase and tick count in one call could eliminate an
 ABI crossing. Recheck the saturation path in any such comparison. The division
 comparator exercises ordinary readings only. It does not model the debug faults.
+
+[observed] The first integration replaced clock.rs, retaining its two internal
+tests. Both suites passed, 261 session cases and 37 hosted cases. 4,431
+observations from nine public clock tests and a boundary driver matched on
+native, forced sanitizer, Pilot and Wasm. Eleven targeted edits were rejected.
+The remaining session bodies still ran in Rust during that run.
