@@ -123,6 +123,19 @@ selection have independent inputs. Start there or with private directory
 choice. The input provider still owns snapshot discovery and verification.
 Keep those calls distinct from archive publication in the oracle.
 
+The resident compiler lends the private archive, freshness bit and
+AtResidentInputs to prebuilt. The handle retains the observed Cargo
+configuration and the lock through verification or cancellation. See
+the prebuilt handoff in PLAN.md.
+
+## prebuilt
+
+Ready for the independent registry, recipe, Swift flags, commit checks
+and builder lease. Use the selection source and registry exports already
+in the joined archive. PLAN.md fixes the catalogue completion and lock
+lifetime. An isolated test with recorded provider answers covers the
+consumer only. No shared record changed.
+
 ## catalogue_inputs
 
 Keep the seven paths and existing declarations. The catalogue consumer

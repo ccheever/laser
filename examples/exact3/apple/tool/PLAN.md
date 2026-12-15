@@ -110,6 +110,37 @@ only after its final verification or cancellation. Record provider
 answers in fixtures until the corresponding K calls land. Do not count
 those recorded answers as implemented input discovery or verification.
 
+## Prebuilt resident handoff
+
+Prebuilt can start with the registry, host recipe, Swift flag selection,
+commit validation and builder lease. For ResidentKind::for_plan, pass
+the original image to at_selection_wire_sources. Propagate its error
+before using the name count. Draws and a nonempty result select tags
+0 through 3 in the order Core, Calls, Canvas, CanvasCalls. The payload
+is absent. An ordinary registry uses at_selection_wire_registry. For
+an every-row host the prebuilt writer owns the list switch, paired
+rows and final publisher. The two grid fragments are available from
+at_selection_link_border_grid. Keep a staged source loan from seeds
+alive until the recipe has consumed its bytes.
+
+The preparation owns AtRecipe, AtIdentity and its private work and
+pending directories. Catalogue owns AtReadFiles and AtDeviceWrapper.
+Its resident compilation borrows the workspace, ordered Cargo arguments,
+published wrapper, key, private work path and optional frozen Cargo
+home. It returns an archive path, freshness bit and AtResidentInputs
+handle on success. Catalogue keeps the configuration paths and lock
+alive through the last verification. A failure returns a diagnostic
+and no usable handle.
+
+Before publishing a rebuilt host, check the recorded reads for changes,
+check the Cargo configuration against the compile, recompute the key
+and compare it byte for byte, then ask catalogue to verify and consume
+AtResidentInputs. On an earlier failure release that handle without
+writing the verified marker. Only a successful publish yields the new
+AtPrepared with the archive and link steps in order. Keep acquired
+host and input locks separate. Record real provider completions for
+isolated tests until the corresponding exports are available.
+
 ## State and publication
 
 | K owner | State, publication and release |
