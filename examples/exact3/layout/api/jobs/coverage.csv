@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/job.rs,1489,src,partial,3,checkpoint.lsrk scheduler.lsrk,Poll priority and charging plus write and pool policy in adapter. Rust retains solver frames and service calls.
+layout/api/src/job/cold.rs,931,src,partial,1,cold.lsrk,Cold eligibility and serial guards integrated. Staged observations and pools need the observe owner.
+layout/api/src/job/shaping.rs,429,src,partial,1,shaping.lsrk,Ticket storage and checked slices. Adapter in progress.
+layout/api/src/retirement.rs,200,src,partial,3,retirement.lsrk,Release owner links and action cursor. Adapter supplies Rust lifetime and drop glue.
+layout/api/tests/frame_stack.rs,315,test,untouched,0,,Interface planned
+layout/api/tests/jobs.rs,688,test,untouched,0,,Interface planned
+layout/api/tests/support/pair.rs,138,test,untouched,0,,Interface planned
