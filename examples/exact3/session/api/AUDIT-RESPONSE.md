@@ -88,6 +88,16 @@ mutation-survivors.tsv, oracle/initial491.tsv and oracle/review491.tsv.
 The directed table requires actual failed tests. The external tool
 also counts nonzero exits such as compiler errors as refusals.
 
+### Current verification
+
+Run ./check.sh build without RUST_TREE, then set it to the reference
+export and run ./check.sh. With compiler 9d7587d8 the API passed 274
+tests on each native build, Pilot and wasm32. All 55 directed changes
+caused test failures. The installed adapter matched 252 Rust answers
+and passed the reply limit test and all 14 engine tests. The paired
+installation passed 51 distinct Rust tests, including 36 conformance
+tests. The coordinator's independent recheck of F1 and F3 is pending.
+
 ## Round 1 history
 
 The following counts and commands describe the earlier audit response.
