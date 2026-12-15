@@ -31,6 +31,13 @@ fn main() {
             .query(0, 0, b"x", b"", 0, 0, 0, false, &mut answer)
             .unwrap());
         assert_eq!(answer, [4294967297, 0]);
+        assert!(s.merge(0, b"", &[7]).unwrap());
+        assert!(s.merge(0, b"", &[3]).unwrap());
+        let mut key = [0];
+        let mut meta = [0; 4];
+        assert!(s.snapshot(0, false, &mut key, &mut meta).unwrap());
+        assert_eq!(key, [b'x']);
+        assert_eq!(meta, [7, 1, 1, 1]);
         s.destroy(1).unwrap();
         assert!(s.dimensions(1).is_err());
         s.create(1).unwrap();

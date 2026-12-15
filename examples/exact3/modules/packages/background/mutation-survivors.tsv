@@ -1,0 +1,4 @@
+file	line	was	became	reason
+lib.lsrk	11	upper: false	upper: true	base_padded reads upper only in the hexadecimal branch. This call uses decimal. Flipping hex instead changed the expected 16 to 10 and was refused.
+redirect.lsrk	13	<	<=	Four remaining bytes can encode only a scheme length. Even a zero-length scheme leaves no host length or port. Both paths deny the grant.
+redirect.lsrk	22	>	>=	When the host consumes the entire remaining input there is no four-byte port. The later check at line 28 also denies the grant.

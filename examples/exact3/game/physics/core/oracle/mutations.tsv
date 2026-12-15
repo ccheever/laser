@@ -100,3 +100,8 @@ if endpoint<=0.0 and c.lo	if endpoint<0.0 and c.lo	cells_test
 if c.action==2 and room<c.error	if c.action==2 and room>c.error	terminal_test
 if r.room>=c.error	if r.room>0.0	terminal_test
 include_sensors: true, has_except: false	include_sensors: false, has_except: false	all_test
+if count!=manifolds: return 1	if count!=manifolds: return 0	profile_test
+if total!=points: return 2	if total!=points: return 0	profile_test
+if not velocity: return 3+3*sub	if not velocity: return 0	profile_test
+if not relax: return 5+3*sub	if not relax: return 0	profile_test
+if not refresh: return 4+3*sub	if not refresh: return 0	profile_test

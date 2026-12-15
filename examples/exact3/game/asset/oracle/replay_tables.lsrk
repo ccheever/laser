@@ -46,6 +46,7 @@ fn ga_replay_rectangle(b: Slice[u8]) -> bool:
 fn ga_replay_facts(b: Slice[u8]) -> bool:
 	let expected=b.read_u32_le(0)
 	let n=as_u32(b[4])
+	if ga_fact_rows(as_u64(n))!=n or ga_fact_rows(715827882)!=715827882 or ga_fact_rows(715827883)!=GA_NONE: return false
 	var rows: FixedArray[u64,12]=fixed_new()
 	var ids: FixedArray[u64,2]=fixed_new()
 	var order: FixedArray[u32,2]=fixed_new()

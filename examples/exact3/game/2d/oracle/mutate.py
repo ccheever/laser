@@ -14,7 +14,7 @@ def mutants(run,work,laser,src,checks,tests):
     def names(s): return set(re.findall(r'\b(g2_\w+)\(',s))
     seeds=Path(__file__).with_name('mutations.tsv').read_text().splitlines()
     refused=[]
-    for base in range(0,len(seeds),16):
+    for base in reversed(range(0,len(seeds),16)):
         program=code
         cases=[]
         for i,line in enumerate(seeds[base:base+16],base):

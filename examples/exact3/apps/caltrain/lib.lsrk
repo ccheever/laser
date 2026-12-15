@@ -13,7 +13,6 @@ pub fn cal_input(i: u32) -> u32:
 pub fn cal_measure(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: bool, edit metrics: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if metrics.len<3 or offer>2: return false
-	if base_validate(text)!=as_u64(text.len): return false
 	var width=f32_from_bits(width_bits)
 	if offer==1: width=0.0
 	if offer==2: width=f32_from_bits(0x7f800000)
@@ -26,12 +25,20 @@ pub fn cal_measure(text: Slice[u8], offer, width_bits, size_bits: u32, has_run: 
 	var widest: u64=0
 	var lines: u64=0
 	var chars: u64=0
-	for i in 0..<text.len:
-		let b=text[i]
+	// Decode non-ASCII once. Reject malformed input before publishing.
+	var at: u32=0
+	while at<text.len:
+		let b=text[at]
+		if b<128:
+			at+=1
+		else:
+			let next=base_scalar(s: text, at:)
+			if as_u32(next)==0xffffffff: return false
+			at=as_u32(next>>32)
 		if b==10:
 			lines+=1
 			chars=0
-		else if (b&192)!=128:
+		else:
 			if chars==per:
 				lines+=1
 				chars=0
@@ -100,6 +107,11 @@ pub fn cal_step(result, count: u32, edit state: Slice[u64]) -> u32:
 @export_abi
 pub fn cal_source(which: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if which==2:
+		let n=CAL_SOURCE.len
+		if dst.len<n: return 0
+		for i in 0..<n: dst[i]=CAL_SOURCE[i]
+		return n
 	if which==1 and dst.len>0:
 		dst[0]=47
 		return 1

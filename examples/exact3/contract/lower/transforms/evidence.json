@@ -1,0 +1,33 @@
+{
+  "pins": {
+    "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "joined_sha256": "06f8298ebacbf33c7faf876bb8cee61858717efd4cac49a2e34f65604c9bbf42",
+  "vectors_sha256": "2cc968b89cc6a121fc70e1f15f018b293d5a2a869e94f8c816859ee2857b363c",
+  "rung1": {
+    "commands": [
+      "laser build transforms.lsrk --release --lean --static-lib libtransforms.a --emit-abi abi",
+      "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*"
+    ],
+    "approved": 292,
+    "residual": 144
+  },
+  "rung2": {
+    "commands": [
+      "cargo test --offline --locked -p contract-lower --lib vectors::harvest_transforms",
+      "laser test suite.lsrk",
+      "laser test fault.lsrk",
+      "node oracle/wasm.js 10"
+    ],
+    "cases": {
+      "tag": 111
+    },
+    "passed": 10,
+    "wasm": 10,
+    "mutations_refused": 1
+  }
+}

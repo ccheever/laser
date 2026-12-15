@@ -10,4 +10,4 @@ store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.
 store/collection-host/tests/native/source.rs,486,test,replayed,1,source.lsrk queue.lsrk,Five unmodified native tests via K adapter. No three-arm full engine
 store/collection-host/tests/queue.rs,297,test,replayed,2,queue.lsrk price.lsrk,All ten cases including distinct cap lengths
 store/collection-host/tests/reference/schedules.rs,572,test,replayed,1,source.lsrk view.lsrk,1132 steps on native adapter with memory store
-store/collection-host/tests/seeds.rs,196,test,untouched,0,,Both Rust source mutation tests run as stock only
+store/collection-host/tests/seeds.rs,196,test,replayed,1,queue.lsrk price.lsrk admission.lsrk,Native replay of all nine named edits and bad binding as K faults. Literal Rust source edits run in stock suite only

@@ -2,6 +2,7 @@ use exact_game_math::floor;
 include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
+    format_vectors();
     tick_cases();
     for v in [0u64,0x266073a91a09ee08,u64::MAX] {
         println!("st_print_case(value: {v},text: b\"{v:#018x}\\x0a\")");
@@ -17,7 +18,7 @@ fn main(){
         let lit=[0.,0.,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
         println!("st_roll_case(op: 3,p: 0,bytes: b\"{lit}\",roll: {roll})");
     }
-    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x41200000,0xc1200000] {
+    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x4116cbe3,0x4116cbe4,0x4116cbe5,0xc116cbe4,0x41200000,0xc1200000] {
         println!("f32_to_bits(st_wrap(f32_from_bits({bits})))=={}",wrap_angle(f32::from_bits(bits)).to_bits());
     }
     blends();
@@ -205,4 +206,12 @@ fn tick_cases(){
         let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
         println!("st_tick_case(prev: {prev},bytes: b\"{lit}\",want: {})",h.finish());
     }
+}
+
+fn format_vectors(){
+    fn emit(code:u32,n:u32,msg:String){
+        let bytes=msg.bytes().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_format_case(code: {code},n: {n},msg: b\"{bytes}\")");
+    }
+    include!(concat!(env!("S"),"/formats.rs"));
 }

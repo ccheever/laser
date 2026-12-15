@@ -1,6 +1,7 @@
 @export_abi
 pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if not ca_sizes(input: as_u64(x.len), workspace: as_u64(w.len), output: as_u64(d.len)): return CA_FULL-2
 	if not ca_valid(x): return CA_FULL-1
 	if op<=1: return ca_check_routes_root(x:, root: op==1, edit d:)
 	if w.len<x.len: return CA_FULL

@@ -133,7 +133,7 @@ def integrated():
     for name in ("marks.bin","pages.bin"):
         assert (OUT/name).read_bytes()==(folder/name).read_bytes()
     run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/storage/maps.rs","-o",OUT/"adapted-maps",cwd=RUST)
-    run(OUT/"adapted-maps",folder/"maps.bin")
+    run(OUT/"adapted-maps",folder/"maps.bin", OUT/"maps.in")
     assert (OUT/"maps.bin").read_bytes()==(folder/"maps.bin").read_bytes()
     print("adapter reproduces public, storage and map generators")
     return result

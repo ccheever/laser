@@ -126,3 +126,105 @@ pub fn ga_declare(kind, code, line: u32, name, path, file: Slice[u8], facts: u32
 	row[4]=as_u64(facts)
 	row[5]=as_u64(line)
 	return 0
+
+// The asset records have no retired fields, defaults or holes. The only
+// nested shapes are Picture in Rectangle, and a sequence of Fact in Facts.
+fn ga_shape_head(kind, n, at: u32, edit dst: Slice[u8]) -> u32:
+	var fields: FixedArray[u32,6]=fixed_new()
+	let id=ga_schema(kind:, edit fields: fields.as_mut_slice())
+	dst[at]=15
+	let p=ga_wide(edit b: dst, p: at+1, v: id)
+	return ga_put(edit b: dst, p:, v: n)
+
+fn ga_leaf(at, tag: u32, ty: u8, edit dst: Slice[u8]) -> u32:
+	let p=ga_put(edit b: dst, p: at, v: tag)
+	dst[p]=ty
+	return p+1
+
+@export_abi
+pub fn ga_shape(kind: u32, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if kind==8:
+		p=ga_shape_head(kind:, n: 1, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 12, edit dst:)
+	if kind==7 or kind==8:
+		p=ga_shape_head(kind: 7, n: 6, at: p, edit dst:)
+		p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+		p=ga_leaf(at: p, tag: 1, ty: 1, edit dst:)
+		for i in 2..<6:
+			p=ga_leaf(at: p, tag: i, ty: 3, edit dst:)
+		return p
+	var handle=kind
+	if kind==3:
+		p=ga_shape_head(kind:, n: 2, at: p, edit dst:)
+		p=ga_put(edit b: dst, p:, v: 0)
+		handle=1
+	if handle!=1 and handle!=2 and handle!=5: return 0
+	p=ga_shape_head(kind: handle, n: 1, at: p, edit dst:)
+	p=ga_leaf(at: p, tag: 0, ty: 4, edit dst:)
+	if kind==3: p=ga_leaf(at: p, tag: 1, ty: 3, edit dst:)
+	return p
+
+@export_abi
+pub fn ga_skip(kind: u32, src: Slice[u8], edit progress: Slice[u32]) -> u32:
+	var bytes: FixedArray[u8,64]=fixed_new()
+	var nodes: FixedArray[u64,72]=fixed_new()
+	let len=ga_shape(kind:, edit dst: bytes.as_mut_slice())
+	if len==0: return 822
+	let shape=gd_shape_decode(src: bytes.as_slice().take(len), edit nodes: nodes.as_mut_slice())
+	if shape.code!=0: return shape.code
+	let skipped=gd_skip_value(nodes: nodes.as_slice(), src:, fault: 0)
+	progress[0]=skipped.pos
+	progress[1]=skipped.at
+	return skipped.code
+
+// Field names, positional vs named, SavedField::INLINE and owned-field
+// information. There are no units, range hints or default encoders.
+@export_abi
+pub fn ga_about(kind, tag: u32, edit flags: Slice[u32], edit name: Slice[u8]) -> u32:
+	flags[0]=1
+	flags[1]=1
+	flags[2]=0
+	if kind==8:
+		flags[1]=0
+		flags[2]=1
+		return ga_copy(edit dst: name, p: 0, src: b"rows")
+	if kind==7:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"handle")
+		if tag==1: return ga_copy(edit dst: name, p: 0, src: b"asked")
+		if tag==2: return ga_copy(edit dst: name, p: 0, src: b"frames")
+		if tag==3: return ga_copy(edit dst: name, p: 0, src: b"width")
+		if tag==4: return ga_copy(edit dst: name, p: 0, src: b"height")
+		return ga_copy(edit dst: name, p: 0, src: b"ticks")
+	if kind==3:
+		if tag==0: return ga_copy(edit dst: name, p: 0, src: b"picture")
+		return ga_copy(edit dst: name, p: 0, src: b"key")
+	flags[0]=0
+	return ga_copy(edit dst: name, p: 0, src: b"0")
+
+// One supplied resource, resolved by ga_resolve. No other list members.
+@export_abi
+pub fn ga_register(edit resource: Slice[u64]) -> u64:
+	resource[0]=gd_fnv1a(b"exact.asset.facts")
+	resource[1]=8
+	resource[2]=1
+	return gd_fnv1a(b"exact-game-asset::exact_game_asset")
+
+
+// The native representation of Fact has padding. This continuation asks
+// the host for one row at a time without materializing a second table.
+// range = lower, upper, next row, phase. 1 requests a row. 0 publishes.
+@export_abi
+pub fn ga_probe(id, bit: u64, row: Slice[u64], edit range: Slice[u32], edit answer: Slice[u32]) -> u32:
+	if range[3]==2: return ga_fact(rows: row, id:, bit:, edit answer:)
+	if range[3]==1:
+		if row[0]<=id: range[0]=range[2]+1
+		else: range[1]=range[2]
+	if range[0]<range[1]:
+		range[2]=range[0]+(range[1]-range[0])/2
+		range[3]=1
+		return 1
+	if range[0]==0: return 802
+	range[2]=range[0]-1
+	range[3]=2
+	return 1

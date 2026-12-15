@@ -17,7 +17,7 @@ fn k_ranges(
         for part in run {
             keys.extend_from_slice(&part.first);
             keys.extend_from_slice(&part.last);
-            lens.extend([i as u32, part.first.len() as u32, part.last.len() as u32]);
+            lens.extend([u32::try_from(i).unwrap(), u32::try_from(part.first.len()).unwrap(), u32::try_from(part.last.len()).unwrap()]);
             ranges.extend([part.file as u64, part.offset, part.length as u64, 0]);
         }
     }

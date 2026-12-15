@@ -24,44 +24,62 @@ impl Shot<'_> {
         self.bind(3, pitch.0 as _, &[])
     }
     pub fn at(self, e: Entity) -> Self {
-        let p = self
-            .world
-            .pose_now(e)
-            .map(|p| p.translation)
-            .map(|t| [t.x, t.y, t.z].map(rows::bits));
-        self.bind(
-            6,
-            rows::pack(e),
-            p.as_ref().map_or(&[][..], |a| a.as_slice()),
-        )
+        self.locate(e, 0)
     }
     #[cfg(debug_assertions)]
     pub fn at_seeded(self, e: Entity, seed: Fault) -> Self {
+        self.locate(e, seed as u32 + 1)
+    }
+    fn locate(mut self, e: Entity, seed: u32) -> Self {
         use exact_game_core::Transform;
-        let Some(t) = self.world.get::<Transform>(e) else {
-            return self.bind(6, rows::pack(e), &[]);
-        };
-        let v = t.0.translation;
-        let mut point = [v.x, v.y, v.z].map(rows::bits);
-        let mut parents = Vec::new();
-        let mut above = self.world.parent(e);
-        while let Some(parent) = above {
-            if let Some(t) = self.world.get::<Transform>(parent) {
-                let (v, q, s) = (t.0.translation, t.0.rotation, t.0.scale);
-                parents.extend([v.x, v.y, v.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].map(rows::bits));
+        let mut request = k::ga_shot_begin(&mut self.row, rows::pack(e), seed).unwrap();
+        loop {
+            let target = rows::entity(self.row[27]);
+            request = match request {
+                0 => return self,
+                1 => {
+                    let pose = self
+                        .world
+                        .pose_now(target)
+                        .map(|p| p.translation)
+                        .map(|v| [v.x, v.y, v.z].map(rows::bits));
+                    k::ga_shot_reply(
+                        &mut self.row,
+                        pose.is_some(),
+                        0,
+                        pose.as_ref().map_or(&[][..], |v| v.as_slice()),
+                    )
+                }
+                2 | 4 => {
+                    let pose = self.world.get::<Transform>(target).map(|t| {
+                        let (v, q, s) = (t.0.translation, t.0.rotation, t.0.scale);
+                        [v.x, v.y, v.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].map(rows::bits)
+                    });
+                    k::ga_shot_reply(
+                        &mut self.row,
+                        pose.is_some(),
+                        0,
+                        pose.as_ref().map_or(&[][..], |v| v.as_slice()),
+                    )
+                }
+                3 => {
+                    let parent = self.world.parent(target);
+                    k::ga_shot_reply(
+                        &mut self.row,
+                        parent.is_some(),
+                        parent.map_or(0, rows::pack),
+                        &[],
+                    )
+                }
+                _ => unreachable!(),
             }
-            above = self.world.parent(parent);
-        }
-        if k::ga_seed_point(seed as u32 + 1, &mut point, &parents).unwrap() {
-            self.bind(6, rows::pack(e), &point)
-        } else {
-            self.at(e)
+            .unwrap()
         }
     }
 }
 impl Drop for Shot<'_> {
     fn drop(&mut self) {
-        if k::ga_publish(std::thread::panicking()).unwrap() {
+        if k::ga_shot_end(&mut self.row, std::thread::panicking()).unwrap() == 1 {
             let AudioKind::Play { key, play } = rows::command(&self.row).kind else {
                 unreachable!()
             };

@@ -78,6 +78,13 @@ fn grants() {
     }
 }
 fn main() {
+    use kh::activation::{REPLAYED, WAITS, WOKEN};
+    emit(
+        "events",
+        &REPLAYED.map(|v| v as u8),
+        WOKEN[0] as u64,
+        WAITS.join(",").as_bytes(),
+    );
     grants();
     panels();
     regions();
@@ -986,4 +993,11 @@ fn bridge_cases() {
             );
         }
     }
+}
+
+#[allow(dead_code)]
+mod analysis;
+fn put(b: &mut Vec<u8>, s: &str) {
+    b.extend(pack::word(s.len()).to_le_bytes());
+    b.extend(s.as_bytes());
 }

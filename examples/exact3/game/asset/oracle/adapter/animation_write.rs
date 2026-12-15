@@ -1,8 +1,18 @@
 pub fn write(geo: &[u8], m: Motion<'_>) -> Result<Vec<u8>, Refused> {
+    crate::count(geo.len())?;
+    for (count, stride) in [
+        (m.nodes.len(), 13),
+        (m.joints.len(), 14),
+        (m.clips.len(), 3),
+        (m.bindings.len(), 2),
+        (m.weights.len(), 5),
+    ] {
+        crate::capacity(count, stride, 0)?;
+    }
     let mut nodes = Vec::new();
     let mut text = Vec::new();
     for node in m.nodes {
-        nodes.extend([node.parent, node.source, node.name.len() as u32]);
+        nodes.extend([node.parent, node.source, crate::count(node.name.len())?]);
         let Pose {
             translation: t,
             rotation: q,
@@ -20,10 +30,14 @@ pub fn write(geo: &[u8], m: Motion<'_>) -> Result<Vec<u8>, Refused> {
     let mut curves = Vec::new();
     let mut keys = Vec::new();
     for c in m.clips {
-        clips.extend([c.name.len() as u32, c.length, c.curves.len() as u32]);
+        clips.extend([
+            crate::count(c.name.len())?,
+            c.length,
+            crate::count(c.curves.len())?,
+        ]);
         text.extend_from_slice(c.name.as_bytes());
         for curve in c.curves {
-            curves.push(curve.len() as u32);
+            curves.push(crate::count(curve.len())?);
             for a in curve {
                 keys.extend([a.tick, a.interpolation]);
                 keys.extend(
@@ -44,6 +58,9 @@ pub fn write(geo: &[u8], m: Motion<'_>) -> Result<Vec<u8>, Refused> {
     for w in m.weights {
         weights.push(u32::from_le_bytes(w.joints));
         weights.extend(w.weights.map(f32::to_bits));
+    }
+    for size in [curves.len(), keys.len(), text.len()] {
+        crate::count(size)?;
     }
     crate::output(|dst, need| {
         k::ga_write_animation(

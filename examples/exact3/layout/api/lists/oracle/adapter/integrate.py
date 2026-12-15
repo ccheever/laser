@@ -29,7 +29,9 @@ def adapt(ws,command,core):
         for file in (ws.RUST/f'layout/{package}/tests').rglob('*.rs'):
             assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
     flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
-    env={'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
+    host = next(x.split()[1] for x in command('rustc','-vV',cwd=work).splitlines() if x.startswith('host:'))
+    target = host.upper().replace('-', '_')
+    env={f'CARGO_TARGET_{target}_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
     cmd=['cargo','test','--offline','--locked','-p','exact-layout','--test','publication']
     debug=command(*cmd,cwd=work,env={**os.environ,**env,'CARGO_TARGET_DIR':str(ws.OUT/'target-adapted')})
     print(debug)

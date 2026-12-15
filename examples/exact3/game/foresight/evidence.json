@@ -1,8 +1,10 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
     {
       "command": "$LASER verify $S/port.lsrk --lean --target=native64 --json",
       "exit": 0
@@ -152,30 +154,50 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "checked_names": 55,
-  "source_sha256": "c70ff180cb8448e0de7fa980f4c2a612e4074cf5b95fb29fade745fba60e0c69",
+  "checked_names": 111,
+  "source_sha256": "36fc809534e967bda7c7e16725d8a3a6107959328d4b6bc38607254ae98915ff",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 228,
-    "lean_total_sites": 360,
-    "residual": 132
+    "lean_approved_sites": 458,
+    "lean_total_sites": 770,
+    "residual": 312
   },
   "wasm32": {
-    "lean_approved_sites": 228,
-    "lean_total_sites": 360,
-    "residual": 132
+    "lean_approved_sites": 458,
+    "lean_total_sites": 770,
+    "residual": 312
   },
-  "vectors": 84,
-  "three_arm_passed": 86,
-  "wasm_passed": 84,
+  "vectors": 93,
+  "three_arm_passed": 99,
+  "wasm_passed": 93,
   "mutations": [
     [
       "state[0]=frames",
       "state[0]=0",
-      21
+      22
     ],
     [
       "state[0]>0",
@@ -195,7 +217,7 @@
     [
       "0xedb88320",
       "0xedb88321",
-      11
+      12
     ],
     [
       "b+a",
@@ -205,7 +227,7 @@
     [
       "not inserted:",
       "inserted:",
-      1
+      2
     ],
     [
       "a!=logic",
@@ -301,6 +323,26 @@
       "if ok: state[3]+=1",
       "if not ok: state[3]+=1",
       6
+    ],
+    [
+      "count>FS_MAX-header",
+      "count>=FS_MAX-header",
+      1
+    ],
+    [
+      "count>FS_MAX-header",
+      "false",
+      1
+    ],
+    [
+      "if code==9: head",
+      "if code==7: head",
+      2
+    ],
+    [
+      "if buf[i]==48 and i==start",
+      "if buf[i]!=48 and i==start",
+      4
     ]
   ],
   "integration": {

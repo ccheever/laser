@@ -53,6 +53,20 @@ seeds=[
     ('platform','p.pos=p.pos+4','p.pos=p.pos+3','names'),
     ('continue','above, and a declaration','above, and each declaration','names'),
     ('same_line','parentheses opened there','parentheses nearby','names'),
+    ('option_case','if option_case and cs_p_case_value','if not option_case and cs_p_case_value','expected'),
+    ('unit_text','at=cs_p_unit_text(id: t.unit_id','at=cs_p_unit_text(id: 1','expected'),
+    ('newline','an action prop is declared','an action is declared','expected'),
+    ('binder','expected a name, found','expected a symbol, found','expected'),
+    ('duplicate_attr','ranges[j*2+1]-at==width','ranges[j*2+1]-at!=width','dups'),
+    ('duplicate_location','first declared at','also declared at','dups'),
+    ('decl_skip','if p.pos==start:', 'if p.pos!=start:', 'declarations'),
+    ('decl_limit','not p.recover or n>=CS_MAX_REFUSALS','not p.recover or n>CS_MAX_REFUSALS','declarations'),
+    ('decl_restore','if disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'if not disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'cursor_decl_capacity'),
+    ('decl_mark','mark: raw, kind: 8','mark: raw, kind: 7','declarations'),
+    ('timeline','idx: prior[i]+1','idx: prior[i]','declarations'),
+    ('legacy_shape','shape Name','shape Identifier','declarations'),
+    ('import_message','only a \\x60.contract','only the \\x60.contract','declarations'),
+    ('route_duplicate','start==p.pos and has_routes','start!=p.pos and has_routes','cursor_decl_capacity'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

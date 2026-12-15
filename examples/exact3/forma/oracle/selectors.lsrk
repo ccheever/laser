@@ -30,3 +30,14 @@ pub fn test_forma_subset_retry() -> bool:
 	if pick[1]!=17: return false
 	if forma_subset(n: 4, size: 2, first: true, edit pick: pick.as_mut_slice())!=1: return false
 	return pick[0]==0 and pick[1]==1
+
+@export_abi
+pub fn test_forma_invalid_continuation() -> bool:
+	var pick: FixedArray[u32,2]=fixed_new()
+	pick[0]=1
+	pick[1]=1
+	if forma_subset(n: 4, size: 2, first: false, edit pick: pick.as_mut_slice())!=3: return false
+	if pick[0]!=1 or pick[1]!=1: return false
+	pick[1]=4
+	if forma_subset(n: 4, size: 2, first: false, edit pick: pick.as_mut_slice())!=3: return false
+	return pick[0]==1 and pick[1]==4

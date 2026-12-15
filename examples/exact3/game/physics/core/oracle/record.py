@@ -1,0 +1,40 @@
+"""Run the private boundary checks with the same compiler as the vector gate."""
+import json,os,re,subprocess
+from pathlib import Path
+from hashlib import sha256
+from join import join
+def record(e):
+    s=Path(os.environ['S'])/'mutation-audit'
+    s.mkdir(exist_ok=True)
+    calls=[]
+    def run(*args):
+        calls.append(list(map(str,args)))
+        return subprocess.check_output(args,cwd=s,env=dict(os.environ,S=str(s)),text=True).strip()
+    e['rustc']=run("rustc","--version")
+    assert e['rustc'].startswith('rustc 1.100.1 '),e['rustc']
+    compiler=os.environ['LASER']
+    body=join()
+    assert e['source_sha256']==sha256(body.encode()).hexdigest()
+    code=Path('oracle/boundaries.lsrk').read_text()
+    names=re.findall(r'^pub fn (test_extra_\w+)\(',code,re.M)
+    suite=body+'\n'+Path('oracle/shapes.lsrk').read_text()+code+'\n@export_abi\npub fn pc_replay() -> u32:\n'
+    for i,name in enumerate(names):suite+=f'\tif not {name}(): return {i+1}\n'
+    (s/'extra.lsrk').write_text(suite+'\treturn 0\n')
+    results=json.loads(run(compiler,'test','extra.lsrk','--target=native64','--json'))
+    assert results['ok'] and results['passed']==len(names),results
+    run(compiler,'build','extra.lsrk','--target=wasm32','--release','--lean','-o','suite.wasm')
+    run('node',Path('oracle/wasm.mjs').absolute())
+    e['boundary_checks']=dict(commands=calls,native=results,wasm=len(names),tests=names)
+    audit=json.load(open('oracle/audit.json'))
+    assert set(audit)=={p for p in Path('modules').read_text().split() if not p.startswith('vendor/')}
+    assert all(not r['exit'] for r in audit.values())
+    faults=[p['result'] for r in audit.values() for p in r['rows']]
+    e['kmutate']=dict(command=['python3','oracle/audit.py'],log='oracle/audit.json',
+        files=len(audit),seeded=len(faults),refused=faults.count('refused'))
+    assert faults and faults.count('refused')==len(faults)
+    print(e['rustc'],len(names),'boundary cases',e['kmutate'])
+if __name__=='__main__':
+    path=Path('evidence.json')
+    e=json.loads(path.read_text())
+    record(e)
+    path.write_text(json.dumps(e,indent=2)+'\n')

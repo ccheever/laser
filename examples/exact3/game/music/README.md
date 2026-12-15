@@ -31,7 +31,7 @@ insufficient space before writing.
 The adapter is 312 lines. It translates types and errors, invokes supplied
 callbacks and materializes Rust Vec results and persistent queue buffers.
 K chooses the next action, layer, slot and frame count. The harness has
-654 lines including drivers, scripts, mutation data and the compiler launcher.
+655 lines including drivers, scripts, mutation data and the compiler launcher.
 Neither count includes generated bindings. Portable track IDs and slice
 lengths must fit in u32. The native Arena test is excluded from Wasm.
 
@@ -45,4 +45,4 @@ game. Set LASER_COMPILER_PIN when running with a separate toolchain.
 `bash check.sh k-only` builds the static K library without RUST_TREE or
 any Rust source. The launcher locates clang before adding the shim to
 PATH and drops the lld option because of the SDK's arm64e.x1 TAPI files.
-It retains sanitizer and optimization flags. The build uses llvm-ar.
+It retains sanitizer and optimization flags. The new compiler accepts the system archiver.
