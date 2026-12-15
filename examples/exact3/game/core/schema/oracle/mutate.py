@@ -107,6 +107,35 @@ seed("scratch", read, "code: 8", "code: 7")
 seed("scratch", "gc_schema_index_layouts", "if top!=work.len", "if top==work.len")
 
 
+seed(25, "gc_schema_policy", "return 1", "return 0")
+seed(26, "gc_schema_policy", "rows!=64", "rows!=63")
+seed(28, "gc_schema_policy", "rows!=64", "rows!=65")
+seed(29, "gc_schema_policy", "rows!=512", "rows!=511")
+seed(31, "gc_schema_policy", "rows!=512", "rows!=513")
+seed(33, "gc_schema_policy", "hz==0", "hz==4294967295")
+seed(5, pairs, "not one_map", "true")
+seed(19, "gc_engine_derived_capability_invalidate", "invalidate: 0, bytes: 0)\n\tif op==1", "invalidate: 0, bytes: 0)\n\tif op==0 or op==1")
+seed(49, entry, "r.inner=inner", "r.inner=0")
+seed(51, entry, "src: units", "src: name")
+seed(53, entry, "src: value", "src: units")
+seed(55, entry, "r.unit_end=r.name_end", "r.unit_end=0")
+seed(72, "gd_canonical32", "return bits", "return bits&0x7fffffff")
+seed(75, "gd_canonical32", "bits&0x7fffffff", "bits&0")
+seed(76, "gd_canonical32", ">0x7f800000", ">=0x7f800000")
+seed(78, "gd_canonical64", ">0x7ff0000000000000", ">=0x7ff0000000000000")
+seed(79, "gd_canonical64", "return bits", "return bits&0x7fffffffffffffff")
+seed(88, "gd_take", "code: 1, at: limit, why: 0)\n\tr.pos", "code: 2, at: limit, why: 0)\n\tr.pos")
+seed(92, "gd_evolved", "code: 7", "code: 3")
+seed(93, "gd_evolved", "var code: u32=3", "var code: u32=7")
+seed(99, read, "if src.len!=0:", "if src.len==0:")
+seed(121, read, "r.code==1 or", "r.code==3 or")
+seed(130, "gc_schema_value", "if cap==GD_NONE:", "if true:")
+seed("builder", "gc_registration_list", "b.lists>=lists.len", "b.lists+1>=lists.len")
+seed("refs", "gc_schema_seal", "root.generation+=1", "root.generation+=2")
+seed("refs", "gc_schema_retain", "root.refs==0", "root.refs==1")
+seed("doors", "gc_engine_marks_activity", "and live", "and true")
+
+
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}
@@ -143,7 +172,9 @@ for start in range(0, len(paths), 12):
     Path(name+".log").write_text(run.stdout)
     expected = {test for test, _ in batch}
     failures = set(re.findall(r"FAIL (test_gc_\w+):", run.stdout))
-    if not run.returncode or failures != expected or "3-arm parity test" not in run.stdout:
-        raise RuntimeError((name, failures ^ expected, run.stdout[-1200:]))
+    wrong = {name for name in expected if
+             f"FAIL {name}: pilot=Ok(0) arm1=`{name} 0 0` arm2=`{name} 0 0`" not in run.stdout}
+    if not run.returncode or failures != expected or wrong or "3-arm parity test" not in run.stdout:
+        raise RuntimeError((name, failures ^ expected, wrong, run.stdout[-1200:]))
     print(name, len(batch), "refused", flush=True)
 Path("mutations.json").write_text(json.dumps(dict(seeded=len(paths), refused=len(paths))))
