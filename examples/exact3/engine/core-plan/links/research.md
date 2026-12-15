@@ -1,7 +1,7 @@
 # Link study
 
 The first sections record the development sequence through 7225ae7b0.
-The steering audit below supersedes those measurements and boundaries.
+The independent audit section supersedes the earlier measurements.
 The current runs are in evidence.json and baseline.json.
 
 The first slice imports CpSourceLinks from the lead file. On the first
@@ -346,7 +346,7 @@ library had 4,266 approvals and 4,269 residuals. Both owners and the
 whole-archive native link succeeded. This diagnostic tests the proposed
 selection only. The unmodified parent still rejects SC_NONE.
 
-## Current measurements
+## Before the independent audit
 
 All 877 committed rows matched a fresh harvest. Native release, forced
 sanitizer checks and Pilot agreed on 147/147 tests, as did Wasm32 in
@@ -386,3 +386,41 @@ inputs per function. A clean archive also built and replayed all
 147 tests without a Rust tree or preset target and cache directories.
 The check still exits 1 for the original census failure. No integrated
 rung is claimed.
+
+## Independent audit on 91ed8193
+
+I merged the lead's tree through 513a16a27. With our changes the
+unmodified parent joined check passed all ten steps in scratch. The
+joint library had 5,838 Lean approvals and 5,694 residual checks.
+The frozen schema, both owner libraries and the native link passed.
+The aggregate ledger lists each of our four paths once. This resolves
+the earlier parent conflicts. The standalone and joint builds use the
+published 006 base. The vendor preflight verified all 16 files.
+
+The error in the old catalogue test was sampling only 13 diagnostics.
+I reproduced the surviving spelling change for imageSource. All 332
+names plus three invalid ordinals now have committed diagnostic rows.
+The native generator compares kind and diagnostic bytes independently
+for all 65,536 ordinals. M14 now fails even in a catalogue-only replay.
+I also reproduced the wide arity refusal with logical frames before
+widening the cursor. The new regression exercises the final two child
+indices of a list and a record without allocating their contents.
+
+I replaced the four dynamic production byte comparisons with the shared
+base_compare and gave the test oracle a separate byte loop. This keeps
+the expectation independent. I also moved the shape callback guard
+outside the body and required the additional publication and admission
+calls. See [the response](AUDIT-RESPONSE.md) for the fault controls.
+
+The new sample refused 40/40 mutations each for links, regions and
+columns and 39/40 for catalogue. No sample timed out. The empty suffix
+after prop. cannot name a carried property. The second review's ten
+changes all failed the corresponding group replays. These are separate
+from the default gate and from the kmutate sample.
+
+Nine alternating process pairs agreed on checksum 101753344 for
+2,097,152 carried_kind queries per process. Median elapsed times were
+2,994,500 ns in K and 18,160,083 ns in Rust. The median paired ratio
+was 0.148, with quartiles 0.121 and 0.189. Both median peak resident
+sizes were 2,032 KiB. These results measure only this lookup on the
+shared macOS arm64 host.

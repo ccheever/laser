@@ -1,6 +1,6 @@
 # Product links, regions and carried columns
 
-This group ports three modules and replays both column tests. All four
+This group ports three modules and replays both column tests. The [audit response](AUDIT-RESPONSE.md) covers the five findings. All four
 rows in [coverage.csv](coverage.csv) are at rung 2. The table maps the
 Rust API to K, including the remaining Rust boundaries. Cp records come from
 the lead's types.lsrk. An absent optional dispatch index is 0xffffffff.
@@ -77,7 +77,9 @@ commit and rollback of typed writes. Admission owns both count maps.
 
 The Rust adapter lends typed values and applies the requested turn,
 map and template operations. The K comparison requests children by
-index and keeps its stack in a growable caller buffer. K emits field
+index and keeps its stack in a growable caller buffer. The stack uses
+u64 words for collection lengths and child indices. The depth is checked
+against the available frames before conversion to a slice offset. K emits field
 tags and payloads, including border ordinals and the written bit.
 catalogue.lsrk holds the pinned portable names and kinds. The public
 PlanRef alias and independent clones of it remain outside that protocol.
@@ -87,8 +89,9 @@ Rust needs compile-time callbacks. The harness asks the K library for
 the two column constants, both region edits and the source table. The
 scratch SourceLinks has a private u16 selector. This tests source
 compatibility only. The adapter guards dynamic entry points by checking
-for their required K symbol on return. It tries a bypass on first use
-and records the entries actually exercised in the Rust test processes.
+for every required K call on return. Each binding has its own guard.
+The checker also restores the original Rust binding in a disposable
+copy while retaining K's component call and requires the guard to fire.
 The trace uses std. The no_std ABI has no integrated test here.
 
 Floating-point arithmetic results compare NaNs by class and all other
@@ -99,10 +102,11 @@ the public Rust column callbacks and an unchanged copy of parse_view_box
 from the reference. Malformed byte streams outside Rust's typed API
 exercise K refusal and output preservation separately.
 
-Production K has 879 lines excluding vendor files and shared declarations.
-Scaffolding comprises 1,940 harness lines (1,050 Rust, 458 Python, 411 K
-and 21 JavaScript), a 13-line shell entry point and 924 adapter lines
-(724 Rust, 200 Python). Generated bindings and scaffolding earn no credit.
+Production K has 881 lines excluding vendor files and shared declarations.
+Scaffolding comprises 1,981 harness lines (1,058 Rust, 472 Python, 430 K
+and 21 JavaScript), a 13-line shell entry point and 1,013 adapter lines
+(754 Rust, 259 Python). Reproducers add 38 Rust and 3 K lines. Generated
+bindings and scaffolding earn no credit.
 
 ## Reproduction
 
@@ -114,6 +118,13 @@ The check can also take the reference path from EXACT3_BASE and create
 a temporary target and cache when these paths are unset. Cargo runs
 offline and locked. Python 3 and Node run the harness. On
 Darwin the native test uses the system linker for SDK compatibility.
+
+Every mode verifies all 16 files in vendor/base against the newest
+published snapshot using base/refresh.py. The default location is the
+Exact3 base directory beside engine. A copied group can set CP_TYPES
+to its frozen types.lsrk and CP_BASE_DIR to the checkout's base directory.
+No K file is generated from Rust. The Rust oracle tests all 65,536
+ordinals for both carried kind and the exact diagnostic bytes.
 
 | Command | Checks |
 |---|---|
@@ -131,6 +142,7 @@ because kmutate copies only the group into scratch.
 
 ```sh
 export CP_TYPES="$PWD/../types.lsrk"
+export CP_BASE_DIR="$PWD/../../../base"
 for group in catalogue columns links regions
 do
     kmutate "$group.lsrk" --root . --run "./check.sh replay $group" --out "$CARGO_TARGET_DIR/$group-faults.tsv"
