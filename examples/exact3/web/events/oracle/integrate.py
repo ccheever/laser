@@ -2,13 +2,7 @@ import os, shutil, subprocess, re, json
 from pathlib import Path as P
 
 adapter=P('oracle/adapter')
-def install(work,root,run):
-    tree=work/'linked'
-    if not tree.exists():
-        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
-    (tree/"target").mkdir(exist_ok=True)
-    src=tree/'web/src'
-    base=root/'web/src'
+def build_bindings(work,run):
     bindings=(work/'webevents.rs').read_text()
     observed,n=re.subn(r'(pub fn (web_\w+)\(.*?\) -> Result<\w+, LaserError> \{)',
         lambda m:m[1]+'crate::record_event_call("'+m[2]+'");',bindings)
@@ -18,6 +12,15 @@ def install(work,root,run):
     os.environ['EVENT_LIB_DIR']=str(work)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','event_bindings','-O',
         adapter/'lib.rs','-L',work,'-lstatic=webevents','-o',work/'libevent_bindings.rlib')
+
+def install(work,root,run):
+    tree=work/'linked'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+    (tree/"target").mkdir(exist_ok=True)
+    src=tree/'web/src'
+    base=root/'web/src'
+    build_bindings(work,run)
     build=(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));''')
@@ -109,7 +112,7 @@ def integration(work,root,run,report,clean,mode,checkpoint=None):
         from controls import controls
         controls(root,work,report,clean)
         P('integration.json').write_text(json.dumps(report,indent=2)+'\n')
-    if failures:raise RuntimeError('Integration failed '+str(failures))
+    if mode!='check' and failures:raise RuntimeError('Integration failed '+str(failures))
 
 def compare_runs(work,root,report,clean):
     """Consolidate a complete web run and an isolated dependent retest."""

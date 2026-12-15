@@ -21,6 +21,9 @@ def direct(root,work,run,measure=False):
         code=Path('oracle/adapter',module+'.rs').read_text()
         if module=='tooltip':code+='\n'+Path('oracle/adapter/value.rs').read_text()
         if module=='shortcuts':code=code.replace('crate::tooltip::decode','super::tooltip::decode')
+        if module=='press_haptic' and not measure:
+            pos=code.index('{',code.index('fn install('))+1
+            code=code[:pos]+'\n if super::skipped("rust.install") {return crate::press_haptic::install(args); }\n'+code[pos:]
         for name,answer in (() if measure else entries.items()):
             start=code.index('{',code.index('fn '+name+'('))+1
             code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
@@ -43,7 +46,17 @@ def direct(root,work,run,measure=False):
     if measure:
         return json.loads(run('python3','-B','oracle/page_measure.py',binary,tree))
     normal=[binary,'--exact','event_direct::adapters','--nocapture']
-    assert '1 passed' in run(*normal,cwd=tree)
+    log=run(*normal,cwd=tree)
+    assert '1 passed' in log
+    observed={}
+    for entry,fn in re.findall(r'KCALL ([\w.]+) (web_\w+)',log):
+        observed.setdefault(entry,[]).append(fn)
+    assert {module+'.'+name for module,entries in faults.items() for name in entries} <= observed.keys()
+    # The original implementation returns exactly the expected bytes.
+    # Only the runtime call assertion may reject this substitution.
+    output=run('env','EVENT_BYPASS=rust.install',*normal,cwd=tree,fail=True)
+    missing='missing K call press_haptic.install web_events_install'
+    assert '1 failed' in output and missing in output,output
     rejected=[]
     for module,entries in faults.items():
         for name in entries:
@@ -54,4 +67,4 @@ def direct(root,work,run,measure=False):
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
     count=int(re.search('routes compared (\\d+)',result)[1])
     assert count>=1000000
-    return dict(routes=count,rejected=rejected)
+    return dict(routes=count,rejected=rejected,observed=observed,original_rejected=missing)

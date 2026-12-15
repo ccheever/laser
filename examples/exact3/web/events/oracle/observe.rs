@@ -4,6 +4,11 @@ fn record_event_call(name: &'static str) {
     use std::collections::BTreeSet;
     use std::io::Write;
     use std::sync::OnceLock;
+    EXPECTED_CALLS.with(|state| {
+        if let Some(calls) = state.borrow_mut().as_mut() {
+            calls.insert(name);
+        }
+    });
     static DIR: OnceLock<Option<std::ffi::OsString>> = OnceLock::new();
     let Some(dir) = DIR.get_or_init(|| std::env::var_os("EVENT_CALLS")) else {
         return;
@@ -21,4 +26,24 @@ fn record_event_call(name: &'static str) {
         let line = format!("{}\t{name}\n", std::thread::current().name().unwrap_or("?"));
         stream.write_all(line.as_bytes()).unwrap();
     }
+}
+
+// This scope is opened by the independent test, outside the adapted code.
+// Calls on other threads and calls from an earlier entry cannot satisfy it.
+thread_local! {
+    static EXPECTED_CALLS: std::cell::RefCell<Option<std::collections::BTreeSet<&'static str>>>
+        = const { std::cell::RefCell::new(None) };
+}
+
+pub fn require_calls<T>(entry: &str, expected: &[&str], invoke: impl FnOnce() -> T) -> T {
+    EXPECTED_CALLS.with(|state| assert!(state.replace(Some(Default::default())).is_none()));
+    let value = invoke();
+    let calls = EXPECTED_CALLS.with(|state| state.take().unwrap());
+    for name in expected {
+        assert!(calls.contains(name), "missing K call {entry} {name}");
+    }
+    for name in calls {
+        println!("KCALL {entry} {name}");
+    }
+    value
 }
