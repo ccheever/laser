@@ -55,3 +55,38 @@ replace("parser.rs", "                    if !file.components.is_empty() {\n    
                         }));
                     }
 """)
+replace("cst.rs", "pub fn lex_cst(src:", "/// Physical units admitted", """pub fn lex_cst(src: &str) -> Vec<CstToken> {
+    let mut leaves = vec![0; src.len() * 5];
+    let mut stack = vec![0; src.len() + 1];
+    let r = syntax_ffi::cs_lex_cst(src.as_bytes(), &mut leaves, &mut stack).unwrap();
+    assert_eq!(r.status, 0);
+    leaves[..r.count as usize * 5]
+        .chunks_exact(5)
+        .map(|row| CstToken {
+            kind: crate::cst_build::kind(row[0]),
+            text: src[row[1] as usize..row[2] as usize].to_string(),
+            start: row[1] as usize,
+            end: row[2] as usize,
+            line: row[3],
+            col: row[4],
+        })
+        .collect()
+}
+
+""")
+file = src / "cst.rs"
+code = file.read_text()
+start = code.index("    let before: Vec<&str> = src.lines()")
+assert code[start:].count("pub fn") == 0
+file.write_text(code[:start] + """    let (raw, events) = crate::parser::parse_cst_events(src);
+    let rows = crate::cst_build::build_rows(src, &raw, events);
+    let report = syntax_ffi::cs_measure_edit_geometry(
+        src.as_bytes(), wrapped.as_bytes(), &rows, crate::parse(slipped).is_ok(),
+    ).unwrap();
+    EditGeometryReport {
+        wrap_diff_lines: report.wrap_diff_lines as usize,
+        silent_reparent_on_slip: report.silent_reparent_on_slip,
+        cst_roundtrip_exact: report.cst_roundtrip_exact,
+    }
+}
+""")

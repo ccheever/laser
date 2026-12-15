@@ -55,6 +55,9 @@ assert 'allowlist_regressions.rs' in integrated
 assert sum(map(int,re.findall(r'test result: ok\. (\d+) passed; 0 failed;',integrated)))==168
 wasm,nodes=read("wasm.log",r"(\d+) Wasm trees, (\d+) nodes matched")
 assert wasm==vectors
+assert (vectors,)==read("wasm.log",r"(\d+) Wasm geometry reports")
+for call in ("cs_lex_cst","cs_measure_edit_geometry"):
+    assert "syntax_ffi::"+call+"(" in (deployed/"cst.rs").read_text()
 closed,=read("control.log",r"(\d+) file close vectors")
 literals,=read("control.log",r"(\d+) literal line vectors")
 assert literals==126
@@ -66,7 +69,7 @@ assert "syntax_ffi::cs_is_reserved(" in (deployed/"parser/names.rs").read_text()
 assert "syntax_ffi::cs_p_property_errors(" in (deployed/"parser.rs").read_text()
 assert "ordered_errors(Some(n), rows)" in (deployed/"parser/migration.rs").read_text()
 result={
- "scope":"cursor. K builds CST intervals, checks reserved words and property placement, and orders file and lexer diagnostics. Rust still parses the full grammar.",
+ "scope":"cursor. K builds CST intervals, projects leaves and measures edit geometry, checks reserved words and property placement, and orders file and lexer diagnostics. Rust still parses the full grammar.",
  "host":platform.platform(),"rustc":Path("rustc").read_text().strip(),"compiler_pin":pin("compiler-pin","K_PIN"),"exact3_pin":pin("exact3-pin","EXACT3_PIN"),
  "module_sha256":sha256(Path("syntax.lsrk").read_bytes()).hexdigest(),
  "vectors_sha256":{file:sha256(Path(file).read_bytes()).hexdigest() for file in ("trees.bin","digits.bin","methods.bin","hints.bin","blocks.bin","errors.bin","uses.bin","names.bin","expected.bin","dups.bin","declarations.bin","args.bin","after_else.bin","margins.bin","retired.bin","resolve.bin","closing.bin","literals.bin")},
@@ -77,7 +80,7 @@ result={
       "tests":tests,"cst_vectors":vectors,"geometry_vectors":vectors,"repair_vectors":repairs,"block_vectors":blocks,"diagnostics":errors,"file_close":closed,"literal_lines":literals,"use_declarations":uses,"names":names,"expectations":expected,"duplicate_messages":duplicates,"declarations":declarations,"arguments":args,"after_else":after_else,"margins":margins,"multiline_margins":multiline,"retired_views":retired,"resolved_calls":resolved,"mutations_rejected":len(negative)},
  "3":{"commands":["python3 ../oracle/adapter/install.py","python3 oracle/install.py","cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
       "contract-syntax":167,"contract-validate":1}},
- "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
-         "trees":wasm,"nodes":nodes,"file_close":closed,"diagnostics":errors}}
+ "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
+         "trees":wasm,"nodes":nodes,"geometry":vectors,"file_close":closed,"diagnostics":errors}}
 (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{tests} parity checks, {vectors} trees, {len(negative)} mutations, {approved}/{sites} Lean sites, 168 integrated tests")

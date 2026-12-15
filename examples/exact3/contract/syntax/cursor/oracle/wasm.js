@@ -61,12 +61,17 @@ while (pos<input.length) {
   const slip=next(), expected=next()
   assert.equal(api.laser_cs_wrap_diff_lines(s,pair(6,addr,length),out),0)
   assert.equal(words[24],expected)
-  assert.equal(next(),slip)
-  next()
+  const silent=next(), exact=next()
+  assert.equal(silent,slip)
+  assert.equal(api.laser_cs_measure_edit_geometry(s,pair(6,addr,length),rows,slip,out),0)
+  assert.equal(words[24],expected)
+  assert.equal(mem[out+4],silent)
+  assert.equal(mem[out+5],exact)
   assert.equal(pos,end)
   trees++
 }
 console.log(trees,"Wasm trees,",checked,"nodes matched")
+console.log(trees,"Wasm geometry reports matched")
 
 // The lexer prefix and parser suffix refer to immutable records.
 // Verify the full stable permutation and its published length.

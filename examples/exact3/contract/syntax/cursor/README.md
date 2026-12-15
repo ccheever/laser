@@ -202,3 +202,14 @@ CS_P_NOT_LITERAL or CS_P_UNQUOTED_UNIT read the returned message
 length and span. Retry a failed buffer loan without advancing the
 cursor or publishing a row. Duplicate checking spans the enclosing
 style and uses the name group's separate pass.
+
+## CST adapters
+
+The installed lex_cst loans five words per possible leaf to K, then
+decodes the returned SyntaxKind and byte ranges. For edit geometry
+the parser still supplies the source events and the result of parsing
+the slipped program. The adapter lends the builder's published
+preorder rows directly to cs_measure_edit_geometry. The K result
+reports changed lines, the slip result and balanced exact round-trip.
+The Wasm harness checks all three fields against the original Rust
+results. Hand-constructed Rust trees retain their own instance methods.

@@ -542,3 +542,16 @@ transitive declarations after the full positive replay. It still
 requires an explicit failure of the selected test. No compile error
 qualifies. This keeps the full declaration and tree batches for their
 own mutations without rerunning unrelated cases for every change.
+
+[observed] The 25-source development module passed 96 seeded faults,
+including the eight new literal-row changes. With edit geometry
+exported the aggregate built from 38 sources on both targets, with
+1,704/2,901 sites certified and 1,197 residual. The focused 25-source
+module passed 49 parity checks and certified 1,226/2,222 on Wasm.
+All 117 Wasm geometry reports matched the changed-line count, slip
+result and balanced exact round-trip. The same run compared 117 trees,
+378 nodes and 131 diagnostic streams. All 168 integration tests passed
+in scratch with K providing lex_cst and measure_edit_geometry over
+preorder rows. The Rust grammar still supplies events and slip success.
+The exported result record has two boolean fields. This works at
+the generated ABI even though K module imports require integer fields.
