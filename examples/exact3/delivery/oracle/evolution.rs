@@ -81,6 +81,15 @@ pub fn replay(){
     plan(&h,&b);
     b.optional_table_digests.insert("b".into(),"2".into());
     plan(&h,&b);
+    h.optional_table_digests.insert("aa".into(),"3".into());
+    h.optional_table_digests.insert("bb".into(),"4".into());
+    plan(&h,&b);
+    h.optional_table_digests.insert("b".into(),"2".into());
+    plan(&h,&b);
+    b.optional_table_digests.insert("bb".into(),"wrong".into());
+    plan(&h,&b);
+    b.optional_table_digests.insert("".into(),"0".into());
+    plan(&h,&b);
     b.core_digest="c".into();
     plan(&h,&b);
     h.format_version=8;

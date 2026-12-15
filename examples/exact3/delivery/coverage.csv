@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-delivery/src/assets.rs,236,src,complete,3,assets.lsrk transfer.lsrk files.lsrk,K owns source lookup snapshots receipt checks temporary names I/O order and cursor. Rust lends buffers and performs provider and OS calls.
+delivery/src/assets.rs,236,src,complete,3,assets.lsrk transfer.lsrk files.lsrk,K owns binary search snapshots receipt checks temporary names I/O order and cursor. Rust lends buffers and performs provider and OS calls. Linux integrated.
 delivery/src/boot.rs,591,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk record.lsrk boot_bytes.lsrk,Boot state and marker requests. Rust retains launch handles and serde for BootId Attempt and BootStage.
 delivery/src/boot_tests.rs,51,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
-delivery/src/collection.rs,179,src,complete,3,collection.lsrk directory.lsrk,K orders traversal leases retention canonical checkpoints and failures. Rust holds handles names and backing slots.
-delivery/src/directory.rs,213,src,complete,3,directory.lsrk,K requests flags recursion and completions. Rust performs OS calls and holds handles. Unix integrated. Fallback protocol tested in K.
+delivery/src/collection.rs,179,src,complete,3,collection.lsrk directory.lsrk,K orders traversal leases retention canonical checkpoints heap sorting search and failures. Rust holds handles names and backing slots. Linux integrated.
+delivery/src/directory.rs,213,src,complete,3,directory.lsrk,K requests flags recursion and completions. Rust performs OS calls and holds handles. Linux integrated. Fallback protocol tested in K. Darwin build unverified.
 delivery/src/evolution.rs,354,src,partial,2,wire.lsrk evolution.lsrk,K admission remediation and surface names. Rust retains refusal formatting and serde for PlanFormatContract PlanTableRequirements VersionRange CollectionEvolutionEntry EvolutionManifest RollbackEvent RollbackReason and SafeModeRefusal. Runtime predicates cannot preserve const callers.
 delivery/src/faults.rs,272,src,partial,2,faults.lsrk,K selects archives matches frames and orders queues. Rust owns payloads and serde for ReleaseIdentity FaultKind FaultRecord SymbolLocation SymbolArchive SymbolicatedFault and TelemetrySample.
 delivery/src/host.rs,552,src,partial,2,host.lsrk files.lsrk handoff.lsrk startup.lsrk,K sequences marker access session status and bundle operations. Rust retains mutex provider and JSON decoding for BootstrapTrust HostConfig embedded assets SignedUpdateMetadata BundleManifest and SignedUpdateBundle.
@@ -18,7 +18,7 @@ delivery/tests/common/mod.rs,338,test,untouched,0,,Rust fixture helpers used by 
 delivery/tests/evolution.rs,187,test,replayed,3,evolution.lsrk,All five cases intercepted and also run unchanged through adapter
 delivery/tests/faults.rs,147,test,replayed,3,faults.lsrk,Both cases intercepted and run unchanged through adapter
 delivery/tests/fifo/mod.rs,81,test,replayed,1,store.lsrk files.lsrk,All 1 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
-delivery/tests/format7_admission.rs,103,test,replayed,3,manifest.lsrk evolution.lsrk,Unmodified signed admission test through K envelope and plan contract.
+delivery/tests/format7_admission.rs,103,test,replayed,1,manifest.lsrk evolution.lsrk,Mixed native Cargo replay only. No three-arm replay of the signed admission fixture.
 delivery/tests/host.rs,460,test,replayed,1,host.lsrk startup.lsrk,All 11 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
 delivery/tests/launch_work.rs,529,test,replayed,1,startup.lsrk files.lsrk,All 13 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.
 delivery/tests/repair/mod.rs,1163,test,replayed,1,store.lsrk boot.lsrk,All 33 cases reached K in native mixed run. No full differential replay on three arms. See cases.tsv.

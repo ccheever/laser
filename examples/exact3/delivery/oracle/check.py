@@ -12,6 +12,25 @@ if entry[:1] in (["bench"],["k"]):
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), modules={}, setup=[], rung3={})
 commands = evidence["setup"]
+def verify_vendor():
+    std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
+    ports=std.resolve().parent/"examples/exact3"
+    versions=sorted(p for p in (ports/"base/snapshot").iterdir() if p.name.isdigit())
+    copies={}
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        data=path.read_bytes()
+        if path.parts[1]=="base":
+            matches=[p.name for p in versions if (p/path.name).is_file() and (p/path.name).read_bytes()==data]
+            print(path,"matches snapshots",matches,flush=True)
+            assert matches and matches[-1]==versions[-1].name==path.parent.name, path
+            copies[str(path)]=matches
+        else:
+            peer=ports/{"trust":"trust","crypto":"data/crypto"}[path.parts[1]]/path.name
+            assert data==peer.read_bytes(),path
+            copies[str(path)]=hashlib.sha256(data).hexdigest()
+    return copies
+
+evidence["vendor"]=verify_vendor()
 profile = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "release"
 
 
@@ -117,7 +136,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+modules = {"faults": ["vendor/base/006/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
     "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
@@ -197,7 +216,10 @@ else:
     (work/"directory_probe.rs").write_text(directory)
     if sys.platform=="darwin":
         evidence["not_run"]=["non-UTF8 directory entry disk round-trip (APFS)"]
-    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    collection=(rust/"delivery/src/collection.rs").read_text()
+    start=collection.index("fn digest_name(")
+    (work/"digest_name.rs").write_text(collection[start:collection.index("\n}",start)+2])
+    compile_rs("vectors",*libs,env=dict(os.environ,DIGEST_NAME=str(work/"digest_name.rs"),DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     # Only a full check creates proof data. Retain the completed module
     # run for diagnosing a failure in the later native integration.
