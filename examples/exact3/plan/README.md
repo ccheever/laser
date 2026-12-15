@@ -789,7 +789,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,912 lines of oracle and gate code outside
+timings. Scaffolding totals 2,975 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -1024,3 +1024,14 @@ directory on failure. It checks the compiler digest, input tree and
 all 41 staged rows before publishing results into the checkout. When
 checking across a merge, run from an archive of the revision so the
 writer sources, launchers and coverage claims stay together.
+
+### Ignored damaged-tail allocation test
+
+Run `./check.sh damaged` to capture the original envelope and the
+damaged one in whole.bin and damaged.bin in the printed directory.
+The probe copies the fixture into scratch and observes it only after
+the allocation counter stops. It checks the four-byte body length,
+the missing final byte and the exact truncation diagnostic. Cargo's
+test status propagates unchanged. The stock ignored case exits 101
+on the reference host because it allocates one body-sized buffer.
+The ordinary gate leaves this upstream case ignored.

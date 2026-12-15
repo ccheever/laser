@@ -456,3 +456,13 @@ available payloads and permits ordinary recovery. The plan writer
 owns append and rollback over an arena. Retain those operations in
 K. Base 002 still supplies UTF-8, decimal, JSON and digest work across
 the current joined writers.
+
+## Capturing the ignored tail input
+
+The new optional damaged command writes in scratch after WATCH stops.
+It retains every original assertion. It verified that the second byte
+string changes only the body size and loses one final byte. The
+instrumented run, like the original test, exited 101 after checking
+Truncated with four needed and three available. It reported one
+8,906-byte allocation where the ignored test requires zero. This
+is a pinned Rust failure. No K allocation claim follows.

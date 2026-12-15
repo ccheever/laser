@@ -319,6 +319,8 @@ def main():
 
 if sys.argv[1:] == ['bench']:
     bench()
+elif sys.argv[1:] == ['damaged']:
+    sys.exit(subprocess.call([sys.executable,oracle/'damaged.py'],cwd=work))
 elif sys.argv[1:] == ['fixtures']:
     run(0,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     fixtures()
@@ -334,4 +336,4 @@ elif len(sys.argv) == 1:
         else:
             print('Failed run retained in',work/'evidence.json',flush=True)
 else:
-    raise SystemExit('usage: ./check.sh [bench|build|fixtures]')
+    raise SystemExit('usage: ./check.sh [bench|build|fixtures|damaged]')
