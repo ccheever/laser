@@ -1,5 +1,9 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("r.has_fields=false","r.has_fields=true","identity"),
+    ("return r.fields^1","return r.fields","identity"),
+    ("if m.event>=65: return 65","if m.event>=65: return 0","payload_mode"),
+    ("tag: 4, released: false, event: 0","tag: 0, released: false, event: 0","payload_mode"),
     ("live[as_u32(m.event)]=1","live[as_u32(m.event)]=0","slots"),
     ("intensity:, sharpness:","intensity: sharpness, sharpness:","abi"),
     ("suffix: b\" exceeds the record","suffix: b\" exceeds a record","abi"),

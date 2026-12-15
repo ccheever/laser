@@ -52,7 +52,7 @@ version = "0.1.0"
 edition = "2021"
 """)
 (binding / "src/lib.rs").write_text("""include!("../../../kapi/api.rs");
-#[link(name="api", kind="static")]
+#[link(name="api", kind="static", modifiers="-bundle")]
 unsafe extern "C" {}
 """)
 with (root / "host/Cargo.toml").open("a") as f:
