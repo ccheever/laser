@@ -32,7 +32,7 @@ def stock():
     if (work / 'test-target').exists():
         (work / 'test-target').rename(tree / 'target')
     # Restoring reference files with old mtimes can reuse an adapted build.
-    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs'):
+    for module in ('excerpt.rs', 'diff.rs', 'root.rs', 'workspace_policy.rs', 'resolve.rs', 'lib.rs', 'faces.rs', 'agent_manifest.rs'):
         (tree / 'contract/cli/src' / module).touch()
 
 
@@ -47,7 +47,22 @@ def install():
             libraries.append(module)
             for name in ('lib'+module+'.a', 'abi/'+module+'.rs'):
                 shutil.copyfile(artifacts/name, work/name)
+        for module in ('resolve','manifest'):
+            shutil.copyfile(artifacts/('abi/'+module+'.rs'), work/('abi/'+module+'.rs'))
         bindings += (path_adapter / 'link.rs').read_text()
+    if 'agent' in groups:
+        directory = adapters.parents[1] / 'agent/oracle/adapter'
+        agent = runpy.run_path(str(directory/'install.py'))
+        artifacts = work.parent/'cli-agent'
+        (work/'abi').mkdir(exist_ok=True)
+        for module in agent['modules']:
+            libraries.append(module)
+            name = 'lib'+module+'.a'
+            shutil.copyfile(artifacts/name,work/name)
+        for module in agent['bindings']:
+            name = 'abi/'+module+'.rs'
+            shutil.copyfile(artifacts/name,work/name)
+        bindings += (directory/'link.rs').read_text()
     (work / 'link.rs').write_text(bindings)
     args = ['rustc', '--edition=2024', '--crate-name', 'cli_k', '--crate-type', 'rlib',
             '-O', str(work / 'link.rs'), '-L', 'native='+str(work),
@@ -59,6 +74,8 @@ def install():
     digest = hashlib.sha256((work / 'libcli_k.rlib').read_bytes()).hexdigest()
     if 'paths' in groups:
         paths['install'](tree,source,digest)
+    if 'agent' in groups:
+        agent['install'](tree,source,digest)
     if 'render' not in groups:
         return
     for module in ('excerpt.rs', 'diff.rs'):

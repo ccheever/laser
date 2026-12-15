@@ -1,0 +1,13 @@
+pub fn test_gn_example_plans() -> bool:
+	var plan: FixedArray[u64, 4]=fixed_new()
+	for i in 0..<3:
+		if not gn_example(game: i,drift: 1234,width: 960,height: 540,edit plan: plan.as_mut_slice()): return false
+		if i==0 and (plan[0]!=1234 or plan[1]!=544 or plan[2]!=544 or plan[3]!=0): return false
+		if i==1 and (plan[0]!=1 or plan[1]!=960 or plan[2]!=540 or plan[3]!=0): return false
+		if i==2 and (plan[0]!=0x1a173f13 or plan[1]!=960 or plan[2]!=640 or plan[3]!=200): return false
+	if gn_wharf_key(7)!=0 or not gn_window_flag(b"--check-window"): return false
+	if gn_example_platform(metal: true,mac: false,linux: true): return false
+	if not gn_example_platform(metal: false,mac: false,linux: true): return false
+	if gn_bundle(request: 0,ok: false,missing: false,required: false)!=4: return false
+	if gn_bundle(request: 0,ok: true,missing: false,required: false)!=1: return false
+	return gn_bundle(request: 1,ok: false,missing: true,required: true)==6

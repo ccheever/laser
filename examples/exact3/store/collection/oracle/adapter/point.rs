@@ -204,7 +204,7 @@ impl<'schema, 'row> Point<'schema, 'row> {
             .unwrap()
             {
                 0 if h[1] == 13 => h.resize(h.len() * 2, 0),
-                0 => return Err(position_error(invalid_status(h[1] as u32))),
+                0 => return Err(position_error(invalid_status(u32::try_from(h[1]).expect("collection ABI range")))),
                 code => break code,
             }
         };
@@ -227,7 +227,7 @@ impl<'schema, 'row> Point<'schema, 'row> {
             return Err(if h[1] == 13 {
                 Refusal::Full
             } else {
-                row_error(invalid_status(h[1] as u32))
+                row_error(invalid_status(u32::try_from(h[1]).expect("collection ABI range")))
             });
         }
         loop {

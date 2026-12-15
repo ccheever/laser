@@ -1,0 +1,62 @@
+// Each usage indexes an immutable twelve-byte slot. The ABI borrows
+// a range from this same K constant for the Rust static str result.
+@export_abi
+pub fn aw_hid(usage: u32) -> AwCode:
+	facets fuel
+	let none=AwCode(start: 0, end: 0)
+	var slot: u32=0
+	if usage>=4 and usage<=49:
+		slot=usage-4
+	else if usage>=51 and usage<=56:
+		slot=usage-5
+	else if usage>=79 and usage<=82:
+		slot=usage-27
+	else if usage>=224 and usage<=231:
+		slot=usage-168
+	else:
+		return none
+	let start=slot*12
+	var end=start
+	for i in 0..<12:
+		if AW_NAMES[start+i]==32: break
+		end=end+1
+	return AwCode(start:, end:)
+
+@export_abi
+pub fn aw_pressure(code: u8) -> u32:
+	if code>3: return 4
+	return as_u32(code)
+
+@export_abi
+pub fn aw_phase(phase: u8) -> u8:
+	if phase>2: return 3
+	return phase
+
+@export_abi
+pub fn aw_valid(text: Slice[u8]) -> bool:
+	facets fuel
+	return gh_utf8(s: text)
+
+@export_abi
+pub fn aw_drain(count, capacity: u64) -> u64:
+	if count>capacity: return capacity
+	return count
+
+@export_abi
+pub fn aw_prefix(text: Slice[u8], capacity: u64) -> u32:
+	facets fuel
+	if capacity>=as_u64(text.len): return text.len
+	var n=as_u32(capacity)
+	while n>0:
+		if (text[n]&192)!=128: break
+		n=n-1
+	return n
+
+@export_abi
+pub fn aw_planar(left, right: u64, frames: u32) -> bool:
+	if left==0 or right==0 or frames==0: return false
+	let bytes=as_u64(frames)*4
+	if left>right: return left-right>=bytes
+	return right-left>=bytes
+
+const AW_NAMES: Slice[u8]=b"KeyA        KeyB        KeyC        KeyD        KeyE        KeyF        KeyG        KeyH        KeyI        KeyJ        KeyK        KeyL        KeyM        KeyN        KeyO        KeyP        KeyQ        KeyR        KeyS        KeyT        KeyU        KeyV        KeyW        KeyX        KeyY        KeyZ        Digit1      Digit2      Digit3      Digit4      Digit5      Digit6      Digit7      Digit8      Digit9      Digit0      Enter       Escape      Backspace   Tab         Space       Minus       Equal       BracketLeft BracketRightBackslash   Semicolon   Quote       Backquote   Comma       Period      Slash       ArrowRight  ArrowLeft   ArrowDown   ArrowUp     ControlLeft ShiftLeft   AltLeft     MetaLeft    ControlRightShiftRight  AltRight    MetaRight   "

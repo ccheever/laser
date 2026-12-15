@@ -15,8 +15,7 @@ accessors, fixed prefix, table IDs and mask constants.
 | write_encode_and_structure | plan_encode, plan_structure | The output owner appends a private suffix and publishes the new length only on success. Temporary ID maps and code marks belong to the job. |
 
 The name of the runtime digest lookup distinguishes it from the schema
-compiler's plan_table_digest. The root ledger records the implemented
-subset. Builder, semantics and collection should use the root join.
+compiler's plan_table_digest. Builder, semantics and collection should use the root join.
 
 ## Joining the reader
 
@@ -38,10 +37,10 @@ contiguous text loan, with header strings in that loan as well.
 The root check includes codec/check.sh. It compares all 1,949 captured
 decoder calls from format, list_maxima and query including 40 exact
 re-encodings. It runs 1,948 on the three test arms. The damaged
-20,000-component graph runs natively. Another 111 decoder calls
-exercise boundary values, giving 2,060 total. Validation has 40
-captured cases and four additional header priority cases. Sixteen
-captured structure images and ten generated images expose string
+20,000-component graph runs natively. Another 113 decoder calls
+exercise boundary values, giving 2,062 total. Validation has 40
+captured cases and six additional cases. Sixteen
+captured structure images and sixteen additional images expose string
 ranks through bytecode. None of these counts is a whole test suite.
 
 ## Persistent plans
@@ -127,6 +126,6 @@ f=codec/header.lsrk
 kmutate "$f" --root . --run "python3 -B codec/oracle/fault.py $f" --timeout 150
 ```
 
-The oracle has 1,741 lines of source and an 11-line launcher. The
-adapter has 572 Rust, 170 Python and 221 K lines. Generated bindings
+The oracle has 1,743 lines of source and an 11-line launcher. The
+adapter has 613 Rust, 187 Python and 225 K lines. Generated bindings
 and field projections are scratch outputs. No adapter counts as a port.

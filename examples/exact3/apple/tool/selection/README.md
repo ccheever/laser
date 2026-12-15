@@ -132,3 +132,97 @@ IDs follow apple/link_table.rs in declaration order. The requests
 and lists entries each have a second optional row. Use the returned
 ordinals to intern names. at_selection_opener returns 0 for clocked,
 1 for wall, 2 for monotonic and 3 for the ordinary view opener.
+
+## C and Swift registry output
+
+The caller lends UTF-8 link names concatenated in input order, with
+one u32 exclusive end per name. The product kind is 0 for ordinary,
+1 for flat, 2 for projected and 3 for notebook. The remaining inputs
+are the clock byte and the accessibility, account and border flags.
+at_selection_emit_registry returns the negated required size without
+writing if the loan is short. Retry with that many bytes. The first
+four little-endian bytes give the header size. Read the header and
+then the Swift string. A zero header size instead denotes a UTF-8
+diagnostic occupying the entire payload.
+
+The emitter preserves duplicates. Lists and list_seek follow the other
+entries, with both partitions stable. K selects origin prefixes,
+creation calls, accessibility publication, the router extension and
+the complete error for the first unknown key. The caller retains the
+input projection and releases the temporary frame after copying or
+transferring the strings. Plan decoding and the origin envelope stay
+with their providers.
+
+## Accessibility, styles and the grid
+
+The role queries take bindings, the original code pool and the string
+columns. Separator keys additionally need nodes and events. This query
+requires both a key handler and a matching role on the same node. A
+computed expression may name any role. K scans the original expression
+for this decision, including every string token, without following a
+derive as it does for a literal query.
+
+Appearance, paint, native hints, colour scopes, scroll indicators, snap,
+visual effects, appearance effects and label breaks take bindings alone.
+Typography and text_styles also take nodes. Only an implicit heading
+style on the same node can be suppressed. Unknown style IDs select no
+metadata. The written byte at binding offset 11 is significant.
+
+at_selection_registry takes bindings and the origin and router bits.
+Bit zero of its result selects the UIKit border grid. Bit one returns
+router presence. Origin constructors handle their own display scale.
+at_selection_link_border_grid writes just the two grid fragments in
+the same sized frame as the complete registry.
+
+## Containers and fields
+
+Pass the same sites projection as image_control_hit, including all
+four classes of parent edges. inline_paragraphs also takes nodes.
+accessibility_hidden additionally takes bindings. A node counts as a
+container only if some node, region, component use or component slot
+names it as parent.
+
+alerts takes bindings and the code and string pools. prompt_fields
+adds sites, nodes and the same scratch and status convention as image
+hits. It includes the field itself in the ancestor walk. header_search
+also takes derives and router presence. It starts above the field.
+A dynamic field type might be search. The enclosing tag must resolve
+to the exact header literal.
+
+## Viewport, styles and SDUI
+
+Each resource row contains four u32 words in order. They hold the
+source string ID, type kind, first field and field count. The caller
+flattens field name IDs in resource order, preserving duplicates.
+viewport_preferences also takes the two string columns. fold_env
+adds events, bindings, code and route split count. K inspects viewport
+preferences on every type and fold geometry only on records.
+
+Zero a three-word u32 cursor to start style_reads. True yields the
+binding index, next instruction offset in this binding and string ID.
+Pass the original binding ID, code range and string to the caller's
+predicate. Stop at the first acceptance or when K returns false.
+A loan shorter than three words returns false without writes. The fold
+query uses this same iterator internally. Each binding restarts at
+offset zero even if the preceding binding contained an invalid opcode.
+
+sdui takes pairs of header name and value string IDs from the fetch
+header ranges, bindings, code and both string columns. K compares the
+name case insensitively, the media type exactly and the two surface
+names as ASCII tokens in the authored semantic tag.
+
+## Clock, app sources and press feedback
+
+Use the core-plan bytecode provider's unchanged Tables projection.
+clock borrows the words, string pool and instruction bytes. app_sources
+takes words and strings and requests a u64 destination. A negative
+length requests space for the count and every potential source. On
+success the return value and word zero contain the count. Subsequent
+words identify the selected strings in declaration order.
+
+press_haptics takes the node, binding, derive, code and string columns,
+then the provider's text and writable projection. It restores the
+four scratch header words for a node argument. Start with a u32 work
+loan of the projection length plus the code byte count and a u64 loan
+of twice that size plus eight. Status 2 asks the caller to double the
+loans and retry. Zero and one denote false and true.

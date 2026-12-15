@@ -1,0 +1,100 @@
+fn cl_params_dotted(token, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if token.len!=name.len: return false
+  var dot=false
+  for i in 0..<token.len:
+    if token[i]==46:
+      if name[i]!=45: return false
+      dot=true
+    else if token[i]!=name[i]:
+      return false
+  return dot
+
+fn cl_params_kind_words(kind: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: kind, b: b"color"): return cl_put(edit dst:, pos:, part: b"colour")
+  if cl_same(a: kind, b: b"box-shadow"): return cl_put(edit dst:, pos:, part: b"box shadow")
+  if cl_same(a: kind, b: b"text-shadow"): return cl_put(edit dst:, pos:, part: b"text shadow")
+  return cl_put(edit dst:, pos:, part: kind)
+
+// Why tags match cl_var_tokens_rewrite. The row's admissible kinds and
+// the optional role spelling come from the vocabulary of the checked job.
+@export_abi
+pub fn cl_var_tokens_refusal(attr, literal, name, role, kinds, names: Slice[u8], why: u32, designed: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if why<2 or why>5 or not cl_text(attr) or not cl_text(literal): return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: attr)
+  n=cl_put(edit dst:, pos: n, part: b"=\x22")
+  n=cl_put(edit dst:, pos: n, part: literal)
+  n=cl_put(edit dst:, pos: n, part: b"\x22`: ")
+  if why==2: return cl_put(edit dst:, pos: n, part: b"a `var()` names a token of the design as a custom property, `var(--name)`")
+  if why==3:
+    n=cl_put(edit dst:, pos: n, part: b"a `var()` names its token whole; a token's name from data is the value itself (`")
+    n=cl_put(edit dst:, pos: n, part: attr)
+    return cl_put(edit dst:, pos: n, part: b"=name`), which the runtime reads against the design")
+  if not cl_text(name) or not cl_text(role) or not cl_params_table(kinds): return CL_NONE
+  n=cl_put(edit dst:, pos: n, part: b"`--")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is no token of this app's design; ")
+  var count: u32=0
+  var dot=ClRange(start: 0, length: 0)
+  var i: u32=0
+  while i<names.len:
+    let p=cl_params_pair(data: names, pos: i)
+    if p.end==0: return CL_NONE
+    i=p.end
+    let token=names.tail(p.key).take(p.value-p.key)
+    if dot.length==0 and cl_params_dotted(token:, name:):
+      dot=ClRange(start: p.key, length: token.len)
+    if p.value==p.end or cl_params_lookup(data: kinds, key: names.tail(p.value).take(p.end-p.value), prefix: false).end!=0: count=count+1
+  if count==0 and not designed:
+    n=cl_put(edit dst:, pos: n, part: b"this app has no design: a `var(--name)` names a token its `app.forma` declares")
+  else:
+    if count==0:
+      n=cl_put(edit dst:, pos: n, part: b"the design declares no ")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b"its ")
+    var k: u32=0
+    while k<kinds.len:
+      let field=cl_params_pair(data: kinds, pos: k)
+      if k!=0: n=cl_put(edit dst:, pos: n, part: b" or ")
+      n=cl_params_kind_words(kind: kinds.tail(field.key).take(field.value-field.key), pos: n, edit dst:)
+      k=field.end
+    if count==0:
+      n=cl_put(edit dst:, pos: n, part: b" token")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b" tokens are ")
+      i=0
+      var shown: u32=0
+      while i<names.len and shown<20:
+        let row=cl_params_pair(data: names, pos: i)
+        i=row.end
+        if row.value!=row.end and cl_params_lookup(data: kinds, key: names.tail(row.value).take(row.end-row.value), prefix: false).end==0: continue
+        if shown!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+        n=cl_put(edit dst:, pos: n, part: b"`")
+        n=cl_put(edit dst:, pos: n, part: names.tail(row.key).take(row.value-row.key))
+        n=cl_put(edit dst:, pos: n, part: b"`")
+        shown=shown+1
+      if count>20:
+        n=cl_put(edit dst:, pos: n, part: b" and ")
+        if n==CL_NONE: return CL_NONE
+        n=cl_decimal(edit dst:, pos: n, value: count-20)
+        n=cl_put(edit dst:, pos: n, part: b" more")
+  if dot.length!=0:
+    let hit=names.tail(dot.start).take(dot.length)
+    n=cl_put(edit dst:, pos: n, part: b"; `var(--")
+    n=cl_put(edit dst:, pos: n, part: hit)
+    n=cl_put(edit dst:, pos: n, part: b")` names `")
+    n=cl_put(edit dst:, pos: n, part: hit)
+    n=cl_put(edit dst:, pos: n, part: b"`")
+  if role.len!=0:
+    n=cl_put(edit dst:, pos: n, part: b"; `")
+    n=cl_put(edit dst:, pos: n, part: role)
+    n=cl_put(edit dst:, pos: n, part: b"` is a role, which a row names bare (`")
+    n=cl_put(edit dst:, pos: n, part: attr)
+    n=cl_put(edit dst:, pos: n, part: b"=\x22")
+    n=cl_put(edit dst:, pos: n, part: role)
+    n=cl_put(edit dst:, pos: n, part: b"\x22`)")
+  if why==5: n=cl_put(edit dst:, pos: n, part: b"; the fallback is not used for a name the design lacks, so a misspelt name never ships it")
+  return n

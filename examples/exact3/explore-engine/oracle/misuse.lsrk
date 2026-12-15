@@ -1,13 +1,16 @@
 // Capacity refusal and retry cannot be expressed by the Rust Vec API.
 pub fn test_ee_queue() -> bool:
-	var q: FixedArray[u64, 8]=fixed_new()
+	var q: FixedArray[u64, 9]=fixed_new()
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 3, action: 0, refusal: 1): return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 4, action: 65535, refusal: 0): return false
 	if ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
-	if q[0]!=2 or q[1]!=1 or q[2]!=3: return false
+	if q[0]!=2 or q[1]!=1 or q[3]!=3: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 2, owner: 0, action: 0, refusal: 0): return false
-	if q[0]!=1 or q[1]!=0 or q[2]!=4 or q[3]!=65535 or q[4]!=0: return false
+	if q[0]!=1 or q[1]!=0 or q[2]!=1 or q[6]!=4 or q[7]!=65535 or q[8]!=0: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
+	var grown: FixedArray[u64, 15]=fixed_new()
+	if not ee_grow_queue(q: q.as_slice(), edit dst: grown.as_mut_slice()): return false
+	if grown[0]!=2 or grown[2]!=0 or grown[3]!=4 or grown[4]!=65535 or grown[6]!=5 or grown[7]!=1: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 0, owner: 0, action: 0, refusal: 0): return false
 	return q[0]==0 and q[1]==0
 
@@ -140,21 +143,23 @@ pub fn test_ee_retention() -> bool:
 // finding rows at the internal parser boundary.
 pub fn test_ee_document() -> bool:
 	facets no_gc, fuel
+	var events: FixedArray[u32, 7826]=fixed_new()
+	var text: FixedArray[u8, 600]=fixed_new()
 	var b: FixedArray[u8, 12]=fixed_new()
 	let s=b"[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n[[finding]]\nname='C'\nhost=2\n"
-	if ee_findings(s:, row: 0, field: 0, edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"alpha"): return false
-	if ee_findings(s:, row: 0, field: 1, edit dst: b.as_mut_slice())!=4 or not b.as_slice().eq_at(0,b"keep"): return false
-	if ee_findings(s:, row: 0, field: 2, edit dst: b.as_mut_slice())!=1 or b[0]!=65: return false
-	if ee_findings(s:, row: 0, field: 3, edit dst: b.as_mut_slice())!=1 or b[0]!=66: return false
-	if ee_findings(s:, row: 1, field: 0, edit dst: b.as_mut_slice())!=1 or b[0]!=67: return false
-	if ee_findings(s:, row: 1, field: 1, edit dst: b.as_mut_slice())!=4294967295: return false
-	if ee_findings(s:, row: 1, field: 3, edit dst: b.as_mut_slice())!=4294967295: return false
-	if ee_findings(s:, row: 2, field: 0, edit dst: b.as_mut_slice())!=4294967294: return false
-	if ee_findings(s:, row: 3, field: 0, edit dst: b.as_mut_slice())!=4294967293: return false
-	if ee_findings(s:, row: 4, field: 0, edit dst: b.as_mut_slice())!=0: return false
-	if ee_findings(s: b"bad =", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
-	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
-	return ee_findings(s: b"finding=3", row: 0, field: 0, edit dst: b.as_mut_slice())==4294967295
+	if ee_findings(s:, row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"alpha"): return false
+	if ee_findings(s:, row: 0, field: 1, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4 or not b.as_slice().eq_at(0,b"keep"): return false
+	if ee_findings(s:, row: 0, field: 2, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=1 or b[0]!=65: return false
+	if ee_findings(s:, row: 0, field: 3, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=1 or b[0]!=66: return false
+	if ee_findings(s:, row: 1, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=1 or b[0]!=67: return false
+	if ee_findings(s:, row: 1, field: 1, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 1, field: 3, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 2, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967294: return false
+	if ee_findings(s:, row: 3, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967293: return false
+	if ee_findings(s:, row: 4, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=0: return false
+	if ee_findings(s: b"bad =", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967295: return false
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())!=4294967295: return false
+	return ee_findings(s: b"finding=3", row: 0, field: 0, edit dst: b.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())==4294967295
 
 pub fn test_ee_decode_retry() -> bool:
 	facets no_gc, fuel

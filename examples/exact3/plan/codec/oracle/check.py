@@ -54,8 +54,11 @@ def run(rung,*cmd,cwd=work,refuse=False):
                           residual=len(info['lean_residuals']))
     return p.stdout
 
+sys.path.insert(0,str(plan/'oracle'))
+import base_snapshot
+
 def join(names):
-    return ''.join(re.sub('(?m)^from .*\n','',(plan/(n+'.lsrk')).read_text())+'\n' for n in names.split())
+    return ''.join(base_snapshot.read(plan/(n+'.lsrk'))+'\n' for n in names.split())
 
 def build(name,body,target):
     path=name+'.lsrk'
@@ -68,8 +71,7 @@ def build(name,body,target):
 def descriptors():
     raw=gzip.decompress((plan/'schema/inputs/format.json.gz').read_bytes())
     (work/'format.json').write_bytes(raw)
-    generator=join('types schema/vendor/base/text schema/vendor/base/number schema/vendor/base/json '
-                   'schema/vendor/base/digest schema/cursor schema/hash schema/json schema/digest '
+    generator=join('types '+' '.join(base_snapshot.parts)+' schema/cursor schema/hash schema/json schema/digest '
                    'schema/codec schema/validate codec/generate')
     build('generator',generator,'wasm32')
     run(1,'node',oracle/'emit.js')

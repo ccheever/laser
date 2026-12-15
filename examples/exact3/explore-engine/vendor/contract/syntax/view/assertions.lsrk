@@ -1,0 +1,146 @@
+// A constructor followed by a member or === stays an expression. Inspect
+// the token after the matching parenthesis without consuming any argument.
+fn cs_view_scenario(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  facets fuel
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT or t.text.start==t.text.end: return false
+  let c=text[t.text.start]
+  if c<65 or c>90: return false
+  var q=p
+  q.pos=p.pos+1
+  if not cs_p_at_punct(p: q, tokens:, text:, word: b"("): return false
+  var depth: u32=0
+  while q.pos<q.tokens-1:
+    let tok=cs_p_next(edit p: q, tokens:)
+    if tok.kind==CS_T_PUNCT:
+      if cs_token_word(t: tok, text:, word: b"("): depth+=1
+      if cs_token_word(t: tok, text:, word: b")"):
+        depth-=1
+        if depth==0:
+          return cs_p_at_punct(p: q, tokens:, text:, word: b"{") or cs_view_indented_ahead(p: q, tokens:, text:)
+  return false
+
+fn cs_p_parse_assert_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"assert")
+    if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"assert", edit f:, edit dst:)
+    if not cs_view_scenario(p:, tokens:, text:):
+      f[0]=1
+      return CsResult(status: CS_VIEW_ASSERT, value: 0)
+    let comp=cs_p_ident(edit p:, tokens:, text:)
+    if comp.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    f[11]=comp.value
+    f[0]=3
+    return CsResult(status: CS_VIEW_PAREN, value: comp.value)
+  if f[0]<=2:
+    if f[0]==1 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"==="):
+      f[0]=2
+      return CsResult(status: CS_VIEW_EXPR, value: 0)
+    let end=cs_p_newline(edit p:, tokens:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 12, value: 94, edit events:)
+  if f[0]==3:
+    if f[5]!=0:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"`assert ")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[11]), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"(...)` expects named `prop=expr` arguments, not positional arguments")
+      return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: CS_NONE, size: n)
+    let open=cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+    if open.status!=0: return open
+    f[0]=4
+  if f[0]==5:
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b",") and not cs_p_at_punct(p:, tokens:, text:, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF: return CsResult(status: CS_VIEW_EXPR, value: 1)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+    f[0]=7
+  if f[0]==6 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"==="):
+    f[0]=7
+    return CsResult(status: CS_VIEW_EXPR, value: 2)
+  if f[0]==6 or f[0]==7:
+    let end=cs_p_item_end(edit p:, tokens:, text:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=8
+    return CsResult(status: 126, value: f[20])
+  if f[0]==8:
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+  if action==0:
+    let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+    if closed.status!=0: return closed
+    return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 13, value: 96, edit events:)
+  f[13]=p.pos
+  if cs_p_at_ident(p:, tokens:, text:, word: b"do"):
+    let kw=cs_p_next(edit p:, tokens:)
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+    f[14]=name.value
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+      if not cs_p_at_punct(p:, tokens:, text:, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+        f[0]=5
+        return CsResult(status: CS_VIEW_EXPR, value: 1)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return cs_view_expected(p:, tokens:, text:, word: b")", edit f:, edit dst:)
+    let end=cs_p_item_end(edit p:, tokens:, text:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[0]=8
+    return CsResult(status: 126, value: action)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"expect"):
+    let kw=cs_p_next(edit p:, tokens:)
+    f[14]=CS_NONE
+    f[0]=6
+    return CsResult(status: CS_VIEW_ASSERT, value: 1)
+  var n=cs_bytes(edit dst:, pos: 0, src: b"expected `do <action>(...)` or `expect <expr>` inside `assert ")
+  n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[11]), text:, edit dst:, pos: n)
+  n=cs_bytes(edit dst:, pos: n, src: b"` scenario, found ")
+  n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+  return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+
+fn cs_p_parse_preview_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]==0:
+    f[12]=cs_p_mark(p:, tokens:)
+    let kw=cs_p_expect_word(edit p:, tokens:, text:, word: b"preview")
+    if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"preview", edit f:, edit dst:)
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+      let n=cs_bytes(edit dst:, pos: 0, src: b"expected a quoted preview name, e.g. `preview \x22Cart \xc2\xb7 Empty\x22`")
+      return cs_view_error(edit f:, status: CS_VIEW_EXPECT, id: p.pos, size: n)
+    f[11]=p.pos
+    let name=cs_p_next(edit p:, tokens:)
+    f[0]=1
+    if cs_p_at_punct(p:, tokens:, text:, word: b"("): return CsResult(status: CS_VIEW_PAREN, value: f[1])
+  if f[0]==1:
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      let n=cs_bytes(edit dst:, pos: 0, src: b"braced `preview ... { ... }` was retired in Contract Slate v1 (LLP 1248): write `preview \x22Name\x22:` with an indented body")
+      return cs_view_error(edit f:, status: CS_VIEW_BRACE, id: p.pos, size: n)
+    let end=cs_view_line(edit p:, tokens:, text:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    if not cs_view_indent(edit p:, tokens:):
+      f[0]=4
+    else if cs_p_at_ident(p:, tokens:, text:, word: b"provide"):
+      let section=cs_p_next(edit p:, tokens:)
+      let open=cs_view_open(edit p:, tokens:, text:, edit f:, edit dst:)
+      if open.status!=0: return open
+      f[0]=2
+    else:
+      f[0]=4
+      return CsResult(status: CS_VIEW_REST, value: 0)
+  if f[0]==3:
+    let end=cs_p_item_end(edit p:, tokens:, text:)
+    if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    f[0]=2
+  if f[0]==2:
+    let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
+    if action!=0:
+      let name=cs_p_ident(edit p:, tokens:, text:)
+      if name.status!=0: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return cs_view_expected(p:, tokens:, text:, word: b"=", edit f:, edit dst:)
+      if f[19]>=rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      rows[f[19]]=name.value
+      f[0]=3
+      return CsResult(status: CS_VIEW_EXPR, value: action)
+    let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
+    if closed.status!=0: return closed
+    let dup=cs_view_duplicate(tokens:, text:, what: b"provided name", rows:, stride: 1, count: closed.value, edit f:, edit dst:)
+    if dup.status!=0: return dup
+    f[0]=4
+    return CsResult(status: CS_VIEW_REST, value: closed.value)
+  return cs_view_finish(edit p:, tokens:, mark: f[12], kind: 14, value: f[11], edit events:)

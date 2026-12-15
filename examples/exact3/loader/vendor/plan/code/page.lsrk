@@ -4,13 +4,17 @@ fn plan_code_no_page() -> PlanPageProjection:
 	facets no_gc
 	return PlanPageProjection(resource: PLAN_NONE, field: PLAN_NONE, item: PLAN_NONE, pc: 0)
 
+fn plan_code_invalid_page() -> PlanPageProjection:
+	facets no_gc
+	return PlanPageProjection(resource: PLAN_NONE, field: PLAN_NONE, item: PLAN_NONE, pc: PLAN_NONE)
+
 fn plan_bytecode_page_projection(body: Slice[u8], pages, resources, types, fields: Slice[u32]) -> PlanPageProjection:
 	facets no_gc, fuel
 	let none=plan_code_no_page()
 	var r=plan_reader_new()
 	let load=plan_bytecode_instructions(edit r:, data: body)
 	let resource=as_u32(load.arg0)
-	if load.op!=8 or resource>=resources.len/5: return none
+	if load.op!=8: return none
 	if not plan_code_paged(pages:, index: resource): return none
 	let map=plan_bytecode_instructions(edit r:, data: body)
 	if map.op!=48: return none
@@ -22,16 +26,20 @@ fn plan_bytecode_page_projection(body: Slice[u8], pages, resources, types, field
 	if call.op!=33 or call.arg0!=58 or map.arg0!=as_u64(call.pc): return none
 	let ret=plan_bytecode_instructions(edit r:, data: body)
 	if ret.op!=40 or r.pos!=body.len or plan_sticky_failed(r): return none
+	if resource>=resources.len/5: return plan_code_invalid_page()
 	let ty=resources[resource*5]
 	let limit=types.len/4
-	if ty>=limit: return none
+	if ty>=limit: return plan_code_invalid_page()
 	let page=types[ty*4+1]
-	if page>=limit or types[page*4]!=6: return none
+	if page==PLAN_NONE: return none
+	if page>=limit: return plan_code_invalid_page()
 	let field=as_u32(get.arg0)
 	let first=types[page*4+2]
-	if field>=types[page*4+3] or first>fields.len or field>=fields.len-first: return none
+	if field>=types[page*4+3]: return none
+	if first>fields.len or field>=fields.len-first: return plan_code_invalid_page()
 	let list=fields[first+field]
-	if list>=limit or types[list*4]!=5: return none
+	if list>=limit: return plan_code_invalid_page()
+	if types[page*4]!=6 or types[list*4]!=5: return none
 	let item=types[list*4+1]
 	if item==PLAN_NONE: return none
 	return PlanPageProjection(resource:, field:, item:, pc: call.pc)
@@ -42,28 +50,30 @@ fn plan_bytecode_page_derive(rows: Slice[u32], pool: Slice[u8], index: u32, page
 	if index>=rows.len/5: return none
 	if rows[index*5+3]!=0 or rows[index*5+2]!=PLAN_NONE: return none
 	let span=plan_code_derive(rows:, index:)
-	if not plan_code_fit(span:, limit: pool.len): return none
+	if not plan_code_fit(span:, limit: pool.len): return plan_code_invalid_page()
 	let tail=pool.tail(span.offset)
 	let view=plan_bytecode_page_projection(body: tail.take(span.len), pages:, resources:, types:, fields:)
-	if view.item==PLAN_NONE: return none
+	if view.item==PLAN_NONE: return view
 	let ty=rows[index*5+4]
-	if ty>=types.len/4 or types[ty*4]!=5 or types[ty*4+1]!=view.item: return none
+	if ty>=types.len/4: return plan_code_invalid_page()
+	if types[ty*4]!=5 or types[ty*4+1]!=view.item: return none
 	return view
 
 @export_abi
-pub fn plan_code_project(data: Slice[u8], derive: bool, index: u32, rows, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> bool:
+pub fn plan_code_project(data: Slice[u8], derive: bool, index: u32, rows, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var view=plan_code_no_page()
 	if derive:
 		view=plan_bytecode_page_derive(rows:, pool: data, index:, pages:, resources:, types:, fields:)
 	else:
 		view=plan_bytecode_page_projection(body: data, pages:, resources:, types:, fields:)
-	if view.item==PLAN_NONE or dst.len<4: return false
+	if dst.len<4 or view.pc==PLAN_NONE: return PLAN_INVALID
+	if view.item==PLAN_NONE: return 0
 	dst[0]=view.resource
 	dst[1]=view.field
 	dst[2]=view.item
 	dst[3]=view.pc
-	return true
+	return 1
 
 fn plan_code_page_call(f: u32, direct: bool) -> bool:
 	facets no_gc
@@ -85,7 +95,7 @@ fn plan_code_key_field(pool: Slice[u8], rows, slots: Slice[u32], initial: PlanCo
 	var direct=true
 	var span=initial
 	while true:
-		if not plan_code_fit(span:, limit: pool.len): return field
+		if not plan_code_fit(span:, limit: pool.len): return PLAN_INVALID
 		let tail=pool.tail(span.offset)
 		let data=tail.take(span.len)
 		var r=plan_reader_new()
@@ -132,8 +142,8 @@ fn plan_bytecode_page_query_key(pool: Slice[u8], rows, slots, resources, args: S
 		let n=resources[base+1]
 		if n==0: continue
 		let available=args.len/2
-		if first>available or n>available-first: return i+1
 		for j in 0..<n:
+			if first>=available or j>=available-first: return PLAN_INVALID
 			let at=(first+j)*2
 			let initial=PlanCode(offset: args[at], len: args[at+1])
 			let status=plan_code_key_field(pool:, rows:, slots:, initial:, params: 1-i, field: i+1, edit checked:, edit seen:, edit dst:)

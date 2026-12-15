@@ -1,0 +1,17 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "RUSTFLAGS": "--cfg exact_native --cfg exact_typography",
+  "RUST_TEST_THREADS": "1",
+  "library_sha256": "c4747fbe283e8d84a846c898a9870810e6fe57b05b4a66e559788dd313b5973e",
+  "initial": "evidence.json rungs.3.results.worker",
+  "repeat": {
+    "command": "cargo test --offline --locked -p exact-engine-worker",
+    "passed": 41,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0
+  }
+}

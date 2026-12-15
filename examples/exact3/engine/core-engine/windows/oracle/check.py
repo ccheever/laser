@@ -24,7 +24,7 @@ def run(*args, cwd=None, reject=False):
     if reject:
         assert p.returncode and "FAIL test_ce_" in p.stdout and "3-arm parity" in p.stdout, p.stdout[-1200:]
     elif p.returncode:
-        print(p.stdout[-2600:], flush=True)
+        print(p.stdout, flush=True)
         p.check_returncode()
     return p.stdout.strip()
 
@@ -112,11 +112,33 @@ def route(source):
                 approved=approved,residual=total-approved)
 
 
+def regression():
+    env=dict(os.environ,ROUTE_BINDINGS=str(abi/"route.rs"))
+    subprocess.run(["rustc","--edition=2021","oracle/route_regressions.rs","-L",abi,
+                    "-lstatic=route_k","-o",tmp/"route_regressions"],env=env,check=True)
+    run(tmp/"route_regressions")
+    return len(Path("oracle/route_regressions.tsv").read_text().splitlines())
+
+def differential():
+    link=json.loads((tmp/"link.json").read_text())
+    env=dict(os.environ,WINDOW_BINDINGS=str(abi/"windows.rs"))
+    for name in ["scale","stress"]:
+        subprocess.run(["rustc","-O","--edition=2021","-Awarnings",f"oracle/{name}.rs",
+                        *link,"-L",abi,"-lstatic=windows","-o",tmp/name],env=env,check=True)
+        output=run(tmp/name)
+        print(name,output,flush=True)
+        (tmp/(name+".txt")).write_text(output+"\n")
+    counts=json.loads(output)
+    assert counts[0]>=1000000 and counts[1:3]==[0,0] and all(counts[3:])
+    return dict(seed=1212,inputs=sum(counts),encoded=counts[0],magic=counts[3],
+                truncated=counts[4],utf8=counts[5],trailing=counts[6])
+
 def main():
     import build as files, replay as vectors, harvest, integrate, faults
     if mode not in ("bench","check"):
         raise SystemExit("usage: check.sh [bench]")
     compiler=os.environ["K_PIN"]
+    files.check_dependencies()
     source=files.implementation()
     one=build(source)
     wake()
@@ -126,6 +148,7 @@ def main():
     two=replay(source,tests)
     two["protocol_traces"]=tests.count("fn test_ce_windows_effect_")
     one["exact_route"]=route(files.routing())
+    two["unchecked_routes"]=regression()
     saved=os.environ["CARGO_TARGET_DIR"]
     os.environ["CARGO_TARGET_DIR"]=os.getenv("CE_STOCK_TARGET",str(tmp/"stock-target"))
     actual,two["stock"]=harvest.from_cargo(tmp,tree,cases)
@@ -133,6 +156,9 @@ def main():
     assert actual==Path("oracle/vectors.tsv").read_text(), "Rust vectors changed"
     two["vectors"]=dict(Counter(row.split("\t")[0] for row in actual.splitlines()))
     two["commands"]+=["rustc --edition=2021 reference.rs (stock Cargo artifact paths)", "reference"]
+    two["generated"]=differential()
+    two["commands"]+=["rustc --edition=2021 oracle/route_regressions.rs + route_k and run",
+                      "rustc -O --edition=2021 oracle/{scale,stress}.rs + stock Cargo artifacts + windows and run both"]
     stock=integrate.cargo(tmp,tree,"stock_contract","-p","exact-core-engine","--test","contract")
     stock_oracle=None
     if stock["exit"]:

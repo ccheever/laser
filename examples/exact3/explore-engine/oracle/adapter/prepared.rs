@@ -98,8 +98,12 @@ fn decode(text: &str) -> Result<Schedule, String> {
     let mut dst = vec![0; 2 + text.len()];
     loop {
         let n = ee_decode_schedule(text.as_bytes(), &mut m, &mut dst).unwrap();
+        let span = |offset: u64, len: u64| {
+            let data = &m[offset as usize..][..len as usize];
+            String::from_utf8(data.iter().map(|&v| v as u8).collect()).unwrap()
+        };
         if n < 0 {
-            return Err(format!("Invalid embedded schedule ({n})"));
+            return Err(span(m[5], m[6]));
         }
         if n > 0 {
             return Ok(Schedule {
@@ -107,7 +111,16 @@ fn decode(text: &str) -> Result<Schedule, String> {
                 seed: dst[1],
                 commands: dst[2..n as usize]
                     .chunks_exact(6)
-                    .map(|row| unpack(row, &[]))
+                    .map(|row| {
+                        if row[0] == 15 {
+                            // Private DurableState fields require the model's constructor.
+                            let image = DurableState::from_text(&span(row[1], row[2]))
+                                .expect("K validated checkpoint");
+                            Command::RestoreFrom(Box::new(image))
+                        } else {
+                            unpack(row, &[])
+                        }
+                    })
                     .collect(),
             });
         }

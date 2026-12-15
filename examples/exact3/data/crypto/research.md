@@ -31,3 +31,11 @@ The earlier manual test translations were replaced with 108 operations captured 
 The single check.sh bench smoke run printed 31524459 2064384 26919708 2064384 525226 (Rust ns and process RSS, K ns and process RSS, checksum). This supersedes the earlier timing plan. No performance conclusion follows.
 
 The second compiler pin adds native shared flat record declarations. The stream snapshot, digest blocks and standard library functions use slices and fixed arrays, so there is no duplicated record declaration or record join to remove. The gate reads the current compiler pin on each stage.
+
+## Post-audit and compiler 2f0700f0
+
+After the two audit rounds and Update 3 (`2f0700f0`), the crate added parted SHA-256/SHA-384/SHA-512 (`crypto_sha256_part/last`, `crypto_sha512_part/last`), 1 GiB adapter chunking for `digest` and `AgentStream::fill`, UTF-8 char-boundary truncation for >= 4 GiB labels, and `AgentStream` `Debug` matching Rust's three named fields. All scripts were rewritten to portable POSIX `sh` with no hard-coded lane paths and verified unedited from a clean copy with only `$KPORT/env.sh`.
+
+On compiler `2f0700f0` and Rust `1.100.1`: 111 replayed vector operations, 43/43 three-arm tests, 41 Wasm tests, LEAN 672/731 on both native64 and wasm32, 3,011,009 generated differential comparisons (1,006,351 digests covering lengths 0..=520, block boundaries, parted, and 1M generated; 1,000,562 stream comparisons covering 12B UTF-8 cuts, counters past 256/65,536/`u32::MAX`, and 1M generated; 1,004,096 UUID comparisons), 31/31 mutations refused in `oracle/mutate.sh`, 150/150 refused in `kmutate` across all five K files, 4 inline tests + 165 `exact-js-ibex` tests (1 upstream ignore), and 130,118 public rows including `2^32+77` byte fills and digests. Seeding skip-K faults into `digest`, `AgentStream::fill`, and `format_uuid` in the adapter caused `oracle/integrate.sh` to fail on all three (R9).
+
+The single `check.sh bench` smoke row on `2f0700f0` was `30896208 2113536 35244458 2113536 525226` (Rust 30.90 ms, K 35.24 ms, peak RSS 2,113,536 B each, checksum 525226).

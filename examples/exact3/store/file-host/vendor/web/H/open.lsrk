@@ -1,0 +1,155 @@
+@export_abi
+pub fn sw_has_slots(present: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var flags: u32=0
+	for i in 0..<present.len:
+		if present[i]<2: flags=flags|(1<<present[i])
+	return flags==3
+
+// Check an unclaimed directory in inventory order before adopting it.
+// The cursor holds the next slot and the file whose length is wanted.
+// 0 empty, 1 ask for length, 2 damaged.
+@export_abi
+pub fn sw_empty_files(edit cursor: Slice[u32], present: Slice[u32], length: u64) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=2: return SW_NONE
+	if length!=0: return 2
+	let start=cursor[0]
+	for i in start..<present.len:
+		if present[i]>1:
+			cursor[0]=i+1
+			cursor[1]=present[i]
+			return 1
+	return 0
+
+// Determine the requested epoch and live file before the writer claim.
+// 1 cannot advance, 2 superseded. The test seed bypasses fencing.
+@export_abi
+pub fn sw_open_target(next_writer: bool, requested, recorded: u64, log, next: u32, skip: bool, edit target: Slice[u64]) -> u32:
+	if target.len!=2 or next==0: return SW_NONE
+	var epoch=requested
+	if next_writer:
+		if recorded==SW_LIMIT: return 1
+		epoch=recorded+1
+	if not skip and not sw_fence(requested: epoch, recorded:): return 2
+	target[0]=epoch
+	target[1]=as_u64(log)
+	if log==0: target[1]=as_u64(next-1)
+	return 0
+
+// Check frozen replay before considering the live log. A rejected
+// frozen suffix is damage even if truncation would leave valid rows.
+@export_abi
+pub fn sw_frozen_replay(keep, extent, last, end: u64, edit result: Slice[u64]) -> u32:
+	if result.len!=2: return SW_NONE
+	if keep!=extent: return 1
+	if last==SW_LIMIT: return 2
+	let aligned=sw_boundary(offset: end)
+	if aligned==SW_LIMIT: return 2
+	result[0]=last+1
+	result[1]=aligned
+	return 0
+
+// No commit of the caller's batch can occur until its admission.
+// State: phase, first commit flag, working epoch, bootstrap epoch,
+// reservation epoch.
+// Actions: 1 reserve strict batch, 2 repair, 3 reserve manifest,
+// 4 check advance, 5 initialize, 6 publish working epoch,
+// 7 cache, 8 resume frozen, 9 request upcoming, 10 clear requests,
+// 11 publish early (seed only), 12 commit, 13 publish final epoch,
+// 14 record the successful lease, 15 stop the store, 16 refuse Full.
+// Reply 'short' reports an unrepairable log. All other host failures
+// end the attempt at once and drop the provisional store.
+@export_abi
+pub fn sw_open_finish(edit s: Slice[u64], generation, epoch, recorded: u64, batch, next_writer, destroyed, repair, frozen, short, stopped: bool, seed: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=5: return SW_NONE
+	if s[0]==0:
+		if batch and generation==0 and seed!=1: s[1]=1
+		s[2]=epoch
+		if batch and s[1]==0 and seed!=2: s[2]=recorded
+		s[3]=0
+		if seed==3: s[3]=epoch
+		s[4]=s[3]
+		if next_writer: s[4]=s[2]
+		s[0]=1
+		if s[1]!=0: return 1
+	if s[0]==1:
+		if repair:
+			s[0]=2
+			return 2
+		s[0]=4
+		if generation==0 or destroyed: return 3
+		return 4
+	if s[0]==2:
+		s[0]=5
+		if short:
+			if next_writer: return 16
+			return 15
+	if s[0]==4:
+		s[0]=5
+		return 5
+	if s[0]==5:
+		s[0]=6
+		if s[1]==0: return 6
+	if s[0]==6:
+		s[0]=7
+		return 7
+	if s[0]==7:
+		s[0]=8
+		if frozen: return 8
+		if not stopped: return 9
+	if s[0]==8:
+		s[0]=9
+		if frozen and stopped: return 10
+	if s[0]==9:
+		if not batch: return 14
+		s[0]=10
+		if s[1]!=0 and seed==4: return 11
+	if s[0]==10:
+		s[0]=11
+		return 12
+	if s[0]==11:
+		s[0]=12
+		return 13
+	return 14
+
+@export_abi
+pub fn sw_epoch_due(stopped: bool, epoch, recorded: u64, log: bool) -> bool:
+	return not stopped and (epoch!=recorded or not log)
+
+@export_abi
+pub fn sw_publish_slot(previous: u32, generation: u64, overwrite: bool) -> u32:
+	if overwrite and generation>2: return previous
+	return 1-previous
+
+// A directory with no prior manifest retains file two. A destroyed
+// one retains its reserved number. Otherwise check every listed run,
+// frozen log and live file before choosing the replacement number.
+// State: phase, next named position, requested file and new next.
+// 1 check empty, 2 read header, 3 publish destruction, 4 return
+// requests preserving one file, 5 retire all, 6 full.
+@export_abi
+pub fn sw_destroy(edit s: Slice[u32], present, named: Slice[u32], exists, destroyed, skip: bool, next: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=4: return SW_NONE
+	if s[0]==0:
+		s[0]=1
+		if not exists:
+			s[2]=2
+			return 1
+		if destroyed:
+			s[2]=next-1
+			return 4
+	if not exists: return 4
+	if s[0]==2: return 5
+	if not skip and s[1]<named.len:
+		s[2]=named[s[1]]
+		s[1]+=1
+		return 2
+	let live=sw_next_number(present:, next:)
+	if live>=4294967295: return 6
+	s[2]=as_u32(live)
+	s[3]=as_u32(live+1)
+	s[0]=2
+	return 3

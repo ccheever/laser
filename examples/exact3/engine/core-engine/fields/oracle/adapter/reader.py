@@ -66,6 +66,8 @@ def install(code,body):
             let status=fields_bindings::ce_windowed_children(node,mask,site.map_or(0,|(_,s)|s.declaration),
                 list.unwrap_or_default(),bytes.as_bytes(),&mut out).unwrap();
             if status!=0 {return None;}
+            // A gap is one-based. Zero signals a wrapped usize addition.
+            if cfg!(debug_assertions) && out[2]==1 && out[3]==0 { panic!("attempt to add with overflow"); }
             Some((out[0] as u32,out[1] as u32,if out[2]==1 {Err(out[3] as usize)}
                 else {Ok(bytes[out[3] as usize..].to_owned())}))
         }).collect()''')
