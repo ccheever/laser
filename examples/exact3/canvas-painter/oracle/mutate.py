@@ -39,7 +39,7 @@ def run(s):
     src=src.replace('\nfn cp_replay(', '\n@export_abi\npub fn cp_replay(')
     tests=re.findall(r'pub fn (test_cp_\w+)\(\)',src)
     cases=replay.cases()
-    assert len(cases)>=274 and len(tests)>=73
+    assert len(cases)>=303 and len(tests)>=119
     src+='\n@export_abi\npub fn cp_suite() -> u32:\n\tfacets no_gc, fuel\n'
     for i,name in enumerate(tests,1):
         src+=f'\tif not {name}(): return {i}\n'
