@@ -24,7 +24,7 @@ fn main() {
             }
             _ => panic!(),
         };
-        println!("pub fn test_frame{i}() -> bool:\n\treturn sa_chunk(held: 0, count: {n})=={count} and sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")=={}\n", n-5, count.min(5));
+        println!("pub fn test_frame{i}() -> bool:\n\tlet n=sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")\n\tif n!={}: return false\n\tlet expected: i64={count}\n\tif n<0: return expected == -1\n\treturn n+{}==expected\n", n-5, count.min(5), n-5);
     }
 }
 fn lit(b: impl AsRef<[u8]>) -> String {

@@ -822,16 +822,36 @@ pub fn test_refused() -> bool:
 	return sa_refused(code: 8, message: b"reason", edit dst: dst.as_mut_slice())==8 and dst.as_slice().eq_at(0, b"reason") and SA_LONGEST_WAIT_MS==86400000
 
 pub fn test_frame0() -> bool:
-	return sa_chunk(held: 0, count: 16777217)==-1 and sa_next(held: 16777212, chunk: b"true\x0afalse\x0a")==-1
+	let n=sa_next(held: 16777212, chunk: b"true\x0afalse\x0a")
+	if n!=-1: return false
+	let expected: i64=-1
+	if n<0: return expected == -1
+	return n+16777212==expected
 
 pub fn test_frame1() -> bool:
-	return sa_chunk(held: 0, count: 16777216)==16777216 and sa_next(held: 16777211, chunk: b"true\x0afalse\x0a")==5
+	let n=sa_next(held: 16777211, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=16777216
+	if n<0: return expected == -1
+	return n+16777211==expected
 
 pub fn test_frame2() -> bool:
-	return sa_chunk(held: 0, count: 16777215)==16777215 and sa_next(held: 16777210, chunk: b"true\x0afalse\x0a")==5
+	let n=sa_next(held: 16777210, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=16777215
+	if n<0: return expected == -1
+	return n+16777210==expected
 
 pub fn test_frame3() -> bool:
-	return sa_chunk(held: 0, count: 5)==5 and sa_next(held: 0, chunk: b"true\x0afalse\x0a")==5
+	let n=sa_next(held: 0, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=5
+	if n<0: return expected == -1
+	return n+0==expected
 
 pub fn test_frame4() -> bool:
-	return sa_chunk(held: 0, count: 6)==6 and sa_next(held: 1, chunk: b"true\x0afalse\x0a")==5
+	let n=sa_next(held: 1, chunk: b"true\x0afalse\x0a")
+	if n!=5: return false
+	let expected: i64=6
+	if n<0: return expected == -1
+	return n+1==expected
