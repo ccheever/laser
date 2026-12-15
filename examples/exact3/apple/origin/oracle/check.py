@@ -1,5 +1,5 @@
 """Build K independently, query the pinned Rust bodies and compare their answers."""
-import providers, fifo, integration, seeds, start
+import audit, providers, fifo, integration, seeds, start
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -58,6 +58,7 @@ def source():
 def build(src):
     file=work/'queue.lsrk'
     file.write_text('\n'.join(Path(f+'.lsrk').read_text() for f in ('types','queue','owner')))
+    report['joined']={'owner':audit.joined(file.read_text()),'lib':audit.joined(src)}
     if (work/'qabi').exists(): shutil.rmtree(work/'qabi')
     q=json.loads(run([laser,'build',file,'--owner','AoQueue','--release','--lean','--emit-abi',work/'qabi',
                       '--static-lib',work/'libqueue.a','--json'],rung=1))
@@ -219,6 +220,8 @@ def main():
     report['vectors']=len(rows)
     report['vector_groups']=Counter(row.split()[0] for row in rows)
     suite=src+replay(rows)
+    report['joined']['startup']=audit.joined((work/'ost.lsrk').read_text())
+    report['joined']['suite']=audit.joined(suite)
     test(suite)
     wasm(suite)
     generated(tree)
