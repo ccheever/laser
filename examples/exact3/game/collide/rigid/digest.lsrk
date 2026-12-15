@@ -104,7 +104,7 @@ fn rg_script_geometry(p: u64,grid,data: Slice[u64],after: bool,edit g: Slice[u64
 		let q=addr[0]
 		if field: h[i]=rg_script_height(x: rg_x(q),z: rg_y(q),after:)
 		else: h[i]=rg_script_tile(p: q,data:,after:)
-	if field: return rg_cell(p:,flags: 0,grid:,h: h.as_slice(),edit g:)
+	if field: return rg_cell(p:,flags: 0,grid:,h: h.as_slice(),edit g:)==1
 	return rg_tile(p:,flags: 0,listed: 0,block: h.as_slice(),edit g:)
 
 fn rg_script_listing(d: u64,grid,data,r: Slice[u64]) -> u64:
@@ -166,7 +166,7 @@ fn rg_script_extent(d: u64,grid,data: Slice[u64],after: bool) -> u64:
 			let v=rg_script_height(x: rg_x(q),z: rg_y(q),after:)
 			let _=rg_accept(grid:,flags: 0,p: q,old: 0,now: v,edit b: b.as_mut_slice())
 	let present=rg_extent(grid:,a: b[8],b: b[9],edit dst: w.as_mut_slice())
-	return rg_words(d: rg_word(d:,v: rg_bit(present)),a: w.as_slice(),n: 6)
+	return rg_words(d: rg_word(d:,v: rg_bit(present==1)),a: w.as_slice(),n: 6)
 
 fn rg_script_range(grid: Slice[u64],x,y,z,u,v,w: f64,edit dst: Slice[u64]) -> u64:
 	facets fuel

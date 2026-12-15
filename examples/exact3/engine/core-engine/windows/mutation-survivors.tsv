@@ -1,0 +1,3 @@
+file	line	was	became	reason
+snapshot.lsrk	102	c.error!=0	false	Only reached after parameter failure. The cursor keeps its first error. A subsequent read returns zero without consuming bytes and the enclosing loop exits on that error. An unpublished parameter count may be overwritten but no word is published and the same error is returned.
+bounds.lsrk	6	<	<=	The equality would require f32 input 33554431.9921875. Adjacent f32 values 33554430 and 33554432 produce f64 results strictly below and above 2147483648. No representable input distinguishes the comparisons.

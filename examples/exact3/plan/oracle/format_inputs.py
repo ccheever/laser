@@ -1,7 +1,9 @@
 """Harvest actual decoder calls from pinned tests into per-test scratch files."""
 from collections import Counter
 import hashlib
+import builder_inputs
 import launch_work
+import sys
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,10 @@ deps = sorted({str(f.parent) for f in release.rglob('*.rlib')})
 out = Path.cwd()/'format-inputs'
 out.mkdir()
 report = {}
-for group in ('collection','served_extended','collection_add_id','collection_allocation','launch_set','query','list_maxima','format'):
+builder = sys.argv[1:]==['builder']
+assert builder or len(sys.argv)==1
+groups = ('collection','served_extended','collection_add_id','collection_allocation','launch_set','query','list_maxima','format')
+for group in groups[-3:] if builder else groups:
     text = (root/f'plan/tests/{group}.rs').read_text()
     # The ignored binary-symbol inspection belongs to an unstripped Rust executable.
     if group=='list_maxima':
@@ -66,6 +71,9 @@ for group in ('collection','served_extended','collection_add_id','collection_all
         text=text.replace('Reader::new(&bytes).count()', 'capture::count(&bytes)')
         text=text.replace('FORMAT_DIGEST, 0x9b9df4f7f2bff7fe', 'capture::digest(), 0x9b9df4f7f2bff7fe')
         capture=capture.rstrip()[:-1]+(tools/'format_probes.rs').read_text()+'}\n'
+    if builder:
+        text = builder_inputs.instrument(text)
+        capture = capture.replace('begin_rows(name);','begin_rows(name); crate::builder_inputs::start(name);')
     text += '\n'+capture+'\nfn main(){\n'
     for name in names:
         text += f'capture::start("{name}"); {name}();\n'
@@ -107,3 +115,5 @@ for group in ('collection','served_extended','collection_add_id','collection_all
     report[group] = dict(tests=len(names),counts=counts,sha256=digest.hexdigest())
     print(group,report[group],flush=True)
 (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+if builder:
+    builder_inputs.report(out,report)

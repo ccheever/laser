@@ -10,7 +10,7 @@ from replay import execute
 from vertical_collect import collect
 
 files=[*sources[:-1],"vendor/layout/api/graph/lifetime.lsrk","vendor/layout/api/core/pages.lsrk",
-       "vendor/layout/api/graph/values.lsrk","vendor/layout/api/views/scroll.lsrk","geometry/vertical.lsrk"]
+       "vendor/layout/api/graph/values.lsrk","geometry/vertical.lsrk"]
 
 
 def split(data):

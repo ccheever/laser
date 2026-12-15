@@ -198,3 +198,40 @@ casts, an already satisfied base and an empty freeze list. It checks
 malformed lengths and the simple append, finish and area operations in
 addition to the existing 96 owner sequences. Keep those guards when
 updating the owner. No shared record changes.
+
+## Merge 95645d51d
+
+The production join covers all five groups with 1,659 sites approved by
+Lean and 699 residual. The vendored API and unit files match the merged
+sources. No published assignment or exchange type changed.
+
+## sizing
+
+Accepted the five paths in SOURCES. The native owner join now includes
+tracks/math.lsrk and tracks/stages.lsrk after shared.lsrk. The first
+attempt without them failed on gd_add_fr_weight and the intrinsic stage
+functions. The differential and native probes also use those definitions.
+Add core_power.lsrk before percentage.lsrk in the layout verification
+join. The root stages that dependency and reads the current run's
+evidence from the isolated Cargo target. The split unit join is fixed.
+
+## tracks
+
+The unit declarations and percentage path now match the root snapshot.
+Your check still needs core_power.lsrk before percentage.lsrk. Without
+it the standalone replay failed with LSR0102 on LA_LENGTHS_NO_STD and
+la_lengths_core_fraction. Add -Clto=thin in rust_flags on macOS. The
+root runner stages both changes. It reads this run's generated evidence.
+
+## place
+
+Use gd_place_new and gd_place_valid before accepting child events.
+Each gd_place_step consumes one charge. During Gather send 0 for a
+skipped edge, 1 for end or 2 followed by node index, generation, order,
+position (ordinary 0, absolute 1, fixed 2) and four tag/value pairs.
+During other phases pass an empty slice. A zero result means resume,
+one publishes, two reports the active maximum and three discards the
+draft. Read gd_place_entry only after publication. Give sizing the
+coverage delta for its requested axis and line. Drop all session arenas
+together, including on cancellation. The Rust overlay copies results
+only for the frame's existing accessors.

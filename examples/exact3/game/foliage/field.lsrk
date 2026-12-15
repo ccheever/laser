@@ -47,14 +47,17 @@ pub fn fl_field(scene: Slice[u32], edit dst: Slice[u32]) -> bool:
 	dst[78]=f32_to_bits(0.16)
 	return true
 
+// Only called after a complete field loan is admitted.
+fn fl_road(row: Slice[u32]) -> TrRoad:
+	return TrRoad(half: f32_from_bits(row[44]), verge: f32_from_bits(row[45]), offset: f32_from_bits(row[46]), width: f32_from_bits(row[47]), depth: f32_from_bits(row[48]), amp: f32_from_bits(row[49]), freq: f32_from_bits(row[50]), curve: f32_from_bits(row[51]))
+
 @export_abi
 pub fn fl_validate(row: Slice[u32]) -> u32:
 	facets fuel
 	if row.len<80: return 6
 	let zero: f32=0.0
-	for i in 44..<52:
-		if not gm_finite(f32_from_bits(row[i])): return 1
-	if f32_from_bits(row[44])<=zero or f32_from_bits(row[45])<zero or f32_from_bits(row[47])<=zero: return 2
+	let status=tr_validate(fl_road(row))
+	if status!=0: return status
 	if not fl_count(row[58]): return 3
 	for j in 52..<56:
 		if not gm_finite(f32_from_bits(row[j])): return 4
@@ -72,11 +75,13 @@ fn fl_floor(bits: u32, low: f32) -> u32:
 pub fn fl_encode(row: Slice[u32], edit dst: Slice[u8]) -> bool:
 	facets fuel
 	if row.len<80 or dst.len<320: return false
+	var road: FixedArray[u32, 8]=fixed_new()
+	let _=tr_pack(r: fl_road(row), edit dst: road.as_mut_slice())
 	for i in 0..<80:
 		var word=row[i]
 		if i==3 or i==11 or i==19 or i==62 or i==63: word=fl_floor(bits: word, low: 0.0)
 		if i==7 or i==15 or i==23 or i==27 or i==75 or i==79: word=0
-		if i==47: word=fl_floor(bits: word, low: 0.05)
+		if i>=44 and i<52: word=road[i-44]
 		if i==58 or i==59: word=f32_to_bits(f64_to_f32(u32_to_f64(word)))
 		if i==66: word=fl_floor(bits: word, low: 8.0)
 		if i==67: word=fl_floor(bits: word, low: 12.0)

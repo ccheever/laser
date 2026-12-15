@@ -6,12 +6,6 @@ def run_overlay(src,body):
     code=p.read_text()
     a=code.index('        let start = scenario',code.index('    fn open<G:'))
     code=code[:a]+(here/'origin.rs').read_text()+code[code.index('        sim.hold_confirmation();',a):]
-    code=code.replace('let mut stopped = None;', 'let mut stopped = 0u32;')
-    code=code.replace('if let Some(at) = stopped {','if stopped!=0 { let at=stopped;')
-    start=code.index('            if matches!(status, Status::Failed')
-    end=code.index('            report.push(',start)
-    code=code[:start]+'''            stopped=scenario_k::sc_stop(stopped,position.try_into().unwrap(),status as u32).unwrap();
-'''+code[end:]
     start=code.index('        let result = match step {')
     end=code.index('        let collected =',start)
     code=code[:start]+'''        if let Step::Wait{condition,at_most}=step {return self.wait(condition,*at_most);}
@@ -22,7 +16,8 @@ def run_overlay(src,body):
     code=code.replace('if advanced == 0 {','let refusal=scenario_k::sc_advance(tick_before.0,tick_after.0,self.sim.is_paused()).unwrap();\n        if refusal!=0 {')
     code=code.replace('return Err(if self.sim.is_paused() {','return Err(if refusal==1 {')
     from adapter.run_policy import policy
-    p.write_text(policy(code,body)+'\n'+(here/'steps.rs').read_text())
+    from adapter.session import session
+    p.write_text(session(policy(code,body),body)+'\n'+(here/'steps.rs').read_text())
 
     p=src/'run/types.rs'
     code=p.read_text()

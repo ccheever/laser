@@ -105,6 +105,9 @@ pub fn col_primary_encode(meta: Slice[u64],bytes: Slice[u8],only_row,marked: boo
 @export_abi
 pub fn col_primary_decode(src: Slice[u8],marked: bool,edit h: Slice[u64]) -> u32:
 	if not ca_init(edit h:): return CA_FULL
+	return col_primary_append(src:,marked:,edit h:)
+
+fn col_primary_append(src: Slice[u8],marked: bool,edit h: Slice[u64]) -> u32:
 	if src.len==0: return CA_LENGTH
 	if src[0]!=1 and (src[0]!=2 or not marked): return CA_VERSION
 	let root=ca_alloc(edit h:,n: 6)

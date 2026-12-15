@@ -579,11 +579,15 @@ pub fn test_cr_mut_landing() -> bool:
 	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 1, runs: true, answer: 1)!=0: return false
 	var slots: FixedArray[u64, 4]=fixed_new()
 	if cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"\xff", start: 0, edit slots: slots.as_mut_slice()): return false
+	if not cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"t", start: 1, edit slots: slots.as_mut_slice()): return false
 	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
 
 pub fn test_cr_mut_lib() -> bool:
 	var dst: FixedArray[u8, 4]=fixed_new()
 	if cr_typed(tag: 2, bits: 0, text: b"ok", edit dst: dst.as_mut_slice())!=4: return false
+	var kept: FixedArray[u64, 4]=fixed_new()
+	if cr_numbered(data: b"\xff", offset: 0, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if cr_numbered(data: b"t", offset: 1, kept: true, edit slots: kept.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var slots: FixedArray[u64, 2]=fixed_new()
 	if cr_numbered(data: b"d2:t", offset: 0, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	if cr_numbered(data: b"d2:t", offset: 4, kept: false, edit slots: slots.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
@@ -697,3 +701,24 @@ pub fn test_cr_mut_topology() -> bool:
 	if cr_interval_edges(nn: 2, nr: 3, nu: 0, nw: 2, ns: 3, parent: 0): return false
 	if cr_interval_edges(nn: 2, nr: 3, nu: 0, nw: 3, ns: 3, parent: 1): return false
 	return not cr_literal_argument(b"\x03")
+
+pub fn test_cr_extent_limit() -> bool:
+	if cr_extent(count: 4294967295, stride: 1, extra: 0)!=4294967295: return false
+	if cr_extent(count: 4294967296, stride: 1, extra: 0)!=-1: return false
+	if cr_extent(count: 18446744073709551615, stride: 4, extra: 1)!=-1: return false
+	if cr_extent(count: 1073741823, stride: 4, extra: 3)!=4294967295: return false
+	if cr_extent(count: 1073741823, stride: 4, extra: 4)!=-1: return false
+	if cr_extent(count: 0, stride: 0, extra: 0)!=-1: return false
+	return cr_extent(count: 0, stride: 1, extra: 4294967295)==4294967295
+
+pub fn test_cr_run_precedence() -> bool:
+	if cr_run_word(0x7ff8000000000001)!=0 or cr_run_word(0xfff0000000000000)!=0: return false
+	if cr_run_word(0x3fff000000000000)!=1 or cr_run_word(0x3fefffffffffffff)!=0: return false
+	if cr_run_word(0x43efffffffffffff)!=18446744073709549568: return false
+	if cr_run_word(0x43f0000000000000)!=18446744073709551615: return false
+	if cr_run_piece(old: 0, size: 0, from_bits: 0x7ff0000000000000, to_bits: 0x7ff0000000000000, len_bits: 0)!=0: return false
+	if cr_run_piece(old: 2, size: 2, from_bits: 0, to_bits: 0x4000000000000000, len_bits: 0x3ff0000000000000)!=0: return false
+	if cr_key_reply(ok: false, beyond: true, debug: true)!=0: return false
+	if cr_key_reply(ok: true, beyond: true, debug: true)!=2: return false
+	if cr_key_reply(ok: true, beyond: true, debug: false)!=1: return false
+	return cr_key_reply(ok: true, beyond: false, debug: true)==1

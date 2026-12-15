@@ -1,6 +1,7 @@
 """Replay committed K tests, then compare with an isolated Rust workspace."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 path = Path("auth/test-idp")
 name = path.parts[0]
@@ -60,7 +61,8 @@ def run(*args, reject=False):
     section.setdefault("commands",[]).append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (work/"last.log").write_text(p.stdout)
+    log=(Path(args[2]).stem+".log") if reject else "last.log"
+    (work/log).write_text(p.stdout)
     if bool(p.returncode) != reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
@@ -120,10 +122,11 @@ def test():
     assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+    def seed(item):
+        index,line=item
         old,new=line.split("\t")
         assert raw.count(old)==1,old
-        mutant=work/"mutant.lsrk"
+        mutant=work/f"mutant_{index:02}.lsrk"
         # For each isolated seed, run its relevant vectors against the same
         # production functions. Skip unrelated test functions on mutation runs.
         prefix = None
@@ -140,7 +143,13 @@ def test():
         mutant.write_text(source.replace(old,new,1)+selected)
         result=json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"]
-        section["rejected"].append([old,new,result["failed"]])
+        return [old,new,result["failed"]]
+    # Isolated source and log files let two full three-arm checks run together.
+    lines=Path("oracle/mutations.tsv").read_text().splitlines()
+    start=len(section["commands"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        section["rejected"]=list(pool.map(seed,enumerate(lines)))
+    section["commands"][start:]=sorted(section["commands"][start:])
     section=report["rung1"]={}
     proof=json.loads(run(laser,"verify",src,"--target=native64","--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]

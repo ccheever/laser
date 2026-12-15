@@ -37,3 +37,30 @@ pub fn test_dg_source_replies() -> bool:
 	if not dg_bad_source(b"\x03\x00\x00\x00x.b\x0a\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00y\x00\x00\x00\x00\x00\x00\x00\x00"): return false
 	if not dg_bad_source(b"\x03\x00\x00\x00a.b\x0a\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00y\x01\x00\x00\x00\xff\x00\x00\x00\x00"): return false
 	return dg_bad_source(b"\x03\x00\x00\x00a.b\x0a\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00y\x00\x00\x00\x00\x00\x00\x00\x00x")
+
+pub fn test_dg_nested_write_refusal() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	t[39]=dg_span(lo: 0, hi: 3)
+	t[43]=dg_span(lo: 0, hi: 3)
+	t[44]=dg_span(lo: 0, hi: 3)
+	let file=b"\x01\x00\x00\x00x\x01\x00\x00\x00y"
+	var w=dg_writer()
+	w.pos=512
+	if dg_variant(b: b"abc", word: t[39], edit w:, edit dst: dst.as_mut_slice()): return false
+	w=dg_writer()
+	if not dg_tree_source(b: b"a.b", id: t[39], dir: b",\"/input/\",", tree: file, edit w:, edit dst: dst.as_mut_slice()): return false
+	let tree=w.pos
+	w=dg_writer()
+	if not dg_entry_source(t: t.as_slice(), b: b"a.b", n: 32, input: file, repaired: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	let entry=w.pos
+	for i in 0..<entry:
+		if i<tree:
+			w=dg_writer()
+			w.pos=512-i
+			if dg_tree_source(b: b"a.b", id: t[39], dir: b",\"/input/\",", tree: file, edit w:, edit dst: dst.as_mut_slice()): return false
+		w=dg_writer()
+		w.pos=512-i
+		if dg_entry_source(t: t.as_slice(), b: b"a.b", n: 32, input: file, repaired: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	return true

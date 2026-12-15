@@ -14,6 +14,7 @@ def harvest(r,w,compile_rust,run):
     contact=(src/'tape.rs').read_text().split('pub(crate) fn contact(')[1]
     (w/'contact.rs').write_text('fn contact('+contact)
     (w/'held.rs').write_bytes((src/'held.rs').read_bytes())
+    (w/'restore_methods.rs').write_text('impl Rules {'+(src/'settings.rs').read_text().split('impl<V: crate::ViewStorage> Session<V> {')[1])
     (w/'settings.rs').write_bytes(P('oracle/settings.rs').read_bytes())
     (w/'inputs.rs').write_bytes(P('oracle/inputs.rs').read_bytes())
     compile_rust(w/'inputs.rs',w/'inputs')
@@ -69,6 +70,26 @@ def replay(text):
         elif op=="settings":
             b,err,*answer=args
             code+=f'\treturn gs_check_settings(b: {literal(b)}, expected: {literal(answer[0] if answer else "")}, err: {err})\n'
+        elif op=='restore':
+            present,installed,only,fail,called,failed,binding,bus,level=args
+            code+=f'''	facets fuel
+	var rows: FixedArray[u64, 2]=fixed_new()
+	var copy: FixedArray[u64, 2]=fixed_new()
+	rows[0]=15
+	rows[1]=300
+	var active: u32={10 if installed=="true" else 0}
+	var action=gs_restore(request: 0, present: {present}, installed: {installed}, only_levels: {only}, failed: false)
+	if action!={called if called!="0" else 3}: return false
+	if action==1 or action==2:
+		action=gs_restore(request: action, present: {present}, installed: {installed}, only_levels: {only}, failed: {fail})
+		if action==3: active=20
+	if action!={4 if failed=="true" else 3}: return false
+	if action==3:
+		rows[0]=29
+		rows[1]=700
+	if gs_volume_snapshot(rows: rows.as_slice(), edit dst: copy.as_mut_slice())!=1: return false
+	return active=={binding} and copy[0]=={bus} and copy[1]=={level}
+'''
         elif op=='volume':
             bus,level,n=args
             if bus=='9' and level=='250':
@@ -90,7 +111,25 @@ def replay(text):
                 call=f'gs_take_moves(rows: r, at: {at})'
             code+=f'\tvar a: FixedArray[u64, {max(1,len(rows))}]=fixed_new()\n'
             for j,x in enumerate(rows):code+=f'\ta[{j}]={x}\n'
-            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\treturn {call}=={v}\n'
+            code+=f'\tlet r=a.as_slice().take({len(rows)})\n\tif {call}!={v}: return false\n'
+            ids=list(range(len(rows)//2))
+            capacity=len(ids)+(op=='hold')
+            if op=='hold':
+                at=int(v)&0xffffffff
+                ids[at:at+(int(v)>>32)]=[len(ids)]
+                count=len(ids)
+                owner=call.replace('gs_hold','gs_store_move')
+            else:
+                at=int(at)
+                end=at+int(v)
+                count=len(ids)-int(v)
+                ids=ids[:at]+ids[end:]+ids[at:end]
+                owner=call.replace('gs_take_moves','gs_release_move')
+            code+=f'\tvar ids: FixedArray[u32, {capacity}]=fixed_new()\n'
+            code+=f'\tif {owner[:-1]}, edit order: ids.as_mut_slice())!={count}: return false\n'
+            for j,val in enumerate(ids):
+                code+=f'\tif ids[{j}]!={val}: return false\n'
+            code+='\treturn true\n'
         tests.append(code)
     return "".join(tests)+reader_tests(text)
 def readers(src,w):

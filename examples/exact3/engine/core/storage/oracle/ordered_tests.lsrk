@@ -111,6 +111,9 @@ pub fn core_replay_cost(data: Slice[u8]) -> bool:
 		let bound=2*(core_ordered_height(nodes:, id: before.root)+2)
 		if (made>bound)!=rebuilt: return false
 		let old=core_ordered_drop(edit tree: before, edit store:, edit nodes:)
+		// After the first drop, only the second tree owns nodes. Check
+		// its references before a bad drop can walk the free list again.
+		if store.available+after.len!=nodes.len: return false
 		let new=core_ordered_drop(edit tree: after, edit store:, edit nodes:)
 		if store.available!=nodes.len: return false
 	return data.len==96

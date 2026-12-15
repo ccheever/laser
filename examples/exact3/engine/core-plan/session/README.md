@@ -74,3 +74,13 @@ Only Number, LoadSlot, LoadParam, StoreSlot and Return with at most one
 live operand are supported here.
 
 Run `./check.sh bench` here for paired open and close measurements.
+
+## Shared storage
+
+The session owns one word arena with the journal first, open modals
+second and queued commands last. The two exclusive ends live in
+CpSessionMeta. Insertion reserves all words before moving a suffix.
+Only inserts before a later partition move that partition. A modal
+close changes only the second boundary. Drain compacts the command
+suffix and the caller can still read the previous result on refusal.
+The result arena, attachments and root slot arena are independent.

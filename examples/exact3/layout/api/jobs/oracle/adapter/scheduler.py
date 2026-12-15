@@ -8,6 +8,15 @@ def span(s,start,end,body):
 
 def install(text):
     s=text
+    s=span(s,'finished!(self, "start", "batch of writes", "layout");','        let mut work = self.state.work();','''finished!(self, "start", "batch of writes", "layout");
+        let serial=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some()).unwrap();
+        if serial==0 {return Err(LayoutRefusal::Busy)}
+        let mut left=self.writes.len();
+        let applied=self.apply_writes(&mut left);
+        self.state.serial=serial;
+''')
+    s=s.replace("parent.provisional.max(f_prov)", "merge_revision(parent.provisional,f_prov)")
+    s=s.replace("parent.provisional.max(provisional)", "merge_revision(parent.provisional,provisional)")
     s=method(s,"pool_slot",body="""
         let slot=jobs_k::ffi::la_jobs_pool(solver as u32).unwrap();
         (slot!=3).then_some(slot as usize)

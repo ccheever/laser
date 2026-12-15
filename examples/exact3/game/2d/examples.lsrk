@@ -1,0 +1,30 @@
+// Native example sends one line to the console. The page reads the
+// raw u64. Keep both consumers on the same layout computation.
+@export_abi
+pub fn g2_text_layout_hash() -> u64:
+	facets fuel
+	return g2_text_layout_digest()
+
+@export_abi
+pub fn g2_hash_line(edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<19: return false
+	let alphabet=b"0123456789abcdef"
+	let hash=g2_text_layout_hash()
+	dst[0]=48
+	dst[1]=120
+	for i in 0..<16:
+		let digit=as_u32((hash>>as_u64((15-i)*4))&15)
+		dst[2+i]=alphabet[digit]
+	dst[18]=10
+	return true
+
+// Bytes are already frame encoded. The page owns the returned region
+// for its entire lifetime. Admission checks the four-byte prefix too.
+@export_abi
+pub fn g2_frame_packet(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<4 or bytes.len!=dst.len-4: return false
+	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+	for i in 0..<bytes.len: dst[i+4]=bytes[i]
+	return true

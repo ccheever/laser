@@ -34,7 +34,7 @@ def render(rows,lit):
 
 def check(ctx):
     replay.check(ctx,"strings",MODULES,"string_mutations",render,
-                 {"name":36,"base":3,"locale":90,"call":166},extras=harvest(ctx)[2:])
+                 {"name":36,"base":3,"locale":90,"call":188},extras=harvest(ctx)[2:])
 
 def bench(ctx):
     args=harvest(ctx)+["--extern",f"ct_ffi={ctx.work}/libct_ffi.rlib"]

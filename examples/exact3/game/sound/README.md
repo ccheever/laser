@@ -21,7 +21,7 @@ Session owns the Reader. Its slot is private to the producer.
 
 ## Reproduction
 
-Scaffolding has 437 harness lines (check.sh, Python, JS, Rust
+Scaffolding has 448 harness lines (check.sh, Python, JS, Rust
 observers, benchmark and K test helpers) and 173 Rust adapter lines.
 The vector transcript, vendor code, generated bindings and data files are
 excluded from both counts. None of the scaffolding counts as ported code.

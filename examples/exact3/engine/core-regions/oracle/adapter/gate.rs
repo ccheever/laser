@@ -7,7 +7,7 @@
                     loop {
                         let action = regions_k::ffi::cr_gate(
                             stand,
-                            self.inside as u32,
+                            crate::count32(self.inside)?,
                             slots.call.is_some(),
                             sole.is_some() && self.keep.is_some(),
                             answer,

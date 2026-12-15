@@ -1,7 +1,8 @@
 {
   "crate": "canvas",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "bash check.sh",
   "rungs": {
@@ -12,12 +13,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 5275,
-          "residual": 1445
+          "approved": 5873,
+          "residual": 1607
         },
         "wasm32": {
-          "approved": 5275,
-          "residual": 1445
+          "approved": 5873,
+          "residual": 1607
         }
       }
     },
@@ -38,14 +39,21 @@
         "color": 252,
         "serialize": 256,
         "convert": 24,
-        "angle": 14,
-        "curve": 64,
+        "angle": 16,
+        "curve": 66,
+        "trig": 33,
         "svg": 28,
         "font": 114,
+        "attribute": 79,
+        "spacing": 24,
+        "raw": 14,
         "images": 32,
         "context": 96,
-        "opposite": 80,
-        "outline": 80,
+        "detached": 32,
+        "pattern": 8,
+        "gradient": 7,
+        "opposite": 86,
+        "outline": 86,
         "causes": 512,
         "error": 4,
         "matrix": 70,
@@ -58,13 +66,13 @@
         "position": 60,
         "list": 267,
         "write": 55,
-        "reply": 65,
-        "base64": 10,
+        "reply": 67,
+        "base64": 12,
         "scan": 99
       },
-      "vectors_sha256": "4e342bff8af460cf6e60b9e7950d37a022e670b389df8079d224a6995df2578b",
-      "three_arm_tests": 244,
-      "wasm_tests": 244,
+      "vectors_sha256": "112851d1499b79f35f7ce43035dd47be8bc97456a71f0f6a0db80918a9204cca",
+      "three_arm_tests": 274,
+      "wasm_tests": 274,
       "native_differential": [
         "4096 text scans"
       ],
@@ -142,7 +150,21 @@
         "layout-escape",
         "layout-pixels",
         "writer-ops",
-        "writer-capacity"
+        "writer-capacity",
+        "spacing-ex",
+        "text-word",
+        "raw-finite",
+        "measure-letter",
+        "font-dedupe",
+        "iterator",
+        "path-append",
+        "path-radius",
+        "limb",
+        "radius-sign",
+        "image-resume",
+        "seal",
+        "pattern",
+        "gradient"
       ]
     },
     "3": {
@@ -161,14 +183,44 @@
       "bypassed": [
         "seam.rs",
         "lib.rs (composite extent, causes, error display, CSS parse and serialization in context)",
-        "context/image.rs (array validation, image clipping and put including sRGB and P3)",
-        "context/text.rs (position after host measurement)",
+        "context.rs (object IDs, paint opcodes, gradients, rotation and sealing)",
+        "context/image.rs (table, repetition, pattern transforms, array validation, image clipping and put including sRGB and P3)",
+        "context/text.rs (keywords, spacing, measure request, font publication, position)",
         "outline.rs",
-        "path2d.rs (SVG path parsing)",
+        "path2d.rs (parser, commands, append, paint)",
         "geom.rs (matrix methods and curves)",
         "font.rs (parsing, serialization, preparation and measurement)",
         "list.rs (writer, records, text, validation, diagnostics and describe)"
       ]
     }
+  },
+  "private_regressions": {
+    "tests": [
+      "test_canvas_private_attribute",
+      "test_canvas_private_font",
+      "test_canvas_private_font_exponents",
+      "test_canvas_private_font_quotes",
+      "test_canvas_private_curve_zero",
+      "test_canvas_private_angle_equal",
+      "test_canvas_private_write_iterator"
+    ],
+    "three_arm_tests": 7,
+    "sites": {
+      "native64": {
+        "approved": 698,
+        "residual": 453
+      },
+      "wasm32": {
+        "approved": 698,
+        "residual": 453
+      }
+    },
+    "wasm_tests": 7,
+    "commands": [
+      "laser test private.lsrk --target=native64",
+      "laser verify private.lsrk --lean --target={native64,wasm32}",
+      "laser build private.lsrk --release --lean --target=wasm32",
+      "node oracle/run-wasm.cjs private.wasm"
+    ]
   }
 }

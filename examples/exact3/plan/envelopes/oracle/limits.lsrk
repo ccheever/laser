@@ -22,3 +22,105 @@ pub fn test_plan_env_account_limits() -> bool:
 	let no_frame=b"{\x22account_origin_policies\x22:{\x22keep_sealed\x22:0}}"
 	if plan_env_account(s: no_frame, edit dst:): return false
 	return dst.len==0
+
+pub fn test_plan_env_root() -> bool:
+	facets no_gc, fuel
+	var tape: FixedArray[u32, 256]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let data=b"{\x22_\x22:0,\x22a\x22:0,\x22b\x22:0,\x22c\x22:0,\x22d\x22:0,\x22e\x22:0,\x22f\x22:0,\x22g\x22:0,\x22h\x22:0,\x22i\x22:0,\x22j\x22:0,\x22k\x22:0,\x22l\x22:0,\x22m\x22:0,\x22n\x22:0,\x22o\x22:0,\x22p\x22:0,\x22q\x22:0,\x22r\x22:0,\x22s\x22:0}"
+	if plan_env_count(s: data, pos: 0, kind: 123)!=20: return false
+	let n=plan_schema_read(input: data, edit ends: tape.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if n<=0: return false
+	if plan_env_root(s: buf.as_slice().take(as_u32(n)), ends: tape.as_slice()): return false
+	let array=b"[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"
+	if not plan_schema_index(s: array, edit ends: tape.as_mut_slice()): return false
+	return not plan_env_root(s: array, ends: tape.as_slice())
+
+pub fn test_plan_env_header_limits() -> bool:
+	facets no_gc, fuel
+	let s=b"[{},{\x22codec\x22:\x22opt:slots\x22},{\x22codec\x22:\x22opt:slots\x22}]"
+	var start: Arena[u8]=arena_new(1)
+	if plan_env_header(edit dst: start, s:, header: 0): return false
+	var separator: Arena[u8]=arena_new(91)
+	if plan_env_header(edit dst: separator, s:, header: 0): return false
+	return separator.len==91 and separator.at(90)==48
+
+pub fn test_plan_env_unknown_width() -> bool:
+	facets no_gc, fuel
+	let s=b"[{\x22name\x22:\x22extra\x22,\x22codec\x22:\x22bad\x22},{\x22name\x22:\x22next\x22,\x22codec\x22:\x22u8\x22}]"
+	var dst: Arena[u8]=arena_new(0)
+	if plan_env_offset(edit dst:, s:, fields: 0, name: b"next", codec: b"u8", label: b"NEXT"): return false
+	if plan_env_offset(edit dst:, s: b"[]", fields: 0, name: b"x", codec: b"u8", label: b"X"): return false
+	if plan_env_table(edit dst:, s: b"[]", tables: 0, name: b"unused", label: b"L")!=2: return false
+	return dst.len==0
+
+pub fn test_plan_env_json_positions() -> bool:
+	facets no_gc, fuel
+	let text=b"\x22a\x5c\x22b\x22,"
+	if plan_env_string_end(s: text, pos: 0)!=6: return false
+	if plan_env_string_end(s: text, pos: 1)!=text.len: return false
+	if plan_env_string_end(s: text, pos: text.len)!=text.len: return false
+	if plan_env_string_end(s: b"\x22x\x5c", pos: 0)!=3: return false
+	if plan_env_end(s: text, pos: 0)!=6: return false
+	if plan_env_end(s: b"11 22", pos: 0)!=2: return false
+	if plan_env_end(s: b"11\t22", pos: 0)!=2: return false
+	if plan_env_end(s: b"1,2", pos: 0)!=1: return false
+	if plan_env_end(s: b"3]", pos: 0)!=1: return false
+	if plan_env_end(s: b"[{},[]],", pos: 0)!=7: return false
+	if plan_env_end(s: b"{\x22x\x22:[1]},", pos: 0)!=9: return false
+	if plan_env_value(s: b"\x22x\x22 ,1", key: 0)!=6: return false
+	if plan_env_value(s: b"\x22x\x22 : 1", key: 0)!=6: return false
+	if plan_env_first(s: b"{ }", pos: 0, kind: 123)!=3: return false
+	if plan_env_first(s: b"[ ", pos: 0, kind: 91)!=2: return false
+	if plan_env_count(s: b"{}", pos: 0, kind: 123)!=0: return false
+	if plan_env_count(s: b"{}", pos: 0, kind: 91)!=PLAN_NONE: return false
+	if plan_env_count(s: b"{}", pos: 2, kind: 123)!=PLAN_NONE: return false
+	return plan_env_count(s: b"[1, 2, [3,4]]", pos: 0, kind: 91)==3
+
+pub fn test_plan_env_json_limits() -> bool:
+	facets no_gc, fuel
+	if not plan_env_match(s: b"abc", pos: 1, text: b"bc"): return false
+	if not plan_env_match(s: b"abc", pos: 3, text: b""): return false
+	if plan_env_match(s: b"abc", pos: 4, text: b""): return false
+	if plan_env_match(s: b"abc", pos: 2, text: b"cd"): return false
+	if plan_env_integer(s: b"65535", pos: 0)!=65535: return false
+	if plan_env_integer(s: b"65536", pos: 0)!=PLAN_NONE: return false
+	if plan_env_integer(s: b"0", pos: 1)!=PLAN_NONE: return false
+	if plan_env_integer(s: b"-1", pos: 0)!=PLAN_NONE: return false
+	if plan_env_integer(s: b"1.0", pos: 0)!=PLAN_NONE: return false
+	return plan_env_integer(s: b"[0,1]", pos: 1)==0
+
+pub fn test_plan_env_json_capacity() -> bool:
+	facets no_gc, fuel
+	var first: Arena[u8]=arena_new(1)
+	if plan_env_hex(edit dst: first, value: 0): return false
+	if first.len!=0: return false
+	var digits: Arena[u8]=arena_new(17)
+	if plan_env_hex(edit dst: digits, value: 16): return false
+	if digits.len!=17 or digits.at(16)!=49: return false
+	var name: Arena[u8]=arena_new(6)
+	if plan_env_name(edit dst: name, s: b"ab", pos: 0, pascal: true, upper: false): return false
+	if plan_env_name(edit dst: name, s: b"", pos: 0, pascal: true, upper: false): return false
+	if not plan_env_name(edit dst: name, s: b"\x22a-z_b9\x22", pos: 0, pascal: true, upper: false): return false
+	if plan_env_name(edit dst: name, s: b"\x22azx\x22", pos: 0, pascal: false, upper: true): return false
+	let expected=b"AZB9AZ"
+	if name.len!=expected.len: return false
+	for i in 0..<expected.len:
+		if name.at(i)!=expected[i]: return false
+	return true
+
+pub fn test_plan_env_digest_limit() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u8, 8193]=fixed_new()
+	let prefix=b"{\x22k\x22:\x22"
+	for i in 0..<prefix.len:
+		input[i]=prefix[i]
+	for i in 6..<8190:
+		input[i]=120
+	input[8190]=34
+	input[8191]=125
+	input[8192]=32
+	let full=input.as_slice()
+	if plan_env_digest(s: full, mode: 0)!=0: return false
+	// SHA-256 of the domain including NUL and {"k":"<8184 x bytes>"}.
+	return plan_env_digest(s: full.take(8192), mode: 0)==2630355674319007907

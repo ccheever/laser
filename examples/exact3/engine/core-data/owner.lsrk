@@ -1,3 +1,5 @@
+const CD_TICKET_LIMIT: u32=4294967295
+
 owner CdBook:
 	keys: Arena[CdCharge]=arena_new(0)
 	tickets: Arena[CdTicket]=arena_new(0)
@@ -20,7 +22,10 @@ owner CdBook:
 		return (as_u64(best.tag)<<32)|as_u64(best.id)
 
 	fn issue(record_id, target, work, sequence: u64, http: bool) -> u64:
-		return cd_stage(edit tickets:, record_id:, target:, work:, sequence:, limit: 4294967295, http:)
+		return cd_stage(edit tickets:, record_id:, target:, work:, sequence:, limit: CD_TICKET_LIMIT, http:)
+
+	fn ticket_room() -> u32:
+		return CD_TICKET_LIMIT-tickets.len
 
 	fn cancel(ticket, record_id: u64) -> bool:
 		return cd_retire(edit tickets:, ticket:, record_id:)

@@ -7,10 +7,11 @@ fn typed(key: &[Step], raw: Value) -> Result<String, Trap> {
     };
     let mut small = [0u8; 340];
     let mut long = Vec::new();
-    let buf = if raw.text_len() + 2 <= small.len() {
+    let size = extent(raw.text_len(), 1, 2)? as usize;
+    let buf = if size <= small.len() {
         &mut small[..]
     } else {
-        long.resize(raw.text_len() + 2, 0);
+        long.resize(size, 0);
         &mut long[..]
     };
     let pc = key.last().map_or(0, |s| s.pc);
@@ -38,12 +39,13 @@ impl Counts {
     fn new(count: usize) -> Self {
         Self {
             pool: Vec::new(),
-            table: vec![0; count * 4],
+            table: vec![0; extent(count, 4, 0).expect("key table exceeds K capacity") as usize],
         }
     }
 
     fn add(&mut self, key: &str, kept: bool, out: &mut [u8]) -> usize {
-        let at = u32::try_from(self.pool.len()).unwrap();
+        let at = count32(self.pool.len()).expect("key pool exceeds K capacity");
+        extent(key.len(), 1, at).expect("key pool exceeds K capacity");
         self.pool.extend_from_slice(key.as_bytes());
         let size = regions_k::ffi::cr_numbered(&self.pool, at, kept, &mut self.table, out).unwrap();
         usize::try_from(size).unwrap()
@@ -51,8 +53,18 @@ impl Counts {
 }
 
 fn numbered(text: String, repeats: &mut Counts) -> String {
-    let mut out = vec![0; text.len() + 12];
+    let size = extent(text.len(), 1, 12).expect("key exceeds K capacity");
+    let mut out = vec![0; size as usize];
     let len = repeats.add(&text, false, &mut out);
     out.truncate(len);
     String::from_utf8(out).unwrap()
+}
+
+fn extent(count: usize, stride: u32, extra: u32) -> Result<u32, Trap> {
+    let n = regions_k::ffi::cr_extent(count as u64, stride, extra).unwrap();
+    u32::try_from(n).map_err(|_| Trap::ValueTooLarge { pc: 0 })
+}
+
+fn count32(count: usize) -> Result<u32, Trap> {
+    extent(count, 1, 0)
 }

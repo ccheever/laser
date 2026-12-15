@@ -299,3 +299,118 @@ rung 1. Three source rows are complete, 22 partial and three dedicated
 test rows replayed. Public Rust storage, collection construction, trait
 callbacks and cross-call lifetime requirements still prevent a
 whole-crate rung 3 claim.
+
+## Second pass on 378c10b8
+
+Merged ff3c572c6 and refreshed the dependency copies, including base
+snapshot 004. Its renamed codec helper removes the need to edit a
+private name in the join. The new origin reader needs a separate scratch
+loan. The js/value projection header now starts with a type id and a
+length-prefixed mode instead of a GraphQL flag. The initial replay with
+the old header failed two hosted groups. The adapter now transports the
+mode verbatim. The Rust expectations are unchanged.
+
+The previous four joins had no duplicated names, Slice[i64], dynamic
+eq_at needles or local arrays above 4 KiB. There is no local f32
+arithmetic. The new Unicode reader has a 16,000-byte scratch array.
+The Wasm build now reserves a 1 MiB stack. Joined builds check unresolved
+calls. The compiler pin comes from the active pin file, and the runner
+compares it and the compiler digest again after mutation tests.
+
+## Request HTTP
+
+K now writes both static preload and prefetch refusals. The Rust shim
+binds the emitted bytes to a static lifetime and reboxes the bytes K
+published. Mode, name, error, field and admission operations use the
+same calls in the overlay and direct replay. Added ASCII endpoints,
+adjacent invalid punctuation, non-ASCII tails and small output loans.
+The enclosing request object belongs to request.rs.
+
+The first HTTP mutation run accepted removal of the UTF-8 guard. The
+eight-byte output also refused the longer diagnostic. A 96-byte loan
+now isolates that failure from the small buffer case. The integrated
+collector matched 1,316 records with 119 replacements.
+
+## Upload
+
+K supplies exact wording for all six refusals. A static lookup in
+the facade binds those bytes to the Rust lifetime. The trace now also
+includes relative scheme candidates, mixed case, missing counters,
+numeric overflow, malformed suffixes and zero remaining capacity before
+the event, id and data writes. Fields become visible together.
+
+## Socket offers
+
+An iterator is marshalled as bytes and cumulative ends. K now commits
+the ordered protocol table and text together, after validation. The
+facade materializes Vec<String> only from those output spans. Duplicate
+vectors include the first and second tokens repeated at position three.
+Private tests cover corrupt ends, trailing bytes, short tables, short
+outputs and exact fit. The native Plan encoder writes the error strings.
+
+## Local network
+
+K requests the prompt callback, release store, acquire loads and
+acquire-release exchange separately. The host runs those operations
+on the original two atomics and uses Once for exclusion and poisoning.
+K decides when to request each operation, the next value and whether the
+fact moved. The collector runs launch_once twice, refuses a second
+callback, and compares all sixteen ordered report transitions. This
+tests the serialized protocol. No scheduler exploration was performed.
+
+The first network fault run hid a missing prompts load because the
+simulated prompt bit was false. The command trace now asserts the load
+itself. An empty WebSocket offer with an HTTP address separates an
+absent offer from a bad address. A full one-byte cache can publish the
+negative row for a one-byte setting without asking for more storage.
+Native diagnostic checks include invalid UTF-8, invalid status, exact
+fit and both short prefix and short quote destinations.
+
+## Retirement
+
+Each host handle holds a K slot table for its current generation and
+immediate successor. K controls the reference count, failure bytes,
+publication, generation switch and stale or exhausted slots. A fresh
+window detaches the successor from retired data so the last handle can
+free a retired window. Rust leases the immutable prefix through OnceLock,
+provides the synchronization and passes opaque Arc identities to K for
+comparison. Additional traces retain the old loan through a second
+retirement, clone both before and after retirement and drop in varying
+orders. Empty text remains distinct from an active generation.
+
+The first integrated retirement build failed the Rust missing_docs
+lint. Restoring module, type and method docs kept the lint intact.
+The overlay then passed 94 checks and matched 1,468 records with 139
+substitutions. All 40 seeded retirement faults were refused after tests
+for undersized and exactly full metadata, invalid high water marks,
+a full data slab with an empty message and an unknown operation on a
+retired instance. K lifetime checks use one-based slots.
+
+## Process requests
+
+The process constructor now publishes method, target, raw bytes,
+independent limit, stream and socket flags. K emits ProcessOp names,
+sizes and declared kinds. The facade supplies the empty fields of the
+enclosing Request. The clock trait has no implementation here. K issues
+requests for advance, due and owed and verifies the completion identity.
+This last interface has private tests for stale completions, busy clocks
+and lost presence bits. It makes no claims about any host scheduler.
+
+## Lease defaults
+
+The reference declares three host traits. Its only concrete bodies
+are the two default hooks. The collector implements a provider that
+panics if either default reads or writes. Both hook success results
+come from the unchanged trait defaults. K also tests a private trace
+of wake, one-shot transfer, repeated take, error, cancellation, late
+grant, persist, fence, finish and release. The latter trace has no
+concrete Rust provider in this crate to compare it with.
+
+### Listener
+
+Each step of admission returns a span or requests one prefix resolution.
+The driver borrows the corresponding slice and returns the resolved bytes.
+The default, spellings and all refusal text come from K. Reader replies use
+a ticket and triples of unsigned counts. The source declares a reader alias
+only. The K protocol also tests stale replies and malformed or short rows.
+The integrated collector matched 1,601 records after 149 substitutions.

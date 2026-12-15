@@ -554,3 +554,18 @@ def apply(src):
     region('lib','        #[cfg(not(test))]','    }};', '''        #[cfg(not(test))]
         { grbindings::ffi::gr_fault(false,0,0).unwrap() }
 ''')
+    region('events','    fn walk(shape:', '    write(shape, &enums)', shim('metadata'))
+    region('events','    let prints = PRINTS.iter()', '\n}', '''    let mut prints=Vec::new();
+    for &(key,rows) in PRINTS {
+        for &(t,p) in rows { prints.extend([key,u64::from(t),p]); }
+    }
+    grbindings::ffi::gr_print(&prints,id,tag).unwrap()''')
+    region('events','    let at = names.binary_search_by_key','\n}', '''    let keys:Vec<u64>=names.iter().flat_map(|&((id,t),_)| [id,u64::from(t)]).collect();
+    let at=grbindings::ffi::gr_named(&keys,key.0,key.1).unwrap();
+    names.get(at as usize).map(|row| &row.1)''')
+    swap('events','    shared_sort_by(&mut names, |a, b| a.0.cmp(&b.0));','''    let keys:Vec<u64>=names.iter().flat_map(|&((id,t),_)| [id,u64::from(t)]).collect();
+    let mut order=vec![0;names.len()];
+    let mut work=vec![0;names.len()];
+    assert!(grbindings::ffi::gr_name_order(&keys,&mut order,&mut work).unwrap());
+    let mut names:Names=order.into_iter().map(|i| std::mem::take(&mut names[i as usize])).collect();''')
+    swap('events','fnv1a, shared_sort_by, Named','fnv1a, Named')
