@@ -148,18 +148,97 @@ impl Arguments {
                 _=>unreachable!(),
             }
         }''')
-    span('development','        if matches!(capability, Capability::Engine(_)) {','        delivered\n', '''        let op=match capability {Capability::Engine(_)=>2,Capability::Source(_)=>3};
-        let mut prev=2;
+    body('development','pub fn deliver_recorded(','''        let mut phase=0;
+        let mut result=None;
+        let mut before=0;
+        let mut notify=Some(admitted);
+        let mut payload=Some(reply);
         loop {
-            prev=k::eo_development(op,prev,0,true).unwrap();
-            match prev {
-                3=>self.after_turns(before),
-                4=>self.publish_owed(),
-                5=>break,
+            phase=k::eo_record(matches!(capability,Capability::Source(_)),phase,
+                !matches!(result,Some(Err(_)))).unwrap();
+            match phase {
+                1=>result=self.admit(capability).err().map(Err),
+                2=>before=self.engine.next_turn_index(),
+                3=>{
+                    let Capability::Engine(cap)=capability else {unreachable!()};
+                    result=Some(self.engine.deliver_recorded(cap,payload.take().unwrap(),notify.take().unwrap()));
+                }
+                4=>{
+                    let Capability::Source(cap)=capability else {unreachable!()};
+                    result=self.admit_served(cap).err().map(Err);
+                }
+                5=>notify.take().unwrap()(payload.as_ref().unwrap()),
+                6=>{
+                    let Capability::Source(cap)=capability else {unreachable!()};
+                    result=Some(Ok(self.deliver_served(cap,payload.take().unwrap())));
+                }
+                7=>self.after_turns(before),
+                8=>self.publish_owed(),
+                9=>return result.unwrap(),
                 _=>unreachable!(),
             }
-        }
-''')
+        }''')
+    body('development','pub fn running_plan(','''        let mut source=None;
+        let mut bytes=None;
+        let mut plan=None;
+        let mut error=None;
+        let mut phase=0;
+        loop {
+            phase=k::eo_running(phase,error.is_none()).unwrap();
+            match phase {
+                1=>match CollectionPlan::decode_with_account(envelope,Admission::Open,CollectionPlan::decode_extended) {
+                    Ok(p)=>source=Some(p),Err(e)=>error=Some(e.to_string()),
+                },
+                2=>bytes=Some(source.as_ref().unwrap().plan().encode()),
+                3=>match Plan::decode(&bytes.take().unwrap()) {
+                    Ok(p)=>plan=Some(p),Err(e)=>error=Some(e.to_string()),
+                },
+                4=>error=feed_window(plan.as_mut().unwrap(),source.as_ref().unwrap().declaration()).err(),
+                5=>return Err(error.unwrap()),
+                0=>return Ok(plan.unwrap()),
+                _=>unreachable!(),
+            }
+        }''')
+    for signature,invocation,op in [
+            ('pub fn acknowledge_dialogs(', 'self.engine.acknowledge_dialogs(shown)',5),
+            ('pub fn style_traced(', 'trace(&mut self.engine,node,property,table)',5),
+            ('pub fn located(', 'self.engine.located(kind,id)',5),
+            ('pub fn image_sizes(', 'self.engine.image_sizes(sizes)',4)]:
+        # FnOnce is a scoped host operation. K controls both invocation
+        # and completion, including publication when the effect failed.
+        invoke=invocation.replace('(shown)','(shown.take().unwrap())')
+        setup='let mut shown=Some(shown);' if 'shown' in invocation else ''
+        accepted='matches!(result,Some(Verdict::Accepted))' if op==4 else 'true'
+        body('development',signature,f'''        {setup}
+        let mut phase=0;
+        let mut result=None;
+        loop {{
+            phase=k::eo_development({op},phase,0,{accepted}).unwrap();
+            match phase {{
+                2=>result=Some({invoke}),
+                6=>{{let _=self.run();}},
+                4=>self.publish_owed(),
+                5=>return result.unwrap(),
+                _=>unreachable!(),
+            }}
+        }}''')
+
+    for signature,effect in [
+        ('pub fn engine(', '&self.engine'), ('pub fn take_haptics(', 'self.engine.take_haptics(emit.take().unwrap())'),
+        ('pub fn set_presented_dialogs(', 'self.engine.set_presented_dialogs(open)'),
+        ('pub fn native_decision(', 'self.engine.native_decision()')]:
+        setup='let mut emit=Some(emit);' if 'haptics' in signature else ''
+        body('development',signature,f'''        {setup}
+        let mut phase=0;
+        let mut result=None;
+        loop {{
+            phase=k::eo_development(6,phase,0,true).unwrap();
+            match phase {{
+                2=>result=Some({effect}),
+                5=>return result.unwrap(),
+                _=>unreachable!(),
+            }}
+        }}''')
 
 def rows(body):
     body('lib','pub(crate) fn row_value(',Path('oracle/adapter/rows.rs').read_text())
@@ -192,8 +271,3 @@ def session(body):
     replace('lib','let due = std::mem::take(&mut hook.due);','let due=hook.debt(2,0,false);')
     replace('lib','hook.owed_by = ticket;\n            hook.due = false;','hook.debt(3,ticket,false);')
     body('lib','fn publish_owed_core(',Path('oracle/adapter/publish.rs').read_text())
-    replace('development','if verdict == Verdict::Accepted {','if k::eo_development(4,2,0,verdict==Verdict::Accepted).unwrap()==6 {')
-    for operation in ('acknowledge_dialogs(shown)','located(kind, id)'):
-        replace('development',operation+';\n        self.publish_owed();',operation+';\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')
-    replace('development','trace(&mut self.engine, node, property, table);\n        self.publish_owed();',
-            'trace(&mut self.engine, node, property, table);\n        if k::eo_development(5,2,0,true).unwrap()==4 {self.publish_owed();}')
