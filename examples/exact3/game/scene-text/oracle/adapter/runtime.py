@@ -131,12 +131,13 @@ def bypass(trace,tree,out,env):
         extra.unlink()
     columns={(exe,case) for exe,case,entry in calls(aux) if entry=='st_table'}
     assert len(columns)==1
-    assert columns=={(exe,case) for exe,case,entry in calls(aux) if entry=='st_work'}
+    for required_call in ('st_work','st_display'):
+        assert columns=={(exe,case) for exe,case,entry in calls(aux) if entry==required_call}
     changed={}
     for entry,tests in sorted(candidates.items()):
         # Keep the audited lexer witness independent of incidental callers.
         # A passing result with the replacement is a discarded answer.
-        if entry in ('st_table','st_work'): tests=columns
+        if entry in ('st_table','st_work','st_display'): tests=columns
         if entry=='st_lex':
             tests={(exe,case) for exe,case in tests
                    if Path(exe).name.startswith('acceptance-') and case=='case_6_durations'}
