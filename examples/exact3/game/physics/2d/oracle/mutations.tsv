@@ -90,3 +90,4 @@ r.inverse<zero	r.inverse>zero	read	14
 r.ccd&0x7f	r.ccd&0xff	read	26
 r.active!=1 or r.kind!=1	r.active!=1 and r.kind!=1	read	25 28
 two*gm_atan2	two+gm_atan2	read	29 30 31
+if not s.custom: active.coeff=	if s.custom: active.coeff=	update	3 10 17 24

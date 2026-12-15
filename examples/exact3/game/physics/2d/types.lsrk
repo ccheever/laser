@@ -168,6 +168,35 @@ record P2Ends:
 	hi: u32
 	count: u32
 
+// A row borrows two endpoint values for one solver operation. The scheduler
+// owns the indices, sort key, bucket and backing array across operations.
+record P2Endpoint:
+	position: GMV2
+	rotation: GMV2
+	velocity: P2BodyVel
+
+record P2Constraint:
+	row: P2Row
+	custom: bool
+	contacts: u32
+	x0: GMV2
+	x1: GMV2
+	y0: GMV2
+	y1: GMV2
+	radii: GMV2
+	restitution: f32
+	rest: f32
+	impulses: P2Impulses
+	geom: GMV2
+	touching: bool
+	close0: bool
+	close1: bool
+	rate: GMV2
+
+record P2Updated:
+	state: P2Constraint
+	pair: P2Pair
+
 // Convex part and the optional adjacency of a one-sided segment.
 record P2Hull:
 	radius: f32

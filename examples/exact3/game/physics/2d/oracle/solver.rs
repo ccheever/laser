@@ -52,10 +52,11 @@ pub(super) fn probe_rows() {
         if i==2 {row.disc_radius=[0.1,0.2];}
         if i==16 {row.swept=true;row.anchors[1][0].x=0.001;}
         if i==17 {row.anchors[1][0].x=-0.25;}
+        probe_transitions(row,[a,b],c,h);
         let r=row;
         row.refresh(&bodies,c.slop,true);
         let [[x,y],[z,w]]=r.anchors;
-        case!("refresh",[x,y,z,w,vec2(r.disc_radius),a.p,a.rot,b.p,b.rot,r.n,1f32,0f32,0.5f32,r.count==2,r.swept,false,c.slop,true,false,false,false,r.joint.is_some(),r.rest],
+        case!("refresh",[x,y,z,w,vec2(r.disc_radius),a.p,a.rot,b.p,b.rot,r.n,tangent_2d(r.n),1f32,0f32,0.5f32,r.count==2,r.swept,false,c.slop,true,false,false,false,r.joint.is_some(),r.rest],
             [row.n,row.gap,row.geometric_gap,row.normal,row.tangent,row.touching]);
         let r=row;
         let s=r.coeff.unwrap_or(SoftCoeffs::HARD);
@@ -118,7 +119,7 @@ pub(super) fn probe_rows() {
         }
         let arm=[p(1.,2.),p(-0.5,2.)];
         let ax=Axis::new(arm,&a,&b);
-        case!("axis",[arm[0],arm[1],1f32,0f32,0.5f32],[ax]);
+        case!("axis",[arm[0],arm[1],0f32,1f32,0f32,0.5f32],[ax]);
         case!("speed",[ax,Endpoint(a),Endpoint(b),r.n],[ax.speed(&a,&b,r.n)]);
         let mut pair=[a,b];
         r.apply(&mut pair,r.j,r.t);
@@ -165,4 +166,38 @@ pub(super) fn probe_limits(){
     case!("record_contact",[axis,r.n,r.geometric_gap,2u32,false,t.restitution,h,0.5f32,Endpoint(a),Endpoint(b),
         r.gap,r.approach[0],r.approach[1],false,false,false,false],
         [t.gap,vec2(t.approach),t.responded[0],t.responded[1],t.closing_gap[0],t.closing_gap[1]]);
+}
+
+struct Constraint(Row);
+impl Words for Constraint {
+    fn push_words(self,w:&mut Vec<u64>) {
+        let r=self.0;
+        let [[x,y],[z,v]]=r.anchors;
+        let s=r.coeff.unwrap_or(SoftCoeffs{mass_scale:0.,impulse_scale:0.,bias_rate:0.});
+        w.extend(words!(r.n,r.normal,r.tangent,r.mu,r.depth,s.mass_scale,s.impulse_scale,s.bias_rate,
+            r.gap,r.count==2,r.joint.is_some(),r.swept,r.coeff.is_some(),r.count as u32,x,y,z,v,
+            vec2(r.disc_radius),r.restitution,r.rest,r.j,r.t,r.responded[0],r.responded[1],
+            r.geometric_gap,r.touching,r.closing_gap[0],r.closing_gap[1],vec2(r.approach)));
+    }
+}
+fn probe_transitions(mut r:Row,mut b:[Body;2],c:PhysicsConfig,h:f32) {
+    r.approach=[-3.,f32::INFINITY];
+    r.responded=[true,true];
+    r.restitution=0.8;
+    for (op,start,relax) in [(0u32,true,false),(1,false,false),(2,false,false),
+                            (3,false,false),(0,false,false),(3,false,true),(4,false,false)] {
+        let old=Constraint(r);
+        let [a,z]=b;
+        match op {
+            0=>r.refresh(&b,c.slop,start),
+            1=>r.capture(&b,h,c.restitution_threshold),
+            2=>r.warm(&mut b),
+            3=>r.solve_inner(&mut b,c,h,relax),
+            4=>r.bounce(&mut b,c),
+            _=>unreachable!(),
+        }
+        case!("update",[op,old,c.max_push_out_speed,c.restitution_threshold,c.slop,h,relax,start,
+            a.p,a.rot,Endpoint(a),z.p,z.rot,Endpoint(z)],
+            [Constraint(r),b[0].v,b[0].spin,b[1].v,b[1].spin]);
+    }
 }

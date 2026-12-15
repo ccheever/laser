@@ -8,5 +8,7 @@ for file in *.lsrk body/*.lsrk ccd/*.lsrk solver/*.lsrk solver/plan/*.lsrk; do
     if [[ "$file" = types.lsrk ]]; then continue; fi
     if [[ $# -ne 0 && " $* " != *" $file "* ]]; then continue; fi
     echo "$file"
-    kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh audit' --seed 1 --max 4 --out "$out/${file//\//_}.tsv" || [[ $? == 1 && -s "$out/${file//\//_}.tsv" ]]
+    limit=4
+    if [[ "$file" = solver/row.lsrk ]]; then limit=40; fi
+    kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh audit' --seed 1 --max "$limit" --out "$out/${file//\//_}.tsv" || [[ $? == 1 && -s "$out/${file//\//_}.tsv" ]]
 done

@@ -1,5 +1,8 @@
 // Each vector in an axis has one component per contact point.
-pub fn p2_axis(a, b: GMV2, mass, ia, ib: f32) -> P2Axis:
+pub fn p2_axis(a, b: GMV2, ma, mb, ia, ib: f32) -> P2Axis:
+	return p2_axis_sum(a:, b:, mass: ma+mb, ia:, ib:)
+
+fn p2_axis_sum(a, b: GMV2, mass, ia, ib: f32) -> P2Axis:
 	let u=gm_v2_scale(a:, k: ia)
 	let v=gm_v2_scale(a: b, k: ib)
 	let diag=GMV2(x: mass+a.x*u.x+b.x*v.x, y: mass+a.y*u.y+b.y*v.y)
@@ -79,9 +82,9 @@ pub fn p2_bounce(pa, pb: GMV2, a, b: P2BodyVel, n, arm: GMV2, diag, rest, approa
 fn p2_axis_from_points(ra, rb, za, zb, dir: GMV2, mass, ia, ib: f32) -> P2Axis:
 	let a=GMV2(x: p2_cross(a: ra, b: dir), y: p2_cross(a: rb, b: dir))
 	let b=GMV2(x: p2_cross(a: za, b: dir), y: p2_cross(a: zb, b: dir))
-	return p2_axis(a:, b:, mass:, ia:, ib:)
+	return p2_axis_sum(a:, b:, mass:, ia:, ib:)
 
-pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal: GMV2, mass, ia, ib: f32, two, swept, thin: bool, slop: f32, start, touching, closing0, closing1, joint: bool, rest: f32) -> P2Refresh:
+pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal, lateral: GMV2, mass, ia, ib: f32, two, swept, thin: bool, slop: f32, start, touching, closing0, closing1, joint: bool, rest: f32) -> P2Refresh:
 	let zero: f32=0.0
 	var a0=p2_rotate(r: rota, v: x0)
 	var a1=p2_rotate(r: rota, v: x1)
@@ -112,7 +115,9 @@ pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal: GMV2, mass,
 		if not closing0 and gap.x>zero and gap.x<=s: gap.x=zero
 		if not closing1 and gap.y>zero and gap.y<=s: gap.y=zero
 	let axis=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: n, mass:, ia:, ib:)
-	let tangent=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: pc_tangent_2d(n), mass:, ia:, ib:)
+	var t=lateral
+	if joint: t=pc_tangent_2d(n)
+	let tangent=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: t, mass:, ia:, ib:)
 	return P2Refresh(n:, gap:, geom:, normal: axis, tangent:, touching: near)
 
 pub fn p2_apply(a, b: P2BodyVel, n, na, nb, ta, tb, j, t: GMV2) -> P2Pair:
@@ -257,3 +262,50 @@ pub fn p2_response(axis: P2Axis, n, geom: GMV2, count: u32, joint: bool, restitu
 			rate.y=inf
 			pair=y.pair
 	return P2Response(pair:, rate:)
+
+// Closed operation set for the scalar solver. The caller selects each phase
+// and supplies the previous return value and the endpoints from the scheduler.
+// 0 refresh, 1 capture, 2 warm, 3 solve, 4 bounce.
+pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, second: P2Endpoint) -> P2Updated:
+	let zero: f32=0.0
+	let one: f32=1.0
+	var s=old
+	var r=s.row
+	var j=s.impulses
+	let a=first.velocity
+	let b=second.velocity
+	var pair=p2_pair(a:, b:)
+	let h=P2History(gap: r.gap, rate: s.rate, first: j.first, second: j.second, close0: s.close0, close1: s.close1)
+	if op==0:
+		let q=p2_refresh(x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1, radii: s.radii, pa: first.position, rota: first.rotation, pb: second.position, rotb: second.rotation, normal: r.n, lateral: pc_tangent_2d(r.n), mass: a.mass+b.mass, ia: a.inertia, ib: b.inertia, two: r.two, swept: r.swept, thin: r.depth>zero and r.depth<c.slop, slop: c.slop, start:, touching: s.touching, closing0: s.close0, closing1: s.close1, joint: r.joint, rest: s.rest)
+		r.n=q.n
+		r.gap=q.gap
+		r.normal=q.normal
+		r.tangent=q.tangent
+		s.geom=q.geom
+		s.touching=q.touching
+	else if op==1:
+		let q=p2_record_contact(axis: r.normal, n: r.n, geom: s.geom, count: s.contacts, swept: r.swept, restitution: s.restitution, h: c.h, threshold: c.threshold, a:, b:, old: h)
+		r.gap=q.gap
+		j.first=q.first
+		j.second=q.second
+		s.rate=q.rate
+		s.close0=q.close0
+		s.close1=q.close1
+	else if op==2:
+		let q=p2_warm(r:, old: j, a:, b:)
+		j=q.impulses
+		pair=q.pair
+	else if op==3:
+		var active=r
+		if not s.custom: active.coeff=PcSoftCoeffs(mass_scale: one, impulse_scale: zero, bias_rate: zero)
+		let q=p2_solve(r: active, c:, old: j, a:, b:)
+		j=q.impulses
+		pair=q.pair
+	else if op==4:
+		let q=p2_response(axis: r.normal, n: r.n, geom: s.geom, count: s.contacts, joint: r.joint, restitution: s.restitution, threshold: c.threshold, pa: first.position, pb: second.position, a:, b:, old: h)
+		s.rate=q.rate
+		pair=q.pair
+	s.row=r
+	s.impulses=j
+	return P2Updated(state: s, pair:)

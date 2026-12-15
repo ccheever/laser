@@ -5,7 +5,7 @@ fn unpack(a:k::P2Axis)->Axis{
     Axis{arm:[k::unpack(a.a),k::unpack(a.b)],diag:k::unpack(a.diag),off:a.off}
 }
 fn input(r:&Row)->k::P2Row{
-    let s=r.coeff.unwrap_or(SoftCoeffs::HARD);
+    let s=r.coeff.unwrap_or(SoftCoeffs{mass_scale:0.,impulse_scale:0.,bias_rate:0.});
     k::P2Row{n:k::v(r.n),normal:pack(r.normal),tangent:pack(r.tangent),mu:r.mu,depth:r.depth,
         coeff:k::PcSoftCoeffs{mass_scale:s.mass_scale,impulse_scale:s.impulse_scale,bias_rate:s.bias_rate},
         gap:k::v(r.gap),two:r.count==2,joint:r.joint.is_some(),swept:r.swept}
@@ -13,7 +13,30 @@ fn input(r:&Row)->k::P2Row{
 fn impulses(r:&Row)->k::P2Impulses {
     k::P2Impulses{j:k::v(r.j),t:k::v(r.t),first:r.responded[0],second:r.responded[1]}
 }
-fn history(r:&Row)->k::P2History {
-    k::P2History {gap:k::v(r.gap),rate:k::v(vec2(r.approach)),first:r.responded[0],second:r.responded[1],
-        close0:r.closing_gap[0],close1:r.closing_gap[1]}
+fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->k::P2Pair {
+    let [[x0,x1],[y0,y1]]=r.anchors;
+    let state=k::P2Constraint {
+        row:input(r),custom:r.coeff.is_some(),contacts:r.count.try_into().unwrap(),
+        x0:k::v(x0),x1:k::v(x1),y0:k::v(y0),y1:k::v(y1),
+        radii:k::v(vec2(r.disc_radius)),restitution:r.restitution,rest:r.rest,
+        impulses:impulses(r),geom:k::v(r.geometric_gap),touching:r.touching,
+        close0:r.closing_gap[0],close1:r.closing_gap[1],rate:k::v(vec2(r.approach))
+    };
+    let [a,z]=r.ids.map(|i|k::P2Endpoint{
+        position:k::v(b[i].p),rotation:k::v(b[i].rot),velocity:k::endpoint(&b[i])
+    });
+    let updated=k::p2_update(op,&state,&c,start,&a,&z).unwrap();
+    let s=updated.state;
+    r.n=k::unpack(s.row.n);
+    r.normal=unpack(s.row.normal);
+    r.tangent=unpack(s.row.tangent);
+    r.gap=k::unpack(s.row.gap);
+    r.geometric_gap=k::unpack(s.geom);
+    r.j=k::unpack(s.impulses.j);
+    r.t=k::unpack(s.impulses.t);
+    r.responded=[s.impulses.first,s.impulses.second];
+    r.touching=s.touching;
+    r.closing_gap=[s.close0,s.close1];
+    r.approach=[s.rate.x,s.rate.y];
+    updated.pair
 }
