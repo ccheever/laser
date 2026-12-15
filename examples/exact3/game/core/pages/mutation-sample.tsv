@@ -3,7 +3,7 @@ registration.lsrk	14	14	0
 pool.lsrk	40	39	1
 cursor.lsrk	40	40	0
 index.lsrk	40	38	2
-walk.lsrk	40	39	1
+walk.lsrk	40	40	0
 stream.lsrk	40	38	2
 rows.lsrk	40	40	0
 map.lsrk	40	39	1
@@ -14,5 +14,5 @@ retain.lsrk	40	36	4
 turns.lsrk	40	40	0
 schema.lsrk	40	40	0
 typed.lsrk	40	40	0
-blocks.lsrk	40	40	0
+blocks.lsrk	40	39	1
 oracle/store.lsrk	40	40	0

@@ -24,13 +24,18 @@ paired walk. Kind 2 is the final leaf and kind 0 is the end without
 a leaf. Pass 53 zeroed u64 cells to include child edge visits in the
 hash walk. gc_pages_blocks_drop returns the number of retired nodes.
 
+The typed and numeric streams pass live row counts to gc_pages_hint_live.
+A numeric guard starts at the leaf base. The typed loan starts at the
+first valid hint. An out-of-window hint closes the guard and retries
+through the directory. The two drivers use the same K command protocol.
+
 ## For the lead
 
 No shared declaration request. The local retained tree for typed game
 loans is in blocks.lsrk, with the existing word pool. Consolidate the
 typed storage contract with Store when its retained owner lands.
 
-The merge at f871cbfb9 includes the corrected Tree callers and the
+The merge at 49a000de2 includes the corrected Tree callers and the
 lead's coverage change. All thirteen Pages paths now belong only to
 pages/coverage.csv. The receipt writer checks this against the parent
 and each sibling. K uses the shared Data sources in base/join directly.
@@ -46,3 +51,11 @@ registration test and column audit. Run bash oracle/reference.sh to
 check the column result on stock Rust. The open typed key and payload
 backing remain Rust. K allocates the directory and row pages and
 selects the slot or block to bind.
+
+
+The group has no private base snapshot in STALE-BASE.tsv. Shared
+vendor/game/data/{text,digest}.lsrk come through the lead's base/join.
+Please keep the two shared dependencies in sync at the core level.
+The Pages receipt now prefers K_PIN to a machine-wide compiler-pin.
+The parent check still reads the machine file first in pin(). Please
+prefer K_PIN there too when running a historical binary.

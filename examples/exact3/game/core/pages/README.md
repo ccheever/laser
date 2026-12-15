@@ -4,7 +4,8 @@ This is the pages group of [game core](../PLAN.md). [Coverage](coverage.csv)
 records one complete source, two partial sources and ten replayed test
 files. See [the audit response](AUDIT-RESPONSE.md) for the repairs. The current receipt stops at rung 2. The full core suites fail
 outside the assigned paths. See [REPORT](REPORT.md) for the failures.
-Run `./check.sh` with RUST_TREE pointing at Exact3, LASER and
+Run `./check.sh` with RUST_TREE pointing at Exact3, EXACT3_PIN and
+K_PIN set to the two commits under test, LASER and
 LASER_LEAN_CHECK on the pinned tools, and CARGO_TARGET_DIR and
 LASER_CACHE_DIR pointing at disposable storage. Use `build` for K alone,
 `bench` for paired timings. The standalone join uses ../base/join followed by [join](join).
@@ -77,6 +78,15 @@ gc_pages_inline and gc_paged_map_shape supply Rust associated constants.
 Only the constant bindings run ahead of time. Each instance asks K to
 interpret its actual row, stream, codec and comparison requests.
 
+Both typed and numeric streams use gc_paged_map_sorted_reader,
+gc_paged_map_insert_hinted and gc_pages_hint_live. The typed driver
+lends a guarded window beginning at the requested row and answers
+comparisons. The numeric driver in gc_pages_hints uses a whole 32-row
+leaf. It checks the leaf number before the live offset. gc_pages_probe
+saves its directory path between probes. These two numeric routines
+operate on the numeric map only. Neither can borrow an arbitrary Rust
+payload. The stream coverage row describes the shared decisions.
+
 The debug faults cover poison, vacancies, allocation, row sharing,
 slot identity, row marks, full walks, range start and reseeks, and
 different tree heights. Test code may seed faults. Keep the Rust
@@ -101,7 +111,8 @@ driver](oracle/adapter/map.rs) lends concrete type storage, answers
 user-defined Ord, Data and callback requests and applies K's commands to
 store guards. Rust owns the game-defined traits, shape values, typed
 resource hooks, callback lifetimes and unwinding. A [typed backing table](oracle/adapter/loans.rs) lends each opaque
-key at the ticket K allocates and recycles. Rust backs each 32-bit
+key at the ticket K allocates and recycles. gc_pages_binding chooses
+when to install or retire a ticket after a commit. Rust backs each 32-bit
 address with eight four-bit steps. Each edit detaches at most eight
 16-cell chunks per changed address. The original flat vector copied
 all keys after a fork. The backing for open-ended key types is still
@@ -115,6 +126,8 @@ and a 32-way tree. It chooses 512 rows up to 128 bytes per row and
 64 rows above that, computes each block and offset, reserves before
 writing, detaches shared leaves, trims the tail, retires pages and
 caches sums. A paired walk suspends only for unshared leaf pairs.
+gc_pages_changed_slot compares encoded marks and returns the logical
+slot for the callback.
 The [cell driver](oracle/adapter/blocks.rs) binds the requested
 numbers to typed arrays through the same bounded chunks. Only
 requested leaves copy their payloads. The map does
@@ -123,9 +136,9 @@ tests use the [store overlay](oracle/adapter/store.py) for comparisons
 and supported text. The open typed field loan still needs handwritten
 Rust, so the map remains partial. See [the probe](repro/entry.lsrk).
 
-The oracle has 2,448 source lines, including K tests and measurement
-code. The adapter has 1,580 lines including scripts. These counts
-exclude vectors and generated ABI files. Production K has 1,791 lines
+The oracle has 2,765 source lines, including K tests and measurement
+code. The adapter has 1,597 lines including scripts. These counts
+exclude vectors and generated ABI files. Production K has 1,824 lines
 before the lead's prelude. Only the Rust paths in the ledger count
 towards coverage.
 
@@ -146,7 +159,10 @@ collects scalar vectors, rejects runtime mutations and compares the test
 inventory with the original suite in the linked build. Internal
 registration tests run inside game core. A native comparison of the
 standalone numeric map with stock Rust exercises 34,815 operations
-and a signed-key round trip. The independent typed replay compares
+and a signed-key round trip. It also checks 3,072 batches of hinted
+edits against stock streams. Every batch compares canonical bytes,
+cached and fresh digests and the results of 129 ordered probes.
+The independent typed replay compares
 36,876 writes and removals at both page widths with stock PagedVec.
 Wasm exercises 18,438 typed edits in addition to the directory replay.
 A separate three-arm trace checks the
@@ -176,11 +192,14 @@ median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 
 To repeat the separate sampled mutation sweep, run the following from
 this directory with TMPDIR in the scratch area. The command uses the
-committed vectors and native execution. An equivalent mutant can remain
-in the output. See [the explanations](mutation-survivors.tsv).
+committed vectors and native execution. The sweep reports any
+survivors. Check the reports against [the explanations](mutation-survivors.tsv)
+and [the counts](mutation-sample.tsv) with the second command.
+[Historical equivalents](mutation-history.tsv) are excluded from this check.
 
 ```sh
 bash oracle/sweep.sh "$TMPDIR/sweep" $(sed 's/[.]lsrk$//' join) store
+python3 oracle/samples.py "$TMPDIR/sweep"
 ```
 
 ## Measurement rule

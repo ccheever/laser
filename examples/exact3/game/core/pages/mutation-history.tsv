@@ -1,0 +1,6 @@
+revision	file	line	was	became	reason
+48057eb81	walk.lsrk	46	>	>=	The private stack always starts at depth one or resumes at a live leaf. Popping the final frame returns immediately at top==3 before a zero-depth condition could run.
+48057eb81	stream.lsrk	56	false	true	Peek calls step only on a branch. Reseek changes a leaf result only.
+48057eb81	blocks.lsrk	174	>	>=	Earlier sample. Equal lengths identify the same aligned block. For two zero lengths the only allocated empty leaf is block zero. Both assignments preserve the existing block and count.
+48057eb81	stream.lsrk	131	page=0	page=page	S17. The next open resets the address before use. A keyed fallback does not read this address.
+48057eb81	stream.lsrk	118	page=0	dropped	S18. The initial address is zero and each close resets it before a new open.

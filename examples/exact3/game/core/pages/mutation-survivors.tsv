@@ -2,9 +2,8 @@ file	line	was	became	reason
 pool.lsrk	56	>=	>	At equality the next check rejects the zero remaining words before any read.
 index.lsrk	34	true	false	All callers discard this private insertion helper's return value. Its writes are unchanged.
 index.lsrk	155	r.kind==3	false	For a valid directory and the local 40-word path only an invalid or poisoned handle can refuse the seek. Commit rejects that same handle before any write and returns the identical status and need.
-walk.lsrk	46	>	>=	The private stack always starts at depth one or resumes at a live leaf. Popping the final frame returns immediately at top==3 before a zero-depth condition could run.
-stream.lsrk	56	false	true	Peek calls step only on a branch. Reseek changes a leaf result only.
-stream.lsrk	74	false	true	Consume discards the return kind. Reseek only changes the returned kind after advancing the same path.
+stream.lsrk	80	false	true	Consume discards the return kind. Reseek only changes the returned kind after advancing the same path.
+stream.lsrk	91	s.command==1	true	Only commands 1, 2 and 3 reach the comparison. Commands 2 and 3 overwrite the provisional reply before it can be observed. Numeric comparisons have no effects.
 map.lsrk	90	>=	>	Only status 2 differs. Sets return here regardless. A map with rows already reserved at least twice the depth plus one, enough for every path copy, split and new root. A removal requires no splits.
 changes.lsrk	30	<	<=	Equality returns from the preceding line before either comparison can run.
 changes.lsrk	49	>	>=	On a tie the assigned height already has that same value.
@@ -13,4 +12,4 @@ retain.lsrk	20	true	false	Private exchange always succeeds and both callers disc
 retain.lsrk	33	m.rows!=0	true	A set and its draft both have rows zero. Exchange with two identical offsets swaps each header word with itself.
 retain.lsrk	50	false	true	Reseek only changes the returned kind after the step. Selection consumes the key alone.
 retain.lsrk	67	false	true	Pruning reads the key alone. The reseek flag changes only the returned kind.
-blocks.lsrk	174	>	>=	Earlier sample. Equal lengths identify the same aligned block. For two zero lengths the only allocated empty leaf is block zero. Both assignments preserve the existing block and count.
+blocks.lsrk	42	>	>=	On equality the number of remaining live rows already equals the room in the block. The new assignment writes back the identical count.
