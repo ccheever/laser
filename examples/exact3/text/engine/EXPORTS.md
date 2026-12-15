@@ -213,3 +213,15 @@ Use te_group_root for the strut and te_group_open for each inline. Replace by_in
 `te_piece_value`, `te_piece_insert`
 
 Use one TePieceKey arena for Pieces.indices with part zero. Give each piece its own descendant_fragments arena, keyed by child and part. te_piece_insert returns 1 on insertion, 0 on duplicate and 2 on allocation refusal. te_piece_value returns -1 on a miss.
+
+## bidi::Status / isolate links
+
+[shared/isolates.lsrk](shared/isolates.lsrk)
+
+`TeBidiStatus` (level: u32, direction: u32, isolate: u32)
+
+`TeIsolateLink` (cell: u32, outer: u32, mate: u32)
+
+`te_status_push`, `te_status_pop`, `te_isolate_enter`, `te_isolate_close`
+
+Use te_status_push and te_status_pop for the explicit status stack. A PDF cannot remove an isolate or the root. te_isolate_enter and te_isolate_close maintain the matching PDI and outer link. Use each new link index as the next stack head.
