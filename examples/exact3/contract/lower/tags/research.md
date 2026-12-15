@@ -103,3 +103,11 @@ a transparent region in links. Separate invalid parent and child names
 test both UTF-8 guards. The visitor subset passed all 23 portable tests.
 The valued audit also prompted a four-byte non-reset and an invalid
 expression kind. The two equivalent guards are in the aggregate TSV.
+
+Do not use the first roles sample. The shared invalid-kind test changed
+during that pass and the new alias conflict made mutated copies fail at
+compile time. The next unchanged tables control also failed. A dedicated
+three-word invalid triple avoids holding a read loan on the mutable
+test array. The rerun uses portable replay of the full suite for tables
+and the role cases plus private boundaries for roles. The ordinary
+group check continues to use all three arms.

@@ -68,10 +68,9 @@ pub fn test_cl_tags_boundaries() -> bool:
   if cl_tags_renamed(b"\xff")!=CL_NONE: return false
   if cl_tags_none(b"nono") or cl_tags_none(b" one "): return false
   var nodes: FixedArray[u32,6]=fixed_new()
-  nodes[0]=7
-  let triple=nodes.as_slice()
-  if cl_tags_expression(text: b"", nodes: triple.take(3))!=CL_NONE: return false
-  nodes[0]=0
+  var invalid: FixedArray[u32,3]=fixed_new()
+  invalid[0]=7
+  if cl_tags_expression(text: b"", nodes: invalid.as_slice())!=CL_NONE: return false
   if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_tags_rows(name: b"width", text: b"", nodes: nodes.as_slice().take(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   nodes[0]=4

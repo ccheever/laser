@@ -11,6 +11,7 @@ for part in "$@"; do
     echo "$part"
     command='./tags/check.sh mutant'
     case "$part" in
+        roles|tables) command="python3 -B tags/oracle/portable_mutant.py $part" ;;
         validation|tree|link) command='python3 -B tags/oracle/portable_mutant.py' ;;
     esac
     kmutate "tags/$part.lsrk" --root . --out "$out/$part.tsv" --jobs 1 \

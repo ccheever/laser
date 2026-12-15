@@ -3,14 +3,19 @@ from pathlib import Path
 import os
 import re
 import subprocess
+import sys
 import tempfile
 
 from check import code, oracle, replay, tests
 
 cases = tests((oracle/'vectors.tsv').read_text())
 # All consumers of the attribute stream and syntax topology.
-suite = code() + replay({tag: cases[tag] for tag in
-                        ('list', 'wrap', 'flex', 'multicol', 'host', 'link')})
+families = ('list', 'wrap', 'flex', 'multicol', 'host', 'link')
+if sys.argv[1:] == ['roles']:
+    families = ('role',)
+elif sys.argv[1:] == ['tables']:
+    families = tuple(cases)
+suite = code() + replay({tag: cases[tag] for tag in families})
 suite = suite.replace('pub fn test_cl_tags_', '@export_abi\npub fn test_cl_tags_')
 names = re.findall(r'^pub fn (test_cl_tags_\w+)\(',suite,re.M)
 assert names
