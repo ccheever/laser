@@ -14,7 +14,7 @@ plan/src/collection.rs,1262,src,untouched,0,,collection group
 plan/src/collection/account.rs,510,src,untouched,0,,account group
 plan/src/collection/body.rs,338,src,untouched,0,,collection group
 plan/src/collection/paging.rs,178,src,untouched,0,,account group
-plan/src/collection/write_sites.rs,110,src,untouched,0,,collection group
+plan/src/collection/write_sites.rs,110,src,partial,2,collection/write_sites.lsrk,K rows and shared counters under one serialized owner. Host thread sharing and arbitrary Vec edits outside the range are unsupported.
 plan/src/components.rs,245,src,complete,3,semantics/components.lsrk,Runtime typed lookups and framed DAG validation in native K
 plan/src/entry.rs,13,src,complete,3,entry.lsrk,ASCII implies valid UTF-8. 10521 matched per target.
 plan/src/i18n.rs,674,src,complete,3,texts/requests.lsrk texts/plural.lsrk texts/message.lsrk texts/strings.lsrk texts/audit.lsrk texts/api.lsrk,ordered variants and K selection with resumable interpolation

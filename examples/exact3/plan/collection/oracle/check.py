@@ -1,0 +1,100 @@
+"""Reproduce the collection observations with the pinned stock library."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(root/'codec/oracle'))
+from source import source
+
+env=os.environ
+src=root/'collection'
+oracle=src/'oracle'
+work=Path(tempfile.mkdtemp(prefix='plan_collection_',dir=env['TMPDIR']))
+print(work,flush=True)
+laser=env['LASER']
+rust=Path(env['RUST_TREE'])
+rustc=env['PLAN_RUSTC']
+target=Path(env['CARGO_TARGET_DIR'])/'release'
+binary=Path(shutil.which(laser))
+sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+evidence=dict(host=platform.platform(),rungs={'1':[],'2':[]},files={},
+              compiler_pin=env['K_PIN'],compiler_sha256=sha(binary),
+              rustc=env['PLAN_TOOLCHAIN'],exact3_pin=env['EXACT3_PIN'])
+
+def run(*cmd,cwd=work,rung=2,negative=False):
+    label=shlex.join(list(map(str,cmd)))
+    for folder,key in [(work,'WORK'),(root,'PLAN_SRC'),(target.parent,'CARGO_TARGET_DIR'),
+                       (laser,'LASER'),(rustc,'PLAN_RUSTC')]:
+        label=label.replace(str(folder),'$'+key)
+    print(label,flush=True)
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    row=dict(command=label,cwd=str(cwd).replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE"),exit=p.returncode)
+    evidence['rungs'][str(rung)].append(row)
+    if bool(p.returncode)!=negative:
+        (work/'failure.log').write_text(p.stdout)
+        raise RuntimeError(p.stdout[-1800:])
+    if '--json' in cmd:
+        info=json.loads(p.stdout)
+        if 'arms' in info:
+            assert set(info['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+            assert bool(info['failed'])==negative and (negative or info['passed']>0)
+            row.update({k:info[k] for k in ['passed','failed','arms']})
+        else:
+            assert info['lean_certify_ok'] and info['verification_mode']=='lean4'
+            row.update(approved=info['lean_approved_sites'],sites=info['lean_total_sites'],
+                       residual=len(info['lean_residuals']))
+    return p.stdout
+
+def test(name,body,mutations=()):
+    for suffix,old,new in [('',None,None),*mutations]:
+        file=name+suffix+'.lsrk'
+        if suffix:
+            assert body.count(old)==1,old
+        (work/file).write_text(body.replace(old,new) if suffix else body)
+        run(laser,'test',file,'--target=native64','--json',negative=bool(suffix))
+        if suffix:
+            evidence['rungs']['2'][-1]['mutation']=[old,new]
+
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
+
+output=run('cargo','build','--release','--offline','--locked','-p','exact-plan','--message-format=json',cwd=rust)
+libs=[Path(path) for line in output.splitlines() if line.startswith('{')
+      for path in json.loads(line).get('filenames',[]) if path.endswith('.rlib')]
+flags=['-Ldependency='+str(p) for p in sorted({p.parent for p in libs})]
+def probe(name):
+    run(rustc,'--edition=2021','-O','-Cpanic=abort',name+'.rs',
+        '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,'-o',name)
+    run('./'+name)
+    path=work/(name+'.bin')
+    evidence[name]=dict(bytes=path.stat().st_size,sha256=sha(path))
+    return literal(path.read_bytes())
+
+def verify(name,body):
+    file=name+'.lsrk'
+    (work/file).write_text(body)
+    run(laser,'verify',file,'--target=native64','--lean','--json',rung=1)
+
+shutil.copyfile(rust/'plan/src/collection/write_sites.rs',work/'write_sites.rs')
+shutil.copyfile(oracle/'sites.rs',work/'sites.rs')
+trace=probe('sites')
+body=source('const PLAN_SITE_TRACE: Slice[u8]='+trace+'\n'+(oracle/'sites.lsrk').read_text())
+verify('sites',body)
+test('sites',body,[
+    ('_access','+%as_u64(sites.rows.len)','+%1'),
+    ('_encode','let at=sites.work+1','let at=sites.work'),
+    ('_clone','len: part.len), work: sites.work','len: part.len), work: PLAN_NONE'),
+    ('_compare','l.result!=r.result','l.result!=l.result')])
+evidence['files']['plan/src/collection/write_sites.rs']=2
+assert evidence['compiler_sha256']==sha(binary)
+assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+evidence['ok']=True
+(src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

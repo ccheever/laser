@@ -17,3 +17,13 @@ envelope field readers in envelopes/fields.lsrk.
 The same session supplies the work arena and every site view. Access
 and equality charge all exposed sites even if the first row differs.
 The feature-off path uses no counters. Charges wrap as u64 on native64.
+
+Run `./collection/check.sh` in the lane environment. The write-site
+probe links exact-plan and includes the unmodified counter module
+under the same parent visibility to sample private encodes. The 35
+observations cover five row counts. Two tests run on all three arms,
+including private checks of invalid handles, wrap and disabled work.
+Four edited programs must fail. The oracle has 211 lines and the shell
+launcher has five. Rust can also share counters across threads with
+atomics. K serializes the charges in one session and represents row
+access as ranges. Growing a row vector requires detaching its range.
