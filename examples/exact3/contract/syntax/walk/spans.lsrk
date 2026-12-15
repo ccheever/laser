@@ -146,3 +146,33 @@ pub fn cs_spans_commit(rows, requests, replies, maps: Slice[u32], edit cells: Sl
 pub fn cs_walk_dispatch(count, at: u32) -> u32:
   if at>=count: return CS_NONE
   return at
+
+// For a caller-defined key the host supplies Ord. K selects the pair to
+// compare, shifts the sorted prefix and keeps the last equal entry.
+// Start with a zeroed cursor and reply 0. For a comparison reply -1,
+// 0 or 1. On completion status is CS_NONE and value is the live count.
+record CsWalkMap:
+  next: u32
+  end: u32
+  pos: u32
+
+@export_abi
+pub fn cs_walk_map_step(edit cursor: CsWalkMap, edit order: Slice[u32], reply: i32) -> CsResult:
+  facets fuel
+  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
+  if cursor.pos!=0 and reply<0:
+    cursor.pos=cursor.pos-1
+    if cursor.pos!=0: return CsResult(status: cursor.next, value: order[cursor.pos-1])
+  if cursor.pos!=0 and reply==0:
+    order[cursor.pos-1]=cursor.next
+  else:
+    var j=cursor.end
+    while j>cursor.pos:
+      order[j]=order[j-1]
+      j=j-1
+    order[cursor.pos]=cursor.next
+    cursor.end+=1
+  cursor.next+=1
+  cursor.pos=cursor.end
+  if cursor.next==order.len: return CsResult(status: CS_NONE, value: cursor.end)
+  return CsResult(status: cursor.next, value: order[cursor.pos-1])

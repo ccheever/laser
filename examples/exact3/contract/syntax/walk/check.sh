@@ -7,23 +7,37 @@ mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 here=$(mktemp -d "$TMPDIR/run.XXXXXXXX")
 cd "$here"
 echo "$here"
+if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
+  cp "$KPORT/compiler-pin" compiler-pin
+  cp "$KPORT/exact3-pin" exact3-pin
+else
+  printf '%s\n' "${K_PIN:?}" >compiler-pin
+  printf '%s\n' "${EXACT3_PIN:?}" >exact3-pin
+fi
 source "$group/oracle/join.sh"
 "$LASER" verify walk.lsrk --lean --target=native64 > verify.log
 grep "LEAN " verify.log
 "$LASER" build walk.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libwalk.a" >native.log
 "$LASER" build walk.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_walk_collect --wasm-export laser_cs_step_span --wasm-export laser_cs_visit_spans --wasm-export laser_cs_span_request --wasm-export laser_cs_spans_commit >wasm.log
+if [[ ${1:-} != bench ]]; then source "$group/oracle/aggregate.sh"; fi
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
-(cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax)
+(cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax --message-format=json) >artifacts.json
+python3 - <<'ARTIFACTS'
+import json
+from pathlib import Path
+libs = [Path(f) for line in open("artifacts.json") for f in json.loads(line).get("filenames", []) if f.endswith(".rlib")]
+syntax, = [p for p in libs if p.name.startswith("libcontract_syntax")]
+Path("syntax.path").write_text(str(syntax))
+Path("deps.txt").write_text("".join(str(p)+"\n" for p in sorted({p.parent for p in libs})))
+ARTIFACTS
 driver() {
   local name=$1
   shift
   local deps=()
-  for d in "$CARGO_TARGET_DIR"/release/{deps,build/*/*/out}; do
-    if [[ -d "$d" ]]; then deps+=(-L "dependency=$d"); fi
-  done
+  while IFS= read -r d; do deps+=(-L "dependency=$d"); done <deps.txt
   rustc --edition 2024 -O -C panic=abort "$group/oracle/$name.rs" "${deps[@]}" \
-    --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" "$@" -o "$here/$name"
+    --extern "contract_syntax=$(cat syntax.path)" "$@" -o "$here/$name"
 }
 python3 "$group/oracle/inputs.py"
 python3 -B "$group/oracle/adapter/project.py"
@@ -32,23 +46,24 @@ if [[ ${1:-} == bench ]]; then
   source "$group/oracle/bench.sh"
   exit
 fi
-driver vectors -C opt-level=0
-./vectors | sed 's/ $//' >vectors.txt
-cmp vectors.txt "$group/oracle/vectors.txt"
-python3 "$group/oracle/replay.py" >vectors.lsrk
 python3 -B "$group/oracle/adapter/locations.py"
 export WALK_LOCATIONS="$here/locations.rs"
-driver locations -C opt-level=0
-./locations | sed 's/ $//' >locations.txt
+rustc --edition 2024 --crate-name walk_ffi --crate-type rlib "$here/abi/walk.rs" -O -L "$here" -l static=walk -o "$here/libwalk_ffi.rlib"
+driver driver -C opt-level=1 --extern "walk_ffi=$here/libwalk_ffi.rlib" -L "$here"
+./driver vectors | sed 's/ $//' >vectors.txt
+cmp vectors.txt "$group/oracle/vectors.txt"
+python3 "$group/oracle/replay.py" >vectors.lsrk
+./driver locations | sed 's/ $//' >locations.txt
 cmp locations.txt "$group/oracle/locations.txt"
 python3 -B "$group/oracle/locations.py" >locations.lsrk
 node "$group/oracle/wasm.js" | tee wasm.result
-driver binds -C opt-level=0
-./binds >binds.txt
+./driver binds >binds.txt
 cmp binds.txt "$group/oracle/binds.txt"
 python3 "$group/oracle/binds.py" >binds.lsrk
 cat walk.lsrk binds.lsrk "$group/tests.lsrk" "$group/oracle/replay.lsrk" vectors.lsrk "$group/oracle/locations.lsrk" locations.lsrk "$group/oracle/span_tests.lsrk" >cases.lsrk
 "$LASER" test cases.lsrk | tee parity.log
 python3 -B "$group/oracle/seeds.py" | tee seeds.log
+source "$group/oracle/harvest.sh"
+./driver corpus | tee corpus.log
 source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"

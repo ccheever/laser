@@ -1,6 +1,6 @@
 # The full replay runs on all three builds in check.sh. For one-off
 # faults also expose the very same tests as a native checked module.
-sed '/^pub fn test_cs_/i @export_abi' "$1" > trial.lsrk
+awk '/^pub fn test_cs_/ { print "@export_abi" } {print}'  "$1" > trial.lsrk
 "$LASER" build trial.lsrk --dev --lean --force-all-checks --emit-abi abi --static-lib libtrial.a > build.log
 {
   echo '#include "abi/trial.h"'
@@ -10,4 +10,4 @@ sed '/^pub fn test_cs_/i @export_abi' "$1" > trial.lsrk
 } > trial.c
 grep -q 'if (laser_test_' trial.c
 cc -ffp-contract=off trial.c libtrial.a -lm -o trial
-timeout 5 ./trial
+python3 -c 'import subprocess,sys; sys.exit(subprocess.run(["./trial"], timeout=5).returncode)'

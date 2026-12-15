@@ -2,6 +2,8 @@
 from pathlib import Path
 import subprocess,os
 group=Path(__file__).resolve().parents[1]
+if Path("compiler-pin").exists() and os.environ.get("KPORT"):
+    assert Path("compiler-pin").read_bytes()==(Path(os.environ["KPORT"])/"compiler-pin").read_bytes(),"Compiler changed during run. Rebuild before mutation checks."
 src=Path("cases.lsrk").read_text()
 seeds=[
  ("empty","single!=CS_NONE or index!=CS_NONE","single!=CS_NONE and index!=CS_NONE"),
@@ -29,6 +31,7 @@ seeds=[
  ("replies","replies.len%5!=0","replies.len%5==0"),
  ("request_limit","n>=requests.len","n+1>=requests.len"),
  ("maps_limit","if m+1>=maps.len","if m+2>=maps.len"),
+ ("opaque_map","reply<0","reply>0"),
  ("dispatch","if at>=count: return CS_NONE","if at>count: return CS_NONE"),
 ]
 def execute(name,code):

@@ -37,3 +37,12 @@ pub fn test_cs_walk_binds_boundary() -> bool:
   if cs_binds_at(names: 2, single: CS_NONE, index: 0, at: 2, ranges: pairs.as_slice(), edges: edges.as_slice())!=0: return false
   if cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"c"): return false
   return cs_binds_contains(names: 2, single: CS_NONE, index: CS_NONE, ranges: pairs.as_slice(), edges: edges.as_slice(), text: b"ab", needle: b"b")
+
+pub fn test_cs_walk_mixed_ends() -> bool:
+  var cur=CsWalkCursor(root: 0, mode: 0, front: 0, back: 3, offset: 0)
+  let a=cs_walk_pop(edit cur:, reverse: true)
+  let b=cs_walk_pop(edit cur:, reverse: false)
+  let c=cs_walk_pop(edit cur:, reverse: true)
+  let d=cs_walk_pop(edit cur:, reverse: false)
+  let e=cs_walk_pop(edit cur:, reverse: true)
+  return a==2 and b==0 and c==1 and d==CS_NONE and e==CS_NONE and cur.front==1 and cur.back==1
