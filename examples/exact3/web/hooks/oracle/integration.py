@@ -29,8 +29,14 @@ def files(label):
     return {str(p.relative_to(root)):sha256(p.read_bytes()).hexdigest() for p in paths}
 
 def trace(path):
-    rows=[x.split('\t') for x in path.read_text().splitlines()]
-    return dict(calls=dict(Counter(b for a,b in rows)),test_threads=len({a for a,b in rows if a!='-'}))
+    calls=Counter()
+    threads=set()
+    with path.open() as f:
+        for row in f:
+            thread,entry=row.rstrip('\n').split('\t')
+            calls[entry]+=1
+            if thread!='-': threads.add(thread)
+    return dict(calls=dict(calls),test_threads=len(threads))
 
 def results():
     def load(label):
