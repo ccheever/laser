@@ -412,3 +412,20 @@ messages. 11 directory cases and a separate 95-case set including
 tag and motion wire comparisons passed all three arms. The Rust
 projection still handles storage, public Clip decoding and mapping
 some error payloads onto Rust strings.
+
+### Clip bytes, variants and error text
+
+The first reduced wasm replay after the 1601-case failure cleared
+bundle, publish and sheet construction. The file index and transaction
+output comparisons still failed. Extracting both loops from the loan
+setup left 72/72 cases passing in the reduced wasm replay. No assertion
+was removed. The new corpus has 1821 rows. A separate 143-case
+three-arm replay compares fact masks, memo collision order and six
+variant configurations (including the stock catalogue trailer) and
+requires the sheet planning allocation event under RefusedAfterHeld.
+The next 155 cases passed on all three arms and compare sprite and
+model refusal text, binding, layer, timing and WAV messages. The
+normalization error uses base_display from the unchanged snapshot.
+The tagged clip writer compares each step and track as encoded by
+the Rust Clip writer. The new K memo projection keeps the last update
+for each key. The adapter now supplies Rc and public map storage.

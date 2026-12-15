@@ -89,16 +89,20 @@ def replay(line):
         enc,w,h,px,answer=args
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
     if kind=="bind":
-        return f'return ab_bind_case(src:{raw(args[0])}, names:{raw(args[1])}, offsets:{raw(args[2])}, code:{args[3]}, expected:{raw(args[4])})'
+        return f'return ab_bind_case(why:{raw(args[5])}, src:{raw(args[0])}, names:{raw(args[1])}, offsets:{raw(args[2])}, code:{args[3]}, expected:{raw(args[4])})'
+    if kind=="variants":
+        return f'return ab_variants_case(name:{raw(args[0])}, records:{raw(args[1])}, joint:{raw(args[2])}, trailer:{raw(args[3])})'
     if kind=="publish":
         fields=["src","names","desc","req","catalogue","paths","facts","ledger"]
         return f'return ab_publish_case(mode:{args[0]}, '+', '.join(f'{name}:{raw(value)}' for name,value in zip(fields,args[1:]))+')'
     if kind=="layers":
-        return f'return ab_layers_case(code:{args[0]}, index:{args[1]}, mask:{args[2]}, x:{raw(args[3])}, y:{raw(args[4])}, xs:{raw(args[5])}, ys:{raw(args[6])})'
+        return f'return ab_layers_case(why:{raw(args[7])}, code:{args[0]}, index:{args[1]}, mask:{args[2]}, x:{raw(args[3])}, y:{raw(args[4])}, xs:{raw(args[5])}, ys:{raw(args[6])})'
     if kind=="collision":
         return f'return ab_collision_case(ignore:{args[0]}, unchecked:{args[1]}, count:{args[2]}, text:{raw(args[3])}, rows:{raw(args[4])})'
+    if kind=="facterror":
+        return f'return ab_fact_error_case(code:{args[0]}, bits:{args[1]}, src:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="factcheck":
-        return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]}'
+        return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]} and ab_fact_bits(mask:8, code:{args[1]}, name:{raw(args[3])})=={args[4]}'
     if kind=="namecheck":
         return f'return ab_name_for(want:{args[0]}, have:{args[1]}, whole:{args[2]}, skip_missing:false, skip_kind:false, skip_whole:false)=={args[3]}'
     if kind=="rectcheck":
@@ -151,6 +155,8 @@ def replay(line):
         return f'return ab_texture_key(src:{raw(args[3])}, encoding:{args[0]}, srgb:{args[1]})=={args[2]}'
     if kind=="sprite":
         return f'return ab_sprite_case(src:{raw(args[1])}, code:{args[0]}, data:{raw(args[2])}, names:{raw(args[3])})'
+    if kind=="tagerror":
+        return f'return ab_tagerror_case(code:{args[0]}, frame:{raw(args[1])}, state:{raw(args[2])}, expected:{raw(args[3])})'
     if kind=="tagclip":
         return f'return ab_tagclip_case(dir:{args[0]}, last:{args[1]}, hz:{args[2]}, hit:{raw(args[3])}, lift:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="ticks":
@@ -486,6 +492,8 @@ for group, before, after in [
         ("publish","total+=used[g*2+c]","total+=used[g*2+c]+1"),
         ("publish","rows[6*index]=id","rows[6*index]=id^1"),
         ("publish","let bytes=as_u64(used[2*g]+used[2*g+1])","let bytes=as_u64(used[2*g]+used[2*g+1]+1)"),
+        ("sprite","trimmed width or height differs","trimmed height differs"),
+        ("facterror","normalization scale ","normalization value "),
         ("factcheck","ticks!=(k==2)","ticks==(k==2)"),
         ("collision","if repeated: continue","if not repeated: continue"),
         ("namecheck","if want==1 and whole:","if want==2 and whole:"),
@@ -494,6 +502,9 @@ for group, before, after in [
         ("simulation","if row[1]==2:","if row[1]==1:"),
         ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("variants","trailer[p+2]=records[3*i+2]","trailer[p+2]=records[3*i+1]"),
+        ("variants","keys[order[i]]==keys[order[i+1]]","keys[order[i]]!=keys[order[i+1]]"),
+        ("factcheck","return mask|2","return mask|1"),
         ("transaction","counters[2]=n+1","counters[2]=n+2"),
         ("shape","if value==9: dst[p+1]=116","if value==9: dst[p+1]=115"),
         ("layers","if n!=y[0]:","if n==y[0]:"),
@@ -512,6 +523,7 @@ for group, before, after in [
         ("material","pair[1]=s|(v<<2)","pair[1]=s|(v<<1)"),
         ("memo","if decode: return false","if decode: return true"),
         ("texturekey",'data:b"model-picture-2"', 'data:b"model-picture-3"'),
+        ("tagerror","boundary at tick ","boundary on tick "),
         ("tagclip","if track<2: kind=5","if track<2: kind=0"),
         ("animation","if channels!=0: p=ga_put(edit b:dst, p:, v:0)","if channels!=0: p=ga_put(edit b:dst, p:, v:1)"),
         ("ticks","elapsed: u64=500","elapsed: u64=0"),
@@ -556,7 +568,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees

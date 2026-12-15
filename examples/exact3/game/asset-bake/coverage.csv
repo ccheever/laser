@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,2,asset_bake_wasm.lsrk model_digest.lsrk,Output hashing and Z1. Rust still drives the example bake.
 game/asset-bake/examples/model_digest.rs,8,example,partial,2,model_digest.lsrk,Palette and world samples from the arm record. Oracle supplies the record and verdict stream.
-game/asset-bake/src/aseprite.rs,271,src,partial,2,aseprite.lsrk,Frame and tag parsing and layer checks. Rust projects sheets.
-game/asset-bake/src/aseprite/timing.rs,210,src,partial,2,timing.lsrk layers.lsrk clip_write.lsrk,K binds timelines and writes tag clips. Rust maps failures and loans.
+game/asset-bake/src/aseprite.rs,271,src,partial,2,aseprite.lsrk sprite_text.lsrk,Frame and tag parsing and errors. Rust projects sheets.
+game/asset-bake/src/aseprite/timing.rs,210,src,partial,2,timing.lsrk layers.lsrk clip_write.lsrk timing_text.lsrk,K binds timelines and writes tag clips and errors. Rust iterates the selected tags.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
-game/asset-bake/src/bake.rs,1261,src,partial,2,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk,K orders work and serializes simulation clips. K indexes input files. Rust holds settings and drives sections.
+game/asset-bake/src/bake.rs,1261,src,partial,2,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk variants.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk,K orders work and serializes simulation clips. K indexes input files. Rust holds settings and drives sections.
 game/asset-bake/src/compress.rs,924,src,partial,2,blocks.lsrk compress.lsrk texture_text.lsrk,"Block encoders, KTX2 reader and refusal messages. New message replay separate."
 game/asset-bake/src/disk.rs,266,src,partial,2,disk.lsrk walk.lsrk simulation.lsrk,"Walk, memo restore, publication and clip encoding. K schedules preparation and publication. Host holds paths and maps results."
-game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk fit_text.lsrk,Model facts and fit messages checked separately. Rust renders model errors.
+game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk fit_text.lsrk fact_errors.lsrk,Fit/normalization and decode errors in K. Rust maps optional fields and enumerates failed contracts.
 game/asset-bake/src/gltf.rs,578,src,partial,2,gltf.lsrk hierarchy.lsrk geometry.lsrk model_build.lsrk,"Materials, nodes and static geometry. Rust marshals results and diagnostics."
 game/asset-bake/src/gltf_accessor.rs,249,src,complete,2,gltf_accessor.lsrk accessor.lsrk,"GLB ranges, accessor checks and sparse and dense component reads. Rust projects descriptors."
 game/asset-bake/src/gltf_animation.rs,443,src,partial,2,gltf_animation.lsrk channels.lsrk animation_read.lsrk clip_write.lsrk,"Samplers and channels, marker order and root extraction. Rust projects Clip and errors."

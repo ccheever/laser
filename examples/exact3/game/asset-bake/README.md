@@ -15,17 +15,17 @@ unpublished output. Text is UTF-8, indices are u32 and byte totals are u64.
 
 | Rust | K | State owner |
 |---|---|---|
-| Fault (id, message, nearest, fix), Refusal (file, line, fault), Display | AbFault, AbRefusal, ab_display | Bake collects ordered diagnostics and their text |
+| Fault (id, message, nearest, fix), Refusal (file, line, fault), Display | AbFault, AbRefusal, ab_refusal | Bake collects ordered diagnostics and their text |
 | nearest | ab_nearest | Search owns one edit-distance row and the current winner |
 | Seed, Seeds, Seeds::seeded | AbSeed, ab_seeded | Caller supplies one test-only tag in enum order, zero for none |
 | Inputs (root, files, declared, named, hz), Named (path, kind, file, line) | AbInputs, AbNamed | Caller retains source buffers and declaration order |
 | Made (digest, source, clips, record), Memo | AbMade, AbMemo | Previous bake lends immutable records by input digest |
 | Work (hashed, decoded, made), Baked (clips, records, made, catalogue, paths, facts, ledger, notes, memo, work), bake | AbWork, AbBaked, ab_bake | Bake charges work, validates memo hits and publishes one new result |
-| Prepared (baked), Report (baked, written), prepare_dir, bake_dir | AbPrepared, AbReport, ab_prepare_dir, ab_bake_dir | Directory session owns walk, reads, preparation and byte count |
-| write_dir, write_dir_between | ab_write_dir, ab_write_dir_between | Publisher owns lock token, temporary names, interleave point, cleanup and release. Host executes individual operations |
+| Prepared (baked), Report (baked, written), prepare_dir, bake_dir | AbPrepared, AbReport, ab_directory | Directory session owns walk, reads, preparation and byte count |
+| write_dir, write_dir_between | ab_publish | Publisher owns lock token, temporary names, interleave point, cleanup and release. Host executes individual operations |
 | astc::encode_block_4x4, encode_image_4x4, encode_void_extent, decode_block_4x4_reference | ab_encode_block_4x4, ab_encode_image_4x4, ab_encode_void_extent, ab_decode_block_4x4_reference | Block codec owns endpoints, weights and block order |
 | compress::ENCODER_VERSION, KTX2_MAGIC, encode_chain, ingest_ktx2 | AB_ENCODER_VERSION, AB_KTX2_MAGIC, ab_encode_chain, ab_ingest_ktx2 | Compressor owns level admission, order and payload |
-| compress::astc_void_extent, encode_astc_4x4, encode_astc_8x8, encode_bc7_mode6 | ab_astc_void_extent, ab_encode_astc_4x4, ab_encode_astc_8x8, ab_encode_bc7_mode6 | Compressor owns endpoint search, weights and packing |
+| compress::astc_void_extent, encode_astc_4x4, encode_astc_8x8, encode_bc7_mode6 | ab_encode_void_extent, ab_compress_block | Compressor owns endpoint search, weights and packing |
 | facts::ModelFacts (animated, bytes, vertices, triangles, parts, materials, nodes, pictures, clips, bounds_min, bounds_max, extents, foot_pivot_offset), baked_model_facts, model_facts, normalize_static_record | AbModelFacts, ab_baked_model_facts, ab_model_facts, ab_normalize_static_record | Geometry scan owns bounds and transformed copy |
 | facts::FitContract (min_height_m, max_height_m, max_extent_m, max_triangles, max_foot_pivot_offset_m), check | AbFitContract, ab_fit and ab_fit_fault | Caller lends limits, checker accumulates faults |
 | facts::WavFacts (rate, channels, frames, duration_seconds, peak, full_scale_samples, loop_seam_delta), wav_facts | AbWavFacts, ab_wav_facts | Sample scan owns extrema, seam and counters |
@@ -34,12 +34,12 @@ unpublished output. Text is UTF-8, indices are u32 and byte totals are u64.
 | layout::BORDER, Plan (size, sampling, border, grid), plan | AB_BORDER, AbPlan, ab_plan | Planner validates cells before holding pixels |
 | layout::Laid (size, sampling, border, grid, rects, pixels), lay | AbLaid, ab_lay | Sheet builder owns per-slot bleed and borders |
 | layout::Item (group, class, size, handle), place | AbItem, ab_place | Packer owns shelves and layer counts |
-| model_picture::bake, bake_encoded, bake_ktx2, bake_astc4x4, transcode_record_to_astc4x4 | ab_picture_bake, ab_bake_encoded, ab_bake_ktx2, ab_bake_astc4x4, ab_transcode_record_to_astc4x4 | Mip builder owns chain and encoding selection |
-| model_picture::build_dual_family_bundle, bake_dual_family | ab_build_dual_family_bundle, ab_bake_dual_family | Bundle writer owns variants and trailer |
+| model_picture::bake, bake_encoded, bake_ktx2, bake_astc4x4, transcode_record_to_astc4x4 | ab_picture_bake (mode 0, 1 or 3), ab_transcode_record_to_astc4x4 | Mip builder owns chain and encoding selection |
+| model_picture::build_dual_family_bundle, bake_dual_family | ab_dual_prepare, ga_encode_bundle, ga_bundle | Bundle writer owns variants and trailer |
 | png::Image (width, height, rgba), crc32, size, decode, paeth | AbImage, ab_crc32, ab_size, ab_png_decode, ab_paeth | Decoder owns chunk offsets, palette, inflated rows and color conversion |
 | settings::PictureEncodings (Rgba8, Single, Variants), resolved | AbPictureEncodings, ab_resolved | Resolver owns base choice and canonical remaining order |
-| settings::Settings (grid, rects, aseprite, filter, whole, keepers, group, pack_pcm), SETTINGS, settings | AbSettings, AB_SETTINGS, ab_settings | Sidecar reader owns tokens and line errors |
-| settings::Manifest (layer, filter, pool, limit, delivered, groups, model_pictures), MANIFEST, manifest | AbManifest, AB_MANIFEST, ab_manifest | Manifest reader owns defaults and budget rows |
+| settings::Settings (grid, rects, aseprite, filter, whole, keepers, group, pack_pcm), SETTINGS, settings | AbSettings, ab_known, ab_settings | Sidecar reader owns tokens and line errors |
+| settings::Manifest (layer, filter, pool, limit, delivered, groups, model_pictures), MANIFEST, manifest | AbManifest, ab_known, ab_settings (manifest) | Manifest reader owns defaults and budget rows |
 | wav::Sound (rate, channels, samples), decode | AbSound, ab_wav_decode | Decoder owns chunk selection and interleaved PCM conversion |
 | asset_bake_wasm example outputs, model_outputs, astc_z1_digest and model_digest main | ab_outputs, ab_model_outputs, ab_astc_z1_digest, ab_model_digest | Example driver owns generated inputs and digest |
 
@@ -113,4 +113,11 @@ snapshot, identified by commit and SHA-256. File indexing, animation
 traversal, the combined model writer and texture text have additional
 focused tests. Integrated runs remain mixed. No rung 3 claim.
 
-Scaffolding includes 2174 lines under oracle/adapter and 4147 lines directly under oracle.
+The adapter projects fully written tag and glTF clips from ab_tag_clip
+and ab_motion_clip. ab_sprite_text, ab_layer_error, ab_tag_error and
+ab_fact_error emit the corresponding refusal text. ab_variants produces
+the common layer key and variant trailer rows. ab_commit_memo chooses
+the successful update for each memo slot. The public Rust container
+still holds the record loans and the bake driver dispatches subcalls.
+
+Scaffolding includes 2195 lines under oracle/adapter and 4413 lines directly under oracle.

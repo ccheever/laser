@@ -76,6 +76,7 @@ fn main() {
     simulation::harvest();
     admission::harvest();
     publish::harvest();
+    publish::variants();
     pose::harvest();
     walk::harvest();
     sheet::harvest();

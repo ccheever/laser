@@ -9,15 +9,9 @@
                 0=>return Ok(exact_game_core::data::decode(&dst).expect("validated K tag")),
                 254=>ticks.resize(state[0]as usize*3,0),
                 253=>dst.resize(state[5]as usize,0),
-                1=>{
-                    let index=state[2]as usize;
-                    let rounded=state[3]as u64|((state[4]as u64)<<32);
-                    return Err(format!("tag {} frame {index} ({}): boundary at tick {rounded} must follow {} and fit in the clip",
-                        self.name,sheet.frames[index].name,state[1]));
-                }
-                2=>{
-                    let name=["frame","cell","hitbox-x","hitbox-y","hitbox-width","hitbox-height","lift"][state[3]as usize];
-                    return Err(format!("tag {} frame {}: {name} {} is not exactly representable",self.name,state[2],state[4]as i32));
+                code @ (1|2)=>{
+                    let frame=&sheet.frames[state[2]as usize].name;
+                    return Err(render(|dst|ab_bridge::ab_tag_error(self.name.as_bytes(),frame.as_bytes(),code,&state,dst).unwrap()));
                 }
                 _=>unreachable!(),
             }

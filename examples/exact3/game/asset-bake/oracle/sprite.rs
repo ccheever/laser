@@ -64,12 +64,23 @@ pub fn harvest(){
                     data.extend([tag.from as u32,tag.to as u32,tag.direction as u32]);
                 }
             }
-            Err(e)=>assert!(code!=0 && e.contains(needle),"{old} {e}"),
+            Err(e)=>{
+                assert!(code!=0 && e.contains(needle),"{old} {e}");
+                names.extend_from_slice(e.as_bytes());
+            },
         }
         println!("sprite {code} {} {} {}",hex(s.as_bytes()),words(&data),hex(&names));
     }
     let mut sheet=read(SHEET.as_bytes(),&png,Seeds::default()).unwrap();
     for i in 0..sheet.frames.len(){sheet.frames[i].cell=2-i as u32;}
+    for (i,value) in [16777217,-16777217,i32::MAX].into_iter().enumerate(){
+        let tag=Tag{name:"tag".into(),from:0,to:2,direction:Direction::Forward};
+        let old=sheet.lift.as_mut().unwrap()[i];
+        sheet.lift.as_mut().unwrap()[i]=value;
+        let Err(why)=tag.clip("group",&sheet,60)else{panic!()};
+        println!("tagerror 2 {} {} {}",hex(sheet.frames[i].name.as_bytes()),words(&[0,0,i as u32,6,value as u32]),hex(why.as_bytes()));
+        sheet.lift.as_mut().unwrap()[i]=old;
+    }
     for dir in [Direction::Forward,Direction::Reverse,Direction::PingPong,Direction::PingPongReverse]{
         for (to,hz) in [(0,60),(1,60),(2,60),(2,0),(2,1),(2,1000),(2,99999999)]{
             let tag=Tag{name:"tag".into(),from:0,to,direction:dir};
@@ -89,6 +100,7 @@ pub fn harvest(){
                     let rounded=w[8].parse::<u64>().unwrap();
                     let end=w[11].parse().unwrap();
                     trace.extend([1,end,index,rounded as u32,(rounded>>32)as u32]);
+                    println!("tagerror 1 {} {} {}",hex(sheet.frames[index as usize].name.as_bytes()),words(&trace),hex(e.as_bytes()));
                 }
             }
             println!("ticks {} {to} {hz} {}",dir as u32,words(&trace));
@@ -111,13 +123,15 @@ pub fn binding(){
     rects.reverse();
     let picture=|rs:&[Rect]|write_picture([4,2],Sampling::Nearest,0,Cut::Rects(rs),&[255;32]);
     for src in [picture(&rects),picture(&rects[..2]),vec![]]{
-        let (code,data)=match sheet.bind_cells(&src){
+        let binding=sheet.bind_cells(&src);
+        let why=binding.as_ref().err().cloned().unwrap_or_default();
+        let (code,data)=match binding{
             Ok(())=>(0,sheet.frames.iter().map(|f|f.cell).collect::<Vec<_>>()),
             Err(e) if e=="invalid baked picture"=>(1,vec![]),
             Err(e) if e.contains("missing baked rectangle")=>(2,vec![e.split_whitespace().nth(1).unwrap().parse().unwrap()]),
             Err(e)=>panic!("{e}"),
         };
-        println!("bind {} {} {} {code} {}",hex(&src),hex(&names),words(&offsets),words(&data));
+        println!("bind {} {} {} {code} {} {}",hex(&src),hex(&names),words(&offsets),words(&data),hex(why.as_bytes()));
     }
 }
 
@@ -150,7 +164,9 @@ pub fn layers(){
         }
         let (x,xs)=layer_loan(&target);
         let (y,ys)=layer_loan(&next);
-        let (code,index)=match join(&mut target,next){
+        let result=join(&mut target,next);
+        let reason=result.as_ref().err().cloned().unwrap_or_default();
+        let (code,index)=match result{
             Ok(())=>(0,0),
             Err(e)=>{
                 let code=if e.contains("frame counts"){1}else if e.contains("must share"){2}
@@ -164,7 +180,7 @@ pub fn layers(){
             }
         };
         let take=if code==0{(target.hitbox.is_some()as u32-x[2])+2*(target.lift.is_some()as u32-x[3])}else{0};
-        println!("layers {code} {index} {take} {} {} {} {}",words(&x),words(&y),hex(&xs),hex(&ys));
+        println!("layers {code} {index} {take} {} {} {} {} {}",words(&x),words(&y),hex(&xs),hex(&ys),hex(reason.as_bytes()));
     }
 }
 

@@ -371,3 +371,16 @@ replace('settings.rs','    fn default() -> Manifest {','type Errors =','    fn d
 replace('bake.rs','        String::from_utf8(b.to_vec()).map_err(', '    };\n    let faults_at', '''
         if !ab_bridge::gd_utf8(b).unwrap(){return Err(fault.at(at(p),0));}
         Ok(String::from_utf8(b.to_vec()).unwrap())''')
+replace('bake.rs','    let mut picture_joint_keys:', '    let mut extra_records:', '''
+    let mut picture_keys=vec![Vec::<u64>::new();held.len()];
+    let mut raw=Vec::<u64>::new();''')
+replace('bake.rs','        if failed || made_variants.is_empty()', '    if !refused.is_empty()', (here/'variants.rs').read_text())
+substitute('    let mut memo_out=Memo::default();','    let mut updates=Vec::new();')
+for _ in range(2):
+    substitute('memo_out.0.insert(key, made.clone());','updates.push((key,made.clone()));')
+substitute('    let count=held.len();','''
+    let memo_ids=updates.iter().map(|r|r.0).collect::<Vec<_>>();
+    let mut selection=vec![0;updates.len()];
+    let n=ab_bridge::ab_commit_memo(&memo_ids,&mut selection,&mut vec![0;updates.len()]).unwrap();
+    let memo_out=Memo(selection[..n as usize].iter().map(|&i|updates[i as usize].clone()).collect());
+    let count=held.len();''')
