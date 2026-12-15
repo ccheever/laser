@@ -99,3 +99,14 @@ record ScenePairWork:
 	pending: bool
 	stale: bool
 	visits: u32
+
+record SceneEmitter:
+	split: u32
+	pos: u32
+	too_small: bool
+	mod_at: u32
+	name_at: u32
+	field_at: u32
+	ty_at: u32
+	repeat_count: u32
+	number: u64

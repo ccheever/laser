@@ -66,3 +66,10 @@ patch("walk_stub.rs","        if let Some(work)","    }\n}", """
                    counts[1] as u64,counts[2] as u64).unwrap() as usize;
         if let Some(work)=self.work {work.set(counts)}
 """)
+
+layout=root.parent/"codegen_layout.rs"
+head=layout.read_text().split("impl<'a> Layout",1)[0]
+layout.write_text(head.replace("pub extent: usize,", "pub extent: usize,\n    data:Vec<u8>, sizes:Vec<u64>,")+
+                  (src/"layout.rs").read_text())
+kotlin=root.parent/"codegen_kotlin.rs"
+kotlin.write_text(kotlin.read_text().replace("fields, padding, extent }", "fields, padding, extent, .. }"))

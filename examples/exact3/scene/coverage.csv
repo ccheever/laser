@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 scene/build.rs,1161,build,partial,2,tier.lsrk,Core tier and raising rules. Rust owns schema compilation and generated output
 scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
-scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk,Placement and alignment. Rust emits source and parses schema
+scene/codegen_layout.rs,127,src,complete,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors
 scene/codegen_motion.rs,860,src,partial,2,motion.lsrk shadow.lsrk,Motion wire runtime. Rust generates readers
 scene/codegen_shadow.rs,410,src,partial,2,shadow.lsrk,Shadow wire runtime. Rust generates readers
 scene/native_build.rs,88,src,partial,2,native_build.lsrk,Commands and field tokens. Rust emits source and formats errors

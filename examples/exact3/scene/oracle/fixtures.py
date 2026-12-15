@@ -94,3 +94,10 @@ grid=grid[grid.index("fn tree"):].replace("#[test]","").replace("g.origins.conta
 Path("grid_cases.rs").write_text("fn node_item"+factory+"\n}\n"+grid+"\nfn fixtures(){\n"+"".join(name+"();\n" for name in names)+"}\n")
 pixel=(src/"src/pixel_grid.rs").read_text()
 Path("grid_private.rs").write_text(pixel[pixel.index("use super::"):])
+
+layout=build[build.index("macro_rules! w"):build.index("/// A table's spelling")]
+for function in ["list","s","stored","rust_type"]:
+    a=build.index("fn "+function+"(")
+    layout+=build[a:build.index("\n}",a)+2]+"\n"
+Path("emitter.rs").write_text(layout+'#[path="'+str(src/'codegen_layout.rs')+'"] mod codegen_layout;\n')
+
