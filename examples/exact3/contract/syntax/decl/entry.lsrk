@@ -1,0 +1,35 @@
+fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], op: u32) -> CsResult:
+  if op==38: return cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+  if op==25: return cs_p_source_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==46: return cs_p_mutation(edit p:, tokens:, text:, edit a:, replies:)
+  if op==165: return cs_p_tool(edit p:, tokens:, text:, edit a:, replies:)
+  if op==156: return cs_p_sequence(edit p:, tokens:, text:, edit a:, replies:)
+  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:)
+  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:)
+  if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:)
+  if op==75: return cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
+  if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:)
+  if op==142: return cs_p_params_section(edit p:, tokens:, text:, edit a:, replies:)
+  return CsResult(status: CS_DECL_INPUT, value: op)
+
+// Tokens must be a validated lexer prefix ending in EOF. Number ranges
+// in this loan point to the original spelling, including leading zeroes.
+@export_abi
+pub fn cs_decl_parse(op: u32, tokens: Slice[u32], text: Slice[u8], replies: Slice[u32], edit a: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  if a.len<12: return cs_decl_full()
+  if tokens.len<11 or tokens.len%11!=0 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_DECL_INPUT, value: 0)
+  if cs_invalid_utf8(text)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  var p=cs_p_init(tokens.len/11)
+  a[0]=12
+  a[2]=0
+  a[7]=CS_NONE
+  a[8]=CS_NONE
+  a[9]=CS_NONE
+  a[10]=CS_NONE
+  a[11]=CS_NONE
+  let r=cs_decl_dispatch(edit p:, tokens:, text:, edit a:, replies:, op:)
+  a[1]=p.pos
+  let size=cs_decl_message(tokens:, text:, a:, r:, edit dst:)
+  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: r.value)
+  a[3]=size
+  return r

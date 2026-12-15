@@ -1,0 +1,26 @@
+// Validate a single polygon or ghost-ended chain. The complete finite pass
+// has priority over count, adjacency, and winding errors, in that order.
+@export_abi
+pub fn p2_validate(x: Slice[u32], chain: bool) -> u32:
+	facets fuel
+	let n=x.len/2
+	let zero: f32=0.0
+	for i in 0..<n:
+		if not p2_finite(p2_vec(x:, at: i*2)): return 1
+	if n<3 or (chain and n<4): return 2
+	for i in 1..<n:
+		if gm_v2_eq(a: p2_vec(x:, at: i*2), b: p2_vec(x:, at: i*2-2)): return 2
+	if chain: return 0
+	for i in 0..<n:
+		let a=p2_vec(x:, at: i*2)
+		let j=(i+1)%n
+		let edge=gm_v2_sub(a: p2_vec(x:, at: j*2), b: a)
+		if not p2_finite(edge): return 1
+		for k in 2..<n:
+			let p=p2_vec(x:, at: ((i+k)%n)*2)
+			let delta=gm_v2_sub(a: p, b: a)
+			if not p2_finite(delta): return 1
+			let turn=p2_cross(a: edge, b: delta)
+			if not gm_finite(turn): return 1
+			if turn<=zero: return 3
+	return 0

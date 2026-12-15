@@ -77,8 +77,8 @@ manifest	if k!=0:	if k>1:	manifest_1
 manifest	b"; align?: "	b"; alig?: "	manifest_3
 lower	sink: 0,text: row[4]	sink: 1,text: row[4]	tree_0
 lower	if d>32: return 1	if d>33: return 1	tree_7
-lower	d: row[3]): return 4	d: row[3]): return 2	tree_3
-lower	if rule==0x104: return 2	if rule==0x104: return 4	tree_4
+lower	t[1]=row[3]	t[1]=row[4]	tree_3
+lower	if rule>=512:	if rule>520:	tree_4
 lower	t[at+3]=fallback	t[at+3]=65535	tree_2
 lower	t[at+2]=digest	t[at+2]=0	tree_1
 lower	t[1]=hash	t[1]=0	tree_0
@@ -153,3 +153,21 @@ diagram	1.5707963267948966	1.5707963267948968	angle_1
 diagram	return (w+inset-ss_float(count)*step)*half	return (w+inset-ss_float(count)*step)	scale_0
 demo_screen	if mode!=0:	if mode==0:	frames_8
 demo_screen	if mode==2:	if mode==3:	frames_6
+demo_widgets	if r!=0 or d[11]!=0:	if r!=0 and d[11]!=0:	widgetguard_0
+demo_widgets	if sizes[1]==0: return 0	if false: return 0	widgetguard_0
+demo_payload	return top==0 and c.err==0	return top==0 or c.err==0	payloadguard_0
+math	else if ss_alpha(as_u32(s[i])):	else if true:	mathguard_0
+math	if err==0 and nodes<=256:	if err!=0 and nodes<=256:	mathguard_0
+contract_screen	var horizontal=false	var horizontal=true	planguard_0
+contract_screen	names.len<n: return 7	names.len<=n: return 7	planguard_0
+contract_screen	word: b"deferred-slot"	word: b"defer-slot"	planguard_1
+builder	if deferred[0]!=SS_NONE:	if false:	builderguard_0
+builder	title): return false	title): return true	builderguard_0
+sdk	if gap or i+1	if gap and i+1	urlguard_0
+capabilities	if k==6 and sw_len(p[a+2])!=0:	if true:	typeguard_0
+template	if idx==0: return ss_hint	if true: return ss_hint	presetguard_1
+demo_screen	if mode>3 or meta.len<9	if mode>3 and meta.len<9	frameguard_0
+demo_screen	if as_u32(size)!=0: return size	if false: return size	frameguard_0
+example	root==0 or tape	root==0 and tape	policies_3
+example	tape[i+4]==2	tape[i+4]!=2	policies_5
+example	i<as_u32(tape[root])	i>as_u32(tape[root])	policies_6

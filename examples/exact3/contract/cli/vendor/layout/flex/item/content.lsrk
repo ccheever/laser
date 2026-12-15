@@ -1,0 +1,124 @@
+fn fx_keyword_size(keyword: u32, offer, low, high: i32) -> i32:
+	if keyword==1: return low
+	if keyword==2: return high
+	return fx_larger(a: low, b: fx_smaller(a: offer, b: high))
+
+fn fx_item_bound(edit m: Slice[u32], a: u32, lower: bool, value: i32) -> void:
+	if lower:
+		let minimum=fx_larger(a: as_i32(m[10+a]), b: value)
+		m[10+a]=as_u32(minimum)
+		if m[33]==a:
+			m[45]=as_u32(fx_item_inner(n: minimum, edge: as_i32(m[8+a])))
+			m[54]=m[54]|2
+	else:
+		m[14+a]=as_u32(fx_smaller(a: fx_item_limit(m:, at: 14, a:), b: value))
+		m[17]=m[17]|(as_u32(1)<<a)
+
+fn fx_resolve_keywords(d: Slice[u32], offer, low, high: i32, edit m: Slice[u32]) -> void:
+	for i in 0..<2:
+		let at=56+i*16
+		if fx_intrinsic_keyword(d:, at:):
+			let n=fx_keyword_size(keyword: 1+d[at+1], offer:, low:, high:)
+			let _=fx_item_bound(edit m:, a: 0, lower: i==0, value: n)
+	let pref=m[39]&3
+	if pref!=0:
+		m[12]=as_u32(fx_keyword_size(keyword: pref, offer:, low:, high:))
+		m[16]=m[16]|1
+	var basis=(m[39]>>4)&3
+	if basis==0 and d[100]==0: basis=pref
+	if basis!=0:
+		let value=fx_keyword_size(keyword: basis, offer:, low:, high:)
+		m[43]=as_u32(fx_item_inner(n: value, edge: as_i32(m[8])))
+		m[54]=m[54]|1
+
+fn fx_read_content(d,c,x: Slice[u32], edit m: Slice[u32]) -> void:
+	facets fuel
+	let a=m[33]
+	let replaced=d[105]!=0
+	var low=as_i32(x[1])
+	var high=as_i32(x[2])
+	if x[0]==1:
+		if m[39]!=0 or fx_item_intrinsic(d:, a: 0):
+			var offer=high
+			if (c[4]&1)!=0: offer=fx_item_offer(c:, m:, a: 0, line: as_i32(c[2]))
+			let _=fx_resolve_keywords(d:, offer:, low:, high:, edit m:)
+		if x[3]==1: high=low
+	else:
+		low=as_i32(x[1+fx_physical(axis: a, mode: d[0])])
+		high=low
+		if replaced:
+			for i in 0..<2:
+				if fx_intrinsic_keyword(d:, at: 56+4*a+16*i):
+					let _=fx_item_bound(edit m:, a:, lower: i==0, value: low)
+	let _=fx_supply_content(mode: d[0], low:, high:, replaced:, edit m:)
+
+fn fx_transfers_height(d,m: Slice[u32]) -> bool:
+	return m[33]==1 and d[6]!=0 and m[16]==0 and (m[39]&15)==0
+
+fn fx_ratio_floor(d,m: Slice[u32]) -> bool:
+	let a=1-m[33]
+	return d[6]!=0 and not fx_transfers_height(d:, m:) and d[64+4*a]==0 and d[56+4*a]==0 and fx_item_visible(d:, a:)
+
+fn fx_cross_baseline(c,m,x: Slice[u32]) -> i32:
+	let b=1-c[7]
+	let last=m[40]==LA_ALIGN_ITEMS_LAST_BASELINE
+	let natural=as_i32(m[49])
+	let lines=LaBaselines(first: LaOptionalUnit(present: (x[3]&1)!=0, raw: as_i32(x[1])), last: LaOptionalUnit(present: (x[3]&2)!=0, raw: as_i32(x[2])))
+	var offset: i32=0
+	var reverse=c[8]
+	if fx_physical(axis: b, mode: c[0])==1:
+		offset=la_baselines_horizontal(lines:, container: c[0], item: x[0], height: natural, last:)
+	else if c[7]==0:
+		let line=la_baselines_for_alignment(lines:, last:)
+		offset=natural
+		if line.present: offset=line.raw
+		reverse=c[9]
+	if fx_has(mask: reverse, axis: b): return lu_sub(a: natural, b: offset)
+	return offset
+
+@export_abi
+fn fx_item_value(op: u32, d: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=186 and dst.len>=55
+	let c=d.tail(119)
+	let m=d.tail(131)
+	let x=d.tail(186)
+	if op==6 or op==12 or op==13:
+		for i in 0..<55: dst[i]=m[i]
+		if op==6:
+			let _=fx_supply_content(mode: d[0], low: as_i32(x[0]), high: as_i32(x[1]), replaced: x[2]!=0, edit m: dst)
+		else if op==12:
+			let _=fx_resolve_keywords(d:, offer: as_i32(x[0]), low: as_i32(x[1]), high: as_i32(x[2]), edit m: dst)
+		else:
+			let _=fx_read_content(d:, c:, x:, edit m: dst)
+		return 55
+	if op==7:
+		dst[0]=m[43]
+		dst[1]=m[45]
+		dst[2]=as_u32(lu_sub(a: fx_item_limit(m:, at: 14, a: m[33]), b: as_i32(m[8+m[33]])))
+		dst[3]=d[107]
+		dst[4]=d[108]
+		return 5
+	if op==8:
+		let margin=fx_item_margin(c:, m:, a: x[0])
+		dst[0]=as_u32(margin)
+		dst[1]=as_u32(as_u64(margin)>>32)
+		return 2
+	if op==9: dst[0]=as_u32(fx_item_stretch(c:, m:, line: as_i32(x[0])))
+	else if op==10:
+		let a=1-c[7]
+		dst[0]=as_u32(fx_has(mask: c[4], axis: a))
+		dst[1]=0
+		if dst[0]!=0: dst[1]=as_u32(fx_item_offer(c:, m:, a:, line: as_i32(c[2+a])))
+		return 2
+	else if op==11:
+		let n=fx_keyword_size(keyword: m[39]&3, offer: as_i32(x[0]), low: as_i32(x[1]), high: as_i32(x[2]))
+		dst[0]=as_u32(fx_metrics_clamp(axis: 0, value: n, m:))
+	else if op==14: dst[0]=as_u32(fx_transfers_height(d:, m:))
+	else if op==15: dst[0]=as_u32(fx_ratio_floor(d:, m:))
+	else if op==16:
+		let reversed=c[7]==1 and fx_vertical(c[0]) and c[1]==1
+		dst[0]=as_u32((m[40]==LA_ALIGN_ITEMS_LAST_BASELINE)!=reversed)
+	else if op==17: dst[0]=as_u32(fx_cross_baseline(c:, m:, x:))
+	else: return 0
+	return 1

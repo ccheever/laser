@@ -166,6 +166,9 @@ def integration(abi):
     for group in ('tracks','sizing'):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
+    if (abi/'support.rs').exists():
+        assert (abi/'holds.rs').exists()
+        info['bypassed'].append('layout/grid/src/simple_inline/support.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -180,8 +183,13 @@ def integration(abi):
             assert not ignored and "repeated_lines::repeated_names_follow_the_count_before_collapse ... ok" in log
             assert log.count("test repeated_lines::")==2
             assert log.count("test fractional_tracks::")==2
+            assert log.count("test empty_baseline::")==3
         info[crate]=dict(passed=passed,failed=failed,ignored=ignored)
         print(crate,info[crate],flush=True)
+    if (abi/'support.rs').exists():
+        from runpy import run_path
+        info['support_adapter_rows']=run_path('support/oracle/install.py')['compare_adapter'](run,dst,work)
+        print('Native support adapter rows',info['support_adapter_rows'],flush=True)
     return info
 
 def provider_checks():
@@ -223,7 +231,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place"):
+        for group in ("geometry","place","support"):
             run("bash",group+"/check.sh","build")
         joined_benchmark(run,root,rust,abi,work)
         return

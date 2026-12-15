@@ -85,6 +85,10 @@ fn main() {
     clean.extend([15, 40]);
     let mut cases = vec![
         clean.clone(),
+        vec![8, 1, 0, 0, 0, 40],
+        vec![1, 1, 30, 2, 0, 0, 0],
+        vec![40, 36],
+        vec![1, 1, 30, 13, 0, 0, 0, 3, 29, 14, 0, 0, 0, 4, 36, 40],
         vec![],
         vec![40],
         vec![0, 0],

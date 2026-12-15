@@ -1,0 +1,8 @@
+// Offsets are relative to the borrowed input. Zero after means incomplete.
+record ClipTag:
+	after: u32
+	start: u32
+	stop: u32
+	endtag: bool
+	href: u32
+	until: u32

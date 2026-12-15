@@ -1,0 +1,6 @@
+// Reduced Plan package extension output. An Arena parameter cannot
+// cross the generated portable interface. The schema uses row offsets.
+@export_abi
+pub fn plan_output(edit dst: Arena[u64]) -> bool:
+  facets no_gc, fuel
+  return dst.len==0

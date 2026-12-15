@@ -3,12 +3,12 @@
 ## Scope and dependencies
 
 The render group consumes base UTF-8 scalar decoding, validation,
-comparison, whitespace and decimal output. After the merge at e1c90be60
-the vendor tree includes 410 K sources from the 21 direct Exact3
+comparison, whitespace and decimal output. After the merge at 57ddbe47c
+the vendor tree includes 616 K sources from the 21 direct Exact3
 dependencies, with their published schemas unchanged. None of those
 21 crates is needed by these two files. No local Exact3 stand-in is
-needed. The K render build uses [base snapshot 004](vendor/base/)
-unchanged. Its three active dependencies are byte-identical to 003.
+needed. The K render build uses [base snapshot 005](vendor/base/)
+unchanged. Only fields, text and number enter the renderer.
 Moving from 002 to 003 replaced cli_white with base_whitespace. Support code specific to Rust here
 includes byte-to-scalar column conversion, Unix path comparison,
 ordered hash slots, three-line anchoring and grow-and-retry output.
@@ -201,7 +201,7 @@ publication, symbol and flag handling. Only the renderer inputs were
 captured here. Both test files remain at rung 0 pending edits, session,
 driver, command and their dependencies. The other 368 paths are
 assigned in [GROUPS.tsv](GROUPS.tsv) to 47 coordinator groups. Those
-implementations are absent at e1c90be60. Their rows stay at rung 0.
+implementations are absent at 57ddbe47c. Their rows stay at rung 0.
 
 The first 003 comparison passed 2,272 Contract cases on stock and
 2,273 with K. There were 119 and 118 failures respectively and 4
@@ -252,13 +252,12 @@ The pin changed at the end of the earlier comparison. The driver now
 reads the live compiler and reference pins, records rustc --version
 and checks it against rust-toolchain.toml. The compiler now diagnoses
 unknown calls. The three unchecked invariants in the shared findings
-are in the unchanged vendored route/codec, route/index and route/table.
-None is in the renderer's import graph. The route owner must correct
-them in the upstream files before a consumer builds those modules.
-All local input checks, seeded changes and integration were rerun
-against the new compiler.
+were in vendored route/codec, route/index and route/table. None is
+in the renderer's import graph. At 57ddbe47c the upstream files use
+true loops and explicit break conditions in all three locations.
+The updated vendor tree includes those corrections unchanged.
 
-The first automatic mutation sample found two coverage gaps. A test
+The first automatic mutation sample exposed gaps in two modules. A test
 that omitted ID byte comparison still passed. Using the distinct
 six-byte IDs syntax and syntaz in a two-slot table forces the same
 initial bucket and exposes the omission. The first diff sample missed
@@ -278,8 +277,37 @@ The [survivor table](mutation-survivors.tsv) explains equivalent changes
 in the fixed sample. Only the sampled faults were tried. Passing these
 checks does not establish that all possible faults are detected.
 
-The [004 samples](oracle/bench.csv) gave 4.183 ms for Rust and 22.744 ms
+The [004 samples](oracle/bench-004.csv) gave 4.183 ms for Rust and 22.744 ms
 for K, a ratio of 5.44 by batch medians. The same 28,000 and 2,000 Rust
 allocation calls requested 9,998,000 and 426,000 bytes respectively.
 Compare the two arms within a run. Load on the shared machine changed
 between samples and between compiler versions.
+
+## Base 005
+
+The previous process stopped during reject_three on a scratch copy.
+I rebuilt from the committed sources with the new published base and
+route files. The Rust vector generator again emitted exactly the 178
+committed rows. The update replaces UTF-8 tables and whitespace lookup
+in base/text. No render file uses a platform math function.
+
+I compiled the same benchmark driver against a separate copy of the
+release archive and generated binding from this run. The nine [raw
+pairs](oracle/bench.csv) had medians of 16.054 ms for Rust and 108.080 ms
+for K, a ratio of 6.73. The Rust allocator counts stayed at 28,000 calls
+for 9,998,000 bytes and 2,000 for 426,000 bytes respectively. Shared-host
+load was high. These wall-clock samples cannot isolate the effect of
+the snapshot change.
+
+| Module on 378c10b8 | Local sites approved | Residual | Three-arm tests | Rust vectors |
+|---|---:|---:|---:|---:|
+| excerpt | 39 | 28 | 81 | 80 |
+| cap | 40 | 49 | 18 | 17 |
+| diff | 73 | 100 | 83 | 81 |
+| Total | 152 | 177 | 182 | 178 |
+
+The freestanding Wasm binary grew from 16,874 bytes with 004 to
+58,297 bytes with 005. It now includes the base Unicode classification
+tables used for trimming. The joined build had 376 approved and 357
+residual sites. All 178 vectors matched on Wasm. The full scalar sweep,
+65,025 short document pairs and 19,600 path pairs matched Rust on native.

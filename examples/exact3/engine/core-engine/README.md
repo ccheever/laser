@@ -2,8 +2,8 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-[Coverage](coverage.csv) distinguishes planned entries from implemented
-work. The table covers the union of product, development, native, web, SSR,
+The lead records [paint](coverage.csv) here and [engine](engine/coverage.csv)
+in its group. Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
 the reference for all unported behavior.
 
@@ -315,13 +315,13 @@ Scaffolding includes 2,273 lines of lead oracle code, 867 lines under
 engine/oracle and 1,676 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
-The combined graph takes the state evaluator closure from state/oracle/join.py,
-uses native/modules and shares base 004 text, fields, radix and decimal
-input by content hash. Windows supplies checksum and fields supplies digest.
-The evaluator span stays private. One engine types.lsrk precedes all
-group implementations. For integration after a merge, inspect the group
-claims and run `python3 -B oracle/inventory.py --write` to reconcile the
-coverage by path. All line counts in the root table use the lead brief.
+The combined graph uses each group's join.list and shares identical
+vendor files by content hash. Windows supplies checksum and fields
+supplies digest. The evaluator span stays private. One engine types.lsrk
+precedes all group implementations. Run `python3 -B oracle/inventory.py`
+for crate totals. The inventory in oracle/inventory.tsv fixes all 116
+paths and the brief's line counts. A group without a directory contributes
+only untouched rows. Each landed ledger must cover its assigned paths once.
 
 Run `python3 -B oracle/exercise.py --test multi_window_1212` from here
 to build the joined targets and exercise an unchanged Rust suite in
@@ -329,3 +329,11 @@ scratch. Substitute `--lib fuzz_tests` to select library cases. The command
 accepts Cargo test arguments after the selector. It never rewrites the
 external fixture. It gives no coverage credit by itself. Verify which
 functions reach K, vectorize their inputs, and retain mutation checks.
+
+The colour transfer check generates the 256 binary32 words in Wasm with
+the vendored base 005 libm. It checks every word against the locked
+Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
+The production lookup table has no Rust or libm build dependency.
+Use `./check.sh joined` for the joined archive, paint suites and scratch
+integration while independent group checks run. The default command
+also runs every landed group check.

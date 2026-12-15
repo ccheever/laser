@@ -1,0 +1,53 @@
+file	line	class	was	became	result	seconds	source
+params.lsrk	16	1	s[i-1]==sep	true	refused	10	if s[i-1]==sep: return i
+params.lsrk	23	1	or	and	refused	8	if not cl_text(identity) or not cl_text(param): return CL_NONE
+params.lsrk	53	1	message.len-i<6	false	refused	9	if message.len-i<6: break
+params.lsrk	140	1	i>=0	false	refused	7	if i>=0:
+resolve.lsrk	8	1	dot==0	true	refused	8	if dot==0: return p.key
+resolve.lsrk	53	1	not cl_text(name) or not cl_params_table(data)	true	refused	8	if not cl_text(name) or not cl_params_table(data): return 5
+resolve.lsrk	90	1	n==CL_NONE	false	refused	8	if n==CL_NONE: return 2
+resolve.lsrk	98	1	cl_same(a: key, b: data.tail(p.value).take(p.end-p.value))	true	refused	8	if cl_same(a: key, b: data.tail(p.value).take(p.end-p.value)):
+text.lsrk	36	1	p.end==0	false	SURVIVED	10	if p.end==0: break
+text.lsrk	46	1	>=	>	refused	8	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==45 or c==95
+text.lsrk	54	1	i<s.len	false	refused	9	while i<s.len:
+text.lsrk	56	1	not	(removed)	refused	12	if not base_whitespace(as_u32(x)): break
+rewrite.lsrk	22	1	<	<=	refused	12	while i<text.len:
+rewrite.lsrk	39	1	and	or	refused	13	while end<text.len and cl_params_word(text[end]):
+rewrite.lsrk	43	1	i==0	true	refused	12	if i==0:
+rewrite.lsrk	61	1	not	(removed)	refused	11	if not cl_params_table(names): return 0xffffffffffffffff
+motion.lsrk	28	1	!=	==	refused	13	if q!=0:
+motion.lsrk	32	1	==	!=	refused	12	if c==34 or c==39: q=c
+motion.lsrk	43	1	==	!=	refused	13	if p.end==0: continue
+motion.lsrk	50	1	true	false	refused	12	if site[j]==p.key-8: seen=true
+var_tokens.lsrk	13	1	cl_same(a: p, b: b"exact-safe-area-inset-") or cl_same(a: p, b: b"exact-safe-area-corners-inset-")	true	refused	10	if cl_same(a: p, b: b"exact-safe-area-inset-") or cl_same(a: p, b: b"exact-safe-area-corners-inset-"): return true
+var_tokens.lsrk	154	1	==	!=	refused	15	if c==q: q=0
+var_tokens.lsrk	157	1	c==34 or c==39	false	refused	17	if c==34 or c==39: q=c
+var_tokens.lsrk	173	1	not	(removed)	refused	16	if not cl_text(call): return CL_NONE
+scale.lsrk	22	1	and	or	refused	9	if name.len==8 and name.eq_at(0, b"space."):
+scale.lsrk	23	1	name.eq_at(6, b"xs")	true	refused	10	if name.eq_at(6, b"xs"): return 0
+scale.lsrk	30	1	name.eq_at(7, b"md")	true	refused	10	if name.eq_at(7, b"md"): return 6
+scale.lsrk	82	1	n!=0	false	refused	11	if n!=0: n=cl_put(edit dst:, pos: n, part: b"|")
+declared.lsrk	17	1	key.len==end-at and list.eq_at(at, key)	false	refused	14	if key.len==end-at and list.eq_at(at, key): return n
+declared.lsrk	91	1	false	true	refused	9	let range=cl_params_lookup(data: attrs, key: b"range", prefix: false)
+declared.lsrk	112	1	<	<=	refused	1	for j in 0..<2:
+declared.lsrk	115	1	p.end==0	false	refused	9	if p.end==0: continue
+uses.lsrk	8	1	<	<=	refused	14	while at<text.len:
+uses.lsrk	27	1	token.len<6 or not token.eq_at(0, CL_PARAMS_PREFIX)	true	refused	13	if token.len<6 or not token.eq_at(0, CL_PARAMS_PREFIX): return CL_NONE
+uses.lsrk	34	1	true	false	refused	15	var changed=true
+uses.lsrk	35	1	changed	false	refused	12	while changed:
+tokens.lsrk	14	1	==	!=	refused	16	if present[i]==1:
+tokens.lsrk	29	1	not cl_params_table(data)	false	refused	20	if not cl_params_table(data): return CL_NONE
+tokens.lsrk	34	1	rows.len-n<5	false	refused	17	if rows.len-n<5: return CL_NONE
+tokens.lsrk	102	1	rows.len-n<2	true	refused	16	if rows.len-n<2: return CL_NONE
+index.lsrk	11	1	<	<=	refused	0	for trial in 0..<count:
+index.lsrk	27	1	at==CL_NONE	false	refused	8	if at==CL_NONE: return at
+index.lsrk	33	1	domain==3	false	refused	8	else if domain==3:
+index.lsrk	92	1	!=	==	refused	9	if at!=CL_NONE and slots[at]!=0: return true
+entries.lsrk	8	1	or	and	refused	13	if not cl_params_table(data) or not cl_params_table(entries): return 5
+entries.lsrk	19	1	==	!=	refused	11	if code==2 or code==5: return code
+entries.lsrk	19	1	code==2 or code==5	true	refused	11	if code==2 or code==5: return code
+entries.lsrk	26	1	==	!=	refused	12	if rows[4*j+1]==id:
+columns.lsrk	17	1	==	!=	refused	12	else if p.value-p.key==1 and data[p.key]==43:
+columns.lsrk	20	1	not	(removed)	refused	10	else if not active:
+columns.lsrk	50	1	p.value==p.key or (p.value-p.key==1 and data[p.key]==43)	false	refused	12	if p.value==p.key or (p.value-p.key==1 and data[p.key]==43):
+columns.lsrk	65	1	n==0	false	refused	11	if n==0: return 0

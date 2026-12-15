@@ -142,6 +142,7 @@ fn trust_keys(s,t,k: Slice[u8],role: u32,optional: bool,edit m: FixedArray[u64,3
     let end=trust_find(s:,start: p,end: stop,byte: 10)
     let space=trust_find(s:,start: p,end:,byte: 32)
     if space==end: return 23
+    if role==2 and i==0: m[21]=as_u64(p)
     let pos=96+role*512+i*64
     if end-space!=65 or not trust_read_hex(s:,at: space+1,n: 32,edit bin:,pos: pos+32): return 24
     if space-p!=64 or not trust_read_hex(s:,at: p,n: 32,edit bin:,pos:): return 25

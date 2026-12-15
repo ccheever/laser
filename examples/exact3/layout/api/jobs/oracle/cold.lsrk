@@ -175,3 +175,17 @@ pub fn test_la_jobs_pool_and_patch_fallback() -> bool:
 	let fallback=la_cold_context_patched_fragment(live: la_job_none(), accepted:)
 	let selected=la_cold_context_patched_fragment(live: held, accepted:)
 	return fallback.present and fallback.id==2 and selected.present and selected.id==17
+
+pub fn test_la_jobs_cold_presence() -> bool:
+	var c=la_cold_context_new(leaf_memos: 1, prev: la_job_none(), recording: false, serial: 0)
+	if la_cold_context_recording_obs(c): return false
+	c.recording=true
+	if not la_cold_context_recording_obs(c): return false
+	let found=la_cold_context_prev_serial(present: true, serial: 42)
+	let missing=la_cold_context_prev_serial(present: false, serial: 42)
+	let zero=la_cold_context_prev_serial(present: true, serial: 0)
+	if not found.present or found.value!=42 or missing.present or zero.present: return false
+	if la_cold_context_has_patched(any_patched: false, live: true, descendant: true): return false
+	if la_cold_context_has_patched(any_patched: true, live: false, descendant: false): return false
+	if not la_cold_context_has_patched(any_patched: true, live: true, descendant: false): return false
+	return la_cold_context_has_patched(any_patched: true, live: false, descendant: true)

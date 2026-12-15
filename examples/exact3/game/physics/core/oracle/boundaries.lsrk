@@ -261,6 +261,11 @@ pub fn test_extra_request() -> bool:
 	return short_store.status==7
 
 pub fn test_extra_registration() -> bool:
+	var room: FixedArray[u32, 6]=fixed_new()
+	room[0]=99
+	if pc_register(group: 0, edit commands: room.as_mut_slice())!=0 or room[0]!=99: return false
+	if pc_register(group: 4, edit commands: room.as_mut_slice())!=0 or room[0]!=99: return false
+	if pc_register(group: 2, edit commands: room.as_mut_slice())!=6 or room[0]!=1: return false
 	var rows: FixedArray[u64, 9]=fixed_new()
 	var commands: FixedArray[u32, 5]=fixed_new()
 	if pc_physics_list(group: 4, edit rows: rows.as_mut_slice())!=0: return false
