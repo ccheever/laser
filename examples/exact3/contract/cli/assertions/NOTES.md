@@ -83,3 +83,23 @@ and a UTF-8 name. Tag 0 is ignored, 1 denotes an identifier and 2 a
 call. The output consists of sorted unique length-prefixed names.
 The adapter supplies the walk and decodes those names into the caller's
 Rust collection.
+
+## Payload storage
+
+Stage `payload_rows.lsrk` beside the join. Import its one numeric
+`CliPayload` declaration. The first row holds the byte cursor. Other
+rows contain a byte offset and length indexed by handle plus one. The
+length of an absent value is zero. Unit occupies one byte. Initialized
+slot rows can therefore share one Unit before any initializer runs.
+The caller lends storage to K, can grow it on status 2 and can discard
+the candidate on error. K validates and stores the original prefix
+encoding including all number bits.
+
+A scenario has one table for slots and one for derive results. The
+first half of the slot table is the committed state, the second is
+the current write set. `cli_payload_snapshot` follows the transaction
+handles and compacts selected bytes into a fresh candidate. Only a
+successful recomputation commits it. `cli_derive_order` selects
+executable ownerless derives in declaration order. The VM bridge
+converts values at reads and writes. The borrowed `slot` API has one
+temporary result, replaced on each call.

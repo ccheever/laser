@@ -31,20 +31,20 @@
                 let name=turn_name(op,i,j);
                 let value=if op==3 {runner.derive(&name)}
                     else {find_lifted_derive(&plan,&name).and_then(|resolved|runner.derive(&resolved))};
-                let bytes=value.map(crate::vnext::prefix).unwrap_or_default();
+                let bytes=value.as_ref().map(crate::vnext::prefix).unwrap_or_default();
                 if op==6 {rhs=bytes;} else {lhs=bytes;}
                 if op==3 {
-                    if let Some(value)=value {args.push(value.clone());}
+                    if let Some(value)=value {args.push(value);}
                 }
             }
             4=>{
-                let before=snapshot_slots(&runner,&slot_pairs);
+                let before=snapshot_slots(&mut runner,&slot_pairs);
                 match find_lifted_action(&plan,action) {
                     None=>tag=1,
                     Some(lifted)=>match runner.act(&lifted,std::mem::take(&mut args)) {
                         Err(e)=>{tag=2;trap=e;}
                         Ok(())=>{
-                            let after=snapshot_slots(&runner,&slot_pairs);
+                            let after=snapshot_slots(&mut runner,&slot_pairs);
                             check_state_invariants(file,&sc.component,&after,cursor[3] as usize,action,span)?;
                             last_diff=format_slot_diff(&before,&after);
                             last_action=format!("do {action}");
@@ -57,7 +57,7 @@
                 let label=if code==1 {sc.component.as_str()} else {action};
                 let snap;
                 let diff=match code {
-                    2=>{snap=format_snapshot(&snapshot_slots(&runner,&slot_pairs));&snap}
+                    2=>{snap=format_snapshot(&snapshot_slots(&mut runner,&slot_pairs));&snap}
                     6=>&trap,
                     _=>&last_diff
                 };

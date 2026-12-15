@@ -54,3 +54,7 @@ mutations += [
     ('refs_tag','events[p]>2','events[p]>=2'),
 ]
 mutations.append(('lower_select','if fields[at+3]==0:', 'if fields[at+3]!=0:'))
+mutations += [
+    ('payload_copy','dst[at+i]=src[row.start+i]', 'dst[at+i]=src[i]'),
+    ('derive_order','if tags[i]==2:', 'if tags[i]==1:'),
+]

@@ -3,6 +3,22 @@ import csv
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
+import hashlib, json, re, subprocess, sys
+
+def fingerprint(stage,module):
+    subprocess.run([sys.executable,'audit_run.py',module,'--render'],cwd=stage,check=True)
+    pending=['tests.lsrk',module]
+    bodies={}
+    while pending:
+        f=pending.pop()
+        if f in bodies: continue
+        bodies[f]=(stage/f).read_bytes()
+        pending.extend(x.decode() for x in re.findall(rb'^from "([^"]+)" import',bodies[f],re.M))
+    h=hashlib.sha256()
+    for f,body in sorted(bodies.items()):
+        h.update(f.encode()+b'\0'+hashlib.sha256(body).digest())
+    return h.hexdigest()
+
 
 def audit(root,work,run,report,modules,selected=None):
     known=set()
@@ -15,6 +31,7 @@ def audit(root,work,run,report,modules,selected=None):
         assert set(selected)<=set(subjects)
         subjects=list(selected)
         known={item for item in known if item[0] in subjects}
+    saved=json.loads((root/'oracle/retained.json').read_text())
     def one(name):
         stage=work/'mutation'/Path(name).stem
         stage.mkdir(exist_ok=True,parents=True)
@@ -22,12 +39,21 @@ def audit(root,work,run,report,modules,selected=None):
             shutil.copyfile(p,stage/p.name)
         for p in (root/'oracle').glob('*_test.lsrk'):
             shutil.copyfile(p,stage/p.name)
-        for f in ('pass_cases.py','audit_run.py','replay.py','join.py','vectors.tsv'):
+        shutil.copyfile(root/'payload_rows.lsrk',stage/'payload_rows.lsrk')
+        for f in ('wasm.js','payload.js','pass_cases.py','audit_run.py','replay.py','join.py','vectors.tsv'):
             shutil.copyfile(root/'oracle'/f,stage/f)
         for m in modules:
             (stage/m).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(root/m,stage/m)
         (stage/'subject').write_text(name)
+        digest=fingerprint(stage,name)
+        previous=saved.get(name)
+        if not selected and previous and previous['sha256']==digest:
+            entry=previous.copy()
+            survivors=entry.pop('survivors')
+            report['rungs']['2'].append(entry)
+            print('retained',name,entry['compiler_pin'][:8],flush=True)
+            return {tuple(x) for x in survivors}
         cmd=('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
              +'exec python3 audit_run.py')
         path=work/(name+'.tsv')
@@ -37,6 +63,7 @@ def audit(root,work,run,report,modules,selected=None):
             '--out',path,'--run',cmd],cwd=stage)
         entry=next(x for x in report['rungs']['2'] if x['name']==step)
         rows=list(csv.DictReader(path.open(),delimiter='\t')) if path.exists() else []
+        entry.update(compiler_pin=report['compiler_pin'],sha256=digest)
         entry['seeded']=len(rows)
         entry['refused_count']=sum(r['result']=='refused' for r in rows)
         survivors=[r for r in rows if r['result']=='SURVIVED']

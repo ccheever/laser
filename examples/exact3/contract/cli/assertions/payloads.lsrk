@@ -1,0 +1,88 @@
+from "payload_rows.lsrk" import CliPayload
+
+// Slot zero is the byte cursor. Other rows are indexed by handle + 1.
+// Empty rows have no value. A present Unit has one byte.
+// Status 0 invalid, 1 complete, 2 grow and retry without publishing.
+fn cli_payload_append(value: Slice[u8], edit head: CliPayload, edit row: CliPayload, edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ce_valid_value(value) or head.start>bytes.len: return 0
+	if value.len>bytes.len-head.start: return 2
+	let start=head.start
+	for i in 0..<value.len: bytes[start+i]=value[i]
+	row.start=start
+	row.size=value.len
+	head.start+=value.len
+	return 1
+
+fn cli_payload_span(row: CliPayload, used: u32) -> u64:
+	if row.start>=used or row.size==0 or row.size>used-row.start: return 0
+	return (as_u64(row.start)<<32)|as_u64(row.size)
+
+@export_abi
+pub fn cli_payload_put(id: u32, value: Slice[u8], edit rows: Slice[CliPayload], edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len==0 or id>=rows.len-1: return 0
+	var head=rows[0]
+	var row=rows[id+1]
+	let status=cli_payload_append(value:,edit head:,edit row:,edit bytes:)
+	// On refusal both records still hold the original values.
+	rows[id+1]=row
+	rows[0]=head
+	return status
+
+@export_abi
+pub fn cli_payload_get(id: u32, rows: Slice[CliPayload], capacity: u32) -> u64:
+	if rows.len==0 or id>=rows.len-1 or rows[0].start>capacity: return 0
+	return cli_payload_span(row: rows[id+1],used: rows[0].start)
+
+// Copy only live values into an unpublished candidate. The original
+// table stays available for rollback until recomputation succeeds.
+fn cli_payload_copy(row: CliPayload, src: Slice[u8], edit dst: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	requires at<=dst.len
+	if row.size>dst.len-at or cli_payload_span(row:,used: src.len)==0: return false
+	for i in 0..<row.size: dst[at+i]=src[row.start+i]
+	return true
+
+@export_abi
+pub fn cli_payload_snapshot(state: Slice[u32], rows: Slice[CliPayload], bytes: Slice[u8], edit next: Slice[CliPayload], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if state.len<2 or state[1]!=1 or rows.len==0: return false
+	let n=state[0]
+	if n>(rows.len-1)/2 or next.len!=rows.len or rows[0].start>bytes.len: return false
+	let src=bytes.take(rows[0].start)
+	var pos: u32=0
+	for i in 0..<n:
+		let id=cli_scenario_read(slot: i,state:)
+		if id>=rows.len-1: return false
+		let row=rows[id+1]
+		if not cli_payload_copy(row:,src:,edit dst:,at: pos): return false
+		next[i+1]=CliPayload(start: pos,size: row.size)
+		pos+=row.size
+	next[0]=CliPayload(start: pos,size: 0)
+	return true
+
+// Bit 0 is an owner. Bit 1 means that the VM decoded this derive.
+// Only executable unowned derives run, in declaration order.
+@export_abi
+pub fn cli_derive_order(tags: Slice[u8], edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 0..<tags.len:
+		if tags[i]>3: return 0xffffffff
+		if tags[i]==2:
+			if count>=ids.len: return 0xffffffff
+			ids[count]=i
+			count+=1
+	return count
+
+// Initializers may read a later slot. The reference boots the entire
+// table with Unit first. Its immutable single byte can be shared.
+@export_abi
+pub fn cli_payload_init(count: u32, edit rows: Slice[CliPayload], edit bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len==0 or count>(rows.len-1)/2 or bytes.len==0: return false
+	bytes[0]=4
+	rows[0]=CliPayload(start: 1,size: 0)
+	for i in 0..<count: rows[i+1]=CliPayload(start: 0,size: 1)
+	return true

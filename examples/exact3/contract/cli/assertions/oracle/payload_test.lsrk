@@ -1,0 +1,41 @@
+fn cli_test_payload(value, expected: Slice[u8]) -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var head=CliPayload(start: 1,size: 0)
+	var row=CliPayload(start: 0,size: 0)
+	if cli_payload_append(value:,edit head:,edit row:,edit bytes: bytes.as_mut_slice().take_mut(value.len))!=2: return false
+	if head.start!=1 or row.size!=0: return false
+	if cli_payload_append(value:,edit head:,edit row:,edit bytes: bytes.as_mut_slice().take_mut(value.len+1))!=1: return false
+	if head.start!=value.len+1 or row.size!=value.len or row.start!=1: return false
+	if cli_payload_span(row:,used: head.start)!=(0x100000000|as_u64(expected.len)): return false
+	let src=bytes.as_slice().take(head.start)
+	if cli_payload_copy(row:,src:,edit dst: dst.as_mut_slice().take_mut(value.len),at: 1): return false
+	if not cli_payload_copy(row:,src:,edit dst: dst.as_mut_slice().take_mut(value.len+1),at: 1): return false
+	return dst.as_slice().eq_at(1,expected)
+
+pub fn test_cli_payload_limits() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var head=CliPayload(start: 5,size: 0)
+	var row=CliPayload(start: 4,size: 1)
+	if cli_payload_span(row:,used: 4)!=0 or cli_payload_span(row:,used: 3)!=0: return false
+	if cli_payload_copy(row:,src: b"abcd",edit dst: bytes.as_mut_slice(),at: 0): return false
+	if cli_payload_append(value: b"\x04",edit head:,edit row:,edit bytes: bytes.as_mut_slice())!=0: return false
+	head.start=4
+	if cli_payload_append(value: b"\x04",edit head:,edit row:,edit bytes: bytes.as_mut_slice())!=2: return false
+	head.start=0
+	if cli_payload_append(value: b"\x01\x02",edit head:,edit row:,edit bytes: bytes.as_mut_slice())!=0: return false
+	row.size=0
+	if cli_payload_span(row:,used: 5)!=0: return false
+	if cli_payload_copy(row:,src: b"abcd",edit dst: bytes.as_mut_slice(),at: 4): return false
+	return true
+
+pub fn test_cli_derive_order() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	if cli_derive_order(tags: b"",edit ids: ids.as_mut_slice())!=0: return false
+	if cli_derive_order(tags: b"\x04",edit ids: ids.as_mut_slice())!=0xffffffff: return false
+	if cli_derive_order(tags: b"\x02\x02\x02",edit ids: ids.as_mut_slice())!=0xffffffff: return false
+	if cli_derive_order(tags: b"\x00\x02\x03\x01\x02",edit ids: ids.as_mut_slice())!=2: return false
+	return ids[0]==1 and ids[1]==4

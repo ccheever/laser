@@ -1,0 +1,180 @@
+{
+  "segment.lsrk": {
+    "name": "audit_segment.lsrk",
+    "command": "kmutate segment.lsrk --root . --max 40 --seed 1 --out $WORK/segment.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/segment",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "97363bee936c453440461fbe245350b54945f125e0807ea56b1b6450719690b1",
+    "survivors": []
+  },
+  "route_pages.lsrk": {
+    "name": "audit_route_pages.lsrk",
+    "command": "kmutate route_pages.lsrk --root . --max 40 --seed 1 --out $WORK/route_pages.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/route_pages",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "6d626016744a9a8317422c90eb08274834e66b6c109221187c172a63f9a76637",
+    "survivors": []
+  },
+  "vnext.lsrk": {
+    "name": "audit_vnext.lsrk",
+    "command": "kmutate vnext.lsrk --root . --max 40 --seed 1 --out $WORK/vnext.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/vnext",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "bcdff0124f248df911ebbb4910ef0abffd0fa6b0906e80b9de9b7609f7688ba6",
+    "survivors": []
+  },
+  "assert_scenarios.lsrk": {
+    "name": "audit_assert_scenarios.lsrk",
+    "command": "kmutate assert_scenarios.lsrk --root . --max 40 --seed 1 --out $WORK/assert_scenarios.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/assert_scenarios",
+    "exit": 1,
+    "output": "kmutate: assert_scenarios.lsrk: 388 possible faults, trying 40; unchanged copy passed in 141 s\nkmutate: assert_scenarios.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED assert_scenarios.lsrk:66  `>` -> `>=`   if state[1]>3: return CLI_SC_MISSING\n",
+    "seeded": 40,
+    "refused_count": 39,
+    "survived": 1,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "41c7479a87da9c8243f29235eff9100adc56b12fe41a2ed57aa4a3859a37dc71",
+    "survivors": [
+      [
+        "assert_scenarios.lsrk",
+        "66",
+        ">",
+        ">="
+      ]
+    ]
+  },
+  "previews.lsrk": {
+    "name": "audit_previews.lsrk",
+    "command": "kmutate previews.lsrk --root . --max 40 --seed 1 --out $WORK/previews.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/previews",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "668128186d2a3a7b925a83ecd734bd04fabf7e160d8cbd454f902ceb2e7e2c1f",
+    "survivors": []
+  },
+  "why.lsrk": {
+    "name": "audit_why.lsrk",
+    "command": "kmutate why.lsrk --root . --max 40 --seed 1 --out $WORK/why.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/why",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "39c7445830025837b5a0250793a20834fe9512da0eec3e12fe03f6b8b31b4c9e",
+    "survivors": []
+  },
+  "snapshots.lsrk": {
+    "name": "audit_snapshots.lsrk",
+    "command": "kmutate snapshots.lsrk --root . --max 40 --seed 1 --out $WORK/snapshots.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/snapshots",
+    "exit": 1,
+    "output": "kmutate: snapshots.lsrk: 179 possible faults, trying 40; unchanged copy passed in 13 s\nkmutate: snapshots.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED snapshots.lsrk:5  `<` -> `<=`   if s.len-i<4: return CE_BAD\n  SURVIVED snapshots.lsrk:7  `>` -> `>=`   if n>s.len-i-4: return CE_BAD\n",
+    "seeded": 40,
+    "refused_count": 38,
+    "survived": 2,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "8a4b10b07111de6602d1cab086ae0b4bfa4aa7fe5ccb20c0e7227882b530e486",
+    "survivors": [
+      [
+        "snapshots.lsrk",
+        "5",
+        "<",
+        "<="
+      ],
+      [
+        "snapshots.lsrk",
+        "7",
+        ">",
+        ">="
+      ]
+    ]
+  },
+  "page_errors.lsrk": {
+    "name": "audit_page_errors.lsrk",
+    "command": "kmutate page_errors.lsrk --root . --max 40 --seed 1 --out $WORK/page_errors.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/page_errors",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "7178101434e6d093655b06adeda00e0a09880c472c4a5a0453d894227d206a34",
+    "survivors": []
+  },
+  "page_pass.lsrk": {
+    "name": "audit_page_pass.lsrk",
+    "command": "kmutate page_pass.lsrk --root . --max 40 --seed 1 --out $WORK/page_pass.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/page_pass",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "bb61b70d5ab5fd51277ede78088baf6d572a9cff59c73777dcc46fed5bfcebe0",
+    "survivors": []
+  },
+  "assert_flow.lsrk": {
+    "name": "audit_assert_flow.lsrk",
+    "command": "kmutate assert_flow.lsrk --root . --max 40 --seed 1 --out $WORK/assert_flow.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/assert_flow",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "42f3e2f26b5b298d02c246b3f715e6f9d8f6de1c59d036b9299dfdaaa1bdd175",
+    "survivors": []
+  },
+  "turns.lsrk": {
+    "name": "audit_turns.lsrk",
+    "command": "kmutate turns.lsrk --root . --max 40 --seed 1 --out $WORK/turns.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/turns",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "6a62632f0847f588ecd99cbe3427ffbb063b4d6c445b4cb574ca4fd28a84af8a",
+    "survivors": []
+  },
+  "matches.lsrk": {
+    "name": "audit_matches.lsrk",
+    "command": "kmutate matches.lsrk --root . --max 40 --seed 1 --out $WORK/matches.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+    "cwd": "$WORK/mutation/matches",
+    "exit": 0,
+    "seeded": 40,
+    "refused_count": 40,
+    "survived": 0,
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "retained": true,
+    "sha256": "846d9e4684cf27c8fa5f89222c3f43d71f3f1f9551d00f26755e9eeb2886af25",
+    "survivors": []
+  }
+}
