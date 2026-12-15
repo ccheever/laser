@@ -229,3 +229,14 @@ retained 192 checks per target. The gate also compared 200 owner changes,
 36 deadline cases and 4,429 shader bytes. The first shader join reported
 `[LSR0102] unknown K function base_find`. Adding the unchanged base text
 provider resolved it. The live adapter is awaiting integrated verification.
+
+## Compiler update 4 in progress
+
+The branch merged 3b5476346 and the pinned compiler is now 9d7587d8.
+The earlier receipts and benchmarks identify their original compiler.
+One pre-update scratch run was stopped partway through isolated
+mutations because the compiler had changed. It earns no credit.
+The manager sweep reported `40 seeded, 37 refused, 0 timed out, 3 SURVIVED`.
+It missed the separate view and position preconditions and the inclusive
+stage 2 and 0x3fffffff source limits. The new checks use independent short
+loans and the exact maximum. A fresh sweep and joined run are pending.
