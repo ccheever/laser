@@ -41,7 +41,15 @@ def sources():
         if name=="vendor/base/number":
             src=src.removeprefix('from "fields.lsrk" import base_Decimal, base_Width\n')
         return src
-    return "\n".join(map(joined,files))
+    # Bring in the plan ABI and wire conversion unchanged. The engine
+    # lends one native value at a time, without exporting an arena.
+    plan=[]
+    for path,name in [("types","PlanValue"),("values/scalar","plan_value_tag"),
+                      ("values/encode","plan_values_wire_tag")]:
+        match=re.search(r"^(?:fn|record) "+name+r"\b.*\n(?:  .*\n)*",
+                        joined("vendor/plan/"+path),re.M)
+        plan.append(match[0])
+    return "\n".join(plan+list(map(joined,files)))
 
 def literal(token):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(token[1:]))+'"'
@@ -103,6 +111,8 @@ def replay(data):
             expr=f"lx_test_draw(op: {op},args: {literal('x'+a[-2])},expected: {literal('x'+a[-1])})"
         elif kind=="ppm":
             expr=f"lx_test_ppm(k: {a[0]},w: {a[1]},h: {a[2]},expected: {literal(a[3])})"
+        elif kind=="reply":
+            expr=f"lx_test_reply(kind: {a[0]},payload: {a[1]},text: {literal(a[2])},expected: {literal(a[3])})"
         elif kind=="edit":
             expr=f"lx_test_edit(before: {literal(a[0])},name: {literal(a[1])},after: {literal(a[2])})"
         elif kind=="hit":

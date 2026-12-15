@@ -291,3 +291,5 @@ pub(crate) use mail::Mailbox;
             _=>unreachable!(),
         }
     }''')
+    section("answer.rs","        let encoded = value.map(", "        self.fail_or(encoded,",'''        let encoded = value.map(mail::encode);
+''')

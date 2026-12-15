@@ -9,6 +9,7 @@ fn main() {
     atlas();
     boundaries();
     inputs();
+    replies();
     // Covers both sides of each modifier and every code used by typing and pointer.
     let mut state = 0x1eaf1234u32;
     for code in (0..=160)
@@ -630,5 +631,47 @@ fn inputs() {
         host.stroke(key, Held::default(), false).unwrap();
         host.frame().unwrap();
         println!("edit {before} {} {}", hex(key), hex(host.field_text(id)));
+    }
+}
+
+fn replies() {
+    use exact_plan::Value;
+    for value in [
+        Value::Number(-0.0),
+        Value::Number(1.5),
+        Value::Number(f64::from_bits(0x7ff8_0000_0000_0001)),
+        Value::Bool(false),
+        Value::Bool(true),
+        Value::str(""),
+        Value::str("é\0"),
+        Value::str("from the worker thread"),
+        Value::Unit,
+        Value::Option(None),
+        Value::some(Value::Unit),
+        Value::list(vec![]),
+        Value::record(vec![]),
+        Value::list(vec![Value::Unit, Value::Unit]),
+        Value::record(vec![Value::Unit]),
+    ] {
+        use exact_plan::Value::*;
+        let (kind, payload) = match &value {
+            Number(v) => (0, v.to_bits()),
+            Bool(v) => (1, u64::from(*v)),
+            HeapStr(_) => (2, 0),
+            InlineStr(_) => (3, 0),
+            Unit => (4, 0),
+            Option(v) => (5, u64::from(v.is_some())),
+            List(v) => (6, v.len() as u64),
+            Record(v) => (7, v.len() as u64),
+        };
+        let bytes = value
+            .to_bytes()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        println!(
+            "reply {kind} {payload} {} x{bytes}",
+            hex(value.as_str().unwrap_or_default())
+        );
     }
 }

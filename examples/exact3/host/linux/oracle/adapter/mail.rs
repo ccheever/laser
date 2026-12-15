@@ -67,3 +67,48 @@ impl Mailbox {
         }
     }
 }
+
+// Project native Value variants into a loan for the plan wire writer.
+pub(super) fn encode(root: exact_plan::Value) -> Vec<u8> {
+    use exact_plan::Value::*;
+    let mut bytes = Vec::new();
+    let mut parents = Vec::new();
+    let mut cursors = Vec::new();
+    let mut depth = 0usize;
+    let mut current = &root;
+    loop {
+        let (kind, payload) = match current {
+            Number(v) => (0, v.to_bits()),
+            Bool(v) => (1, u64::from(*v)),
+            HeapStr(_) => (2, 0),
+            InlineStr(_) => (3, 0),
+            Unit => (4, 0),
+            Option(v) => (5, u64::from(v.is_some())),
+            List(v) => (6, v.len() as u64),
+            Record(v) => (7, v.len() as u64),
+        };
+        let text = current.as_str().unwrap_or_default().as_bytes();
+        let info = k::lx_reply(kind, payload, text, &mut []).unwrap();
+        assert_ne!(info, u64::MAX);
+        let pos = bytes.len();
+        bytes.resize(pos + info as u32 as usize, 0);
+        assert_eq!(
+            k::lx_reply(kind, payload, text, &mut bytes[pos..]).unwrap(),
+            info
+        );
+        parents.truncate(depth);
+        parents.push(current);
+        cursors.resize(depth + 1, 0);
+        let next = k::lx_reply_next(&mut cursors, depth as u32, (info >> 32) as u32).unwrap();
+        assert_ne!(next, u64::MAX);
+        if next == 0 {
+            return bytes;
+        }
+        depth = (next >> 32) as usize;
+        current = match parents[depth - 1] {
+            Option(Some(v)) => v.as_ref(),
+            List(items) | Record(items) => &items[next as u32 as usize],
+            _ => unreachable!(),
+        };
+    }
+}

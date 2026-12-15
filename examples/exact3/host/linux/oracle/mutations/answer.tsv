@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+answer.lsrk	5	1	or	and	refused	1	if token.len==0 or token[0]!=0: return 0
+answer.lsrk	5	1	token.len==0 or token[0]!=0	true	refused	1	if token.len==0 or token[0]!=0: return 0
+answer.lsrk	7	1	dropped	false	refused	1	if dropped:
+answer.lsrk	7	1	dropped	true	refused	1	if dropped:
+answer.lsrk	8	1	field	false	refused	1	if field: return 4
+answer.lsrk	18	1	or	and	SURVIVED	2	if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+answer.lsrk	18	1	cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity	true	refused	1	if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+answer.lsrk	18	1	cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity	false	SURVIVED	1	if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+answer.lsrk	18	1	or	and	SURVIVED	1	if cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity: return 0
+answer.lsrk	19	1	append	true	refused	1	if append:
+answer.lsrk	20	1	or	and	refused	1	if cursor[0]!=0 or cursor[1]==capacity: return 0
+answer.lsrk	20	1	!=	==	refused	1	if cursor[0]!=0 or cursor[1]==capacity: return 0
+answer.lsrk	26	1	slot==cursor[1]	false	refused	1	if slot==cursor[1]:
+answer.lsrk	26	1	slot==cursor[1]	true	refused	2	if slot==cursor[1]:
+answer.lsrk	37	1	==	!=	refused	1	if phase==3 and present: return 4
+answer.lsrk	38	1	==	!=	refused	1	if phase==3 or phase==4: return 5
+answer.lsrk	44	1	dst.len>=LX_ABANDONED.len	true	refused	1	if dst.len>=LX_ABANDONED.len:
+answer.lsrk	44	1	>=	>	refused	1	if dst.len>=LX_ABANDONED.len:
+answer.lsrk	45	1	<	<=	refused	0	for i in 0..<LX_ABANDONED.len:
+answer.lsrk	55	1	kind>7	true	refused	1	if kind>7: return 0xffffffffffffffff
+answer.lsrk	55	1	>	>=	refused	1	if kind>7: return 0xffffffffffffffff
+answer.lsrk	61	1	tag==1	false	refused	1	if tag==1:
+answer.lsrk	62	1	>	>=	refused	1	if payload>1: return 0xffffffffffffffff
+answer.lsrk	64	1	==	!=	refused	1	if tag==2:
+answer.lsrk	65	1	text.len>0xfffffffa or base_validate(text)!=as_u64(text.len)	true	refused	1	if text.len>0xfffffffa or base_validate(text)!=as_u64(text.len): return 0xffffffffffffffff
+answer.lsrk	65	1	text.len>0xfffffffa or base_validate(text)!=as_u64(text.len)	false	refused	1	if text.len>0xfffffffa or base_validate(text)!=as_u64(text.len): return 0xffffffffffffffff
+answer.lsrk	68	1	==	!=	refused	1	if tag==5: count=1
+answer.lsrk	68	1	tag==5	false	refused	1	if tag==5: count=1
+answer.lsrk	69	1	tag>=6	true	refused	1	if tag>=6:
+answer.lsrk	70	1	payload>0xffffffff	false	refused	2	if payload>0xffffffff: return 0xffffffffffffffff
+answer.lsrk	70	1	>	>=	refused	1	if payload>0xffffffff: return 0xffffffffffffffff
+answer.lsrk	74	1	<	<=	SURVIVED	1	if dst.len<bytes: return result
+answer.lsrk	74	1	dst.len<bytes	true	refused	1	if dst.len<bytes: return result
+answer.lsrk	77	1	tag==2	true	refused	1	if tag==2: end=5
+answer.lsrk	79	1	<	<=	refused	1	while i<end:
+answer.lsrk	83	1	tag==2	false	refused	1	if tag==2:
+answer.lsrk	95	1	children!=0	false	refused	1	if children!=0:
+answer.lsrk	96	1	n==cursors.len	false	refused	1	if n==cursors.len: return 0xffffffffffffffff
+answer.lsrk	99	1	!=	==	refused	1	while n!=0:
+answer.lsrk	102	1	i<as_u32(slot>>32)	false	refused	1	if i<as_u32(slot>>32):

@@ -3,6 +3,11 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("mail_slot","cursor.len!=2 or","cursor.len!=2 and","test_lx_reply_bounds"),
+    ("mail_slot","cursor[0]>cursor[1] or","cursor[0]>cursor[1] and","test_lx_reply_bounds"),
+    ("mail_slot","cursor.len!=2 or cursor[0]>cursor[1] or cursor[1]>capacity","false","test_lx_reply_bounds"),
+    ("reply","dst.len<bytes","dst.len<=bytes","test_lx_reply_bounds"),
+    ("reply test_reply","bits=bits>>8","bits=bits>>7","reply 0 4609"),
     ("bdf_num","value>2147483647","value>=2147483647","test_lx_bdf_edges"),
     ("bdf_bits","x>=16","x>16","test_lx_bdf_edges"),
     ("bdf_bits","s.len==0 or s.len>8","s.len==0 and s.len>8","test_lx_bdf_edges"),
