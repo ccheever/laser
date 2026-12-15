@@ -1,0 +1,7 @@
+@export_abi
+fn test_tt_width() -> bool:
+	if tt_east_asian_width(65)!=TT_EA_Na: return false
+	if tt_east_asian_width(0xe9)!=TT_EA_A: return false
+	if tt_east_asian_width(0x754c)!=TT_EA_W: return false
+	if tt_east_asian_width(0x3fffd)!=TT_EA_W: return false
+	return tt_east_asian_width(0x3fffe)==TT_EA_N

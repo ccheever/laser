@@ -59,3 +59,18 @@ optimized builds, warm up, alternate order, retain raw pairs and compare
 median pairwise changes and spread. Repeat Rust as a noise control.
 Measure peak resident bytes in separate processes and record static
 table bytes. This measures the crate in isolation.
+
+## Run in the lane
+
+```bash
+source /Users/ccheever/k-port/lanes/text-tables/lane-env.sh
+cd "$LANE_ROOT/laser/examples/exact3/text/tables"
+bash oracle/run.sh
+TMPDIR="$LANE_ROOT/scratch" python3 oracle/mutate.py
+```
+
+`oracle/reference.sh` creates an isolated Cargo workspace under scratch,
+with symlinks to the unchanged package manifest, library and tests. It
+uses the pinned workspace package settings and release profile.
+`oracle/check.rs` tests the generated native bindings and writes the Rust
+answers read by `oracle/wasm.mjs`. All outputs go under scratch.

@@ -1,0 +1,9 @@
+@export_abi
+pub fn tt_east_asian_width(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let leaf=tt_leaf(cp:, size: 5, page: 5, top_bits: 5, middle_bits: 8, top: TT_WIDTH_TOP, middle: TT_WIDTH_MIDDLE)
+	let index=(leaf<<5)|(cp&31)
+	let tag=tt_packed(data: TT_WIDTH_LEAVES, bits: 3, index:)
+	return as_u32(TT_WIDTH_VALUES[tag])
