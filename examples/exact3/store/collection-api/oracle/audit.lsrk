@@ -71,3 +71,11 @@ fn ca_extra_delete(spec, data: Slice[u8], status: u32) -> bool:
 	if spec.read_u32_le(0)!=21: return false
 	for i in 0..<21: fields[i]=spec.read_u32_le(4+4*i)
 	return ca_record_status(spec: fields.as_slice(), input: data, tag: 8, edit h: words.as_mut_slice())==status
+
+// A dynamic expected suffix must compare bytes even at a nonzero offset.
+fn ca_equal_suffix(hay, needle: Slice[u8]) -> bool:
+	return hay.len>0 and hay.len-1>=needle.len and hay.eq_at(1, needle)
+
+pub fn test_ca_dynamic_expectation() -> bool:
+	let s=b"xabc"
+	return ca_equal_suffix(hay: s, needle: b"abc") and not ca_equal_suffix(hay: s, needle: b"abd") and not ca_equal_suffix(hay: s, needle: b"abcd")
