@@ -55,7 +55,7 @@ and clock faults ran before both compiler changes.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 402/402 native and wasm32 | 10,660 operations in 321 traces, 80 private tests and one provider test |
 | Session portable subset | Node passed | 293 portable cases before the timer store split |
-| Native session adapter | 9,892/9,892 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 10,660/10,660 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 35/35 | Eleven groups through op 137 on base 007 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,233 references in 328 LLP documents |
 
@@ -1264,3 +1264,12 @@ in the package import. I corrected the standalone and package imports.
 The live plan registered two ordinary declarations and one paint
 declaration. It applied each three times, at mount and on both
 toggles. The four waiting files cover 4,649 lines and stay partial.
+
+The style overlay matched all 10,660 calls. Its trace hash was
+7adada64193ac3adb31abd9ff6c4396b70e81a84d29a250eadd08fe084124796.
+Components passed 2/2, kept order and the allocation test 1/1
+each. Six controls passed. All 17 injected faults failed in the
+original tests. Both style faults failed at tests.rs:893, one
+with "skipped style binding" and the other with
+"core boot refused: Refused(Fault(InvalidPlan))". BoundStyle
+application is adopted. The package checks are still running.
