@@ -157,3 +157,17 @@ The mutation sample used the replay available at each step. The final
 76 frame vectors and request and local-row boundary additions ran in
 the independent altered-result controls. The complete checks rerun the
 sample against the expanded suite.
+
+## Broad trials
+
+The final scratch adapter passed 1,038 web tests, failed 46 and ignored
+250. Its 455 enabled library tests all passed. Running all 24 affected
+targets in an untouched Rust copy passed 209, failed 46 and ignored
+58. The sets of failing names match. The dependent exact-web-routes-check
+passed 85, failed six and ignored 21 in both runs with the workspace
+target directory present. Matching names do not prove that every failure
+has the same cause. The diagnostic extracts include the offline server
+refusals, record and size mismatches and missing hooks. The first adapter
+trial and directory retry are recorded separately. The final evidence
+combines the split Cargo runs and audited mutation logs with fresh direct
+comparisons. Full integration is red and no adoption is proposed.
