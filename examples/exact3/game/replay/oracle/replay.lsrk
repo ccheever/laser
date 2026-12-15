@@ -83,6 +83,17 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	let crash=gr_part(s: gr_parts(), tag: 41, required: true, length: 0)
+	let pending=gr_part(s: crash, tag: 40, required: false, length: 12)
+	if pending.code!=0 or pending.pending!=1: return false
+	if gr_part(s: pending, tag: 40, required: false, length: 12).code!=911: return false
+	// Count one, tick five, player zero and a pressed event with an empty name.
+	let one=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gr_frame_data(src: one.take(28), tag: 40, tick: 5, contacts: false).code!=929: return false
+	if gr_frame_data(src: one, tag: 40, tick: 5, contacts: false).code!=0: return false
+	if gr_frame_data(src: one, tag: 40, tick: 6, contacts: false).code!=918: return false
+	if gr_frame_open(src: one.take(28), trust: false).code!=929: return false
+	if gr_frame_open(src: one, trust: false).code!=0: return false
 	let none=gr_parts()
 	if gr_part(s: none, tag: 1, required: false, length: 16).code!=906: return false
 	let identity=gr_part(s: none, tag: 1, required: true, length: 16)
@@ -218,6 +229,13 @@ fn gr_check_sink(row: Slice[u8]) -> bool:
 	return as_u64(n)==row.read_u64_le(16) and got.read_u64_le(0)==row.read_u64_le(24)
 
 fn gr_check_spill(row: Slice[u8]) -> bool:
+	var edge=gr_history_start(0)
+	edge.archive=GR_SPILL_BYTES
+	let retained=gr_history_spill(held: edge, sink: true, success: true, length: 123)
+	if retained.code!=0 or retained.archive!=GR_SPILL_BYTES or retained.spilled!=0: return false
+	edge.archive+=1
+	let spilled=gr_history_spill(held: edge, sink: true, success: true, length: 123)
+	if spilled.code!=0 or spilled.archive!=0 or spilled.spilled!=123: return false
 	let sink=row.read_u64_le(0)!=0
 	let t=row.read_u64_le(8)
 	var h=gr_history_start(0)
@@ -266,6 +284,19 @@ fn gr_check_cause(row: Slice[u8]) -> bool:
 
 fn gr_check_token(row: Slice[u8]) -> bool:
 	var small: FixedArray[u8, 64]=fixed_new()
+	let bad=gr_unescape(edit dst: small.as_mut_slice(), data: b"%ff", name: true)
+	if bad.code!=954 or bad.at!=0 or bad.written!=1: return false
+	let bad2=gr_unescape(edit dst: small.as_mut_slice(), data: b"A%e2%82x", name: true)
+	if bad2.code!=954 or bad2.at!=1 or bad2.written!=2: return false
+	let bad3=gr_unescape(edit dst: small.as_mut_slice(), data: b"abc%f0%90%80X", name: true)
+	if bad3.code!=954 or bad3.at!=3 or bad3.written!=3: return false
+	let short=gr_unescape(edit dst: small.as_mut_slice(), data: b"hi%e2%82", name: true)
+	if short.code!=955 or short.at!=2 or short.written!=0: return false
+	let split=gr_unescape(edit dst: small.as_mut_slice(), data: b"0\xc3\xa9a", name: false)
+	if split.code!=955 or split.at!=1: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%fFA ", name: true).code!=954: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%ed%a0%80", name: true).code!=954: return false
+	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%c3%a9", name: true).code!=0: return false
 	let invalid=b"%gg\x80"
 	if gr_unescape(edit dst: small.as_mut_slice(), data: invalid.take(3), name: true).code!=952: return false
 	if gr_unescape(edit dst: small.as_mut_slice(), data: b"%a\xc2\x80", name: true).code!=944: return false
@@ -1218,3 +1249,10 @@ fn gr_shape_edges() -> bool:
 	let extra=b"\x0e\x0f\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01"
 	let diff=gr_shape_match(a: inner, b: extra, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit pairs: pairs.as_mut_slice())
 	return diff.code==985 and diff.id==3
+
+fn gr_check_pending(row: Slice[u8]) -> bool:
+	var reason: FixedArray[u8, 192]=fixed_new()
+	return gr_pending_gate(pending: row.tail(5), delivery: row[4]!=0, edit reason: reason.as_mut_slice())==row.read_u32_le(0)
+
+fn gr_check_radix(row: Slice[u8]) -> bool:
+	return base_hex4(s: row.tail(4), at: 0)==row.read_u32_le(0)

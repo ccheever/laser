@@ -6,7 +6,7 @@ const GR_MAGIC: Slice[u8]=b"EX3CAP04"
 @export_abi
 pub fn gr_next(src: Slice[u8], at: u32, suffix, unchecked: bool) -> GrSpan:
 	var p=GrSpan(code: 901, detail: 0, at: src.len, tag: 0, required: 0, body: 0, end: 0)
-	if as_u64(src.len)>GR_MAX_CAPSULE_BYTES:
+	if gr_binary_gate(as_u64(src.len))!=0:
 		p.code=900
 		return p
 	if at==0:

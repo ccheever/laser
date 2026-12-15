@@ -28,6 +28,16 @@ pub fn gr_escape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> u32:
 		n+=2
 	return n
 
+// On E0954, written holds Utf8Error::error_len. Both UTF-8 errors
+// use the offset in the validated span, not the escaped input.
+fn gr_validate_text(bytes: Slice[u8]) -> GrToken:
+	let checked=base_validate(bytes)
+	let at=as_u32(checked)
+	let size=as_u32(checked>>32)
+	if at==bytes.len: return GrToken(code: 0, written: bytes.len, at:)
+	if size==0: return GrToken(code: 955, written: 0, at:)
+	return GrToken(code: 954, written: size, at:)
+
 @export_abi
 pub fn gr_unescape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> GrToken:
 	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
@@ -51,11 +61,15 @@ pub fn gr_unescape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> GrToken:
 				if name and i+2<data.len:
 					let next=data[i+2]
 					if next>=128 and next<192: return GrToken(code: 944, written: 0, at: i)
+				let pair=gr_validate_text(data.tail(i).take(2))
+				if pair.code!=0: return pair
 				return GrToken(code: 952, written: 0, at: i)
 			dst[n]=as_u8((hi<<4)|lo)
 			i+=2
 		n+=1
-	if name and not gd_utf8(dst.take(n)): return GrToken(code: 952, written: n, at: data.len)
+	if name:
+		let decoded=gr_validate_text(dst.take(n))
+		if decoded.code!=0: return decoded
 	return GrToken(code: 0, written: n, at: i)
 
 @export_abi

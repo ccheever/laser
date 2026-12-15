@@ -118,3 +118,13 @@ search	steps: steps_a+steps_b-initial_steps	steps: steps_a+steps_b+initial_steps
 line	if used>GR_MAX_CAPSULE_BYTES-7: return 900	if used>=GR_MAX_CAPSULE_BYTES-7: return 900
 envelope	p.detail=3	p.detail=0
 event	if status!=761: return status	if status==761: return status
+structure	 and s.pending==0:	:
+structure	if tag==40 and r.ty<tick:	if tag==40 and r.ty<=tick:
+structure	count: as_u64(n), left: as_u64(src.len-12), least: 17	count: as_u64(n), left: as_u64(src.len-12), least: 16
+spill	h.archive<=GR_SPILL_BYTES	h.archive<GR_SPILL_BYTES
+pending	if r.pos!=pending.len: return GC_QUEUE_INVALID	if false: return GC_QUEUE_INVALID
+pending	if not gc_events_event(src: pending, edit r:, slots: true): return GC_QUEUE_INVALID	if not gc_events_event(src: pending, edit r:, slots: true): return 761
+token	if decoded.code!=0: return decoded	if false: return decoded
+token	if pair.code!=0: return pair	if false: return pair
+token	code: 954, written: size, at:	code: 954, written: 1, at:
+token	code: 955, written: 0, at:	code: 955, written: 0, at: 0
