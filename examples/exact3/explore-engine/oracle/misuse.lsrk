@@ -135,3 +135,23 @@ pub fn test_ee_retention() -> bool:
 		if v!=0 or m[4]!=1 or m[9]!=0 or m[10]!=0: return false
 		if m[11]!=as_u64(policy)*96: return false
 	return true
+
+// The public pin has only gaps. Exercise nonempty, missing and ill-typed
+// finding rows at the internal parser boundary.
+pub fn test_ee_document() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 12]=fixed_new()
+	let s=b"[[finding]]\nname='alpha'\nhost='keep'\nschedule='A'\ncontrol='B'\n[[finding]]\nname='C'\nhost=2\n"
+	if ee_findings(s:, row: 0, field: 0, edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"alpha"): return false
+	if ee_findings(s:, row: 0, field: 1, edit dst: b.as_mut_slice())!=4 or not b.as_slice().eq_at(0,b"keep"): return false
+	if ee_findings(s:, row: 0, field: 2, edit dst: b.as_mut_slice())!=1 or b[0]!=65: return false
+	if ee_findings(s:, row: 0, field: 3, edit dst: b.as_mut_slice())!=1 or b[0]!=66: return false
+	if ee_findings(s:, row: 1, field: 0, edit dst: b.as_mut_slice())!=1 or b[0]!=67: return false
+	if ee_findings(s:, row: 1, field: 1, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 1, field: 3, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s:, row: 2, field: 0, edit dst: b.as_mut_slice())!=4294967294: return false
+	if ee_findings(s:, row: 3, field: 0, edit dst: b.as_mut_slice())!=4294967293: return false
+	if ee_findings(s:, row: 4, field: 0, edit dst: b.as_mut_slice())!=0: return false
+	if ee_findings(s: b"bad =", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
+	if ee_findings(s: b"", row: 0, field: 0, edit dst: b.as_mut_slice())!=4294967295: return false
+	return ee_findings(s: b"finding=3", row: 0, field: 0, edit dst: b.as_mut_slice())==4294967295

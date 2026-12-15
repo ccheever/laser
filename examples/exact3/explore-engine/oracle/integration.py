@@ -7,7 +7,7 @@ import re
 import subprocess as sp
 import sys
 
-ARGS = ['cargo','test','--locked','--offline','--no-fail-fast','-p',
+ARGS = ['cargo','test','--profile','host-dev','--locked','--offline','--no-fail-fast','-p',
         'exact-explore-engine','--','--test-threads=1']
 
 def suite(path, log):
@@ -19,7 +19,7 @@ def summary(path,log,status):
     text=log.read_text()
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',text)
     totals=dict(zip(['passed','failed','ignored'],[sum(map(int,z)) for z in zip(*counts)]))
-    failures=sorted(re.findall('^test (.*) \.\.\. FAILED$',text,re.M))
+    failures=sorted(re.findall(r'^test (.*) \.\.\. FAILED$',text,re.M))
     tests=sorted(re.findall(r'^test (.*) \.\.\. (ok|FAILED|ignored)',text,re.M))
     errors=[s[:600].replace(str(path),'$RUST_TREE') for s in re.findall(r'panicked at ([^\n]+\n[^\n]+(?:\n  (?:left|right): [^\n]+)*)',text)]
     record=dict(command=' '.join(ARGS),exit=status,failures=failures,diagnostics=sorted(errors),
@@ -53,7 +53,7 @@ def record(work,rust,stock,adapter):
     return int(bool(stock['exit'] or adapter['exit'] or not same or not dependent))
 
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_native'
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_verified'
     rust=Path(os.environ['RUST_TREE']).resolve()
     os.environ.update(K_DIR=str(work),K_BINDINGS=str(work/'ee.rs'))
     sp.run([sys.executable,'oracle/adapter/install.py'],check=True)

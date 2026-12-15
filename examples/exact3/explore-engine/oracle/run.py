@@ -1,17 +1,26 @@
 from pathlib import Path
-import hashlib, json, os, platform, re, shlex, subprocess as sp, sys
+import join, shutil, hashlib, json, os, platform, re, shlex, subprocess as sp, sys
 
 root = Path.cwd()
 env = os.environ
 rust = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_native')
+work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_verified')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 profile = 'host-dev' if 'bench' in sys.argv else 'dev'
 lib = target / ('debug' if profile == 'dev' else profile)
-report = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-              compiler_pin=env['K_PIN'], host=platform.platform())
+def identity():
+    file=env.get('K_PIN_FILE') or (Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None)
+    pin=Path(file).read_text().strip() if file else env['K_PIN']
+    assert re.fullmatch('[a-f0-9]{40}',pin)
+    version=sp.check_output(['rustc','--version'],text=True,cwd=rust).strip()
+    assert version.startswith('rustc 1.100.1 ')
+    return dict(compiler_pin=pin, rustc=version,
+                compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
+                lean_checker_sha256=hashlib.sha256(Path(shutil.which(env['LASER_LEAN_CHECK'])).read_bytes()).hexdigest())
+tools=identity()
+report=dict(rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
 group = report['rung1'] = dict(commands=[])
 
 def run(*cmd, cwd=root, refuse=False):
@@ -44,8 +53,8 @@ def rustc(name):
     env['K_BINDINGS']=str(work/'ee.rs')
     run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
 
-raw='\n'.join(Path(f).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width','') for f in Path('oracle/order').read_text().splitlines())
-if profile!='dev': raw=raw.split('\n// Immutable source')[0]
+raw=join.source()
+if profile!='dev': raw=raw.split('// The embedded document')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
 proof=json.loads(run(laser,'verify',source,'--lean','--json'))
@@ -91,4 +100,5 @@ group=report['wasm32']=dict(commands=[])
 run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304','-o',work/'ee.wasm')
 group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
 assert group['passed']==v['passed']
+assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')

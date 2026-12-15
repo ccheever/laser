@@ -10,7 +10,12 @@ def source(raw, vectors, row):
     old, new, *prefix = row.split('\t')
     old,new=(s.replace(r'\n','\n').replace(r'\t','\t') for s in (old,new))
     assert raw.count(old)==1 and old!=new,(old,raw.count(old))
-    data=raw.replace(old,new)+'\n'+vectors
+    text=select(raw.replace(old,new),vectors,prefix)
+    assert new in text,new
+    return text
+
+def select(raw,vectors,prefix):
+    data=raw+'\n'+vectors
     parts=re.split(r'(?m)(?=^(?:(?:pub )?fn |const |(?:pub )?record ))',data.replace('@export_abi\n',''))
     funcs={}
     declarations=[]
@@ -27,7 +32,6 @@ def source(raw, vectors, row):
                 todo.append(called)
                 include.add(called)
     text='\n'.join(declarations+[v for k,v in funcs.items() if k in include])
-    assert new in text,new
     return text
 
 def run_all(laser,work,raw,vectors,execute):

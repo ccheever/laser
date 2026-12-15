@@ -10,6 +10,7 @@ vendor/model/protocol.lsrk
 vendor/model/record.lsrk
 vendor/model/checkpoint.lsrk
 vendor/model/schedule.lsrk
+vendor/model/app.lsrk
 vendor/model/fixtures.lsrk
 vendor/model/engine.lsrk
 vendor/model/recovery.lsrk
@@ -22,5 +23,7 @@ fixture.lsrk
 subject.lsrk
 vendor/base/fields.lsrk
 vendor/base/number.lsrk
+vendor/base/toml/position.lsrk
+vendor/base/toml/reader.lsrk
 host.lsrk
 check.lsrk

@@ -1,0 +1,31 @@
+// Check the publication contract with a short and then an exact loan.
+pub fn test_ee_exact_fit() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[0]=33
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice().take_mut(3))!=4 or dst[0]!=33: return false
+	if ee_policy_text(tag: 1, edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"keep")
+
+pub fn test_ee_frontier() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 1024]=fixed_new()
+	var obs: FixedArray[u64, 256]=fixed_new()
+	var abc: FixedArray[u64, 512]=fixed_new()
+	var dst: FixedArray[u64, 64]=fixed_new()
+	if ee_schedules(app: 10, depth: 0, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 0, edit dst: dst.as_mut_slice().take_mut(31), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice().take_mut(63), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(15), edit abc: abc.as_mut_slice())!=0: return false
+	if ee_schedules(app: 0, depth: 1, edit dst: dst.as_mut_slice(), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())!=0: return false
+	return ee_schedules(app: 1, depth: 0, edit dst: dst.as_mut_slice().take_mut(32), edit m: m.as_mut_slice(), edit obs: obs.as_mut_slice(), edit abc: abc.as_mut_slice())==31
+
+pub fn test_ee_names() -> bool:
+	if not ee_numbered(b"a0") or not ee_numbered(b"a+65535"): return false
+	if ee_numbered(b"a") or ee_numbered(b"a+") or ee_numbered(b"a65536"): return false
+	if ee_numbered(b"a/") or ee_numbered(b"a:") or ee_numbered(b"x42"): return false
+	if ee_numbered(b"a-1") or not ee_numbered(b"a9"): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let n=ee_controls(app: 0, names: b"a1", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let size: f32=1.5
+	return ee_measure(text: b"a\xc2\xa2", size:)==3.0 and ee_measure(text: b"\x80", size:)<0.0

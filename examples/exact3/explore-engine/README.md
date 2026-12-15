@@ -1,39 +1,62 @@
 # exact-explore-engine
 
-Experimental port at Exact3 fa6a2bcc. The interface below fixes the division of
-work. See coverage.csv for the subset implemented and verified so far. Every
-row starts in Rust. The public names include the re-exports in lib.rs.
+Experimental partial port of Exact3 fa6a2bcc. The table includes re-exports
+from lib.rs. The K functions take scalar values and borrowed slices. The
+adapter supplies the Rust types required by the unmodified callers.
 
-| Rust surface | K counterpart | State and lifetime |
+| Rust surface | K implementation | State and lifetime |
 |---|---|---|
-| CannotTake { transition, lacks }, Clone, Debug, Eq, Ord, Display, Error | ee_reason, ee_cannot_take | Refusal owns its UTF-8 pair. Compare in field order. No subject change on refusal. |
-| HostPolicy::{Discard, Keep}, parse, as_str, Copy, Clone, Debug, Eq | ee_policy, ee_policy_text | Tags 0 and 1. Prepared owns the selection. End clears retained work only on discard. |
-| Prepared, Clone, compile, source, subject_id, plan, host, with_host | ee_prepare, ee_source, ee_config | Immutable fixture bytes in K. Compiled plan shared by clones. Caller releases the last reference. Host selection changes one handle. |
-| catalogue_replays | ee_catalogue | K reads the embedded finding list then appends both stream cases in order. Caller owns decoded schedules. |
-| schedules | ee_schedules | K owns the unmerged breadth-first frontier, model workspace and emission order. Caller takes the whole result on success. |
-| Shipping, open | ee_open | Selected lifecycle over the clock engine. The caller owns the engine. Measurement uses the first run's size. |
-| Harness, new | ee_controls, ee_harness | Harness retains two plans. Local controls belong only to the instrumented root. Discard intermediate trees on failure. |
-| Harness::subject, clock_subject, subject_with | ee_subject | Subject borrows the harness and owns one model and optional host. Only the selected lifecycle accepts activity. |
-| Boundary and blanket impl | ee_host request protocol | Backend owns Engine, Calls, Deadlines and ShownInputs and opaque capabilities. No private state access. |
-| Subject, can_step, try_step | ee_gate, ee_drive, ee_project | K checks the input before stepping. Subject retains senders, pending FIFO, settlements, ticket bindings, posted presses, projected observation and trace. Host owns shown revision, controls, timer identity, turn cursor and effects. |
-| Subject::problems, cancelled_work, not_driven | ee_project diagnostics, ee_drop, ee_reason | Last admitted step owns diagnostics. A refused step preserves them. |
-| DoorSubject for Subject, step, observe, records, state_key | ee_drive, ee_project, ee_state_key | Refusal in step is misuse. Export copies of observation and trace. Join command text in admitted order. |
-| Harness::compare | ee_compare, ee_expect | Separate reference and engine owners. Each stops on its first refusal. Count every subsequent blocked step. |
-| Comparison { differences, reference_cannot_take, engine_cannot_take, not_driven, compared, blocked_steps }, Default, Debug | ee_compare report | Caller owns ordered differences, first refusal on each side, skipped steps and counters. |
-| Difference { kind, step, detail }, Debug | ee_difference | Comparison owns the UTF-8 kind and detail and zero-based index. |
+| CannotTake { transition, lacks }, Clone, Debug, Eq, Ord, Display, Error | ee_reason, ee_cannot_take | K selects gate diagnostics and formats the refusal. Rust owns the strings and derived traits. A refusal preserves the subject. |
+| HostPolicy::{Discard, Keep}, parse, as_str, Copy, Clone, Debug, Eq | ee_policy, ee_policy_text | K selects the tag, spelling and error. Prepared stores the selection. Rust lends the static string. |
+| Prepared, Clone, compile, source, subject_id, plan, host, with_host | ee_prepare, ee_source, ee_config | K owns fixture bytes, stage selection and packed configuration. Rust holds the shared compiled plan and static borrow. A host change updates one handle. |
+| catalogue_replays | ee_findings, ee_catalogue | K parses embedded TOML using the base reader and appends two stream cases. Rust converts schedule text and owns returned vectors. |
+| schedules | ee_schedules | K builds the breadth-first frontier and emitted histories using the K model and alphabet. Caller grows memory and decodes successful output. |
+| Shipping, open | ee_measure | K counts scalar values for measurement. Rust selects the lifecycle, decodes the plan, joins text runs and opens the engine. |
+| Harness, new | ee_controls, ee_harness, ee_prepare | K builds control source, checks the root and requests compiler stages. Rust splices syntax nodes and retains two encoded plans. |
+| Harness::subject, clock_subject, subject_with | ee_subject | K selects clock and activity flags. The Rust subject borrows the harness and holds build and activity functions. |
+| Boundary and blanket impl | ee_drive requests and host.lsrk | Rust dispatches Engine, Calls, Deadlines and ShownInputs and holds opaque capabilities. |
+| Subject, can_step, try_step | ee_gate, ee_drive, ee_queue, ee_store, ee_turn, ee_project | K decides admission, requested action, posted FIFO ordering, settlement, slot updates, cancellation and release matching. Rust keeps model witnesses, senders, replies, binding objects, records and projected observation. |
+| Subject::problems, cancelled_work, not_driven | ee_project, ee_cancelled, ee_drive | K selects outcomes. Rust retains last-step diagnostic strings and fills problem details. |
+| DoorSubject for Subject, step, observe, records, state_key | ee_drive, ee_project, ee_revision, ee_state_key | Rust clones typed results and provides command text. K computes revision and joins key bytes in admitted order. |
+| Harness::compare | ee_reference_gate, ee_expect, ee_compare | K owns the separate expected-work lists and fixture transitions. Rust advances the real model, stops each side at its first refusal and supplies observations. |
+| Comparison { differences, reference_cannot_take, engine_cannot_take, not_driven, compared, blocked_steps }, Default, Debug | ee_compare, ee_expected_text, ee_call | K counts blocked and compared steps and supplies expected effects. Rust collects the ordered report. |
+| Difference { kind, step, detail }, Debug | ee_difference, ee_compare | K compares supplied bytes and classifies verdicts. Rust formats typed values and stores the detail and index. |
 
-Lengths and indices are u32. Sessions, tickets, byte totals and raw IEEE
-deadline bits use u64. The caller lends disjoint initialized storage. On a
-capacity refusal retry unpublished work with a larger loan. Discard trapped
-work with unknown charge. No state survives in a process global.
+The host also uses K for action names, reply encoding, suspension, timer
+identity, selected content and slot decoding. Engine snapshots, control maps,
+turn traversal and typed effects are still Rust. The adapter replaces all
+five original module bodies in a scratch workspace. It still does substantial
+work. No source row claims complete ownership or integration.
+
+## Storage
+
+Lengths and indices are u32. Sessions, tickets, byte totals and raw deadline
+bits use u64. The caller lends initialized disjoint storage. For schedules a
+zero result means discard the unpublished output, grow and retry. Comparison
+borrows 96 header words plus ten per command until the report is complete.
+A trap discards unpublished work with unknown charge. No process-global
+fixture state is used. Catalogue parsing reserves 512 input bytes for the
+424-byte pinned document. Growing it requires resizing the event and text
+loans. Arbitrary TOML diagnostics and arbitrary larger files are unverified.
 
 ## Reproduction
 
-Source lane-env.sh, set RUST_TREE to the pinned Rust workspace and run
-`./check.sh`. The benchmark entry is `./check.sh bench`. The primary
-microbenchmark measures elapsed nanoseconds over equal mixes of valid and
-invalid policy inputs, checks the same output and alternates order. Record
-raw pairs and process peak RSS. No performance gate.
+Source lane-env.sh and set RUST_TREE to the pinned workspace. Other checkouts
+need LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN
+and K_PIN_FILE or K_PIN. Use Rust 1.100.1 with its offline Cargo cache,
+Clang, wasm-ld, Python 3 and Node. The coordinator's compiler-pin file takes
+precedence over K_PIN. The K graph is the files in oracle/order joined once,
+with imports resolved inside the graph. No Rust source generates K library data.
 
-Oracle scaffolding is 187 lines plus check.sh. No adapter yet.
-The workspace has no dependent package for the second integration gate.
+Run `./check.sh` to verify and build, regenerate both sets of Rust vectors,
+compare them to their snapshots, replay them on three builds, exercise
+seeded faults, run Wasm, then compare both complete Cargo runs. It writes
+evidence.json and exits nonzero for the six census failures and the missing
+dependent. Cargo logs live in CARGO_TARGET_DIR/ee_verified. The check does
+not skip failing tests. Use `python3 oracle/sample.py run` for the separate
+kmutate sample with the same environment. Use `./check.sh bench` for ten
+alternating pairs of 400,000 policy parses and combined peak RSS.
+
+Oracle code totals 1,078 lines excluding committed vector data and the
+15-line check.sh. Adapter scaffolding adds 1,675 lines including the packer
+shared with the oracle. Neither counts as ported behavior.

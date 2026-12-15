@@ -7,7 +7,7 @@ if tag==0: return ee_copy(edit dst:, text: b"discard"	if tag==0: return ee_copy(
 app!=0 and app!=7: initial=5	app!=0 and app!=6: initial=5	bfs_7_1
 session: 100, press: 0	session: 101, press: 0	bfs_0_1
 text: b"stream-skips-sequence"	text: b"stream-skip-sequence"	catalogue_0_0
-at>=0 and base_find	at>500 and base_find	catalogue_0_0
+if row==i: return 4294967294	if row!=i: return 4294967294	catalogue_0_0
 policy*16	policy*8	config_
 Cannot take 	Cannot take!	cannot
 name[0]!=97	name[0]!=98	controls_0
@@ -58,3 +58,4 @@ m[12]=4607182418800017408	m[12]=4607182418800017409	expect_25
 if publish: return ee_set	if not publish: return ee_set	expect_28
 if dropped and v==4:	if dropped and v==3:	controller
 report[0]+=1	report[0]+=0	controller
+if k==0 or e[k]!=14	if k==0 or e[k]==14	document
