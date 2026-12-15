@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 fs/src/app_fs.rs,180,src,complete,2,app_fs.lsrk,Platform selector and stateless fallback including identity. Compared verbatim inactive module separately
 fs/src/app_fs_create.rs,112,src,complete,2,app_fs_create.lsrk,K owns indexed component walk exclusive open copy request atomic publication and cleanup. Host opens copies renames syncs and removes entries
-fs/src/app_fs_publish.rs,57,src,partial,1,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions. Host performs each requested file operation. F2 parent split at leading dot
+fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions. Host performs each requested file operation
 fs/src/app_fs_unix.rs,1131,src,partial,1,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Linux host performs syscalls and holds opaque handles and IO loans. F4 Rust performs lossy decoding
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/documents.rs,417,src,partial,1,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Linux host calls providers and performs IO with retained guards and descriptors. F1 and F5 direct copy and platform paths

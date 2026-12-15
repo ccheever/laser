@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub fn cases() {
+    publication(); arguments(); copies();
     for (i,(a,b)) in [
         ("/a/", "/a"), ("/a//b", "/a/b"), ("/a/./b", "/a/b"),
         ("/nonexistent_audit_a/", "/nonexistent_audit_a"),
@@ -21,5 +22,61 @@ pub fn cases() {
             let err=roots.known_folder.as_ref().unwrap()("desktop").err().unwrap();
             assert_eq!(err.raw_os_error(),Some(13),"{a:?} {b:?}");
         }
+    }
+}
+
+fn publication() {
+    use std::os::unix::ffi::OsStrExt;
+    for (i,s) in [b"/./a".as_slice(),b"/.//a",b"/././a",b"/./\xff",b"./a",b"a/../b",b"//a",b"/a/..",b".",b"./.",b"/."].into_iter().enumerate(){
+        let path=Path::new(std::ffi::OsStr::from_bytes(s));
+        let parent=path.parent();
+        let kind=if parent.is_none(){1}else if path.file_name().and_then(|n|n.to_str()).is_none(){2}else{0};
+        println!("pub fn test_efs_parent_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet path={}\n\tvar span: FixedArray[u32,3]=fixed_new()\n\tif efs_publish_source(path:,edit span: span.as_mut_slice())!={kind}: return false",bytes(s));
+        if let Some(p)=parent {
+            println!("\tif not gr_eq(a: path.take(span[0]),b: {}): return false",bytes(p.as_os_str().as_bytes()));
+        }
+        println!("\treturn true");
+    }
+}
+fn arguments() {
+    for (i,s) in [b"\xff".as_slice(),b"  \xff  ",b"sha256\xff",b"\xef\xbb\xbf42",b" \xf0\x90\x80",b"\xc2A\xc0\xbf",b"\xed\xa0\x80",b"\xe0\xa0\x80\n",b"\xf4\x8f\xbf\xbf",b"\xf4\x90\x80\x80",b"",b"  "].into_iter().enumerate(){
+        let expected=String::from_utf8_lossy(s);
+        println!("pub fn test_efs_lossy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet input={}\n\tlet span=efs_argument(input)\n\treturn span!=efs_MAX and gr_eq(a: input.take(as_u32(span>>32)).tail(as_u32(span)),b: {})",bytes(s),bytes(expected.trim().as_bytes()));
+    }
+}
+fn copies() {
+    let dir=tempfile::tempdir().unwrap();
+    let dirs=AppDirectories::new(dir.path(),dir.path(),dir.path()).unwrap();
+    let provider=|_:&str,_|Err(DocumentError::new(DocumentErrorKind::NotFound));
+    for (i,(from,to,ctx,read,write)) in [
+        ("/tmp/a","app:/data/b",0,true,true),("/tmp/a","app:/data/b",0,false,false),
+        ("doc:/a/b","/tmp/out",0,false,false),("doc:/a/b","/tmp/out",0,true,true),
+        ("doc:/a/b","/tmp/out",9,true,true),("doc:/a/b","desktop:/x",9,true,false),
+        ("doc:/a/b","app:/data/b",1,true,true),("doc:/a/b","app:/data/b",9,true,false),
+        ("doc:/a/b","app:/bogus/b",9,true,false),("doc:/a/b","app:/data/b",9,true,true),
+    ].into_iter().enumerate(){
+        let mut lines=Vec::new();
+        if read { lines.push(format!("fs.read {from}")); }
+        if write { lines.push(format!("fs.write {to}")); }
+        let g=GrantSet::parse(&lines.join("\n")).unwrap();
+        let e=copy_document(&g,if ctx&1!=0 {Some(&dirs)}else{None}, if ctx&8!=0 {Some(&provider)}else{None},from,to).err().unwrap();
+        let code=match &e {
+            FsError::Denied{capability:"fs.read"}=>1,
+            FsError::Denied{capability:"fs.write"}=>10,
+            FsError::InvalidArgument(_)=>102,
+            FsError::OutsideRoot(_)=>6,
+            FsError::Unavailable(s) if s.starts_with("document ")=>103,
+            FsError::Unavailable(_)=>7,
+            FsError::NotFound(_)=>0,
+            _=>panic!("{i} {e:?}"),
+        };
+        eprintln!("copy {i} {e:?}");
+        println!("pub fn test_efs_directcopy_{i}() -> bool:\n\tfacets no_gc, fuel\n\tlet p={}\n\tlet t={}\n\tlet code=efs_dispatch(op: 9,path: p,to: t,has: true,context: {ctx},rights: {},other: {},limit: 100,direct: false)\n\tif code!={code}: return false",bytes(from.as_bytes()),bytes(to.as_bytes()),read as u32,2*write as u32);
+        if matches!(code,6|7|102|103){
+            println!("\tvar dst: FixedArray[u8,120]=fixed_new()");
+            if code>=100 {println!("\tlet n=efs_guest(kind: code-100,path: p,edit dst: dst.as_mut_slice())");}
+            else {println!("\tlet n=efs_dispatch_error(route: 2,status: code,op: 9,context: {ctx},path: p,to: t,has: true,edit dst: dst.as_mut_slice())");}
+            println!("\treturn gr_eq(a: dst.as_slice().take(n),b: {})",bytes(e.message().unwrap().as_bytes()));
+        }else{println!("\treturn true");}
     }
 }

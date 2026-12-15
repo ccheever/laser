@@ -92,3 +92,4 @@ private_read_fault	read failure	state[3]=as_u64(err)	state[3]=as_u64(0)
 private_open	directory collision	if event==1 and err==9: return 2	if event==1 and err==9: return 3
 private_open	document atomic	if kind==1: return 0	if kind==3: return 0
 components	component prefix	efs_native_prefix(prefix:,path: spelt)	gr_covers(a: prefix,b: spelt)
+parent	root dot parent	parent>=2 and path	parent>=3 and path
