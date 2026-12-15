@@ -66,6 +66,12 @@ def install(out,work):
 def product(src):
     p=src/'lib.rs'
     s=p.read_text()
+    s=replace(s,'{collection_partition, NativeDirectory}', 'NativeDirectory')
+    s=body(s,'create_links',"""
+    let spec=k::ao_bind(clock.into(),cfg!(feature="timer")).unwrap();
+    let mut links=OriginRegistry::core();
+    links.open_at_creation=spec&16!=0;
+    Product::selected(links,ClockEntries::from_bits((spec&7) as u8),spec&8!=0).into_raw()""")
     s=body(s,'start_with_registry',"""
     launch(None,envelope,path,session,platform,viewport,silent,wake,product,
         #[cfg(feature="startup-probe")] probe)""")
@@ -121,6 +127,20 @@ def product(src):
         _=>unreachable!(),
     }};''')
     s=replace(s,'assert_eq!(status, 0,','assert!(k::ao_draw(status).unwrap(),')
+    i=s.index('    let mut collecting =')
+    j=s.index('\n}',i)
+    s=s[:i]+"""
+    let result=match k::ao_style(0,true).unwrap() {
+        1=>Collecting::from_styled_dynamic(selection,session,platform,viewport,origin),
+        _=>unreachable!(),
+    };
+    let mut engine=match k::ao_style(1,result.is_ok()).unwrap() {
+        2=>result.unwrap(),4=>return Err(result.err().unwrap()),_=>unreachable!(),
+    };
+    engine.set_row_pairs(row_pairs);
+    match k::ao_style(2,true).unwrap() {
+        3=>Ok(OriginEngine(engine)),_=>unreachable!(),
+    }"""+s[j:]
     p.write_text(s+'\n'+Path('oracle/adapter/product.rs').read_text()+Path('oracle/adapter/collection.rs').read_text())
     p=src/'collection.rs'
     s=p.read_text()

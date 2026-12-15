@@ -24,6 +24,7 @@ def case(kind,a):
     if kind=='partition':
         prefix=f'ao_partition(app: {octets(a[0])}, name: {octets(a[1])}, upper: '
         return f'return {prefix}false)=={a[2]} and {prefix}true)=={a[3]}'
+    if kind=='binding': return f'return ao_bind(bits: {a[0]}, timer: {a[1]})=={a[2]}'
     if kind=='registry': return f'return ao_registry(flags: {a[0]}, action: {a[1]})=={a[2]}'
     if kind=='start':
         return f'return ao_start(selected: {a[0]}, bound: {a[1]}, expected: {a[2]}, archive: {a[3]})=={a[4]}'

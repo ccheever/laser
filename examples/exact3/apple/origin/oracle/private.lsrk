@@ -26,6 +26,13 @@ pub fn test_ao_local() -> bool:
 	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
 
 pub fn test_ao_product() -> bool:
+	if ao_bind(bits: 255, timer: true)!=31: return false
+	if ao_bind(bits: 0, timer: true)!=24: return false
+	if ao_style(previous: 0, ok: false)!=1: return false
+	if ao_style(previous: 1, ok: false)!=4: return false
+	if ao_style(previous: 1, ok: true)!=2: return false
+	if ao_style(previous: 2, ok: true)!=3: return false
+	if ao_style(previous: 3, ok: true)!=99: return false
 	if ao_registry(flags: 1, action: 4)!=1: return false
 	if ao_product(projected: false, stamps: false)!=0: return false
 	if ao_product(projected: true, stamps: false)!=67585: return false

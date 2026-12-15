@@ -38,7 +38,7 @@ def source():
         Path('vendor/engine/origin/types.lsrk').read_text(),
         section('engine/origin/links','fn eo_from_bits','// Plan facts'),
         section('engine/origin/links','pub fn eo_unbits','// Digests'),
-        section('apple/links','pub fn apple_links_select','// BorderGrid'),
+        section('apple/links','pub fn apple_links_create','// BorderGrid'),
         Path('vendor/apple/links.lsrk').read_text().split('// Probe the plan')[1].split('\n',1)[1],
         section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
         Path('lib.lsrk').read_text(),
@@ -190,7 +190,7 @@ def vendor():
 
 def main():
     src=source()
-    if mode in ('view','url','clock','begin','directory','collection','diagnostic','attempt'):
+    if mode in ('view','url','clock','begin','directory','collection','diagnostic','attempt','lib'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())

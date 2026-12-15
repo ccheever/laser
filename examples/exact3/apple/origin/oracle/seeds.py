@@ -18,6 +18,8 @@ SEEDS=[
     ('live','+elapsed','-elapsed'),
     ('product','0x12801','0x10801'),
     ('registry','action:,','action: 0,'),
+    ('bind','word|8','word|4'),
+    ('style','return 4','return 3'),
     ('account','return 3','return 2'),
     ('start','clock.wake==archive','clock.wake!=archive'),
     ('draw','status==0','status!=0'),

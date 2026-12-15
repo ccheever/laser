@@ -55,3 +55,8 @@ def focused(which,source,replay,test):
         src+=tests[tests.index('pub fn test_ao_attempt_misuse'):tests.index('pub fn test_ao_directory()')]
         src+=tests[tests.index('pub fn test_ao_message_atomic'):tests.index('pub fn test_ao_zero_span')]
         test(src+Path('oracle/attempt.lsrk').read_text())
+    elif which=='lib':
+        src=source[:source.index('// The installation partition')]
+        src+=replay([r for r in rows if r.startswith(('registry ','binding ','start '))],False)
+        tests=Path('oracle/private.lsrk').read_text()
+        test(src+tests[tests.index('pub fn test_ao_product'):tests.index('pub fn test_ao_order')])

@@ -59,7 +59,7 @@ def run_matrix(tree, work, run, overlay, report):
         extras={}
         if not features:
             common=Path('oracle/product.rs').read_text()
-            extras={'lib.rs':common[common.index('fn hex('):],
+            extras={'lib.rs':common,
                     'clock.rs':Path('oracle/clock.rs').read_text(),
                     'collection.rs':Path('oracle/collection.rs').read_text(),
                     'directory.rs':Path('oracle/directory.rs').read_text(),
@@ -73,8 +73,7 @@ def run_matrix(tree, work, run, overlay, report):
         assert expected==passed,(expected-passed,passed-expected)
         if not features:
             sample=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
-            reference=[line for line in Path('oracle/vectors.txt').read_text().splitlines()
-                       if not line.startswith(('start ','partition ','registry '))]
+            reference=Path('oracle/vectors.txt').read_text().splitlines()
             assert re.findall(r'AO (.+)',sample)==reference
             report['adapter_probe_vectors']=len(reference)
             report['adapter_probes']=int(re.search(r'ok\. (\d+) passed',sample).group(1))
