@@ -15,6 +15,21 @@ fn capture(b: &[u8]) -> Result<(), &'static str> {
     result.map(drop)
 }
 fn main() {
+    let guards = ["nonFinite", "invalidParent", "invalidRow", "budgetExceeded", "minDashPeriod", "maxComputedDashes"];
+    let check = |bytes: &[u8]| {
+        let present = std::str::from_utf8(bytes)
+            .is_ok_and(|s| guards.iter().all(|g| s.contains(g)));
+        emit("swift", bytes, &[present as u8]);
+    };
+    let full = guards.join(" ");
+    check(full.as_bytes());
+    check(&[full.as_bytes(), &[0xff]].concat());
+    for i in 0..full.len() {
+        let mut changed = full.as_bytes().to_vec();
+        changed[i] = b'?';
+        check(&changed);
+    }
+    check(b"");
     paths();
     seeded_dash_expansion_bomb_1e7_refused();
     seeded_non_finite_and_invalid_parent_refused();

@@ -25,7 +25,7 @@ retired	if s[at+4]!=0 and (flags[s.read_u32_le(at)]&2)!=0: return false	if s[at+
 isolation	b"wgpu"	b"wgpx"
 kernel	if vector_forbidden(name): return want[0]==0	if vector_forbidden(name): return want[0]==1
 presence	b"game/native-ui"	b"game/-native-ui"
-swift	needle: word,start: 0)>=0	needle: word,start: 0)>= -1
+swift	if src.eq_at(i,word): return true	if word.len>0: return true
 template	dest[pos+15]=0x40800000	dest[pos+15]=0x40000000
 template-error	invalid template path	bad template path
 shape-radius	if x>w/two: x=w/two	if x>w/two: x=w

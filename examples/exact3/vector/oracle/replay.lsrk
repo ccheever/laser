@@ -169,3 +169,16 @@ fn test_vector_shape_capacity() -> bool:
 	if vector_lower_shape(kind: 6,a: a.as_slice(),s:,edit points: points.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice())!=9: return false
 	if vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice().take_mut(6),edit dest: dest.as_mut_slice())!=SVG_FULL: return false
 	return vector_transform(s: b"translate(1)",edit rows: rows.as_mut_slice(),edit dest: dest.as_mut_slice().take_mut(5))==SVG_FULL
+
+fn vector_replay_swift(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return vector_swift_guards(s)==(want[0]!=0)
+
+@export_abi
+fn test_vector_private_contains() -> bool:
+	facets no_gc, fuel
+	if vector_contains(src: b"ab",word: b"abc"): return false
+	if vector_contains(src: b"abc",word: b"abd"): return false
+	if not vector_contains(src: b"abc",word: b"abc"): return false
+	if not vector_contains(src: b"xabc",word: b"abc"): return false
+	return vector_contains(src: b"",word: b"")
