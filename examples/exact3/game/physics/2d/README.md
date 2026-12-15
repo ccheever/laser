@@ -39,7 +39,8 @@ Indices are u32, counters and byte charges u64.
 ## Implemented boundaries
 
 K exports 76 planar operations. [The ledger](coverage.csv) identifies
-which part of each Rust file they cover. The port is partial.
+which part of each Rust file they cover. The scalar row is complete at rung 2.
+The whole engine remains partial.
 
 | Runtime data | K work | Retained by Rust |
 |---|---|---|
@@ -111,12 +112,13 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 [oracle/calls.jsonl](oracle/calls.jsonl) records suite, case, result and
 the sorted K operations seen in that case, including successful nested
 calls in generated code. It covers a subset of the Cargo run.
-The report checks every export and distinguishes calls from Rust
-bindings and calls reached only inside K. A nonempty list does not
+The report checks every export. Of the 76 operations observed across
+249 cases, 66 had direct Rust calls and ten ran only inside K. The
+body window ran in 146 cases. A nonempty list does not
 imply that K owns the whole step.
 
-The oracle and test drivers have 2,484 source lines. The adapter has
-551 lines, excluding the generated bindings. Neither is counted as a
+The oracle and test drivers have 2,625 source lines. The adapter has
+556 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for
 the observed assertions. Run `python3 repro/run.py` to inspect the shared
