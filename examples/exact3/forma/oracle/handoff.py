@@ -5,16 +5,70 @@ from pathlib import Path
 folder = Path("shared/oracle")
 
 
+def materialized(c):
+    oracle = json.loads((folder / "handoff.json").read_text())
+    number = len(oracle["probes"])
+    rows = json.loads(c.run("node", c.oracle / "materialize.mjs", c.work / "test_handoff.wasm", str(number)))
+    assert len(rows)==number
+    return [bytes.fromhex(row) for row in rows]
+
+
+def consumer(source, packets):
+    # Reuse the production syntax decoder. The 20-byte prefix has links
+    # and locations. The replacement may have its own original line.
+    body = Path("oracle/adapter/syntax.rs").read_text()
+    decoder = body[body.index("struct Row"):body.index("pub(crate) fn diagnostics")]
+    decoder += body[body.index("fn design("):body.index("/// Parse into")]
+    decoder = decoder.replace("        let n=Row(bytes)", """        let value_line=Row(&bytes[16..]).word();
+        bytes=&bytes[20..];
+        let n=Row(bytes)""").replace("r.value(line)", "r.value(value_line)")
+    decoder += "use exact_forma::{Design, At, Axis, Dial, DialKind, Token, When, Component, Param};\n"
+    path = []
+    for i, raw in enumerate(packets):
+        name = f"probe-{i}.bin"
+        (source.parent / name).write_bytes(raw)
+        path.append(f'include_bytes!("{name}").as_slice()')
+    text = (folder / "handoff.rs").read_text()
+    start = text.index("        let mut d = app.clone();")
+    finish = text.index("        let outcome =", start)
+    text = text[:start] + """
+        let rows = [""" + ",".join(path) + """];
+        let input = match std::env::args().nth(1).as_deref() {
+            Some("skip") => &[][..],
+            Some("replace") => rows[(probes.len()+1)%rows.len()],
+            _ => rows[probes.len()],
+        };
+        let d = design(input);
+        assert_eq!((d.tokens.len(),d.icons.len(),d.params.len()),(3,1,1));
+        assert_eq!(d.tokens[0].value.line,5);
+        assert_eq!(d.tokens[2].name.line,268435456+4);
+        assert_eq!(d.icons[0].value.line,268435456+6);
+        let param = &d.params[0];
+        assert!(param.whens.is_empty() && param.name.line==9);
+        assert_eq!((param.value.line,param.value.col,&param.value.value),(value.line,value.col,&value.value));
+""" + text[finish:]
+    return decoder + text.replace("joined: lib.tokens, joined_icons: lib.icons", "joined: vec![], joined_icons: vec![]")
+
+
 def compare(c, stock):
+    packets = materialized(c)
     rows = []
     for checkout in (stock, c.work / "integrated"):
-        c.write(checkout / "forma/examples/handoff.rs", (folder / "handoff.rs").read_text())
+        example = checkout / "forma/examples/handoff.rs"
+        example.parent.mkdir(exist_ok=True,parents=True)
+        c.write(example, consumer(example, packets) if checkout.name=="integrated" else (folder / "handoff.rs").read_text())
         env = {"FORMA_ABI":str(c.abi)} if checkout.name == "integrated" else {}
         raw = c.cargo(checkout, "run", "--jobs=1", "-p", "exact-forma", "--example", "handoff", env=env)
         rows.append(json.loads(raw))
     assert rows[0] == rows[1], "stock and K-backed checker disagree"
     expected = json.loads((folder / "handoff.json").read_text())
     assert rows[0] == expected, "handoff fixture drift"
+    # Passing either no producer output or the next well-formed answer
+    # must invalidate the integrated caller's independent observations.
+    binary = c.target_dir / "integrated/release/examples/handoff"
+    for fault in ("skip", "replace"):
+        c.run(binary, fault, reject=True)
+    c.stage["shared_rejected_packets"] = ["skip","replace"]
     c.stage["shared_overrides"] = {"stock":len(rows[0]["probes"]), "integrated":len(rows[1]["probes"])}
 
 
@@ -35,8 +89,10 @@ def program():
     # Use the typed checker callbacks as supplied. The independent reads
     # come from Folding::value, not a CSS or scalar reparse.
     oracle = json.loads((folder / "handoff.json").read_text())
-    out = ['from "design.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_resolve, forma_design_probe, forma_design_select, forma_design_find, forma_design_value',
-           'from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_folds_refuse, forma_folds_finish, forma_folds_probe, forma_folds_error, forma_folds_find, forma_folds_timing',
+    out = ['from "forma_types.lsrk" import FormaDesign, FormaFolding',
+           'from "materialize.lsrk" import forma_materialize, forma_probe_fold',
+           'from "design.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_resolve, forma_design_probe, forma_design_select, forma_design_find, forma_design_value',
+           'from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_folds_refuse, forma_folds_probe, forma_folds_error, forma_folds_find, forma_folds_timing',
            '@export_abi', 'pub fn test_forma_lower_handoff() -> bool:']
     def emit(line):
         out.append('\t'+line)
@@ -46,18 +102,23 @@ def program():
                       ('words','u32',512),('tmp','u8',512),('store','u8',4096),
                       ('chosen','u32',1)]:
         emit(f"var {k}: FixedArray[{typ},{n}]=fixed_new()")
+    emit("var designs: Arena[FormaDesign]=arena_new(0)")
+    emit("var folds: Arena[FormaFolding]=arena_new(0)")
     emit("var d=forma_design_create()")
     emit("var f=forma_folds_create()")
     for key,home,source,band in [('app','app',7,0),('lib','lib/view',35,268435456)]:
         emit(f'let {key}=forma_design_parse(edit book: d,src: {lit(oracle[key])},home: {lit(home)},source: {source},band: {band},edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit dst: src.as_mut_slice())')
         expect(f"({key}>>32)==0")
     emit("let design=src.as_slice().take(d.end)")
+    prefix = out[out.index('pub fn test_forma_lower_handoff() -> bool:')+1:]
     emit("let home=forma_design_resolve(book: d,data: design,name: b\"Card.gap\")")
     expect(f"home!=0 and home==forma_design_resolve(book: d,data: design,name: {lit(oracle['full'])})")
     expect("design.read_u32_le(home+4)==35")
     emit('let param=forma_design_find(book: d,data: design,tag: 6,name: b"Card.gap")')
     expect("param!=0")
     expect(f'd.probes=={len(oracle["probes"])}')
+    emit("var table: FixedArray[u8,8192]=fixed_new()")
+    emit("var end: u32=4")
     checks = []
     counts = [0,0,0]
     for i,(line,col,text,r) in enumerate(oracle["probes"]):
@@ -68,9 +129,11 @@ def program():
         expect(f'selected{i}=={key} and design.read_u32_le(selected{i}+28)=={line}')
         emit(f'let v{i}=forma_design_value(data: design,row: selected{i})')
         expect(f'design.read_u32_le(v{i})=={col} and design.eq_at(v{i}+8,{lit(text)})')
-        emit(f'let h{i}=forma_folds_begin(edit book: f,design: home,probe: {key},tuples: {r.get("tuples",0)},edit dst: store.as_mut_slice())')
+        emit(f'end=forma_materialize(data: design,chosen: chosen.as_slice(),stem: b"",at: end,edit dst: table.as_mut_slice(),edit designs:)')
+        expect(f'end!=0 and designs.len=={i+1} and designs.at({i}).params!=0')
+        emit(f'let h{i}=forma_folds_begin(edit book: f,design: {i},probe: {key},tuples: {r.get("tuples",0)},edit dst: store.as_mut_slice())')
         expect(f'h{i}!=0')
-        checks.append(f'forma_folds_probe(book: f,data:,design: home,probe: {key})==h{i}')
+        checks.append(f'forma_folds_probe(book: f,data:,design: {i},probe: {key})==h{i}')
         checks.append(f'data.read_u32_le(h{i}+12)=={r.get("tuples",0)} and data.read_u32_le(h{i}+16)=={len(r.get("errors",[]))}')
         prev = '0'
         for j,(name,kind,tuple_id,css,variant,bits,lookup,raw) in enumerate(r.get('values',[])):
@@ -100,7 +163,7 @@ def program():
             checks.append(f'let {row}=forma_folds_error(data:,h: h{i},i: {j})')
             checks.append(f'{row}!=0 and data.read_u32_le({row}+4)=={line} and data.read_u32_le({row}+8)=={col}')
             checks.append(eq(f'{row}+12', counted(code)+counted(message)))
-        expect(f'forma_folds_finish(edit book: f,edit dst: store.as_mut_slice())==h{i}')
+        expect(f'forma_probe_fold(designs:,design: {i},probe: {key},warnings: 0,fallbacks: 0,dials: 0,edit book: f,edit dst: store.as_mut_slice(),edit folds:)==h{i}')
     assert min(counts)>0 and len(oracle['probes'])==3
     emit('let data=store.as_slice().take(f.end)')
     for item in checks:
@@ -108,5 +171,10 @@ def program():
             emit(item)
         else:
             expect(item)
-    emit("return true")
+    emit("return folds.len==2 and folds.at(0).tokens==h0 and folds.at(1).icons==h1 and f.count==3")
+    out += ["", "@export_abi", "pub fn forma_handoff_input(index: u32,edit dst: Slice[u8]) -> u32:"]
+    out += [line.replace('return false', 'return 0') for line in prefix if not any(w in line for w in ('var store:', 'var folds:', 'var f='))]
+    emit("if index>=d.probes: return 0")
+    emit("chosen[0]=forma_design_probe(book: d,data: design,i: index)")
+    emit('return forma_materialize(data: design,chosen: chosen.as_slice(),stem: b"",at: 4,edit dst:,edit designs:)')
     return "\n".join(out)+"\n",dict(zip(("values","icons","errors"),counts))

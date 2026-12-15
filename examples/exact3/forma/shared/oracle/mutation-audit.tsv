@@ -79,6 +79,46 @@ shared/folding.lsrk	141	1	==	!=	refused	if h==0 or data.read_u32_le(h+16)!=0: re
 shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	false	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
 shared/folding.lsrk	146	1	and	or	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
 shared/folding.lsrk	146	1	(k==5 or k==6) and data.read_u32_le(p+8)==0	true	refused	if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+shared/materialize.lsrk	9	1	<=	<	refused	requires p+4<=dst.len
+shared/materialize.lsrk	40	1	!=	==	refused	if row!=value:
+shared/materialize.lsrk	40	1	row!=value	true	refused	if row!=value:
+shared/materialize.lsrk	46	1	n+20>as_u64(dst.len-p)	false	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	46	1	n+20>as_u64(dst.len-p)	true	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	49	1	band>0xffffffff-name_line or band>0xffffffff-value_line	false	refused	if band>0xffffffff-name_line or band>0xffffffff-value_line: return 0
+shared/materialize.lsrk	49	1	or	and	SURVIVED	if band>0xffffffff-name_line or band>0xffffffff-value_line: return 0
+shared/materialize.lsrk	62	1	<	<=	refused	for i in 0..<10:
+shared/materialize.lsrk	66	1	x==0	false	refused	if x==0: break
+shared/materialize.lsrk	66	1	x==0	true	refused	if x==0: break
+shared/materialize.lsrk	70	1	>	>=	refused	if n+20>as_u64(dst.len-p): return 0
+shared/materialize.lsrk	87	1	or	and	refused	if at==0 or at>dst.len: return 0
+shared/materialize.lsrk	87	1	at==0 or at>dst.len	true	refused	if at==0 or at>dst.len: return 0
+shared/materialize.lsrk	97	1	band!=0 and tag!=4 and tag!=5	false	refused	if band!=0 and tag!=4 and tag!=5:
+shared/materialize.lsrk	97	1	!=	==	refused	if band!=0 and tag!=4 and tag!=5:
+shared/materialize.lsrk	100	1	!=	==	refused	if parent!=4 and parent!=5: continue
+shared/materialize.lsrk	102	1	value==0	false	refused	if value==0: continue
+shared/materialize.lsrk	105	1	==	!=	refused	if end==0: return 0
+shared/materialize.lsrk	105	1	end==0	true	refused	if end==0: return 0
+shared/materialize.lsrk	106	1	tag>8	true	refused	if tag>8: continue
+shared/materialize.lsrk	107	1	heads[tag]==0	false	refused	if heads[tag]==0: heads[tag]=p
+shared/materialize.lsrk	107	1	==	!=	refused	if heads[tag]==0: heads[tag]=p
+shared/materialize.lsrk	111	1	stem.len!=0	true	refused	if stem.len!=0:
+shared/materialize.lsrk	118	1	==	!=	refused	if end==0: return 0
+shared/materialize.lsrk	118	1	end==0	true	refused	if end==0: return 0
+shared/materialize.lsrk	119	1	heads[4]==0	true	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	119	1	heads[4]==0	false	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	119	1	==	!=	refused	if heads[4]==0: heads[4]=p
+shared/materialize.lsrk	135	1	or	and	refused	if h==0 or design>=designs.len: return 0
+shared/materialize.lsrk	135	1	>=	>	refused	if h==0 or design>=designs.len: return 0
+shared/materialize.lsrk	136	1	!=	==	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	!=	==	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	or	and	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	136	1	dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe	false	refused	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+shared/materialize.lsrk	137	1	book.errors==0	false	refused	if book.errors==0:
+shared/materialize.lsrk	137	1	==	!=	refused	if book.errors==0:
+shared/materialize.lsrk	137	1	book.errors==0	true	refused	if book.errors==0:
+shared/materialize.lsrk	139	1	not folds.push(fold)	true	refused	if not folds.push(fold): return 0
+shared/materialize.lsrk	139	1	not folds.push(fold)	false	refused	if not folds.push(fold): return 0
+shared/materialize.lsrk	139	1	not	(removed)	refused	if not folds.push(fold): return 0
 shared/origins.lsrk	11	1	<=	<	refused	requires at+4<=dst.len
 shared/origins.lsrk	24	1	<=	<	refused	requires book.start+4+4*book.used<=data.len
 shared/origins.lsrk	25	1	>=	>	refused	if i>=book.used: return 0

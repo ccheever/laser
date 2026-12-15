@@ -12,19 +12,23 @@
   "rung1": {},
   "rung2": {
     "commands": [
-      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_design.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_design.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_design.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_design.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_design.wasm",
-      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_folding.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_folding.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_folding.wasm",
-      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_materialize.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_materialize.wasm",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_origins.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_origins.wasm --json",
       "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_origins.wasm",
       "python3 oracle/group_audit.py shared recorded",
-      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_handoff.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-shared/siblings/test_handoff.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $CARGO_TARGET_DIR/forma-shared/siblings/test_handoff.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm --json",
-      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm"
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm",
+      "node $FORMA_ROOT/oracle/materialize.mjs $CARGO_TARGET_DIR/forma-shared/test_handoff.wasm 3"
     ],
     "shared": {
       "modules": {
@@ -61,6 +65,23 @@
           "approved": 51,
           "residual": 68
         },
+        "shared/materialize.lsrk": {
+          "sha256": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+          "passed": 4,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": [
+            "laser_test_forma_materialize",
+            "laser_test_forma_materialized_fold",
+            "laser_test_forma_materialize_readers",
+            "laser_test_forma_package_lines"
+          ],
+          "approved": 655,
+          "residual": 771
+        },
         "shared/origins.lsrk": {
           "sha256": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
           "passed": 4,
@@ -81,10 +102,10 @@
       },
       "audit": {
         "command": "./shared/check.sh audit",
-        "seeded": 120,
-        "refused": 114,
-        "equivalent": 6,
-        "table_sha256": "d71e36c42258879f1a075c8b46b0fb259c179dc228d6971b65c0ea1db8fe45e5"
+        "seeded": 160,
+        "refused": 153,
+        "equivalent": 7,
+        "table_sha256": "e20e9ba9cbb2862b0f65500ba81df4370d3c82f4ed4bbfb37246a591256a8b7d"
       },
       "consumer": {
         "passed": 1,
@@ -96,12 +117,22 @@
         "wasm": [
           "laser_test_forma_lower_handoff"
         ],
-        "approved": 579,
-        "residual": 811,
+        "approved": 634,
+        "residual": 896,
         "values": 24,
         "icons": 2,
         "errors": 1,
-        "sha256": "9f0742be9aa38475069c9584b13840426643d158cad13e90912c2a1d88ceea81"
+        "sha256": "ebd7b6d5eeb99ce6335f028b406ec3b602defda8eb13c75b46dd12ec5968429a",
+        "probe_bytes": [
+          526,
+          526,
+          530
+        ],
+        "probe_sha256": [
+          "123ccd80fa4df7f2aac496ed8082724698af57ce47b7d2ca739c6fbf63574794",
+          "92495b6ec2ef1a5a08e8f3230e0757588b0599088c7f5d9cedb622adcae7bd80",
+          "f81c3f1b9f03d5223de01a83d62abf1db8ccda5401ddb4b74b9e9611146e1fe5"
+        ]
       }
     }
   },

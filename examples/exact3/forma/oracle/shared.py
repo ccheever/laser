@@ -35,6 +35,9 @@ def verify():
     caller = dst / "test_handoff.lsrk"
     c.write(caller, source)
     consumer = dict(**probe(caller), **counts, sha256=hashlib.sha256(source.encode()).hexdigest())
+    packets=handoff.materialized(c)
+    consumer["probe_bytes"]=[len(s) for s in packets]
+    consumer["probe_sha256"]=[hashlib.sha256(s).hexdigest() for s in packets]
     c.stage["shared"] = dict(modules=modules,audit=audit,consumer=consumer)
 
 if __name__=="__main__":
@@ -42,5 +45,6 @@ if __name__=="__main__":
     c.work.mkdir(exist_ok=True,parents=True)
     c.stage=c.report["rung2"]
     verify()
+    assert c.report["compiler_pin"]==c.compiler_pin() and c.report["tool_sha256"]==c.tools()
     c.write(Path("shared/evidence.json"),json.dumps(c.report,indent=2)+"\n")
     print(c.stage["shared"])

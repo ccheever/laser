@@ -191,3 +191,16 @@ The K arena retains source ID, band, original grammar bytes, parent,
 home, eligible aliases and every override handle. Read the name from
 the params row and the value from the selected base or when row.
 Pass the handle to Folding to retain independent outcomes.
+
+### Contract lower package and override callback
+
+Use [materialize.lsrk](shared/materialize.lsrk) after package admission.
+`forma_materialize` appends a frozen `FormaDesign` to the caller's arena.
+For each independent selection pass the original merged input, so no
+probe inherits another probe's replacements. The appended record's
+`params` and `tokens` are table handles for lower's `cl_design_probe`
+when the same loan also holds the merged design. The complete record
+is usable directly as well. Pass the resulting design index and the
+same probe key to both `forma_folds_begin` and `forma_probe_fold`.
+See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
+for byte offsets and lifetime rules.

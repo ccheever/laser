@@ -161,7 +161,7 @@ Keep the source bytes in the loan until all users finish.
   and source ID from this same row. Use the selected handle as the
   key to `forma_folds_begin` for an individual probe.
 
-The shared check runs a [two-module consumer](oracle/handoff.py).
+The shared check runs a [sibling consumer](oracle/handoff.py).
 It merges app and package text, resolves the full and short component
 names, selects the base and both conditional overrides, and retains
 the checker replies by probe. The [public Rust example](shared/oracle/handoff.rs)
@@ -169,3 +169,62 @@ supplies the callback inputs and independent value reads. The themes
 check regenerates the example on stock and on K-backed Forma and
 rejects any difference from [the recorded replies](shared/oracle/handoff.json).
 This does not port the contract AST visitor or replace lower's caller.
+
+## Design package and override materialization
+
+Vendor [shared/materialize.lsrk](shared/materialize.lsrk), the Design
+and Folding siblings above, `forma_parser.lsrk` and `forma_types.lsrk`.
+Run `python3 oracle/vendor.py "$destination"` from Forma to get this
+set. The types file is an unchanged copy of [types.lsrk](types.lsrk).
+Use the same copy for consumer imports. The parser imports its two
+records from that file. Keep the consuming module's filename distinct
+from `design.lsrk`.
+
+* `forma_materialize(data, chosen, stem, at, edit dst, edit designs)`
+  takes the merged rows through `book.end`, a slice of probe handles
+  from that book, a dial-reader stem, and the next unused byte in the
+  output loan. Start at 4. Supply an empty selection for the merged
+  design and an empty stem to omit synthetic readers. For range probes
+  lower provides the collision-free stem. The result is the new end.
+  Zero means no publication. Preserve the previous end on a short loan.
+  The new `Arena[FormaDesign]` index is the length before the call.
+* The fields in `FormaDesign` are byte offsets to the first frame of
+  each table, zero for absent. Frames begin with five u32s in order,
+  next sibling or zero, source ID, original row, selected value row and
+  effective value line. At byte 20 is the complete syntax record with
+  its own byte count, tag, effective declaration line, column and
+  payload. Advance by 20 plus the count to visit all rows, including
+  attached conditions, component parameters and exports. Source
+  handles refer back to the original unbanded rows. Synthetic readers
+  use original row zero and value row equal to the dial handle.
+* App definitions win as a whole. Package tokens, icons and their
+  conditions receive their requested line bands. Package components
+  remain available to alias resolution in the input rows. A selected
+  param keeps its name, kind and metadata, takes the chosen value and
+  its location, and loses its conditions. The other params are intact.
+* Run the parameter layout and checker on these tables once per probe.
+  Do not join the package declarations a second time. Start the result
+  with `forma_folds_begin` using the materialized design index and
+  selection key. Submit the checker rows or errors as above. Complete
+  the callback with `forma_probe_fold(designs, design, probe, warnings,
+  fallbacks, dials, edit book, edit dst, edit folds)`. Here `dst` is
+  the distinct result loan. A zero return leaves the result open.
+  Otherwise the returned header addresses the values or diagnostics.
+  On admission K appends a `FormaFolding` to `folds`, with this header
+  for both token and icon queries and the checker's auxiliary handles
+  unchanged. Refusals append no folding. The header remains queryable
+  by design and probe in both cases.
+
+[The K caller](shared/test_materialize.lsrk) exercises two package
+bands, replacement locations and dial readers. The differential test
+runs the [Wasm producer](oracle/materialize.mjs), decodes its packets
+through the syntax adapter and checks each resulting design against
+the independent stock merge and replacement in the Rust example.
+Lower retains package admission, profile substitution and range policy.
+
+When contract/lower is present, `./shared/check.sh lower` exercises
+its `cl_design_prepare`, `cl_design_probe` and `cl_design_motion` on
+these same arenas. [The independent driver](oracle/lower.py) copies
+the module under the filename `cl_design.lsrk` for this test and uses
+lower's own flags operation unchanged. The test records the exact
+consumer hashes in [lower.json](shared/oracle/lower.json).

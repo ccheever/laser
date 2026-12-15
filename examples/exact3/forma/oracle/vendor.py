@@ -10,7 +10,12 @@ def stage(dst, tests=False):
     for path in Path("shared").glob("*.lsrk"):
         if tests or not path.name.startswith("test_"):
             shutil.copyfile(path, dst / path.name)
-    (dst / "forma_parser.lsrk").write_text(production.library())
+    shutil.copyfile("types.lsrk", dst / "forma_types.lsrk")
+    schema = Path("types.lsrk").read_text().replace("pub record", "record")
+    parser = production.library()
+    assert parser.startswith(schema)
+    (dst / "forma_parser.lsrk").write_text(
+        'from "forma_types.lsrk" import FormaScan, FormaWork\n'+parser[len(schema):])
 
 
 if __name__ == "__main__":
