@@ -189,39 +189,144 @@
       "log": "log36"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_ed88ec755028cd9f abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_ed88ec755028cd9f.rlib",
-      "exit": 0,
+      "command": "$LASER test mut28.lsrk",
+      "exit": 1,
       "log": "log37"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_ed88ec755028cd9f.rlib $crate/oracle/adapter/constants.rs -o constants",
-      "exit": 0,
+      "command": "$LASER test mut29.lsrk",
+      "exit": 1,
       "log": "log38"
+    },
+    {
+      "command": "$LASER test mut30.lsrk",
+      "exit": 1,
+      "log": "log39"
+    },
+    {
+      "command": "$LASER test mut31.lsrk",
+      "exit": 1,
+      "log": "log40"
+    },
+    {
+      "command": "$LASER test mut32.lsrk",
+      "exit": 1,
+      "log": "log41"
+    },
+    {
+      "command": "$LASER test mut33.lsrk",
+      "exit": 1,
+      "log": "log42"
+    },
+    {
+      "command": "$LASER test mut34.lsrk",
+      "exit": 1,
+      "log": "log43"
+    },
+    {
+      "command": "$LASER test mut35.lsrk",
+      "exit": 1,
+      "log": "log44"
+    },
+    {
+      "command": "$LASER test mut36.lsrk",
+      "exit": 1,
+      "log": "log45"
+    },
+    {
+      "command": "$LASER test mut37.lsrk",
+      "exit": 1,
+      "log": "log46"
+    },
+    {
+      "command": "$LASER test mut38.lsrk",
+      "exit": 1,
+      "log": "log47"
+    },
+    {
+      "command": "$LASER test mut39.lsrk",
+      "exit": 1,
+      "log": "log48"
+    },
+    {
+      "command": "$LASER test mut40.lsrk",
+      "exit": 1,
+      "log": "log49"
+    },
+    {
+      "command": "$LASER test mut41.lsrk",
+      "exit": 1,
+      "log": "log50"
+    },
+    {
+      "command": "$LASER test mut42.lsrk",
+      "exit": 1,
+      "log": "log51"
+    },
+    {
+      "command": "$LASER test mut43.lsrk",
+      "exit": 1,
+      "log": "log52"
+    },
+    {
+      "command": "$LASER test mut44.lsrk",
+      "exit": 1,
+      "log": "log53"
+    },
+    {
+      "command": "$LASER test mut45.lsrk",
+      "exit": 1,
+      "log": "log54"
+    },
+    {
+      "command": "$LASER test mut46.lsrk",
+      "exit": 1,
+      "log": "log55"
+    },
+    {
+      "command": "$LASER test mut47.lsrk",
+      "exit": 1,
+      "log": "log56"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g2_46cfbfebcb8ba8e1 abi/g2.rs -Lnative=. -lstatic=g2 -o $CARGO_TARGET_DIR/g2-ffi/libg2_46cfbfebcb8ba8e1.rlib",
+      "exit": 0,
+      "log": "log57"
+    },
+    {
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/g2-ffi/libg2_46cfbfebcb8ba8e1.rlib $crate/oracle/adapter/constants.rs -o constants",
+      "exit": 0,
+      "log": "log58"
     },
     {
       "command": "./constants",
       "exit": 0,
-      "log": "log39"
+      "log": "log59"
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-2d -p exact-game-tiles -- --test-threads=2",
       "exit": 0,
-      "log": "log40"
+      "log": "log60"
     }
   ],
   "rungs": {
     "1": {
-      "approved": 17,
-      "residual": 24,
-      "functions": 13
+      "approved": 55,
+      "residual": 50,
+      "functions": 22
     },
     "2": {
-      "tests": 21,
-      "wasm": 21,
+      "tests": 38,
+      "wasm": 38,
       "vectors": {
         "quad": 1,
         "kind": 10,
         "encode": 48,
+        "metrics": 1,
+        "bitmap": 103,
+        "raster": 2,
+        "format": 72,
+        "place": 12,
         "sort": 244
       },
       "refused": [
@@ -252,7 +357,27 @@
         "glyph<<8",
         "layer<<16",
         "alpha!=255",
-        "blend==0 and alpha"
+        "blend==0 and alpha",
+        "ch<32 or ch>126 or glyph",
+        "(ch-32)*5",
+        "original: 0x40c00000",
+        "if not found: return",
+        "(ch-32)*7+j",
+        "index>=14",
+        "return G2_FONT_WIDTH",
+        "bits>>(4-x)",
+        "channel=255",
+        "raw>>63",
+        "as_u64(0)-%raw",
+        "if percent!=0",
+        "dst[n]=11",
+        "seconds=value%60",
+        "value=value/60",
+        "n-start<digits",
+        "dst[n]=10",
+        "if ignore==0:",
+        "f32_from_bits(x)+f32_from_bits(dx)",
+        "-g2_float(height)"
       ]
     },
     "3": {
@@ -266,7 +391,7 @@
           "ignored": 0
         }
       },
-      "archive_sha256": "ed88ec755028cd9f682fe3b1a52a09aa900b5e6d261b45afe14d64edb50cce75"
+      "archive_sha256": "46cfbfebcb8ba8e12e02f9bd81fe2101077dc38b2f52242998e23a50b482155d"
     }
   }
 }
