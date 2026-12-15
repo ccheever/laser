@@ -77,8 +77,10 @@ pub fn controls(cases: &mut Vec<Value>) {
         };
         roles::note_accent(&mut cx, ink);
         let (r, d) = cx.accent_ink.unwrap_or((3.0, false));
-        cases.push(json!(["control_roles_note_accent",[ink.is_some(),r,d],
-            {"ret":true,"ink":if ink.is_some(){[1,r.to_bits(),d as u64]}else{[0;3]}}]));
+        cases.push(
+            json!(["control_roles_note_accent",[ink.is_some(),r.to_bits(),d],
+            {"ret":true,"ink":if ink.is_some(){[1,r.to_bits(),d as u64]}else{[0;3]}}]),
+        );
         if i != 0 && i != 13 {
             cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
         }
@@ -118,5 +120,65 @@ pub fn controls(cases: &mut Vec<Value>) {
                 ids
             ]));
         }
+    }
+}
+
+pub fn floats(cases: &mut Vec<Value>) {
+    let file = contract_syntax::parse("component App\n  view\n    button buttonStyle=\"filled\"\n")
+        .unwrap();
+    let nodes = &file.components[0].view;
+    let edge = 3.0f64.to_bits();
+    for (i, bits) in [
+        0,
+        1,
+        1 << 63,
+        (1 << 63) + 1,
+        f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+        0xfff8000000000037,
+        0x7ff0000000000001,
+        edge - 1,
+        edge,
+        edge + 1,
+        (-1.239f64).to_bits(),
+        2.99f64.to_bits(),
+        f64::MIN.to_bits(),
+        (-1e100f64).to_bits(),
+        f64::MIN_POSITIVE.to_bits(),
+        0.001f64.to_bits(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut cx = LowerCx::default();
+        let dark = i % 2 == 1;
+        cx.roles.push(("AccentColor".into(), Span::at(1, 1, 1, 0)));
+        roles::note_accent(&mut cx, Some((f64::from_bits(bits), dark)));
+        let (stored, d) = cx.accent_ink.unwrap();
+        cases.push(json!(["control_roles_note_accent",[true,bits,dark],
+            {"ret":true,"ink":[1,stored.to_bits(),d as u64]}]));
+        let mut errors = vec![];
+        roles::unreachable(&cx, nodes, &file.styles, &mut errors);
+        let mut v = View::new(&file.styles);
+        v.pack(&cx, nodes);
+        let mut text = String::new();
+        let mut rows = vec![];
+        for e in errors {
+            text += &e.message;
+            rows.extend([
+                match e.id {
+                    "forma-contrast" => 1,
+                    "forma-unreachable" => 2,
+                    _ => panic!(),
+                },
+                v.spans.iter().position(|s| *s == e.span).unwrap(),
+                text.len(),
+            ]);
+        }
+        cases.push(
+            json!(["control_roles",[v.text,v.attrs,v.expr,v.classes,v.nodes,v.targets,v.roles,{"bits":bits},d],
+            {"ret":rows.len()/3,"records":rows,"dst":text}]),
+        );
     }
 }

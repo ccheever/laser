@@ -38,7 +38,9 @@ impl<'a> Rows<'a> {
 pub(crate) fn note_accent(cx: &mut LowerCx, ink: Option<(f64, bool)>) {
     let mut dst = [0; 3];
     let (ratio, dark) = ink.unwrap_or_default();
-    assert!(k::cl_control_roles_note_accent(ink.is_some(), ratio, dark, &mut dst).unwrap());
+    assert!(
+        k::cl_control_roles_note_accent(ink.is_some(), ratio.to_bits(), dark, &mut dst).unwrap()
+    );
     cx.accent_ink = (dst[0] != 0).then_some((f64::from_bits(dst[1]), dst[2] != 0));
 }
 

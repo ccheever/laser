@@ -39,6 +39,8 @@ seeds=[
     (480,'rows_identify','dst[i]=old','dst[i]=i'),
     (481,'rows_capture','if labels.len%6!=0','if labels.len%6==0'),
     (484,'rows_select','if start!=text.len','if start==text.len'),
+    (513,'control_roles_note_accent','ink[1]=ratio_bits','ink[1]=0'),
+    (516,'control_roles','ratio<3.0','ratio<3.0 and ratio>=0.0'),
     (507,'rows_leaf_order','return 4294967296+as_u64(n)','return as_u64(n)'),
 ]
 
