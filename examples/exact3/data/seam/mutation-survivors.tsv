@@ -1,6 +1,6 @@
 file	line	was	became	reason
 request_socket_native.lsrk	11	0	1	Both arms assign n from gr_put before the first read. The initializer has no effect.
-request_socket_native.lsrk	14	n>dst.len	n>=dst.len	Only equality differs. At equality the remaining space is zero and the quoted name always contains at least the opening and closing quote. Both versions refuse. A separate exact-fit case kills >= on the second comparison.
+request_socket_native.lsrk	14	>	>=	This is the comparison of n and dst.len. Only equality differs. At equality the remaining space is zero and the quoted name always contains at least the opening and closing quote. Both versions refuse. A separate exact-fit case kills >= on the second comparison.
 canvas.lsrk	20	<	<=	This branch handles only renderer failures. Every nonzero diagnostic contains at least one text byte after its tag. At destination length 14 the second comparison already rejects the nonempty message.
 canvas.lsrk	56	false	true	Every frame cause is a fixed ASCII identifier. JS quoting only adds escapes for U+2028 and U+2029 here. The separate surface string test exercises that distinction.
 canvas.lsrk	96	>	>=	This is the comparison of p with dst.len. Equality makes dst.len-p zero and the following check rejects any space below five. The other comparison on this line was killed.
@@ -9,3 +9,10 @@ encoding.lsrk	117	>=	>	The inner duplicate scan only visits complete earlier str
 fetch_template.lsrk	125	<	<=	base_quote returns a negative error or an opening and closing quote with zero or more escaped bytes. The only value changing this branch is zero, which it cannot return.
 fetch_template_native.lsrk	10	true	false	The adapter supplies valid JSON from its value events. For finite JSON inputs the parser's decimal conversion mode can change numeric bits, but the only results used here are tree indices and string fields. Neither reads numeric bits.
 fetch_template_native.lsrk	10	0	1	This is the back offset, used only for an error column. The lookup never renders parse diagnostics. The other zero on this line initializes the input cursor and its mutation was refused.
+normalized.lsrk	13	true	false	The constant gr_DEVELOPMENT is ASCII development. The only additional escapes in JS mode are U+2028 and U+2029.
+normalized.lsrk	38	<	<=	At the final component the local cursor advances once more and the loop exits in both cases. No subsequent output uses the cursor. Path components in the grant parser fit below the reserved maximum offset.
+normalized.lsrk	53	>	>=	At p equal to dst.len there are zero bytes left. The next test already rejects any capacity below 18.
+lib.lsrk	10	plan_value_tag(v)==255	false	For an invalid import the tag is 255. The later plan_value_release returns false on that tag so both branches return SEAM_NONE without touching the caller output. Valid imports pass both guards.
+lib.lsrk	10	255	254	Import emits only valid tags or 255. Tag 254 cannot occur and the release check still rejects 255 before the first output store.
+lib.lsrk	10	255	256	The tag is an eight-bit field. The changed early check never fires and release still rejects 255 before publication.
+text.lsrk	32	>	>=	On the first comparison only p equal to dst.len changes. A decimal has at least one digit, so the remaining zero bytes already fail the size test. The exact-fit guard rejects the change to the second comparison.

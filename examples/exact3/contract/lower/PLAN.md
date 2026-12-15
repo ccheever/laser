@@ -196,3 +196,9 @@ initial orders recorded in oracle/groups.py. A new top-level module
 without a manifest follows the initial order. Tests belong in oracle
 or a file matching the test exclusions. Include all landed production
 files even before an individual module has earned a rung.
+
+A group can list a vendored dependency under its own vendor directory
+in sources.txt. The joined build uses one copy of each vendor-relative
+path. Plan paths in assets correspond to plan/semantics/paths in the
+lead snapshot. Subsequent copies must match after import removal and
+final newline normalization. Any other difference stops the join.

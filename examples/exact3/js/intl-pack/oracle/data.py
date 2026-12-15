@@ -28,12 +28,24 @@ def parse(path):
 def literal(name,b):
     return 'const JP_'+name+': Slice[u8]=b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in b)+'"\n'
 def fallback(markers):
+    # Read-only lookup view for locale closure. The production writer always
+    # encodes both singleton markers afresh from their typed records.
     def var(n):
         if n<128:return bytes([n])
         return bytes([128|(n&127)])+var(n>>7)
     frame=b"EXICU02\0"+var(2)
     for h,s,c,r in markers[:2]:
-        value=r[0][2]
+        raw=r[0][2]
+        value=b''
+        while raw:
+            if raw[0]==0:
+                value+=raw[1:2]
+                raw=raw[2:]
+                continue
+            assert raw[0]==3
+            length=int.from_bytes(raw[1:5],'little')
+            value+=var(length)+raw[5:5+length]
+            raw=raw[5+length:]
         frame+=var(len(value))+value
     frame+=var(2)
     for i,(h,s,c,r) in enumerate(markers[:2]):

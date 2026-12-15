@@ -1,0 +1,9 @@
+// Two raw binary32 words per vector. Callers retain the slice for this call.
+fn p2_vec(x: Slice[u32], at: u32) -> GMV2:
+	return GMV2(x: f32_from_bits(x[at]), y: f32_from_bits(x[at+1]))
+
+fn p2_finite(a: GMV2) -> bool:
+	return gm_finite(a.x) and gm_finite(a.y)
+
+fn p2_cross(a, b: GMV2) -> f32:
+	return a.x*b.y-a.y*b.x

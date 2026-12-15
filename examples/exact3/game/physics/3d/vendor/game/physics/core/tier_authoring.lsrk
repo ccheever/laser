@@ -1,0 +1,57 @@
+pub fn pc_motion(code: u32) -> u32:
+	if code>PC_DYNAMIC: return 3
+	return code
+
+pub fn pc_initial_velocity(motion: u32, still: bool) -> u32:
+	if still: return 0
+	if motion==PC_STATIC: return 2
+	if motion==PC_KINEMATIC: return 1
+	return 0
+
+pub fn pc_body_coefficients(gravity, linear, angular: f32) -> bool:
+	let zero: f32=0.0
+	return gm_finite(gravity) and gm_finite(linear) and gm_finite(angular) and linear>=zero and angular>=zero
+
+pub fn pc_body_material(friction, restitution: f32) -> bool:
+	let zero: f32=0.0
+	let one: f32=1.0
+	return gm_finite(friction) and friction>=zero and restitution>=zero and restitution<=one
+
+pub fn pc_density(density: f32) -> bool:
+	let zero: f32=0.0
+	return gm_finite(density) and density>zero
+
+pub fn pc_reciprocal(inverse: f32) -> f32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	if inverse>zero: return one/inverse
+	return f32_from_bits(0x7f800000)
+
+pub fn pc_wake(flags, quiet: u32) -> bool:
+	return flags!=0 or quiet!=0
+
+pub fn pc_asleep(flags: u32) -> bool:
+	return (flags&PC_FLAG_ASLEEP)!=0
+
+pub fn pc_rolling(registered: bool, arm: f32, any_part: bool) -> u32:
+	let zero: f32=0.0
+	if not registered: return 1
+	if not gm_finite(arm): return 2
+	if arm<zero: return 3
+	if not any_part: return 4
+	return 0
+
+// After validation, issue only the writes that actually change a row.
+pub fn pc_replace_shape(shape_changed, mass_changed: bool) -> u32:
+	var commands: u32=0
+	if shape_changed: commands=5
+	if mass_changed: commands=commands|6
+	return commands
+
+pub fn pc_set_motion(old, next: u32, target, velocity, force: bool) -> u32:
+	if old==next: return 0
+	var commands: u32=1
+	if target: commands=commands|2
+	if velocity: commands=commands|4
+	if force: commands=commands|8
+	return commands

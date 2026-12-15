@@ -202,3 +202,120 @@ pub fn ss_session_compact(s: Slice[u8],base: u32,edit state: Slice[u64],edit dst
 			state[j]=sw_span(p: c.p,n: sw_len(span))
 			let _=sw_copy(edit b: dst,edit c:,src: s,s: span)
 	return c.p
+
+fn ss_choice(words: Slice[u8],idx: u32,edit dst: Slice[u8],edit c: SwIO) -> unit:
+	let _=ss_kind_word(list: words,index: as_u64(idx),edit pool: dst,edit c:)
+	return
+
+fn ss_preset_field(idx,value: u32,edit dst: Slice[u8],edit c: SwIO) -> unit:
+	if value==0: return
+	if idx==0:
+		let _=ss_choice(words: SW_SURFACE,idx: value,edit dst:,edit c:)
+	else if idx==1:
+		let _=ss_choice(words: SW_TONE,idx: value,edit dst:,edit c:)
+	else if idx==2:
+		let _=ss_choice(words: SW_EMPHASIS,idx: value,edit dst:,edit c:)
+	else if idx==5:
+		let _=ss_choice(words: SW_ALIGN,idx: value,edit dst:,edit c:)
+	else:
+		let _=ss_choice(words: SW_SPACING,idx: value,edit dst:,edit c:)
+	return
+
+@export_abi
+pub fn ss_style_spec_from_preset(preset: u64,edit dst: Slice[u8],edit ends: Slice[u32]) -> bool:
+	if ends.len<6: return false
+	var c=sw_io()
+	for j in 0..<6:
+		let _=ss_preset_field(idx: j,value: as_u32((preset>>(j*8))&255),edit dst:,edit c:)
+		ends[j]=c.p
+	return c.err==0
+
+fn ss_preset_hint(idx: u32,key: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let word=sw_span(p: 0,n: key.len)
+	if idx==0: return ss_hint(words: SW_SURFACE,pool: key,key: word,edit dst:)
+	if idx==1: return ss_hint(words: SW_TONE,pool: key,key: word,edit dst:)
+	if idx==2: return ss_hint(words: SW_EMPHASIS,pool: key,key: word,edit dst:)
+	if idx==5: return ss_hint(words: SW_ALIGN,pool: key,key: word,edit dst:)
+	return ss_hint(words: SW_SPACING,pool: key,key: word,edit dst:)
+
+const SS_WIRE_ERRORS: Slice[u8]=b"InvalidTag|ProfileMismatch|BadVersion|Truncated|InvalidTag|BudgetExceeded|CyclicParent|DepthExceeded|CyclicFormula|DuplicateAssignTarget|NonTextStringSink|NestedTableScan|OpLimitExceeded|InvalidUtf8|TrailingBytes|InvalidStyleIr|UnsupportedNodeKind|"
+
+// Return two adjacent UTF-8 strings. A missing fix ends at split.
+@export_abi
+pub fn ss_template_error(kind,detail: u32,name,screen,hint: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var c=sw_io()
+	var split: u32=0
+	if kind==1:
+		let _=sw_text(edit b: dst,edit c:,t: b"ScreenTemplate nesting depth 33 exceeds MAX_DEPTH_FIRST_PARTY (32)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"keep tree nesting <= 32 levels")
+	else if kind==2:
+		let _=sw_text(edit b: dst,edit c:,t: b"unknown style.")
+		let _=ss_choice(words: SW_FIELDS,idx: detail,edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b" '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_byte(edit b: dst,edit c:,v: 39)
+		split=c.p
+		if c.err!=0 or dst.len-c.p<32: return 0
+		c.p+=ss_preset_hint(idx: detail,key: name,edit dst: dst.tail_mut(split))
+	else if kind==3 and detail==0:
+		let _=sw_text(edit b: dst,edit c:,t: b"exceeded 64 distinct SPT1 style presets")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"reuse existing style presets across nodes")
+	else if kind==3:
+		let _=sw_text(edit b: dst,edit c:,t: b"ScreenTemplate node count exceeds MAX_FIRST_PARTY_NODES (4096)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"keep at most 4096 nodes")
+	else if kind==4:
+		let _=sw_text(edit b: dst,edit c:,t: b"duplicate named slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' in ScreenTemplate")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"give every patchable slot a unique name")
+	else if kind==5:
+		let _=sw_text(edit b: dst,edit c:,t: b"screen '")
+		let _=sw_text(edit b: dst,edit c:,t: screen)
+		let _=sw_text(edit b: dst,edit c:,t: b"' exceeded wire limits: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"reduce node count, string length, or style presets within wire ceilings")
+	else if kind==6:
+		let _=sw_text(edit b: dst,edit c:,t: b"unknown slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' on screen '")
+		let _=sw_text(edit b: dst,edit c:,t: screen)
+		let _=sw_byte(edit b: dst,edit c:,v: 39)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: hint)
+	else if kind==7:
+		let _=sw_text(edit b: dst,edit c:,t: b"slot '")
+		let _=sw_text(edit b: dst,edit c:,t: name)
+		let _=sw_text(edit b: dst,edit c:,t: b"' value length ")
+		let _=ss_decimal(edit dst:,edit c:,v: detail)
+		let _=sw_text(edit b: dst,edit c:,t: b" exceeds MAX_STRING_BYTES (1024)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"truncate UTF-8 value to <= 1024 bytes")
+	else if kind==8:
+		let _=sw_text(edit b: dst,edit c:,t: b"update touches ")
+		let _=ss_decimal(edit dst:,edit c:,v: detail)
+		let _=sw_text(edit b: dst,edit c:,t: b" distinct slots, exceeding MAX_SLOT_DELTA_PATCHES (64)")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"split updates into batches of at most 64 distinct slots")
+	else if kind==9:
+		let _=sw_text(edit b: dst,edit c:,t: b"screen session sequence reached u64::MAX")
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"mint a fresh ScreenSession / channel epoch")
+	else if kind==10:
+		let _=sw_text(edit b: dst,edit c:,t: b"SlotDelta failed checked wire encoding: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+		let _=sw_text(edit b: dst,edit c:,t: b"ensure all slot patches obey wire byte and patch ceilings")
+	else if kind==11 or kind==12:
+		if kind==11:
+			let _=sw_text(edit b: dst,edit c:,t: b"checkpoint frame failed encoding: ")
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b"checkpoint chunk failed encoding: ")
+		let _=ss_choice(words: SS_WIRE_ERRORS,idx: detail,edit dst:,edit c:)
+		split=c.p
+	if c.err!=0: return 0
+	return sw_span(p: split,n: c.p)

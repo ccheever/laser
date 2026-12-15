@@ -250,3 +250,70 @@ identical output hashes. The schema archive files were byte-identical
 before and after both invocations. The local runner copied the verified
 receipt out of scratch after the run. The newline count is 1,264 across
 the four original files. The earlier 1,268 counted an extra line per file.
+
+## Independent audit response
+
+[observed] The reviewer refuted rung 3. The current
+[ownership ledger](coverage.csv) supersedes earlier claims. All four
+files stop at rung 2. In particular, the arena exercises in the direct
+K replay did not establish who grows the integrated Vec. The unmodified
+Rust callers borrow the Vec itself. A K cursor and a K bounds check leave
+those edits under Rust ownership. The build and digest rows also name the
+remaining Rust serialization and dispatch work. The lead's aggregate
+table at 57ddbe47c still duplicates these paths. I recorded the four
+corrections for the lead in the lane handoff.
+
+[observed] A second split cost came from sharing text between a build
+generator and a hosted reader. Removing export annotations did not
+remove four global definitions. macOS accepted the pair of archives
+and Linux rejected it. The hosted build now combines the two users in
+one translation unit. The check counts definitions in that archive.
+The standalone generator remains usable without the hosted store.
+The current lead's group runner removes the receipt in a disposable
+checkout. The schema runner fills that vacant path while preserving an
+existing tracked receipt and emitting its fresh evidence in scratch.
+
+[observed] The [audit response](AUDIT-RESPONSE.md) lists the original
+mismatches and regression vectors. The first red differential replay
+failed 17 of 32 cases. A second experiment over combinations of twenty
+names, twenty extensions, nine tables and three modes found 18 signed-zero
+differences. K had compared the serialized tokens byte for byte. Rust
+compares JSON float values for selection and serializes the chosen values
+with their signs. Scalar and nested cases failed on all three arms before
+that fix. After the fix the cross-product passed 10,800 of 10,800. The
+adapter produced the same complete harvester stream as the pinned Rust,
+including the panic decisions.
+
+[observed] The paired repeat in [oracle/response.csv](oracle/response.csv)
+uses the protocol under Measurement above. The median times were 958,906 ns
+for K and 176,777 ns for shipping Rust. The median within-pair K/Rust
+ratio was 6.06 with quartiles 5.29 and 6.56. The Rust control ratio was
+1.04 with quartiles 1.00 and 1.11. Peak requested live bytes remained
+476,872 in K over three allocations and 381,269 in Rust over 3,056
+allocations and reallocations. Both returned to baseline. This measures
+only parsing and the core ABI digest on a shared machine. Integrated
+performance and adoption remain open. The group baseline shows a loss.
+No reviewers were convened in this lane and no language change is proposed.
+
+[observed] Clean archive 166150558 passed the 61-command check on
+macOS arm64. The 129 distinct tests and 38 short repeats on each arm
+include 44 digest tests in the full replay. All 19 deliberate mutations
+failed, including s1, s2, s4 and s7 with 1, 1, 1 and 3 failing tests.
+The native run passed 94 capacity and refusal probes, 71 schema variants
+(5 accepted and 66 rejected) and five adapter boundaries. Cargo passed
+164 plan tests with three existing ignores and three observe tests.
+The wire module passed 240 Wasm cases. The hosted arena probe remains
+unsupported on Wasm with "unknown type name 'LaserArena'". Lean approved
+1,074 of 1,771 generator sites and 24 of 35 wire sites per target,
+leaving 697 and 11 residual. The native hosted library includes both
+and had 2,096 of 2,875 sites approved, leaving 779 residual.
+
+[observed] The receipt checks two preflight runs. Run 0 supplied 13
+files. After the scalar and absent-token probes were added, run 1
+supplied all three joins that read those probes (digest, hash and json).
+Of 569 sampled changes, the runner rejected 560. The nine equivalent
+changes include a strict numeric-prefix comparison explained in
+mutation-survivors.tsv. An earlier archive run was stopped during row
+tests when signed zero exposed a new failure. Its receipt was discarded.
+The final archive remained byte-identical through the full check and
+a separate emit with RUST_TREE unset. The repository gate passed.

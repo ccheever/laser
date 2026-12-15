@@ -1,0 +1,69 @@
+// One item is projected by tag, bits, primary text and original call text.
+// Only a request (3) can cause the caller to consult Names. It then
+// resubmits the item with a typed answer. Errors carry the public words.
+fn forma_motion_reads(prefix, value, suffix: Slice[u8]) -> bool:
+	var s: FixedArray[u8,4144]=fixed_new()
+	var n=forma_add(edit dst: s.as_mut_slice(), pos: 0, s: prefix)
+	n=forma_add(edit dst: s.as_mut_slice(), pos: n, s: value)
+	n=forma_add(edit dst: s.as_mut_slice(), pos: n, s: suffix)
+	if n==FORMA_SHORT: return false
+	var rows: FixedArray[f64,1269]=fixed_new()
+	var meta: FixedArray[u32,4]=fixed_new()
+	return motion_transitions_parse(s: s.as_slice().take(n), edit dst: rows.as_mut_slice(), edit meta: meta.as_mut_slice())==0
+
+fn forma_motion_result(edit dst: Slice[u8], bits: u64) -> u32:
+	var p=forma_write(edit dst:, pos: 0, v: 0)
+	p=forma_write(edit dst:, pos: p, v: as_u32(bits))
+	return forma_write(edit dst:, pos: p, v: as_u32(bits>>32))
+
+fn forma_motion_word(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:, pos: 0, v: 0)
+	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+	for i in 0..<s.len:
+		dst[p+i]=forma_vlower(s[i])
+	return p+s.len
+
+@export_abi
+pub fn forma_motion(op, tag: u32, bits: u64, name, text: Slice[u8], answer: u32, ms: u64, other: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len) or base_validate(other)!=as_u64(other.len): return FORMA_SHORT
+	let keyword=motion_word_lookup(word: name, table: MOTION_WORD_EASING_KEYWORDS)!=MOTION_NONE
+	if op==0:
+		if keyword: return forma_motion_word(s: name, edit dst:)
+		return forma_write(edit dst:, pos: 0, v: 1)
+	let seconds=forma_equal(a: name, b: b"s")
+	let time=tag==4 and (seconds or forma_equal(a: name, b: b"ms"))
+	let call=tag==6 and (forma_equal(a: name, b: b"linear") or forma_equal(a: name, b: b"cubic-bezier") or forma_equal(a: name, b: b"steps") or forma_equal(a: name, b: b"-exact-spring"))
+	if op==1:
+		if time: return forma_write(edit dst:, pos: 0, v: 5)
+		if call or (tag==0 and keyword): return forma_write(edit dst:, pos: 0, v: 6)
+		return forma_write(edit dst:, pos: 0, v: 9)
+	if tag==0 and answer==0: return forma_write(edit dst:, pos: 0, v: 3)
+	if op==2:
+		if tag==9: return forma_vfail(edit dst:, id: 1, a: b"a duration is one time", b: b"", c: b"")
+		if tag==0:
+			if answer==2: return forma_motion_result(edit dst:, bits: ms)
+			if answer==1: return forma_vfail(edit dst:, id: 2, a: b"`", b: name, c: b"` is no duration token")
+			return forma_vfail(edit dst:, id: 1, a: b"`", b: name, c: b"` is not a duration")
+		if tag==2 and (bits<<1)==0: return forma_motion_result(edit dst:, bits: 0)
+		if tag!=4: return forma_vfail(edit dst:, id: 1, a: b"a duration is a time, `150ms` or `0.15s`", b: b"", c: b"")
+		var num: FixedArray[u8,350]=fixed_new()
+		if time:
+			var value=bits
+			if seconds: value=f64_to_bits(f64_from_bits(bits)*1000.0)
+			let size=forma_number(bits: value, edit dst: num.as_mut_slice())
+			if forma_motion_reads(prefix: b"opacity ", value: num.as_slice().take(size), suffix: b"ms"):
+				return forma_motion_result(edit dst:, bits: value)
+		let k=forma_number(bits:, edit dst: num.as_mut_slice())
+		let p=forma_vfail(edit dst:, id: 1, a: b"`", b: num.as_slice().take(k), c: name)
+		if time: return forma_add(edit dst:, pos: p, s: b"` is no duration a transition takes")
+		return forma_add(edit dst:, pos: p, s: b"`: a duration is in `ms` or `s`")
+	if tag==9: return forma_vfail(edit dst:, id: 1, a: b"an easing is one keyword or function", b: b"", c: b"")
+	if tag==0:
+		if answer==3: return forma_vfail(edit dst:, id: 0, a: other, b: b"", c: b"")
+		if answer!=1: return forma_vfail(edit dst:, id: 1, a: b"`", b: name, c: b"` is not an easing")
+		if keyword: return forma_motion_word(s: name, edit dst:)
+		return forma_vfail(edit dst:, id: 2, a: b"`", b: name, c: b"` is no easing token or keyword")
+	if not call: return forma_vfail(edit dst:, id: 1, a: b"an easing is a keyword or an easing function", b: b"", c: b"")
+	if forma_motion_reads(prefix: b"opacity 1s ", value: text, suffix: b"") or forma_motion_reads(prefix: b"opacity ", value: text, suffix: b""):
+		return forma_vfail(edit dst:, id: 0, a: text, b: b"", c: b"")
+	return forma_vfail(edit dst:, id: 1, a: b"`", b: text, c: b"` is no easing a transition takes")

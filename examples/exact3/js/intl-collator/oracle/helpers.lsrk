@@ -36,4 +36,13 @@ fn jc_message(status: u32, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var error: FixedArray[u8, 128]=fixed_new()
 	let n=jc_open_error(status:, edit dst: error.as_mut_slice())
-	return n==want.len and error.as_slice().eq_at(0,want)
+	if n!=want.len: return false
+	for i in 0..<n:
+		if error[i]!=want[i]: return false
+	return true
+
+@export_abi
+pub fn test_jc_message_content() -> bool:
+	facets no_gc, fuel
+	if not jc_message(status: 1, want: b"invalid icu.postcard magic header"): return false
+	return not jc_message(status: 1, want: b"invalid icu.postcard magic headeX")

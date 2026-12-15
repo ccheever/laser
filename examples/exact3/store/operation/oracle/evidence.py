@@ -109,14 +109,15 @@ report = {
     'command': './check.sh',
     'rungs': {
         '1': {
-            'commands': ['bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
+            'commands': ['python3 oracle/tools.py', 'bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
             'table': approved('table.log'), 'op': approved('build'),
             'operation_with_bridge': approved('integrate.log'),
         },
         '2': {
             'commands': [
                 'cargo test --offline --locked --release -p exact-operation',
-                'compare oracle/hex.rs', 'bash oracle/replay.sh',
+                'cargo test --no-run --offline --locked --release -p exact-operation --message-format=json',
+                'python3 oracle/artifacts.py', 'compare oracle/hex.rs', 'bash oracle/replay.sh',
                 'laser test $S/all.lsrk --target=native64 --json',
                 'python3 oracle/batches.py (laser test $S/batchN.lsrk --json)',
                 'python3 oracle/mutate.py', 'python3 oracle/table.py',

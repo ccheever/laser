@@ -1,0 +1,88 @@
+@export_abi
+pub fn co_allows(excluded: bool,mask,layers: u32,sensor,sensors,unlayered: bool,seeds: u32) -> bool:
+	if excluded: return false
+	let layered=unlayered or (mask&layers)!=0 or ((seeds&32)!=0 and layers!=0)
+	return layered and (not sensor or sensors or (seeds&16)!=0)
+
+fn co_float_key(distance: u32) -> u32:
+	if distance>=0x80000000: return distance^0xffffffff
+	return distance^0x80000000
+
+@export_abi
+pub fn co_order(x,y: u32,a,b: u64,has_a,has_b: bool,i,j: u64) -> u32:
+	if x!=y:
+		if co_float_key(x)<co_float_key(y): return 0
+		return 2
+	if a!=b:
+		if a<b: return 0
+		return 2
+	if has_a!=has_b:
+		if has_b: return 0
+		return 2
+	if not has_a or i==j: return 1
+	if i<j: return 0
+	return 2
+
+// High bit distinguishes an unrestricted query from a mask of all ones.
+@export_abi
+pub fn co_spatial(mask: u32,unlayered: bool,seeds: u32) -> u64:
+	if unlayered and (seeds&65536)==0: return 0x100000000
+	if (seeds&32)!=0: return 0xffffffff
+	return as_u64(mask)
+
+@export_abi
+pub fn co_prepare(n,held: u64,seeds: u32) -> u32:
+	var flags: u32=0
+	if (seeds&2048)!=0: flags=1
+	if held<n or flags==1: flags=flags|2
+	if (seeds&8)!=0: flags=flags|4
+	return flags
+
+@export_abi
+pub fn co_box_query(bounds: Slice[u64],edit dst: MutSlice[u32]) -> bool:
+	if bounds.len!=6 or dst.len!=6: return false
+	let lo=co_read(v: bounds,at: 0)
+	let hi=co_read(v: bounds,at: 3)
+	let pad=co_max(a: co_most(lo),b: co_most(hi))*(1.0/4194304.0)
+	for i in 0..<3:
+		dst[i]=co_outward(bits: f64_to_bits(co_at(v: lo,i:)-pad),up: false)
+		dst[i+3]=co_outward(bits: f64_to_bits(co_at(v: hi,i:)+pad),up: true)
+	return true
+
+// Sort borrowed hit handles by total distance, owner, optional part,
+// then input position. The original payloads stay in the caller's slice.
+fn co_hit_less(keys: Slice[u64],a,b: u32) -> bool:
+	let i=a*4
+	let j=b*4
+	let cmp=co_order(x: as_u32(keys[i]),y: as_u32(keys[j]),a: keys[i+1],b: keys[j+1],has_a: keys[i+2]!=0,has_b: keys[j+2]!=0,i: keys[i+3],j: keys[j+3])
+	return cmp==0 or (cmp==1 and a<b)
+
+fn co_hit_sift(keys: Slice[u64],edit p: MutSlice[u32],start,n: u32) -> bool:
+	facets no_gc, fuel
+	var root=start
+	let v=p[root]
+	while root<n/2:
+		var child=root*2+1
+		if child+1<n and co_hit_less(keys:,a: p[child],b: p[child+1]): child+=1
+		if not co_hit_less(keys:,a: v,b: p[child]): break
+		p[root]=p[child]
+		root=child
+	p[root]=v
+	return true
+
+@export_abi
+pub fn co_hit_order(keys: Slice[u64],edit p: MutSlice[u32]) -> bool:
+	facets no_gc, fuel
+	if keys.len%4!=0 or p.len!=keys.len/4: return false
+	let n=p.len
+	for i in 0..<n: p[i]=i
+	let half=n/2
+	for i in 0..<half:
+		let heap=co_hit_sift(keys:,edit p:,start: half-1-i,n:)
+	for i in 1..<n:
+		let last=n-i
+		let swap=p[last]
+		p[last]=p[0]
+		p[0]=swap
+		let heap=co_hit_sift(keys:,edit p:,start: 0,n: last)
+	return true
