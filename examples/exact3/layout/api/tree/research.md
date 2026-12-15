@@ -395,3 +395,55 @@ Two rows remain partial due to the live ownership services documented
 in BLOCKERS.md. Their K-only implementations and Rust projections
 are tested separately. The measurements in oracle/samples.csv are
 the baseline collected before the later adapter work.
+
+## Independent checkout audit
+
+The new line ledger counts newline bytes in the nine pinned files.
+The assignment counted the final split element as well. This accounts
+for the difference between 4,851 and 4,842. The set of files is unchanged.
+
+I generated a separate native driver that enters each case of each
+replay and verifies its answer, with one counter per K function from
+SOURCES. The first attempt to build this extra driver failed.
+
+```
+calls.test_la_tree_state_values (function 753), declared on K line 9188: Lean cutpoint check failed. Function not proved.
+```
+
+The generated test repeated the same comparison loop nineteen times.
+I factored out the byte comparison, keeping the per-field position,
+bounds guard and final length check. The first diagnostic run entered
+312 of 340 functions. The direct suite missed helpers for grid and
+flex values, allocation growth, style epochs, display, text refusals
+and several adapter operations. The later boundary tests exercise
+these directly. One initial comparison between a u64 free-list link
+and a u32 block ID failed to type check.
+
+```
+[LSR0105] binary operands have different integer types: `u64` and `u32`
+```
+
+The expected ID is now widened. All four added tests passed on native
+release, sanitized native and Pilot. The diagnostic uses a separate C
+copy. The Rust suite and three-arm test builds remain uninstrumented.
+
+The integrated reparent path now asks K about each ancestor before
+reading the old parent, then about the destination after accounting
+for a same-parent move. The input index crosses this boundary as u64.
+A cycle or stale key must take precedence even with usize::MAX. K also
+decides when a generation is exhausted. For the journal I found that
+converting its u64 length before comparing it with the loan could
+wrap a full journal back to slot zero. Test the original count, then
+convert only the checked index. An injected length of 2^32 exercises
+that path without allocating billions of elements.
+
+The unchanged-function measurements fell from 612 to 562 and from
+715 to 572 lines. A new guard makes the enclosing function count as
+changed. The Rust job still performs the rest of each structural edit
+and holds the payloads. Both implementations remain partial.
+
+This compiler distributes its commit in K_PIN and the compiler-pin
+file. The CLI declines the --version flag with "unknown subcommand".
+The gate records the environment pin, checks the pin files and hashes
+the executable before and after the build. The Rust version is read
+from rustc in the reference workspace.

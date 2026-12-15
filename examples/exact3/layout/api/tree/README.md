@@ -16,19 +16,25 @@ SimpleTree specialize to the corresponding concrete operation.
 
 ## Checking the port
 
-From this directory, with the lane environment sourced, run `./check.sh`.
+Run `./check.sh` from this directory with the environment below.
 Use `./check.sh build` for just the two Lean gates and release builds,
 `./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
 for a separate kmutate pass. The audit samples one generated fault from
 each implementation file. Increase TREE_FAULTS for a wider sample.
 A content hash avoids rerunning an identical passing replay within the
 audit. The main gate always regenerates Rust observations and compares
-them with the committed vectors. Use `./check.sh record trial` only for
-an intentional refresh.
+them with the committed vectors. It writes answers.txt, reach.tsv and
+evidence.json under `$CARGO_TARGET_DIR/layout-tree`. Compare these outputs
+with the committed copies before publishing a refresh. The lead runs in
+a disposable copy without evidence.json and gets a fresh file there too.
 
-A standalone checkout requires LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE as in PORTING.md, plus the Rust toolchain
-at the Exact3 pin. The check uses the parent API scripts and joins core and
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+K_PIN as in the pinned compiler environment. The build mode needs no
+Rust checkout. For the full run set EXACT3_PIN, RUSTUP_TOOLCHAIN and
+RUST_TREE to the reference pin, its toolchain and its source directory.
+Use Python 3.10 or later, Node, Clang with wasm32 support and llvm-ar
+on PATH. Cargo runs offline with the lock file. The check uses the
+parent API scripts and joins core and
 lengths first. Tests also use leaf/table.lsrk and the graph and transaction
 services required for journal checks. The standalone
 build uses the unchanged base 002 text module here. The combined build
@@ -45,7 +51,8 @@ and charges ancestor repair. See NOTES.md for buffer and retry contracts.
 
 The integrated Rust driver lends the slots to K. K drives child walks,
 read projections, ordering, admission, turn and epoch updates, text and
-limit edits, dependency deltas, ancestor repair order, reparent rollback
+limit edits, dependency deltas, ancestor and position checks, recycling,
+ancestor repair order, reparent rollback
 and the stages of a field restore. Rust still owns the stored references
 and runs the high-level insert, style mutation, capture and remove
 bodies in this run. Their standalone K counterparts use session offsets.
@@ -59,8 +66,8 @@ For lists pass first=true only for item zero, then present=false for
 the terminator. An empty list needs one call with first=true and
 present=false. The packed same-session comparator is a separate API.
 
-The adapter directory contains 1,357 lines including its K wire codecs
-and bypass probes. The other oracle files contain 1,742 lines of harness
+The adapter directory contains 1,391 lines including its K wire codecs
+and bypass probes. The other oracle files contain 1,956 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
@@ -70,8 +77,14 @@ The release driver keeps the original test bodies. A separate native
 link compares a public trace byte for byte with the stock crate before
 enabling early returns in the generated bindings. It skips every K
 entry together and each discovered adapter call separately. It also
-compares five panic payloads with the reference. A surviving trace or
+compares ten panic payloads with the reference. A surviving trace or
 an uncalled entry fails the gate. The stock suites use bindings without these hooks.
+
+A separate diagnostic build exports a driver for every case from both
+K suites. It records function entry in a copy of the generated native C
+and checks every answer again. A missing function from SOURCES fails
+the gate. This measures direct K replay. The adapter bypass controls
+separately establish which K entries the Rust driver uses.
 
 The seeded text generator covers all six white-space rules, controls,
 multibyte scalars, empty text, part boundaries, truncation and invalid
