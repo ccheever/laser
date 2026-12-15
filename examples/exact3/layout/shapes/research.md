@@ -26,3 +26,11 @@ every output with a checksum. Use optimized builds, prebuilt inputs,
 one dropped warmup, rotating Rust, K and duplicate Rust control runs,
 paired elapsed times and process peak resident memory. Report median
 paired change and range. Keep shipping Rust regardless of this local trial.
+
+[observed] With four projectors, the edge selector and the in-place
+heap sort, five fixture tests passed. The first mask build reported
+`Lean certify gate failed on shapes (33 residual site(s)): sh_mask failed certify no_trap`.
+The capacity response has two disjoint fields. Packing them with OR
+and a guarded increment preserved the claim (355/386 sites approved
+overall, 31 retained). K requires a binding even for a unit call
+(`K line 492: use an explicit return, binding or assignment`).

@@ -131,3 +131,69 @@ fn sh_curved(cx,cy,rx,ry,top,bottom,margin,x,width: f64,wrap: u32,circle: bool) 
 			extent=u32_to_f64(sh_integer_chord(rx: a,ry: b,d: as_u32(f64_to_js_i32(d))))
 		else: extent=sh_arc(rx:,ry:,top: d,bottom: d,margin:)
 	return sh_exclude(left: cx-extent,right: cx+extent,x:,width:,wrap:)
+
+record ShCorners:
+	ax: f64
+	ay: f64
+	bx: f64
+	by: f64
+	cx: f64
+	cy: f64
+	dx: f64
+	dy: f64
+
+fn sh_limit(scale,length,total: f64) -> f64:
+	facets no_gc
+	if total>0.0: return sh_lesser(a: scale,b: length/total)
+	return scale
+
+fn sh_normalize(w,h: f64,r: ShCorners) -> ShCorners:
+	facets no_gc
+	var a=r
+	if a.ax<=0.0 or a.ay<=0.0:
+		a.ax=0.0
+		a.ay=0.0
+	if a.bx<=0.0 or a.by<=0.0:
+		a.bx=0.0
+		a.by=0.0
+	if a.cx<=0.0 or a.cy<=0.0:
+		a.cx=0.0
+		a.cy=0.0
+	if a.dx<=0.0 or a.dy<=0.0:
+		a.dx=0.0
+		a.dy=0.0
+	var s=sh_limit(scale: 1.0,length: w,total: a.ax+a.bx)
+	s=sh_limit(scale: s,length: w,total: a.dx+a.cx)
+	s=sh_limit(scale: s,length: h,total: a.ay+a.dy)
+	s=sh_limit(scale: s,length: h,total: a.by+a.cy)
+	return ShCorners(ax: a.ax*s,ay: a.ay*s,bx: a.bx*s,by: a.by*s,cx: a.cx*s,cy: a.cy*s,dx: a.dx*s,dy: a.dy*s)
+
+fn sh_reach(ax,ay,bx,by,lo,hi,top,bottom,margin: f64) -> f64:
+	facets no_gc, fuel
+	let first=lo+ay
+	let last=hi-by
+	var extent=f64_from_bits(0xfff0000000000000)
+	if top<last+margin and bottom>first-margin:
+		let d=sh_greater(a: sh_greater(a: top-last,b: first-bottom),b: 0.0)
+		extent=sh_chord(radius: margin,d:)
+	if ay>0.0:
+		let v=sh_arc(rx: ax,ry: ay,top: first-bottom,bottom: first-top,margin:)
+		if v>=0.0: extent=sh_greater(a: extent,b: v-ax)
+	if by>0.0:
+		let v=sh_arc(rx: bx,ry: by,top: top-last,bottom: bottom-last,margin:)
+		if v>=0.0: extent=sh_greater(a: extent,b: v-bx)
+	return extent
+
+fn sh_inset(left,y,w,h,top,bottom,margin,x,width: f64,wrap: u32,radii: ShCorners) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let hi=y+h
+	if w<=0.0 or h<=0.0 or top>=hi+margin or bottom<=y-margin: return 0
+	if radii.ax==0.0 and radii.bx==0.0 and radii.cx==0.0 and radii.dx==0.0:
+		let d=sh_greater(a: sh_greater(a: top-hi,b: y-bottom),b: 0.0)
+		let spread=sh_chord(radius: margin,d:)
+		return sh_exclude(left: left-spread,right: left+w+spread,x:,width:,wrap:)
+	let r=sh_normalize(w:,h:,r: radii)
+	let a=sh_reach(ax: r.ax,ay: r.ay,bx: r.dx,by: r.dy,lo: y,hi:,top:,bottom:,margin:)
+	let b=sh_reach(ax: r.bx,ay: r.by,bx: r.cx,by: r.cy,lo: y,hi:,top:,bottom:,margin:)
+	return sh_exclude(left: left-a,right: left+w+b,x:,width:,wrap:)

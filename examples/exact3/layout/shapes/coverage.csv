@@ -1,5 +1,5 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-layout/shapes/src/geometry.rs,178,partial,geometry.lsrk unit.lsrk,oracle/compare.rs,Insets and rectangles remain
-layout/shapes/src/lib.rs,267,partial,lib.lsrk,oracle/compare.rs,Only single circles
-layout/shapes/src/polygon.rs,153,untouched,,,Slabs remain
-layout/shapes/tests/exclusions.rs,176,partial,exclusions.lsrk,laser test,1 of 7 cases
+layout/shapes/src/geometry.rs,178,complete,geometry.lsrk unit.lsrk mask.lsrk,exclusions.lsrk,Rectangle spread specialized to mask runs and square insets
+layout/shapes/src/lib.rs,267,partial,lib.lsrk model.lsrk spans.lsrk edge.lsrk mask.lsrk,exclusions.lsrk,Polygon band projection remains
+layout/shapes/src/polygon.rs,153,untouched,,,No linked path yet
+layout/shapes/tests/exclusions.rs,176,partial,exclusions.lsrk,laser test,5 of 7 cases
