@@ -640,3 +640,28 @@ pub fn test_cr_mut_matching() -> bool:
 	var state: FixedArray[u32, 2]=fixed_new()
 	if cr_visit(edit state: state.as_mut_slice(), size: 0, reply: 1)!=0: return false
 	return cr_visit(edit state: state.as_mut_slice(), size: 0, reply: 0)==3 and state[1]==2
+
+pub fn test_cr_mut_forest() -> bool:
+	var parents: FixedArray[u32, 1]=fixed_new()
+	var uses: FixedArray[u32, 2]=fixed_new()
+	var marked: FixedArray[u8, 1]=fixed_new()
+	uses[0]=1
+	if cr_fill_callers(parents: parents.as_slice(), uses: uses.as_slice(), edit marked: marked.as_mut_slice())!=CR_NONE: return false
+	if cr_held(code: b"\x07\x01\x00\x00\x00\x28", unsettled: b"\x00"): return false
+	if not cr_shape(carrier: true, kind: 1, count: 0): return false
+	if not cr_shape(carrier: false, kind: 0, count: 1): return false
+	if not cr_shape(carrier: false, kind: 0, count: 2): return false
+	if not cr_shape(carrier: false, kind: 2, count: 1): return false
+	if cr_leaf_step(stateful: false, children: false, count: 1, kind: 0, id: 4, target: 4, when_arm: false, external: false)!=1: return false
+	if cr_leaf_step(stateful: false, children: true, count: 1, kind: 0, id: 4, target: 4, when_arm: false, external: false)!=0: return false
+	if cr_leaf_field(literal: false, style: true)!=2: return false
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var edges: FixedArray[u32, 8]=fixed_new()
+	var work: FixedArray[u32, 3]=fixed_new()
+	offsets[1]=2
+	edges[1]=8
+	edges[5]=7
+	if not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 7, edit work: work.as_mut_slice()): return false
+	if cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 1, target: 7, edit work: work.as_mut_slice()): return false
+	offsets[1]=3
+	return not cr_contains(offsets: offsets.as_slice(), edges: edges.as_slice(), root: 0, target: 8, edit work: work.as_mut_slice())
