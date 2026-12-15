@@ -34,3 +34,4 @@ stream.lsrk
 ../shared/cargo_target.lsrk
 ../shared/cargo_resolve.lsrk
 ../shared/cargo_node.lsrk
+../shared/cargo_dependency.lsrk

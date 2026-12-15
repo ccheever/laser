@@ -174,3 +174,7 @@ result, including after a successful rename.
 ## Cargo graph nodes
 
 `shared/cargo_node.lsrk` exports `AtCargoNode(id, deps, features)`, `at_cargo_node_new`, `at_cargo_node_append` and `at_cargo_node_find`. Both child ranges are validated at append. The last duplicate ID wins within the requested resolution. Missing IDs return u32 MAX.
+
+## Cargo dependency rows
+
+`shared/cargo_dependency.lsrk` exports `AtCargoDependency(name, pkg, dep_kinds)`, `at_cargo_dependency_new`, `at_cargo_dependency_append` and `at_cargo_dependency_find`. Empty kind ranges are legal. Missing pairs return u32 MAX. Lookup is restricted to the given node.
