@@ -7,7 +7,7 @@ for row in open(sys.argv[1]):
     if op=="lens" and args[0] in ("2","3") and "--publication" in sys.argv:
         groups["publication"].append(groups[op][-1])
 for op,rows in groups.items():
-    chunk={"around":10,"rig":2,"batch":2,"rollback":1}.get(op,64)
+    chunk={"around":10,"rig":2,"batch":2,"rollback":1,"rewind":1,"boundary":1,"edited":1}.get(op,64)
     for i in range(0,len(rows),chunk):
         data=''.join('\\x%02x'%x for x in b''.join(rows[i:i+chunk]))
         print(f'pub fn test_gc_views_{op}_{i}() -> bool:')

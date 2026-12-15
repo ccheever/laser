@@ -65,7 +65,6 @@ fn gc_views_replay_lens(data: Slice[u8]) -> bool:
 	let count=data.len/28
 	for i in 0..<count:
 		let at=i*28
-		let path=data.read_u32_le(at)
 		let perspective=data.read_u32_le(at+4)!=0
 		let value=f32_from_bits(data.read_u32_le(at+8))
 		let near=f32_from_bits(data.read_u32_le(at+12))

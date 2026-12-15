@@ -2,7 +2,12 @@ fn gc_views_fixture_declare(edit view: GcView, rows: Slice[u64], order, free_slo
 	facets fuel
 	if mode==0: return true
 	if mode<=2:
-		for i in 0..<2:
+		var next_key: u32=0
+		let limit_key: u32=2
+		while true:
+			if next_key>=limit_key: break
+			let i=next_key
+			next_key+=1
 			var look: u64=1
 			var value=as_u64(i)+1
 			if mode==2:
@@ -29,13 +34,23 @@ fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 	var log: FixedArray[u64, 128]=fixed_new()
 	var retired: FixedArray[u64, 12]=fixed_new()
 	var run=gc_views_tick()
-	for i in 0..<2:
+	var next_key: u32=0
+	let limit_key: u32=2
+	while true:
+		if next_key>=limit_key: break
+		let i=next_key
+		next_key+=1
 		if gc_view_tick_ordered_instance(edit run:, edit bytes: keys.as_mut_slice(), first: i*12, channel: b"post")!=12: return false
 		if keys[i*12]!=4 or as_u32(keys[i*12+8])!=i: return false
 	let count=data.len/28
 	var claim=GcLooksClaim(token: 0)
 	var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
-	for i in 0..<count:
+	var next_i: u32=0
+	let limit_i: u32=count
+	while true:
+		if next_i>=limit_i: break
+		let i=next_i
+		next_i+=1
 		let at=i*28
 		let mode=data.read_u32_le(at)
 		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
@@ -45,7 +60,12 @@ fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 		if report.removed!=as_u64(data.read_u32_le(at+12)) or report.kept!=as_u64(data.read_u32_le(at+16)): return false
 		let s=gc_view_looks(view)
 		if s.live!=data.read_u32_le(at+20) or s.serial!=as_u64(data.read_u32_le(at+24)): return false
-		for j in 0..<s.releases:
+		var next_j: u32=0
+		let limit_j: u32=s.releases
+		while true:
+			if next_j>=limit_j: break
+			let j=next_j
+			next_j+=1
 			if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
 			if claim.token==0: return false
 		if gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:): return false
@@ -54,7 +74,12 @@ fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 	facets fuel
 	let n=data.len/32
-	for i in 0..<n:
+	var next_i: u32=0
+	let limit_i: u32=n
+	while true:
+		if next_i>=limit_i: break
+		let i=next_i
+		next_i+=1
 		let at=i*32
 		let id=GcViewId(value: 7)
 		var view=gc_view_new(id:, size: GcSize(width: 100.0, height: 80.0), scale: 1.0)
@@ -68,9 +93,18 @@ fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 		if gc_view_tick_camera(edit run:, camera: GcCamera(pose: gc_views_identity(), lens: gc_lens_orthographic(12.0)))!=0: return false
 		let key=gc_views_key(view:, world: gc_views_fixture_world(), settings: gc_views_settings())
 		let done=gc_views_finish(edit view:, run:, key:, step: true, fallback: false, request: 0)
-		var looks=gc_looks_default()
-		looks.live=1
-		view.looks=looks
+		var rows: FixedArray[u64, 80]=fixed_new()
+		var order: FixedArray[u32, 8]=fixed_new()
+		var free_slots: FixedArray[u32, 8]=fixed_new()
+		var keys: FixedArray[u8, 28]=fixed_new()
+		var edits: FixedArray[u64, 60]=fixed_new()
+		var log: FixedArray[u64, 128]=fixed_new()
+		var retired: FixedArray[u64, 12]=fixed_new()
+		var claim=GcLooksClaim(token: 0)
+		var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
+		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode: 4): return false
+		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 		let size=GcSize(width: 200.0, height: 120.0)
 		if data.read_u32_le(at)!=0:
 			view=gc_view_new(id:, size:, scale: 2.0)
@@ -86,26 +120,84 @@ fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 		if view.looks.live!=data.read_u32_le(at+28): return false
 		if anchor.found!=(data.read_u32_le(at+4)==0): return false
 		if anchor.found and (anchor.rect.x!=3.0 or pair.camera.lens.height!=12.0): return false
+		if anchor.found:
+			if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
+			if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode: 4): return false
+			if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+			if report.kept!=1 or report.added!=0: return false
+	return true
+
+// Specialization of Proof in overlay.rs. Dark selects the call counter,
+// otherwise both invocations declare 9. Derive disagreement from the
+// two published stores, independently of the expected status.
+fn gc_views_fixture_present(edit store: GcLooks, edit rows: Slice[u64], edit log: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], dark: bool, call: u32) -> bool:
+	facets fuel
+	var edits: FixedArray[u64, 20]=fixed_new()
+	var retired: FixedArray[u64, 4]=fixed_new()
+	var token: u64=9
+	if dark: token=as_u64(call)
+	let key=gc_view_tick_instance(key: GcSpan(first: 0, count: 5), look: 1)
+	if not gc_looks_prepare(edit s: store): return false
+	if gc_looks_stage(edit s: store, rows:, order:, free_slots: holes, keys: b"proof", edit edits: edits.as_mut_slice(), key:, value: token, scope: 0, remove: false, log_kept: false, slot: 0, born: 0)!=0: return false
+	if not gc_looks_publish(edit s: store, edit rows:, edit order:, edit free_slots: holes, keys: b"proof", edits: edits.as_slice(), edit log:, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	var claim=GcLooksClaim(token: 0)
+	let n=store.releases
+	var next_j: u32=0
+	let limit_j: u32=n
+	while true:
+		if next_j>=limit_j: break
+		let j=next_j
+		next_j+=1
+		if not gc_looks_retire(edit s: store, retired: retired.as_slice(), edit value: claim): return false
 	return true
 
 fn gc_views_replay_proof(data: Slice[u8]) -> bool:
 	facets fuel
 	let n=data.len/24
-	var serial: u32=0
-	for i in 0..<n:
+	var a=gc_looks_default()
+	var b=gc_looks_default()
+	var left: FixedArray[u64, 10]=fixed_new()
+	var right: FixedArray[u64, 10]=fixed_new()
+	var first: FixedArray[u64, 16]=fixed_new()
+	var second: FixedArray[u64, 16]=fixed_new()
+	var x: FixedArray[u32, 1]=fixed_new()
+	var y: FixedArray[u32, 1]=fixed_new()
+	var holes: FixedArray[u32, 1]=fixed_new()
+	var free_slots: FixedArray[u32, 1]=fixed_new()
+	var next_i: u32=0
+	let limit_i: u32=n
+	while true:
+		if next_i>=limit_i: break
+		let i=next_i
+		next_i+=1
 		let at=i*24
 		let prove=data.read_u32_le(at)!=0
-		let different=data.read_u32_le(at+4)!=0
+		let dark=data.read_u32_le(at+4)!=0
 		let interrupt=data.read_u32_le(at+8)!=0
 		var calls: u32=0
 		var phase: u32=0
-		for j in 0..<7:
+		var different=false
+		var next_j: u32=0
+		let limit_j: u32=7
+		while true:
+			if next_j>=limit_j: break
+			let j=next_j
+			next_j+=1
 			let stopped=phase==2 and interrupt
 			phase=gc_sim_present(phase:, development: false, prove:, poisoned: false, interrupted: stopped, different:)
+			if phase==1:
+				if not gc_looks_clone(s: a, rows: left.as_slice(), log: first.as_slice(), order: x.as_slice(), holes: holes.as_slice(), edit dst: b, edit values: right.as_mut_slice(), edit events: second.as_mut_slice(), edit sorted: y.as_mut_slice(), edit free_slots: free_slots.as_mut_slice()): return false
 			if phase==2 or phase==4: calls+=1
-			if phase==2 and not interrupt: serial+=1
+			if phase==2 and not interrupt:
+				if not gc_views_fixture_present(edit store: a, edit rows: left.as_mut_slice(), edit log: first.as_mut_slice(), edit order: x.as_mut_slice(), edit holes: holes.as_mut_slice(), dark:, call: calls): return false
+			if phase==4:
+				if not gc_views_fixture_present(edit store: b, edit rows: right.as_mut_slice(), edit log: second.as_mut_slice(), edit order: y.as_mut_slice(), edit holes: free_slots.as_mut_slice(), dark:, call: calls): return false
+			if phase==5:
+				let diff=gc_looks_first_unlike(a:, b:, left: left.as_slice(), right: right.as_slice(), x: x.as_slice(), y: y.as_slice(), first: first.as_slice(), second: second.as_slice(), keys: b"proof", entities: left.as_slice())
+				different=diff.found
 			if phase>=6: break
-		if calls!=data.read_u32_le(at+12) or phase!=data.read_u32_le(at+16) or serial!=data.read_u32_le(at+20): return false
+		let committed=gc_sim_looks(a)
+		if calls!=data.read_u32_le(at+12) or phase!=data.read_u32_le(at+16) or committed.serial!=as_u64(data.read_u32_le(at+20)): return false
 	return true
 
 pub fn test_gc_views_proof_sequence() -> bool:

@@ -1,0 +1,74 @@
+"""Build independent copies of the paths from a test to a single faulty K body.
+
+Share unmodified callees. A refusal requires a false return in the original
+test, so a syntax error, trap or failed build cannot count as a killed fault.
+"""
+from pathlib import Path
+import re
+
+faults = [
+    ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or first>bytes.len', 'false', 'channel_utf8'),
+    ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or', 'not gd_utf8(channel) and', 'channel_utf8'),
+    ('gc_views_same_key', 'a.at.size.height!=b.at.size.height: return false', 'a.at.size.height!=b.at.size.height: return true', 'key_fields'),
+    ('gc_views_same_key', 'x.x!=y.x or', 'x.x!=y.x and', 'key_fields'),
+    # target, original, replacement, failing test suffix
+    ('gc_views_pixels', 'scale+half', 'scale-half', 'pixels_0'),
+    ('gc_sim_copy_audit', 'allocated>=4', 'allocated>4', 'audit_0'),
+    ('gc_sim_advance_around', 'op==GC_VIEWS_BEFORE and proceed',
+     'op==GC_VIEWS_BEFORE or proceed', 'around_0'),
+    ('gc_lens_validate', 'lens.height<=zero', 'lens.height<zero', 'lens_0'),
+    ('gc_camera_new', 'reason==0', 'false', 'lens_0'),
+    ('gc_sim_present', 'if different:', 'if not different:', 'proof_0'),
+    ('gc_views_projection', 'if collapsed:', 'if false:', 'hold'),
+    ('gc_views_restore', 'published>now', 'published>=now', 'private_rig'),
+    ('gc_views_transfer', 'or not configured', 'and not configured', 'private_rig'),
+    ('gc_view_with_anchor', 'name.len>names.len', 'name.len>=names.len', 'anchor_admission'),
+    ('gc_view_resize', 'view.scale=scale', 'view.scale=1.0', 'resize_0'),
+    ('gc_views_show', 'kept.before=kept.camera', 'kept.before=shot.camera', 'retry_0'),
+    ('gc_views_apply', 'delta.kept+1', 'delta.kept+2', 'overlay_0'),
+    ('gc_views_recover', 'unfinished and', 'false and', 'overlay_cancel'),
+    ('gc_view_tick_ordered_instance', 'left<8', 'left<=8', 'overlay_cancel'),
+]
+for field in ("reduced_motion","increased_contrast","dark","prove_present","prove_scratch"):
+    faults.append(("gc_views_settings", field+": false", field+": true", "initial"))
+for field in ("attached","configured","published","stepped","showing","predecessor","moving","cut"):
+    prefix = {"moving": "before: camera, ", "cut": "moving: false, "}.get(field, "")
+    faults.append(("gc_view_new", prefix+field+": false", prefix+field+": true", "initial"))
+for fn in ("gc_view_resize","gc_view_tick_cut_camera"):
+    faults.append((fn, "return true", "return false", "initial"))
+text = Path('tests.lsrk').read_text()
+functions = {m[1]: m[0] for m in re.finditer(
+    r'^fn (gc_\w+)\(.*(?:\n\t.*)*', text.replace('pub fn ', 'fn '), re.M)}
+tests = {m[1]: m[0] for m in re.finditer(
+    r'^pub fn test_gc_views_(\w+)\(.*(?:\n\t.*)*', text, re.M)}
+call = re.compile(r'\b(gc_\w+)(?=\()')
+for index, (target, old, new, case) in enumerate(faults):
+    assert functions[target].count(old) == 1, (target, old)
+    affected = {target}
+    while True:
+        extra = {name for name, body in functions.items()
+                 if affected.intersection(call.findall(body))} - affected
+        if not extra:
+            break
+        affected.update(extra)
+
+    def clone(m):
+        name = m[1]
+        if name not in affected:
+            return name
+        alt = f'gc_views_fault_{index}_{name}'
+        if name not in emitted:
+            emitted.add(name)
+            body = functions[name]
+            if name == target:
+                body = body.replace(old, new)
+            print(call.sub(clone, body), '\n')
+        return alt
+
+    emitted = set()
+    body = call.sub(clone, tests[case].replace('pub fn test_gc_views_'+case,
+                                               f'fn gc_views_probe_{index}'))
+    assert target in emitted
+    print(body)
+    print(f'pub fn test_gc_views_refuse_{index}_{target}() -> bool:')
+    print(f'\treturn not gc_views_probe_{index}()')

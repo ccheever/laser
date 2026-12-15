@@ -110,3 +110,44 @@ pub fn test_gc_views_overlay_cancel() -> bool:
 	if not gc_views_retire(edit view:, retired: retired.as_slice(), edit claim:) or claim.token!=42: return false
 	if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=1: return false
 	return not view.unfinished and view.looks.emptied==1
+
+pub fn test_gc_views_hold() -> bool:
+	// No projection callback may run while the safe area is closed,
+	// including a second request against an already collapsed key.
+	if gc_views_projection(same_tick: true, collapsed: true, same_key: false, cached: true)!=2: return false
+	if gc_views_projection(same_tick: true, collapsed: true, same_key: true, cached: true)!=2: return false
+	return gc_views_projection(same_tick: false, collapsed: true, same_key: true, cached: true)==1
+
+pub fn test_gc_views_key_fields() -> bool:
+	var v=gc_views_fixture_view()
+	let w=gc_views_fixture_world()
+	let settings=gc_views_settings()
+	let a=gc_views_key(view: v, world: w, settings:)
+	let _=gc_view_resize(edit view: v, size: GcSize(width: 101.0, height: 100.0), scale: 1.0)
+	let b=gc_views_key(view: v, world: w, settings:)
+	if gc_views_same_key(a:, b:): return false
+	// Hold both extents fixed while moving the origin in one axis.
+	let x=gc_view_set_safe_area(edit view: v, area: GcInsets(top: 0.0, right: 3.0, bottom: 3.0, left: 0.0))
+	let c=gc_views_key(view: v, world: w, settings:)
+	let y=gc_view_set_safe_area(edit view: v, area: GcInsets(top: 0.0, right: 2.0, bottom: 3.0, left: 1.0))
+	let d=gc_views_key(view: v, world: w, settings:)
+	let z=gc_view_set_safe_area(edit view: v, area: GcInsets(top: 1.0, right: 3.0, bottom: 2.0, left: 0.0))
+	let e=gc_views_key(view: v, world: w, settings:)
+	return not gc_views_same_key(a: c, b: d) and not gc_views_same_key(a: c, b: e)
+
+pub fn test_gc_views_initial() -> bool:
+	var v=gc_views_fixture_view()
+	let k=gc_view_presentation_generation(v)
+	let s=gc_views_settings()
+	if s.reduced_motion or s.increased_contrast or s.dark or s.prove_present or s.prove_scratch: return false
+	if k.attached or k.configured or k.published or k.stepped or k.showing or k.predecessor or k.moving or k.cut: return false
+	if not gc_view_resize(edit view: v, size: GcSize(width: 4.0, height: 7.0), scale: 2.0): return false
+	var run=gc_views_tick()
+	return gc_view_tick_cut_camera(edit run:) and run.cut
+
+pub fn test_gc_views_channel_utf8() -> bool:
+	var run=gc_views_tick()
+	var bytes: FixedArray[u8, 12]=fixed_new()
+	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"\xff")!=0: return false
+	if run.ordered!=0: return false
+	return gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"\xc2\xa0")==10

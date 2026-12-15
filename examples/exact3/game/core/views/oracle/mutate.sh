@@ -25,7 +25,7 @@ for file in "$@"; do
             grep -vE '^(audit|around)\.' join > "$root/join"
             while read -r part; do cp "$part" "$root/"; done < "$root/join"
             cat oracle/{rig,overlay,private}.lsrk > "$root/oracle/replay.lsrk"
-            grep -Ev '^(around|pixels|audit|lens|batch|rollback|install) ' oracle/vectors > "$root/oracle/vectors"
+            grep -Ev '^(around|pixels|audit|lens|batch|rollback|install|boundary|future|branch|rewind|edited) ' oracle/vectors > "$root/oracle/vectors"
             n=10
             ;;
     esac
