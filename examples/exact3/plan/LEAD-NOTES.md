@@ -553,3 +553,23 @@ and patches only the separate body buffer.
 PlanConstruction.blank now uses the K default with zero stacks.
 PlanConstruction.begin creates the eight generic stacks. All 94
 generated owner bindings passed the omission check at 229a00d03.
+
+## Launch through 871cb5874
+
+### launch (lead)
+
+The lead ported launch_set.rs. launch/check.sh replays 144 Rust
+derivations and 8 read-only checks on three arms and refuses 16 seeded
+edits. The shared launch records in types.lsrk are unchanged. Two notes
+for any group:
+
+- `Arena.fill(n, v)` replaces the arena with n copies. It does not
+  extend it. To reserve words after existing contents, push in a loop.
+- When `laser build` reports "Lean cutpoint check failed … See loops on
+  K lines" for a function whose loop forms each pass alone, move each
+  loop into its own helper. launch/derive.lsrk shows the shape. The
+  diagnostic does not name the unproved fact (BLOCKERS).
+
+`oracle/format_inputs.py launch` is a new capture mode. It runs only
+launch_set and does not change the default or format captures or their
+pinned hashes.

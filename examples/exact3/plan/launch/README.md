@@ -47,3 +47,12 @@ these, and three mutations survived without them.
 
 `oracle/diag.lsrk` and `oracle/diag.rs` form a native driver. It prints K's
 and Rust's counters and Debug text side by side for one captured plan.
+
+## Baseline
+
+`oracle/bench.py`, `bench.lsrk` and `bench.rs` time K against Rust's
+`LaunchSet::derive` on three named plans in one binary. The raw paired
+logs are in `oracle/bench-*-rounds.log`, and research.md "Launch set
+port" has the table. On the largest plan (1,024 resources) K was slower
+in every round, with a median of 1.82× Rust. The two small plans were
+inconclusive on a loaded host. Rust stays the shipping path.

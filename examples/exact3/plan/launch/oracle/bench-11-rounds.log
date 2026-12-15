@@ -1,0 +1,36 @@
+raw W1 round=0 k_ns=6120 rust_ns=6761 k_again_ns=2990
+raw W1 round=1 k_ns=2990 rust_ns=3505 k_again_ns=2974
+raw W1 round=2 k_ns=3006 rust_ns=3222 k_again_ns=3158
+raw W1 round=3 k_ns=3165 rust_ns=3216 k_again_ns=3050
+raw W1 round=4 k_ns=3112 rust_ns=3303 k_again_ns=3037
+raw W1 round=5 k_ns=3085 rust_ns=3277 k_again_ns=2994
+raw W1 round=6 k_ns=3090 rust_ns=3135 k_again_ns=3534
+raw W1 round=7 k_ns=3379 rust_ns=3215 k_again_ns=3131
+raw W1 round=8 k_ns=3155 rust_ns=3223 k_again_ns=3043
+raw W1 round=9 k_ns=6107 rust_ns=5676 k_again_ns=6006
+raw W1 round=10 k_ns=6211 rust_ns=7483 k_again_ns=6688
+W1 reps=2000 K median 3155 ns  Rust median 3277 ns  K/Rust median 0.942 [0.830, 1.076]  A/A [0.489, 1.144]
+raw W2 round=0 k_ns=2756331 rust_ns=1400530 k_again_ns=2501795
+raw W2 round=1 k_ns=1002523 rust_ns=1833843 k_again_ns=1019316
+raw W2 round=2 k_ns=1793680 rust_ns=609726 k_again_ns=1174480
+raw W2 round=3 k_ns=1262549 rust_ns=759776 k_again_ns=1163204
+raw W2 round=4 k_ns=1280708 rust_ns=846795 k_again_ns=1684230
+raw W2 round=5 k_ns=1886708 rust_ns=689373 k_again_ns=979675
+raw W2 round=6 k_ns=987046 rust_ns=515718 k_again_ns=956076
+raw W2 round=7 k_ns=1100134 rust_ns=630553 k_again_ns=1445296
+raw W2 round=8 k_ns=1209311 rust_ns=650191 k_again_ns=1421838
+raw W2 round=9 k_ns=1014626 rust_ns=579597 k_again_ns=963755
+raw W2 round=10 k_ns=1189619 rust_ns=672030 k_again_ns=1082846
+W2 reps=100 K median 1209311 ns  Rust median 672030 ns  K/Rust median 1.770 [0.547, 2.942]  A/A [0.519, 1.315]
+raw W3 round=0 k_ns=42468 rust_ns=27610 k_again_ns=26347
+raw W3 round=1 k_ns=26973 rust_ns=25445 k_again_ns=27308
+raw W3 round=2 k_ns=27757 rust_ns=22748 k_again_ns=27235
+raw W3 round=3 k_ns=36244 rust_ns=31559 k_again_ns=23735
+raw W3 round=4 k_ns=27416 rust_ns=23074 k_again_ns=29432
+raw W3 round=5 k_ns=28376 rust_ns=23221 k_again_ns=28106
+raw W3 round=6 k_ns=28765 rust_ns=22995 k_again_ns=40786
+raw W3 round=7 k_ns=27686 rust_ns=36334 k_again_ns=27643
+raw W3 round=8 k_ns=28003 rust_ns=22851 k_again_ns=27758
+raw W3 round=9 k_ns=32142 rust_ns=25303 k_again_ns=33039
+raw W3 round=10 k_ns=36964 rust_ns=36201 k_again_ns=25947
+W3 reps=2000 K median 28376 ns  Rust median 25303 ns  K/Rust median 1.220 [0.762, 1.538]  A/A [0.620, 1.418]
