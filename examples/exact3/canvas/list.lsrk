@@ -1,0 +1,15 @@
+// The fast scan deliberately ignores version, arity and payload validity.
+@export_abi
+fn canvas_draws_text(bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len<8: return false
+	if bytes.read_u32_le(0)!=0x44324345: return false
+	var pos=8
+	while bytes.len-pos>=8:
+		let code=bytes.read_u32_le(pos)
+		if code==61 or code==62: return true
+		let n=bytes.read_u32_le(pos+4)
+		pos+=8
+		if n>(bytes.len-pos)/8: return false
+		pos+=8*n
+	return false

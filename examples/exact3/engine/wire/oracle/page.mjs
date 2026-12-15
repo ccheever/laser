@@ -1,0 +1,16 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {VERSION,OwnerLife,decodeEnvelope,encodeEnvelope,decodeMessage,encodeMessage} from './wire.mjs';
+const envBytes=new Uint8Array(readFileSync('env.bin'));
+const msgBytes=new Uint8Array(readFileSync('msg.bin'));
+const env=decodeEnvelope(envBytes);
+assert.equal(env.version,VERSION);
+assert.equal(env.ordering_key,'notes');
+assert.equal(env.seq,1n);
+assert.deepEqual(encodeEnvelope(env),envBytes);
+const msg=decodeMessage(msgBytes);
+assert.equal(msg.kind,'GrantCredit');
+assert.equal(msg.body.add_items,8);
+assert.deepEqual(encodeMessage(msg.kind,msg.body),msgBytes);
+assert.equal(OwnerLife.Retired,4);
+console.log('page module passed');
