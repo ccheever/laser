@@ -56,7 +56,17 @@ and adapter builds use separate phases of a scratch workspace. Run
 [The join](oracle/module.py) reads `order` and the committed providers.
 It needs no Rust source. The production K files total 1,105 lines excluding
 vendor, including the generated debug table. The linked providers come
-from base snapshot 004 and grants/text. The original implementation totals 910 physical lines.
+from base snapshot 006 and grants/text. The original implementation totals
+910 physical lines.
+
+Before joining K, [the provider check](oracle/providers.py) invokes the
+published base refresh tool in a checkout. For a separate package copy
+set EXACT3_K_BASE to the checkout's examples/exact3/base directory to run
+the same comparison. With no sibling checkout the package checks the
+[committed snapshot hashes](oracle/base.json). Both paths check the full
+file list and every byte. Updating base requires regenerating these hashes
+from the newest published snapshot. The wire decoder uses base_hex4_strict
+for four mandatory hex digits.
 
 The check keeps all outputs under CARGO_TARGET_DIR. The regular run compares
 the reference output to both committed fixtures and writes its fresh report
@@ -66,7 +76,11 @@ in `background/evidence.json`. The standalone build writes
 the Darwin or GNU time command on PATH, overridable via TIME_BIN.
 
 The public Rust adapter keeps the original constant values and data types.
-Serde on this side converts the caller's typed values to and from the ABI.
+Both source rows are partial. Rust owns the public serde Serialize and
+Deserialize implementations of TaskConstraints, SyncRegistration,
+HeadlessWakeBudget, WakeOutcome and AccountSchedule. These traits are
+separate from the K operations on the same values. Rust also projects typed
+values, including the error and outcome variants, across the ABI.
 The K side receives compact UTF-8 JSON with canonical escaping, sorted value
 keys and no duplicate fields. This is a typed transport. Callers may only
 pass snapshots and continuations produced by this instance. Arbitrary
@@ -83,6 +97,16 @@ The caller's ModuleDoor and coordinator own leases. K handles cancellations,
 foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
 backing buffers and a lazy typed view for the borrowed history signature.
 
+The adapter sizes the initial loans using the lengths of the snapshot,
+command and completion plus 256 bytes. It saturates at the largest supported
+result size and can grow again. The [scale test](oracle/scale.rs) registers
+1,500 distinct tasks on one host, compares the sorted active IDs with Rust
+and counts every native binding invocation, including retries. K still
+scans and rewrites a flat snapshot for each change. For N registrations
+of distinct fixed-size tasks the retained snapshot takes O(N) space and
+the series takes O(N²) work. Use the registration validation benchmark
+only for the stateless validator.
+
 When an index into a reducer state would panic, K returns a refusal with
 the failing key and JSON type. The adapter restores the Rust panic. K
 checks the session first on durable completion. Buffer growth stops before
@@ -91,9 +115,13 @@ bindings and the redirect packer check sizes before conversion.
 
 After the release integration run, the check recompiles a separate copy
 of the emitted C with entry logging. The adapter must reproduce every
-Rust vector and call each package function. Separate runs make each ABI
-entry return zero before its body. A skipped entry must change the output
-or cause a failure. Integration and measurement use the original library.
+Rust vector and call each package function. A separate trace at the Rust
+binding boundary distinguishes direct calls from internal K calls. Each
+binding and each exported body is independently made to return zero.
+A skipped call must change the output or fail. The check also replaces
+the validator with the original Rust implementation in a disposable copy.
+It must produce the same answers and lose exactly the direct bg_validate
+call. The ordinary integration tests use the original release library.
 
 The full check regenerates [the Unicode runs](debug_table.lsrk) from Rust
 string Debug and compares the committed bytes. [The generator](oracle/generated.rs)
@@ -103,9 +131,9 @@ every Unicode scalar. It exercises all seven byte-input entries with seed
 It checks single-byte URL tails and malformed UTF-8 separately. The three
 remaining exports take only an output buffer.
 
-The adapter in `oracle/adapter` is 433 lines including its build script.
-The oracle and benchmark use 1,286 Rust lines. The drivers use 598 Python
-and 62 JavaScript lines. The 169 private K test lines, generated bindings,
+The adapter in `oracle/adapter` is 449 lines including its build script.
+The oracle and benchmark use 1,322 Rust lines. The drivers use 707 Python
+and 62 JavaScript lines. The 192 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
