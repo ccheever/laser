@@ -31,6 +31,10 @@ build_native schema
 compile_driver schema -lstatic=schema
 schema=$(rust_schema)
 "$D/schema" "$schema"
+cat vendor/base/libm/{cube,fused,integral,power,roots,trig}.lsrk oracle/math.lsrk >"$D/math.lsrk"
+build_native math
+compile_driver math -lstatic=math
+"$D/math"
 compile_driver check -lstatic=svg
 "$D/check"
 

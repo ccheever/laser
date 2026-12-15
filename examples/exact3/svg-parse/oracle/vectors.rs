@@ -422,6 +422,8 @@ fn main() {
         ("0 0 48 24", "none"),
         ("0 0 24 48", "xMidYMax\u{a0}slice"),
         ("0 0 24 48", "xMidYMax meet"),
+        ("0 0 24 48", "xMidYMax other"),
+        ("0 0 24 48", "xMidYMax sliced"),
         ("0 0 24 48", "xMaxYMin meet"),
         ("0 0 24 48", "xMidYMin meet"),
         ("0 0 48 24", "xMinYMid meet"),
@@ -475,6 +477,12 @@ fn main() {
         cases.push(transform(s));
     }
     for s in [
+        "M0 0A0 2 0 0 1 0 2",
+        "M0 0A2 0 0 0 1 2 0",
+        "M1 0A1 200000000 0 0 1 -1 0",
+        "M1 0A.5 8388609 0 0 1 -1 0",
+        "M1 0A.5 8388610 0 0 1 -1 0",
+        "M0 0A1e10 1e10 0 0 1 1 0",
         "M1 2a10 20 30 0 1 7 8",
         "M-1 1A9 0 0 1 0 -1 9",
         "M0 0A1 1 0 2 1 1 1",

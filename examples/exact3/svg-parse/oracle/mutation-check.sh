@@ -9,7 +9,8 @@ if [[ ${1:-} == schema ]]; then
     source oracle/tools.sh
     exec "$LASER" test replay.lsrk --target=native64
 else
-    ./join.sh > replay.lsrk
+    # The frozen words were harvested with arm64 signed-zero ties.
+    SVG_TARGET=arm64 ./join.sh > replay.lsrk
     cat tests.lsrk oracle/replay.lsrk >> replay.lsrk
     gzip -dc oracle/vectors.lsrk.gz >> replay.lsrk
 fi

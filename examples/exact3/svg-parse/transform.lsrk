@@ -78,6 +78,10 @@ fn svg_function(name,args: Slice[u8]) -> SvgTransform:
 	if k==11: return svg_transform(k: 5,x: 0.0,y: v[0],z: 0.0)
 	return bad
 
+// Reject a missing delimiter before adding one to its byte offset.
+fn svg_missing_open(open,hi: u32) -> bool:
+	return open>=hi
+
 @export_abi
 fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
 	facets fuel
@@ -92,7 +96,7 @@ fn svg_parse_transforms(s: Slice[u8],edit rows: Slice[u32]) -> u32:
 			p+=1
 			continue
 		let open=svg_find(s:,start: p,c: 40)
-		if open>=t.hi or n>=SVG_MAX: return SVG_BAD
+		if svg_missing_open(open:,hi: t.hi) or n>=SVG_MAX: return SVG_BAD
 		let close=svg_find(s:,start: open+1,c: 41)
 		if close>=t.hi: return SVG_BAD
 		let name=svg_trim(s:,lo: p,hi: open)

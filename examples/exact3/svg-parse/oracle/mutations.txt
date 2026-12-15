@@ -62,3 +62,13 @@ sum_order|m.a*x+m.c*y+m.e|m.a*x+(m.c*y+m.e)
 curve_family|(v==83 and last==67) or (v==84 and last==81)|last!=0
 nel|s[i+1]==133 or s[i+1]==160|s[i+1]==160
 scale_nan| or x!=x: x=y|: x=y
+angle_clamp|if ratio>1.0: ratio=1.0|if false: ratio=1.0
+zero_radius|if rx==0.0 or ry==0.0:|if false:
+half_ellipse|if lambda>1.0:|if lambda>=1.0:
+far_threshold|far=color_larger(a: rx,b: ry)>|far=color_larger(a: rx,b: ry)>=
+sweep_zero|and delta<0.0: delta=|and delta<=0.0: delta=
+flag|if s[lo]!=48 and s[lo]!=49:|if false:
+path_utf8|if not num_utf8(s): return result|if false: return result
+open_end|return open>=hi|return open>hi
+scale_profile|if right: return y|if false: return y
+slice_word|second.hi-second.lo==5 and|second.hi-second.lo==5 or
