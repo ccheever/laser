@@ -24,7 +24,7 @@ semantics/difftest/src/observe.rs,1268,src,untouched,0,,Open group driver.
 semantics/difftest/src/observe_tests.rs,918,test,untouched,0,,Open group driver.
 semantics/difftest/src/oracle.rs,394,src,untouched,0,,Open group driver.
 semantics/difftest/src/property.rs,672,src,untouched,0,,Open group properties.
-semantics/difftest/src/property_corpus.rs,128,src,untouched,0,,Sidecar reads and property decisions remain in Rust.
+semantics/difftest/src/property_corpus.rs,128,src,partial,2,property_corpus.lsrk,K requests companion file operations and decides refusal and failure matches and script dispatch. Rust formats messages and runs contract and property and script dependencies.
 semantics/difftest/src/quick.rs,395,src,untouched,0,,Open group commands.
 semantics/difftest/src/receipt.rs,221,src,untouched,0,,Open group verification.
 semantics/difftest/src/refusal_tests.rs,102,test,replayed,2,shared.lsrk lead/census.lsrk vendor/base/text.lsrk,Both original tests supplied reasons and omitted commit inputs. The Rust runner supplies the errors. No lib.rs or observe.rs credit.

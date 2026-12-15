@@ -37,6 +37,29 @@ def compare():
         tests.append(f'pub fn test_dt_cmp_{i}() -> u32:\n\treturn {call}')
     return '\n'.join(tests)
 
+def property_corpus():
+    tests = [Path('oracle/property_corpus_replay.lsrk').read_text()]
+    for i,raw in enumerate(Path('oracle/property_corpus.hex').read_text().splitlines()):
+        kind,*fields=raw.split('\t')
+        def val(s):
+            return literal(bytes.fromhex(s))
+        if kind=='P':
+            src,path,corpus=fields
+            call=f'dt_sidecar_path_vector(file: {val(src)}, expected: {val(path)}, corpus: {str(corpus=="1").lower()})'
+        else:
+            assert kind=='D'
+            src,expected,refused,errors,failures,checked,announce,status,index,rows=fields
+            parts=['source: '+val(src)]
+            for raw_lines,a,b in [(expected,'expect_text','expect_size'),(refused,'reject_text','reject_size'),
+                                  (errors,'messages','msg_size'),(failures,'failures','fail_size')]:
+                values=[bytes.fromhex(s) for s in raw_lines.split(':')[1:]]
+                parts.extend([a+': '+literal(b''.join(values)),b+': '+literal(bytes(map(len,values)))])
+            parts.extend(['checked: '+checked,'announce: '+str(announce=='1').lower(),
+                          'status: '+status,'index: '+index,'printed: '+val(rows[1:])])
+            call='dt_sidecar_vector('+', '.join(parts)+')'
+        tests.append(f'pub fn test_dt_sidecar_{i}() -> u32:\n\treturn {call}')
+    return '\n'.join(tests)
+
 if __name__=='__main__':
     from stage import production
     name = sys.argv[1]

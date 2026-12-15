@@ -45,6 +45,24 @@ faults = {
         ('not dt_census_has(s: line, word: b"ran handler ")','false'),
         ('bytes.len>=suffix.len','true'),
     ],
+    'property_corpus':[
+        ('end-start==6','end-start==7'),
+        ('file[start]==46','file[start]==45'),
+        ('if file[i]==46','if file[i]==45'),
+        ('stem==1 or file[stem-2]==47','stem==1'),
+        ('if exists: return 2','if exists: return 0'),
+        ('return 4\n\treturn 3','return 3\n\treturn 3'),
+        ('line[line.len-1]!=34','line[line.len-1]==34'),
+        ('source[end-1]==13','source[end-1]==12'),
+        ('start: 0)>=0: return i','start: 0)>0: return i'),
+        ('completed<count','completed<=count'),
+        ('if announce: detail','if not announce: detail'),
+        ('if hit==0xffffffff','if hit!=0xffffffff'),
+        ('n<=as_u64(path.len)','n<as_u64(path.len)'),
+        ('if count<values.len','if count<=values.len'),
+        ('if count<values.len','if true'),
+        ('next<0: break','next<=0: break'),
+    ],
 }
 
 def check(build, unit, portable):

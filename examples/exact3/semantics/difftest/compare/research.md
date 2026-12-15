@@ -63,3 +63,35 @@ comparison tests passed per native arm and in Wasm. One million
 generated jobs, one million observation pairs, one million seeds and
 one million projection inputs matched. Six verdict-adapter bypasses
 and five shrink-adapter bypasses failed the differential comparison.
+
+## Property companions
+
+The sidecar module directs stat and read requests, recognizes the exact
+corpus component, computes the test filename, validates the bytes and
+controls refusal matching, exploration fallback, script dispatch, failure
+attribution and announcement order. The shim uses Rust to format the
+selected messages, to adapt errors and to invoke the contract, property
+and script APIs. contract/cli/src/properties.rs remains untouched in its
+own port. Keep this row partial. No local parser substitutes for it.
+
+The isolated test runs unmodified Rust implementations on real scratch
+files, providing controlled results at the external APIs. It compares
+all outputs including diagnostics, announcements and order. The Rust
+path oracle revealed that corpus/..a becomes corpus/.. while the same
+name with a trailing slash becomes corpus/..test.contract. Both are now
+in the fixed replay. One million generated path, directive and workflow
+pairs passed. The first fixed-vector pass contained a fixture collision.
+The tenth successful script was using the same index as a deliberately
+failed script, contaminating the read-refusal field. A distinct sentinel
+keeps the original error test and separates those outcomes.
+
+The forty-site mutation sample rejected 36 directly. Two new capacity
+tests check exact-fit and short buffers, along with a leading newline
+before a directive. Four selected mutations repeat all four survivors.
+
+The separate crate-level fixture pass ran both implementations on the
+16 program files in the real properties corpus with their contract
+parser, compiler, observer and evaluator. Eight had successful companion
+results. The harness compared 32 observation checks with and without
+announcements, including empty traces. The other file outcomes were
+also compared, including absent files and errors.

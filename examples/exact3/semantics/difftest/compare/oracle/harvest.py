@@ -85,3 +85,29 @@ use original::omitted_at;
         assert fault.returncode and b'panicked' in fault.stderr, entry
     return r.stdout,dict(pairs=rounds,seeds=rounds,projections=rounds,tests=run,
                          captured=int(r.stderr.split()[-1]),bypasses=list(bypass))
+
+def property_corpus(build,rounds):
+    body=(src/'property_corpus.rs').read_text().replace('fn directive(', 'pub fn directive(')
+    (build/'original.rs').write_text(body)
+    body=Path('oracle/sidecar_adapter.rs').read_text()
+    bypass={'companion':'None','load':'Ok(None)','cases':'Ok(None)',
+            'check':'Ok(())','directive':'vec![]'}
+    for i,(name,answer) in enumerate(bypass.items()):
+        branch=' if crate::SKIP.get()==Some(&'+str(i)+') {return '+answer+';}'
+        body,n=re.subn(r'\bfn '+name+r'\b[^{]*\{',lambda m:m.group()+branch,body)
+        assert n==1
+    for name in ['companion','directive','value']:
+        body=body.replace('fn '+name+'(', 'pub fn '+name+'(')
+    (build/'adapted.rs').write_text(body)
+    pack=Path('oracle/verdict.rs').read_text()
+    (build/'main.rs').write_text(Path('oracle/property_corpus.rs').read_text()+
+                                 pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')])
+    sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
+            '-l','static=property_corpus','-o',build/'sidecar'],check=True)
+    r=sp.run([build/'sidecar',str(rounds)],cwd=build,capture_output=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr.decode()[-1500:])
+    for i,entry in enumerate(bypass):
+        fault=sp.run([build/'sidecar','20',str(i)],cwd=build,capture_output=True)
+        assert fault.returncode and b'panicked' in fault.stderr, entry
+    return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass))

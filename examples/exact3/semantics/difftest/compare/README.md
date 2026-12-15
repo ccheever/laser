@@ -56,3 +56,21 @@ words identify kind, start and exclusive end of the explanation.
 Kinds 1, 3 and 4 borrow runner bytes. Kind 2 borrows Lean bytes.
 Append dt_compare_suffix for 3 and 4. Drop both tables after copying
 the verdict. Reuse the lead's refusal decoder and raw step scanner.
+
+## Property companions
+
+dt_sidecar_path takes raw Unix bytes. In checking mode only a complete
+corpus component permits a sidecar. An all-ones u64 means skip. Other
+lengths are the required byte capacity. Retry short storage at that
+capacity. dt_sidecar_load requests a stat and a read before validating
+UTF-8. Keep the path and read buffer through the parser call. A missing
+sidecar ends the operation. Propagate I/O errors unchanged.
+
+dt_sidecar_directive returns the number of spans and fills the supplied
+prefix. The packed offsets are start and exclusive end. The refusal
+decision uses the first expected reason, looking inside each diagnostic
+message independently. dt_sidecar_tests requests exploration or the next
+script. dt_sidecar_report receives failure names in observation order
+and produces an ordered prefix of announcement indices. Only that prefix
+is published. Detail cell 1 indexes a missing directive on status 1 or
+an unanticipated failure on status 2. Status 0 ends a successful check.

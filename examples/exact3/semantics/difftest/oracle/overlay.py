@@ -76,6 +76,7 @@ mod dt_columns;
                 case_module('state_path','item_cases'))
         (src/(unit+'.rs')).write_text(body)
     if adapter:
+        shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'property_corpus.rs')
         (src/'dt_ffi.rs').write_text(calls((src/'dt.rs').read_text()))
         lib=lib.replace('use dt_bindings::ffi as dt_ffi;', 'mod dt_ffi;')
         a = lib.index('/// A deterministic seed for a case name.')
@@ -101,7 +102,12 @@ mod dt_columns;
         lib+='\n#[cfg(test)] mod dt_refusals;\n'
         lib+='\n#[cfg(test)] mod dt_census_ref;\n'
         lib+='\n#[cfg(test)]\ninclude!("dt_harvest.rs");\n'
-        shutil.copyfile('oracle/harvest.rs',src/'dt_harvest.rs')
+        shutil.copyfile('compare/oracle/sidecar_adapter.rs',src/'dt_companions.rs')
+        lib+='\n#[cfg(test)] mod dt_companions;\n'
+        pack=Path('compare/oracle/verdict.rs').read_text()
+        (src/'dt_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+
+            pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+
+            Path('compare/oracle/fixtures.rs').read_text())
     (src/'lib.rs').write_text(lib)
     os.environ.update(DT_OUTPUT=str(build),RUST_TEST_THREADS='2',DIFFTEST_JOBS='2',LEAN_NUM_THREADS='1')
 

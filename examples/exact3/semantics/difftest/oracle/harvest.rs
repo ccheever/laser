@@ -1,6 +1,7 @@
 #[test]
 fn dt_harvest() {
     dt_bypass::check();
+    dt_property_fixtures();
     let output = std::path::PathBuf::from(std::env::var_os("DT_OUTPUT").unwrap());
     let data = state_path::dt_path_ref::vectors();
     std::fs::write(
