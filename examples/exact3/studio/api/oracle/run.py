@@ -73,9 +73,7 @@ def install(src, dest):
 
 def tools():
     report["rustc"] = run("rustc","--version").strip()
-    compiler_dir = Path(laser).resolve().parent
-    report["compiler_pin"] = run("git","-C",compiler_dir,"rev-parse","HEAD").strip()
-    section["commands"][-1] = 'git -C "$(dirname "$LASER")" rev-parse HEAD'
+    report["compiler_pin"] = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     report["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     if (rust/".git").exists():
         report["rust_pin"] = run("git","-C",rust,"rev-parse","HEAD").strip()

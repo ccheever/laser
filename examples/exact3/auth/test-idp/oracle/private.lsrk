@@ -407,3 +407,40 @@ pub fn test_id_scheme_syntax() -> bool:
 	let cfg=b"\x01\x00\x00\x00\x00\x04\x04\x00\x00\x001bad"
 	if id_redirect(uri: b"1bad:/", cfg:, edit dst: dst.as_mut_slice())!=0: return false
 	return id_redirect(uri: b"notes", cfg: cfg.take(5), edit dst: dst.as_mut_slice())==0
+
+// Exercise the individual lookups with an expired grant left behind by
+// the bounded pruning pass. Before expiry even a bad verifier spends it.
+fn id_test_expiry(now: u64, live: bool) -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 20]=fixed_new()
+	var db: FixedArray[u8, 512]=fixed_new()
+	var saved: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	for i in 1..<3:
+		if not id_insert(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: i, until: 10, key: b"k", client: b"c", subject: b"s", uri: b"", challenge: b""): return false
+	m[15]=200
+	let a=id_route(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"", method: b"GET", path: b"/api/me", query: b"", bearer: b"k", form: b"", random: b"", status: b"", body: b"", flags: 0, now:)
+	if a==0 or (m[15]==200)!=live: return false
+	let before=m[5]
+	let b=id_route(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"", method: b"POST", path: b"/oauth/token", query: b"", bearer: b"", form: b"grant_type=authorization_code&code=k", random: b"", status: b"", body: b"", flags: 256, now:)
+	return b>0 and m[15]==400 and (m[5]<before)==live
+
+pub fn test_id_expiry_edges() -> bool:
+	return id_test_expiry(now: 9, live: true) and id_test_expiry(now: 10, live: false) and id_test_expiry(now: 11, live: false)
+
+pub fn test_id_clock_overflow() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var db: FixedArray[u8, 4096]=fixed_new()
+	var saved: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var random: FixedArray[u8, 64]=fixed_new()
+	m[7]=0x8000000000000000
+	if not id_restore(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), kind: 3, issued: 1, key: b"k", client: b"c", subject: b"s", uri: b"", challenge: b""): return false
+	let a=id_respond(edit m: m.as_mut_slice(), edit d: db.as_mut_slice(), edit outbuf: dst.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00\x00", method: b"POST", target: b"/oauth/token", bearer: b"", form: b"grant_type=refresh_token&refresh_token=k", random: random.as_slice(), status: b"", body: b"", flags: 256, now: 0)
+	return a== -4
+
+pub fn test_id_host_tail() -> bool:
+	if id_http_host(b"127.0.0.1%")!=0 or id_http_host(b"127.0.0.1%z0")!=0 or id_http_host(b"127.0.0.1%0z")!=0: return false
+	if id_http_host(b"127.0.0.1%ff")!=0 or id_http_host(b"127.0.0.1.%2e")!=0: return false
+	if id_http_host(b"localhost%EF%BB%BF")!=2 or id_http_host(b"LOCALHOST.")!=0: return false
+	return id_http_host(b"127.0.0.1%C2%AD.")==1 and id_http_host(b"[::1]")==3
