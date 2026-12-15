@@ -175,6 +175,7 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
 	if tag==14: return ea_issue_vector(p)
+	if tag==20: return ea_generation_std(previous: p.read_u64_le(0), k0: 0, k1: 0)==p.read_u64_le(8)
 	if tag==19: return ea_batch_vector(p)
 	if tag==15: return ea_mapping_vector(p)
 	if tag==16: return ea_default_vector(p)
@@ -236,6 +237,15 @@ fn ea_issue_vector(p: Slice[u8]) -> bool:
 	let owner=p.read_u64_le(16)
 	let kind=p.read_u32_le(24)
 	let stamp=p.read_u64_le(64)
+	var words: FixedArray[u64,7]=fixed_new()
+	var recovery: u32=0
+	var class_id: u32=0
+	if kind>=2:
+		recovery=kind-2
+		class_id=2
+	if not ea_issue_words(session:, generation: p.read_u64_le(56), stamp:, ticket:, owner:, kind: class_id, recovery:, edit dst: words.as_mut_slice()): return false
+	if words[0]!=session or words[1]!=p.read_u64_le(56) or words[2]!=stamp or words[3]!=ticket or words[4]!=owner: return false
+	if words[5]!=as_u64(class_id) or words[6]!=as_u64(recovery): return false
 	var issuer=EaIssuer(serial: stamp, salt: 1)
 	var epoch=EaReplyEpoch(stamp:, generation: p.read_u64_le(56))
 	var cap=ea_issue_for_owner(edit issuer:, edit epoch:, session:, ticket:, owner:)

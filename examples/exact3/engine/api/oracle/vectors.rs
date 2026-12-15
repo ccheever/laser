@@ -179,6 +179,12 @@ fn main() {
     for (app,name) in [("",""),("app","name"),("ap","pname"),("🍎","梨"),("test","a long collection name deliberately chosen to span a block boundary")] {
         println!("collection_id {} {} x{}{}",app.len(),door::collection_id(app,name).unwrap(),hex(app.as_bytes()),hex(name.as_bytes()));
     }
+    for n in [0u64,1,2,3,1<<52,u64::MAX-1,u64::MAX] {
+        use std::hash::{DefaultHasher,Hasher};
+        let mut h=DefaultHasher::new();
+        h.write_u64(n);
+        println!("sip {n} {}", (h.finish()&((1<<52)-1))|(1<<52));
+    }
     collection();
     wire();
     protocol::vectors();
