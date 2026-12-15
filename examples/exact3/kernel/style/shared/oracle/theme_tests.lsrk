@@ -21,3 +21,21 @@ pub fn test_theme_restore() -> bool:
 	if ks_theme_bind(edit context:,thread: owner,table: 0xffffffff).token!=0: return false
 	context.last=0xffffffffffffffff
 	return ks_theme_bind(edit context:,thread: owner,table: 9).token==0 and context.table==0xffffffff
+
+@export_abi
+pub fn test_theme_emitter_ownership() -> bool:
+	var a=ks_theme_new(3)
+	var b=ks_theme_new(4)
+	if a.last!=0 or a.top!=0 or a.thread!=3 or a.table!=0xffffffff: return false
+	let saved=ks_theme_bind(edit context: a,thread: 3,table: 8)
+	let other=ks_theme_bind(edit context: b,thread: 4,table: 9)
+	if saved.token!=1 or saved.parent!=0 or saved.scope.thread!=3: return false
+	if ks_theme_restore(edit context: a,thread: 3,binding: other): return false
+	if ks_theme_restore(edit context: a,thread: 4,binding: other): return false
+	if a.last!=1 or a.top!=1 or a.table!=8: return false
+	if not ks_theme_restore(edit context: a,thread: 3,binding: saved): return false
+	a.last=0xfffffffffffffffe
+	let last=ks_theme_bind(edit context: a,thread: 3,table: 11)
+	if last.token!=0xffffffffffffffff: return false
+	if not ks_theme_restore(edit context: a,thread: 3,binding: last): return false
+	return ks_theme_bind(edit context: a,thread: 3,table: 11).token==0

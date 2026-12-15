@@ -1320,3 +1320,12 @@ changed functions and their clients in one K test module. Each copy
 used the same provider declarations. For ambiguous repeated operators
 on one line every location was tried. All 25 changes are now refused.
 The value retest also exercises both role colors and display-p3.
+
+[observed] Of 117 changes to scale, theme and paragraph measurement,
+108 failed immediately. New checks for unknown functions, truncation,
+the failing byte offset, theme identity and sequence, and definite
+width caught seven more. An initial theme replay changed part of
+the hex prefix, producing "a number cannot touch a name". Rerunning
+only whole numeric tokens refused all three surviving theme faults.
+Two equivalent guards in the scale parser remain documented in
+[the sweep notes](shared/mutation-survivors.tsv).
