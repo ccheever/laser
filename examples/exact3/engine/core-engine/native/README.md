@@ -70,7 +70,7 @@ The compiler, checker, cache and kmutate are supplied by the environment.
   in bytes. The hardware was shared with other builds.
 
 The adapter directory has 1,255 source lines including its installer.
-Other oracle and check sources have 1,017 lines including tests,
+Other oracle and check sources have 1,025 lines including tests,
 measurement, the fixture generator and the runner. Counts exclude
 vector data, vendored dependencies and generated bindings. Neither
 scaffolding count contributes to ported Rust lines.
