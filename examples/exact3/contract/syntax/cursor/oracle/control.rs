@@ -1,0 +1,154 @@
+use cs_capture::parser;
+
+fn put(dst: &mut Vec<u8>, n: usize) {
+    dst.extend(u32::try_from(n).unwrap().to_le_bytes());
+}
+fn block(s: &str, required: bool, dst: &mut Vec<u8>) {
+    let (status, pos, seq, items, events) = parser::block_capture(s, required);
+    put(dst, s.len());
+    dst.extend(s.as_bytes());
+    for x in [
+        required as usize,
+        status as usize,
+        pos,
+        seq as usize,
+        items.len(),
+        events.len(),
+    ] {
+        put(dst, x);
+    }
+    for id in items {
+        put(dst, id);
+    }
+    for e in events {
+        for x in e {
+            put(dst, x as usize);
+        }
+    }
+}
+
+fn diagnostics(s: &str, dst: &mut Vec<u8>) {
+    let (lex, inputs) = parser::diagnostic_streams(s);
+    let output = contract_syntax::parse_source_partial_raw(s, 0)
+        .err()
+        .map(|p| p.errors)
+        .unwrap_or_default();
+    assert!(inputs.len() < 128);
+    put(dst, lex);
+    put(dst, inputs.len());
+    put(dst, output.len());
+    for e in &inputs {
+        put(dst, e.span.line as usize);
+        put(dst, e.span.col as usize);
+        put(dst, contract_syntax::migrate::is_retired(e.id) as usize);
+    }
+    let mut used = vec![false; inputs.len()];
+    for e in output {
+        let id = inputs
+            .iter()
+            .enumerate()
+            .position(|(i, x)| {
+                !used[i]
+                    && x.id == e.id
+                    && x.message == e.message
+                    && (x.span.line, x.span.col, x.span.end_col, x.span.source_id)
+                        == (e.span.line, e.span.col, e.span.end_col, e.span.source_id)
+            })
+            .unwrap();
+        used[id] = true;
+        put(dst, id);
+    }
+}
+fn main() {
+    let mut blocks = vec![];
+    let mut errors = vec![];
+    let mut nb = 0;
+    let mut ne = 0;
+    for s in [
+        "body",
+        "body:",
+        "body\nnext",
+        "body {}\n",
+        "body: x\n",
+        "body:\n  a\n  b\nc\n",
+        "body:\n  /- x\n",
+        "body:\n  /- if\n",
+        "body:\n  /- 1\n",
+        "body\n  a\n  /- b\n  c\n",
+        "body:x",
+        "body:\n  a b\n",
+        "body:\n  /- a\n  /- b\n",
+        "body\n  a; b; c\n",
+        "body:\n  /- b\n  a\n  if\n",
+    ] {
+        for required in [true, false] {
+            block(s, required, &mut blocks);
+            nb += 1;
+        }
+    }
+    for s in [
+        "",
+        "fn foo()\n",
+        "a\nb\nc\n",
+        "foo \t\t#\ncomponent A\n",
+        "component a\n  view\n    a $\n",
+        "fn f() = 0\n$\n",
+        "x\ny\nx $\n",
+        "$\n$\n@} \n",
+        "component App\n  view\n    text \"ok\"\n",
+    ] {
+        diagnostics(s, &mut errors);
+        ne += 1;
+    }
+    for n in [19, 20, 21, 30] {
+        diagnostics(&format!("$x\n{}", "bogus\n".repeat(n)), &mut errors);
+        diagnostics(
+            &format!(
+                "!\n{}\n$\n",
+                "fn f(x: string) -> string = trim(x)\n".repeat(n)
+            ),
+            &mut errors,
+        );
+        ne += 2;
+    }
+    let mut seed = 0x9aca_3312u32;
+    for _ in 0..48 {
+        let mut src = String::from("body:\n");
+        let mut bad = String::new();
+        for _ in 0..1 + seed % 5 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let k = (seed >> 16) as usize;
+            src.push_str(
+                [
+                    "  a\n",
+                    "  /- b\n",
+                    "  c\n",
+                    "  x; y\n",
+                    "  /- else\n",
+                    "  1\n",
+                    "  /- x; y\n",
+                ][k % 7],
+            );
+            bad.push_str(
+                [
+                    "bad\n",
+                    "fn x(\n",
+                    "$\n",
+                    "\tfoo\n",
+                    "@\n",
+                    "component X\n",
+                    "use\n",
+                    "view \n",
+                    "xx λ\n",
+                ][k % 9],
+            );
+        }
+        block(&src, seed & 1 == 1, &mut blocks);
+        diagnostics(&bad, &mut errors);
+        nb += 1;
+        ne += 1;
+    }
+    std::fs::write("blocks.bin", &blocks).unwrap();
+    std::fs::write("errors.bin", &errors).unwrap();
+    println!("{nb} block vectors, {ne} diagnostic vectors");
+}

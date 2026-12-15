@@ -34,3 +34,55 @@ pub fn hint_capture(word: &str) -> [String; 3] {
         names::stray(word),
     ]
 }
+
+/// Block with an ordinary identifier item production and observable
+/// synthetic binder allocations, including ones from discarded paths.
+pub fn block_capture(src: &str, required: bool) -> (u32, usize, u32, Vec<usize>, Vec<[u32; 4]>) {
+    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    let at = p.next().span;
+    p.cst = Some(blocks::CstSink::default());
+    let item = |p: &mut Parser<'_>| -> R<usize> {
+        let start = p.pos;
+        let _ = p.fresh_opt_var();
+        p.ident()?;
+        p.item_end()?;
+        Ok(start)
+    };
+    let result = if required {
+        p.required_block_or_brace(at, "body", item)
+    } else {
+        p.block_or_brace(item)
+    };
+    let code = match &result {
+        Ok(_) => 0,
+        Err(e) => match e.id {
+            "syntax-expected-name" if e.message.contains(" is reserved") => 9,
+            "syntax-expected-name" => 10,
+            "syntax-expected-newline" => 11,
+            "syntax-legacy-brace-block" => 12,
+            "syntax-empty-block" => 13,
+            other => panic!("unrecognized {other}"),
+        },
+    };
+    let events = p
+        .cst
+        .unwrap()
+        .events
+        .into_iter()
+        .map(|e| [e.start_raw, e.end_raw, e.kind as u32, e.seq])
+        .collect();
+    (code, p.pos, p.opt_seq, result.unwrap_or_default(), events)
+}
+
+/// Inputs to the diagnostic merge. Only expose the two independent
+/// input streams here. The original public crate computes the output.
+pub fn diagnostic_streams(src: &str) -> (usize, Vec<SyntaxError>) {
+    let (tokens, lex) = Lexer::tokenize_recovering(src, Span::point(1, 1));
+    let mut errors: Vec<_> = lex.into_iter().map(SyntaxError::from).collect();
+    let n = errors.len();
+    let mut p = Parser::for_file(tokens, src);
+    if let Err(partial) = p.file_all_raw() {
+        errors.extend(partial.errors);
+    }
+    (n, errors)
+}
