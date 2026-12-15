@@ -27,26 +27,38 @@ fresh space. No borrowed pointers survive return.
 | symbols::ink::symbol_ink and re-export | cl_symbols_ink | K selects ordered currentcolor and guarded replacement expressions with original spans |
 | symbols::tint::symbol, tinted, tints and re-export | cl_symbols_symbol, cl_symbols_tinted, cl_symbols_tint | K classifies sources and owns native-face, place and warning state |
 
-Run `bash check.sh` with LASER, LASER_LEAN_CHECK, RUST_TREE, CARGO_TARGET_DIR
-and LASER_CACHE_DIR set. `bash check.sh bench` measures repeated SVG element
-classification over the same ordered tag corpus, with alternating paired
-wall times and process peak RSS. No shipping performance claim.
-The harness has 1,077 Rust lines, 536 Python lines, 340 K test lines and
-12 JavaScript lines. The adapter adds 1,341 Rust and 52 Python lines.
+## Running the check
+
+Run `bash check.sh` from this directory with LASER, LASER_LEAN_CHECK,
+K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set.
+Use the pinned Rust toolchain and an offline Cargo cache. The test tools
+are Python 3, Node, the host C linker, Rust and the Laser toolchain.
+Kmutate is needed for changed inputs or an explicit resweep. Use an
+external target directory. The script writes output under
+`$CARGO_TARGET_DIR/graphics`, including fresh `evidence.json`, Rust
+captures, generated tests, bindings and logs. The lead stages the group
+without evidence and collects a fresh copy in that empty slot. Existing
+checkout files are never overwritten.
+
+* `bash check.sh library` builds and verifies K without RUST_TREE.
+* `quick` compares K with the stored answers on the three native arms.
+  `portable` also checks the Wasm build with Node.
+* The default regenerates both sets of answers from Rust, checks all
+  nine libm files against the latest published base, checks the pinned
+  mutation results, runs two live K mutations and runs integration.
+  `oracle/trials.tsv` stores the compiler used for each trial and a
+  digest of the implementation plus its focused K helpers and tests,
+  including the embedded vectors. Changed digests trigger three new
+  trials per file. `bash check.sh resweep` forces all sampled mutations.
+* `bash check.sh bench` writes `baseline.txt` in the output directory.
+  It alternates Rust and K classification over the same tag corpus
+  and captures process peak RSS. Then `python3 -B oracle/rss.py` writes
+  `rss.tsv` for six pairs with one process per arm.
+
+The harness has 1,417 Rust lines, 692 Python lines, 419 K test lines
+and 12 JavaScript lines. The adapter adds 1,388 Rust and 52 Python lines.
 These counts exclude generated bindings, committed vectors, the shell
 launcher and all production credit.
-
-`bash check.sh library` only builds K. `quick` replays the stored answers
-on three native arms. `portable` adds a Wasm build and Node replay. The
-default command also regenerates the Rust answers, checks all nine libm
-copies against published base snapshots, runs two specific faults and
-three sampled kmutate trials per implementation file, then runs the
-unmodified suites and a separate adapter replay. Full results go to
-`evidence.json`. To refresh fixtures explicitly use `bash check.sh harvest`.
-The scratch tree holds per-step logs, generated native/wasm sources, ABI,
-static archive, and individual mutation TSVs. A warm rerun can reuse
-trials keyed on compiler pin, trial script, whole mutated module before
-edits, and the exact reachable replay. An empty target reruns them all.
 
 ## Conditional projection
 
@@ -109,8 +121,21 @@ and let styles install its own service.
 
 The two complete suites are `contract-lower` and `exact-core-eval`.
 The check also runs the explorer's `findings` target. Each suite
-has a fresh runtime marker at the K `in_svg` return. The harness adds
-private probes only after those ordinary Cargo runs. The separate
+must return from K `in_svg`. The harness adds private Rust reference
+modules and probes only after those ordinary Cargo runs. The generated
+binding wrappers then record successful K returns for all 31 adapter
+entries. A fresh process skips each entry in turn and returns its
+default value. The comparison must detect the skip.
+
+The last pass uses seed 1254 and one million iterations. Each compares
+SVG predicates, placement, length parsing and conversion, animation
+grammar and longhands, motion checks, keyframe CSS and symbol processing
+with the original Rust helpers. The runner reports the first difference
+with the input and compares public messages, spans and ordered results.
+Numeric payloads in the conversion tests use bits, including signed
+zero. NaNs compare by class. The byte-boundary probes cover all 256
+single bytes, including invalid UTF-8, before the string comparisons.
+The separate
 command `bash check.sh explore` runs the entire extra explorer suite
 with its normal Cargo exit status. Its six census failures also occur
 on the pinned Rust tree. See [the study](research.md).

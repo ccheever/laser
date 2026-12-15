@@ -21,3 +21,12 @@ and foundation's renamed-token table. The aggregate can resolve them
 after concatenation. Keep those sources in the joined build. All nine
 local base files match snapshot 006. Run with a 256 KiB Wasm test stack
 for local keyframe test arrays. Production accepts that storage by loan.
+
+## Standalone audit
+
+The harness writes to `$CARGO_TARGET_DIR/graphics`. It also fills the
+empty evidence slot in the lead's staged copy. The live probes wrap
+the generated ABI in scratch. The reference helpers are present only
+for the post-suite differential test. The production install entry and
+shared record layout have not changed. Both symbol and choice projections
+require aligned child offsets before K reads the next row.

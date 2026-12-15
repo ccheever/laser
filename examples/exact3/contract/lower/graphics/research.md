@@ -23,9 +23,9 @@ It compares emitted bytes, ordering, mask, first failure and indices
 where present. Stock Cargo tests remain separate.
 
 [Observed] Native optimized, forced sanitizer, Pilot and Wasm passed
-495 grouped tests. The production Lean build approved 3,685 of 5,961
+499 grouped tests. The production Lean build approved 3,687 of 5,963
 sites, leaving 2,276 residual checks. The lead's separate joined build
-of 334 paths approved 19,031 of 30,175. These totals describe different
+of 334 paths approved 19,033 of 30,177. These totals describe different
 programs. The nine local base modules match snapshot 006. The pinned
 adapter invokes styles' fold modes 0 and 3 using its own projection
 service, with the original callback boundary for shared memoization.
@@ -45,6 +45,24 @@ The timeline and declaration checks use small catalogues. The private
 length-choice probes check message text at a shared source position.
 Untrusted projections, the full expression compiler, allocation failure
 of the host and every possible tree depth are outside this comparison.
+
+## Audit regressions
+
+[Observed] A malformed child offset of 17 in an 18-word symbol
+expression or 11 in a 12-word choice exposed an unchecked second
+word. Both new tests trapped in Pilot before the repair. The validators
+now require six-word or four-word alignment before reading that word.
+The replay includes a legal adjacent child, a one-byte overrun,
+offsets near the u32 limit, malformed UTF-8 and short or exact output
+and stack storage. A native adapter uses checked conversions before
+publishing offsets or lengths. Packed result lengths are low words.
+
+[Observed] Resampling the two changed modules exposed two gaps.
+One mutation treated text after an empty template as its first part.
+Another accepted a typed expression with a missing or truncated child.
+The new tests include both valid and invalid layouts. Both resampled
+files now reject three of three trials. The other eleven files retain
+their original pin and outcomes.
 
 ## Allocation, syntax and correctness
 
