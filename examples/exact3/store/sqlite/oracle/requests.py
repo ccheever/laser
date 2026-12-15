@@ -77,3 +77,5 @@ probe('credit',['var credit: FixedArray[u64, 2]=fixed_new()']+[
     for wal,entry,end,size,want in [(3,False,False,0,0),(6,False,False,0,2),(5,False,False,0,1),(4,True,False,65537,2),(4,True,False,65536,1),(4,False,True,0,0),(4,True,False,1,2)]])
 probe('query_edges',['if not sq_query_edges(): return false'])
 probe('native_edges',['if not sq_native_edges(): return false'])
+probe('marker_boundaries',['if not sq_marker_boundaries(): return false'])
+check('unbounded',['sq_bounds(tag: 0, upper: false)!=0','sq_bounds(tag: 0, upper: true)!=3'])

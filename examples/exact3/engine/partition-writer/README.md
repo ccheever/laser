@@ -112,5 +112,5 @@ are 828 in local implementation K and 2,015 in vendored K. The adapter
 under oracle/adapter has 2,674 lines including Rust public types, doctests,
 test-only fault injection, host dispatch and Python installation. The
 rest of oracle has 1,285 lines of Rust, K, Python and JavaScript. The
-two shell launchers add 25 lines. All harness and adapter lines are
+two shell launchers add 28 lines. All harness and adapter lines are
 excluded from the ported total.

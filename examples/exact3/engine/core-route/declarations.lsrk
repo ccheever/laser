@@ -113,14 +113,20 @@ fn cr_map(p: Slice[u32], s: u32, edit a: Slice[u32]) -> u32:
 fn cr_redirects(p: Slice[u32], edit a: Slice[u32]) -> u32:
   let redirects=loc_list(edit a:)
   let n=(p[39]-p[38])/4
-  let count=(p[36]-p[35])/9
+  // Redirects bind names at construction, before the public table can change.
+  var first=p[35]
+  var last=p[36]
+  if p[42]!=0:
+    first=p[42]
+    last=p[43]
+  let count=(last-first)/9
   for i in 0..<n:
     let at=p[38]+4*i
     if p[at]>=count: continue
     let row=loc_list(edit a:)
     let _=loc_push(edit a:, xs: row, k: 0, v: 0)
     let _=loc_push(edit a:, xs: row, k: p[at+1], v: 0)
-    let _=loc_push(edit a:, xs: row, k: p[p[35]+9*p[at]], v: 0)
+    let _=loc_push(edit a:, xs: row, k: p[first+9*p[at]], v: 0)
     let mapping=cr_map(p:, s: p[at+2], edit a:)
     let _=loc_push(edit a:, xs: row, k: mapping, v: 0)
     let status=loc_decimal(edit a:, n: as_u64(p[at+3]&65535), signed: false)
@@ -141,7 +147,8 @@ fn cr_resolve(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], ed
   if mode==6: return 0
   var s=loc_lit(edit a:, b: raw)
   if not loc_valid(a:, s:): return loc_error(edit a:, code: 4, detail: b"input", fix: b"encode valid UTF-8 text")
-  if mode==7 and plan[38]==plan[39]: return s
+  let redirects=cr_redirects(p: plan, edit a:)
+  if mode==7 and loc_count(a:, xs: redirects)==0: return s
   let queries=loc_list(edit a:)
   let lo=plan[37]
   let hi=plan[38]
@@ -163,7 +170,6 @@ fn cr_resolve(plan: Slice[u32], raw: Slice[u8], mode: u32, origin: Slice[u8], ed
   if loc_failed(a): return 0
   let _=loc_declared(edit a:, rows:)
   if loc_check_table(edit a:)==0: return 0
-  let redirects=cr_redirects(p: plan, edit a:)
   a[6]=redirects
   if loc_check_redirects(edit a:, checked: true)==0: return 0
   if mode==2: return loc_buf(edit a:, n: 0)

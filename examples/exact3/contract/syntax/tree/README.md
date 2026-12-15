@@ -14,14 +14,16 @@ invalidates the entire attempt and its accounting.
 
 * `cs_tree_put` appends one typed row after its children. Each descriptor
   stores type, variant, cell start and exclusive end in four u32 words.
-  The payload is a slice of u64 cells, including raw floating-point bits.
+  The payload is a slice of u64 cells, including raw floating-point bits
+  and usize values. Row IDs and slice lengths stay u32.
 * `cs_tree_read` reads a descriptor by local ID. Lists and text have
   separate range pairs in a common range table. `cs_tree_list` appends
   an ordered edge range. `cs_tree_text` validates UTF-8 before allocation.
   A tree cursor holds the range count beside CsDocument. Reset both together.
   A missing reference uses CS_NONE. A present optional primitive uses a row.
 * Positions compare by line, column, end column and source ID. Occurrences
-  start at one. NameSpans checks source conflicts before merging. Sorted
+  start at one. NameSpans checks source conflicts before merging. Only
+  the left ID loan needs sorting. See [NOTES.md](NOTES.md). Sorted
   maps keep the later value, lists concatenate and the first app wins.
   Iterator results and caller-owned message buffers last through the loan.
 
@@ -38,15 +40,21 @@ assigned to tree.
 ## Checks
 
 Run `./check.sh` with the environment in PORTING.md, including RUST_TREE.
-Set K_PIN (or LASER_PIN) and EXACT3_PIN to the build revisions. The default check rebuilds both targets, captures a fresh
-Rust test run, compares the generated vectors byte for byte, replays
-them on three builds and Wasm, requires the seeded faults to fail, and
-runs contract-syntax and contract-validate through the adapter. Each run writes a new
-evidence.json in the scratch directory it prints. The checked-in
+Set K_PIN (or LASER_PIN) and EXACT3_PIN to the build revisions. The default
+run builds both targets, compares seeded inputs against the unmodified
+Rust library, regenerates the fixed vectors and compares their bytes.
+It runs native optimized, sanitized, Pilot and Wasm replays. Each retained
+fault must fail a relevant test.
+
+The adapter runs syntax, validate, types, analyze and lower plus selected
+compiler driver tests. Three additional driver targets are compared
+against stock Rust, including their failures and panic texts.
+They are reported separately. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The harness records each successful return from K. It reports the original
+suites separately from supplemental probes and replays an early return at
+each export. Any undetected skip fails the check. Each run writes its own
+evidence.json in the printed scratch directory. The committed
 [evidence.json](evidence.json) is a snapshot of a successful run.
-The generated Rust bindings record successful returns once per process.
-The original test counts exclude supplemental adapter probes. The
-check fails if any tree export remains uncalled after both passes.
 
 Use `./check.sh mutate --max 40`
 for a separate kmutate sample. Set TREE_FILES to a space-separated subset
@@ -183,7 +191,7 @@ times per batch. A shared-host sample does not establish parity.
 
 | Rust item | K counterpart | Owner |
 | --- | --- | --- |
-| `suggestion(name, candidates)` | `cs_suggestion` | document |
+| `suggestion(name, candidates)` | `cs_suggestion_step` for iterators and `cs_suggestion` for packed words | document |
 | `one_spelling_edit(a, b)` | `cs_one_spelling_edit` | document |
 
 ### `src/ast/vnext.rs`
@@ -280,14 +288,14 @@ times per batch. A shared-host sample does not establish parity.
 
 ## Scaffolding
 
-The harness has 1,619 lines of Rust, Python, JS and shell under oracle/
-plus 52 lines of check.sh. The adapter under oracle/adapter/ adds 1,166
-lines including its generators. Separate from these counts are 785 lines
-of frozen K vectors, 958 lines of K tests, generated bindings and scratch
-code. None count toward coverage.
+The harness under oracle/ has 2,292 lines of Rust, Python, JS and shell
+outside the adapter. The adapter and its generators have another 1,467.
+The launcher has 54 lines. There are 789 lines of committed K vectors
+and 1,120 lines of K tests. None count toward coverage.
 
-The adapter requires finite loans within u32 bounds. It consumes a
-candidate iterator eagerly and resolves returned references by position.
+The adapter uses u32 lengths for individual loans. It clones the spelling
+iterator on demand and passes one candidate at a time. K decides when to
+stop, which reference to keep and whether to request another pass.
 It replaces the six Rust const methods for vocabulary with runtime K
 queries. The parser's TUPLE constant and Rust static tables come from K
 ROM. Additional Rust callers in const contexts would need a constant

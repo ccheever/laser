@@ -90,3 +90,26 @@ def combined_coverage(groups, checks):
     assert sum(c["files"] for c in by_rung.values())==120
     assert sum(c["lines"] for c in by_rung.values())==48021
     return dict(by_rung=by_rung,by_status=by_status)
+
+
+def check_base():
+    """Match direct dependencies and peers' nested copies against published snapshots."""
+    snapshots = sorted(p for p in Path("../../base/snapshot").glob("[0-9][0-9][0-9]") if p.is_dir())
+    if not snapshots:
+        raise ValueError("missing published base snapshots")
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        if "base" not in path.parts:
+            continue
+        index = path.parts.index("base")
+        version = path.parts[index+1]
+        suffix = Path(*path.parts[index+2:])
+        matches = [p.name for p in snapshots if (p/suffix).is_file() and (p/suffix).read_bytes()==path.read_bytes()]
+        print(path, "matches base", ", ".join(matches) or "none", flush=True)
+        if version not in matches:
+            raise ValueError(f"{path} differs from its published snapshot")
+        if index == 1 and snapshots[-1].name not in matches:
+            raise ValueError(f"{path} must be refreshed to base {snapshots[-1].name}")
+
+
+if __name__ == "__main__":
+    check_base()

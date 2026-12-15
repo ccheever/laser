@@ -1,0 +1,584 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "srgb": {
+        "commands": [
+          "laser verify srgb.lsrk --lean --target=native64 --json",
+          "laser build srgb.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsrgb.a",
+          "laser verify srgb.lsrk --lean --target=wasm32 --json",
+          "laser build srgb.lsrk --lean --target=wasm32 --release -o srgb.wasm"
+        ],
+        "native64": {
+          "approved": 227,
+          "residual": 123
+        },
+        "wasm32": {
+          "approved": 227,
+          "residual": 123
+        }
+      },
+      "combined": {
+        "commands": [
+          "laser verify combined.lsrk --lean --target=native64 --json",
+          "laser build combined.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libcombined.a",
+          "laser verify combined.lsrk --lean --target=wasm32 --json",
+          "laser build combined.lsrk --lean --target=wasm32 --release -o combined.wasm"
+        ],
+        "native64": {
+          "approved": 8828,
+          "residual": 7723
+        },
+        "wasm32": {
+          "approved": 8828,
+          "residual": 7723
+        }
+      },
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 480,
+          "residual": 236
+        },
+        "wasm32": {
+          "approved": 480,
+          "residual": 236
+        }
+      },
+      "sides": {
+        "commands": [
+          "laser verify sides.lsrk --lean --target=native64 --json",
+          "laser build sides.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsides.a",
+          "laser verify sides.lsrk --lean --target=wasm32 --json",
+          "laser build sides.lsrk --lean --target=wasm32 --release -o sides.wasm"
+        ],
+        "native64": {
+          "approved": 531,
+          "residual": 359
+        },
+        "wasm32": {
+          "approved": 531,
+          "residual": 359
+        }
+      },
+      "urls": {
+        "commands": [
+          "laser verify urls.lsrk --lean --target=native64 --json",
+          "laser build urls.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liburls.a",
+          "laser verify urls.lsrk --lean --target=wasm32 --json",
+          "laser build urls.lsrk --lean --target=wasm32 --release -o urls.wasm"
+        ],
+        "native64": {
+          "approved": 2200,
+          "residual": 368
+        },
+        "wasm32": {
+          "approved": 2200,
+          "residual": 368
+        }
+      }
+    },
+    "2": {
+      "srgb": {
+        "commands": [
+          "laser test srgb_test.lsrk",
+          "repeat for each source mutation",
+          "laser build srgb_test.lsrk --lean --target=wasm32 --release -o srgb_test.wasm",
+          "node oracle/wasm_test.js srgb_test.wasm",
+          "cargo run --manifest-path oracle/srgb/Cargo.toml --quiet --release --offline --locked",
+          "node oracle/srgb/table.js srgb.wasm"
+        ],
+        "tests": 8,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "transfer breakpoint",
+          "linear slope",
+          "power exponent"
+        ],
+        "wasm_tests": 8,
+        "channels": 256,
+        "powf_inputs": 245,
+        "libm_differences": 0,
+        "platform_differences": 23,
+        "platform_max_ulp": 1
+      },
+      "inset": {
+        "commands": [
+          "laser test inset_test.lsrk",
+          "repeat for each source mutation",
+          "laser build inset_test.lsrk --lean --target=wasm32 --release -o inset_test.wasm",
+          "node oracle/wasm_test.js inset_test.wasm",
+          "cargo build --offline --locked --release -p exact-core-engine",
+          "rustc oracle/inset.rs (see rust_build)",
+          "inset",
+          "inset exhaustive",
+          "node oracle/wasm.js paint.wasm"
+        ],
+        "tests": 18,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "black",
+          "alpha",
+          "shadow",
+          "equal threshold",
+          "low threshold",
+          "high threshold",
+          "clamp",
+          "scale",
+          "dark"
+        ],
+        "wasm_tests": 18,
+        "vectors": 264,
+        "native_comparisons": 33554432,
+        "wasm": 264
+      },
+      "border": {
+        "commands": [
+          "laser test border_test.lsrk",
+          "repeat for each source mutation",
+          "laser build border_test.lsrk --lean --target=wasm32 --release -o border_test.wasm",
+          "node oracle/wasm_test.js border_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc --test capture.rs with and without --cfg exact_no_scene_colours"
+        ],
+        "tests": 19,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "border switch",
+          "width",
+          "selected",
+          "role",
+          "unknown",
+          "missing role",
+          "inset",
+          "inset mask",
+          "text role",
+          "short output",
+          "ancestor",
+          "vector refusal",
+          "tint",
+          "diagnostic"
+        ],
+        "wasm_tests": 19,
+        "vectors": 78
+      },
+      "sides": {
+        "commands": [
+          "laser test sides_test.lsrk",
+          "repeat for each source mutation",
+          "laser build sides_test.lsrk --lean --target=wasm32 --release -o sides_test.wasm",
+          "node oracle/wasm_test.js sides_test.wasm",
+          "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py",
+          "rustc -O catalogue.rs with stock visitor then compare_catalogues"
+        ],
+        "tests": 38,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "unfinished array",
+          "array close",
+          "terminal status",
+          "collection bytes",
+          "string bytes",
+          "failure latch",
+          "environment flags",
+          "skip dialogs",
+          "output path",
+          "field length",
+          "watch catalogue",
+          "nodes",
+          "fence",
+          "sparse",
+          "feature",
+          "unknown",
+          "short cfg",
+          "short buffer",
+          "cancel"
+        ],
+        "wasm_tests": 38,
+        "synthetic_catalogues": 25,
+        "full_catalogue_flag_combinations": 8,
+        "host_failures": 4,
+        "full_catalogue_output_bytes": 7683,
+        "generated": {
+          "seed": "55cf090b",
+          "accepted": 585410,
+          "refused": 414590
+        }
+      },
+      "stack": {
+        "commands": [
+          "laser test stack_test.lsrk",
+          "repeat for each source mutation",
+          "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
+          "node oracle/wasm_test.js stack_test.wasm",
+          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc ce_stack.rs",
+          "rustc -O expressions.rs against the reported artifacts then expressions"
+        ],
+        "tests": 68,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "binding extent",
+          "binding stride",
+          "binding kind",
+          "binding slice",
+          "empty symbol suffix",
+          "opacity binding",
+          "property binding",
+          "view sentinel",
+          "constant number",
+          "relative lower bound",
+          "item upper bound",
+          "dialog",
+          "material",
+          "image",
+          "popover",
+          "canvas",
+          "image tint",
+          "sticky",
+          "scale",
+          "opacity threshold",
+          "flex effect",
+          "storage growth",
+          "sorted lookup",
+          "replacement",
+          "removal",
+          "copy charge",
+          "write charge",
+          "publish charge",
+          "potential propagation",
+          "rank",
+          "policy",
+          "ce_absent_can_change",
+          "ce_absent_read",
+          "ce_absent_effect",
+          "ce_absent_visit",
+          "ce_absent_publish",
+          "ce_absent_new",
+          "ce_absent_insert",
+          "ce_absent_remove",
+          "ce_absent_get",
+          "ce_absent_empty"
+        ],
+        "wasm_tests": 68,
+        "vectors": 234,
+        "kinds": {
+          "absent": 4,
+          "bindings": 85,
+          "read": 112,
+          "retained": 1,
+          "tree": 32
+        },
+        "generated": {
+          "seed": "7a0149c9",
+          "dynamic": 400268,
+          "strings": 199799,
+          "other_literals": 399933
+        }
+      },
+      "urls": {
+        "commands": [
+          "laser test urls_test.lsrk",
+          "repeat for each source mutation",
+          "laser build urls_test.lsrk --lean --target=wasm32 --release -o urls_test.wasm",
+          "node oracle/wasm_test.js urls_test.wasm",
+          "rustc -O --cfg generated oracle/urls.rs against stock artifacts and liburls.a then urls"
+        ],
+        "tests": 25,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "strict URL",
+          "fragment",
+          "path selection"
+        ],
+        "wasm_tests": 25,
+        "generated": {
+          "seed": "71d89b55",
+          "accepted": 53659,
+          "refusals": [
+            0,
+            532757,
+            154389,
+            114532,
+            95387,
+            20598,
+            25916,
+            0,
+            2762,
+            0,
+            0
+          ],
+          "admission": [
+            329201,
+            489182,
+            6866,
+            7065,
+            83838,
+            83848
+          ]
+        }
+      },
+      "palette": {
+        "commands": [
+          "laser test palette_test.lsrk",
+          "repeat for each source mutation",
+          "laser build palette_test.lsrk --lean --target=wasm32 --release -o palette_test.wasm",
+          "node oracle/wasm_test.js palette_test.wasm",
+          "rustc palette.rs --cfg exact_canvas_images --cfg feature=\"development\" with and without --cfg exact_no_scene_colours",
+          "repeat both builds with adapter/border.rs and generated paint bindings"
+        ],
+        "tests": 29,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "node order",
+          "binding cursor",
+          "binding field",
+          "label index",
+          "diagnostic kind",
+          "invalid tag",
+          "one parent",
+          "absent fill",
+          "current colour",
+          "current pair",
+          "fill",
+          "stroke pair",
+          "role refusal",
+          "raster pair",
+          "raster fallback",
+          "tint diagnostic",
+          "whitespace",
+          "development property",
+          "string lookup"
+        ],
+        "wasm_tests": 29,
+        "vectors": 199,
+        "kinds": {
+          "tint": 50,
+          "unsupported": 9,
+          "vector": 140
+        },
+        "adapter_comparisons": 199
+      }
+    }
+  },
+  "mode": "differential",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 90,
+      "lines": 48571
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 26,
+      "lines": 12829
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "combined": {
+    "order": [
+      "vendor/kernel/schema/types.lsrk",
+      "vendor/base/004/text.lsrk",
+      "vendor/kernel/schema/common.lsrk",
+      "vendor/base/004/fields.lsrk",
+      "vendor/base/004/radix.lsrk",
+      "vendor/base/004/number.lsrk",
+      "vendor/base/004/pull.lsrk",
+      "vendor/kernel/schema/numbers.lsrk",
+      "vendor/kernel/schema/build/json.lsrk",
+      "vendor/kernel/schema/node.lsrk",
+      "vendor/kernel/schema/paint_order.lsrk",
+      "state/support/prerequisites.lsrk",
+      "state/support/escapes.lsrk",
+      "windows/vendor/base/checksum.lsrk",
+      "fields/vendor/base/004/digest.lsrk",
+      "fields/vendor/engine/core-plan/sites/clock.lsrk",
+      "fields/vendor/engine/core-plan/native/words.lsrk",
+      "native/vendor/schema/confirmation.lsrk",
+      "native/vendor/schema/rom.lsrk",
+      "native/vendor/schema/rows.lsrk",
+      "native/vendor/schema/vocabulary.lsrk",
+      "native/vendor/schema/bars.lsrk",
+      "native/vendor/schema/symbols.lsrk",
+      "native/vendor/schema/gradient.lsrk",
+      "snapshot/vendor/num/records.lsrk",
+      "snapshot/vendor/num/decimal.lsrk",
+      "snapshot/vendor/num/writer.lsrk",
+      "snapshot/vendor/num/lib.lsrk",
+      "snapshot/vendor/num/digits.lsrk",
+      "snapshot/vendor/num/text.lsrk",
+      "snapshot/vendor/num/utf8.lsrk",
+      "snapshot/vendor/plan/types.lsrk",
+      "snapshot/vendor/plan/reader.lsrk",
+      "snapshot/vendor/analysis/common.lsrk",
+      "snapshot/support/key_quote.lsrk",
+      "snapshot/support/programs.lsrk",
+      "snapshot/support/fields.lsrk",
+      "fields/oracle/join.py (shared providers)",
+      "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
+      "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
+      "types.lsrk",
+      "paint/catalogue.lsrk",
+      "paint/sides.lsrk",
+      "paint/packing.lsrk",
+      "paint/index.lsrk",
+      "paint/stacking.lsrk",
+      "paint/stacking_absent.lsrk",
+      "paint/linear.lsrk",
+      "paint/inset.lsrk",
+      "paint/border.lsrk",
+      "paint/diagnostics.lsrk",
+      "state/refusal.lsrk",
+      "state/journal.lsrk",
+      "state/state.lsrk",
+      "state/clock_arm.lsrk",
+      "windows/wake.lsrk",
+      "windows/registry.lsrk",
+      "windows/digest.lsrk",
+      "windows/snapshot.lsrk",
+      "windows/bounds.lsrk",
+      "windows/window.lsrk",
+      "windows/effects.lsrk",
+      "fields/video.lsrk",
+      "fields/sites.lsrk",
+      "fields/publication_helpers.lsrk",
+      "fields/carried.lsrk",
+      "fields/controls.lsrk",
+      "fields/effects.lsrk",
+      "fields/projection.lsrk",
+      "fields/markdown.lsrk",
+      "fields/sides.lsrk",
+      "native/integration/location.lsrk",
+      "native/spec.lsrk",
+      "native/packet.lsrk",
+      "native/native_menus.lsrk",
+      "native/dialogs.lsrk",
+      "native/tab_bar.lsrk",
+      "native/navigation.lsrk",
+      "native/transfer.lsrk",
+      "native/entries.lsrk",
+      "native/presentation.lsrk",
+      "native/field.lsrk",
+      "native/retained.lsrk",
+      "native/payload.lsrk",
+      "snapshot/index.lsrk",
+      "snapshot/code.lsrk",
+      "snapshot/helpers.lsrk",
+      "snapshot/viewport.lsrk",
+      "snapshot/builder.lsrk",
+      "snapshot/harness.lsrk",
+      "snapshot/snapshot.lsrk",
+      "engine/product.lsrk",
+      "engine/lib.lsrk",
+      "engine/lifecycle.lsrk",
+      "engine/session.lsrk",
+      "engine/queue.lsrk",
+      "engine/launch.lsrk",
+      "engine/run.lsrk",
+      "engine/revision.lsrk",
+      "engine/measure.lsrk",
+      "vendor/engine/core-route/declarations.lsrk (with location)"
+    ],
+    "groups": {},
+    "passed": true,
+    "imports": {
+      "command": "laser test app.lsrk",
+      "records": 68,
+      "fields": 323,
+      "consumers": 2,
+      "native": {
+        "command": "laser build app.lsrk --release --lean --emit-abi abi --static-lib abi/libapp.a",
+        "log": "built 3 modules (-O3, 3/3 CAS hits, 221.41 ms, elided=6, emitted=0, cache=141553 KiB, LEAN 6/6)"
+      },
+      "native64": {
+        "command": "laser build app.lsrk --lean --release --target=native64 --emit-abi abi --static-lib abi/libapp.a",
+        "exit": 0,
+        "output": "built 3 modules (-O3, 3/3 CAS hits, 134.73 ms, elided=6, emitted=0, cache=141553 KiB, LEAN 6/6)\n  types: CAS HIT (lsri=a14900bd9fca.., elided=0, emitted=0)\n  read: CAS HIT (lsri=6da2ab98cc89.., elided=2, emitted=0)\n  app: CAS HIT (lsri=c51cf02386ac.., elided=4, emitted=0)"
+      },
+      "wasm32": {
+        "command": "laser build app.lsrk --lean --release --target=wasm32 -o app.wasm",
+        "exit": 0,
+        "output": "built app (wasm32 freestanding, -O3, 35403 bytes, 2214.46 ms, elided=6, emitted=0, LEAN 6/6)\n  wasm: app.wasm",
+        "tests": 68
+      }
+    },
+    "carrier": {
+      "command": "laser test transfer.lsrk",
+      "records": [
+        "CeClockArm",
+        "CeClockState",
+        "CeCompletion",
+        "CeEngine",
+        "CeQueuedInput",
+        "CeReceiver",
+        "CeRequest"
+      ],
+      "passed": 1
+    },
+    "sha256": "37de2e9df4023c63c1fbacf7c0932db21d5c79375b1f2b0452eb34bf79d56db6",
+    "threshold": {
+      "command": "rustc -O oracle/threshold.rs && ./threshold srgb.bin",
+      "colours": 16777216,
+      "equal": 0,
+      "platform_changes": 0
+    }
+  },
+  "sibling": {
+    "command": "laser test import_test.lsrk",
+    "tests": 1
+  },
+  "differential_passed": true,
+  "snapshot_sha256": "7c3fef3d4458bd7dae63e8a65d9894890c2bf2037800e1f180fd5a0483363d07"
+}

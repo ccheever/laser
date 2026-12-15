@@ -71,7 +71,7 @@ impl Jobs {
             h[p + 1],
         )?;
         job.pressured = h[p + 4] != 0;
-        Ok(Some((h[p + 1], h[p] as u32, job)))
+        Ok(Some((h[p + 1], u32::try_from(h[p]).expect("collection ABI range"), job)))
     }
     pub(crate) fn is_empty(&self) -> bool {
         col_boundary::col_jobs_oldest(&self.index).unwrap() == 0
@@ -187,7 +187,7 @@ impl std::ops::Index<&u32> for Jobs {
         &self.view.get_or_init(|| {
             let mut result = std::collections::BTreeMap::<u32, Self::Output>::new();
             for row in self.index[2..].chunks_exact(5).take(self.index[0] as usize) {
-                result.entry(row[0] as u32).or_default().insert(row[1], ());
+                result.entry(u32::try_from(row[0]).expect("collection ABI range")).or_default().insert(row[1], ());
             }
             result
         })[id]

@@ -1,0 +1,97 @@
+// The row workspace has 12 words per row: publication flags and counts,
+// inherited split bounds, guard target, render flag, and DFS state.
+fn ct_routes_split_key(key: Slice[u8]) -> u32:
+	if ct_ag_eq(a: key,b: b"width"): return 1
+	if ct_ag_eq(a: key,b: b"minWidth"): return 2
+	if ct_ag_eq(a: key,b: b"minPane"): return 3
+	if ct_ag_eq(a: key,b: b"maxPane"): return 4
+	if ct_ag_eq(a: key,b: b"empty"): return 5
+	return 0
+
+fn ct_routes_split_field(p: Slice[u32],key,name,pool: Slice[u8],field,which: u32,edit vals: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if which==5:
+		let component=pool.tail(p[field+3]).take(p[field+4])
+		return ct_routes_component(p:,pool:,key:,value: component,name:,tag: p[field+2],context: 3,edit dst:)
+	let width=ct_routes_width(low: p[field+5],high: p[field+6])
+	if p[field+2]!=3 or width==0:
+		return ct_ag_msg(code: 10,fmt: b"`$a=` on split route `$b` must be a positive integer",a: key,b: name,c: b"",d: b"",edit dst:)
+	vals[which]=width
+	vals[which+4]=p[field+8]
+	return 0
+
+fn ct_routes_dimensions(v: Slice[u32],name: Slice[u8],parent,pane: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let width=v[1]
+	let min=v[2]
+	let lo=v[3]
+	let hi=v[4]
+	var x: FixedArray[u8,10]=fixed_new()
+	var y: FixedArray[u8,10]=fixed_new()
+	var z: FixedArray[u8,10]=fixed_new()
+	let a=ct_ag_decimal(n: width,pos: 0,edit dst: x.as_mut_slice())
+	let b=ct_ag_decimal(n: lo,pos: 0,edit dst: y.as_mut_slice())
+	let c=ct_ag_decimal(n: hi,pos: 0,edit dst: z.as_mut_slice())
+	if lo!=0:
+		if hi==0:
+			h[0]=v[7]
+			return ct_ag_msg(code: 11,fmt: b"`minPane=` on split route `$a` requires a paired `maxPane=`",a: name,b: b"",c: b"",d: b"",edit dst:)
+		if lo>=hi:
+			h[0]=v[7]
+			return ct_ag_msg(code: 10,fmt: b"`minPane=$b` on split route `$a` must be strictly less than `maxPane=$c`",a: name,b: y.as_slice().take(b),c: z.as_slice().take(c),d: b"",edit dst:)
+		if width<lo or width>hi:
+			return ct_ag_msg(code: 10,fmt: b"`width=$d` on split route `$a` must lie within `minPane=$b`..=`maxPane=$c`",a: name,b: y.as_slice().take(b),c: z.as_slice().take(c),d: x.as_slice().take(a),edit dst:)
+	else:
+		if hi!=0:
+			h[0]=v[8]
+			return ct_ag_msg(code: 11,fmt: b"`maxPane=` on split route `$a` requires a paired `minPane=`",a: name,b: b"",c: b"",d: b"",edit dst:)
+	let m=ct_ag_decimal(n: min,pos: 0,edit dst: z.as_mut_slice())
+	if min<=width:
+		return ct_ag_msg(code: 10,fmt: b"`minWidth=$b` on split route `$a` must be greater than `width=$c`",a: name,b: z.as_slice().take(m),c: x.as_slice().take(a),d: b"",edit dst:)
+	if min<parent:
+		let q=ct_ag_decimal(n: parent,pos: 0,edit dst: x.as_mut_slice())
+		return ct_ag_msg(code: 10,fmt: b"nested split route `$a` has `minWidth=$b` smaller than parent split `minWidth=$c`",a: name,b: z.as_slice().take(m),c: x.as_slice().take(q),d: b"",edit dst:)
+	if pane!=0 and lo!=0 and as_u64(pane)+as_u64(lo)>=as_u64(min):
+		let q=ct_ag_decimal(n: pane,pos: 0,edit dst: x.as_mut_slice())
+		return ct_ag_msg(code: 10,fmt: b"nested split route `$a` requires `parent.minPane ($b) + minPane ($c) < minWidth ($d)`",a: name,b: x.as_slice().take(q),c: y.as_slice().take(b),d: z.as_slice().take(m),edit dst:)
+	return 0
+
+fn ct_routes_split(p: Slice[u32],pool,name: Slice[u8],index: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let r=14+23*index
+	let at=2+12*index
+	let split=p[r+7]!=0
+	var parent: u32=0
+	var pane: u32=0
+	if split:
+		if p[r+6]!=0 or p[r+8]!=0: return ct_ag_msg(code: 7,fmt: b"`split` on route `$a` cannot be combined with `modal`, `fullscreen`, `modal-on-compact`, or `notfound`",a: name,b: b"",c: b"",d: b"",edit dst:)
+		if h[at+11]==0: return ct_ag_msg(code: 8,fmt: b"`split` on route `$a` has no non-modal child route to project into its detail column; nest a child route or remove `split`",a: name,b: b"",c: b"",d: b"",edit dst:)
+		var up=p[r+4]
+		var count: u32=0
+		for step in 0..<p[2]:
+			if up==0: break
+			let other=14+(up-1)*23
+			if p[other+7]!=0:
+				count+=1
+				if parent==0:
+					parent=h[2+(up-1)*12+3]
+					pane=h[2+(up-1)*12+4]
+			up=p[other+4]
+		if count>=2: return ct_ag_msg(code: 9,fmt: b"`split` on route `$a` exceeds maximum depth of two nested splits (three columns)",a: name,b: b"",c: b"",d: b"",edit dst:)
+	var vals: FixedArray[u32,9]=fixed_new()
+	vals[1]=320
+	vals[2]=600
+	for i in 0..<p[r+13]:
+		let field=p[r+12]+9*i
+		let key=pool.tail(p[field]).take(p[field+1])
+		let which=ct_routes_split_key(key)
+		if which==0: continue
+		h[0]=p[field+8]
+		if not split: return ct_ag_msg(code: 11,fmt: b"`$a=` belongs only on a `split` route (route `$b`)",a: key,b: name,c: b"",d: b"",edit dst:)
+		let result=ct_routes_split_field(p:,key:,name:,pool:,field:,which:,edit vals: vals.as_mut_slice(),edit dst:)
+		if result!=0: return result
+	h[0]=p[r+22]
+	if not split: return 0
+	let result=ct_routes_dimensions(v: vals.as_slice(),name:,parent:,pane:,edit h:,edit dst:)
+	if result!=0: return result
+	h[at+3]=vals[2]
+	h[at+4]=vals[1]
+	if vals[3]!=0: h[at+4]=vals[3]
+	return 0

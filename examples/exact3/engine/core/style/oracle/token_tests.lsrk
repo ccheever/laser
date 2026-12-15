@@ -116,7 +116,14 @@ pub fn test_core_style_token_budget() -> bool:
 	if short.len!=0: return false
 	var room: Arena[CoreStyleEntry]=arena_new(0)
 	if core_resolve_tokens(input:, parent:, edit tokens: room, edit work:)!=0: return false
-	return room.len==2 and room.at(1).value.a==99
+	if room.len!=2 or room.at(1).value.a!=99: return false
+	var empty: Arena[CoreStyleRule]=arena_new(0)
+	var denied: Arena[CoreStyleEntry]=arena_new(1)
+	if core_resolve_tokens(input: empty, parent:, edit tokens: denied, edit work:)!=CORE_ALLOCATION_REFUSED: return false
+	var inherited: Arena[CoreStyleEntry]=arena_new(0)
+	if core_resolve_tokens(input: empty, parent:, edit tokens: inherited, edit work:)!=0: return false
+	return inherited.len==1 and inherited.at(0).id==0
+
 
 pub fn test_core_style_token_bridge() -> bool:
 	facets no_gc, fuel
@@ -135,6 +142,12 @@ pub fn test_core_style_token_bridge() -> bool:
 	let denied=core_style_tokens_export(src: src.as_slice(), parent: inherited.as_slice(), edit dst: short.as_mut_slice(), edit steps: steps.as_mut_slice())
 	if denied!=core_sir_abi_result(CORE_ALLOCATION_REFUSED) or short[0]!=0: return false
 	var room: FixedArray[u32, 10]=fixed_new()
+	let invalid=core_sir_abi_result(CORE_MALFORMED_STYLE)
+	if core_style_tokens_export(src: src.as_slice().take(6), parent: inherited.as_slice(), edit dst: room.as_mut_slice(), edit steps: steps.as_mut_slice())!=invalid: return false
+	if core_style_tokens_export(src: src.as_slice(), parent: inherited.as_slice().take(4), edit dst: room.as_mut_slice(), edit steps: steps.as_mut_slice())!=invalid: return false
+	src[0]=32768
+	if core_style_tokens_export(src: src.as_slice(), parent: inherited.as_slice(), edit dst: room.as_mut_slice(), edit steps: steps.as_mut_slice())!=invalid: return false
+	src[0]=7
 	let used=core_style_tokens_export(src: src.as_slice(), parent: inherited.as_slice(), edit dst: room.as_mut_slice(), edit steps: steps.as_mut_slice())
 	if used!=10 or steps[0]==0 or room[0]!=6 or room[5]!=7: return false
 	for i in 1..<5:

@@ -1,0 +1,55 @@
+// The Rust input is str. Reject malformed UTF-8 at the byte ABI.
+// Packed controls are half-open absolute byte ranges and Unicode scalars.
+@export_abi
+pub fn lc_lines_legacy_candidates(s: Slice[u8], at: u64, mode: u32, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	let preserve=mode==2 or mode==3 or mode==5
+	var i: u32=0
+	var used: u32=0
+	while i<s.len:
+		let start=i
+		let scalar=base_scalar(s:, at: i)
+		var x=as_u32(scalar)
+		if x==0xffffffff: return -2
+		i=as_u32(scalar>>32)
+		if (x==13 or x==10) and (preserve or mode==4):
+			if x==13 and i<s.len and s[i]==10: i+=1
+			x=10
+		else:
+			if not ((x==9 and preserve) or x==11 or x==12 or x==133 or x==8232 or x==8233 or x==8206 or x==8207 or x==1564): continue
+		if dst.len-used<3: return -1
+		dst[used]=at+%as_u64(start)
+		dst[used+1]=at+%as_u64(i)
+		dst[used+2]=as_u64(x)
+		used+=3
+	return as_i64(used/3)
+
+@export_abi
+pub fn lc_lines_holds(text: Slice[u8], base: u64, glyphs: Slice[u64]) -> bool:
+	facets fuel
+	if glyphs.len%2!=0 or base_validate(text)!=as_u64(text.len): return false
+	let n=glyphs.len/2
+	for i in 0..<n:
+		let at=base+%glyphs[2*i+1]
+		if at>=as_u64(text.len): return false
+		let x=as_u32(base_scalar(s: text, at: as_u32(at)))
+		if x==0xffffffff: return false
+		let id=glyphs[2*i]
+		if id==as_u64(x) or (id==10 and x==13) or (id==8208 and x==173): continue
+		if id==32 and (x==9 or x==10 or x==12 or x==13): continue
+		return false
+	return true
+
+// Tags are skip, descend, own text then descend, inline, atomic, split.
+@export_abi
+pub fn lc_lines_member(display, side, position: u32, inside, nonempty, rendered, measured: bool) -> u32:
+	if display==1: return 0
+	if display==14:
+		if inside or rendered: return 2
+		return 1
+	if side!=0 or position==2 or position==3:
+		if side!=0 and not inside and nonempty: return 5
+		return 0
+	if display==0 and not measured: return 3
+	if display==0 or display==4 or display==6 or display==8: return 4
+	return 5

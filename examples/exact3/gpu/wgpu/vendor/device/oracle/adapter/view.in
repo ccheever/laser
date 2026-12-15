@@ -1,0 +1,75 @@
+// Adapt references scoped to one synchronous preflight callback. Cache only
+// Rust projections so references survive another lookup through the same view.
+use std::cell::{OnceCell,RefCell};
+use crate::flat::Flat;
+struct Loan<T>(OnceCell<(u32,T,Box<Loan<T>>)>);
+impl<T> Default for Loan<T> {
+    fn default()->Self {Self(OnceCell::new())}
+}
+impl<T:Flat> Loan<T> {
+    fn get(&self, words:&[u32], at:u32)->&T {
+        let mut next=self;
+        loop {
+            let (id,x,more)=next.0.get_or_init(||(at,T::read(words,at),Box::default()));
+            if *id==at{return x;}
+            next=more;
+        }
+    }
+}
+#[derive(Default)]
+struct Projections {
+    textures:Loan<TextureDesc>, layouts:Loan<Vec<Handle<BindGroupLayout>>>,
+    bindings:Loan<Vec<BindingLayout>>, groups:Loan<Vec<Binding>>,
+    passes:Loan<PassDesc>, pipelines:Loan<PipelineDesc>
+}
+pub struct ValidationView<'a,'frame>(&'a Projections,RefCell<&'frame mut [u32]>);
+impl<'a> ValidationView<'a,'_>{
+    fn query(&self,op:u32,key:u32,generation:u32)->Result<[u32;3],String>{
+        let mut w=self.1.borrow_mut();
+        let code=gd_api::ffi::gd_inspect(&mut w,op,key,generation).unwrap();
+        if code!=0{
+            assert_ne!(code,113,"invalid preflight loan");
+            let e=reason_k(&w,code);
+            w[15]=0;
+            return Err(e);
+        }
+        Ok([w[60],w[61],w[62]])
+    }
+    pub fn texture(&self,h:&Handle<Texture>)->Result<&'a TextureDesc,String>{
+        let [p,..]=self.query(0,h.index,h.generation)?;
+        Ok(self.0.textures.get(&self.1.borrow(),p))
+    }
+    pub fn attachment(&self,h:&Handle<TextureView>)->Result<&'a TextureDesc,String>{
+        let [p,..]=self.query(1,h.index,h.generation)?;
+        Ok(self.0.textures.get(&self.1.borrow(),p))
+    }
+    pub fn attachment_size(&self,h:&Handle<TextureView>)->Result<Size,String>{
+        let [width,height,_]=self.query(2,h.index,h.generation)?;
+        Ok(Size{width,height})
+    }
+    pub fn layout(&self,h:&Handle<PipelineLayout>)->Result<&'a [Handle<BindGroupLayout>],String>{
+        let [p,..]=self.query(3,h.index,h.generation)?;
+        Ok(self.0.layouts.get(&self.1.borrow(),p))
+    }
+    pub fn bindings(&self,h:&Handle<BindGroupLayout>)->Result<&'a [BindingLayout],String>{
+        let [p,..]=self.query(4,h.index,h.generation)?;
+        Ok(self.0.bindings.get(&self.1.borrow(),p))
+    }
+    pub fn group(&self,slot:u32)->Result<&'a [Binding],String>{
+        let [p,..]=self.query(5,slot,0)?;
+        Ok(self.0.groups.get(&self.1.borrow(),p))
+    }
+    pub fn compute_group(&self,slot:u32)->Result<&'a [Binding],String>{
+        let [p,..]=self.query(6,slot,0)?;
+        Ok(self.0.groups.get(&self.1.borrow(),p))
+    }
+    pub fn view_mip(&self,h:&Handle<TextureView>)->Result<(Handle<Texture>,u32,u32),String>{
+        let [p,m,n]=self.query(7,h.index,h.generation)?;
+        Ok((Handle::read(&self.1.borrow(),p),m,n))
+    }
+    pub fn drawing(&self)->(&'a PassDesc,&'a PipelineDesc){
+        let [p,d,_]=self.query(8,0,0).unwrap();
+        let w=self.1.borrow();
+        (self.0.passes.get(&w,p),self.0.pipelines.get(&w,d))
+    }
+}

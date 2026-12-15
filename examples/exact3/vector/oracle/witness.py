@@ -10,7 +10,7 @@ import subprocess
 import os
 
 families = {
-    'wire': 'dash-period dash-count align parent row node-count finite trailing encoding',
+    'wire': 'v_boundary v_drop_neg_width dash-period dash-count align parent row node-count finite trailing encoding',
     'seed': 'sweep relative close',
     'geometry': 'ellipse length',
     'bake': 'alias',
@@ -23,7 +23,7 @@ families = {
     'retirement': 'presence',
     'swift': 'swift',
     'constant': 'constant-return',
-    'plan': 'child-order root-type row-reuse',
+    'plan': 'child-order root-type row-reuse v_wrap',
     'template': 'template template-error',
     'shape': 'shape-radius circle line points short-points',
     'transform': 'transform matrix short-transform',

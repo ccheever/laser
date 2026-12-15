@@ -1,0 +1,3 @@
+from "gm_surfaces.lsrk" import gm_surfaces_extent
+pub fn gm_surfaces_link() -> bool:
+	return gm_surfaces_extent(width: 0, height: 2, maximum: 2, hosted: true)

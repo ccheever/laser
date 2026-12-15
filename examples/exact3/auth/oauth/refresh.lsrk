@@ -1,0 +1,230 @@
+// Standing: 0 current, 1 superseded, 2 revoked, 3 foreign.
+// Result: 1 committed, 2 superseded, 3 joined, 4 revoked, 5 signed out.
+// Word 16 marks an answer retained for commit retry.
+const OA_ANSWER: u32=134
+
+@export_abi
+pub fn oa_standing(m: Slice[u64],d: Slice[u8],same_store: bool) -> u32:
+  facets no_gc, fuel
+  if not same_store: return 3
+  if oa_match(m:,d:,row: OA_LIVE,login: false): return 0
+  if not oa_match(m:,d:,row: OA_LIVE,login: true): return 2
+  if m[75]>m[51]: return 1
+  return 3
+
+@export_abi
+pub fn oa_available(m: Slice[u64]) -> bool:
+  return m[48]==1 and m[59]!=0 and oa_ready(m)==0
+
+@export_abi
+pub fn oa_keep(m: Slice[u64],rev: u64) -> bool:
+  return m[48]!=1 or m[49]==rev
+
+@export_abi
+pub fn oa_pause(at,e: u32) -> u32:
+  if at==0: return 0
+  if not oa_retry_storage(e): return 1000
+  if at==1: return 50
+  if at==2: return 250
+  return 1000
+
+fn oa_finished(edit m: Slice[u64],result: u64) -> u32:
+  m[20]=result
+  return oa_done(edit m:,e: 0)
+
+fn oa_prepare(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  let e=as_u32(m[2])
+  if pc==102 and e==OA_StorageBusy: return oa_finished(edit m:,result: 3)
+  if e!=0: return oa_done(edit m:,e:)
+  if pc==100: return oa_issue(edit m:,pc: 101,action: 14)
+  if pc==101:
+    let err=oa_read(edit m:,edit d:,edit w:)
+    if err!=0: return oa_done(edit m:,e: err)
+    let standing=oa_standing(m:,d:,same_store: true)
+    if standing==1: return oa_finished(edit m:,result: 2)
+    if standing!=0: return oa_finished(edit m:,result: 4)
+    let binding=m[55]
+    let rev=m[49]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 2,slot: rev)
+    return oa_issue(edit m:,pc: 102,action: 11)
+  if pc==102:
+    let binding=m[55]
+    let slot=m[50]
+    let _=oa_slot(edit m:,edit d:,binding:,kind: 1,slot:)
+    return oa_issue(edit m:,pc: 103,action: 5)
+  if pc==103:
+    if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59]): return oa_done(edit m:,e: OA_CredentialRecovery)
+    m[OA_PREV_REFRESH]=m[OA_REPLY]
+    let _=oa_save(edit m:,edit d:,k: OA_KEY,s: b"auth.store")
+    return oa_issue(edit m:,pc: 104,action: 5)
+  if pc==104:
+    if m[OA_REPLY]==0: return oa_issue(edit m:,pc: 105,action: 12)
+    m[OA_STORE]=m[OA_REPLY]
+  if pc==105:
+    let x=m[OA_REPLY]
+    if oa_len(x)!=16: return oa_done(edit m:,e: OA_RandomUnavailable)
+    let n=base_hex(s: d.tail(oa_at(x)).take(16),edit dst: w)
+    let _=oa_save(edit m:,edit d:,k: OA_STORE,s: w.take(as_u32(n)))
+    m[OA_VALUE]=m[OA_STORE]
+    return oa_issue(edit m:,pc: 106,action: 6)
+  let size=oa_request(m:,d:,refresh: true,edit w:)
+  let _=oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(size))
+  return oa_done(edit m:,e: 0)
+
+fn oa_commit_error(edit m: Slice[u64],e: u32,retain: bool) -> u32:
+  if retain or oa_retry_storage(e): m[16]=1
+  return oa_done(edit m:,e:)
+
+fn oa_refresh_step(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pc=m[1]
+  if pc<120: return oa_prepare(edit m:,edit d:,edit w:)
+  let e=as_u32(m[2])
+  if pc==130: return oa_finished(edit m:,result: 1)
+  if pc==144: return oa_finished(edit m:,result: 5)
+  if pc==142 or pc==143:
+    if e==0: m[90]-=pc-141
+    if pc==142:
+      let name=m[55]
+      return oa_clear(edit m:,edit d:,binding: name,slot: 1,after: 143)
+    if m[90]==3: return oa_finished(edit m:,result: 5)
+    let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_NEXT,k: OA_VALUE)
+    return oa_issue(edit m:,pc: 144,action: 15)
+  if e!=0: return oa_commit_error(edit m:,e:,retain: pc<=122)
+  if pc==120:
+    let _=oa_save(edit m:,edit d:,k: OA_KEY,s: b"auth.store")
+    return oa_issue(edit m:,pc: 121,action: 5)
+  if pc==121:
+    m[41]=0
+    if oa_eq(d:,x: m[OA_REPLY],y: m[OA_STORE]): m[41]=1
+    return oa_issue(edit m:,pc: 122,action: 14)
+  if pc==122:
+    let err=oa_read(edit m:,edit d:,edit w:)
+    if err!=0: return oa_commit_error(edit m:,e: err,retain: true)
+    m[42]=as_u64(oa_standing(m:,d:,same_store: m[41]!=0))
+    return oa_issue(edit m:,pc: 123,action: 13)
+  if pc==123:
+    if m[42]==3: return oa_commit_error(edit m:,e: OA_StaleGeneration,retain: true)
+    if m[42]==2: return oa_finished(edit m:,result: 4)
+    if m[42]==1: return oa_finished(edit m:,result: 2)
+    if m[40]==26:
+      if m[49]==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+      let rev=m[49]+1
+      let name=m[55]
+      let _=oa_tomb(edit m:,rev:,binding: name,mask: 3)
+      let _=oa_serialize(edit m:,edit d:,edit w:,at: OA_NEXT,k: OA_VALUE)
+      return oa_issue(edit m:,pc: 141,action: 15)
+    let answer=as_u32(m[40])
+    if answer!=0: return oa_commit_error(edit m:,e: answer,retain: false)
+    m[OA_REPLY]=m[OA_ANSWER]
+    m[28]=m[26]
+    m[29]=m[27]
+    let err=oa_answer(edit m:,edit d:,edit w:,refresh: true)
+    if err!=0: return oa_done(edit m:,e: err)
+    if m[OA_REFRESH]==0:
+      let name=m[55]
+      let slot=m[50]
+      let _=oa_slot(edit m:,edit d:,binding: name,kind: 1,slot:)
+      return oa_issue(edit m:,pc: 124,action: 5)
+  if pc==124:
+    if not oa_valid_refresh(d:,x: m[OA_REPLY],y: m[59]): return oa_done(edit m:,e: OA_CredentialRecovery)
+    m[OA_REFRESH]=m[OA_REPLY]
+  if pc==123 or pc==124:
+    if oa_within(d:,issuer: m[56],subject: m[57],a: m[OA_ACCESS],b: m[OA_REFRESH]): return oa_done(edit m:,e: OA_InvalidTokenResponse)
+    let err=oa_new_login(edit m:,edit d:,edit w:,refresh: true)
+    if err!=0: return oa_done(edit m:,e: err)
+    let name=m[55]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding: name,kind: 0,slot:)
+    m[OA_VALUE]=m[OA_TAGGED]
+    return oa_issue(edit m:,pc: 125,action: 6)
+  if pc==125:
+    let name=m[55]
+    let slot=m[86]
+    let _=oa_slot(edit m:,edit d:,binding: name,kind: 1,slot:)
+    m[OA_VALUE]=m[OA_REFRESH]
+    return oa_issue(edit m:,pc: 126,action: 6)
+  if pc==126:
+    m[OA_VALUE]=m[OA_RAW]
+    return oa_issue(edit m:,pc: 127,action: 15)
+  if pc==141:
+    let name=m[55]
+    return oa_clear(edit m:,edit d:,binding: name,slot: 0,after: 142)
+  let name=m[55]
+  let slot=m[50]
+  return oa_clear(edit m:,edit d:,binding: name,slot:,after: 130)
+
+// A detached refresh has no pending sign-in, access bytes or controller
+// history. Copy the login and client/endpoint into a canonical fresh bank.
+@export_abi
+pub fn oa_detach(m: Slice[u64],d: Slice[u8],edit t: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not oa_available(m): return false
+  for i in 0..<135:
+    t[i]=0
+  for i in OA_LIVE..<55:
+    t[i]=m[i]
+  for i in 55..<112:
+    if i>=60 and i!=OA_CLIENT and i!=OA_ENDPOINT: continue
+    let x=m[i]
+    if x!=0:
+      if not oa_save(edit m: t,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
+  t[OA_SECRET]=t[55]
+  return true
+
+// Route the outer operation around the single-use host handles.
+// Intent 0 runs a detached login, 1 completes a supplied answer,
+// 2 refreshes a controller (possibly with an unsettled answer).
+// Words: previous request, attempts, sleep milliseconds, error tag.
+// Host reports which resources the last request produced.
+@export_abi
+pub fn oa_route(m: Slice[u64],intent: u32,edit plan: Slice[u64],pending: bool,rev: u64,request,again: bool) -> u32:
+  let last=plan[0]
+  var next: u32=0
+  if last==0:
+    next=1
+    if intent==1 or (intent==2 and pending and oa_keep(m:,rev:)):
+      next=3
+    else if intent==2 and not oa_available(m):
+      next=6
+  else if last==1 and request:
+    next=2
+  else if last==2:
+    plan[1]=0
+    plan[2]=0
+    next=4
+  else if last==4:
+    plan[1]+=1
+    next=3
+  else if last==3 and again and plan[1]!=0:
+    let delay=oa_pause(at: as_u32(plan[1]),e: as_u32(plan[3]))
+    if delay<1000:
+      plan[2]=as_u64(delay)
+      next=4
+  if next==0 and last!=5 and intent!=0: next=5
+  plan[0]=as_u64(next)
+  return next
+
+// A detached request holds the flight across exchange and commit. The
+// transport can supply its own receipt, but send stamps a successful
+// answer again on the host thread, exactly once. Errors skip the clock.
+@export_abi
+pub fn oa_send(edit m: Slice[u64],error: u32) -> u32:
+  if m[44]==0:
+    m[44]=1
+    m[40]=0
+    m[OA_ANSWER]=0
+    return 10
+  if m[44]==1:
+    m[40]=as_u64(error)
+    if error==0:
+      m[OA_ANSWER]=m[OA_REPLY]
+      m[44]=2
+      return 18
+  m[44]=0
+  m[14]=10
+  m[OA_REPLY]=0
+  m[OA_FORM]=0
+  return 0

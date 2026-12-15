@@ -24,3 +24,40 @@ pub fn test_col_spans() -> bool:
 			if col_span_query(data:, cuts:, prefix:, lo: hi, hi:, point: true)!=(b[2]!=0): return false
 		at+=1+n
 	return at==trace.len
+
+pub fn test_col_byte_log() -> bool:
+	var header: Arena[u8]=arena_new(3)
+	if col_save(edit data: header,key: b"k"): return false
+	var payload: Arena[u8]=arena_new(4)
+	if col_save(edit data: payload,key: b"k"): return false
+	var data: Arena[u8]=arena_new(0)
+	var key: FixedArray[u8,257]=fixed_new()
+	if not col_save(edit data:,key: key.as_slice()): return false
+	if data.len!=261 or data[0]!=1 or data[1]!=1 or data[2]!=0 or data[3]!=0: return false
+	if col_compare(data:,pos: 0,key: key.as_slice())!=0: return false
+	if col_compare(data:,pos: 0,key: key.as_slice().take(256))!=1: return false
+	// A nonzero high byte makes the key longer than an empty prefix.
+	// No payload access is necessary to compare with this prefix.
+	for i in 0..<3:
+		if not data.push(0): return false
+	if not data.push(1): return false
+	return col_compare(data:,pos: 261,key: b"")==1
+
+pub fn test_col_span_rollback() -> bool:
+	var d: Arena[u8]=arena_new(30)
+	var cuts: Arena[ColSpan]=arena_new(0)
+	if not col_span_add(edit data: d,edit cuts:,prefix: b"p",lo: b"a",hi: b"b"): return false
+	if not col_span_add(edit data: d,edit cuts:,prefix: b"p",lo: b"d",hi: b"e"): return false
+	if cuts.len!=2 or d.len!=30: return false
+	if not col_span_add(edit data: d,edit cuts:,prefix: b"p",lo: b"b",hi: b"d"): return false
+	if not col_span_add(edit data: d,edit cuts:,prefix: b"p",lo: b"a",hi: b"e"): return false
+	if cuts.len!=1 or d.len!=30: return false
+	if col_span_add(edit data: d,edit cuts:,prefix: b"p",lo: b"e",hi: b"f"): return false
+	if not col_span_query(data: d,cuts:,prefix: b"p",lo: b"c",hi: b"c",point: true): return false
+	var denied: Arena[ColSpan]=arena_new(1)
+	var log: Arena[u8]=arena_new(0)
+	if col_span_add(edit data: log,edit cuts: denied,prefix: b"p",lo: b"a",hi: b"b"): return false
+	if log.len!=0 or denied.len!=0: return false
+	var short: Arena[u8]=arena_new(9)
+	if col_span_add(edit data: short,edit cuts: denied,prefix: b"p",lo: b"a",hi: b"b"): return false
+	return short.len==0 and denied.len==0

@@ -3,6 +3,7 @@ if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+python3 oracle/snapshot.py
 unset EXACT_BLESS
 export LC_ALL=C
 export COMPILER_PIN=$(compiler_commit)

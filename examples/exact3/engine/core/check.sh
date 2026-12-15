@@ -7,6 +7,7 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 : "${CARGO_TARGET_DIR:?Set CARGO_TARGET_DIR}" "${LASER_CACHE_DIR:?Set LASER_CACHE_DIR}"
 export TMPDIR="$CARGO_TARGET_DIR/core-work"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+python3 oracle/base_snapshot.py >&2
 if [[ $# == 1 && $1 == build ]]; then exec python3 oracle/join.py; fi
 export RUST_TREE="${RUST_TREE:-$CORE/../../../../../rust}"
 export RUST_TREE="$(cd "$RUST_TREE" && pwd)"

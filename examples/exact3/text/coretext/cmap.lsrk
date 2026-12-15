@@ -1,0 +1,119 @@
+// Format 4 returns zero for an unmapped glyph, 65536 on truncation.
+// The mask operation visits all overlapping segments rather than taking
+// the first match for each code point.
+fn ct_fmt4(d: Slice[u8], cp: u32, all: bool, edit mask: Slice[u64]) -> u32:
+	facets fuel
+	let twice=ct_be(d:, p: 6)
+	if twice>65535: return 65536
+	let n=twice/2
+	var low=cp
+	var high=cp
+	if all:
+		low=32
+		high=126
+	for i in 0..<n:
+		let at=14+i*2
+		let end=ct_be(d:, p: at)
+		if end>65535: return 65536
+		if end<low: continue
+		let begin=at+2+n*2
+		let start=ct_be(d:, p: begin)
+		if start>65535: return 65536
+		if start>high: break
+		let delta=ct_be(d:, p: begin+n*2)
+		let addr=begin+n*4
+		let rel=ct_be(d:, p: addr)
+		if rel>65535: return 65536
+		var lo=low
+		var hi=high
+		if start>lo: lo=start
+		if end<hi: hi=end
+		for x in lo..<hi+1:
+			var g=x
+			if rel!=0:
+				g=ct_be(d:, p: addr+rel+(x-start)*2)
+				if g>65535: return 65536
+				if g==0: continue
+			let gid=(g+delta)&65535
+			if gid==0: continue
+			if not all: return gid
+			let bank=x>>6
+			mask[bank]=mask[bank]|(as_u64(1)<<(x&63))
+	return 0
+
+fn ct_fmt12(d: Slice[u8], cp: u32, all: bool, edit mask: Slice[u64]) -> u32:
+	facets fuel
+	let groups=ct_long(d:, p: 12)
+	if groups>0xffffffff: return 65536
+	var low=as_u64(cp)
+	var high=low
+	if all:
+		low=32
+		high=126
+	var off: u64=16
+	for i in 0..<as_u32(groups):
+		if off+8>as_u64(d.len): return 65536
+		let p=as_u32(off)
+		let start=ct_long(d:, p:)
+		let end=ct_long(d:, p: p+4)
+		off=off+12
+		if end<low: continue
+		if start>high:
+			if all: break
+			continue
+		let glyph=ct_long(d:, p: p+8)
+		if glyph>0xffffffff: return 65536
+		if not all:
+			let gid=(glyph+(low-start))&0xffffffff
+			if gid>65535 or gid==0: return 65536
+			return as_u32(gid)
+		var lo=low
+		var hi=high
+		if start>lo: lo=start
+		if end<hi: hi=end
+		for x in as_u32(lo)..<as_u32(hi)+1:
+			let gid=(glyph+(as_u64(x)-start))&0xffffffff
+			if gid>0 and gid<=65535:
+				let bank=x>>6
+				mask[bank]=mask[bank]|(as_u64(1)<<(x&63))
+	return 0
+
+fn ct_lookup(d: Slice[u8], cp: u32, all: bool, edit mask: Slice[u64]) -> u32:
+	facets fuel
+	let n=ct_be(d:, p: 2)
+	if n>65535: return 65536
+	for i in 0..<n:
+		let p=4+i*8
+		let platform=ct_be(d:, p:)
+		let encoding=ct_be(d:, p: p+2)
+		if encoding>65535: return 65536
+		if platform!=0 and (platform!=3 or (encoding!=1 and encoding!=10)): continue
+		let offset=ct_long(d:, p: p+4)
+		if offset>as_u64(d.len): return 65536
+		let sub=d.tail(as_u32(offset))
+		let fmt=ct_be(d: sub, p: 0)
+		if fmt>65535: return 65536
+		var glyph: u32=0
+		if fmt==4 and (all or cp<=65535):
+			glyph=ct_fmt4(d: sub, cp:, all:, edit mask:)
+		else if fmt==12:
+			glyph=ct_fmt12(d: sub, cp:, all:, edit mask:)
+		else: continue
+		if all or glyph!=0: return glyph
+	return 65536
+
+@export_abi
+pub fn ct_gid(d: Slice[u8], cp: u32) -> u32:
+	facets fuel
+	var scratch: FixedArray[u64, 2]=fixed_new()
+	return ct_lookup(d:, cp:, all: false, edit mask: scratch.as_mut_slice())
+
+@export_abi
+pub fn ct_ascii(d: Slice[u8], edit mask: Slice[u64]) -> bool:
+	facets fuel
+	if mask.len<2: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	if ct_lookup(d:, cp: 0, all: true, edit mask: pair.as_mut_slice())!=0: return false
+	mask[0]=pair[0]
+	mask[1]=pair[1]
+	return true

@@ -1,0 +1,39 @@
+// One guard stack is bound to the Transform column for the duration
+// of a shared World borrow. Structural edits require an empty stack.
+fn gc_world_get_mut(store: Slice[u32], edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], entity: GcEntity) -> GcGuard:
+	facets no_gc, fuel
+	if store[3]!=0: return gc_guard_refused(4)
+	if not gc_world_has(store:, entity:): return gc_guard_refused(1)
+	return gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: true)
+
+fn gc_world_ref(store: Slice[u32], edit stack, edit terms: Slice[u32], edit tickets: Slice[u64], entity: GcEntity) -> GcGuard:
+	facets no_gc, fuel
+	if not gc_world_has(store:, entity:): return gc_guard_refused(1)
+	return gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: entity.index, write: false)
+
+// marks[0] is the current revision. Per row, retain the last write
+// ticket and its revision. Duplicate copies of a live ticket can only
+// trigger the first-write transition once. The ticket clock and these
+// stamps have the same lifetime. Preserve both on row removal and reuse.
+fn gc_transform_change(edit store: Slice[u32], stack: Slice[u32], tickets: Slice[u64], edit marks: Slice[u64], loan: GcGuard, row: Slice[u32], compare: bool) -> u32:
+	facets no_gc
+	if not gc_guard_live(stack:, tickets:, loan:): return 2
+	if gs_stack_get(stack:, slot: loan.slot).mutable==0: return 2
+	if row.len!=10 or marks.len==0 or loan.row>=(marks.len-1)/2: return 3
+	if store[3]!=0 or loan.row>=store[1]: return 2
+	let slot=gc_world_slot(loan.row)
+	if store[slot+1]==0 or store[slot+2]==0: return 2
+	if compare:
+		var same=true
+		for i in 0..<10:
+			if f32_from_bits(store[slot+3+i])!=f32_from_bits(row[i]): same=false
+		if same: return 0
+	let at=1+2*loan.row
+	if marks[at]!=loan.ticket:
+		if marks[0]==0xffffffffffffffff: return 4
+		marks[0]+=1
+		marks[at]=loan.ticket
+		marks[at+1]=marks[0]
+	for i in 0..<10:
+		store[slot+3+i]=row[i]
+	return 1

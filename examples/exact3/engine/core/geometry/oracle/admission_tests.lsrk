@@ -1,0 +1,31 @@
+fn core_geometry_admission(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var book: FixedArray[u64, 32]=fixed_new()
+	var pos: u32=0
+	for i in 0..<96:
+		let size=as_u32(data[pos])
+		let count=as_u64(data[pos+1])
+		let supported=data[pos+2]!=0
+		if core_admission_count(pool: data, at: pos+6, size:, count:, supported:, edit book: book.as_mut_slice())!=0: return false
+		if book[0]!=as_u64(data[pos+3]) or book[1]!=as_u64(data[pos+4]): return false
+		if (book[1]==0)!=(data[pos+5]!=0): return false
+		pos+=6+size
+		for j in 0..<as_u32(book[0]):
+			let at=2+j*3
+			let n=as_u32(data[pos])
+			if n!=as_u32(book[at]>>32): return false
+			if book[at+1]!=as_u64(data[pos+1]) or book[at+2]!=as_u64(data[pos+2]): return false
+			for c in 0..<n:
+				if data[as_u32(book[at])+c]!=data[pos+3+c]: return false
+			pos+=3+n
+	return pos==data.len
+
+@export_abi
+pub fn test_core_geometry_count_limit() -> bool:
+	facets no_gc, fuel
+	var book: FixedArray[u64, 5]=fixed_new()
+	let pool=b"AB"
+	if core_admission_count(pool:, at: 0, size: 1, count: 18446744073709551615, supported: true, edit book: book.as_mut_slice())!=0: return false
+	if core_admission_count(pool:, at: 0, size: 1, count: 1, supported: false, edit book: book.as_mut_slice())!=CORE_INTEGER_OVERFLOW: return false
+	if core_admission_count(pool:, at: 1, size: 1, count: 1, supported: false, edit book: book.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	return book[0]==1 and book[1]==0 and book[3]==18446744073709551615 and book[4]==0

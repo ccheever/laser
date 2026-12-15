@@ -1,0 +1,29 @@
+// Retained serde_json::Value nodes share the root's 127-level budget.
+// The style generator consumes only the types of containers inside an
+// array default. A scale row contributes only its array shape. Validate
+// the complete value before exposing the compacted copy to sc_compile.
+fn ks_retain_value(s: Slice[u8], first, end, parent: u32, scale: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if end<=first or end>s.len or end>dst.len or parent>127: return false
+	let value=s.tail(first).take(end-first)
+	var state: FixedArray[u32,135]=fixed_new()
+	var opened: u32=0
+	var cut: u32=0
+	while true:
+		let before=state[1]
+		let tag=base_pull(s: value,edit state: state.as_mut_slice())
+		if tag==0: return true
+		if tag>=16 or state[1]>127-parent: return false
+		if scale:
+			if before==0 and tag!=1: return false
+			if before==1 and tag!=1 and tag!=2: return false
+		if opened==0:
+			if (tag==1 or tag==3) and (before==1 or tag==3):
+				opened=state[1]
+				cut=first+state[4]
+		else if state[1]<opened:
+			let stop=first+state[3]
+			for i in cut..<stop:
+				dst[i]=32
+			opened=0
+	return false

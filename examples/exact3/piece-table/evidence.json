@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 793,
-          "total": 1467,
-          "residual": 674
+          "approved": 799,
+          "total": 1480,
+          "residual": 681
         },
         "wasm32": {
-          "approved": 793,
-          "total": 1467,
-          "residual": 674
+          "approved": 799,
+          "total": 1480,
+          "residual": 681
         }
       },
       "native_port": {
-        "approved": 793,
-        "total": 1467,
-        "residual": 674
+        "approved": 799,
+        "total": 1480,
+        "residual": 681
       },
       "wasm_replay": {
-        "approved": 1045,
-        "total": 1721,
-        "residual": 676
+        "approved": 1069,
+        "total": 1752,
+        "residual": 683
       }
     },
     "2": {
@@ -60,21 +60,31 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 141,
-      "passed": 159,
+      "vectors": 151,
+      "passed": 169,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 159,
+      "wasm_passed": 169,
       "additional_native": [
+        "piece-table adapter calls matched the reference and crossed the K ABI",
+        "1000000 generated is_counted comparisons matched",
+        "1000000 generated source_lines comparisons matched",
+        "1000000 generated ceiling comparisons matched",
+        "1000000 generated validate comparisons matched",
+        "1000000 generated ceilings comparisons matched",
+        "1000000 generated transition comparisons matched",
+        "1000000 generated revision_transition comparisons matched",
+        "1000000 generated revision_transition_retiring comparisons matched",
+        "1000000 generated source_owner comparisons matched",
         "5000 source counts matched",
         "419 ceiling maps or exact errors, 3 single rows and 400 transitions matched",
         "602 revisions matched failures, checked limits and 4816 owners",
         "1000 classifications matched"
       ],
-      "refused": 19,
+      "refused": 20,
       "mutations": [
         "extension",
         "lexical",
@@ -94,7 +104,8 @@
         "framing",
         "scale",
         "rounding",
-        "array"
+        "array",
+        "fold_base_gt"
       ]
     },
     "3": {
@@ -108,12 +119,12 @@
           "failed": 0
         },
         {
-          "passed": 20,
-          "failed": 0
-        },
-        {
           "passed": 1,
           "failed": 3
+        },
+        {
+          "passed": 20,
+          "failed": 0
         },
         {
           "passed": 18,

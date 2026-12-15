@@ -497,8 +497,13 @@ impl<const S: bool> LifecyclePublisher<Probe<S>> for ReadPublisher {
 }
 
 fn count_reads<const S: bool>(ack: Acknowledgement) {
-    for pending in 0..3 {
+    for pending in [0, 1, 2, u32::MAX as usize, 1usize << 32, 1usize << 40, usize::MAX - 16] {
         for mask in 0..16 {
+            // A direct, running, unstalled drain would require billions of calls.
+            // Observe single runs and all bounded direct cases at these counts.
+            if pending > 2 && mask & 14 == 8 && (S || mask & 1 != 0) {
+                continue;
+            }
             let probe = Probe::<S> { pending, stalled: mask & 2 != 0, trace: Cell::new(0) };
             let mut l = Lifecycle::with_publisher(probe, ReadPublisher);
             assert_eq!(l.acknowledge(ack), Verdict::Accepted);

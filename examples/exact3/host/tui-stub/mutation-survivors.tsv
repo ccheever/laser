@@ -1,0 +1,4 @@
+file	line	change	reason
+reload/ring.lsrk	13	< to <=	At equality the assignment sets cap from 2 to 2. No other input changes.
+reload/metrics.lsrk	59	< to <=	Equality returned the existing slot on the preceding line. Only negative or positive cmp reaches the branch.
+reload/shape.lsrk	33	kind==0 to true	Valid cursors always fit the longest table (API). Each other kind overwrites this read or returns before publishing. Invalid cursors return earlier.

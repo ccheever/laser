@@ -62,7 +62,8 @@
       "layout/grid/src/tracks.rs",
       "layout/grid/src/sizing.rs",
       "layout/grid/src/lanes.rs",
-      "layout/grid/src/simple_inline/support.rs"
+      "layout/grid/src/simple_inline/support.rs",
+      "layout/grid/src/lanes/incremental.rs"
     ],
     "partial": {
       "layout/grid/src/geometry.rs": [
@@ -161,11 +162,15 @@
       "support/leaf.lsrk",
       "support/intrinsic.lsrk",
       "support/pool.lsrk",
-      "support/guards.lsrk"
+      "support/guards.lsrk",
+      "lane_updates/finish.lsrk",
+      "lane_updates/policy.lsrk",
+      "lane_updates/trial.lsrk",
+      "lane_updates/step.lsrk"
     ],
-    "approved": 2195,
-    "residual": 993,
-    "sha256": "097358cc5cda77efb78a9ee06855d09ac6d87b257bd2d93bb85c5f4f37266b6f"
+    "approved": 2550,
+    "residual": 1191,
+    "sha256": "0867cca896893665c741557c21447ce08eec2146dcc30a4f04e4b18d3b9be2f6"
   },
   "providers": {
     "tracks": {
@@ -1069,6 +1074,103 @@
       "owner_cycles": 35,
       "command": "cd support && bash ./check.sh",
       "staged": false
+    },
+    "lane_updates": {
+      "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "rung1": {
+        "approved": 1222,
+        "residual": 448,
+        "source_sha256": "64d566ed2127a4904a8c918dc2ba74120100391975e89a5c35cb34c6e3821eec"
+      },
+      "rung2": {
+        "vectors": 2437,
+        "tests": 159,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 2437,
+        "rejected": [
+          "1\ta[i]>depth\ta[i]<depth",
+          "1\tstack<as_i32(a[4])\tstack>as_i32(a[4])",
+          "1\tstack>as_i32(a[5])\tstack<as_i32(a[5])",
+          "1\tif a[2]!=0: stack=as_i32(a[3])\tif a[2]==0: stack=as_i32(a[3])",
+          "1\tif a[0]!=0:\tif a[0]==0:",
+          "1\tif a[8]==0:\tif a[8]!=0:",
+          "1\tif a[13]!=0:\tif a[13]==0:",
+          "1\tif a[14]!=0: dst[6]=as_i64(LA_HEIGHT_PROOF_MEASURED)\tif a[14]==0: dst[6]=as_i64(LA_HEIGHT_PROOF_MEASURED)",
+          "1\ta[15]!=0 and a[0]==0\ta[15]!=0 or a[0]==0",
+          "1\tif a[16]!=0:\tif a[16]==0:",
+          "4\ta[16]>16384\ta[16]>=16384",
+          "4\tsteps>=8\tsteps>8",
+          "4\tsizes.len>64\tsizes.len>=64",
+          "4\tsizes[i]!=sizes[0]\tsizes[i]==sizes[0]",
+          "4\tmatches[i]==0\tmatches[i]!=0",
+          "4\tn-prior<=32\tn-prior<32",
+          "4\tmode==2 or mode==3\tmode==2 and mode==3",
+          "4\tif disabled or a[8]!=0 or a[12]==0:\tif disabled or a[8]!=0 or a[12]!=0:",
+          "4\tif disabled or (a[13]!=0 and not block)\tif disabled or (a[13]!=0 and block)",
+          "4\ta[19]!=0 or a[20]==0\ta[19]!=0 or a[20]!=0",
+          "4\tif empty_oof==0:\tif empty_oof!=0:",
+          "4\tposition==LA_POSITION_RELATIVE and automatic==0\tposition==LA_POSITION_RELATIVE or automatic==0",
+          "4\tlet stack=a[1]+a[2]+a[3]\tlet stack=a[1]+a[2]-a[3]",
+          "4\tdst[0]=a[3]+extent+a[4]\tdst[0]=a[3]+extent-a[4]",
+          "4\tif row or a[11]!=0\tif row or a[11]==0",
+          "4\tif s[44]<need:\tif s[44]<=need-2:",
+          "4\tif s[5]<s[42]:\tif s[5]<=s[42]:",
+          "4\ta[13]<1\ta[13]<0",
+          "4\tif a[8]!=0 and a[9]==0\tif a[8]!=0 and a[9]!=0",
+          "4\ta[0]!=0 or a[1]==0 or a[2]==0\ta[0]!=0 or a[1]!=0 or a[2]==0",
+          "4\tindex>=limit or (index>=first and index<end)\tindex>limit or (index>=first and index<end)",
+          "4\tif facts[2]==0\tif facts[2]!=0",
+          "4\ts[4]%32==0\ts[4]%32!=0",
+          "4\ts[4]>=s[6] and s[31]<s[43]\ts[4]>s[6] and s[31]<s[43]",
+          "4\ta[3+t]!=s[48+t]\ta[3+t]==s[48+t]",
+          "4\ta[1]!=s[8] or a[2]!=s[9]\ta[1]!=s[8] and a[2]!=s[9]",
+          "4\ta[0]>s[5]\ta[0]>=s[5]",
+          "4\tstart: as_u32(a[0]),span: as_u32(a[1]),depth: a[2]+a[3]\tstart: as_u32(a[0]),span: as_u32(a[1]),depth: a[2]-a[3]",
+          "4\tsame=current==original\tsame=current!=original",
+          "4\tif dirty or not same:\tif dirty and not same:",
+          "4\tif a[13]<4:\tif a[13]<3:",
+          "4\tlet dx=s[112+p.start]-s[112+old]\tlet dx=s[112+old]-s[112+p.start]",
+          "4\tpatch and a[4]==0\tpatch and a[4]!=0",
+          "4\ts[39]=11\ts[39]=10",
+          "4\tif s[41]!=0: s[39]=s[39]|4\tif s[41]==0: s[39]=s[39]|4",
+          "4\ta[5]==as_i64(LA_HEIGHT_PROOF_UNPROVED)\ta[5]!=as_i64(LA_HEIGHT_PROOF_UNPROVED)",
+          "4\ts[20+i]=s[24+i]\ts[20+i]=0",
+          "4\tif a[4]!=0: last=a[5]\tif a[4]==0: last=a[5]",
+          "4\tif op==GD_UP_CONVERGED:\tif op==GD_UP_TAIL:",
+          "4\tas_i64(op)!=s[30]\tas_i64(op)==s[30]"
+        ],
+        "vector_sha256": "ce7b9e8ff62c0cbb27da278a2885fe3960a42748b310742dadabb22c1268eae3"
+      },
+      "rung3": "See ../evidence.json for the combined overlay",
+      "harvest": {
+        "cases": [
+          "two_column_masonry_waterfall_and_budget_1_parity",
+          "flow_tolerance_and_forward_cursor_tie_breaking",
+          "spanning_explicit_auto_repeat_and_row_lanes",
+          "intrinsic_auto_tracks_and_order_and_relative_positioning",
+          "tx_append_one_is_o1_and_matches_cold_layout_bit_for_bit",
+          "tx_smooth_resize_equal_and_unequal_tracks_and_rollback",
+          "tx_short_circuited_card_overlay_preserved_across_append_and_resize",
+          "grid_lanes_container_justify_and_align_items_edits_match_fresh"
+        ],
+        "calls": 9187,
+        "extra": 128,
+        "distinct": 2437,
+        "kinds": {
+          "2": 2244,
+          "3": 1,
+          "1": 192
+        }
+      },
+      "owner_traces": 31,
+      "command": "cd lane_updates && bash ./check.sh",
+      "staged": false
     }
   },
   "groups": {
@@ -1077,7 +1179,8 @@
     "place": 0,
     "sizing": 0,
     "lanes": 0,
-    "support": 0
+    "support": 0,
+    "lane_updates": 0
   },
   "provider_checks": {
     "tracks": {
