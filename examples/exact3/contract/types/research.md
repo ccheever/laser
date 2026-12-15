@@ -242,3 +242,18 @@ has 236 approved and 154 residual. A cold build from a temporary copy
 of just the runner, schema, lead files and base text produced both
 archives and the Wasm module without a Rust tree. This checks linkage
 and reproducibility. Residual runtime checks remain.
+
+## Shared record handoff
+
+[observed] The two-consumer [probe](oracle/schema.py) at dc92ac9b
+constructs the frozen declarations independently with different values
+in each file, including values above u32::MAX for the wide fields.
+Both read each field. All 40 records and all 153 fields worked on the
+three K arms. The native archive built with Lean. This removes the
+need for a source join to share these layouts. Record arguments,
+record results, arena arguments and explicit targets still need a
+join. See [reductions](BLOCKERS.md). The schema hash is unchanged.
+
+[inferred] Preserve nominal layout names and use the module checker
+for ordinary consumers. Keep the joined graph as a separate integration
+test to catch duplicate names and ordering failures before deployment.

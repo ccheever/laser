@@ -33,18 +33,36 @@ and tag-specific fields at entry. Private constructors and the arenas
 that establish validity stay inside their owner. The [API map](README.md)
 includes methods across Rust modules and re-exports.
 
+All 40 records and 153 fields passed a two-consumer native test at
+dc92ac9b. The root check generates that test with oracle/schema.py.
+Use sibling imports for native modules unless their calls need an
+unsupported parameter or result. There is no need to join just to
+share CtTy, CtSpan, CtShapes or any other layout.
+
 For native calls taking scalars and slices, stage the unmodified schema
 as a sibling and import each record by name, e.g.
 `from "shared.lsrk" import CtFrame`. No duplicate declarations or
 transitive imports. Compiler dc92ac9b does not carry a record, sum,
 arena or handle in an imported function signature. For those calls
 join the sources in scratch, schema once first, dropping its import
-lines. Also join for portable Wasm and host owner builds. Prefix with
+lines. Also join for explicit --target builds including wasm32 and native64. Prefix with
 Ct, ct_, CT_ or test_ct_. Order private helpers before callers and
 tests last. File groups define no shared types outside this schema.
 Use the unchanged syntax and plan schemas from vendor when a joined
 call consumes their rows. Do not join whole vendors with duplicate
 dependencies. Stage their one canonical provider per graph.
+
+## Assembly
+
+The root check runs the landed group checks in GROUPS.tsv order.
+Each group can list its production inputs in sources.txt in compiler
+order, one relative .lsrk path per line. Otherwise use the group's
+production .lsrk files in dependency order. Keep fixtures in oracle/.
+The lead stages one copy of shared.lsrk, the required vendors and the
+production sources for the native and wasm32 joined builds. It strips
+sibling imports after checking their providers, rejects duplicate
+definitions and verifies with Lean before compiling. The group tests
+also exercise the native modules with their real imports.
 
 ## Stores, publication and release
 
