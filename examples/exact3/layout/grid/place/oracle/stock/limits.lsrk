@@ -1,6 +1,11 @@
-// The public repeat operation selects the axis before asking for geometry.
+// Axis 2 has no entry in a Rust style. The final assertion exercises the
+// K interface alone, supplying an inconsistent presence flag deliberately.
 pub fn test_gd_repeat_axis_boundary() -> bool:
-	return gd_repeat_needs_geometry(axis: 1, present: 1) and not gd_repeat_needs_geometry(axis: 2, present: 1) and not gd_repeat_needs_geometry(axis: 0, present: 0)
+	if not gd_repeat_needs_geometry(axis: 1, present: 1): return false
+	if gd_repeat_needs_geometry(axis: 1, present: 0): return false
+	if gd_repeat_needs_geometry(axis: 2, present: 0): return false
+	if gd_repeat_needs_geometry(axis: 0, present: 0): return false
+	return not gd_repeat_needs_geometry(axis: 2, present: 1)
 
 // Exercise growth and each of the two allocation refusals independently.
 pub fn test_gd_cell_storage() -> bool:
@@ -128,6 +133,7 @@ pub fn test_gd_sparse_and_invalid_phase() -> bool:
 pub fn test_gd_repeat_host_limits() -> bool:
 	let plan=gd_repeat_plan_default()
 	if gd_repeat_host_count(plan:, fixed: 4294967296)!=4294967296: return false
+	if gd_repeat_oversize(fixed: 4294967296, at: 4294967295, tracks: 1)!=GD_REPEAT_LIMIT: return false
 	if gd_repeat_oversize(fixed: 4294967296, at: 4294967297, tracks: 1)!=GD_REPEAT_UNSUPPORTED: return false
 	if gd_repeat_oversize(fixed: 4294967296, at: 4294967296, tracks: 0)!=GD_REPEAT_UNSUPPORTED: return false
 	if gd_repeat_oversize(fixed: 4294967296, at: 4294967296, tracks: 1)!=GD_REPEAT_LIMIT: return false

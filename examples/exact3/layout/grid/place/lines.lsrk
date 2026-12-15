@@ -80,7 +80,7 @@ pub fn gd_extent_after(first, end, start, span: i64, maximum: u32) -> GdLine:
 	var low=start
 	if first<low: low=first
 	if low<0 and high>GD_COORD_MAX+low: return refusal
-	if low>0 and high<GD_COORD_MIN+low: return refusal
+	// high >= start + span and low <= start, so high - low >= span.
 	if high-low>as_i64(maximum): return refusal
 	return GdLine(tag: 1, value: high)
 

@@ -5,6 +5,9 @@ import sys
 sys.path.insert(0, "oracle")
 import check as c
 from growth import scaled_growth
+from linker import configure
+
+configure(c.work)
 
 oracle = Path("oracle")
 suite = c.phase_helpers() + (oracle / "edges.lsrk").read_text() + (oracle / "replay.lsrk").read_text()

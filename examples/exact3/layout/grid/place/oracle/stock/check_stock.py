@@ -62,6 +62,40 @@ def replay(rows):
     return dict(stock=result, wasm=passed)
 
 
+def audit_controls(boundary):
+    # Exercise the reviewer's changes against the *same* private cases
+    # and Rust answers as the full replay. Report their domains separately.
+    limits = Path("oracle/stock/limits.lsrk").read_text()
+    axis = limits[limits.index("pub fn test_gd_repeat_axis_boundary"):]
+    axis = axis[:axis.index("\n// Exercise growth")]
+    wide = limits[limits.index("pub fn test_gd_repeat_host_limits"):]
+    source = c.source()
+    tests = (Path("oracle/edges.lsrk").read_text() + Path("oracle/replay.lsrk").read_text()
+             + axis + "\n" + wide + "\n".join(c.replay(boundary)))
+    path = c.work / "audit.lsrk"
+
+    def check(code, reject=False):
+        path.write_text(code + tests)
+        return json.loads(c.run(c.laser, "test", path, "--json", reject=reject))
+
+    base = check(source)
+    assert base["ok"] and base["passed"] == tests.count("pub fn test_gd_")
+    results = {}
+    for name, old, new, domain in [
+        ("A7", "axis<2 and present", "axis<=2 and present", "K presence flag only"),
+        ("A9", "axis.minimum!=0", "axis.minimum>0", "private Rust geometry"),
+        ("A10", "if at>fixed or tracks==0", "if at>=fixed or tracks==0", "K host lengths"),
+        # A12 itself was dead. Reject the adjacent *reachable* equality.
+        ("A12-edge", "if high-low>as_i64(maximum)",
+         "if high-low==GD_COORD_MIN or high-low>as_i64(maximum)", "Rust extent_after"),
+    ]:
+        assert source.count(old) == 1, old
+        bad = check(source.replace(old, new), reject=True)
+        assert bad["failed"] > 0 and not bad["fuel_exhausted"], bad
+        results[name] = dict(domain=domain, failed=bad["failed"])
+    return results
+
+
 def main():
     here = Path("oracle/stock")
     data = c.evidence
@@ -79,8 +113,11 @@ def main():
     c.run("rustc", c.root / here / "boundaries.rs", *c.harness(), "-o", binary, cwd=c.rust)
     fresh = c.run(binary)
     assert fresh == (here / "boundaries.txt").read_text()
-    data["repeat_boundaries"] = len(fresh.splitlines())
+    boundary_kinds = Counter(row.split()[0] for row in fresh.splitlines())
+    data["repeat_boundaries"] = boundary_kinds["repeat"]
+    data["extent_boundaries"] = boundary_kinds["extent"]
     data.update(replay(rows + fresh.splitlines()))
+    data["audit_controls"] = audit_controls(fresh.splitlines())
     (here / "evidence.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

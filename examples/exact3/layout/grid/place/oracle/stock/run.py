@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 
+from linker import configure
+
 
 def main():
     root = Path.cwd()
@@ -29,6 +31,9 @@ def main():
     def invoke(script, *options):
         subprocess.run([sys.executable, "oracle/" + script, *options], check=True)
 
+    if not args or args == ["audit"]:
+        linker = configure(work)
+        print("Wasm linker", linker, flush=True)
     if args == ["audit"]:
         invoke("check.py", "owner")
         data = {}
@@ -43,6 +48,7 @@ def main():
         data = json.loads(Path("evidence.json").read_text())
         data["vectors_sha256"] = hashlib.sha256(original).hexdigest()
 
+    data["wasm_linker"] = linker
     invoke("stock/check_stock.py")
     data["fixtures"] = json.loads(Path("oracle/stock/evidence.json").read_text())
     invoke("stock/calls.py", str(abi))
