@@ -24,3 +24,6 @@ vendor/data/text.lsrk
 vendor/replay/types.lsrk
 vendor/replay/search.lsrk
 vendor/replay/refusal.lsrk
+reply.lsrk
+request.lsrk
+diagnostic.lsrk

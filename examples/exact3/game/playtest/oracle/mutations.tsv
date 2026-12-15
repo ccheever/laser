@@ -129,3 +129,20 @@ frames	if op==15: dst[1]=as_u64	if op==14: dst[1]=as_u64
 frames	if x==a.len and y==b.len: return false	if x==a.len or y==b.len: return false
 search	if s.request==5 and a!=b:	if s.request==5 and a==b:
 search	q.low=mid+1	q.low=q.high
+diagnostic	unexpected byte at offset $	unexpected byte at offset 0
+diagnostic	bad integer '#'	bad float '#'
+diagnostic	trailing characters after JSON	trailing character after JSON
+names	init_failed budget_exceeded	init_failed over_limit
+names	parse validate execute	parse execute validate
+request	if phase==0: dst[0]=17	if phase!=0: dst[0]=17
+request	fallback: 1280	fallback: 1281
+request	fallback: 24,edit dst:	fallback: 25,edit dst:
+request	fallback: 0x42700000	fallback: 0x42c80000
+invalid	if dst[2]>255: dst[0]=15	if dst[2]>256: dst[0]=15
+invalid	if kind==0: dst[0]=16	if kind==0: dst[0]=17
+invalid	if required: dst[0]=base|10	if required: dst[0]=base|11
+reply	saved_at	save_at
+reply	drive_hex	drive_hxx
+reply	canceled_pointers	released_pointers
+reply	released_actions	released_holds
+reply	\"results\":[	\"result\":[

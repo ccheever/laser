@@ -5,10 +5,10 @@ use crate::actionability::group_owner_actionability;
 #[derive(Default)]
 pub struct Wire(pub Vec<u8>);
 impl Wire{
-    fn number(&mut self,n:u64){self.0.extend(n.to_le_bytes());}
-    fn flag(&mut self,b:bool){self.0.push(b as u8);}
-    fn count(&mut self,n:usize){self.0.extend(u32::try_from(n).unwrap().to_le_bytes());}
-    fn string(&mut self,s:&str){crate::clock::field(&mut self.0,s.as_bytes());}
+    pub(super) fn number(&mut self,n:u64){self.0.extend(n.to_le_bytes());}
+    pub(super) fn flag(&mut self,b:bool){self.0.push(b as u8);}
+    pub(super) fn count(&mut self,n:usize){self.0.extend(u32::try_from(n).unwrap().to_le_bytes());}
+    pub(super) fn string(&mut self,s:&str){crate::clock::field(&mut self.0,s.as_bytes());}
     fn fact(&mut self,v:Option<&FactValue>){
         match v{
             Some(FactValue::Bool(b))=>{self.0.push(0);self.flag(*b);}
@@ -22,7 +22,7 @@ impl Wire{
         self.count(values.len());
         for (k,v) in values{self.string(k);self.fact(Some(v));}
     }
-    fn owner(&mut self,owner:&Owner){
+    pub(super) fn owner(&mut self,owner:&Owner){
         match owner{
             Owner::Entity(e)=>{self.0.push(0);self.number(e.index.into());self.number(e.generation.into());}
             Owner::Instance{scope,key}=>{
@@ -108,7 +108,7 @@ impl Wire{
         if let Some(png)=&o.screenshot_png{crate::clock::field(&mut self.0,png);}
     }
     #[cfg(not(stock))]
-    fn render(&self,kind:u32)->String{
+    pub(super) fn render(&self,kind:u32)->String{
         let mut dst=vec![0;self.0.len()*2+512];
         loop{
             let n=pt::pt_render(kind,&self.0,&mut dst).unwrap();

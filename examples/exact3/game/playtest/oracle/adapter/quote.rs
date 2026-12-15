@@ -4,8 +4,3 @@ pub(super) fn quote(s:&str)->String{
     dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
-pub(super) fn hex_encode(s:&[u8])->String{
-    let mut dst=vec![0;2*s.len()];
-    assert_eq!(pt::base_hex(s,&mut dst).unwrap() as usize,dst.len());
-    String::from_utf8(dst).unwrap()
-}

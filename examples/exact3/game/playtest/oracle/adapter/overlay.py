@@ -27,7 +27,7 @@ def overlay(src):
 }
 ''')
     f=src/'json/parse.rs'
-    f.write_text(f.read_text().split("use exact_game_data")[0]+(here/'parse.rs').read_text())
+    f.write_text(f.read_text().split("use exact_game_data")[0].replace(", MAX_JSON_DEPTH","").replace(", PointerPhase","")+(here/'parse.rs').read_text())
     session=src/'session.rs'
     code=session.read_text()
     def splice(code,begin,end,body):
@@ -118,29 +118,10 @@ def overlay(src):
     f=src/'types.rs'
     code=splice(f.read_text(),'    pub fn default_phase','/// Deterministic semantic',(here/'errors.rs').read_text())
     f.write_text(code)
-    f=src/'json.rs'
-    code=f.read_text().replace('line.len() > MAX_JSON_LINE_BYTES','!pt::pt_accept_line(line.len() as u64).unwrap()')
-    for domain,var,names in [
-        (0,'op','observe step run_until input checkpoint restore export_drive export_save export_capsule replay_capsule verify_held_save pick_pixel batch'),
-        (1,'kind','press release release_all reset_input tap axis pointer drag flick detent_drag longpress click_owner message')]:
-        code=code.replace('match '+var+' {',f'match pt::pt_dispatch({domain},{var}.as_bytes()).unwrap() {{')
-        for i,name in enumerate(names.split(),1):
-            code=code.replace(f'        "{name}" =>',f'        {i} =>')
-    code=code.replace('other => Err(', '_ => Err(').replace("op '{other}'","op '{op}'").replace("kind '{other}'","kind '{kind}'")
-    code=code.replace('if mask.is_destructive()', 'if pt::pt_destructive(mask.0).unwrap()')
-    code=splice(code,'                        if step_mutated {','                        results.push(format!("{{\\"ok\\":true', '''                        let status=pt::pt_batch(*mutated,step_mutated,true,stop_on_error,idx as u32).unwrap();
-                        *mutated=status&1!=0;''')
-    code=splice(code,'                        if step_mutated {','                            (ErrorPhase::Execute, true)', '''                        let status=pt::pt_batch(*mutated,step_mutated,false,stop_on_error,idx as u32).unwrap();
-                        *mutated=status&1!=0;
-                        if status&2!=0{
-                            *failed_step=Some((status>>32) as usize-1);
-                            return Err(e);
-                        }
-                        let (phase,may)=if status&4!=0 {''')
-    code=code.replace("obj: &OrderedMap<String, Json>", "obj: Json").replace("use exact_game_data::OrderedMap;","")
-    code=code.replace('val.as_obj()', 'val.root().as_obj()').replace('!matches!(v, Json::Null)','!v.is_null()')
-    for key in ["mask","filter"]:
-        code=code.replace(f'parse_{key}(obj.get(&"{key}".to_string()))',f'parse_{key}(obj)')
+    shutil.copy(here/'json.rs',src/'json.rs')
+    f=src/'types.rs'
+    code=splice(f.read_text(),'impl ErrorPhase {','/// Structured refusal',(here/'names.rs').read_text())
+    code=splice(code,'    pub fn code(', '    pub(crate) fn parts', """    pub fn code(&self)->&'static str{name(0,self.parts().0)}""")
     f.write_text(code)
     f=src/'stdio.rs'
     code=splice(f.read_text(),'    let mut raw = Vec::new();','fn input_difference',(here/'stream.rs').read_text())

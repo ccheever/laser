@@ -1,4 +1,4 @@
-    fn parts(&self)->(u32,&str,u64,u64){
+    pub(crate) fn parts(&self)->(u32,&str,u64,u64){
         use PlaytestError::*;
         match self{
             InitFailed(m)=>(0,m,0,0),

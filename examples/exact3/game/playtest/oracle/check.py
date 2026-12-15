@@ -162,6 +162,10 @@ fn trace(name:&'static str) {
             assert cases.intersection(reached)
         report['rungs'].setdefault(3,{})[crate]=dict(passed=counts[crate],
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
+    from cases import compare
+    traces=compare(run,work,game,copy,env)
+    report["traces"]=traces
+    print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
 
 
 def focus(src, family):
@@ -189,6 +193,7 @@ def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
     src=work/'pt.lsrk'
     src.write_text(body)
+    report["library_sha256"]=hashlib.sha256(body.encode()).hexdigest()
     stats={}
     for arch in ['native64','wasm32']:
         v=json.loads(run(laser,'verify',src,'--lean','--target='+arch,'--json'))

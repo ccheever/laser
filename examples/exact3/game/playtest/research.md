@@ -202,3 +202,18 @@ but stopped with "error: wasm32 Lean certify gate failed (1594/3014
 sites Lean-certified)". The two diagnostics were pt_check_directory
 and test_pt_directory_0. Separating the save and open loops made the
 focused Wasm verification pass.
+
+## Command protocol and traced cases
+
+The request planner uses two word arrays in a single loan for scalar
+or paired inputs and records a presence set and first failure. Fixed
+templates also handle replay results, optional pixel data, batch parts
+and all immediate command bodies. The adapter dispatches concrete
+methods and runs batch children on the host. Syntax messages and
+predicate errors now use K templates. The 25 diagnostic and 70
+name, request, rejection and reply samples compare with Rust.
+A separate scratch trace ran after uninstrumented integration. It
+compared call arguments and results at 16 API boundaries in each
+original case, including admission batches and JSONL commands. The
+first run matched 1,048 calls across 19 tests. The byte comparison
+uses full Rust Debug values and is sensitive to toolchain changes.

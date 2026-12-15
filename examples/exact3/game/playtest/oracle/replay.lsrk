@@ -529,3 +529,75 @@ fn pt_check_search(v: Slice[u8]) -> bool:
 			right=v.read_u64_le(p+8*as_u32(end))
 		q=gr_answer(s: q,a: left,b: right,steps: 0,folds: 0)
 	return false
+
+fn pt_check_names(v: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=pt_name(domain: 0,tag: as_u32(v[0]),edit dst: buf.as_mut_slice())
+	let s=v.tail(6)
+	if n!=v.read_u32_le(2): return false
+	for i in 0..<n:
+		if buf[i]!=s[i]: return false
+	let m=pt_name(domain: 1,tag: as_u32(v[1]),edit dst: buf.as_mut_slice())
+	if n+m!=s.len: return false
+	for i in 0..<m:
+		if buf[i]!=s[n+i]: return false
+	return true
+
+fn pt_check_reply(v: Slice[u8]) -> bool:
+	return pt_check_render(v)
+
+fn pt_request_line(v: Slice[u8], edit dst: Slice[u64]) -> u32:
+	var t: FixedArray[u64,256]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	if pt_parse(s: v,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())!=0: return 255
+	return pt_input_request(t: t.as_slice(),text: text.as_slice(),obj: 1,edit dst:)
+
+fn pt_check_invalid(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	var dst: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())!=0: return false
+	if as_u8(dst[0])!=v[0]: return false
+	let slot=as_u32(dst[0]>>8)
+	if slot==0: return s.len==n
+	var buf: FixedArray[u8,64]=fixed_new()
+	let size=pt_name(domain: 2,tag: slot-1,edit dst: buf.as_mut_slice())
+	let key=buf.as_slice()
+	return pt_equal(a: key.take(size),b: s.tail(n))
+
+fn pt_check_request(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(1)
+	let s=v.tail(5)
+	let want=s.tail(n)
+	var dst: FixedArray[u64,64]=fixed_new()
+	let kind=pt_request_line(v: s.take(n),edit dst: dst.as_mut_slice())
+	if kind!=as_u32(v[0]): return false
+	let tick=want.read_u64_le(0)
+	if kind==5 or kind==11: return dst[5]==tick
+	if kind>=7 and kind<=10:
+		if as_u32(dst[12])*64!=want.read_u32_le(8): return false
+		if as_u32(dst[13])*64!=want.read_u32_le(12): return false
+		if kind==7: return dst[26]==3
+		if as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(as_u32(dst[16])))*64.0))!=want.read_u32_le(16): return false
+		return dst[17]+dst[5]==tick
+	return true
+
+fn pt_check_diagnostic(v: Slice[u8]) -> bool:
+	let n=v.read_u32_le(0)
+	let data=v.tail(4)
+	let src=data.take(n)
+	let want=data.tail(n)
+	var text: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u64,257]=fixed_new()
+	let code=pt_parse(s: src,edit tape: t.as_mut_slice(),edit text: text.as_mut_slice())
+	if code==0: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	var size: i64=0
+	let pos=as_u32(t[0])
+	if code==19 or code==21:
+		let tail=src.tail(pos)
+		size=pt_bad(code:,msg: tail.take(as_u32(t[0]>>32)-pos),pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	else:
+		size=pt_bad(code:,msg: b"",pos: as_u64(pos),edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return size>=0 and pt_equal(a: bytes.take(as_u32(size)),b: want)
