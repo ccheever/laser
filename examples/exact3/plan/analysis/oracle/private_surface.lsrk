@@ -10,3 +10,20 @@ pub fn test_pa_empty_record_loan() -> bool:
 	if pa_decode(s: s.as_slice(), ty: 0, text: b"", present: false, published: false, edit d: d.as_mut_slice(), edit w: w.as_mut_slice().take_mut(7))!=PA_FULL: return false
 	let n=pa_too_large(bytes: 16777217, edit d: d.as_mut_slice())
 	return n==1+pa_oversize(bytes: 16777217, edit d: d.as_mut_slice())
+
+pub fn test_pa_shape_limits() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 128]=fixed_new()
+	if pa_too_large(bytes: 16777217, edit d: d.as_mut_slice().take_mut(0))!=PA_FULL: return false
+	var frames: FixedArray[u32, 132]=fixed_new()
+	for i in 0..<33: frames[i*4+2]=1
+	let n=pa_shape_error(s: b"\x04\x00\x00\x00", edit d: d.as_mut_slice(), frames: frames.as_slice(), top: 32, kind: 1, n: 0, limit: 0)
+	if not pa_eq(a: d.as_slice().take(n), b: b"\x01record: expected Bool"): return false
+	var s: FixedArray[u8, 36]=fixed_new()
+	s[8]=12
+	s[12]=1
+	s[16]=4
+	let missing=pa_word(edit d: s.as_mut_slice(), p: 20, v: PA_FULL)
+	var w: FixedArray[u32, 8]=fixed_new()
+	let size=pa_shape(s: s.as_slice(), ty: 0, root: 1, start: 0, published: false, w: w.as_slice(), edit d: d.as_mut_slice())
+	return pa_eq(a: d.as_slice().take(size), b: b"\x01record: expected Option")
