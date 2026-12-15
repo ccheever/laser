@@ -98,7 +98,14 @@ fn md_construct(a: u32, x: u32, y: u32, b: u32, k: u32, h: u32, edit w: Slice[u3
 	if md_find(a: y, b:, c: 10, w:)==b and md_find(a: y, b:, c: 13, w:)==b:
 		let _=md_hide(a:, b: x, edit w:)
 		let _=md_hide(a: y, b:, edit w:)
-	let _=md_paint(a: x, b: y, k:, h:, edit w:)
+	// Each consumed delimiter byte belongs to one pair. Record its
+	// opening or closing style instead of repainting every nested byte.
+	if k==MD_BOLD or k==MD_ITALIC or k==MD_STRIKE:
+		let flags=w[MD_COL_F]
+		w[flags+x-1]=w[flags+x-1]|(k<<8)
+		w[flags+y]=w[flags+y]|(k<<16)
+	else:
+		let _=md_paint(a: x, b: y, k:, h:, edit w:)
 	let p=w[MD_CON]+w[MD_NC]*MD_CS
 	let _=md_store(i: MD_NC, x: w[MD_NC]+(1), edit w:)
 	let _=md_store(i: p, x: a, edit w:)
@@ -188,6 +195,7 @@ fn md_frame_init(f: u32, a: u32, b: u32, edit w: Slice[u32]) -> u32:
 fn md_scan(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if a>=b: return 0
+	let old=w[MD_NC]
 	let _=md_index(a:, b:, edit w:)
 	let _=md_cm_index(a:, b:, edit w:)
 	let _=md_store(i: MD_BASE, x: a, edit w:)
@@ -272,4 +280,31 @@ fn md_scan(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 			if i<w[MD_SKIP] and j>w[MD_SKIP]: let _=md_track(a: w[MD_SKIP], b: j, edit w:)
 			else if i>=w[MD_SKIP] and (c==60 or c==91 or c==93 or img): let _=md_track(a: i, b: j, edit w:)
 		i=j
+	if w[MD_NC]>old: let _=md_layers(a:, b:, edit w:)
 	return w[MD_NC]
+
+// Apply the union of active styles in one forward pass. A marker
+// itself inherits only the enclosing layers, including during reveal.
+fn md_layers(a: u32, b: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let flags=w[MD_COL_F]
+	var bold: u32=0
+	var italic: u32=0
+	var strike: u32=0
+	var mask: u32=0
+	for i in a..<b:
+		let f=w[flags+i]
+		if f>=65536:
+			let close=f>>16
+			if close==MD_BOLD: bold-=1
+			if close==MD_ITALIC: italic-=1
+			if close==MD_STRIKE: strike-=1
+			mask=md_bit(x: bold!=0)+2*md_bit(x: italic!=0)+8*md_bit(x: strike!=0)
+		w[flags+i]=(f&255)|mask
+		let open=(f>>8)&255
+		if open!=0:
+			if open==MD_BOLD: bold+=1
+			if open==MD_ITALIC: italic+=1
+			if open==MD_STRIKE: strike+=1
+			mask=mask|open
+	return mask

@@ -18,4 +18,4 @@
 "url.lsrk"	"115"	"77"	">"	">="	"The only differing position is u==a. md_auth already rejected a non-alphanumeric first byte so c cannot be underscore there."
 "url.lsrk"	"203"	"8"	"c==91 or (c==33 and j+1<b and w[j+1]==91)"	"true"	"md_index sets BR only at [ and md_cm_index sets CM only at [ or ![. On any additional iteration both table entries are zero, so md_bracket returns false and scanning continues."
 "values.lsrk"	"26"	"89"	"<"	"<="	"The only differing byte is 192 (C0), forbidden anywhere in UTF-8. md_init validates the argument before md_read_text."
-"inline.lsrk"	"123"	"26"	"or not r or lp"	"or not r or rp"	"Audit m08. Only a both-flanking underscore can depend on this operand. Both neighbors are nonspace and the two flanking tests then imply lp equals rp."
+"inline.lsrk"	"130"	"26"	"or not r or lp"	"or not r or rp"	"Audit m08. Only a both-flanking underscore can depend on this operand. Both neighbors are nonspace and the two flanking tests then imply lp equals rp."
