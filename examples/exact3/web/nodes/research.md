@@ -302,3 +302,28 @@ The test ledger therefore counts the five files as replayed at rung 1.
 The upstream inputs in regressions_tests are explicitly separate from
 the 22 cases observed at the nodes boundary. The supporting file that
 includes wprops has no further standalone tests.
+
+## Integrated suite environment
+
+The first dependent run through exact-session-web passed 6 and failed
+62 library tests. Of these, 38 reported "path must be shorter than
+SUN_LEN" and 24 could not resolve playwright-core. Conformance failed
+3 of 3, one socket error and two module errors. The original CLI tests
+started two nested cargo build --quiet -p exact-cli --bins commands
+without the parent command's --offline --locked arguments. They also
+use tempdir_in("/tmp"). Stopped these processes, the CLI test and
+the controller by PID. This interrupted run cannot count as a suite.
+The short temporary directory retry covers library and conformance
+only. Use exact-web-routes-check as the regular dependent. It declares
+exact-static-web as a development dependency and exercises publication.
+
+On the full web path the original P2 script needs a temporary directory
+and Caltrain creates an independent, dependency-free Rust crate. The
+scratch smoke test used the same Rust test target name and verified
+env!("CARGO"), the nested locked release build and the redirected Node
+temporary directory. The web suite itself must still verify behavior.
+
+After merging 790335553e the web producer gaps remain. See the active,
+projection, lower and facts ledgers for root collection, settlement,
+general variadic Expr and Body integration and the mounted Snapshot.
+No new shared declarations are required.

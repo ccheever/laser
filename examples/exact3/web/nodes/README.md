@@ -91,7 +91,7 @@ error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
 The oracle code outside the adapter has 1,410 lines including the K
-replay checks. Adapter sources have 881 lines including 166 lines of
+replay checks. Adapter sources have 925 lines including 201 lines of
 Python for scratch assembly and test execution. The two primary vector files
 hold 1,175 rows. early.tsv holds another seven pre-projection inputs. None of these counts toward production coverage.
 
@@ -110,7 +110,15 @@ count the two cases as calls through the nodes library.
 
 Use ./check.sh full for the combined audit. It runs the stock probe,
 the primary and upstream replays, the linked group with ignored tests,
-the two integration binaries, exact-session-web and the full
+the two integration binaries, exact-web-routes-check and the full
 exact-static-web suite. Detailed Cargo logs and traces are stored under
 the web_nodes subdirectory of CARGO_TARGET_DIR. A nonzero Cargo run
 is a failed check even when the same tests failed on the stock build.
+
+The linked checks use the real, resolved scratch path for temporary
+files. The full web run sets one test thread. The Caltrain test creates
+a fresh, dependency-free project and embeds the Cargo command at compile
+time. locked.py supplies its one-entry lockfile and adds --offline and
+--locked to the nested build. The P2 test uses a literal /tmp prefix.
+tmp.mjs directs that single mkdtempSync call into TMPDIR. All files,
+builds, assertions and exit statuses are real. No Rust test edits.
