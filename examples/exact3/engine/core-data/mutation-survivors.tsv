@@ -3,3 +3,10 @@ due.lsrk	8	<	<=	Equal ids reach this comparison only after equal time and tag, s
 due.lsrk	36	old.at==best.at and old.tag==best.tag and old.id==best.id	false	Recomputing unchanged ancestors up to the root writes each parent's existing minimum. Only the early exit is lost.
 sweeps.lsrk	9	offset<boundary+failures.len+mutations*2	false	Only mutation cells reach this guard. They never alias a derive in a valid plan. A full derive scan returns the same absent producer.
 modules.lsrk	40	p==CD_NONE	false	With a missing key the sentinel offset also fails cd_colon. The next loop condition exits without consuming any value.
+polls.lsrk	7	<=	<	At negative 2^52 conversion through i64 is exact and the fractional adjustment is zero.
+polls.lsrk	25	not cd_is_finite(ratio)	false	An infinite positive multiplier yields a nonfinite beat. Negative infinity clamps to one with a nonpositive step. A NaN ratio here requires a zero step. Both nonpositive cases stall. All paths return infinity.
+polls.lsrk	27	k<1.0	false	For a positive period the slow path has cutoff at least origin, hence k at least one. A negative period cannot advance. Even an unclamped nonpositive k with a negative period yields a candidate at or below cutoff, or its next step is decreasing.
+polls.lsrk	29	>	>=	At multiplier one the previous beat equals origin and cannot satisfy the strict advancement check.
+polls.lsrk	31	prev>origin	prev>=origin	A positive period enters with limit at least origin and prev strictly greater than limit. For a negative period the predecessor is never smaller than next.
+polls.lsrk	31	prev>limit	prev>=limit	Stepping back onto the limit takes one extra forward step back to the same beat. Below or at 2^53 unit multipliers invert exactly. Above it the rounded floor plus one is unchanged by subtracting one, so prev is not smaller.
+polls.lsrk	36	bumped<=k	false	A stalled increment recomputes the identical deadline and the candidate<=next guard returns infinity.
