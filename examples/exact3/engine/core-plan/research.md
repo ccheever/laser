@@ -786,3 +786,12 @@ exact_origin_state and exact_core_fetch. A stock session compile used
 the same target after the display cargo test released the build lock.
 The combined runner now scopes Cargo targets by combined work directory
 and group. Session failures also retain the full failed command output.
+
+The older display run detected 497 of 503 mutations. Five had
+explanations and the sixth was blocks.lsrk:47, and changed to or.
+The newer display sample records this change as refused. All 535
+observations matched 206 distinct scopes. Sites passed one test over
+113 vectors and detected one mutation. Native passed 16 tests over
+113 vectors and detected seven mutations. The old combined session
+step failed at the same stock cargo build with exit 101. The fresh
+isolated stock retry passed 61/61, and Node passed 81 vectors.

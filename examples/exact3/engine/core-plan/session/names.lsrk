@@ -55,3 +55,18 @@ fn cp_session_resource_visible(mounted: bool, text: Slice[u8], edit msg: Slice[u
 	if msg[3]>1: return 8
 	if msg[3]==0: msg[0]=1
 	return 0
+
+// A snapshot exposes only head failure. The list and visible-read
+// queries also see a failed page when the head has not failed.
+fn cp_session_failure_target(mounted: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if msg[i]>1: return 8
+	let head=msg[0]!=0
+	msg[0]=0
+	if not mounted: return 0
+	if head:
+		msg[0]=1
+		return 0
+	if msg[1]!=0 and msg[2]!=0 and msg[3]!=0 and msg[4]==0: msg[0]=2
+	return 0

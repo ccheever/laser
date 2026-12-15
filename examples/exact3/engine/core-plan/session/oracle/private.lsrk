@@ -539,3 +539,21 @@ pub fn test_cp_session_resource_comparison() -> bool:
 	if cp_session_resource_visible(mounted: true, text: b"", edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
 	msg[1]=2
 	return cp_session_resource_visible(mounted: true, text: b"", edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_session_failure_targets() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	for bits in 0..<32:
+		for i in 0..<5:
+			msg[i]=as_u64((bits>>i)&1)
+		var expected: u64=0
+		if bits==14: expected=2
+		if bits%2==1: expected=1
+		if cp_session_failure_target(mounted: true, edit msg: msg.as_mut_slice())!=0 or msg[0]!=expected: return false
+		msg[0]=1
+		if cp_session_failure_target(mounted: false, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	for i in 0..<5:
+		msg[i]=2
+		if cp_session_failure_target(mounted: true, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	return true

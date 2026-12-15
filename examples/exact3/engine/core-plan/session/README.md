@@ -329,3 +329,17 @@ the first byte length. Tag 4 takes two booleans. For any other Value
 pair use tag 3 and the host's structural equality bit in word 3.
 Only a pending value equal to its stand-in is hidden on this second
 call. The Rust graph still holds the cells and the borrowed results.
+
+## Pages, mutations and failure views
+
+Op 33 also searches the mutation table and the page table. For a page
+the caller supplies the name of the referenced resource. The result
+indexes that table, even when its row order differs from resource order.
+
+Op 52 takes five bits in words 0 through 4. They mark a failed head,
+a build with paging enabled, a declared paginated resource, a failed
+tail and a head-only snapshot. Word 0 returns 0 for no visible failure,
+1 for the head and 2 for the tail. Head failure takes precedence. A
+failed next page is visible to the failure list and read-target
+queries only when paging is enabled for that resource. The host still
+reads the graph cells and lends the selected message.

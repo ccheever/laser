@@ -814,6 +814,15 @@ fn resource_views() {
             }
             if let Some((pending, failed, _, current, _)) = snapshot {
                 assert_eq!(value, Some(&current));
+                record(
+                    trace,
+                    52,
+                    "",
+                    &[],
+                    &[u64::from(step == 3 && index == Some(2)), 1, 0, 0, 1],
+                    0,
+                    &[failed as u64],
+                );
                 if settled.is_some() {
                     assert_eq!(settled, value);
                 }
@@ -887,6 +896,7 @@ fn resource_refresh_views() {
             for _ in 0..2 {
                 record(trace, 33, "answeranswer", &[12], &[6], 0, &[0]);
             }
+            record(trace, 52, "", &[], &[0, 1, 0, 0, 1], 0, &[failed as u64]);
             let decision = settled.is_some() as u64;
             if !pending {
                 record(trace, 51, "", &[], &[0, 0], 0, &[decision]);
@@ -933,6 +943,121 @@ fn resource_refresh_views() {
                     &[1, 0, 3, (value == stand_in) as u64],
                     0,
                     &[decision],
+                );
+            }
+        }
+    }
+}
+
+// Exercise the same failure ordering as page_tests, with the original
+// feed declaration and both failure message readers mounted.
+fn resource_page_views() {
+    let (feed, _) = include_str!("page.contract").split_once("  view:").unwrap();
+    let source = feed.replace(
+        "  derive rows",
+        "  mutation saved as shape number refreshes feed\n  derive rows",
+    ) + r#"  action save:
+    send saved = write()
+  derive headError = match failure(feed) { case some(f) => f.message, case none => "" }
+  derive tailError = match failureMore(feed) { case some(f) => f.message, case none => "" }
+  view:
+    column:
+      text headError testId="headError"
+      text tailError testId="tailError"
+"#;
+    let p = contract::compile(&source).unwrap();
+    let trace = "resource_pages";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    for step in 0..7 {
+        match step {
+            0 => (),
+            1 => {
+                let work = s.take_calls().pop().unwrap();
+                let page = Value::record(vec![
+                    Value::list(vec![Value::Number(0.), Value::Number(1.)]),
+                    Value::some(Value::Number(1.)),
+                ]);
+                s.deliver_answer_at(work.capability, Ok(page), None)
+                    .unwrap();
+            }
+            2 => s.action(ActionsId(0), &[]).unwrap(),
+            3 | 5 => {
+                let work = s.take_calls().pop().unwrap();
+                let detail = if step == 3 {
+                    "tail failed"
+                } else {
+                    "refresh failed"
+                };
+                let failure = exact_core_data::Failure::new("offline", detail, "");
+                let delivered = s
+                    .deliver_answer_at(work.capability, Err(failure), None)
+                    .unwrap();
+                assert!(delivered.answer_committed);
+            }
+            4 => s.action(ActionsId(1), &[]).unwrap(),
+            _ => s.action(ActionsId(2), &[]).unwrap(),
+        }
+        if let Some(revision) = s.take_revision() {
+            s.acknowledge(revision.epoch).unwrap();
+        }
+        let (_, head, _, _, message) = s.resource_snapshot("feed").unwrap();
+        let failures = s.failed_resources();
+        let tail = !head && !failures.is_empty();
+        assert_eq!(head, step == 5 || step == 6);
+        assert_eq!(tail, step == 3);
+        if head || tail {
+            let expected = if head {
+                "refresh failed"
+            } else {
+                "tail failed"
+            };
+            assert_eq!(failures, [("feed".to_owned(), expected.to_owned())]);
+            assert_eq!(message.as_deref(), head.then_some(expected));
+        }
+        record(trace, 33, "feedfeed", &[8], &[4], 0, &[0]);
+        for snapshot in [true, false] {
+            let target = if head {
+                1
+            } else if tail && !snapshot {
+                2
+            } else {
+                0
+            };
+            record(
+                trace,
+                52,
+                "",
+                &[],
+                &[
+                    u64::from(step >= 5),
+                    1,
+                    1,
+                    u64::from(step == 3),
+                    snapshot as u64,
+                ],
+                0,
+                &[target],
+            );
+        }
+        for name in ["feed", "saved", "", "fee", "feedé"] {
+            let page = s.resource_tail(name);
+            let mutation = s.mutation_snapshot(name);
+            assert_eq!(page.is_some(), name == "feed");
+            assert_eq!(mutation.is_some(), name == "saved");
+            if let Some((pending, _)) = &mutation {
+                assert_eq!(*pending, step == 6);
+            }
+            for (row, found) in [("feed", page.is_some()), ("saved", mutation.is_some())] {
+                let text = format!("{name}{row}");
+                let index = if found { 0 } else { u32::MAX as u64 };
+                record(
+                    trace,
+                    33,
+                    &text,
+                    &[text.len() as u64],
+                    &[name.len() as u64],
+                    0,
+                    &[index],
                 );
             }
         }

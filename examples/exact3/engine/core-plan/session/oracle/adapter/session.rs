@@ -647,3 +647,30 @@ impl Port {
         }
     }
 }
+
+impl Port {
+    pub(super) fn failure_target(
+        &self,
+        head: bool,
+        linked: bool,
+        pages: bool,
+        more: bool,
+        snapshot: bool,
+    ) -> u64 {
+        let mut msg = [0; 10];
+        msg[..5].copy_from_slice(&[head, linked, pages, more, snapshot].map(u64::from));
+        assert_eq!(self.call(52, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!(
+                "K failure {},{},{},{},{} target {}",
+                head as u64,
+                linked as u64,
+                pages as u64,
+                more as u64,
+                snapshot as u64,
+                msg[0]
+            );
+        }
+        msg[0]
+    }
+}

@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,600 and 1,230 production K lines respectively. All twenty
+and session, 1,600 and 1,246 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through f871cbfb9. The
 lead answered their notes without changing the shared layout. All
@@ -45,13 +45,13 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 30/30 | 1,945 operations in 27 traces plus three private tests |
 | Native index surface | 187 membership operations, 283 measurement and geometry calls, 12 preview edits and two refused replacements matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 61/61 | 1,648 operations in 43 traces plus 18 private tests |
-| Session portable subset | Node passed | 74 launch and modal cases |
+| Session owner | 63/63 | 1,774 operations in 44 traces plus 19 private tests |
+| Session portable subset | Node passed | 81 launch and modal cases through resource refresh |
 | Native session adapter | 1,648/1,648 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 9/9 | All ten landed groups, through resource visibility |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,673 references in 271 LLP documents |
 
-Lean certified 565/1,161 sites on the index trace, 1,046/1,667 on the
+Lean certified 565/1,161 sites on the index trace, 1,065/1,696 on the
 session trace and 4,745/9,408 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -103,7 +103,13 @@ isolates the Cargo target for every group.
 
 The first focused session replay after the merge stopped at Cargo
 exit 101 after waiting on the shared target. The truncated diagnostic
-only showed a failed build. An isolated retry is in progress.
+only showed a failed build. The isolated retry passed 61/61 and
+81 portable cases. The older combined run failed at the same Cargo
+step. Sites passed 1/1 over 113 vectors and detected one mutation.
+Native passed 16/16 over 113 vectors and detected seven mutations.
+Display matched 535 calls in 206 distinct scopes. Of 503 mutations,
+497 were caught and five survivors explained. The extra survivor
+at blocks.lsrk:47 is caught in the newer group's recorded sample.
 
 ## Earlier failures and corrections
 
@@ -165,7 +171,7 @@ The clocks standalone check at 95645d51d omits base_floor and
 base_validate. Both are defined in the combined graph, which passed
 all seven stages. Requested the standalone fix in LEAD-NOTES.md.
 The clocks and native groups have since supplied corrections in
-9a723f226. The clock replay now passes. Full standalone checks are pending. The lead is
+9a723f226. The clock replay now passes. The original census still fails. The lead is
 integrating the remaining group work as it lands.
 The K session uses one local core Constraints conversion. Persistent
 wasm32 arenas and a shared test-thread observer remain unavailable.

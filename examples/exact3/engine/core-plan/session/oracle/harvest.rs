@@ -154,6 +154,7 @@ fn main() {
     geometry_turns();
     resource_views();
     resource_refresh_views();
+    resource_page_views();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {
         let mut s = launch(name, plan, exact_core_plan::MAX_CLOCK - 1., true).unwrap();

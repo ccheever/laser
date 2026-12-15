@@ -152,9 +152,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,143 lines and the index Rust adapter has 545. The
-session oracle has 2,723 lines and its adapter has 649 lines of Rust
-and 286 lines of Python. Shell launchers are separate. These counts
+root oracle has 3,146 lines and the index Rust adapter has 545. The
+session oracle has 2,879 lines and its adapter has 676 lines of Rust
+and 314 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -1022,12 +1022,12 @@ earn no source coverage.
 | `Session::resource_asked_by_name` | `cp_session_named` (partial) | session |
 | `Session::resource_by_name` | `cp_session_named` (partial) | session |
 | `Session::resource_settled_value` | `cp_session_named` and `cp_session_resource_visible` (partial) | session |
-| `Session::resource_tail` | `cp_session_resource_tail` | session |
-| `Session::resource_snapshot` | `cp_session_named` (partial) | session |
-| `Session::mutation_snapshot` | `cp_session_mutation_snapshot` | session |
+| `Session::resource_tail` | `cp_session_named` (partial) | session |
+| `Session::resource_snapshot` | `cp_session_named` and `cp_session_failure_target` (partial) | session |
+| `Session::mutation_snapshot` | `cp_session_named` (partial) | session |
 | `Session::last_write_pc` | `CpSession.send` 23 on numeric roots or 40 on mounted graphs | session |
 | `Session::clear_last_write_pcs` | `CpSession.send` 41 | session |
-| `Session::failed_resources` | `cp_session_failed_resources` | session |
+| `Session::failed_resources` | `cp_session_failure_target` (partial) | session |
 | `Session::evaluate_canvas_surfaces` | `cp_session_evaluate_canvas_surfaces` | session |
 | `Session::replace_design_plan` | `cp_session_replace_design_plan` | session |
 | `Session::failure_read_target` | `cp_session_failure_read_target` | session |

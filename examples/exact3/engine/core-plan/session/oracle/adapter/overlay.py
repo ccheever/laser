@@ -264,19 +264,20 @@ def install(root):
         state.session_port.as_ref().unwrap().enqueue(&commands, true);
     }
     for (name, args) in commands {""")
-    # All four resource views refer to the first declaration in the
-    # program's resource table. The graph still owns each Value.
+    # Each query uses the first match in its corresponding declaration
+    # table. The graph still owns the cells and message strings.
     text = hooks.read_text()
     for method in ["resource_asked_by_name", "resource_by_name",
-                   "resource_settled_value", "resource_snapshot"]:
+                   "resource_settled_value", "resource_snapshot", "mutation_snapshot"]:
         start = text.index("    pub fn " + method + "(")
         end = text.index("\n    }", start)
         body = text[start:end]
         lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
         assert body.count(lookup) == 1
         left = body.index(lookup)
-        body = body[:left] + """let index = self.port.named(name,
-            self.plan.resources.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
+        table = "mutations" if method == "mutation_snapshot" else "resources"
+        body = body[:left] + f"""let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
         if method == "resource_settled_value":
             body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
             body = body[:body.index("        if pending && value")] + """
@@ -284,3 +285,30 @@ def install(root):
             .then_some(value)"""
         text = text[:start] + body + text[end:]
     hooks.write_text(text)
+    replace(hooks, "        let row = self\n            .plan\n            .resource_pages", "        let start =",
+            """        let index = self.port.named(name, self.plan.resource_pages.iter().map(|row|
+            (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
+        let row = &self.plan.resource_pages[index];
+""")
+    replace(hooks, "        let failure_message = match self.failed_resource(index)", "        Some((",
+            """        let failure_message = self.failure_for_view(index, true)
+            .map(|(_, message)| message.to_owned());
+""")
+    replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
+            """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
+        self.failure_for_view(index, false)
+    }
+
+    fn failure_for_view(&self, index: usize, snapshot: bool) -> Option<(FailureTarget, &str)> {
+""")
+    replace(hooks, "        if failed(Failed) {", "\n    }", """        let linked = SELECT & crate::PAGINATED != 0;
+        let pages = self.plan.pagination(exact_plan::ResourcesId(index as u32)).is_some();
+        let more = linked && pages && failed(FailedMore);
+        match self.port.failure_target(failed(Failed), linked, pages, more, snapshot) {
+            0 => None,
+            1 => Some((FailureTarget::Head(index), state.failure_cell(index).and_then(message)
+                .or_else(|| data.failure_message(index)).unwrap_or("failed"))),
+            2 => Some((FailureTarget::Tail(index),
+                message(data.cell(index, FailureMore)).unwrap_or("failed"))),
+            code => panic!("failure target {code}"),
+        }""")

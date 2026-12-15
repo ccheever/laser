@@ -521,3 +521,15 @@ arms, with 1,046/1,667 sites certified.
 The mounted adapter matched all 1,648 calls, including the 164 name
 queries and 56 visibility decisions. The original single-reader
 delivery test also passed with the adapter installed.
+
+## Page tail and failure visibility
+
+The oracle extracts FEED from page_tests.rs. The test mounts both
+failure-message readers and a mutation declaration. In seven states
+it delivers a first page, requests another page, fails that request,
+refreshes the head, fails the refresh and initiates a save. Rust's
+snapshot, failure list, resource tail and mutation views supply the
+answers. The tail failure appears in the list and stays out of the
+head snapshot. The private test covers all 32 input combinations,
+no mount and invalid bits. The replay matched 1,774 operations in
+44 traces plus 19 private cases, with 1,065 of 1,696 sites certified.

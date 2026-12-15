@@ -207,3 +207,12 @@ EDITS.update({
     "resource_other": ("if msg[3]==0: msg[0]=1", "if msg[3]!=0: msg[0]=1"),
     "resource_bool": ("if msg[3]!=msg[4]: msg[0]=1", "if msg[3]==msg[4]: msg[0]=1"),
 })
+
+EDITS.update({
+    "page_priority": ("if head:\n\t\tmsg[0]=1", "if head and msg[3]==0:\n\t\tmsg[0]=1"),
+    "page_link": ("if msg[1]!=0 and msg[2]!=0 and msg[3]!=0 and msg[4]==0", "if msg[2]!=0 and msg[3]!=0 and msg[4]==0"),
+    "page_declaration": ("msg[2]!=0 and msg[3]!=0 and msg[4]==0: msg[0]=2", "msg[3]!=0 and msg[4]==0: msg[0]=2"),
+    "page_snapshot": (" and msg[4]==0: msg[0]=2", ": msg[0]=2"),
+    "page_tail": ("and msg[3]!=0 and msg[4]==0: msg[0]=2", "and msg[4]==0: msg[0]=2"),
+    "page_malformed": ("for i in 0..<5:\n\t\tif msg[i]>1: return 8", "for i in 0..<4:\n\t\tif msg[i]>1: return 8"),
+})

@@ -360,3 +360,15 @@ to the group requested pending an isolated replay.
 The next combined command runs each group with its own empty Cargo
 target. Maintain isolation within your own group between build scripts
 with different outputs. This also applies to standalone checks.
+
+### display mutation follow-up
+
+The complete sample at 9a723f226 detected 497 of 503 mutations.
+The extra survivor was blocks.lsrk:47, replacing and with or in
+`if a[i+3]!=2 and picked==CP_DISPLAY_NONE`. The current sample at
+f871cbfb9 records it as refused. Keep that test. All 535 observed
+display calls reproduced the 206 distinct scopes in the old run.
+The lead no longer claims the three display paths. All three are
+complete at rung 2 in the aggregate. The manifest providers and
+the single copies of the schema helpers now pass all nine joined
+checks on Linux. No macOS linker change was needed here.
