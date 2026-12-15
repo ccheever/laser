@@ -585,3 +585,13 @@ The unmodified group manifests and lead providers produced 4,598 Lean
 approvals and 4,483 residuals, plus 181/181 on both import targets.
 The independent mounted overlay on the preceding manifests matched
 1,174 stock calls, including the 98 reads through the new site table.
+
+## Counting lead replays
+
+The index trace descriptor still reported one private test after the
+indexed-transfer refusal case brought the count to two. The actual
+three-arm result was 22/22. Both lead runners now compare the observed
+test total and passes with the number of Rust traces plus the private
+test declarations, and require the verifier's Lean result. The replay
+command writes separately labeled evidence to avoid overwriting the
+full run during a long mutation pass.

@@ -47,8 +47,8 @@ changes failed after adding collision, splice and partial-spread cases.
 Session passed 52/52 with 1,281 operations in 36 traces and 16
 private tests. Lean certified 972/1,557 sites. This slice includes
 dialog checks, router reset detection, last action write sites, change time storage, timer views, root name lookup, frame storage, journal selection, batch restoration, command partitioning
-and pending direct writes across refusal. Node ran 66 launch and
-modal cases on the preceding slice. The earlier mounted overlay
+and pending direct writes across refusal. Node ran 74 launch and
+modal cases in the fresh replay. The earlier mounted overlay
 initially failed E0425 at state/list/feedback.rs:762. Routing that
 journal through K let it match 1,059/1,059 stock operations, including
 17 numeric actions, 30 stores, six nonempty journal batches, 50 geometry

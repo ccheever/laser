@@ -240,10 +240,14 @@ def build(records, work, landed):
 
 def main():
     args = sys.argv[1:]
+    if args == ["replay"]:
+        index = subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
+        session = subprocess.call([sys.executable, "-B", "oracle/check.py", *args], cwd="session")
+        return index or session
     if args in (["bench"], ["differential"]):
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
     if args not in ([], ["joined"]):
-        sys.exit("usage: ./check.sh [joined|differential|bench]")
+        sys.exit("usage: ./check.sh [joined|differential|bench|replay]")
     landed = groups()
     work = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_combined_"))
     os.environ["TMPDIR"] = str(work)

@@ -45,6 +45,12 @@ and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
+Use `./check.sh replay` for a fresh Rust harvest and comparison on
+both lead owners. The index and session runs write replay-evidence.json
+in the root and session directories. Each includes the portable subset.
+This focused command excludes mutations, collaborator checks and the
+Rust integration runs. The default check still runs them all.
+
 Use `./check.sh joined` for the shared record experiment and the
 combined library alone. The default `./check.sh` runs the lead index,
 then landed group checks in manifest order on scratch copies, then the
@@ -136,8 +142,8 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,360 lines and the index Rust adapter has 357. The
-session oracle has 2,410 lines and its adapter has 489 lines of Rust
+root oracle has 2,378 lines and the index Rust adapter has 357. The
+session oracle has 2,421 lines and its adapter has 489 lines of Rust
 and 255 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
