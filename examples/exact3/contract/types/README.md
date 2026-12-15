@@ -354,7 +354,8 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
 Before testing the leaf modules the combined check calls the joined
-Wasm library directly with algebra, events, routes, collections and data vectors. It
+Wasm library directly with algebra, events, routes, collections,
+data, checks and calls vectors. It
 checks results and input bytes after each operation. It resolves
 event IDs using the library's own roster.
 

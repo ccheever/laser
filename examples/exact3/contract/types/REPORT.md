@@ -811,3 +811,33 @@ inputs. The action overlay approved 764 sites with 953 residual
 checks, passed 78 type tests and two analyzer tests and detected
 all 26 suppressed exports over 5,303 application observations.
 The additional 39 directed edits were all detected separately.
+
+The initial generated check stopped at `iteration=0 seed=2609300570
+skipped ["ct_calls_error", "ct_calls_assign"]`. A failed identifier
+lookup can preempt assignment and roster arity uses the sibling
+diagnostic. Every iteration now includes an unconditional assignment
+and a wrong-type argument. The rerun reached all 26 exports one
+million times each. The isolated action fixture took 75.22% longer
+than Rust. With eight groups installed it took 214.48% longer in
+a separate paired run. Keep Rust in production.
+
+The offline repository gate passed in 41.15 s. A compiler update
+during the 378e7caff root check stopped the collections fault
+build with `wasm32 Lean certify gate failed (639/1451 sites
+Lean-certified)`. The simultaneous calls check passed 1,283 tests
+per arm then failed its first directed build with `799/2186 sites
+Lean-certified`. Both point to base_scale10 on 91ed8193. A clean
+two-function extraction plus caller reproduces it on both targets.
+See BLOCKERS.md. Neither run supplies final evidence.
+
+The new compiler was installed at 09:17 and the updated Lean checker
+at 09:19. The unchanged base reproducer passed native and Wasm
+after both were installed, with nine approvals out of fourteen.
+An experimental local scaling helper passed 93 integer probes and
+the previously failing collection mutation. I removed it and stopped
+its mutation, joined benchmark and group jobs (exit 143) to rerun
+the original snapshot under the matched tools. No measurements or
+hashes from that experimental helper count toward the port.
+
+The unchanged collections code passed all 5,813 Wasm observations
+and refused the literal-height change on the matched update 5 tools.

@@ -12,6 +12,15 @@ The adapter grows both loans and retries with the same input.
 | tasks::check_tasks, check_gate | ct_calls_schedule, ct_calls_guard | Ordered timer, gate and key selectors and diagnostics |
 | tasks::sequences::check | ct_calls_schedule, ct_calls_guard, ct_calls_play | First child declaration or ordered checks with lazy inferred types |
 | tasks::starts_from_request | ct_calls_request | Next refusal, instance or state span, resume index |
+| posts::check_targets | ct_calls_posts | Ordered message and argument site selectors |
+| calls::capture_count, captures, Scope::action_captures | ct_calls_captures | Capture prefix and full action table |
+| calls::unknown_function, unquoted_token | ct_calls_unknown, ct_calls_token | Suggestions, refusal text and site |
+| calls::infer_call | ct_calls_invoke, ct_calls_spec, ct_calls_return, ct_calls_error | Ordered dispatch, parameter constraints and result policy |
+| calls::called_for_value, argument_type, prop_args, check | ct_calls_value, ct_calls_conflict, ct_calls_bind, ct_calls_recheck | Visible arguments, binding plan and lifted call policy |
+| calls::refine | ct_calls_flow, ct_calls_refine | Scope visits, argument windows and pending refresh set |
+| actions::Names::new, Index::get | ct_calls_index | Published first-declaration slots and ordinal |
+| actions::check_body | ct_calls_block, ct_calls_read, ct_calls_local, ct_calls_shadow | Statement and scope visits and local errors |
+| actions::check_body | ct_calls_statement, ct_calls_assign, ct_calls_branch | Provider calls, updates and nested block order |
 
 The syntax provider lends the expression walk. K follows derives
 then thunks and tracks visited aliases in the caller's scratch
@@ -35,20 +44,6 @@ A separate presence flag distinguishes an iframe with no id
 from a computed id. K emits each failure in depth-first order
 with its statement number and call or argument site. The
 adapter materializes those errors into the caller's Sink.
-
-## Scaffolding
-
-These line counts exclude generated bindings and the parent runner.
-
-| Source | Lines |
-|---|---:|
-| Rust oracle and generators | 764 |
-| Rust projections | 297 |
-| Rust adapter | 236 |
-| Rust benchmarks | 0 |
-| Python | 359 |
-| K private probes | 17 |
-| Shell | 24 |
 
 ## Function and action calls
 
@@ -74,3 +69,32 @@ ownership and arm binding results. K chooses the visible declaration,
 diagnostic, target kind and write, and orders the branch visits. The
 adapter holds the original application scopes and applies the selected
 changes. Each block receives a separate scope and local frame.
+
+## Verification
+
+Run `./check.sh` for a fresh harvest, direct K tests, independent
+directed faults, Wasm, generated comparisons, disabled exports and
+the unchanged type and analyzer suites. The original application
+arm omits observer hooks. The generated application links the two
+implementations under distinct module names and checks a fresh
+export bit set at each iteration. The runner compares all projected
+outputs and public errors before counting an iteration.
+
+Run `./check.sh audit` to resample the K files with seed 1 and the
+whole direct vector suite. The checked table separates equivalent
+mutations from timeouts. Use `./check.sh bench` for the isolated
+comparison and `../check.sh bench-joined` for the joined build.
+
+## Scaffolding
+
+These line counts exclude generated bindings and the parent runner.
+
+| Source | Lines |
+|---|---:|
+| Rust oracle and generators | 2710 |
+| Rust projections | 833 |
+| Rust adapter | 1344 |
+| Rust benchmarks | 104 |
+| Python | 620 |
+| K private probes | 190 |
+| Shell | 24 |

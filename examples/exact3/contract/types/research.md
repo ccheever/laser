@@ -906,3 +906,28 @@ file the combined adapter allocates 3,182 times per call against
 1,568 for [checks in isolation](checks/research.md). Measure the
 share attributable to each provider when profiling the integrated
 system. Keep Rust in use.
+
+## Eight groups through calls
+
+The [joined run](oracle/bench-joined-calls.txt) compared the same
+parsed inputs with shipping Rust and all eight groups on compiler
+9d7587d8. Both target builds approved 6,303 sites and retained
+5,164 checks. The seven group-specific Wasm tables contributed
+26,751 comparisons. The per-check costs and paired intervals use
+the [calls methodology](calls/research.md#comparison-design).
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 47,979.2 | 110,855.5 | +134.79% | +104.90 to +159.36% | 166,300 / 1,732 | 512,885 / 4,651 |
+| checker-collections | 18,901.7 | 38,614.6 | +108.56% | +103.86 to +112.93% | 47,613 / 635 | 128,912 / 1,328 |
+| checker-json | 17,043.6 | 47,696.0 | +189.32% | +174.34 to +299.72% | 35,986 / 557 | 150,376 / 1,891 |
+| checker-inline | 15,315.8 | 44,977.9 | +192.20% | +187.40 to +201.00% | 33,820 / 522 | 152,832 / 1,899 |
+| checker-commands | 39,526.0 | 151,332.0 | +229.68% | +226.01 to +291.92% | 101,540 / 1,200 | 420,455 / 3,739 |
+| checker-calls | 63,776.0 | 198,653.6 | +214.48% | +183.30 to +251.17% | 118,420 / 1,488 | 566,679 / 5,038 |
+
+The largest median shift of the Rust control was −1.23%. The
+calls workload had a wide control interval from −33.22% to
++11.30%. The K interval was entirely slower, with 5,038 allocations
+per check against 1,488. Retain Rust. Attribute costs to expression
+projection, repeated workspace setup, declaration lookup and
+diagnostic construction when profiling the whole checker.

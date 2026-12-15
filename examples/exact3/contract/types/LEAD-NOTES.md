@@ -205,3 +205,24 @@ the emitted script, coverage and nested evidence hashes against
 the root report before copying the results. The seven-group run
 on 378e7caff has passed algebra. The active calls worktree is
 separate from both root runs.
+
+## 09:13 Pacific
+
+Merged local origin through 0b618a2e6. The compiler remains on
+update 4 and the newest base is 006. No separate group directory
+arrived. The 378e7caff root run passed routes and is checking
+collections. The new joined graph includes calls, passes all eight
+groups of direct Wasm observations and is in measurement. The
+calls row stays with the lead until its complete check finishes.
+
+## 09:24 Pacific
+
+Update 5 landed as the group gate was running. Snapshot 006
+passed the unchanged scale reproducer with its rebuilt Lean
+checker. Reran collection lookup and the failing literal-height
+edit directly against all 5,813 vectors. The original passed and
+the edited implementation returned a different result. The full
+root rerun will include calls. The 91ed8193 compiler is on local
+origin/compiler-next and has not yet reached origin/port/exact3.
+I started fresh isolated benchmarks from a frozen copy and a
+joined check of the same eight groups.
