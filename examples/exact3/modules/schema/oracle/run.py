@@ -117,7 +117,13 @@ if not bench:
     (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
     shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
-    shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
+    # Only the fixture encoder rebases scratch paths. The runtime adapter
+    # and unmodified linked tests always use their full filesystem paths.
+    rows=Path("oracle/adapter/rows.rs").read_text()
+    text_loan="row(b, 1, |b| b.extend_from_slice(self.as_bytes()))"
+    assert rows.count(text_loan)==1
+    (examples/"rows.inc").write_text(rows.replace(text_loan,
+        "row(b, 1, |b| b.extend_from_slice(crate::fixture_text(self).as_bytes()))"))
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
     shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
