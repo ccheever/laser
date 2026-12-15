@@ -1,0 +1,112 @@
+// Contracts that reach plan tables the corpus leaves empty: looks (a
+// node's literal :hover and :focus-visible rows), sequences, resource pages with a previous cursor, and
+// route guards. Each is lowered with its source map and recorded.
+pub const CONTRACTS: &[(&str, &str)] = &[
+    (
+        "looks_in_rows",
+        r#"component App
+  state items: number[] = [1, 2, 3]
+  state limit = 1
+  view
+    column
+      button appearance="none"
+        :hover
+          opacity=0.5
+        text "top"
+      for item in items key=item
+        button appearance="none" opacity=(items.filter(x => x > item).length > 0 ? 0.5 : 1)
+          :hover
+            opacity=0.25
+          :focus-visible
+            scale=2
+          text `${item}`
+"#,
+    ),
+    (
+        "sequence_gated",
+        r#"component App:
+  state ready = false
+  state count = 0
+  state tempo = 120
+  state notes: number[] = [1, 2, 3]
+  action done:
+    ready = false
+  action go:
+    ready = true
+    count = count + 1
+  sequence melody when ready key=count:
+    play([], bpm=tempo + notes.filter(n => n > 1).length, ended=done)
+  view:
+    button press=go:
+      text "go"
+"#,
+    ),
+    (
+        "pages_previous",
+        r#"type Page = {
+  items: number[4],
+  after: string?,
+}
+type Query = {
+  term: string,
+  after: string?,
+}
+
+component App:
+  state term = "new"
+  state visible = true
+  state accept = true
+  resource feed = read(Query(term=term, after=cursor))
+    pages cursor: string
+    next (page, prev) => accept && page.items.filter(x => x > 0).length > 0 ? page.after : prev
+    limit 3
+    when visible
+    as shape Page
+  derive rows = feed.map(p => p.items).flat()
+  action advance:
+    more feed
+  view:
+    text rows.length.toString()
+"#,
+    ),
+    (
+        "pages_single",
+        r#"component App:
+  resource feed = read(cursor)
+    pages cursor: string
+    next page => some(page)
+    limit 3
+    as shape string
+  view:
+    text feed.length.toString()
+"#,
+    ),
+    // The previous cursor is next's second parameter; mapping its field
+    // makes the next expression's steps depend on that cursor.
+    (
+        "pages_cursor_bounded",
+        r#"type Cursor = { ids: string[2] }
+component App:
+  resource feed = read((c?.ids ?? []).map(i => i))
+    pages c: Cursor
+    next (p, prev) => (prev?.ids ?? []).map(i => i).length > 0 ? none : some(Cursor(ids=[p]))
+    limit 2
+    as shape string
+  view:
+    text feed.length.toString()
+"#,
+    ),
+    (
+        "pages_cursor_unbounded",
+        r#"type Cursor = { ids: string[] }
+component App:
+  resource feed = read((c?.ids ?? []).map(i => i))
+    pages c: Cursor
+    next (p, prev) => (prev?.ids ?? []).map(i => i).length > 0 ? none : some(Cursor(ids=[p]))
+    limit 2
+    as shape string
+  view:
+    text feed.length.toString()
+"#,
+    ),
+];

@@ -309,16 +309,21 @@ pub fn span_tables<const N: usize>(
     spans
 }
 #[cfg(oracle)]
-pub fn oracle_spans(s: Option<&contract_lower::Sites>) -> Vec<u32> {
-    let Some(s) = s else { return Vec::new() };
+// Sites keeps the timer and sequence spans crate-private; they are the
+// checked root's task and sequence spans (Sites::declared), read here.
+pub fn oracle_spans(
+    s: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+) -> Vec<u32> {
+    let Some((s, c)) = s else { return Vec::new() };
+    let root = &c.expanded.root;
     span_tables(
         [
             s.actions.iter().map(|x| x.span).collect(),
             s.derives.iter().map(|x| x.span).collect(),
             s.slots.iter().map(|x| x.span).collect(),
             vec![],
-            vec![],
-            vec![],
+            root.tasks.iter().map(|x| x.span).collect(),
+            root.sequences.iter().map(|x| x.span).collect(),
             s.resources.iter().map(|x| x.span).collect(),
             s.region_spans.iter().map(|x| x.0).collect(),
             s.nodes.iter().map(|x| x.span).collect(),

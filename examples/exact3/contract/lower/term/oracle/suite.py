@@ -13,12 +13,19 @@ def suite(plans,only=None):
     for line in plans.splitlines():
         name,mode,*fields=line.split(' ')
         if only and name not in only:continue
+        # Application and corpus contracts are replayed natively and on wasm32. Their
+        # literal tables are too large for a Pilot test function.
+        if name.startswith(('app_','src_')):continue
         p,text,code,d,spans,w=map(bytes.fromhex,fields)
-        if len(d)>1200 or len(code)>3000 or len(w)>3500:continue
         count=struct.unpack_from('<I',w)[0]
         off=4
         for i in range(count):off+=24+sum(struct.unpack_from('<II',w,off+16))
-        size=24576 if name in ('depth64','depth65') else (6144 if name.startswith("branch") else 3072)
+        # Fixed buffers for the replay only. The production caller retries.
+        size=3072
+        if name.startswith(('branch','snapshot_')): size=6144
+        if name.startswith(('depth','callback_','past_','scope','work','names')): size=24576
+        size={'scope192':65536,'names1024':131072,'work384':49152,
+              'work5632':458752,'work2048':180224,'work512':65536}.get(name,size)
         tests+=f'''
 pub fn test_cl_term_{name}() -> bool:
   var p: FixedArray[u32,{len(p)//4}]=fixed_new()

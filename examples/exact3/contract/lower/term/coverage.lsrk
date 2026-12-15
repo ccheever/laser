@@ -1,5 +1,5 @@
 // Each kind has a row count, except Each keys and multi-expression rows.
-fn cl_term_expected(edit m: Slice[u64], p: Slice[u32]) -> bool:
+fn cl_term_expected(edit m: Slice[u64], p: Slice[u32]) -> unit:
   facets fuel
   for i in 0..<14:
     var table=i
@@ -13,7 +13,6 @@ fn cl_term_expected(edit m: Slice[u64], p: Slice[u32]) -> bool:
     if i==7 or i==12: width=2
     if i==8: width=8
     m[80+i]=width*%as_u64(cl_term_count(p:, table:))
-  return true
 
 pub fn cl_termination_check_iteration_sites(m: Slice[u64]) -> u32:
   return as_u32(m[38])

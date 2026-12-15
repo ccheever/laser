@@ -268,3 +268,266 @@ pub fn test_cl_term_warning_identity() -> bool:
   if not cl_term_same_bytes(b:, a: 2, other: 8589934594): return false
   if cl_term_same_bytes(b:, a: 2, other: 1): return false
   return not cl_term_same_bytes(b:, a: 2, other: 17179869186)
+
+pub fn test_cl_term_join_budget() -> bool:
+  facets fuel
+  var p: FixedArray[u32,60]=fixed_new()
+  var m: FixedArray[u64,4096]=fixed_new()
+  for n in 63..<66:
+    if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+    var left=cl_term_number(edit m: m.as_mut_slice(), x: 2.0)
+    var right=cl_term_number(edit m: m.as_mut_slice(), x: 3.0)
+    for i in 0..<n:
+      left=cl_term_wrap(edit m: m.as_mut_slice(), size: CL_TERM_ONE, item: left, input: CL_TERM_PLAN, form: 1)
+      right=cl_term_wrap(edit m: m.as_mut_slice(), size: CL_TERM_ONE, item: right, input: CL_TERM_PLAN, form: 1)
+    var joined=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: left, rhs: right)
+    if m[21]!=0: return false
+    for i in 0..<n:
+      if i==64: return m[joined+1]!=1
+      if m[joined+1]!=1: return false
+      joined=as_u32(m[joined+2])
+    if m[joined+1]!=7: return false
+  return false
+
+pub fn test_cl_term_exact_integers() -> bool:
+  var m: FixedArray[u64,512]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let below=cl_term_num(edit m: m.as_mut_slice(), n: 9007199254740991)
+  let half=cl_term_num(edit m: m.as_mut_slice(), n: 4503599627370496)
+  let two=cl_term_num(edit m: m.as_mut_slice(), n: 2)
+  let sum=cl_term_pair(edit m: m.as_mut_slice(), op: 2, a: below, b: CL_TERM_ONE)
+  let over=cl_term_pair(edit m: m.as_mut_slice(), op: 2, a: below, b: two)
+  let product=cl_term_pair(edit m: m.as_mut_slice(), op: 3, a: half, b: two)
+  let extra=cl_term_pair(edit m: m.as_mut_slice(), op: 3, a: below, b: two)
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  if m[sum+5]!=9007199254740992 or m[product+5]!=9007199254740992: return false
+  if m[sum+6]!=0 or m[product+6]!=0 or m[over+6]==0 or m[extra+6]==0: return false
+  if cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 1)!=CL_TERM_MAX-1: return false
+  if cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 2)!=CL_TERM_MAX: return false
+  return cl_term_combine(op: 0, a: CL_TERM_MAX-2, b: 3)==CL_TERM_MAX
+
+pub fn test_cl_term_math_and_text() -> bool:
+  var p: FixedArray[u32,62]=fixed_new()
+  p[52]=60
+  p[61]=8
+  if cl_term_string(p: p.as_slice(), text: b"notpanel", id: 0, word: b"tabpanel"): return false
+  if not cl_term_string(p: p.as_slice(), text: b"tabpanel", id: 0, word: b"tabpanel"): return false
+  if cl_term_trunc(4503599627370495.5)!=4503599627370495.0: return false
+  if cl_term_trunc(-4503599627370495.5)!= -4503599627370495.0: return false
+  return cl_term_trunc(4503599627370496.0)==4503599627370496.0
+
+// Rust's Visited::record and note_iteration keep sets, and Pass::run
+// records nothing. Count each body and iteration site once, only when tracking.
+pub fn test_cl_term_visit_sets() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 5)
+  cl_term_iter(edit m: m.as_mut_slice(), pc: 9)
+  if m[66]!=0 or m[38]!=0 or m[22]!=0: return false
+  m[34]=1
+  for i in 0..<3:
+    cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 5)
+    cl_term_iter(edit m: m.as_mut_slice(), pc: 9)
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 2, id: 6)
+  cl_term_visit(edit m: m.as_mut_slice(), kind: 3, id: 5)
+  cl_term_iter(edit m: m.as_mut_slice(), pc: 10)
+  return m[66]==2 and m[67]==1 and m[38]==2 and m[22]==9
+
+// After a capacity refusal every lookup in a used chain answers with the
+// reserve cell instead of walking chains that now pass through it.
+pub fn test_cl_term_entry_after_refusal() -> bool:
+  facets fuel
+  var m: FixedArray[u64,200]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 1): return false
+  var k: u64=0
+  while m[21]==0 and k<100:
+    let _=cl_term_entry(edit m: m.as_mut_slice(), space: 1, x: k, y: 0)
+    k+=1
+  if m[21]!=2 or k>=100: return false
+  return cl_term_entry(edit m: m.as_mut_slice(), space: 2, x: 999, y: 0)==128
+
+// The 160-cell header fits exactly.
+pub fn test_cl_term_header_fits() -> bool:
+  var m: FixedArray[u64,160]=fixed_new()
+  if cl_term_begin(edit m: m.as_mut_slice().take_mut(159), buckets: 0): return false
+  return cl_term_begin(edit m: m.as_mut_slice(), buckets: 0)
+
+// Graph::pair: product and minimum with zero are zero, sum and maximum
+// with zero and product with one keep the other side, and minimum and
+// maximum of one quantity are that quantity. None of these allocates.
+pub fn test_cl_term_pair_identities() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let x=cl_term_num(edit m: m.as_mut_slice(), n: 7)
+  let used=m[20]
+  for op in 0..<6:
+    if op==1 or op==5:
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)!=0: return false
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: 0)!=0: return false
+    if op==0 or op==4:
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)!=x: return false
+      if cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: 0)!=x: return false
+    if op>=4 and cl_term_pair(edit m: m.as_mut_slice(), op:, a: x, b: x)!=x: return false
+  if cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: CL_TERM_ONE, b: x)!=x: return false
+  if cl_term_pair(edit m: m.as_mut_slice(), op: 1, a: x, b: CL_TERM_ONE)!=x: return false
+  if m[20]!=used: return false
+  // Number sums and products, and a sum of one quantity, make terms.
+  for op in 2..<4:
+    let q=cl_term_pair(edit m: m.as_mut_slice(), op:, a: 0, b: x)
+    if q==0 or q==x or m[q]!=as_u64(op+1): return false
+  let twice=cl_term_pair(edit m: m.as_mut_slice(), op: 0, a: x, b: x)
+  return twice!=x and m[twice]==1
+
+// Graph::rows names the range remedy for a range size, otherwise the list.
+pub fn test_cl_term_rows_remedy() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let n=cl_term_num(edit m: m.as_mut_slice(), n: 9)
+  let range=cl_term_term(edit m: m.as_mut_slice(), op: 11, a: n, b: 0, arg: 0)
+  let a=cl_term_rows(edit m: m.as_mut_slice(), q: range)
+  let b=cl_term_rows(edit m: m.as_mut_slice(), q: n)
+  if m[a]!=10 or m[a+3]!=2 or m[b]!=10 or m[b+3]!=1: return false
+  return cl_term_rows(edit m: m.as_mut_slice(), q: 0)==0 and cl_term_rows(edit m: m.as_mut_slice(), q: CL_TERM_ONE)==CL_TERM_ONE
+
+// A projection of a missing quantity names prefer(input, fallback); a
+// projection of a bound names the fallback.
+pub fn test_cl_term_project_prefers() -> bool:
+  var m: FixedArray[u64,600]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let row=cl_term_input(tag: 16, id: 3)
+  let reply=cl_term_input(tag: 0, id: 1)
+  let slot=cl_term_input(tag: 2, id: 4)
+  let plan=cl_term_missing(edit m: m.as_mut_slice(), x: CL_TERM_PLAN)
+  let rows=cl_term_missing(edit m: m.as_mut_slice(), x: row)
+  let slots=cl_term_missing(edit m: m.as_mut_slice(), x: slot)
+  let five=cl_term_num(edit m: m.as_mut_slice(), n: 5)
+  let a=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: plan, b: 0, arg: row)
+  let b=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: rows, b: 0, arg: reply)
+  let c=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: five, b: 0, arg: reply)
+  let d=cl_term_term(edit m: m.as_mut_slice(), op: 8, a: slots, b: 0, arg: reply)
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  let ca=as_u32(m[a+6])
+  let cb=as_u32(m[b+6])
+  let cc=as_u32(m[c+6])
+  let cd=as_u32(m[d+6])
+  return m[ca+2]==row and m[cb+2]==reply and m[cc+2]==reply and m[cd+2]==slot and m[a+5]==0
+
+// Solving stops at a capacity refusal instead of finishing the graph.
+pub fn test_cl_term_solve_stops_on_refusal() -> bool:
+  var m: FixedArray[u64,400]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let two=cl_term_num(edit m: m.as_mut_slice(), n: 2)
+  let three=cl_term_num(edit m: m.as_mut_slice(), n: 3)
+  let q=cl_term_pair(edit m: m.as_mut_slice(), op: 0, a: two, b: three)
+  m[21]=2
+  if cl_term_solve(edit m: m.as_mut_slice()): return false
+  return m[q+4]!=4 and m[q+5]==0
+
+// Termination::join_shape on records: equal field counts join field by
+// field under the shared budget; other counts become Unknown. Literals
+// survive only when both sides carry the same literal.
+pub fn test_cl_term_join_records() -> bool:
+  facets fuel
+  var p: FixedArray[u32,60]=fixed_new()
+  var m: FixedArray[u64,4096]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let x1=cl_term_alloc(edit m: m.as_mut_slice(), n: 2)
+  m[x1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -1.0))
+  m[x1+1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -2.0))
+  let r1=cl_term_record_value(edit m: m.as_mut_slice(), fields: x1, n: 2)
+  let x2=cl_term_alloc(edit m: m.as_mut_slice(), n: 2)
+  m[x2]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -1.0))
+  m[x2+1]=as_u64(cl_term_number(edit m: m.as_mut_slice(), x: -4.0))
+  let r2=cl_term_record_value(edit m: m.as_mut_slice(), fields: x2, n: 2)
+  let x3=cl_term_alloc(edit m: m.as_mut_slice(), n: 1)
+  m[x3]=m[x1]
+  let r3=cl_term_record_value(edit m: m.as_mut_slice(), fields: x3, n: 1)
+  let j=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: r1, rhs: r2)
+  if m[21]!=0 or m[j+1]!=5 or m[j+3]!=2: return false
+  let fields=as_u32(m[j+2])
+  if fields==x1 or fields==x2: return false
+  let same=as_u32(m[fields])
+  let other=as_u32(m[fields+1])
+  if same==0 or other==0 or m[same+1]!=6 or m[other+1]!=6: return false
+  if m[same+5]!=1 or m[same+6]!=f64_to_bits(-1.0): return false
+  if m[other+5]!=0 or m[other+6]!=0: return false
+  let k=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: r1, rhs: r3)
+  if m[k+1]!=10 or m[k+3]!=0: return false
+  let x4=cl_term_alloc(edit m: m.as_mut_slice(), n: 0)
+  let empty=cl_term_record_value(edit m: m.as_mut_slice(), fields: x4, n: 0)
+  let unknown=cl_term_opaque(edit m: m.as_mut_slice(), input: CL_TERM_PLAN)
+  let u=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: unknown, rhs: empty)
+  let v=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: empty, rhs: unknown)
+  return m[u+1]==10 and m[v+1]==10 and m[21]==0
+
+// Termination::kind: a typed value takes its type's kind, Number and
+// Nonnegative are numbers, Text is a string; join keeps a shared kind.
+pub fn test_cl_term_join_kinds() -> bool:
+  facets fuel
+  var p: FixedArray[u32,80]=fixed_new()
+  var m: FixedArray[u64,2048]=fixed_new()
+  p[34]=60
+  p[35]=2
+  p[60]=2
+  p[64]=0
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let one=cl_term_num(edit m: m.as_mut_slice(), n: 1)
+  let text=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 8, x: 0, input: CL_TERM_PLAN)
+  let string=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 0, x: 0, input: CL_TERM_PLAN)
+  let typed=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 0, x: 1, input: CL_TERM_PLAN)
+  let number=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 6, x: 0, input: CL_TERM_PLAN)
+  let unknown=cl_term_val(edit m: m.as_mut_slice(), size: one, form: 10, x: 0, input: CL_TERM_PLAN)
+  if cl_term_kind(m: m.as_slice(), p: p.as_slice(), v: number)!=0: return false
+  let s1=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: text, rhs: string)
+  let s2=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: string, rhs: text)
+  let n1=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: typed, rhs: number)
+  let n2=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: number, rhs: typed)
+  let mixed=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: typed, rhs: text)
+  let none=cl_term_join(edit m: m.as_mut_slice(), p: p.as_slice(), lhs: unknown, rhs: text)
+  if m[s1+1]!=8 or m[s2+1]!=8 or m[n1+1]!=6 or m[n2+1]!=6: return false
+  return m[mixed+1]==10 and m[none+1]==10 and m[21]==0
+
+// Plan::list_maximum is list_maxima.get(ty): a type past the table,
+// including every type when the table is empty, has no maximum.
+pub fn test_cl_term_max_list_absent() -> bool:
+  var p: FixedArray[u32,80]=fixed_new()
+  p[50]=60
+  p[51]=0
+  p[60]=9
+  if cl_term_max_list(p: p.as_slice(), ty: 0)!=0: return false
+  p[51]=2
+  p[61]=5
+  p[62]=9
+  if cl_term_max_list(p: p.as_slice(), ty: 1)!=5: return false
+  return cl_term_max_list(p: p.as_slice(), ty: 2)==0 and cl_term_max_list(p: p.as_slice(), ty: CL_TERM_NONE)==0
+
+fn cl_term_test_label(kind: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_termination_coverage_rows(kind:, edit dst: dst.as_mut_slice())
+  if n!=want.len: return false
+  for i in 0..<n:
+    if dst[i]!=want[i]: return false
+  return true
+
+// coverage.rs body_kinds!: "name|table fields" for each kind in order,
+// nothing past the last kind or into a buffer that is too short.
+pub fn test_cl_term_coverage_labels() -> bool:
+  if not cl_term_test_label(kind: 0, want: b"actions|actions body"): return false
+  if not cl_term_test_label(kind: 1, want: b"derives|derives body"): return false
+  if not cl_term_test_label(kind: 2, want: b"render bindings|bindings expr"): return false
+  if not cl_term_test_label(kind: 3, want: b"render regions|regions subject"): return false
+  if not cl_term_test_label(kind: 4, want: b"render keys|regions key"): return false
+  if not cl_term_test_label(kind: 5, want: b"handlers|handlers"): return false
+  if not cl_term_test_label(kind: 6, want: b"arguments|args expr"): return false
+  if not cl_term_test_label(kind: 7, want: b"timer expressions|timers gate key"): return false
+  if not cl_term_test_label(kind: 8, want: b"sequence expressions|sequences gate key tracks bpm from count_in clock clock_out"): return false
+  if not cl_term_test_label(kind: 9, want: b"surface arguments|surface_args expr"): return false
+  if not cl_term_test_label(kind: 10, want: b"route guards|route_guards predicate"): return false
+  if not cl_term_test_label(kind: 11, want: b"state initializers|slots init"): return false
+  if not cl_term_test_label(kind: 12, want: b"page expressions|resource_pages query_key_expr next_expr"): return false
+  if not cl_term_test_label(kind: 13, want: b"resources|resources"): return false
+  var dst: FixedArray[u8,128]=fixed_new()
+  if cl_termination_coverage_rows(kind: 14, edit dst: dst.as_mut_slice())!=CL_TERM_NONE: return false
+  var short: FixedArray[u8,8]=fixed_new()
+  return cl_termination_coverage_rows(kind: 5, edit dst: short.as_mut_slice())==CL_TERM_NONE
