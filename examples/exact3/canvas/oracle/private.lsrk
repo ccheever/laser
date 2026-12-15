@@ -347,6 +347,11 @@ fn test_canvas_private_detached_paint() -> bool:
 fn test_canvas_private_context_pen() -> bool:
 	facets no_gc, fuel
 	var p=canvas_pen_default()
+	var d2: FixedArray[f64,2]=fixed_new()
+	var pair: FixedArray[f64,2]=fixed_new()
+	if canvas_pen_set(edit pen: p,field: 25,second: false,v: 1.0,s: b"",edit dst: pair.as_mut_slice())!=0: return false
+	if canvas_pen_set(edit pen: p,field: 15,second: false,v: 0.0,s: b"",edit dst: pair.as_mut_slice())!=0: return false
+	if canvas_pen_dash(s: pair.as_slice(),edit dst: d2.as_mut_slice())!=3: return false
 	var d: FixedArray[f64,6]=fixed_new()
 	if p.width!=1.0 or p.cap!=0 or p.join!=0 or p.miter!=10.0 or p.smooth!=1 or p.alpha!=1.0: return false
 	for i in 0..<2:
