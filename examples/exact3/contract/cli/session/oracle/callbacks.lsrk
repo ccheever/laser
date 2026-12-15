@@ -135,3 +135,24 @@ pub fn test_cli_session_operation_flags() -> bool:
 	if cli_compile_session_excerpt(edit req:, args: 1)!=4 or req.op!=33 or req.flags!=0: return false
 	req.op=0
 	return req.sequence==22
+
+pub fn test_cli_session_overlay_edges() -> bool:
+	var req=cli_test_request()
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var triples: FixedArray[u32, 3]=fixed_new()
+	triples[2]=5
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=4: return false
+	if req.length!=1 or b[1]!=5: return false
+	var reply=cli_test_reply(seq: 1, status: 0)
+	reply.result=0
+	let result=cli_session_resume(edit req:, reply:)
+	if result.status!=0 or result.value!=0: return false
+	for i in 0..<3:
+		triples[i]=CLI_SESSION_NONE
+		if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=1: return false
+		triples[i]=0
+	req.sequence=CLI_SESSION_NONE
+	req.length=0
+	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 1, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=7: return false
+	return req.length==0 and req.op==0 and req.sequence==CLI_SESSION_NONE

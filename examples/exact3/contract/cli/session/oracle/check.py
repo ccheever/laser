@@ -1,5 +1,6 @@
 import json
 import fixtures
+import bypass
 import wasm
 import os
 import platform
@@ -25,17 +26,23 @@ report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=pi
               rungs={'1': [], '2': [], '3': []}, failed_steps=[])
 modes = sys.argv[1:]
 assert modes in ([],['bench'],['--refresh'],['--k-only'],['--differential'])
-assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+if modes!=['--k-only']:
+    assert report['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
 assert pin in (root/'../PLAN.md').read_text()
 
 
-def run(rung, name, args, cwd=work, reject=False):
+def run(rung, name, args, cwd=work, reject=False, pending=None):
     cmd = shlex.join(list(map(str,args)))
     cmd = cmd.replace(str(work),'$WORK').replace(laser,'$LASER').replace(str(root),'$SESSION')
     print(name,cmd)
-    result = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-    log = result.stdout+result.stderr
-    (work/(name+'.log')).write_text(log)
+    if pending:
+        pending.wait()
+        log=(work/'integrated.log').read_text()
+        result=subprocess.CompletedProcess(args,pending.returncode,log)
+    else:
+        result = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        log = result.stdout+result.stderr
+        (work/(name+'.log')).write_text(log)
     step = dict(command=cmd,exit=result.returncode,name=name)
     report['rungs'][str(rung)].append(step)
     if m:=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',log):
@@ -54,7 +61,13 @@ def run(rung, name, args, cwd=work, reject=False):
         counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         step['passed'],step['failed'],step['ignored']=[sum(int(c[i]) for c in counts) for i in range(3)]
         step['suites']=len(counts)
-        ok=ok and step['passed']>0 and not step['failed']
+        step['suites_by_target']={}
+        for heading,line in re.findall(r'(?:Running |Doc-tests )([^\n]+)\n[\s\S]*?test result: ([^\n]+)',log):
+            target_name=heading.split(' (')[0]
+            package='exact-agent-mcp' if 'exact-agent-mcp/' in heading or 'exact_agent_mcp' in heading else 'contract'
+            step['suites_by_target'][package+' '+target_name]=line.split('; finished')[0]
+        step['failures']=re.findall(r'^test (.*?) \.\.\. FAILED$',log,re.M)
+        ok=ok and step['passed']>0 and not step['failed'] and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
     if name=='wasm':
         step['passed']=int(re.search(r'(\d+) wasm replays passed',log)[1])
     if not ok:
@@ -86,7 +99,7 @@ def reference():
     deps=[]
     for parent in sorted({p.parent for p in files}):
         deps+=['-L','dependency='+str(parent)]
-    for name in ['contract','sha2']:
+    for name in ['contract','sha2','contract_syntax','exact_forma']:
         lib=next(p for p in files if re.match('lib'+name+r'(-\w+)?\.rlib$',p.name))
         deps+=['--extern',name+'='+str(lib)]
     (work/'deps.args').write_text('\n'.join(deps)+'\n')
@@ -107,15 +120,26 @@ def vectors(name):
     return result
 
 
+integration=[root/'oracle/adapter/test.sh']
+pending=None
+
+
 def check():
+    global pending
     src=prepare()
     (work/'session.lsrk').write_text(src)
     run(1,'verify',[laser,'verify','session.lsrk','--lean'])
     run(1,'build',[laser,'build','session.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsession.a'])
+    if not modes:
+        with (work/'integrated.log').open('w') as out:
+            pending=subprocess.Popen(integration,cwd=root,stdout=out,stderr=subprocess.STDOUT)
     if modes==['bench']:
         reference()
         compile_rs('bench','-L','.','-lstatic=session')
         print(run(2,'bench',['./bench']),end='')
+        run(2,'rustc_meter',['rustc','--edition=2024','-O','-C','panic=abort','--cfg','meter',
+                            root/'oracle/bench.rs','@deps.args','-o','meter','-L','.','-lstatic=session'])
+        print(run(2,'meter',['./meter']),end='')
         return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
@@ -135,7 +159,7 @@ def check():
     run(1,'wasm_build',build)
     run(2,'wasm',replay_wasm)
     mutations=[
-        ('sort','paths[mid]<path','paths[mid]>path'),
+        ('sort','a: paths[mid], b: path)<0','a: paths[mid], b: path)>0'),
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
         ('reuse','parses and mapped_equal','parses or mapped_equal'),
@@ -148,13 +172,14 @@ def check():
         run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
 
     if modes!=['--k-only']:
+        bypass.probe(root,work,compile_rs,run,report)
         compile_rs('generated','-L','.','-lstatic=session')
         summary=run(2,'generated',['./generated'])
         good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
         assert good+bad==1000000
-        report['rungs']['2'][-1].update(entries=3,accepted_per_entry=good,refused_per_entry=bad)
+        report['rungs']['2'][-1].update(path_order_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
     if not modes:
-        run(3,'integrated',[root/'oracle/adapter/test.sh'],root)
+        run(3,'integrated',integration,root,pending=pending)
 
 
 try:
@@ -164,5 +189,7 @@ except Exception as e:
         report['failed_steps'].append(str(e)[:500] or 'assertion')
     raise
 finally:
+    if pending is not None and pending.returncode is None:
+        pending.wait()
     if modes not in (['bench'],['--k-only']):
         (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

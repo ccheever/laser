@@ -1,6 +1,14 @@
 use contract::CompileSession;
+use std::collections::BTreeMap;
 use std::hint::black_box;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+mod session_bindings {
+    pub use super::ffi;
+}
+include!("adapter/views.rs");
+#[cfg(meter)]
+include!("meter.rs");
 use std::time::Instant;
 include!(concat!(env!("TMPDIR"), "/abi/session.rs"));
 
@@ -36,25 +44,39 @@ fn finish(a: &mut [u32], start: usize, n: usize) -> usize {
     count
 }
 
-fn measure(which: u32) -> u128 {
+fn measure(which: u32, turns: usize) -> u128 {
     let mut s = CompileSession::new();
     let begin = Instant::now();
-    for _ in 0..TURNS {
+    for _ in 0..turns {
         let input = black_box(INPUT);
         let mut a = [0; 16];
         let mut n = 0;
-        if which == 2 {
-            let (inner, outer) = s.observe_source_paths(|s| {
+        if which >= 2 {
+            let (inner, outer) = if which == 3 {
+                let mut outer = Vec::new();
                 for &i in &input[..8] {
-                    s.record_input_lookup(Path::new(NAMES[i as usize]));
+                    outer.push(PathBuf::from(NAMES[i as usize]));
                 }
+                let mut inner = Vec::new();
+                for &i in &input[8..] {
+                    inner.push(PathBuf::from(NAMES[i as usize]));
+                }
+                let inner = observe(inner);
+                outer.extend_from_slice(&inner);
+                (inner, observe(outer))
+            } else {
                 s.observe_source_paths(|s| {
-                    for &i in &input[8..] {
+                    for &i in &input[..8] {
                         s.record_input_lookup(Path::new(NAMES[i as usize]));
                     }
+                    s.observe_source_paths(|s| {
+                        for &i in &input[8..] {
+                            s.record_input_lookup(Path::new(NAMES[i as usize]));
+                        }
+                    })
+                    .1
                 })
-                .1
-            });
+            };
             for (paths, expected) in [(&inner, &[0, 1, 2, 4][..]), (&outer, &[0, 1, 2, 3, 4][..])] {
                 for (i, p) in paths.iter().enumerate() {
                     a[i] = NAMES.iter().position(|q| Path::new(q) == p).unwrap() as u32;
@@ -82,17 +104,18 @@ fn measure(which: u32) -> u128 {
     }
     begin.elapsed().as_nanos()
 }
+#[cfg(not(meter))]
 fn main() {
-    for i in 0..3 {
-        black_box(measure(i));
+    for i in 0..4 {
+        black_box(measure(i, TURNS));
     }
-    println!("nested_16_turns,rust_ns,k_ns,rust_control_ns,shipping_with_paths_ns");
+    println!("nested_16_turns,rust_ns,k_ns,rust_control_ns,shipping_with_paths_ns,k_with_paths_ns");
     for i in 0..11 {
-        let mut t = [0; 4];
-        for k in 0..4 {
-            let j = if i % 2 == 0 { k } else { 3 - k };
-            t[j] = measure([0, 1, 0, 2][j]);
+        let mut t = [0; 5];
+        for k in 0..5 {
+            let j = if i % 2 == 0 { k } else { 4 - k };
+            t[j] = measure([0, 1, 0, 2, 3][j], TURNS);
         }
-        println!("{TURNS},{},{},{},{}", t[0], t[1], t[2], t[3]);
+        println!("{TURNS},{},{},{},{},{}", t[0], t[1], t[2], t[3], t[4]);
     }
 }

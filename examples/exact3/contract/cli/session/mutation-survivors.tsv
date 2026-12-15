@@ -1,3 +1,3 @@
 file	line	was	became	reason
-observe.lsrk	22	2	3	Both pivots stay in the half-open search interval and shrink it strictly. The lower bound is identical.
+observe.lsrk	34	2	3	Both pivots stay in the half-open search interval and shrink it strictly. The lower bound is identical.
 session.lsrk	73	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.

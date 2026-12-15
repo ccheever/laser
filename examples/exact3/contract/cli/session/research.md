@@ -74,3 +74,14 @@ testable without any host callback in the K test.
 cover these state transitions. Directly importing the shared record types
 removed duplicate layouts. The graph still needs pinned payloads, which
 a copied record alone cannot provide.
+
+## Raw path follow-up
+
+[inferred] Sorting paths to make ordered IDs in the host duplicated
+the K work. Replace it with direct K component comparison on raw Unix
+bytes. Repeat the ID baseline and add a second pair on the same sixteen
+names. That pair includes packing, all PathBuf copies, nested restoration
+and conversion back to the same checked IDs on both sides. Use the same
+11 alternating samples, median ratio and full range. Count requested
+allocation bytes in a separate single-turn run. Retain Rust if either
+comparison regresses or is unresolved.

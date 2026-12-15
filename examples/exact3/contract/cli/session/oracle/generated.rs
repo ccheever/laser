@@ -1,6 +1,9 @@
 // Exercise the three byte boundaries independently of parser completions.
 include!(concat!(env!("TMPDIR"), "/abi/session.rs"));
 use sha2::{Digest, Sha256};
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
 fn main() {
     let mut state = 173_u32;
     let mut stats = [0u64; 7];
@@ -24,6 +27,22 @@ fn main() {
             input[..6].copy_from_slice("é🦀".as_bytes());
         }
         let src = &input[..len];
+        let mut path = input;
+        for b in &mut path[..len] {
+            *b = match *b % 9 {
+                0 | 1 | 2 => b'/',
+                3 | 4 | 5 => b'.',
+                6 => b'a',
+                _ => *b,
+            };
+        }
+        let (a, b) = path[..len].split_at((state as usize) % (len + 1));
+        let expected = Path::new(OsStr::from_bytes(a)).cmp(Path::new(OsStr::from_bytes(b)));
+        assert_eq!(
+            ffi::cli_session_path_order(a, b).unwrap(),
+            expected as i32,
+            "{i} {a:?} {b:?}"
+        );
         let valid = std::str::from_utf8(src).is_ok();
         if valid {
             good += 1

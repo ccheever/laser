@@ -22,19 +22,22 @@ pub(crate) fn lookup<'a>(
 }
 
 fn observe(paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let mut order = paths.iter().collect::<Vec<_>>();
-    order.sort_unstable();
+    let mut bytes = Vec::new();
+    let mut offsets = vec![0];
     let mut ids = vec![0; paths.len()];
     for (i, p) in paths.iter().enumerate() {
-        let id = order.binary_search(&p).unwrap() as u32;
+        bytes.extend_from_slice(p.as_os_str().as_encoded_bytes());
+        offsets.push(u32::try_from(bytes.len()).unwrap());
+        let id = u32::try_from(i).unwrap();
         assert_eq!(
             k::cli_compile_session_record_input_lookup(&mut ids, i as u32, id, true).unwrap(),
             i as u32 + 1
         );
     }
-    let n = k::cli_compile_session_observe_source_paths(&mut ids, 0, paths.len() as u32).unwrap();
+    let n =
+        k::cli_session_observe_paths(&mut ids, 0, paths.len() as u32, &bytes, &offsets).unwrap();
     ids[..n as usize]
         .iter()
-        .map(|&i| order[i as usize].to_path_buf())
+        .map(|&i| paths[i as usize].clone())
         .collect()
 }

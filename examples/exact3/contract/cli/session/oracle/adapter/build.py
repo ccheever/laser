@@ -62,18 +62,16 @@ def adapt(name,s):
             .or_else(|| self.held_contract_text(path))''','''crate::session::lookup(&self.contract_overlays,path,&key).map(str::to_owned)''')
         return s
     if name=="retained.rs":
-        s=replace(s,'''parses
-            && offered.mapped == mapped
-            && offered.strings == *strings
-            && offered.file == cleared(file)''','''k::cli_retention_matches(parses,offered.mapped==mapped,
-            offered.strings==*strings,offered.file==cleared(file)).unwrap()''')
+        s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+
+           s[s.index("/// `file` as types"):])
         s=replace(s,'let surfaces = stop == Stop::Refusal;', 'let surfaces=k::cli_retention_surfaces(stop as u32).unwrap();')
         s=replace(s,'''*kept = match state.reused {
         true => state.kept,
         false => state.offered,
     };''','''*kept = [state.offered,state.kept].into_iter().nth(
-        k::cli_retention_returned(state.reused,0,1).unwrap() as usize).unwrap();''')
-        return s+'\nuse session_bindings::ffi as k;\n'
+        k::cli_retention_returned(state.state.reused!=0,0,1).unwrap() as usize).unwrap();''')
+        s=s.replace('reused: state.reused,','reused: state.state.reused!=0,')
+        return replace(s,'stale: state.stale,','stale: state.state.stale!=0,')
     s=replace(s,'''paths.sort_unstable();
         paths.dedup();''','''paths=observe(paths);''')
     s=replace(s,'''if canon != raw {
