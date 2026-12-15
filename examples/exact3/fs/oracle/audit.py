@@ -12,6 +12,12 @@ def joined():
         if name.endswith("/number.lsrk"):
             # Only the integral API, no decimal floating point tables.
             part=part[part.index("pub fn base_integer"):part.index("// Compare numerator plus")]
+        elif name.endswith("/origin.lsrk"):
+            # Operation carries the parsed origin. Only scheme matching is used.
+            part=part[:part.index("pub fn gr_scheme_source")]
+        elif name.endswith("/process.lsrk"):
+            # The grant operation list reader uses this delimiter helper.
+            part=part[part.index("fn gr_after_separator"):]
         parts.append(part.expandtabs(2))
     return "\n".join(parts)
 

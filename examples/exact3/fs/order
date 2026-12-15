@@ -20,5 +20,6 @@ vendor/grants/local.lsrk
 vendor/grants/vocabulary.lsrk
 vendor/grants/codec.lsrk
 vendor/grants/origin.lsrk
+vendor/grants/process.lsrk
 vendor/grants/sets.lsrk
 vendor/grants/subsumes.lsrk
