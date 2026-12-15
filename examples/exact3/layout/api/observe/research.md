@@ -53,3 +53,12 @@ replacement and arena effects are requests to the list and graph owners.
 Retirement consumes one mark or overlay per iterator step. The count and
 sum of patched positions matched Rust on ten cases including 700 children.
 The position sum alone cannot detect every permutation.
+
+## Isolated comparisons
+
+[Observed] The K cursor supplies the original space, fresh intrinsic epoch,
+solver, checkpoint budget and release action. Rust polls the transaction
+owner's future and produces Debug leaves for the diagnostics. The 10
+cross-job cases return zero, a count, a mismatch or a refusal. The adapter
+also replays private probes after the two unmodified suites, separately
+from the stock test counts. No speed inference follows from these checks.

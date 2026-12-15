@@ -1,0 +1,41 @@
+// A saved answer is identified by both the accepted fragment and its run.
+@export_abi
+pub fn la_layout_job_accepted_child_layout(row: Slice[u64], marked, serial: u64, edit result: Slice[u64]) -> bool:
+	if row.len<14 or result.len<3 or row[13]==0: return false
+	result[0]=row[13]&4294967295
+	result[1]=row[4]
+	result[2]=la_obs_flag(row[13]==marked and row[4]==serial)
+	return true
+
+// c contains question index, checkpoint budget, solver, kind, original
+// space or substituted epoch, expected payload and a release request.
+// Reply 0 starts, 1 is Layout, 2 Intrinsic, 3 refused, 4 pending.
+// Result 0 completes, 1 asks, 2 differs, 3 refuses, 4 polls again.
+@export_abi
+pub fn la_layout_job_compare_observations(row: Slice[u64], lineage: bool, epoch: u64, edit c: Slice[u64], reply: u32, value: u64, equal_summary: bool) -> u32:
+	if c.len<7: return 3
+	c[6]=0
+	if row.len<74 or row[0]==0 or row[8]!=0 or not lineage:
+		c[0]=0
+		return 0
+	if row[10]>6 or c[0]>row[10]: return 3
+	if reply==3: return 3
+	if reply==4: return 4
+	if reply!=0:
+		if c[0]>=row[10]: return 3
+		if c[3]==2:
+			if reply!=2 or value!=c[5]: return 2
+		else:
+			if reply!=1: return 2
+			c[6]=LA_OBS_SOME|value
+			if not equal_summary: return 2
+		c[0]=c[0]+1
+	if c[0]==row[10]: return 0
+	let at=la_obs_at(as_u32(c[0]))
+	c[1]=4096
+	c[2]=row[at]
+	c[3]=row[at+1]
+	c[4]=row[at+2]
+	if c[3]==2: c[4]=epoch
+	c[5]=row[at+9]
+	return 1

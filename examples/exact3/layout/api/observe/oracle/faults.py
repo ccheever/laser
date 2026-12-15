@@ -1,5 +1,10 @@
 from work import *
 seeds=[
+    ('saved child serial','row[4]==serial','row[4]!=serial'),
+    ('fresh question epoch','c[4]=epoch','c[4]=1'),
+    ('fresh refusal','if reply==3: return 3','if reply==3: return 2'),
+    ('fresh release','LA_OBS_SOME|value','LA_OBS_SOME|c[5]'),
+
     ('overlay charge','cost=5','cost=1'),
     ('yield resume','c[5]=i+1','c[5]=i+2'),
     ('mark mismatch','run!=serial or space','run==serial or space'),
