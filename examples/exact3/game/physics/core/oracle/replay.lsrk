@@ -214,6 +214,7 @@ fn pc_owed_test(src: Slice[u8], code, at, pos: u32, saved: Slice[u8], header: u3
 	let rest=raw.tail(o.edited)
 	let n=pc_save(fresh: o.fresh, edited: raw.take(o.edited), targeted: rest.take(o.targeted), edit dst: buf.as_mut_slice())
 	if n!=saved.len: return false
+	if pc_owed_space(fresh: o.fresh, edited: o.edited, targeted: o.targeted)!=as_u64(n): return false
 	for i in 0..<n:
 		if buf[i]!=saved[i]: return false
 	return true

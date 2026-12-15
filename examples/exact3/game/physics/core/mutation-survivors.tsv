@@ -14,3 +14,4 @@ registration.lsrk	63	>=	>	No list entry encodes bare bit 1024. Paged entries als
 registration.lsrk	66	count!=2	false	The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both.
 registration.lsrk	68	gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2	false	This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set.
 admission.lsrk	120	>	>=	If relaxed equals n, assigning relaxed leaves the same maximum.
+owed.lsrk	23	r.code==0	true	gd_length returns zero on error. The extra branch assigns the current run its initial zero length and advances by zero without modifying the error.

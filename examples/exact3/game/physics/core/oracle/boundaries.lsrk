@@ -52,6 +52,7 @@ pub fn test_extra_work() -> bool:
 	return taken.joint_visits==0 and v.joint_visits==0
 
 pub fn test_extra_owed() -> bool:
+	if not pc_boundary_checks(): return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 1, targeted: 0)!=36: return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 0, targeted: 0)!=0: return false
 	let r=pc_tier_boundary(op: 2, initialised: true, reopened: false, ready: true, accepted: true, fresh: true)
@@ -237,3 +238,31 @@ pub fn test_extra_registration() -> bool:
 	if pc_register(group: 4, edit commands: commands.as_mut_slice())!=0: return false
 	if pc_register(group: 3, edit commands: commands.as_mut_slice().take_mut(0))!=0: return false
 	return pc_physics_list(group: 3, edit rows: rows.as_mut_slice().take_mut(0))==0
+
+fn pc_boundary_checks() -> bool:
+	let closed=pc_tier_boundary(op: 0, initialised: false, reopened: true, ready: false, accepted: false, fresh: false)
+	if closed.initialised or not closed.reopened or not closed.invalidate or closed.reopen or closed.owe or closed.clear: return false
+	let carry=pc_tier_boundary(op: 0, initialised: false, reopened: true, ready: true, accepted: true, fresh: false)
+	if not carry.initialised or carry.reopened or carry.invalidate or not carry.reopen or not carry.owe or not carry.clear: return false
+	let first=pc_tier_boundary(op: 0, initialised: true, reopened: true, ready: false, accepted: false, fresh: false)
+	if not first.invalidate or first.reopen or not first.owe: return false
+	let settle=pc_tier_boundary(op: 1, initialised: false, reopened: true, ready: false, accepted: false, fresh: true)
+	if settle.reopened or not settle.clear or not settle.invalidate or settle.owe: return false
+	let load=pc_tier_boundary(op: 3, initialised: true, reopened: false, ready: false, accepted: false, fresh: false)
+	if not load.invalidate or not load.reopened or load.initialised or load.owe or load.reopen or load.clear: return false
+	for i in 0..<11:
+		if pc_resource_request(present: 2047^(1<<i), missing: false)!=i: return false
+	if pc_resource_request(present: 2047, missing: false)!=11: return false
+	if pc_resource_request(present: 7, missing: true)!=12: return false
+	if pc_owed_restore(empty: true, typed: false)!=0 or pc_owed_restore(empty: false, typed: true)!=1 or pc_owed_restore(empty: false, typed: false)!=2: return false
+	if not pc_owed_accept_request(ready: true, reopened: true, fresh: false): return false
+	if pc_owed_accept_request(ready: true, reopened: true, fresh: true): return false
+	var ids: FixedArray[u32, 1]=fixed_new()
+	ids[0]=91
+	let bytes=b"\x00\x01\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	let none=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice().take_mut(0))
+	if none.code!=5: return false
+	let short_read=pc_read_saved(src: bytes.take(10), edit ids: ids.as_mut_slice())
+	if short_read.code!=1 or ids[0]!=91: return false
+	let one=pc_read_saved(src: bytes, edit ids: ids.as_mut_slice())
+	return one.code==0 and ids[0]==7
