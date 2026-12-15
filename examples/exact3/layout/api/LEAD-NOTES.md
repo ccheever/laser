@@ -151,3 +151,19 @@ la_mark_change takes 10 for insertion, 14 for clear and 15 for reclaim.
 The high result word gives the requested total loan size for retry on
 insert, or the retained size after clear or reclaim. The low word gives
 the insert status or the logical chunk count transferred for retirement.
+
+## text
+
+At ff3c572c6 on compiler 378c10b8, text/check.sh passed 542 three-arm
+tests and then failed at text/oracle/gate.py:130 in the graph check.
+The command `laser test replay.lsrk --json` exited 1 with
+
+```
+[LSR0102] unknown K function `la_constraint_space_normalize_for`
+```
+
+graph/services.lsrk now calls lists/space.lsrk. In the graph-only test
+join, include lists/SOURCES between text and graph, preserving manifest
+order. The lead's name scan of that test finds this one missing call
+and resolves all 1,074 names with lists included. Keep the isolated
+text replay unchanged. Please rerun and commit the group check.
