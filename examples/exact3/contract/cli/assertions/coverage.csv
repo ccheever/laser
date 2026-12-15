@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/assert_scenarios.rs,1420,src,untouched,0,,assertions
-contract/cli/src/route_pages.rs,354,src,untouched,0,,assertions
+contract/cli/src/route_pages.rs,354,src,partial,2,segment.lsrk,Segment validation only
 contract/cli/src/vnext.rs,1254,src,untouched,0,,assertions
 contract/cli/tests/it/static_data_pages.rs,991,test,untouched,0,,assertions

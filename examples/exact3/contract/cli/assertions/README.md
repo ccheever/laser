@@ -30,3 +30,13 @@ pinned reference. The named benchmark for ./check.sh bench is segment
 validation over a fixed mixed corpus. Alternate optimized Rust and K,
 record elapsed nanoseconds and peak process RSS, and compare checksums.
 Shared-machine samples establish a baseline only.
+
+## First slice
+
+Only cli_validate_segment is active in K. Return values 1–5 distinguish
+empty, literal dots, forbidden delimiters, ASCII controls and encoded
+dots. Invalid UTF-8 returns 6. The rest of the table still runs in Rust.
+The validator imports unchanged base 006 text.lsrk and allocates no heap
+storage. Its caller owns the input loan. The private oracle and adapters
+are scaffolding and excluded from coverage.
+The initial harness has 311 lines of oracle and checks plus 32 adapter lines.
