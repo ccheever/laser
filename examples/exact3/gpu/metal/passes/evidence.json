@@ -1,0 +1,80 @@
+{
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "command": "$LASER build $TMPDIR/gm_passes.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reference",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ],
+  "rung1": {
+    "approved": 4,
+    "residual": 31
+  },
+  "rung2": {
+    "vectors": {
+      "passes": 105
+    },
+    "generated": {},
+    "refused": {
+      "state[0]==key -> state[0]!=key": 6,
+      "state[1]==key and -> state[1]==key or": 6,
+      "if same: return false -> if same: return true": 6,
+      "state[p]==offset -> state[p]!=offset": 3,
+      "state[4]=0 -> state[4]=1": 6,
+      "n<=limit -> n<limit": 1
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 7,
+    "failed": 0
+  }
+}

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/compute.rs,162,src,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/render.rs,283,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/compute.rs,162,src,partial,2,gm_passes.lsrk,K checks thread counts and owns cache decisions. Rust retains objects and length arrays and dispatches.
+gpu/metal/src/render.rs,283,src,partial,2,gm_passes.lsrk,K caches pipelines and bind groups and tracks vertex spans and dirty masks. Rust retains bindings and issues encoder operations.
 gpu/metal/tests/compute_parity.rs,955,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/tests/parity.rs,835,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/tests/support/mod.rs,152,test,untouched,0,,Original Rust fixture or implementation.

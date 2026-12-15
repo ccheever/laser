@@ -46,6 +46,7 @@ def generate():
     chunk=getattr(spec,"batch",10)
     for i in range(0,len(expressions),chunk):
         rows += [f"pub fn test_gm_{group}_{i}() -> bool:", "\tfacets fuel"]
+        rows += getattr(spec,"prelude",[])
         rows += [f"\tif not ({e}): return false" for e in expressions[i:i+chunk]]
         rows.append("\treturn true")
     (work/"cases.lsrk").write_text("\n".join(rows)+"\n")
