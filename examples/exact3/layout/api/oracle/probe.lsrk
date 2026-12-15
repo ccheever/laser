@@ -46,6 +46,47 @@ fn la_read_deps(src: Slice[u32], i: u32) -> LaSubtreeDeps:
 	let calc=LaCounts(first: la_read_pair(src:, i: i+4), second: la_read_pair(src:, i: i+6))
 	return LaSubtreeDeps(percentage:, calc:, available_block: la_read_pair(src:, i: i+8), viewport: la_read_pair(src:, i: i+10), clearance: la_read_pair(src:, i: i+12), nan_lengths: la_read_pair(src:, i: i+14))
 
+fn la_read_sides(src: Slice[u32], i: u32) -> LaLayoutSides:
+	facets no_gc
+	return LaLayoutSides(top: as_i32(src[i]), right: as_i32(src[i+1]), bottom: as_i32(src[i+2]), left: as_i32(src[i+3]))
+
+fn la_probe_flow(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let node=LaNodeKey(index: src[28], generation: src[29])
+	let pos=LaLayoutPoint(x: as_i32(src[1]), y: as_i32(src[2]))
+	let writing=LaWriting(mode: src[3], direction: src[4])
+	let rect_size=LaLayoutSize(width: as_i32(src[6]), height: as_i32(src[7]))
+	let rect=LaStaticPositionRect(size: rect_size, align: LaIndexPair(first: src[8], second: src[9]))
+	let padding_box=LaLayoutRect(x: as_i32(src[11]), y: as_i32(src[12]), width: as_i32(src[13]), height: as_i32(src[14]))
+	let cb=LaPositioningContainer(padding_box:, writing: LaWriting(mode: src[15], direction: src[16]))
+	let flow=LaOutOfFlow(node:, static_position: pos, static_writing: writing, has_static_rect: src[5]!=0, static_rect: rect, has_containing_block: src[10]!=0, containing_block: cb)
+	if src[0]==10:
+		let margins=la_read_sides(src:, i: 21)
+		dst[0]=as_u32(la_out_of_flow_static_offer(flow:, axis: src[17], origin: as_i32(src[19]), size: as_i32(src[20])))
+		dst[1]=as_u32(la_out_of_flow_static_offset(flow:, axis: src[17], extent: as_i32(src[18]), margins:, containing: cb))
+		return 2
+	if src[0]==14:
+		dst[0]=la_forward_request(flow:, ready: src[27], parent_position: src[21])
+		return 1
+	let offset=LaLayoutPoint(x: as_i32(src[17]), y: as_i32(src[18]))
+	let size=LaLayoutSize(width: as_i32(src[19]), height: as_i32(src[20]))
+	let parent_writing=LaWriting(mode: src[22], direction: src[23])
+	let overflow=LaIndexPair(first: src[24], second: src[25])
+	let parent=LaForwardStyle(position: src[21], writing: parent_writing, border: la_read_sides(src:, i: 30), gutter: la_read_sides(src:, i: 34), overflow:)
+	let result=la_out_of_flow_forwarded(flow:, offset:, size:, parent:, child_position: src[26])
+	dst[0]=as_u32(result.static_position.x)
+	dst[1]=as_u32(result.static_position.y)
+	dst[2]=la_bit(result.has_containing_block)
+	if not result.has_containing_block: return 3
+	let parent_cb=result.containing_block
+	dst[3]=as_u32(parent_cb.padding_box.x)
+	dst[4]=as_u32(parent_cb.padding_box.y)
+	dst[5]=as_u32(parent_cb.padding_box.width)
+	dst[6]=as_u32(parent_cb.padding_box.height)
+	dst[7]=parent_cb.writing.mode
+	dst[8]=parent_cb.writing.direction
+	return 9
+
 @export_abi
 fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -53,6 +94,7 @@ fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	if src.len<64 or dst.len<64: return 0
 	let tag=src[0]
 	if tag==1: return la_probe_measure(src:, edit dst:)
+	if tag==10 or tag==11 or tag==14: return la_probe_flow(src:, edit dst:)
 	if tag==2:
 		let key=LaNodeKey(index: src[1], generation: src[2])
 		let text_key=la_node_key_anonymous_text(key)

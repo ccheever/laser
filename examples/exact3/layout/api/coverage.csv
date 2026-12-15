@@ -47,7 +47,7 @@ layout/api/src/style/tests.rs,536,test,untouched,0,,tree group. Rust owns the fi
 layout/api/src/style/tree.rs,164,src,untouched,0,,tree group. Rust owns the file.
 layout/api/src/style/undo.rs,999,src,untouched,0,,tree group. Rust owns the file.
 layout/api/src/style_forms.rs,276,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
-layout/api/src/types.rs,439,src,partial,0,shared.lsrk core/types.lsrk,Keys writing baselines and subtree counters. Rust owns static placement and forwarding.
+layout/api/src/types.rs,439,src,complete,0,shared.lsrk core/types.lsrk vendor/layout/unit/lib.lsrk,Key and axis operations. Baselines. Static placement and forwarding. Subtree replacement.
 layout/api/tests/fields.rs,212,test,untouched,0,,scene group. Rust owns the file.
 layout/api/tests/frame_stack.rs,315,test,untouched,0,,jobs group. Rust owns the file.
 layout/api/tests/interim.rs,119,test,untouched,0,,scene group. Rust owns the file.
