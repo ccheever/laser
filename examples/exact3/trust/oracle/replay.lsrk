@@ -1,0 +1,28 @@
+// A logged trait answer is usable only after matching all three inputs
+// at the right ordinal. The crypto tests replay each distinct tuple.
+fn trust_replay(data,answers,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u64,17]=fixed_new()
+  var dst: FixedArray[u8,16480]=fixed_new()
+  let status=trust_dispatch(data:,answers:,edit reply: r.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if as_u64(status)!=expected.read_u64_le(0): return false
+  for i in 0..<17:
+    if r[i]!=expected.read_u64_le(i*8): return false
+  return trust_equal(a: expected,x: 136,b: dst.as_slice(),y: 0,n: expected.len-136)
+
+fn trust_replay_ed(pair: Slice[u8],valid: bool) -> bool:
+  facets no_gc, fuel
+  let sig=pair.tail(32)
+  return trust_ed25519(key: pair.take(32),msg: pair.tail(96),sig: sig.take(64))==valid
+
+fn trust_replay_parse(role,code: u32,data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var meta: FixedArray[u64,32]=fixed_new()
+  var bin: FixedArray[u8,3168]=fixed_new()
+  return trust_parse(s: data,role:,limit: 8192,edit meta: meta.as_mut_slice(),edit bytes: bin.as_mut_slice())==code
+
+fn trust_replay_hash(data,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  if trust_sha256_bytes(data:,edit dst: dst.as_mut_slice())!=32: return false
+  return trust_equal(a: dst.as_slice(),x: 0,b: expected,y: 0,n: 32)

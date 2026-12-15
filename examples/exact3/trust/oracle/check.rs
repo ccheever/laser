@@ -29,7 +29,7 @@ fn origins() {
     }
     println!("{count} origins passed");
 }
-fn main(){ origins(); primitives(); parse_cases(); }
+fn main(){ origins(); primitives(); parse_cases(); direct(); }
 
 fn primitives() {
     use ring::signature::{Ed25519KeyPair, KeyPair};
