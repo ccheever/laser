@@ -19,7 +19,13 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
-        if name=="apply":
+        if name=="pairs":
+            advance(word()*4)
+            if word()!=0xffffffff: result["indexed"]+=1
+            n=word()
+            result["replacements"]+=n
+            advance(8*n)
+        elif name=="apply":
             op=word()
             if op==0:
                 result["resets"]+=1

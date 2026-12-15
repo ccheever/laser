@@ -297,3 +297,28 @@ fn scene_replay_wire(b: Slice[u8]) -> bool:
 			if dst[j]!=b[i+j]: return false
 		i+=expected
 	return i==b.len
+
+fn scene_replay_pairs(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 7000]=fixed_new()
+	var pairs: FixedArray[u32, 256]=fixed_new()
+	var scratch: FixedArray[u32, 256]=fixed_new()
+	var reads: FixedArray[u32, 1]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let n=b.read_u32_le(i)
+		i+=4
+		for j in 0..<n:
+			data[j]=b.read_u32_le(i)
+			i+=4
+		let words=data.as_slice()
+		let count=scene_collect_from_revision(data: words.take(n), edit scratch: scratch.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit lookups: reads.as_mut_slice())
+		let expected=b.read_u32_le(i)
+		if expected!=4294967295 and expected!=reads[0]: return false
+		if count!=as_i64(b.read_u32_le(i+4)): return false
+		i+=8
+		let size=as_u32(count)*2
+		for j in 0..<size:
+			if pairs[j]!=b.read_u32_le(i): return false
+			i+=4
+	return i==b.len
