@@ -335,3 +335,13 @@ callbacks and workers. Callbacks with captures or stored choices cannot
 be supplied as a K function parameter, and borrowed arenas cannot retain
 them across ABI calls. The design path requires the compiler and typed
 Forma projection. Shared numeric records alone do not replace these.
+
+The first dependent run passed 69 tests on the selected targets with no
+iOS calls in their threads. The separate exact open ios probe refused
+the Swift input with exit 2 and exact close returned 0. An incorrect
+split on a literal backslash plus t in the CLI-only trace parser retained
+the thread name in the key. The raw trace contained one ios_launch_at
+and three ios_setup lines, with the main thread named '-'. The check
+failed (`RuntimeError: Cargo test failure, see rung3`) with the two
+reported iOS failures and the probe count lookup. All three readers
+now use an actual tab delimiter.

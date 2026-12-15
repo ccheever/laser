@@ -125,7 +125,7 @@ def integrated(run,report):
     if (target/"debug/exact").exists() and report['exact-cli'].get('passed',0):
         log.write_text('')
         probe=json.loads(run("python3","-B","oracle/cli.py").stdout)
-        probe["trace"]=dict(Counter(row.split('\\t')[-1] for row in log.read_text().splitlines()))
+        probe["trace"]=dict(Counter(row.split('\t')[-1] for row in log.read_text().splitlines()))
         report["cli_probe"]=probe
         if probe['refused'] and probe['trace'].get('ios_setup',0)>0:
             probe.pop('stderr')
