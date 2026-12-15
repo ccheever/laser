@@ -22,6 +22,7 @@ use crate::types::*;
 pub(crate) fn check_ctrl_stmt(
     stmt: &IrStmt,
     f: &IrFunction,
+    groups: Option<&crate::loan_ends::Groups>,
     defs: TypeDefs<'_>,
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
@@ -60,6 +61,7 @@ pub(crate) fn check_ctrl_stmt(
                 }
                 check_stmts(
                     f,
+                    groups,
                     defs,
                     std::slice::from_ref(ic.as_ref()),
                     fn_metas,
@@ -89,6 +91,7 @@ pub(crate) fn check_ctrl_stmt(
             locks.push(lock);
             check_stmts(
                 f,
+                groups,
                 defs,
                 body,
                 fn_metas,
@@ -116,11 +119,11 @@ pub(crate) fn check_ctrl_stmt(
             let mut ptr_then = live_cage_ptrs.clone();
             let mut ptr_else = live_cage_ptrs.clone();
             check_stmts(
-                f, defs, then_body, fn_metas, externs, locks,
+                f, groups, defs, then_body, fn_metas, externs, locks,
                 &mut lin_then, &mut aff_then, &mut ptr_then, loop_entry, diags,
             );
             check_stmts(
-                f, defs, else_body, fn_metas, externs, locks,
+                f, groups, defs, else_body, fn_metas, externs, locks,
                 &mut lin_else, &mut aff_else, &mut ptr_else, loop_entry, diags,
             );
             let then_term = block_always_terminates(then_body);
@@ -165,7 +168,7 @@ pub(crate) fn check_ctrl_stmt(
             let before_lin = live_linear.clone();
             let before_aff = live_affine.clone();
             check_stmts(
-                f, defs, body, fn_metas, externs, locks,
+                f, groups, defs, body, fn_metas, externs, locks,
                 live_linear, live_affine, live_cage_ptrs, Some((&before_lin, &before_aff)), diags,
             );
             if block_always_terminates(body) {
@@ -204,7 +207,7 @@ pub(crate) fn check_ctrl_stmt(
             let before_lin = live_linear.clone();
             let before_aff = live_affine.clone();
             check_stmts(
-                f, defs, body, fn_metas, externs, locks,
+                f, groups, defs, body, fn_metas, externs, locks,
                 live_linear, live_affine, live_cage_ptrs, Some((&before_lin, &before_aff)), diags,
             );
             if block_always_terminates(body) {
@@ -245,7 +248,7 @@ pub(crate) fn check_ctrl_stmt(
                     }
                 }
                 check_stmts(
-                    f, defs, &arm.body, fn_metas, externs, locks,
+                    f, groups, defs, &arm.body, fn_metas, externs, locks,
                     &mut al, &mut af, &mut ap, loop_entry, diags,
                 );
                 if !block_always_terminates(&arm.body) {
@@ -277,7 +280,7 @@ pub(crate) fn check_ctrl_stmt(
                 let mut af = live_affine.clone();
                 let mut ap = live_cage_ptrs.clone();
                 check_stmts(
-                    f, defs, &arm.body, fn_metas, externs, locks,
+                    f, groups, defs, &arm.body, fn_metas, externs, locks,
                     &mut al, &mut af, &mut ap, loop_entry, diags,
                 );
                 if !block_always_terminates(&arm.body) {
@@ -289,7 +292,7 @@ pub(crate) fn check_ctrl_stmt(
             let mut df = live_affine.clone();
             let mut dp = live_cage_ptrs.clone();
             check_stmts(
-                f, defs, default, fn_metas, externs, locks,
+                f, groups, defs, default, fn_metas, externs, locks,
                 &mut dl, &mut df, &mut dp, loop_entry, diags,
             );
             if !block_always_terminates(default) {

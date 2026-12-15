@@ -76,7 +76,7 @@ fn collect_read_locals_expr(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
     }
 }
 
-fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>, proofs: bool) {
+pub(crate) fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>, proofs: bool) {
     for s in stmts {
         if proofs {
             match s {

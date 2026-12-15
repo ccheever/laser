@@ -182,7 +182,7 @@ pub fn probe() -> bool:
         "let ok=s.set(0,7)",
         "let k=size(a.as_slice())\n  a.clear()",
     ] {
-        check(&format!("let s=a.as_slice()\n  {op}"), "LSR1003");
+        check(&format!("let s=a.as_slice()\n  {op}\n  if s.len==0: return false"), "LSR1003");
     }
     for op in [
         "let r=a.len",
@@ -192,7 +192,8 @@ pub fn probe() -> bool:
         "let c=s.tail_mut(1)\n  let e=s.take_mut(0)",
         "let c=s.tail(1)\n  let ok=s.set(1,9)",
     ] {
-        check(&format!("let s=a.as_mut_slice()\n  {op}"), "LSR1003");
+        let last = if op.starts_with("let c=") { "c" } else { "s" };
+        check(&format!("let s=a.as_mut_slice()\n  {op}\n  if {last}.len==0: return false"), "LSR1003");
     }
     check("let s=a.as_slice(1)", "LSR0106");
     check("let t=a\n  let s=a.as_slice()", "LSR1005");
@@ -200,7 +201,7 @@ pub fn probe() -> bool:
     check("let ok=later(a.as_slice().tail(0),a.push(1))", "LSR1003");
     check("let ok=late(edit x:a.as_mut_slice(),n:a.len)", "LSR1003");
     check(
-        "let v=a.as_slice()\n  let c=v.take(1)\n  let ok=size(c)\n  a.clear()",
+        "let v=a.as_slice()\n  let c=v.take(1)\n  let ok=size(c)\n  a.clear()\n  if c.len!=ok: return false",
         "LSR1003",
     );
     reject(
@@ -239,7 +240,7 @@ fn ownership_hints_lead_to_checked_k() {
             "offset and length",
         ),
         (
-            "fn f() -> bool:\n  var a: FixedArray[u8,4]=fixed_new()\n  let v=a.as_slice()\n  if v.len==0: return false\n  a[0]=1\n  return true\n",
+            "fn f() -> bool:\n  var a: FixedArray[u8,4]=fixed_new()\n  let v=a.as_slice()\n  a[0]=1\n  return v.len!=0\n",
             "fn f() -> bool:\n  var a: FixedArray[u8,4]=fixed_new()\n  if true:\n    let v=a.as_slice()\n    if v.len==0: return false\n  a[0]=1\n  return true\n",
             "LSR1003",
             "smaller block",

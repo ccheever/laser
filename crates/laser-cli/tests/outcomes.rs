@@ -1,6 +1,8 @@
 //! @ref LLP 0034.010.000#evidence — exercise real callers, including stale objects.
 use std::{fs, path::PathBuf, process::Command};
 
+#[path = "outcomes/port_code.rs"]
+mod port_code;
 #[path = "outcomes/edits.rs"]
 mod edits;
 #[path = "outcomes/answers.rs"]

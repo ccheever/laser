@@ -307,9 +307,10 @@ fn script_declarations_do_not_change_the_meaning_of_an_existing_name() {
 #[test]
 fn copyable_constructor_and_local_call_types_are_checked_before_c_emission() {
     let source = include_str!("../../../../examples/script_ranges/kernel.lsrk");
+    assert!(kernel_module(&source.replace("start:, end:", "end:, start:")).is_ok());
     for (before, after) in [
         ("start:, end:", "start:, end: true"),
-        ("start:, end:", "end:, start:"),
+        ("start:, end:", "end:, end:"),
         ("found: false", "found: 1"),
         ("window:, needle:", "window:, needle: true"),
     ] {

@@ -7,13 +7,14 @@
 //! @ref LLP 0013.002#3-bradley-manna--sipma--whats-decidable-about-arrays-vmcai-2006 — BMS linter
 //! @ref LLP 0031.000#summary — Step 16.2 compositional aggregate ownership consolidation
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laser_syntax::{ParamMode, Span};
 
 use crate::aggregates::TypeDefs;
 use crate::ir::*;
 use crate::laws_audit::*;
+use crate::loan_ends::Groups;
 use crate::moves::{check_live, reject, transfer};
 use crate::types::*;
 
@@ -51,7 +52,14 @@ impl ActiveLock {
 }
 
 /// Run Tier-0 ownership (Laws 1–6), `no_gc` privilege cap, and BMS `forall` linting over `module`.
+/// Raw IR need not retain source statement boundaries. This entry
+/// conservatively retains lexical locks. K elaboration uses check_grouped
+/// before any rewriting pass, with the original source statement groups.
 pub fn check_tier0(module: &mut IrModule) {
+    check_grouped(module, &BTreeMap::new());
+}
+
+pub(crate) fn check_grouped(module: &mut IrModule, groups: &BTreeMap<FnId, Groups>) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
     crate::row_loans::check(module, &mut diags);
@@ -82,7 +90,7 @@ pub fn check_tier0(module: &mut IrModule) {
     );
     let defs = module.type_defs();
     for f in &module.functions {
-        check_fn_laws(f, defs, &fn_metas, &externs, &mut diags);
+        check_fn_laws(f, groups.get(&f.id), defs, &fn_metas, &externs, &mut diags);
         for req in &f.requires {
             lint_bms_expr(req, &mut diags);
         }
@@ -136,6 +144,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
 
 fn check_fn_laws(
     f: &IrFunction,
+    groups: Option<&Groups>,
     defs: TypeDefs<'_>,
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
@@ -215,6 +224,7 @@ fn check_fn_laws(
 
     check_stmts(
         f,
+        groups,
         defs,
         &f.body,
         fn_metas,
@@ -254,6 +264,7 @@ fn check_fn_laws(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_stmts(
     f: &IrFunction,
+    groups: Option<&Groups>,
     defs: TypeDefs<'_>,
     stmts: &[IrStmt],
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
@@ -266,7 +277,8 @@ pub(crate) fn check_stmts(
     diags: &mut Vec<Diagnostic>,
 ) {
     let lock_base = locks.len();
-    for stmt in stmts {
+    let mut ends = Groups::schedule(groups, &f.locals, stmts);
+    for (index, stmt) in stmts.iter().enumerate() {
         // Container use-after-move & non-Copy element check (`ArenaClear`/`ArenaFill` included!).
         match stmt {
             IrStmt::ArenaPush { arena: id, span, .. }
@@ -299,7 +311,7 @@ pub(crate) fn check_stmts(
             IrStmt::Let { dst, value, span } => {
                 transfer(f, defs, value, locks, live_linear, live_affine, diags);
                 if let PureExpr::SliceLen { slice, .. } = value {
-                    release_temp_view(f, *slice, locks);
+                    release_temp_view(f, *slice, locks, lock_base);
                 }
                 let l = &f.locals[dst.0 as usize];
                 // An editable row is a parameter or a direct call temporary.
@@ -568,7 +580,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
-                release_temp_view(f, *slice, locks);
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::SliceStore {
                 slice,
@@ -591,7 +603,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
-                release_temp_view(f, *slice, locks);
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::SliceEqAt {
                 slice, index, span, ..
@@ -615,7 +627,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
-                release_temp_view(f, *slice, locks);
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::V128Or { lhs, rhs, span, .. } => {
                 check_expr_reads(f, defs, lhs, locks, live_linear, live_affine, *span, diags);
@@ -941,7 +953,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks);
+                    release_temp_arg_view_locks(f, args, locks, lock_base);
                 }
             }
             IrStmt::BuiltinCall {
@@ -990,7 +1002,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks);
+                    release_temp_arg_view_locks(f, args, locks, lock_base);
                 }
             }
             IrStmt::Tailcall {
@@ -1059,6 +1071,7 @@ pub(crate) fn check_stmts(
                 crate::laws_ctrl::check_ctrl_stmt(
                     stmt,
                     f,
+                    groups,
                     defs,
                     fn_metas,
                     externs,
@@ -1074,18 +1087,16 @@ pub(crate) fn check_stmts(
         if stmt_terminates(stmt) {
             break;
         }
+        ends.release(index + 1, &f.locals, locks, lock_base);
     }
     locks.truncate(lock_base);
 }
 
 /// @ref LLP 0041.005#checked-windows — follow the exact chain of unnamed
 /// reborrows, stopping at a named binding or a root without a view loan.
-fn release_temp_view(f: &IrFunction, mut view: LocalId, locks: &mut Vec<ActiveLock>) {
-    while f.locals[view.0 as usize].is_temp {
-        let Some(index) = locks.iter().rposition(|l| l.view == Some(view)) else {
-            break;
-        };
-        view = locks.remove(index).root;
+fn release_temp_view(f: &IrFunction, view: LocalId, locks: &mut Vec<ActiveLock>, floor: usize) {
+    if f.locals[view.0 as usize].is_temp {
+        crate::loan_ends::release_chain(&f.locals, locks, floor, view);
     }
 }
 
@@ -1093,10 +1104,11 @@ fn release_temp_arg_view_locks(
     f: &IrFunction,
     args: &[(ParamMode, PureExpr)],
     locks: &mut Vec<ActiveLock>,
+    floor: usize,
 ) {
     for (_, arg) in args {
         if let PureExpr::Local(id, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_), _) = arg {
-            release_temp_view(f, *id, locks);
+            release_temp_view(f, *id, locks, floor);
         }
     }
 }

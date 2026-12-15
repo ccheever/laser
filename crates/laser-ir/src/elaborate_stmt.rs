@@ -61,7 +61,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
         id
     }
 
-    fn capture_bound(&mut self, value: PureExpr, out: &mut Vec<IrStmt>) -> PureExpr {
+    pub(crate) fn capture_bound(&mut self, value: PureExpr, out: &mut Vec<IrStmt>) -> PureExpr {
         let ty = value.ty();
         let span = value.span();
         let dst = self.fresh_tmp(ty, span);
@@ -105,11 +105,21 @@ impl<'a, 'b> FnElab<'a, 'b> {
 
     pub(crate) fn lower_block(&mut self, block: &Block) -> Vec<IrStmt> {
         self.scopes.push(BTreeMap::new());
+        let out = self.lower_scoped_body(block);
+        self.scopes.pop();
+        out
+    }
+
+    fn lower_scoped_body(&mut self, block: &Block) -> Vec<IrStmt> {
         let mut out = Vec::new();
+        let mut ends = Vec::new();
         for stmt in &block.stmts {
             self.lower_stmt(stmt, &mut out);
+            if self.elab.k_imports {
+                ends.push(out.len());
+            }
         }
-        self.scopes.pop();
+        self.groups.record(&self.locals, &out, ends);
         out
     }
 
@@ -539,10 +549,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     .iter()
                     .map(|ie| self.lower_predicate(ie, false))
                     .collect();
-                let mut lbody = Vec::new();
-                for bs in &body.stmts {
-                    self.lower_stmt(bs, &mut lbody);
-                }
+                let lbody = self.lower_scoped_body(body);
                 self.scopes.pop();
                 let capture = e.ty() == ty && Self::capture_end(&e, &lbody);
                 // A checked start can trap, and a call in the end can change
@@ -695,10 +702,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 for arm in arms {
                     self.scopes.push(BTreeMap::new());
                     let (vidx, bindings) = self.lower_pattern(&arm.pattern, sid, arm.span);
-                    let mut abody = Vec::new();
-                    for bs in &arm.body.stmts {
-                        self.lower_stmt(bs, &mut abody);
-                    }
+                    let abody = self.lower_scoped_body(&arm.body);
                     self.scopes.pop();
                     ir_arms.push(IrMatchArm {
                         variant: vidx,

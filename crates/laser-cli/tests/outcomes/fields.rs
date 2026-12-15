@@ -71,7 +71,13 @@ pub fn run() -> bool:
   q.a[1]=q.k
   q.a[0]=q.a[1]
   if copied[1]!=2 or q.a[0]!=12: return false
-  return q.a.set(0,2) and q.a[0]==2
+  let view=q.a.as_mut_slice()
+  let child_view=view.tail_mut(1)
+  child_view[0]=19
+  view[0]=17
+  if q.a[0]!=17 or q.a[1]!=19: return false
+  q.k=7
+  return q.a.set(0,2) and q.a[0]==2 and q.k==7
 
 pub fn test_orders() -> bool:
   return run()
@@ -120,12 +126,12 @@ fn a_field_loan_conflicts_with_the_whole_root() {
     );
     t.run(LASER, &["check", "busy.lsrk"], true);
     for code in [
-        "let v=q.a.as_slice()\n  q.k=3",
-        "let v=q.a.as_slice()\n  q.b[1]=4",
-        "let v=q.a.as_slice()\n  q=make()",
-        "let v=q.a.as_mut_slice()\n  let n=q.b[1]",
-        "let v=q.a.as_mut_slice()\n  let n=q.a.len",
-        "let v=q.a.as_mut_slice()\n  let w=v.tail_mut(1)\n  v[0]=3",
+        "let v=q.a.as_slice()\n  q.k=3\n  let keep=v.len",
+        "let v=q.a.as_slice()\n  q.b[1]=4\n  let keep=v.len",
+        "let v=q.a.as_slice()\n  q=make()\n  let keep=v.len",
+        "let v=q.a.as_mut_slice()\n  let n=q.b[1]\n  let keep=v.len",
+        "let v=q.a.as_mut_slice()\n  let n=q.a.len\n  let keep=v.len",
+        "let v=q.a.as_mut_slice()\n  let w=v.tail_mut(1)\n  v[0]=3\n  let keep=w.len",
         "let v=q.a.as_slice().at(replace(edit q:))",
         "let v=combine(edit s:q.a.as_mut_slice(),k:q.k)",
         "let v=both(edit q:,s:q.a.as_slice())",

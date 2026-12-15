@@ -248,6 +248,50 @@ fn byte_literal(word: &str) -> bool {
     true
 }
 
+// @ref LLP 0043.027.002#complete-expression — never print generated
+// names, change precedence or offer half a correction on two shifts.
+fn shift_grouping(row: &Line<'_>, beam: &str, span: crate::Span) -> Option<String> {
+    if row.comment.is_some() {
+        return None;
+    }
+    let expr = match row.tokens.as_slice() {
+        ["return", value @ ..]
+        | ["let" | "var", _, "=", value @ ..]
+        | ["let" | "var", _, ":", _, "=", value @ ..]
+        | [_, "=", value @ ..] => value,
+        ["if" | "while", rest @ ..] => &rest[..rest.iter().position(|t| *t == ":")?],
+        _ => return None,
+    };
+    let range = span.start as usize..span.end as usize;
+    let original = expr.concat();
+    if original.len() > 80
+        || beam.get(range.clone())?.split_whitespace().collect::<String>() != original
+    {
+        return None;
+    }
+    let cmp = expr
+        .iter()
+        .position(|t| matches!(*t, "==" | "!=" | "<" | ">" | "<=" | ">="))?;
+    let atom = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let side = |words: &[&str]| match words {
+        [a] if atom(a) => Some(a.to_string()),
+        [a, "<<" | ">>", b] if atom(a) && atom(b) => Some(format!("({})", words.concat())),
+        _ => None,
+    };
+    let fix = format!(
+        "{}{}{}",
+        side(&expr[..cmp])?,
+        expr[cmp],
+        side(&expr[cmp + 1..])?
+    );
+    if fix == original {
+        return None;
+    }
+    let mut candidate = beam.to_string();
+    candidate.replace_range(range, &fix);
+    parse(&candidate).errors.is_empty().then_some(fix)
+}
+
 fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, map: &mut SourceMap) -> Result<Lowered> {
     let mut level = 0;
     let mut pending = false;
@@ -465,7 +509,14 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         // @ref LLP 0034.002#checking-mixed-programs — an import and the
         // generated Beam preamble have different lengths.
         if let Some(origin) = map.origin(e.span) {
-            return Err(format!("K line {}: [{}] {}", origin.line, e.code, e.message));
+            let mut message = format!("K line {}: [{}] {}", origin.line, e.code, e.message);
+            if e.code == "LSR0010"
+                && let Some(row) = rows.iter().find(|row| row.number == origin.line)
+                && let Some(fix) = shift_grouping(row, &out, e.span)
+            {
+                message.push_str(&format!(". Write `{fix}`"));
+            }
+            return Err(message);
         }
         return Err(format!("K: invalid lowered Beam [{}] {}", e.code, e.message));
     }

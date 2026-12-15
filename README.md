@@ -206,6 +206,31 @@ Pilot gets five million steps per test by default. The native executable
 for each file and optimization mode has a five-minute limit.
 Use `--pilot-fuel 8000000` or `--native-timeout-ms 600000` to raise them.
 
+In a [fully labelled Copy record](llp/0043.027.001-constructor-labels.rfc.md#source-evaluation),
+`Pair(right: 2, left: 1)` sets the same fields as `Pair(left: 1, right: 2)`.
+K evaluates each expression once, from left to right as written.
+An edit in the second expression cannot change the value captured by the
+first. Use declaration order when transferring ownership.
+
+A [named scalar slice](llp/0043.027.000-view-lifetimes.rfc.md#lifetimes)
+can finish borrowing before the end of its block. For example, the write
+below is legal after the last use of `head`.
+
+```text
+fn mark_first(edit buf: Slice[u8]) -> u32:
+    requires buf.len>0
+    let head=buf.take(1)
+    let n=head.len
+    buf[0]=1
+    return n
+```
+
+A copy or a view derived from `head` keeps the borrow alive through
+its own last use. In the declaring block an entire call, branch or loop
+counts as one statement. A use inside a loop keeps the borrow through
+the whole loop. Keep explicit parentheses when comparing a shifted
+value, as in `(x>>2)==y`.
+
 Ordinary K files can also share
 [functions that edit their arguments](llp/0043.019-cross-file-edits.rfc.md#edited-arguments).
 For example, add this function to selection.lsrk.

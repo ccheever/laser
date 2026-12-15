@@ -26,6 +26,7 @@ mod shared_records;
 pub use k_program::{k_interface, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
 pub mod module_graph;
 mod local_reads;
+mod loan_ends;
 mod loop_writes;
 pub use loop_writes::visit_loop_writes;
 mod moves;

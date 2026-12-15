@@ -357,12 +357,13 @@ fn shared_floats_cross_the_size_boundary_and_rebuild_on_reorder() {
     let old = fs::read_to_string(t.0.join("fields.h")).unwrap();
     let swap = fields.replace("  f0:f32\n  f1:f32", "  f1:f32\n  f0:f32");
     t.write("fields.lsrk", &swap);
-    // Constructors are ordered. Rechecking an unchanged client after
-    // a same-size provider edit must fail before linking.
-    assert!(
-        t.run(LASER, BUILD, false)
-            .contains("expected constructor field")
-    );
+    // @ref LLP 0043.027.001#source-evaluation — a same-size layout
+    // edit rebuilds the unchanged client and keeps every named value.
+    t.run(LASER, BUILD, true);
+    assert_ne!(old, fs::read_to_string(t.0.join("fields.h")).unwrap());
+    t.run(LASER, &["test", "app.lsrk", "--json"], true);
+    t.write("app.lsrk", &app.replace("f1:f32_from_bits(1)", "f0:f32_from_bits(1)"));
+    assert!(t.run(LASER, BUILD, false).contains("duplicate constructor field"));
     t.write(
         "app.lsrk",
         &app.replace(

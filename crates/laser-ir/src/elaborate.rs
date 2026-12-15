@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use laser_syntax::{FacetItem, FileAst, FnDecl, Item, ParamMode, RecordKind, Span, TypeExpr};
 
 use crate::ir::*;
-use crate::laws::check_tier0;
+use crate::loan_ends::Groups;
 use crate::module_graph::ModuleInterface;
 use crate::types::*;
 
@@ -79,7 +79,9 @@ fn elaborate_inner(
     let mut module = elab.elaborate_file(&parsed.ast);
     let used = std::mem::take(&mut elab.used_imports);
     crate::shared_records::check(&mut module, imports);
-    check_tier0(&mut module);
+    // @ref LLP 0043.027.000#checked-plan — no body rewrites between
+    // recording statement groups and checking them. Later passes insert IR.
+    crate::laws::check_grouped(&mut module, &elab.loan_groups);
     crate::drops::insert_explicit_drops(&mut module);
     crate::field_reads::lower(&mut module);
     crate::site_ids::assign_site_ids(&mut module);
@@ -99,6 +101,7 @@ pub(crate) struct Elaborator<'a> {
     pub(crate) uses_size: bool,
     pub(crate) conversions: Vec<IrFunction>,
     pub(crate) k_imports: bool,
+    loan_groups: BTreeMap<FnId, Groups>,
     pub(crate) module_name: &'a str,
     pub(crate) src: &'a str,
     pub(crate) invalid_constants: BTreeMap<String, Ty>,
@@ -127,6 +130,7 @@ impl<'a> Elaborator<'a> {
             uses_size: false,
             conversions: Vec::new(),
             k_imports: false,
+            loan_groups: BTreeMap::new(),
             module_name,
             src,
             diags,
@@ -982,6 +986,7 @@ impl<'a> Elaborator<'a> {
 
         let mut fctx = FnElab {
             elab: self,
+            groups: Groups::default(),
             operation,
             locals: Vec::new(),
             scopes: vec![BTreeMap::new()],
@@ -1039,6 +1044,9 @@ impl<'a> Elaborator<'a> {
         {
             fctx.elab.err("LSR0105", f.header_span, format!("invoke operation `{}` in the body", binding.name), None);
         }
+        if !fctx.groups.is_empty() {
+            fctx.elab.loan_groups.insert(fn_id, fctx.groups);
+        }
         let locals = fctx.locals;
 
         IrFunction {
@@ -1076,6 +1084,7 @@ pub(crate) fn needs_named_args(params: &[(String, ParamMode, Ty, bool)]) -> bool
 
 pub(crate) struct FnElab<'a, 'b> {
     pub(crate) elab: &'a mut Elaborator<'b>,
+    pub(crate) groups: Groups,
     pub(crate) operation: Option<crate::operations::Binding>,
     pub(crate) locals: Vec<LocalDecl>,
     // A compatibility unit binding shadows outer values without an IR local.
