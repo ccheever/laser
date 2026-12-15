@@ -1,3 +1,5 @@
+TXN inside false 1 1 0 false
+TXN inside true 1 1 0 true
 TXN depth 1 0
 TXN leaf 2 2 1
 TXN wide None 128 1

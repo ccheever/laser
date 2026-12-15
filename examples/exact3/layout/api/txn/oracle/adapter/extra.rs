@@ -3,6 +3,66 @@
 // the original suites. Run the very same test against the stock Rust bodies.
 #[test]
 fn txn_runtime_observations() {
+    // Warm the cache in the current turn. Asking the same question must
+    // return the same ID, even with a patch below this isolated boundary.
+    for inside in [false,true] {
+        struct Fixed;
+        impl SolverFrame for Fixed {
+            fn step(&mut self, ctx:&mut StepContext<'_>, _: &mut Budget) -> FrameStep {
+                FrameStep::Finish(FrameAnswer::Layout(ctx.arena.insert(Fragment {
+                    node:ctx.node, key:ctx.key.unwrap(), ..Default::default()
+                })))
+            }
+        }
+        let mut tree=SimpleTree::default();
+        let parent=tree.insert(None,BoxStyle::default());
+        let node=tree.insert(Some(parent),BoxStyle::default());
+        let leaf=tree.insert(Some(node),BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|Ok(Box::new(Fixed))));
+        let slices=LayoutCheckpoints::default();
+        let space=ConstraintSpace::default();
+        let arena=job.state.arena.clone();
+        let root=arena.insert_in_space(&space,job.tree.deps(parent),job.tree.hints(parent),
+            job.tree.epoch(parent),Fragment{node:parent,..Default::default()});
+        let root_space=arena.intern_space_for(&space,job.tree.deps(parent),job.tree.hints(parent));
+        job.state.accepted_roots.insert(parent,(root_space,Solver::Block,root));
+        job.state.caches.cache_for(&arena,parent).observed=Some(Box::default());
+        job.begin_txn();
+        job.ensure_txn_turn();
+        job.touch_local_with_undo(node);
+        let old={
+            let mut counts=RevalidationResult::default();
+            let mut warm=core::pin::pin!(job.run_isolated(node,Solver::Block,
+                QuestionKind::Layout(space.clone()),&slices,&mut counts));
+            let answer=slices.run_to_completion(warm.as_mut(),&mut Budget::new(100)).unwrap();
+            let FrameAnswer::Layout(id)=answer else {unreachable!()};
+            id
+        };
+        let sid=arena.intern_space_for(&space,job.tree.deps(node),job.tree.hints(node));
+        let mut obs=super::ObservedNode::default();
+        obs.parent=Some(parent);
+        obs.parent_epoch=job.tree.epoch(parent);
+        obs.questions.push((Solver::Block,super::ObservedAnswer::Layout{space:sid,fragment:old}));
+        job.state.caches.cache_for(&arena,node).observed=Some(Box::new(obs));
+        if inside {
+            let patch=arena.insert_in_space(&space,job.tree.deps(leaf),job.tree.hints(leaf),
+                job.tree.epoch(leaf),Fragment{node:leaf,..Default::default()});
+            let mut record=core::pin::pin!(job.record_patched_live(leaf,patch,Some(node),&slices));
+            slices.run_to_completion(record.as_mut(),&mut Budget::new(100));
+            arena.release(patch);
+        }
+        assert_eq!(job.state.patched_above.contains_key(&node),inside);
+        job.state.txn.mark_dirty(node);
+        let mut task=job.txn_revalidate_roots(&[],&slices);
+        let r=slices.run_to_completion(task.as_mut(),&mut Budget::new(100)).unwrap();
+        drop(task);
+        let accepted=job.state.caches.observation(&node).unwrap().accepted;
+        assert_eq!(accepted,Some(old));
+        println!("TXN inside {inside} {} {} {} {}",r.nodes_revalidated,r.short_circuits,
+            r.receipts.len(),job.state.patched_live.contains_key(&node));
+        while job.rollback_txn(&mut Budget::new(8)).is_none() {}
+    }
     {
         let mut tree=SimpleTree::default();
         let parent=tree.insert(None,BoxStyle::default());
