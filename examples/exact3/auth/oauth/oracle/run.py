@@ -64,7 +64,6 @@ def vectors():
 
 def test():
     stage("rung2")
-    shutil.copyfile("oracle/vectors.rs",crate/"examples/vectors.rs")
     for f in P("oracle").glob("*.rs"): shutil.copyfile(f,crate/"examples"/f.name)
     oracle = run("cargo","run",*cargo,"--quiet","--example","vectors",cwd=ws)
     (work/"vectors.lsrk").write_text(oracle)
@@ -97,6 +96,42 @@ def test():
     section["passed"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["passed"]==result["passed"]
 
+def suites(name):
+    stage(name)
+    counts={}
+    for pkg in ["exact-auth-oauth","exact-apple-auth"]:
+        log=run("cargo","test","--offline","--locked","-p",pkg,"--no-fail-fast","--","--test-threads=2",cwd=ws)
+        (work/(name+"-"+pkg+".log")).write_text(log)
+        totals=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
+        assert totals
+        names=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
+        counts[pkg]=dict(passed=sum(int(a) for a,b in totals),ignored=sum(int(b) for a,b in totals),cases=names)
+        assert len(names)==counts[pkg]["passed"]>0
+    section.update(counts)
+    return counts
+
+def integrate():
+    shutil.rmtree(crate/"examples")
+    original=suites("reference")
+    for f in P("oracle/adapter").glob("*.rs"):
+        shutil.copyfile(f,crate/f.name if f.name=="build.rs" else crate/"src"/f.name)
+    # The only remaining Rust modules from the reference must be tests.
+    for f in (crate/"src").rglob("*.rs"):
+        if f.stem!="tests" and "tests" not in f.parts:
+            assert f.read_bytes()==(P("oracle/adapter")/f.name).read_bytes()
+    assert suites("rung3")==original
+    source=crate/"src/session.rs"
+    normal=source.read_text()
+    old="ffi::oa_step(&mut self.m, &mut self.d, &mut work).unwrap()"
+    assert normal.count(old)==1
+    try:
+        source.write_text(normal.replace(old,"0u32"))
+        failed=run("cargo","test",*cargo,"--lib","seeded_skips_state_check",cwd=ws,reject=True)
+        assert "test result: FAILED" in failed and "1 failed" in failed
+        section["bypass_rejected"]=True
+    finally:
+        source.write_text(normal)
+
 def bench():
     shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")
     run("cargo","rustc",*cargo,"--release","--example","bench","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
@@ -124,7 +159,9 @@ try:
     stage("tools")
     workspace()
     if mode==["bench"]: bench()
-    else: test()
+    else:
+        test()
+        integrate()
 except Exception as exc:
     section["failure"]=str(exc)
     raise

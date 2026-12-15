@@ -157,3 +157,26 @@ pub fn oa_field(s: Slice[u8],role: u32) -> bool:
       any=true
     i=as_u32(v>>32)
   return any
+
+@export_abi
+pub fn oa_config(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit tmp: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if oa_url(s: issuer,role: 0,edit tmp:)==0: return 1
+  if oa_url(s: auth,role: 1,edit tmp:)==0: return 2
+  if oa_url(s: token,role: 2,edit tmp:)==0: return 3
+  if oa_url(s: callback,role: 3,edit tmp:)==0: return 4
+  if not oa_field(s: client,role: 5): return 5
+  var i: u32=0
+  var p: u32=0
+  while i<scopes.len:
+    if scopes.len-i<4: return 6
+    let n=scopes.read_u32_le(i)
+    i+=4
+    if n>scopes.len-i or not oa_field(s: scopes.tail(i).take(n),role: 6): return 6
+    if p>0:
+      tmp[p]=32
+      p+=1
+    p=gr_put(edit dst: tmp,p:,s: scopes.tail(i).take(n))
+    i+=n
+  if not oa_field(s: secret,role: 7): return 7
+  return p+8

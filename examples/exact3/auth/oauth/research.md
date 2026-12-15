@@ -45,3 +45,24 @@ absent, legacy integer and precise deadlines. Using the Rust lease API,
 inputs must serialize byte-for-byte, including omitted zero turn and
 the original deadline type. The 264 checks include short and malformed
 input, but do not exhaust serde untagged representations.
+
+## Request loop
+
+The same named tests passed on the original five-package closure and on
+the K overlay. The check removes all six production bodies and verifies
+the installed sources. It also replaces the step call with an early exit
+and requires a test assertion to fail. The first run left helper examples
+in the workspace (E0601, missing main in errors.rs). After removing those,
+71 cases across both packages failed. The first failure was IssuerMismatch.
+The JSON visitor stores subject before issuer while the frame named them
+in reverse order. The fix corrected the frame offsets. The unmodified
+suites then passed. A status-only token vector could not catch that swap.
+
+The frame borrows disjoint words, bytes and scratch. One resume point
+selects each effect. A failed durability confirmation keeps the pending
+fence. A conditional write asks K for expiry again before publishing.
+The host places owned guards in Rust slots and drops the lease at release
+or return. K compacts the retained spans into a new bank at the call
+boundary. This uses considerably more copying than the original. A trap
+has no recovery protocol beyond discarding the call and reloading durable
+state. No timing or allocation claim is made about the integrated path.

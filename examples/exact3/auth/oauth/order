@@ -15,3 +15,9 @@ transport.lsrk
 vendor/secrets/local.lsrk
 config.lsrk
 record.lsrk
+frame.lsrk
+browser.lsrk
+session.lsrk
+install.lsrk
+refresh.lsrk
+flow.lsrk

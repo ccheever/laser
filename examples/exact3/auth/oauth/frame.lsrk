@@ -1,0 +1,232 @@
+// A controller or detached refresh owns a frame. Word 0 is the byte cursor.
+// 1 resume point, 2 completion error, 3 completion flag, 4 generation,
+// 5 projection state, 6 load error, 7 fence, 8 attempted sign-out revision,
+// 9 pending kind, 10 nonce, 11 pending revision, 12..13 pending deadline,
+// 14 operation, 15 argument, 16 boolean result, 17..25 continuation data,
+// 26..27 clock, 28..29 exchange start, 30..47 operation-local words.
+// Five record rows are followed by scalar byte spans. All offsets belong
+// to the same bank, including the handoff between prepare and commit.
+const OA_LIVE: u32=48
+const OA_RECOVERY: u32=60
+const OA_READ: u32=72
+const OA_NEXT: u32=84
+const OA_OLD: u32=96
+const OA_ISSUER: u32=108
+const OA_AUTH: u32=109
+const OA_ENDPOINT: u32=110
+const OA_CLIENT: u32=111
+const OA_CALLBACK: u32=112
+const OA_SECRET: u32=113
+const OA_SCOPE: u32=114
+const OA_STATE: u32=115
+const OA_VERIFIER: u32=116
+const OA_CODE: u32=117
+const OA_ACCESS: u32=118
+const OA_REFRESH: u32=119
+const OA_PROVIDER: u32=121
+const OA_SUBJECT: u32=120
+const OA_INPUT: u32=122
+const OA_REPLY: u32=123
+const OA_KEY: u32=124
+const OA_VALUE: u32=125
+const OA_RAW: u32=126
+const OA_TAGGED: u32=127
+const OA_PREV: u32=128
+const OA_PREV_REFRESH: u32=129
+const OA_STORE: u32=130
+const OA_FORM: u32=131
+const OA_HEADER: u32=132
+const OA_ACCOUNT: u32=133
+
+@export_abi
+pub fn oa_save(edit m: Slice[u64],edit d: Slice[u8],k: u32,s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let p=as_u32(m[0])
+  if p>d.len or s.len>d.len-p: return false
+  for i in 0..<s.len:
+    d[p+i]=s[i]
+  m[k]=oa_span(p:,n: s.len)
+  m[0]+=as_u64(s.len)
+  return true
+
+fn oa_copy(edit m: Slice[u64],dst,src: u32) -> unit:
+  for i in 0..<12:
+    m[dst+i]=m[src+i]
+
+fn oa_zero(edit m: Slice[u64],at: u32) -> unit:
+  for i in 0..<12:
+    m[at+i]=0
+
+fn oa_same(a,b: Slice[u64],d: Slice[u8],login: bool) -> bool:
+  facets no_gc, fuel
+  if a[0]!=b[0]: return false
+  if login and a[0]!=1: return false
+  if a[1]!=b[1]: return false
+  for i in 7..<11:
+    if not oa_eq(d:,x: a[i],y: b[i]): return false
+  if login: return true
+  for i in 2..<7:
+    if a[i]!=b[i]: return false
+  return oa_eq(d:,x: a[11],y: b[11])
+
+fn oa_match(m: Slice[u64],d: Slice[u8],row: u32,login: bool) -> bool:
+  facets no_gc, fuel
+  return oa_same(a: m.tail(row),b: m.tail(OA_READ),d:,login:)
+
+fn oa_read(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if m[2]!=0: return as_u32(m[2])
+  let _=oa_zero(edit m:,at: OA_READ)
+  let x=m[OA_REPLY]
+  if x==0: return 0
+  if not oa_record(s: d.tail(oa_at(x)).take(oa_len(x)),edit r: m.tail_mut(OA_READ),edit dst: w): return OA_CorruptSession
+  for i in 7..<12:
+    let y=m[OA_READ+i]
+    if y!=0:
+      if not oa_save(edit m:,edit d:,k: OA_READ+i,s: w.tail(oa_at(y)).take(oa_len(y))): return OA_Storage
+  return 0
+
+fn oa_current(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let e=oa_read(edit m:,edit d:,edit w:)
+  if e!=0: return e
+  if not oa_match(m:,d:,row: OA_LIVE,login: false): return OA_StaleGeneration
+  return 0
+
+fn oa_digest(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let hash=sha256_digest(s)
+  return base_hex(s: hash.as_slice(),edit dst:)==64
+
+@export_abi
+pub fn oa_key(binding: Slice[u8],kind: u32,slot: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var hash: FixedArray[u8,64]=fixed_new()
+  if not oa_digest(s: binding,edit dst: hash.as_mut_slice()): return 0
+  var p: u32=0
+  if kind==0: p=gr_put(edit dst:,p:,s: b"auth.slot.")
+  if kind==1: p=gr_put(edit dst:,p:,s: b"auth.rslot.")
+  if kind==2: p=gr_put(edit dst:,p:,s: b"auth.flight.")
+  p=gr_put(edit dst:,p:,s: hash.as_slice().take(16))
+  p=gr_put(edit dst:,p:,s: b".")
+  if kind==2: p=gr_put(edit dst:,p:,s: b"r")
+  return oa_digits(v: slot,p:,edit dst:)
+
+fn oa_slot(edit m: Slice[u64],edit d: Slice[u8],binding: u64,kind: u32,slot: u64) -> unit:
+  facets no_gc, fuel
+  var key: FixedArray[u8,64]=fixed_new()
+  let n=oa_key(binding: d.tail(oa_at(binding)).take(oa_len(binding)),kind:,slot:,edit dst: key.as_mut_slice())
+  let ok=oa_save(edit m:,edit d:,k: OA_KEY,s: key.as_slice().take(n))
+
+fn oa_issue(edit m: Slice[u64],pc,action: u32) -> u32:
+  m[1]=as_u64(pc)
+  m[2]=0
+  m[3]=0
+  m[OA_REPLY]=0
+  m[39]=as_u64(action)
+  return action
+
+fn oa_done(edit m: Slice[u64],e: u32) -> u32:
+  m[1]=0
+  m[2]=as_u64(e)
+  m[39]=0
+  return 0
+
+fn oa_ready(m: Slice[u64]) -> u32:
+  if m[6]!=0: return as_u32(m[6])
+  if m[7]!=0: return OA_StaleGeneration
+  return 0
+
+@export_abi
+pub fn oa_expiry(kind,deadline,now: u64,bad: bool) -> u32:
+  if kind==0: return 0
+  if bad: return OA_InvalidTokenResponse
+  if now>=deadline: return OA_ExpiredToken
+  return 0
+
+fn oa_expired(m: Slice[u64]) -> u32:
+  return oa_expiry(kind: m[12],deadline: m[13],now: m[26],bad: m[27]!=0)
+
+fn oa_within(d: Slice[u8],issuer,subject,a,b: u64) -> bool:
+  facets no_gc, fuel
+  return oa_contains(issuer: d.tail(oa_at(issuer)).take(oa_len(issuer)),subject: d.tail(oa_at(subject)).take(oa_len(subject)),a: d.tail(oa_at(a)).take(oa_len(a)),b: d.tail(oa_at(b)).take(oa_len(b)))
+
+fn oa_valid_refresh(d: Slice[u8],x,y: u64) -> bool:
+  facets no_gc, fuel
+  if oa_len(x)==0 or oa_len(y)!=64: return false
+  var hash: FixedArray[u8,64]=fixed_new()
+  if not oa_digest(s: d.tail(oa_at(x)).take(oa_len(x)),edit dst: hash.as_mut_slice()): return false
+  return d.eq_at(oa_at(y),hash.as_slice())
+
+fn oa_access(r: Slice[u64],d: Slice[u8],x: u64,edit w: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if oa_len(x)<=65: return 0
+  let p=oa_at(x)
+  if d[p+64]!=10: return 0
+  let n=oa_encode(r:,d:,edit dst: w)
+  var tag: FixedArray[u8,64]=fixed_new()
+  if not oa_hash(a: w.take(n),b: d.tail(p+65).take(oa_len(x)-65),identity: false,edit dst: tag.as_mut_slice()): return 0
+  if not d.eq_at(p,tag.as_slice()): return 0
+  return oa_span(p: p+65,n: oa_len(x)-65)
+
+fn oa_serialize(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8],at: u32,k: u32) -> unit:
+  facets no_gc, fuel
+  if m[at]==0:
+    m[k]=0
+  else:
+    let n=oa_encode(r: m.tail(at),d:,edit dst: w)
+    let ok=oa_save(edit m:,edit d:,k:,s: w.take(n))
+
+fn oa_tomb(edit m: Slice[u64],rev,binding,mask: u64) -> unit:
+  let _=oa_zero(edit m:,at: OA_NEXT)
+  m[84]=2
+  m[85]=rev
+  m[90]=mask
+  m[91]=binding
+
+fn oa_project(edit m: Slice[u64],edit d: Slice[u8]) -> unit:
+  facets no_gc, fuel
+  m[5]=0
+  m[OA_ACCOUNT]=0
+  if m[48]==1:
+    m[5]=1
+    let issuer=m[56]
+    let subject=m[57]
+    var key: FixedArray[u8,64]=fixed_new()
+    let valid=oa_account_key(issuer: d.tail(oa_at(issuer)).take(oa_len(issuer)),subject: d.tail(oa_at(subject)).take(oa_len(subject)),edit dst: key.as_mut_slice())
+    let ok=oa_save(edit m:,edit d:,k: OA_ACCOUNT,s: key.as_slice())
+
+// Reserve for one step, including query row headers, escaping all control
+// bytes, a second serialized record and two staging names.
+@export_abi
+pub fn oa_room(used: u64) -> u64:
+  return used*14+2048
+
+// Transfer exactly the externally live fields into a fresh bank. A detached
+// request keeps its form and store identity. A retained completion also
+// needs its immutable answer on retry.
+@export_abi
+pub fn oa_compact(edit m: Slice[u64],d: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let op=m[14]
+  m[0]=0
+  for i in 72..<108:
+    m[i]=0
+  for i in 48..<135:
+    if i<108 and (i-48)%12<7: continue
+    let x=m[i]
+    var keep=i<=OA_SCOPE or i==OA_ACCOUNT
+    if m[9]!=0 and (i==OA_STATE or i==OA_VERIFIER): keep=true
+    if m[9]==2 and i>=OA_CODE and i<=OA_PROVIDER: keep=true
+    if op==4 and i==OA_FORM and m[2]==0: keep=true
+    if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
+    if (op==9 or op==10) and (i==OA_STORE or i==OA_FORM or i==134): keep=true
+    m[i]=0
+    if keep and x!=0:
+      if not oa_save(edit m:,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
+  return true
+
+@export_abi
+pub fn oa_tag(raw,access: Slice[u8],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return oa_hash(a: raw,b: access,identity: false,edit dst:)

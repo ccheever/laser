@@ -1,0 +1,243 @@
+use super::*;
+use std::fmt;
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Refresh(Frame);
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Refreshed {
+    Committed,
+    Superseded,
+    Joined,
+    Revoked,
+    SignedOut,
+}
+pub struct RefreshRequest {
+    refresh: Refresh,
+    flight: Flight,
+}
+pub struct RefreshCompletion {
+    refresh: Refresh,
+    _flight: Flight,
+    help: Option<AuthError>,
+}
+pub enum Commit {
+    Done(Result<Refreshed, AuthError>),
+    Again(AuthError, RefreshCompletion),
+}
+pub enum Prepared {
+    Send(RefreshRequest),
+    Done(Refreshed),
+}
+fn refreshed(n: u64) -> Refreshed {
+    [
+        Refreshed::Committed,
+        Refreshed::Superseded,
+        Refreshed::Joined,
+        Refreshed::Revoked,
+        Refreshed::SignedOut,
+    ][n as usize - 1]
+}
+impl fmt::Debug for Refresh {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Refresh")
+            .field("endpoint", &self.0.text(110))
+            .field("revision", &self.revision())
+            .field("turn", &self.turn())
+            .finish()
+    }
+}
+impl fmt::Debug for RefreshRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("RefreshRequest")
+            .field(&self.refresh)
+            .finish()
+    }
+}
+impl fmt::Debug for RefreshCompletion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let answer = match self.refresh.0.m[40] {
+            0 => Ok(()),
+            1 => Err(self.help.unwrap()),
+            n => Err(AuthError::from_tag(n as u32)),
+        };
+        f.debug_struct("RefreshCompletion")
+            .field("refresh", &self.refresh)
+            .field("answered", &answer.as_ref())
+            .finish()
+    }
+}
+impl fmt::Debug for Commit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Done(r) => f.debug_tuple("Done").field(r).finish(),
+            Self::Again(e, _) => f.debug_tuple("Again").field(e).finish(),
+        }
+    }
+}
+impl Commit {
+    pub fn result(&self) -> Result<Refreshed, AuthError> {
+        match self {
+            Self::Done(r) => *r,
+            Self::Again(e, _) => Err(*e),
+        }
+    }
+}
+
+impl Refresh {
+    pub fn revision(&self) -> u64 {
+        self.0.m[49]
+    }
+    pub fn turn(&self) -> u64 {
+        self.0.m[51]
+    }
+    fn prepare(&self, backend: &impl LeasedBackend) -> Result<Prepared, AuthError> {
+        let mut refresh = self.clone();
+        let flight = refresh.0.drive(9, backend, None, None, None)?;
+        Ok(if refresh.0.m[20] != 0 {
+            Prepared::Done(refreshed(refresh.0.m[20]))
+        } else {
+            Prepared::Send(RefreshRequest {
+                refresh,
+                flight: flight.unwrap(),
+            })
+        })
+    }
+    pub fn run(&self, backend: &impl LeasedBackend, transport: &impl TokenTransport) -> Commit {
+        match self.prepare(backend) {
+            Err(e) => Commit::Done(Err(e)),
+            Ok(Prepared::Done(done)) => Commit::Done(Ok(done)),
+            Ok(Prepared::Send(r)) => r.send(transport).settle(backend),
+        }
+    }
+}
+impl RefreshRequest {
+    pub fn send(self, transport: &impl TokenTransport) -> RefreshCompletion {
+        let Self {
+            mut refresh,
+            flight,
+        } = self;
+        let mut help = None;
+        match refresh.0.exchange(transport) {
+            Ok(answer) => refresh.0.receive(134, answer.received_at(unix_now().ok())),
+            Err(e) => {
+                refresh.0.m[40] = e.tag() as u64;
+                help = Some(e);
+            }
+        }
+        RefreshCompletion {
+            refresh,
+            _flight: flight,
+            help,
+        }
+    }
+}
+impl RefreshCompletion {
+    pub fn commit(self, backend: &impl LeasedBackend) -> Commit {
+        self.drive(backend, None)
+    }
+    fn drive(mut self, backend: &impl LeasedBackend, hook: Hook<'_>) -> Commit {
+        let frame = &mut self.refresh.0;
+        let r = frame.drive(10, backend, None, None, hook);
+        match r {
+            Err(e) if frame.m[16] != 0 => Commit::Again(e, self),
+            Err(e) => Commit::Done(Err(e)),
+            Ok(_) => Commit::Done(Ok(refreshed(frame.m[20]))),
+        }
+    }
+    #[cfg(test)]
+    pub(super) fn commit_with(
+        self,
+        backend: &impl LeasedBackend,
+        judge: impl FnOnce(&Option<Stored>, &Login, bool) -> Standing,
+    ) -> Commit {
+        self.drive(
+            backend,
+            Some(Box::new(|f| {
+                let mut read = f.clone();
+                read.m.copy_within(72..84, 48);
+                let stored = (f.m[72] != 0).then_some(Stored(Login(read)));
+                f.m[42] = judge(&stored, &Login(f.clone()), f.m[41] != 0) as u64;
+            })),
+        )
+    }
+    fn settle(self, backend: &impl LeasedBackend) -> Commit {
+        let mut at = 0;
+        let mut pause = ffi::oa_pause(0, 0).unwrap();
+        let mut answer = self;
+        loop {
+            std::thread::sleep(Duration::from_millis(pause.into()));
+            match answer.commit(backend) {
+                Commit::Again(e, a) => {
+                    at += 1;
+                    pause = ffi::oa_pause(at, e.tag()).unwrap();
+                    if pause == 1000 {
+                        return Commit::Again(e, a);
+                    }
+                    answer = a;
+                }
+                done => return done,
+            }
+        }
+    }
+}
+pub(super) fn unix_now() -> Result<Duration, AuthError> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| AuthError::InvalidTokenResponse)
+}
+#[cfg(test)]
+pub(super) enum Standing {
+    Current,
+    Superseded,
+    Revoked,
+    Foreign,
+}
+#[cfg(test)]
+pub(super) fn standing(_: &Option<Stored>, login: &Login, same: bool) -> Standing {
+    match ffi::oa_standing(&login.0.m, &login.0.d, same).unwrap() {
+        0 => Standing::Current,
+        1 => Standing::Superseded,
+        2 => Standing::Revoked,
+        3 => Standing::Foreign,
+        _ => unreachable!(),
+    }
+}
+impl<B: LeasedBackend, T: TokenTransport> AuthSessionController<'_, B, T> {
+    pub fn refresh(&self) -> Option<Refresh> {
+        ffi::oa_available(&self.frame.m)
+            .unwrap()
+            .then(|| Refresh(self.frame.clone()))
+    }
+    pub fn turn(&self) -> u64 {
+        self.frame.m[51]
+    }
+    pub fn begin_refresh(&self) -> Result<Prepared, AuthError> {
+        self.refresh()
+            .ok_or(AuthError::NoRefreshToken)?
+            .prepare(self.backend)
+    }
+    pub fn complete_refresh(&mut self, c: RefreshCompletion) -> Commit {
+        let done = c.commit(self.backend);
+        let _ = self.load_initial();
+        done
+    }
+    pub fn refresh_access(&mut self) -> Result<Refreshed, AuthError> {
+        let kept = self
+            .unsettled
+            .take()
+            .filter(|c| ffi::oa_keep(&self.frame.m, c.refresh.revision()).unwrap());
+        let answer = match kept {
+            Some(c) => c.commit(self.backend),
+            None => self
+                .refresh()
+                .ok_or(AuthError::NoRefreshToken)?
+                .run(self.backend, &self.transport),
+        };
+        let result = answer.result();
+        if let Commit::Again(_, c) = answer {
+            self.unsettled = Some(c)
+        }
+        let _ = self.load_initial();
+        result
+    }
+}

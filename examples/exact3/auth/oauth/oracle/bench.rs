@@ -4,7 +4,12 @@ fn rust() -> Vec<u8> {
 }
 fn k() -> Vec<u8> {
     let mut dst = vec![0; 64];
-    assert!(ffi::oa_account_key(std::hint::black_box(b"https://issuer.test"), b"alice", &mut dst).unwrap());
+    assert!(ffi::oa_account_key(
+        std::hint::black_box(b"https://issuer.test"),
+        b"alice",
+        &mut dst
+    )
+    .unwrap());
     dst
 }
 fn main() {

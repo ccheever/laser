@@ -157,3 +157,17 @@ pub fn oa_response(status: u32,read_ok: bool,s: Slice[u8]) -> u32:
     return 0
   if not read_ok: return 65536+status
   return oa_refusal(status:,s:)
+
+@export_abi
+pub fn oa_post(s: Slice[u8],local: bool,edit policy: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  var role: u32=6
+  if local: role=5
+  if oa_target(s:,role:)==0: return false
+  policy[0]=10
+  policy[1]=16384
+  policy[2]=32768
+  policy[3]=0
+  policy[4]=0
+  if local: policy[4]=1
+  return true
