@@ -23,7 +23,7 @@ def replay_source(group):
         os.chdir('place')
         suite=runpy.run_path('oracle/check.py')
         rows=Path('oracle/vectors.txt').read_text().splitlines()
-        return '\n'.join([suite['source'](),Path('oracle/edges.lsrk').read_text(),
+        return '\n'.join([suite['source'](),Path('cells.lsrk').read_text(),Path('oracle/cell_replay.lsrk').read_text(),Path('oracle/edges.lsrk').read_text(),
                           Path('oracle/replay.lsrk').read_text(),*suite['replay'](rows)])
     raise ValueError(group)
 

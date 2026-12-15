@@ -342,3 +342,26 @@ ranks. The shared host was busy. Median peak process RSS was 3,883,008
 bytes in both arms, three launches each. This result supports retaining
 Rust. Recheck the integrated workload after profiling the session calls
 and table serialization. See the [summary](oracle/joined-solve.json).
+
+### Mutation checks and placement ownership
+
+The placement session now owns both the hash buckets and the words for
+occupied cells. The native overlay uses this session for the original
+64-cell probe test and for the active mark, probe and clear phases. The
+new overlay passed 65 grid tests and 192 enabled block tests. See
+[the placement study](place/research.md) for the limits of this slice.
+
+The separate kmutate loop uses committed vectors in a copied workspace.
+A full 4,000-name Pilot walk took 224 seconds before the first fault.
+For the fault loop only, the harness runs every names test through the
+optimized native entry. The default check still requires all three
+arms. New direct tests check the exclusive 32-bit area endpoints, invalid
+row lengths, a short metadata snapshot and debug order. The session
+test merges both a longer and a shorter extent into the same owner.
+
+A change to the sideways-lr normalization left ordinary margins unchanged.
+The new stretch vectors use opposite signed margins near saturation. The
+first subtraction saturates and the second changes the result. The
+original layout resolver selects top before bottom independent of RTL.
+The API handles padding insets directly. Removed two uncalled helpers
+for selecting a length and forwarding that inset.

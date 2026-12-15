@@ -4,7 +4,7 @@ import re
 def integration(run,rust,abi,work,files):
     dst=overlay(rust,abi,work,files)
     info={"bypassed":["layout/grid/src/"+f for f in files]}
-    info["partial"]={"layout/grid/src/placement.rs":["extent_after","placement","positioned_lines"]}
+    info["partial"]={"layout/grid/src/placement.rs":["extent_after","placement","positioned_lines","Occupancy","Candidate.advance","Placement.probe","Placement.mark"]}
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--test-threads=2"]
         if crate=="exact-layout-grid":

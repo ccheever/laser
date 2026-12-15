@@ -21,12 +21,14 @@ def overlay(rust, abi, work, files):
     native = grid/'bindings'
     native.mkdir(exist_ok=True)
     (native/'Cargo.toml').write_text('[package]\nname="gd-place"\nversion="0.0.1"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    (native/'lib.rs').write_text('#![no_std]\n'+(abi/'place.rs').read_text())
-    shutil.copyfile(abi/'libplace.a',native/'libplace.a')
+    (native/'lib.rs').write_text('#![no_std]\n'+(abi/'place.rs').read_text()+'\npub mod cells;\n')
+    for name in ('libplace.a','cells.rs','libcells.a'):
+        shutil.copyfile(abi/name,native/name)
     (native/'build.rs').write_text('''fn main() {
     println!("cargo:rerun-if-changed=libplace.a");
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
     println!("cargo:rustc-link-lib=static=place");
+    println!("cargo:rustc-link-lib=static=cells");
 }
 ''')
     def replace(path,old,new):

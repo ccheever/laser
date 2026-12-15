@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/placement.rs,577,src,partial,2,lines.lsrk,In-flow and absolute edges and checked extents. Rust still owns the placement machine.
+layout/grid/src/placement.rs,577,src,partial,2,lines.lsrk cells.lsrk owner.lsrk,Line resolution and extents plus K occupancy with charged probe and mark. Rust still owns ordering and the placement phase machine.
 layout/grid/src/repeat.rs,121,src,complete,3,lines.lsrk repeat.lsrk,Native plan bypassed in grid and block. Geometry and breadth are borrowed.

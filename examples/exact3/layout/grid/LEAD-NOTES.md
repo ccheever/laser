@@ -142,3 +142,16 @@ Use gd_in_flow_pair(explicit:, a:, x:, b:, y:) for GdPair with optional
 start and required span. gd_extent_after(first:, end:, start:, span:,
 maximum:) returns a GdLine with tag 1 and the new end, or tag 3 with
 the active maximum for the refusal.
+
+## place, charged scans
+
+The group now supplies gd_cells_probe and gd_cells_mark. The frame
+owns one GdCellStore with initially empty Arena[u32] slots and
+Arena[GdCellWord] words. Initialize wide to zero and clearing to false.
+Pass the same GdScan and edit the same GdCandidate on resume. Each
+call charges up to 64 cells. Status 0 yields, 1 finishes, 2 is the
+active limit and 3 discards an unpublished allocation. On successful
+probe, mark the returned candidate. After the last item call
+gd_cells_clear_step until true, and then release both arenas together.
+Never reuse them for a new frame. The native session owner is in
+place/owner.lsrk and stays outside the common source join.

@@ -45,3 +45,22 @@ The Rust machine still owns the order queues, child cursor, occupancy
 and bounds. A K binding named fail produced `LSR0002 expected binding
 name`. The name is now refusal. Across 227 cases the check caught 19
 seeded mutations. The private Rust probe test remains in the test module.
+
+## Occupancy and bounded scans
+
+The 174 new vectors use the original private probe, advance, set and
+clear_step. They vary both flow directions, negative origins, group and
+locked status, spans, sparse keys, limits and resume points. The three
+native arms agreed on all 401 vectors and rejected 25 seeded changes.
+The freestanding replay covers the 227 line, extent and repeat cases.
+The arena-backed owner still needs a Wasm arena implementation.
+
+K uses one table of occupied 64-bit words. The column group and row
+are relative to the gathered origin. A repeated bit or a second bit in
+the same word does not create another cleanup obligation. Clear revokes
+access, then drains a counter of wide words. The session drops both
+arenas on retirement. The original Rust narrow-vector and ordered-map
+representations are absent in the adapter. The enclosing phase machine
+and budget remain Rust. Frame allocation failure cannot yet be propagated
+through every private Rust signature, so the experimental adapter aborts
+the unpublished call on that failure.

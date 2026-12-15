@@ -47,7 +47,7 @@ def overlay(rust, abi, work):
         adapter=Path('sizing/oracle/adapter/sizing.rs').read_text()
         assert adapter.count('use gd_sizing::host::Session;')==1
         (grid/'src/sizing.rs').write_text(adapter.replace('use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;'))
-    for module in ('geo','place','tracks','session','sizing'):
+    for module in ('geo','place','cells','tracks','session','sizing'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):

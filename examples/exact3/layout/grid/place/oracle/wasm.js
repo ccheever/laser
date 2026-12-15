@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2]))
 const w = new WebAssembly.Instance(mod).exports
-const rows = fs.readFileSync('oracle/vectors.txt', 'utf8').trim().split('\n')
+const rows = fs.readFileSync('oracle/vectors.txt', 'utf8').trim().split('\n').filter(row => !row.startsWith('cells '))
 const ptr = w.memory.grow(1) * 65536
 const view = new DataView(w.memory.buffer)
 for (const row of rows) {

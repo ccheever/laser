@@ -7,6 +7,8 @@ use exact_layout::*;
 mod placement {
     include!(concat!(env!("GRID_REF"), "/src/placement.rs"));
 
+    include!("cells.rs");
+
     pub fn extents() {
         for (first, end, start, span, limit) in [
             (0, 2, 2, 3, 5), (0, 2, 2, 3, 4), (-1, 2, -4, 1, 6),
@@ -107,5 +109,6 @@ fn main() {
     );
     placement::lines();
     placement::extents();
+    placement::cells();
     repeat::cases();
 }

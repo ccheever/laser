@@ -21,6 +21,15 @@ crate-private types. The table defines the port boundary.
 | Placement::positioned_lines | gd_placement_positioned_lines | Absolute edges borrow explicit and final bounds. Each absent edge uses padding |
 | Placement::retire | gd_placement_retire | Revoke access and transfer remaining maps to the release queue for bounded reclamation |
 
+The native GdPlacementCells session owns a sparse hash table and all
+64-bit occupancy words until retirement. Each scan takes a candidate
+and axis bounds, consumes up to 64 cells, and returns the next phase and
+coordinates. A track refusal leaves the caller's candidate unchanged.
+The first clear operation revokes all further access. Count one step per
+distinct overflow word and release storage as a unit when the owner
+drops. Rust still manages the order and cursor maps and the coverage
+deltas. The table above includes their intended K interfaces.
+
 The enclosing frame spends the budget before a call. The API supplies
 BoxChildren events, styles, length resolution and fragment retirement.
 Geometry and tracks supply box limits and counting breadths. Normal refusal
