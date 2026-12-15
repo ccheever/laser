@@ -23,7 +23,7 @@ if name=="plist":
 if name in ['prebuilt','build','admit','resources','documents']:
     if name=='prebuilt':
         paths.extend(['vendor/base/digest','vendor/base/radix'])
-    if name=='documents':paths.append('resources')
+    if name=='documents':paths.extend(['resources','vendor/base/fields','vendor/base/number'])
     from more import extra_cases
     cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)
 assert cases

@@ -389,3 +389,87 @@ pub fn test_mac_workspace_first() -> bool:
 	if mac_workspace_prop(ids:ids.as_slice(),wanted:17)!=2: return false
 	if mac_workspace_prop(ids:ids.as_slice(),wanted:8)!=5: return false
 	return mac_workspace_prop(ids:ids.as_slice(),wanted:4)==0
+
+pub fn test_mac_documents_node() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,5]=fixed_new()
+	var schema: FixedArray[u32,3]=fixed_new()
+	var pos: FixedArray[u32,2]=fixed_new()
+	schema[0]=7
+	schema[1]=9
+	schema[2]=14
+	ids[0]=9
+	ids[1]=7
+	ids[2]=0xffffffff
+	ids[3]=7
+	ids[4]=14
+	if mac_web_bindings(handlers:true,ids:ids.as_slice(),schema:schema.as_slice(),edit choice:pos.as_mut_slice())!=13: return false
+	if mac_web_bindings(handlers:false,ids:ids.as_slice(),schema:schema.as_slice(),edit choice:pos.as_mut_slice())!=14: return false
+	if mac_web_bindings(handlers:false,ids:ids.as_slice().take(4),schema:schema.as_slice(),edit choice:pos.as_mut_slice())!=0: return false
+	if pos[0]!=4 or pos[1]!=1: return false
+	if mac_web_source(sandbox_literal:false,sandbox:b"",present:false,literal:false)!=15: return false
+	if mac_web_source(sandbox_literal:true,sandbox:b"x",present:true,literal:true)!=15: return false
+	if mac_web_source(sandbox_literal:true,sandbox:b"",present:false,literal:false)!=16: return false
+	if mac_web_source(sandbox_literal:true,sandbox:b"",present:true,literal:false)!=3: return false
+	return mac_web_source(sandbox_literal:true,sandbox:b"",present:true,literal:true)==1
+
+pub fn test_mac_documents_flow() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	let nodes=b"_W_W_W"
+	let replies=b"\x00\x01\x02\x03\x01\x01\x01\x01\x01\x01"
+	let ops=b"\x01\x02\x03\x03\x04\x05\x06\x07\x03\x00"
+	for i in 0..<ops.len:
+		let raw=b"app:/a.htmdata:text/html,x"
+		var off: u32=0
+		var length: u32=10
+		if i==9:
+			off=10
+			length=16
+		let src=raw.tail(off).take(length)
+		if mac_web_step(nodes:,web:87,origin:false,reply:as_u32(replies[i]),src:,edit state:st.as_mut_slice())!=as_u32(ops[i]): return false
+		if i<3 and st[1]!=2: return false
+		if i>=3 and i<8 and st[1]!=4: return false
+		if i==4 and st[2]!=5: return false
+		if i==8 and st[1]!=6: return false
+	return mac_web_find(nodes:b"abc",web:87,start:0)==0
+
+pub fn test_mac_documents_failures() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	let ops=b"\x01\x01\x02\x03\x03\x04\x04\x05\x06"
+	let replies=b"\x02\x01\x01\x0e\x01\x02\x03\x02\x02"
+	let codes=b"\x0a\x0b\x0c\x0e\x11\x12\x13\x13\x14"
+	for i in 0..<ops.len:
+		st[0]=as_u32(ops[i])
+		if mac_web_step(nodes:b"W",web:87,origin:true,reply:as_u32(replies[i]),src:b"bad",edit state:st.as_mut_slice())!=as_u32(codes[i]): return false
+	return true
+
+pub fn test_mac_documents_bundle() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	keys[0]=42
+	keys[1]=0xffffffffffffffff
+	if mac_web_bundle(keys:keys.as_slice(),success:true,edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if mac_web_bundle(keys:keys.as_slice(),success:false,edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!= -1: return false
+	if mac_web_bundle(keys:keys.as_slice(),success:true,edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"42.html"): return false
+	if mac_web_bundle(keys:keys.as_slice(),success:true,edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=25: return false
+	if not dst.as_slice().eq_at(0,b"18446744073709551615.html"): return false
+	return mac_web_bundle(keys:keys.as_slice(),success:true,edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())== -3
+
+pub fn test_mac_documents_limits() -> bool:
+	facets fuel
+	if mac_document(src:b"DATA:TEXT/HTML,x")!= -1: return false
+	if mac_document(src:b"data:text/xmlx,x")!= -2: return false
+	if mac_document(src:b"\xff.html")!= -2: return false
+	if mac_document(src:b"a/xy/doc.html")!=0: return false
+	if mac_document(src:b"app:/")!= -2: return false
+	if mac_document(src:b",.html")!=0: return false
+	var st: FixedArray[u32,3]=fixed_new()
+	if mac_web_step(nodes:b"",web:87,origin:false,reply:0,src:b"",edit state:st.as_mut_slice().take_mut(2))!=99: return false
+	if mac_web_step(nodes:b"X",web:87,origin:true,reply:0,src:b"",edit state:st.as_mut_slice())!=0: return false
+	st[0]=8
+	return mac_web_step(nodes:b"W",web:87,origin:false,reply:1,src:b"",edit state:st.as_mut_slice())==99

@@ -11,10 +11,12 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 mod generated;
+include!("web_cases.rs");
 fn main() {
     if std::env::args().nth(2).is_some(){generated::compare();return}
     let dir = std::env::args().nth(1).unwrap();
     links();
+    compare_web();
     projection::compare(Path::new(&dir));
     config_cases();
     permission_cases();

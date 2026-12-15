@@ -53,9 +53,11 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
+    literal=Path('oracle/adapter/entry.rs').read_text()
+    (work/'literal.rs').write_text(literal[literal.index('pub(crate) fn literal_string'):literal.index('fn workspace_json')].replace('note("at_selection_literal_string");',''))
     build_source=(rust/'host/macos/src/build.rs').read_text()
     resources=(rust/'host/macos/src/resources.rs').read_text()
     helpers='use std::collections::BTreeMap;\n'
@@ -216,7 +218,7 @@ def main():
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
-                  rung2=dict(worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
+                  rung2=dict(web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')

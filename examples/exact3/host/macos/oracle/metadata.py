@@ -50,13 +50,7 @@ def metadata(src, replace):
     p.write_text(p.read_text().replace('pub use exact_apple_tool::admit::format_refusal_guidance;',
                     'pub use crate::adapter::format_refusal_guidance;'))
     p=src/'reader.rs'
-    replace(p,'        if let Some((header, _)) = src.split_once', '        let file = root',
-            '''        let path = match crate::adapter::k::mac_document(src.as_bytes()).unwrap() {
-            -2 => return Err(refuse("requires a local HTML file inside the app directory")),
-            -1 => continue,
-            start => &src[start as usize..],
-        };
-''')
+    p.write_text(p.read_text().split('pub(crate) fn selected(')[0]+open('oracle/adapter/documents.rs').read())
     p=src/'resources.rs'
     replace(p,'    if name.is_empty()', '    {\n        return Err("use a relative path',
             '    if !crate::adapter::k::mac_component(name.as_bytes()).unwrap()\n')
