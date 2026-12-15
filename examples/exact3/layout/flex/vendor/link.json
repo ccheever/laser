@@ -117,6 +117,11 @@
         "vendor/layout/api/txn/isolated.lsrk",
         "vendor/layout/api/txn/snapshot.lsrk",
         "vendor/layout/api/txn/undo.lsrk",
+        "vendor/layout/api/txn/publication.lsrk",
+        "vendor/layout/api/txn/control.lsrk",
+        "vendor/layout/api/projection.lsrk",
+        "vendor/layout/api/boundary.lsrk",
+        "vendor/layout/api/observation.lsrk",
         "vendor/layout/block/shared.lsrk",
         "vendor/layout/block/bands/edges.lsrk",
         "vendor/layout/block/bands/project.lsrk",
@@ -142,13 +147,16 @@
         "item/size.lsrk",
         "item/content.lsrk",
         "item/questions.lsrk",
-        "fast/admission.lsrk"
+        "fast/admission.lsrk",
+        "fast/stack.lsrk",
+        "measure/contribution.lsrk",
+        "measure/intrinsic.lsrk"
       ],
-      "sha256": "1385cb7b1ccf5934526e12f073f2e2614d0380c22a9a3da833081ef27986c539",
-      "symbols": 2779,
-      "approved": 7858,
-      "total": 13430,
-      "residual": 5572
+      "sha256": "a7dc09a334f9792e841a4ac84909c9a0308cf07ccee9fb272c46f1ec78a5c873",
+      "symbols": 2868,
+      "approved": 8325,
+      "total": 14239,
+      "residual": 5914
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -255,6 +263,11 @@
         "vendor/layout/api/txn/isolated.lsrk",
         "vendor/layout/api/txn/snapshot.lsrk",
         "vendor/layout/api/txn/undo.lsrk",
+        "vendor/layout/api/txn/publication.lsrk",
+        "vendor/layout/api/txn/control.lsrk",
+        "vendor/layout/api/projection.lsrk",
+        "vendor/layout/api/boundary.lsrk",
+        "vendor/layout/api/observation.lsrk",
         "vendor/layout/block/shared.lsrk",
         "vendor/layout/block/bands/edges.lsrk",
         "vendor/layout/block/bands/project.lsrk",
@@ -278,13 +291,16 @@
         "item/size.lsrk",
         "item/content.lsrk",
         "item/questions.lsrk",
-        "fast/admission.lsrk"
+        "fast/admission.lsrk",
+        "fast/stack.lsrk",
+        "measure/contribution.lsrk",
+        "measure/intrinsic.lsrk"
       ],
-      "sha256": "5847cd6b202a5533a4b22c707693e01f898280ee8e46b2fc656fb4bcc17e7a98",
-      "symbols": 2748,
-      "approved": 7727,
-      "total": 13263,
-      "residual": 5536
+      "sha256": "2ca59f1f277354c1ce64e1c8698002394f07933fe603d64ff50d68a2ead904a7",
+      "symbols": 2837,
+      "approved": 8194,
+      "total": 14072,
+      "residual": 5878
     }
   },
   "imports": {
@@ -335,6 +351,14 @@
   "checks": {
     "item": {
       "command": "item/check.sh",
+      "status": 0
+    },
+    "fast": {
+      "command": "fast/check.sh",
+      "status": 0
+    },
+    "measure": {
+      "command": "measure/check.sh",
       "status": 0
     }
   },

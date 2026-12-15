@@ -8,6 +8,7 @@ record JcSpan:
 	len: u32
 
 record JcTrie:
+	valid: bool
 	limit: u32
 	small: bool
 	index: JcSpan

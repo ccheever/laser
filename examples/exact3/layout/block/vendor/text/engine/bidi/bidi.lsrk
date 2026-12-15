@@ -1,0 +1,44 @@
+@export_abi
+pub fn te_bidi_isolate(c: u32) -> bool:
+	return c==TT_BC_LRI or c==TT_BC_RLI or c==TT_BC_FSI
+
+@export_abi
+pub fn te_bidi_removed(c: u32) -> bool:
+	return c==TT_BC_LRE or c==TT_BC_RLE or c==TT_BC_LRO or c==TT_BC_RLO or c==TT_BC_PDF or c==TT_BC_BN
+
+@export_abi
+pub fn te_bidi_direction(level: u32) -> u32:
+	if (level&1)==0: return TT_BC_L
+	return TT_BC_R
+
+@export_abi
+pub fn te_bidi_canonical(cp: u32) -> u32:
+	if cp==0x2329: return 0x3008
+	if cp==0x232a: return 0x3009
+	return cp
+
+@export_abi
+pub fn te_bidi_implicit(level, cls: u32) -> u32:
+	if (level&1)==0:
+		if cls==TT_BC_R: return 1
+		if cls==TT_BC_EN or cls==TT_BC_AN: return 2
+	else if cls==TT_BC_L or cls==TT_BC_EN or cls==TT_BC_AN: return 1
+	return 0
+
+// Pair of UTF-16 code units per control string, first unit low.
+@export_abi
+pub fn te_controls(mode, rtl: u32) -> u64:
+	if mode==0: return 0
+	if mode==1: return 0x202c0000202a+as_u64(rtl)
+	if mode==2: return 0x206900002066+as_u64(rtl)
+	if mode==3: return 0x202c0000202d+as_u64(rtl)
+	if mode==4: return 0x2069202c202d2068+(as_u64(rtl)<<16)
+	return 0x206900002068
+
+@export_abi
+pub fn te_checkpoint_compatible(a, b: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if a.len!=4 or b.len!=4: return false
+	for i in 0..<4:
+		if a[i]!=b[i]: return false
+	return true

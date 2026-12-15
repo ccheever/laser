@@ -140,3 +140,53 @@ def install(root):
     replace(hooks, "            state.geometry_frames = frames;", "\n",
             "            state.session_port.as_ref().unwrap().set_frames(frames);")
     replace(hooks, "pub(super) fn eval_geometry(", "/// Seed options", "")
+    replace(state, "        let mut matched = Vec::new();\n        let mut kept = Vec::with_capacity(state.commands.len());",
+            "\n    }", "        port::drain(&mut state.commands, pred)")
+    replace(state, "        mut pred: impl FnMut(&str, usize)", "\n",
+            "        pred: impl FnMut(&str, usize) -> bool,")
+    replace(directory / "list/feedback.rs", "                    let journal = once(journal);", "\n",
+            "                    let journal = super::super::port::journal(journal)?;")
+    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
+            let at = self.port.set_direct(*slot);
+            let pending = &mut state.pending_direct_slots;
+            if at == pending.len() {
+                pending.push((*slot, value.clone()));
+            } else {
+                assert_eq!(pending[at].0, *slot);
+                pending[at].1 = value.clone();
+            }
+        }""")
+    replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
+            """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
+            return Some(value);
+        }""")
+    replace(state, "            if let Some((_, direct)) = self\n                .state\n                .pending_direct_slots",
+            "\n        }", """            if let Some(direct) = self.state.session_port.as_ref().unwrap()
+                .direct(id, &self.state.pending_direct_slots) {
+                return Ok(direct.clone());
+            }""")
+    replace(directory / "settlement.rs", "            state.pending_direct_slots.clear();", "\n",
+            """            assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);
+            state.pending_direct_slots.clear();""")
+    for table, read in [
+        ("slots", "self.slot(SlotsId(index))"),
+        ("derives", "self.derive(exact_plan::DerivesId(index))"),
+    ]:
+        replace(hooks, "        let (index, _) = self\n            .plan\n            ." + table,
+                "\n    }", f"""        let index = self.port.named(name,
+            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), row.owner.is_some())))?;
+        {read}""")
+    replace(directory / "timers.rs", "        let immediate = !(row.gated || row.keyed || row.change);",
+            "\n    }\n    state.timers = slots;", """        let initial = port::timer_initial(row, now);
+        slots.push(TimerSlot {
+            gate,
+            key,
+            armed: initial[0] != 0,
+            current_key: None,
+            next_ms: f64::from_bits(initial[3]),
+            frame_base: f64::from_bits(initial[4]),
+            frame_k: initial[5],
+            rearmed_live: initial[6] != 0,
+        });""")
+    replace(hooks, "        state\n            .timers\n            .iter()", "\n    }",
+            "        port::armed(&state.timers)")

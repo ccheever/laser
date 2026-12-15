@@ -15,6 +15,72 @@ performs I/O, provides storage to the ABI and runs the tests. The corpus
 binary has no Cargo reverse dependencies. The parity test crate includes
 the page writer directly.
 
+## How to check the lead group
+
+Run from this directory with the tool and workspace environment above.
+Cargo uses the pin's toolchain with --offline --locked. The script places
+native libraries, generated bindings, Wasm, temporary workspaces and logs
+under CARGO_TARGET_DIR/layout-corpus. Node runs Wasm. A Darwin clang shim
+selects the system linker for native tests.
+
+* `./check.sh build` builds both native libraries, native module imports
+  and the portable Wasm library. It reads no Rust source.
+* `./check.sh replay` runs the committed inputs on optimized native,
+  sanitizer and Pilot builds, the portable tests on Wasm, and an owner
+  lifecycle test through generated Rust bindings.
+* `./check.sh` also regenerates the answers, requires byte equality, runs
+  the stock and K-backed suites, compares child-process traces, challenges
+  individual behaviors and writes [evidence.json](evidence.json). An
+  upstream failure still makes the command exit unsuccessfully.
+* `./check.sh bench` prints nine alternating optimized blocks for the
+  64-box comparison, including adapter packing and a Rust repeat and writes [bench.json](bench.json).
+* The supplementary sample is `oracle/mutate.sh geometry ranges box_page
+  scroll_hosts measurements`. It runs kmutate on disposable copies with
+  seed 1186, 40 changes per file, one worker. Results go under
+  CARGO_TARGET_DIR/layout-corpus/audit. See mutation-survivors.tsv for
+  unchanged semantics. The gate uses separate deterministic faults.
+
+## Implemented boundaries
+
+The frames group owns frame construction, validation, ordered comparisons,
+counts and display, seed selection and naming, authoring of the browser
+page, the child operation state machine, signed JSON rows, overflow
+projection, bar activation, and gutter placement. Only K advances a cursor
+or publishes a length. The frame tape and bounded output conventions are
+in PLAN.md. The declared constants BOTH and CORPORA are represented by
+exclusive bounds on zero-based ordinals. The adapter preserves the Rust
+types and static constants callers borrow.
+
+A fresh LcMeasurements owner holds a dense table of ten-word readings
+plus presence flags. Each layout round releases its own owner. K checks
+the step, parent, shell index and optional measurement before posting.
+An invalid extent or failed reservation publishes nothing. ABI session
+handles, solver steps, process handles and I/O stay with the host. The
+adapter marshals geometry and exposes recorded comparison work to the
+Rust callback. It lends child descriptors in breadth-first order, with
+the three overflow declarations taken from the kind-sorted property row.
+K computes the values and publishes them in preorder.
+
+The host performs spawn, write/close, and wait/read. K returns the next
+operation, including a reap request after a failed write. The adapter
+translates refusal to a Rust panic at the original boundary. The scripted
+child runs only in the extra process test. It cannot certify Chrome.
+The original suites run with their own ignored tests intact.
+
+## Scaffolding
+
+The adapter contains 579 handwritten Rust lines. The Rust harness contains
+634 lines including the benchmark, recording taps, process and owner tests.
+There are 370 lines of K test helpers and 713 lines of Python, JavaScript
+and shell automation, including check.sh. These counts exclude generated
+bindings and generated vector literals. None counts as a ported source
+line.
+
+The full command also runs the debug-only
+`scrollbar_measurement_observes_each_scroller_once_per_round` test after
+the release suites. This uses the original block, grid and flex fixtures,
+including their repeated-round negative controls.
+
 ## Interface by owner
 
 A field list in parentheses maps in declaration order to the record, adjacent
@@ -55,9 +121,9 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `ranges::selected` | `lc_ranges_selected` | frames |
 | `ranges::Corpus::fmt` | `lc_ranges_name` | frames |
 | `scroll_hosts::Measurements` | `LcMeasurements` | frames |
-| `scroll_hosts::Measurements::observe` | `lc_scroll_hosts_observe` | frames |
-| `scroll_hosts::Measurements::agrees` | `lc_scroll_hosts_agrees` | frames |
-| `scroll_hosts::Measurements::work` | `lc_scroll_hosts_work` | frames |
+| `scroll_hosts::Measurements::observe` | `LcMeasurements.observe` | frames |
+| `scroll_hosts::Measurements::agrees` | `LcMeasurements.agrees` | frames |
+| `scroll_hosts::Measurements::work` | `LcMeasurements.work` | frames |
 | `scroll_hosts::policies` | `lc_scroll_hosts_policies` | frames |
 | `scroll_hosts::initial` | `lc_scroll_hosts_initial` | frames |
 | `scroll_hosts::overflows` | `lc_scroll_hosts_overflows` | frames |
@@ -66,7 +132,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `scroll_hosts::OBSERVATION` | `LC_SCROLL_HOSTS_OBSERVATION` | frames |
 | `scroll_hosts::measured_gutters` | `lc_scroll_hosts_measured_gutters` | frames |
 | `box_page::page` | `lc_box_page_page` | frames |
-| `box_page::read` | `lc_box_page_read` | frames |
+| `box_page::read` | `lc_box_page_next`, `lc_box_page_read` | frames |
 | `property::Css` | `lc_property_css` | styles |
 | `property::ColumnCount` | `LcValue (ColumnCount)` | styles |
 | `property::Columns` | `LcValue (Columns)` | styles |

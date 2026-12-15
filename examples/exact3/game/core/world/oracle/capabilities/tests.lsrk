@@ -1,0 +1,15 @@
+pub fn test_gc_capability_retry() -> bool:
+	facets no_gc
+	var search=gc_world_capability_mut(2)
+	if gc_world_capability_result(edit search:, slot: 1, matches: true): return false
+	if search.action!=1 or search.slot!=0: return false
+	if not gc_world_capability_result(edit search:, slot: 0, matches: false): return false
+	if gc_world_capability_result(edit search:, slot: 0, matches: false): return false
+	if not gc_world_capability_result(edit search:, slot: 1, matches: true): return false
+	if gc_world_capability_result(edit search:, slot: 1, matches: false): return false
+	if search.action!=3 or search.slot!=1: return false
+	var last=gc_world_capability(4294967295)
+	last.slot=4294967294
+	if not gc_world_capability_result(edit search: last, slot: 4294967294, matches: false): return false
+	if gc_world_capability_result(edit search: last, slot: 4294967295, matches: false): return false
+	return last.action==0 and last.slot==4294967295

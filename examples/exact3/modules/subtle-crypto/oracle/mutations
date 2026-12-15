@@ -19,3 +19,15 @@ if seq==0 or as_u32(seq)!=key.len: return false|if seq==0 or as_u32(seq)!=key.le
 invalid IV length|invalid iv length|display1
 if not ok: return 9|if not ok: return 10|rng
 as_u64(sc_size(as_u32(expected)))*255|as_u64(sc_size(as_u32(expected)))*254|hkdferror
+(total+144)>>7|(total+143)>>7|macpad384_112
+(total+144)>>7|(total+143)>>7|macpad512_112
+for byte in 0..<4:|for byte in 0..<1:|counter256
+for j in 0..<20:|for j in 0..<19:|decimal20
+negate=sc_ge(w:,n: 8,a: 128,b: 136)|negate=not sc_ge(w:,n: 8,a: 128,b: 136)|compact0
+offset>68719476704-as_u64(size)|offset>=68719476704-as_u64(size)|high_counters
+let counter=as_u32(offset>>4)|let counter=(as_u32(offset)>>4)|high_counters
+if state[2]==0: z=sc_auth|if state[2]!=0: z=sc_auth|split
+amount>sc_pb_limit(hash)-offset|amount>=sc_pb_limit(hash)-offset|window3
+var block=as_u32(offset/as_u64(size))+1|var block=as_u32(offset/as_u64(size))+2|window2
+if sig.len!=64: return false|if false: return false|pverify_edge1
+if key[0]==5:|if false:|compact_even

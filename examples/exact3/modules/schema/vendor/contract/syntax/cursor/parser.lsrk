@@ -248,3 +248,46 @@ fn cs_p_duplicate(what, name: Slice[u8], first: CsSpan, edit dst: Slice[u8]) -> 
   let size=cs_span_fmt(span: first, edit dst: dst.tail_mut(n))
   if size==CS_NONE: return CS_NONE
   return n+size
+
+const CS_P_ARG_COLON: u32=25
+const CS_P_ARGS_DONE: u32=26
+
+// A zero length requests an unnamed expression or arrow. Only the
+// expression grammar knows whether the child is an arrow.
+fn cs_p_call_next(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], deepest: u32, edit dst: Slice[u8]) -> CsResult:
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+    p.last=deepest
+    return CsResult(status: CS_P_ARGS_DONE, value: p.pos-1)
+  let words=cs_p_dotted_name_ahead(p:, tokens:, text:)
+  if words!=CS_NONE: return cs_p_arg_key(edit p:, tokens:, text:, words:, edit dst:)
+  if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_p_peek2(p:, tokens:)==CS_T_PUNCT:
+    var probe=p
+    probe.pos=p.pos+1
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b":"):
+      p.pos=probe.pos
+      return CsResult(status: CS_P_ARG_COLON, value: p.pos)
+    if cs_p_at_punct(p: probe, tokens:, text:, word: b"="):
+      return cs_p_arg_key(edit p:, tokens:, text:, words: 1, edit dst:)
+  return CsResult(status: CS_OK, value: 0)
+
+fn cs_p_arg_colon_message(t: CsToken, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var n=cs_bytes(edit dst:, pos: 0, src: b"named arguments use \x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  n=cs_bytes(edit dst:, pos: n, src: b"=value\x60, not \x60")
+  n=cs_p_print_atom(t:, text:, edit dst:, pos: n)
+  return cs_bytes(edit dst:, pos: n, src: b": value\x60")
+
+// Two words survive child calls, the argument count and deepest child.
+// Supply frame[1] to the next request, including after a trailing comma.
+fn cs_p_call_resume(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], arg: u32, edit frame: Slice[u32], edit items: Slice[u32]) -> CsResult:
+  if frame.len<2: return CsResult(status: CS_STACK_FULL, value: p.pos)
+  if frame[0]>=items.len: return CsResult(status: CS_TOKEN_FULL, value: p.pos)
+  items[frame[0]]=arg
+  frame[0]=frame[0]+1
+  if p.last>frame[1]: frame[1]=p.last
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+    return CsResult(status: CS_OK, value: p.pos)
+  let end=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+  if end.status!=0: return end
+  p.last=frame[1]
+  return CsResult(status: CS_P_ARGS_DONE, value: end.value)

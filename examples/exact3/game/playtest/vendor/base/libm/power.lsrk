@@ -1,0 +1,199 @@
+// Adapted from libm 0.2.16 pow, log, exp. See libm-LICENSE.txt.
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this software is freely
+// granted, provided that this notice is preserved.
+
+record BaseMathSplit:
+	hi: f64
+	lo: f64
+
+fn base_m_inf() -> f64:
+	return f64_from_bits(0x7ff0000000000000)
+
+fn base_m_invalid() -> f64:
+	return f64_from_bits(0x7ff8000000000000)
+
+fn base_m_hi(x: f64) -> f64:
+	return f64_from_bits(f64_to_bits(x)&0xffffffff00000000)
+
+fn base_m_ldexp(x: f64, k: i32) -> f64:
+	if k>1023: return (x*2.0)*f64_from_bits(0x7fe0000000000000)
+	if k< -1022:
+		let y=x*f64_from_bits(as_u64(as_u32(k+1077))<<52)
+		return y*f64_from_bits(0x3c90000000000000)
+	return x*f64_from_bits(as_u64(as_u32(k+1023))<<52)
+
+fn base_m_exp_poly(x: f64) -> f64:
+	let a=f64_from_bits(0x3fc555555555553e)
+	let b=f64_from_bits(0xbf66c16c16bebd93)
+	let c=f64_from_bits(0x3f11566aaf25de2c)
+	let d=f64_from_bits(0xbebbbd41c5d26bf1)
+	let e=f64_from_bits(0x3e66376972bea4d0)
+	let t=x*x
+	return x-t*(a+t*(b+t*(c+t*(d+t*e))))
+
+fn base_m_pow_log(a: f64) -> BaseMathSplit:
+	var bits=f64_to_bits(a)
+	var n: i32=0
+	if bits<0x0010000000000000:
+		bits=f64_to_bits(a*9007199254740992.0)
+		n=-53
+	n+=as_i32(bits>>52)-1023
+	let j=as_u32(bits>>32)&0xfffff
+	var ix=j|0x3ff00000
+	var bp: f64=1.0
+	var dp: f64=0.0
+	var dl: f64=0.0
+	var extra: u32=0
+	if j>=0xbb67a:
+		n+=1
+		ix-=0x100000
+	else:
+		if j>0x3988e:
+			bp=1.5
+			dp=f64_from_bits(0x3fe2b80340000000)
+			dl=f64_from_bits(0x3e4cfdeb43cfd006)
+			extra=0x40000
+	let ax=f64_from_bits((as_u64(ix)<<32)|(bits&0xffffffff))
+	let u=ax-bp
+	let v=1.0/(ax+bp)
+	let ss=u*v
+	let sh=base_m_hi(ss)
+	let th=f64_from_bits(as_u64(((ix>>1)|0x20000000)+0x80000+extra)<<32)
+	let tl=ax-(th-bp)
+	let sl=v*((u-sh*th)-sh*tl)
+	let z=ss*ss
+	let l1=f64_from_bits(0x3fe3333333333303)
+	let l2=f64_from_bits(0x3fdb6db6db6fabff)
+	let l3=f64_from_bits(0x3fd55555518f264d)
+	let l4=f64_from_bits(0x3fd17460a91d4101)
+	let l5=f64_from_bits(0x3fcd864a93c9db65)
+	let l6=f64_from_bits(0x3fca7e284a454eef)
+	let r=z*z*(l1+z*(l2+z*(l3+z*(l4+z*(l5+z*l6)))))+sl*(sh+ss)
+	let h=base_m_hi(3.0+sh*sh+r)
+	let l=r-((h-3.0)-sh*sh)
+	let uh=sh*h
+	let vl=sl*h+l*ss
+	let ph=base_m_hi(uh+vl)
+	let pl=vl-(ph-uh)
+	let zh=f64_from_bits(0x3feec709e0000000)*ph
+	let zl=f64_from_bits(0xbe3e2fe0145b01f5)*ph+pl*f64_from_bits(0x3feec709dc3a03fd)+dl
+	let hi=base_m_hi(zh+zl+dp+i32_to_f64(n))
+	return BaseMathSplit(hi:, lo: zl-(((hi-i32_to_f64(n))-dp)-zh))
+
+fn base_m_pow(x, y: f64) -> f64:
+	if y==0.0 or x==1.0: return 1.0
+	if x!=x or y!=y: return base_m_invalid()
+	let a=base_m_abs(x)
+	if base_m_abs(y)==base_m_inf():
+		if a==1.0: return 1.0
+		if (a>1.0)==(y>0.0): return base_m_inf()
+		return 0.0
+	if y==1.0: return x
+	if y== -1.0: return 1.0/x
+	if y==2.0: return x*x
+	let neg=(f64_to_bits(x)>>63)!=0
+	if y==0.5 and not neg: return f64_sqrt(x)
+	var sign: f64=1.0
+	if neg:
+		if base_trunc(f64_to_bits(y))!=f64_to_bits(y):
+			if a!=0.0 and a!=base_m_inf(): return base_m_invalid()
+		else if base_m_abs(y)<9007199254740992.0 and (as_u64(f64_to_i64_sat(y))&1)!=0: sign=-1.0
+	if a==0.0 or a==base_m_inf() or a==1.0:
+		if y<0.0: return sign/a
+		return sign*a
+	let iy=as_u32(f64_to_bits(base_m_abs(y))>>32)
+	var log=BaseMathSplit(hi: 0.0, lo: 0.0)
+	if iy>0x41e00000:
+		let ix=as_u32(f64_to_bits(a)>>32)
+		if iy>0x43f00000 or ix<0x3fefffff or ix>0x3ff00000:
+			if (a>1.0)==(y>0.0): return sign*base_m_inf()
+			return sign*0.0
+		let t=a-1.0
+		let w=t*t*(0.5-t*(0.3333333333333333-t*0.25))
+		let u=f64_from_bits(0x3ff7154760000000)*t
+		let v=t*f64_from_bits(0x3e54ae0bf85ddf44)-w*1.4426950408889634
+		log.hi=base_m_hi(u+v)
+		log.lo=v-(log.hi-u)
+	else:
+		log=base_m_pow_log(a)
+	let yh=base_m_hi(y)
+	let pl=(y-yh)*log.hi+y*log.lo
+	var ph=yh*log.hi
+	let z=pl+ph
+	if z>1024.0 or (z==1024.0 and pl+0.00000000000000008008566259537294>z-ph): return sign*base_m_inf()
+	if z< -1075.0 or (z== -1075.0 and pl<=z-ph): return sign*0.0
+	var k: i32=0
+	if (f64_to_bits(base_m_abs(z))>>32)>0x3fe00000:
+		k=f64_to_i32_sat(f64_round(z))
+		ph=ph-i32_to_f64(k)
+	let h=base_m_hi(pl+ph)
+	let u=h*f64_from_bits(0x3fe62e4300000000)
+	let v=(pl-(h-ph))*f64_from_bits(0x3fe62e42fefa39ef)+h*f64_from_bits(0xbe205c610ca86c39)
+	let y0=u+v
+	let w=v-(y0-u)
+	let c=base_m_exp_poly(y0)
+	let r=(y0*c)/(c-2.0)-(w+y0*w)
+	return sign*base_m_ldexp(x: 1.0-(r-y0), k:)
+
+const BASE_M_LN2_HIGH: f64=0.6931471803691238
+const BASE_M_LN2_LOW: f64=1.9082149292705877e-10
+
+fn base_m_log_scale(x: f64, hi: u32) -> i32:
+	if hi<=0x3fd62e42: return 0
+	if hi<0x3ff0a2b2:
+		if x<0.0: return -1
+		return 1
+	var half=0.5
+	if x<0.0: half= -0.5
+	return f64_to_i32_sat(1.4426950408889634*x+half)
+
+fn base_m_math_exp(x: f64) -> f64:
+	if x!=x: return x
+	if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if x< -745.1332191019411: return 0.0
+	let bits=as_u32(f64_to_bits(base_m_abs(x))>>32)
+	if bits<=0x3e300000: return 1.0+x
+	let k=base_m_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*BASE_M_LN2_HIGH
+	let lo=f*BASE_M_LN2_LOW
+	let r=hi-lo
+	let c=base_m_exp_poly(r)
+	return base_m_ldexp(x: 1.0+(r*c/(2.0-c)-lo+hi), k:)
+
+fn base_m_math_expm1(x: f64) -> f64:
+	let bits=as_u32(f64_to_bits(base_m_abs(x))>>32)
+	if bits>=0x4043687a:
+		if x!=x: return x
+		if x<0.0: return -1.0
+		if x>709.782712893384: return f64_from_bits(0x7ff0000000000000)
+	if bits<0x3c900000: return x
+	let k=base_m_log_scale(x:, hi: bits)
+	let f=i64_to_f64(as_i64(k))
+	let hi=x-f*BASE_M_LN2_HIGH
+	let lo=f*BASE_M_LN2_LOW
+	let r=hi-lo
+	let c=(hi-r)-lo
+	let half=0.5*r
+	let h=r*half
+	let q4=4.008217827329362e-6+h*( -2.0109921818362437e-7)
+	let q2=0.0015873015872548146+h*( -0.0000793650757867488+h*q4)
+	let q=1.0+h*( -0.03333333333333313+h*q2)
+	let t=3.0-q*half
+	let e=h*((q-t)/(6.0-r*t))
+	if k==0: return r-(r*e-h)
+	let delta=r*(e-c)-c-h
+	if k== -1: return 0.5*(r-delta)-0.5
+	if k==1:
+		if r< -0.25: return -2.0*(delta-(r+0.5))
+		return 1.0+2.0*(r-delta)
+	let scale=f64_from_bits(as_u64(1023+k)<<52)
+	if k<0 or k>56:
+		let y=r-delta+1.0
+		if k==1024: return y*2.0*f64_from_bits(0x7fe0000000000000)-1.0
+		return y*scale-1.0
+	let inverse=f64_from_bits(as_u64(1023-k)<<52)
+	if k<20: return (r-delta+(1.0-inverse))*scale
+	return (r-(delta+inverse)+1.0)*scale

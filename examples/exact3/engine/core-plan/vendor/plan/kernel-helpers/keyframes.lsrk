@@ -30,3 +30,10 @@ pub fn kh_resolve(rules,name: Slice[u8], edit state: Slice[u8], done,parsed: u32
 	pos=gr_put(edit dst:,p:pos,s:name)
 	pos=gr_put(edit dst:,p:pos,s:b"` matches no keyframes: no animation")
 	return as_u64(pos)
+
+// Native Motion links its grammar at startup. The kernel uses the
+// default sRGB parser unless the host supplies wide link flags.
+@export_abi
+pub fn kh_parse_frames(s: Slice[u8], links: u32, edit frames: Slice[f64], edit values: Slice[f64], edit curves: Slice[f64], edit meta: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return motion_keyframes_parse(s:,linked:true,links:,edit frames:,edit values:,edit curves:,edit meta:)

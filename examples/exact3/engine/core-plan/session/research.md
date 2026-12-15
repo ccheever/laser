@@ -295,3 +295,115 @@ Removing UTF-8 validation from frame replacement first passed 35/35.
 The pair of invalid spans also sorted in descending byte order, so
 the ordering check still refused the input. A lone 0xff byte in a
 single-key snapshot isolates the UTF-8 check.
+
+Two of the four sampled frame mutations survived. Calling the gap
+helper on equal sizes is equivalent because a zero-width gap succeeds
+without reading or changing the arena. The other removed the u32
+capacity guard. A private test now exercises its calculation directly
+at the maximum and one word beyond it, both with and without a suffix.
+This avoids allocating a 32 GiB fixture.
+
+## Caller-supplied command predicates
+
+The callback is an arbitrary FnMut. The oracle compares every name
+and arity with the original queue, including two identical overloads
+and one UTF-8 id spanning two words. One pass depends on invocation
+order. Other passes select none, a single overload, every remaining
+row and an empty queue. The original methods supply both sequences
+and all payloads after each call. The replay compares an unrelated
+journal and modal as well. A private test rejects a missing answer
+and a non-boolean answer, exhausts the drain buffer halfway through
+a batch, verifies both old lengths and retries successfully.
+
+The 28 public traces contain 1,059 operations. They and nine private
+tests passed 37/37 on all arms. Lean certified 668 of 1,173 sites.
+The release owner built. The callback projection for mounted commands
+uses the same K partition routine as op 29. Rust calls the closure
+and moves the opaque payloads according to K's result. The standalone
+owner retains rows in K. The callback path uses one position and one
+partition index per row plus both drain buffers until publication.
+The earlier timing samples do not measure this path.
+
+The first overlay build reported E0425 at state/list/feedback.rs:762.
+That caller also deduplicates a journal. The disposable adapter now
+forwards its batch before reserving publication space, propagating
+the same allocation failure as settlement. Cargo renders the build
+diagnostics on stderr alongside the JSON artifact stream.
+
+The additional sampled fault rows preserve two different revisions.
+Journal refused 4/4. The first queue run refused 3/4. The offset
+test brought that to 4/4 in the following run. State, owner and
+dispatch each refused 4/4. The first geometry run refused 2/4.
+The capacity test and equivalent zero-width growth are described above.
+
+The corrected mounted adapter replayed 1,059/1,059 operations. Its
+trace confirmed 17 numeric actions and 30 stores, six nonempty journal
+batches, 50 geometry calls including 39 misses, and nine callback
+partitions. The Rust expressions suite passed 4/4. The cost phases
+suite passed four active tests and ignored one. One row held 153,984
+bytes, 10,000 rows held 81,682,068, and the reported slope was 8,153.
+
+## Sparse host facts
+
+A mounted graph can receive a number, boolean or other Value from
+set_slots_direct before its next settlement. The graph still needs
+the Value borrow and the input order. The existing root arena now
+supports sparse ids and stable opaque loan indices in that mode.
+The table is cleared only at publication. In a separate session the
+dense numeric root operations still use that arena for candidate
+storage. No additional owner arena is needed.
+
+The new Rust trace writes a negative zero and a boolean before
+replacing two numbers, including a duplicate in the second call.
+It reads after every batch, exhausts the outcome budget, reads
+again and finally overwrites all three during successful settlement.
+A private case fills a one-element arena, replaces at full capacity,
+rejects an oversized slot and protects the dense table against a clear.
+At compiler 2f0700f0 the 29 traces and ten private tests passed 39/39
+on all arms. There were 1,081 operations and 704/1,216 certified sites.
+The sparse trace used the existing pinned Rust artifacts. A fresh
+Cargo harvest and a mounted adapter replay remain separate checks.
+
+## Root name inspection
+
+The reference decodes the plan from the division fixture and calls
+slot_by_name and derive_by_name. The harness resolves each returned
+borrow to a declaration id by pointer identity. It exercises both
+hits and misses, including case, prefix, non-ASCII, empty and embedded
+zero queries. The private test checks a shadowing component name, two
+identical root names, invalid UTF-8 before and after the match, bad
+flags, decreasing or incomplete ends and an unmounted lookup.
+
+K compares the borrowed byte spans and returns the first matching
+root declaration. The adapter still owns the graph borrow and builds
+a temporary table per lookup. A future stable plan loan could remove
+those copies. The 30 traces and 11 private tests passed 41/41 on the
+three arms, with 1,098 operations and 734/1,252 certified sites.
+The release session owner built. The new name path still needs its
+mounted overlay comparison.
+
+## Timer inspection
+
+The session standalone build selects the clock group's initial slot,
+gate and interval declarations from its manifest source. The full
+graph already supplies those functions. The lead owns the projection
+of armed finite timers in declaration order. The clock group owns
+timer scheduling. The Rust adapter still lowers code and retains the
+published timer slots and keys.
+
+A six-timer mount exercises an interval, one-shot, gated, slower,
+frame and repeated interval at 1,024.5 ms. The two plans vary the
+initial boolean gate. The original armed_timers result supplies exact
+indices and deadline bits. Each snapshot is read from the beginning,
+the second page, the end and beyond the end. Private snapshots cover
+both infinities, NaN, negative zero, a disabled timer with a finite
+deadline, bad tags, odd input length, a missing session and a full
+seven-row output loan. The adapter can project the full snapshot in
+one pass. Op 34 only previews unkeyed initial rows with gate answers.
+It does not publish to the graph.
+
+The stock Cargo harvest produced 1,108 operations. The 32 traces
+and 12 private tests passed 44/44 on all arms. The first fixed-page
+version certified 804/1,341 sites. Adding the full output loan and
+private test raised this to 812/1,352. The release owner built.
+Mounted replay of this slice remains separate.

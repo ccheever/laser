@@ -220,3 +220,66 @@ fn journal_turns(plan: &Plan) {
         );
     }
 }
+
+fn callback_drains(plan: &Plan) {
+    let trace = "callback";
+    let mut s = launch(trace, plan, 0., true).unwrap();
+    s.push_log("kept".into());
+    record(trace, 9, "kept", &[], &[], 0, &[]);
+    s.open_modal("also kept");
+    record(trace, 6, "also kept", &[], &[], 0, &[]);
+    for (name, nums) in [
+        ("open", vec![4., 5.]),
+        ("close", vec![]),
+        ("open", vec![1.]),
+        ("open", vec![2.]),
+        ("close", vec![3.]),
+        ("", vec![]),
+        ("longer🙂", vec![6.; 10]),
+    ] {
+        let args = nums.iter().copied().map(Value::Number).collect();
+        s.restore_commands(vec![(name.into(), args)]);
+        let payload = nums.iter().map(|n| n.to_bits()).collect::<Vec<_>>();
+        record(trace, 11, name, &payload, &[], 0, &[]);
+    }
+    for pass in 0..5 {
+        let mut answers = Vec::new();
+        let before: Vec<_> = s
+            .commands()
+            .iter()
+            .map(|(n, v)| (n.clone(), v.len()))
+            .collect();
+        let selected = s.drain_command_overloads(|name, arity| {
+            assert_eq!(before[answers.len()], (name.to_owned(), arity));
+            let take = match pass {
+                0 => false,
+                1 => answers.len() % 3 == 0,
+                2 => name == "open" && arity == 1,
+                _ => true,
+            };
+            answers.push(take as u64);
+            take
+        });
+        assert_eq!(answers.len(), before.len());
+        record(trace, 29, "", &answers, &[], 0, &[selected.len() as u64]);
+        read_rows(
+            trace,
+            14,
+            selected.iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+        read_rows(
+            trace,
+            13,
+            s.commands().iter().map(|(n, v)| (n.as_str(), v.as_slice())),
+        );
+        read_rows(
+            trace,
+            8,
+            s.open_modals()
+                .unwrap()
+                .iter()
+                .map(|l| (l.as_str(), &[][..])),
+        );
+        read_rows(trace, 10, s.journal().iter().map(|l| (l.as_str(), &[][..])));
+    }
+}
