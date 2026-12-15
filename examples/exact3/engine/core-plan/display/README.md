@@ -51,7 +51,10 @@ its dependencies remain outside this group's ownership.
 
 Use the [port environment](../../../PORTING.md) with the pinned compiler,
 Lean checker, Cargo toolchain, writable cache and target directories, and
-`RUST_TREE` pointing to the reference checkout. Put `kmutate`, Node, clang
+`RUST_TREE` pointing to the reference checkout. Outside the lane,
+`EXACT3_BASE` is the fallback Rust tree. With no target directory set
+the launcher creates a private temporary directory and uses it for the
+compiler cache as well unless the environment provides one. Put `kmutate`, Node, clang
 and Python 3 on PATH. From this directory run `./check.sh`. It compares
 fresh Rust answers with both committed TSVs, runs Laser tests, wasm32,
 mutation checks and unchanged Cargo tests, and writes [evidence.json](evidence.json).
@@ -60,11 +63,24 @@ Only scratch copies receive the observer or replacements.
 
 - `./check.sh quick` uses the recorded scope trace and skips integration and kmutate.
 - `./check.sh build` builds the K library without Rust source. Set
-  `COMPILER_PIN` and `EXACT3_PIN` when pin files and Git trees are unavailable.
+  `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN` when pin files and Git trees are unavailable.
 - `./check.sh mutate` runs the per-file sample against committed packets.
 - `./check.sh bench` prints paired optimized scans of the 16-bit ID space.
   See [research.md](research.md) for timing and memory limits.
 
-Scaffolding excluded from coverage totals 960 Rust adapter lines, 447 other
-Rust harness lines and 625 lines of check scripts, probes and K replay code.
+Scaffolding excluded from coverage totals 960 Rust adapter lines, 466 other
+Rust harness lines and 894 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
+
+The standalone replay reserves 128 KiB of wasm stack. The library takes
+caller loans on both targets. The whitespace comparison calls K for each
+valid Unicode scalar and compares with the active Rust toolchain.
+No floating-point function returns a NaN in this interface.
+
+The mutation command runs the default sample with seed 1 against a fresh
+copy for every fault. There are 40 cases per file, except tier2.lsrk with
+23 possible faults. A raw nonzero mutation result is retained in the
+evidence. The harness compares every surviving file, line, substitution,
+source and multiplicity against [the equivalence explanations](mutation-survivors.tsv).
+It rejects any discrepancy, timeout, short run or unexpected exit.
+The [sample](mutation-sample.tsv) records the raw results.

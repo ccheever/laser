@@ -35,17 +35,13 @@ The port leaves the ledger, app set and tests unchanged.
 
 ## Other integration findings
 
-The lead's combined build at c9e7aed83 plus display edits needs the
-bytecode and links provider definitions listed in display/NOTES.md.
-The unsupplemented build returned the following diagnostics.
-
-```
-[LSR0102] unknown K function `plan_read_code`
-[LSR0102] unknown identifier `PLAN_NONE`
-[LSR0102] unknown K function `base_read_decimal`
-```
-
-The supplemental scratch build passed. Only the lead can adjust the join.
+The previous missing providers landed in 57ddbe47c. The lead's
+combined build now reports `duplicate Lean function 198`. The 30
+duplicate declarations come from the shared bytecode and links providers.
+The display group contributes no duplicate. A scratch join following
+display/NOTES.md built with 2,388 approved and 2,623 residual sites.
+The shared ledger still contains three stale display rows. The lead
+owns both shared files and has the required changes in display/NOTES.md.
 
 Two candidates for the dependent check already failed on stock Rust.
 The direct dependent exact-engine-origin passed and is used by check.sh.
@@ -121,3 +117,23 @@ now includes the next comparison. The first full mutation run reported
 A duplicate-caller case now
 requires rejection even when both caller IDs match. The research note
 describes other cases added during development.
+
+## Steering audit
+
+All 1,450 source lines have K implementations. No missing compiler
+capability holds back any source lines. The rung 3 failure reproduces
+with the Rust-only command above, before compiling K.
+
+Growing the test dispatch encountered the following Lean failure.
+
+    Lean certify gate failed on `probe` (724 residual site(s)): function 99 failed Lean cutpoint check, function 100 failed Lean cutpoint check, function 101 failed Lean cutpoint check
+
+I split the direct helper tests into cp_display_private and kept the
+packet decoder in cp_display_case. I would prefer a diagnostic naming
+the failed function and loop. The same test inputs then passed the
+Lean build and both target replays.
+
+An initial standalone build using bare mktemp on macOS allocated outside
+the explicit TMPDIR. I moved those files into scratch and changed the
+launcher to pass a template rooted at TMPDIR. A new clean export built
+with no Rust directory and all outputs under the requested scratch root.
