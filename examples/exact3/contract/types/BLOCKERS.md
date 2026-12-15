@@ -288,6 +288,24 @@ passes. The nested loop would have kept the one-use scan inline.
 The first unchanged audit copy correctly failed before any change
 was seeded.
 
+### Syntax indentation
+
+The upstream syntax provider uses two spaces. Inserting its functions
+after tab-indented lead code gave `K line 25: mixed indentation. Use
+one tab or two spaces per level throughout the file`. This reduction
+illustrates the two otherwise valid units.
+
+```
+fn ct_prior() -> u32:
+	return 1
+fn cs_next() -> u32:
+  return 2
+```
+
+A joined build would ideally respect indentation per module. For now
+the staging helper replaces pairs of leading spaces with tabs only in
+scratch. Both native and Wasm build the selected declarations.
+
 ## Compiler update
 
 At 378c10b8 system ar can build static libraries. The solver still
@@ -307,7 +325,7 @@ The production code was unchanged.
 ## Group integration
 
 The coordinator reserves the following groups for separate writers.
-At 95645d51d none of their implementations, checks or requests is in
+At d45a2a5d3 none of their implementations, checks or requests is in
 the merge. This blocks the remaining 57 files and the full crate run.
 Every group can start from the frozen schema. See GROUPS.tsv for exact
 Rust paths and PLAN.md for the required K functions.
@@ -328,10 +346,9 @@ Rust paths and PLAN.md for the required K functions.
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. The lead still has local syntax argument helpers
-and spelling suggestions. Replace them when callable providers land.
-Plan now searches the checked-in standard-name roster. The record and frame helpers now share a
-field index. No lead source needs a local copy of a shared type.
+value operations. Syntax now supplies the argument renderer and
+spelling comparisons. Plan searches the checked-in standard-name
+roster. The record and frame helpers share a field index. No lead source needs a local copy of a shared type.
 
 ## Adoption
 
