@@ -1,0 +1,274 @@
+pub fn test_oa_short() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,63]=fixed_new()
+  return not oa_account_key(issuer: b"",subject: b"",edit dst: dst.as_mut_slice())
+
+pub fn test_oa_utf8() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if oa_account_key(issuer: b"\xff",subject: b"",edit dst: dst.as_mut_slice()): return false
+  return not oa_account_key(issuer: b"",subject: b"\xf0",edit dst: dst.as_mut_slice())
+
+pub fn test_oa_empty_authorization_code() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,128]=fixed_new()
+  var info: FixedArray[u64,3]=fixed_new()
+  return oa_callback(raw: b"app:/a?state=x&code=",expected: b"app:/a",state: b"x",issuer: b"https://x",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())==OA_InvalidCallback
+
+pub fn test_oa_retry_fenced() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[14]=3
+  m[7]=1
+  return oa_start(edit m: m.as_mut_slice(),d: b"")==2 and m[1]==10
+
+pub fn test_oa_empty_access() -> bool:
+  facets no_gc, fuel
+  var tag: FixedArray[u8,65]=fixed_new()
+  var r: FixedArray[u64,12]=fixed_new()
+  var w: FixedArray[u8,128]=fixed_new()
+  if not oa_tag(raw: b"",access: b"",edit dst: tag.as_mut_slice()): return false
+  tag[64]=10
+  return oa_access(r: r.as_slice(),d: tag.as_slice(),x: oa_span(p: 0,n: 65),edit w: w.as_mut_slice())==0
+
+pub fn test_oa_storage_error_map() -> bool:
+  if oa_secret_error(tag: 0,metadata: false)!=3: return false
+  if oa_secret_error(tag: 1,metadata: false)!=4: return false
+  if oa_secret_error(tag: 2,metadata: false)!=5: return false
+  if oa_secret_error(tag: 3,metadata: true)!=4: return false
+  if oa_secret_error(tag: 4,metadata: false)!=4: return false
+  if oa_secret_error(tag: 4,metadata: true)!=2: return false
+  if oa_secret_error(tag: 5,metadata: false)!=6: return false
+  return oa_secret_error(tag: 6,metadata: false)==7
+
+pub fn test_oa_expiry_edges() -> bool:
+  if oa_expiry(kind: 0,deadline: 0,now: 0,bad: true)!=0: return false
+  if oa_expiry(kind: 1,deadline: 10,now: 9,bad: false)!=0: return false
+  if oa_expiry(kind: 2,deadline: 10,now: 10,bad: false)!=23: return false
+  if oa_expiry(kind: 2,deadline: 10,now: 11,bad: false)!=23: return false
+  return oa_expiry(kind: 1,deadline: 10,now: 9,bad: true)==22
+
+pub fn test_oa_retry_schedule() -> bool:
+  if oa_pause(at: 0,e: 0)!=0: return false
+  if oa_pause(at: 1,e: 3)!=50: return false
+  if oa_pause(at: 2,e: 7)!=250: return false
+  if oa_pause(at: 3,e: 6)!=1000: return false
+  return oa_pause(at: 1,e: 8)==1000
+
+pub fn test_oa_transport_policy() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,5]=fixed_new()
+  if not oa_post(s: b"https://example.test",local: false,edit policy: p.as_mut_slice()): return false
+  if p[0]!=10 or p[1]!=16384 or p[2]!=32768 or p[3]!=0 or p[4]!=0: return false
+  if oa_post(s: b"http://localhost",local: false,edit policy: p.as_mut_slice()): return false
+  if not oa_post(s: b"http://localhost",local: true,edit policy: p.as_mut_slice()): return false
+  if p[4]!=1: return false
+  if oa_response(status: 200,read_ok: false,s: b"")!=22: return false
+  if oa_response(status: 299,read_ok: true,s: b"")!=0: return false
+  return oa_response(status: 300,read_ok: true,s: b"")==65836
+
+pub fn test_oa_detach() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var t: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if oa_detach(m: m.as_slice(),d: b"",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  m[48]=1
+  m[49]=42
+  m[55]=oa_span(p: 0,n: 1)
+  m[59]=oa_span(p: 1,n: 1)
+  m[OA_ENDPOINT]=oa_span(p: 2,n: 3)
+  m[OA_CLIENT]=oa_span(p: 5,n: 2)
+  m[OA_VERIFIER]=oa_span(p: 7,n: 1)
+  m[9]=1
+  if not oa_detach(m: m.as_slice(),d: b"abcdefg!",edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  if t[0]!=7 or t[9]!=0 or t[OA_VERIFIER]!=0 or t[49]!=42: return false
+  return t[OA_SECRET]==t[55] and dst.as_slice().eq_at(0,b"abcdefg")
+
+pub fn test_oa_refresh_route() -> bool:
+  var m: FixedArray[u64,135]=fixed_new()
+  var p: FixedArray[u64,4]=fixed_new()
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: false)!=6: return false
+  m[48]=1
+  m[49]=8
+  m[59]=1
+  p[0]=0
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 8,request: false,again: false)!=3: return false
+  p[3]=6
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: true)!=5: return false
+  p[0]=0
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 7,request: false,again: false)!=1: return false
+  if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: true,again: false)!=2: return false
+  for i in 0..<3:
+    if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: i==0,rev: 8,request: false,again: i!=0)!=4: return false
+    if p[2]!=as_u64(oa_pause(at: i,e: 6)): return false
+    if oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: true,rev: 8,request: false,again: false)!=3: return false
+  return oa_route(m: m.as_slice(),intent: 2,edit plan: p.as_mut_slice(),pending: false,rev: 0,request: false,again: true)==5
+
+pub fn test_oa_loopback_request() -> bool:
+  facets no_gc, fuel
+  var policy: FixedArray[u64,9]=fixed_new()
+  var dst: FixedArray[u8,192]=fixed_new()
+  if not oa_http_request(s: b"http://localhost:8181/t?q=1",local: true,edit policy: policy.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  let target=b"http://127.0.0.1:8181/t?q=1"
+  if policy[5]!=as_u64(target.len) or not dst.as_slice().eq_at(0,target): return false
+  if policy[6]-policy[5]!=14 or not dst.as_slice().eq_at(target.len,b"localhost:8181"): return false
+  if not dst.as_slice().eq_at(as_u32(policy[6]),b"application/x-www-form-urlencoded"): return false
+  return dst.as_slice().eq_at(as_u32(policy[7]),b"application/json")
+
+pub fn test_oa_release_after_exchange() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  m[9]=2
+  m[OA_STATE]=oa_span(p: 0,n: 1)
+  m[OA_VERIFIER]=oa_span(p: 1,n: 1)
+  m[OA_CODE]=oa_span(p: 2,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"svc",edit dst: dst.as_mut_slice()): return false
+  if m[0]!=2 or m[OA_VERIFIER]!=0 or not dst.as_slice().eq_at(0,b"sc"): return false
+  m[9]=0
+  m[14]=10
+  m[OA_STORE]=oa_span(p: 0,n: 1)
+  m[OA_FORM]=oa_span(p: 1,n: 1)
+  m[OA_ANSWER]=oa_span(p: 2,n: 1)
+  if not oa_compact(edit m: m.as_mut_slice(),d: b"sfa",edit dst: dst.as_mut_slice()): return false
+  return m[0]==2 and m[OA_FORM]==0 and dst.as_slice().eq_at(0,b"sa")
+
+// Same-length mismatches must be observed even when the needle is a view.
+pub fn test_oa_query_windows() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u8,256]=fixed_new()
+  var info: FixedArray[u64,3]=fixed_new()
+  if oa_pairs(s: b"?a=x&b=x",role: 3,edit dst: w.as_mut_slice())!=21: return false
+  if oa_lookup(q: w.as_slice().take(20),key: b"z")!=0: return false
+  if oa_pairs(s: b"?a&%61",role: 3,edit dst: w.as_mut_slice())!=0: return false
+  if oa_callback(raw: b"app:/y?k=a&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())!=OA_InvalidCallback: return false
+  if oa_callback(raw: b"app:/x?k=b&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())!=OA_InvalidCallback: return false
+  return oa_callback(raw: b"app:/x?k=a&state=x&code=c",expected: b"app:/x?k=a",state: b"x",issuer: b"i",edit w: w.as_mut_slice(),edit info: info.as_mut_slice())==0
+
+pub fn test_oa_slot_windows() -> bool:
+  facets no_gc, fuel
+  let x=oa_span(p: 0,n: 1)
+  if oa_eq(d: b"ab",x:,y: oa_span(p: 1,n: 1)): return false
+  if not oa_eq(d: b"aa",x:,y: oa_span(p: 1,n: 1)): return false
+  var d: FixedArray[u8,66]=fixed_new()
+  var row: FixedArray[u64,12]=fixed_new()
+  var w: FixedArray[u8,256]=fixed_new()
+  d[64]=10
+  d[65]=97
+  if oa_valid_refresh(d: d.as_slice(),x: oa_span(p: 65,n: 1),y: oa_span(p: 0,n: 64)): return false
+  return oa_access(r: row.as_slice(),d: d.as_slice(),x: oa_span(p: 0,n: 66),edit w: w.as_mut_slice())==0
+
+pub fn test_oa_key_tag() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  if not oa_tag(raw: b"metadata",access: b"access",edit dst: dst.as_mut_slice()): return false
+  return dst.as_slice().eq_at(0,b"7468e2daa68e18b2d314443074fd9d91869cfdd92ad9e500522eb1b158e82363")
+
+pub fn test_oa_error_unknown() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if oa_error(e: 0,help: b"unused",display: false,edit dst: dst.as_mut_slice())!=0: return false
+  if oa_error(e: 27,help: b"unused",display: true,edit dst: dst.as_mut_slice())!=0: return false
+  return oa_error(e: 2,help: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",display: false,edit dst: dst.as_mut_slice())!=0 and dst[110]==0
+
+pub fn test_oa_record_capacity() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,2]=fixed_new()
+  if oa_digits(v: 1,p: 3,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+  if oa_digits(v: 10,p: 1,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+  return oa_digits(v: 10,p: 0,edit dst: dst.as_mut_slice())==2 and dst.as_slice().eq_at(0,b"10")
+
+pub fn test_oa_receipt_boundary() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u64,10]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  var d: FixedArray[u8,1]=fixed_new()
+  let _=oa_stamp(present: true,seconds: 18446744073,nanos: 709551615,edit t: t.as_mut_slice().tail_mut(7))
+  if not oa_receive(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),slot: OA_REPLY,body: b"x",t: t.as_slice()): return false
+  if m[32]!=1 or m[33]!=OA_MAX or m[34]!=0 or d[0]!=120: return false
+  let _=oa_stamp(present: true,seconds: 18446744073,nanos: 709551616,edit t: t.as_mut_slice())
+  if t[0]!=1 or t[1]!=0 or t[2]!=1: return false
+  let _=oa_stamp(present: false,seconds: 0,nanos: 0,edit t: t.as_mut_slice())
+  return t[0]==0 and t[1]==0 and t[2]==1
+
+pub fn test_oa_transport_completion() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,12]=fixed_new()
+  var d: FixedArray[u8,160]=fixed_new()
+  if oa_post_plan(s: b"https://example.org/",local: true,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()) or p[9]!=8: return false
+  if oa_post_plan(s: b"http://localhost/",local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()) or p[9]!=9: return false
+  if not oa_post_plan(s: b"https://example.org/",local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  if p[9]!=0 or p[10]!=0 or p[11]!=0 or p[4]!=0 or p[5]!=20 or p[6]!=20: return false
+  if oa_http_result(sent: false,status: 0,read_ok: false,s: b"")!=OA_TokenTransport: return false
+  if oa_http_result(sent: true,status: 200,read_ok: false,s: b"")!=OA_InvalidTokenResponse: return false
+  if oa_http_result(sent: true,status: 299,read_ok: true,s: b"")!=0: return false
+  if oa_http_result(sent: true,status: 300,read_ok: false,s: b"")!=65836: return false
+  return oa_http_result(sent: true,status: 199,read_ok: true,s: b"")==65735
+
+pub fn test_oa_body_limit() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,32769]=fixed_new()
+  var buf: FixedArray[u8,32769]=fixed_new()
+  var t: FixedArray[u64,7]=fixed_new()
+  let token=b"[\"TOK\",null,\"u\",\"i\",0,\"Bearer\"]"
+  let grant=b"{\"error\":\"invalid_grant\"}"
+  for i in 0..<32769:
+    d[i]=32
+  let _=gr_put(edit dst: d.as_mut_slice(),p: 0,s: token)
+  if not oa_token(s: d.as_slice().take(32768),edit t: t.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+  if oa_token(s: d.as_slice(),edit t: t.as_mut_slice(),edit dst: buf.as_mut_slice()): return false
+  for i in 0..<token.len:
+    d[i]=32
+  let _=gr_put(edit dst: d.as_mut_slice(),p: 0,s: grant)
+  return oa_refusal(status: 400,s: d.as_slice().take(32768))==OA_InvalidGrant and oa_refusal(status: 400,s: d.as_slice())==65936
+
+pub fn test_oa_refresh_send() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  for i in 0..<2:
+    m[14]=9
+    m[OA_FORM]=1
+    if oa_send(edit m: m.as_mut_slice(),error: 0)!=10: return false
+    if m[40]!=0 or m[OA_ANSWER]!=0: return false
+    if i==0:
+      m[OA_REPLY]=42
+      if oa_send(edit m: m.as_mut_slice(),error: 0)!=18: return false
+      if oa_send(edit m: m.as_mut_slice(),error: 0)!=0 or m[OA_ANSWER]!=42: return false
+    else:
+      if oa_send(edit m: m.as_mut_slice(),error: 26)!=0 or m[40]!=26: return false
+    if m[14]!=10 or m[OA_REPLY]!=0 or m[OA_FORM]!=0 or m[44]!=0: return false
+  return true
+
+pub fn test_oa_session_projection() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var v: FixedArray[u64,6]=fixed_new()
+  var d: FixedArray[u8,32]=fixed_new()
+  m[4]=9
+  m[5]=1
+  m[56]=2
+  m[57]=3
+  m[OA_ACCOUNT]=4
+  let _=oa_snapshot(m: m.as_slice(),edit view: v.as_mut_slice())
+  if v[0]!=1 or v[1]!=9 or v[2]!=0 or v[3]!=2 or v[4]!=3 or v[5]!=4: return false
+  m[5]=2
+  m[6]=as_u64(OA_Locked)
+  let _=oa_snapshot(m: m.as_slice(),edit view: v.as_mut_slice())
+  if v[0]!=2 or v[1]!=9 or v[2]!=3 or v[3]!=0 or v[4]!=0 or v[5]!=0: return false
+  if oa_revision(present: true,s: b"",edit row: m.as_mut_slice(),edit d: d.as_mut_slice())!=OA_CorruptSession: return false
+  return oa_revision(present: false,s: b"",edit row: m.as_mut_slice(),edit d: d.as_mut_slice())==0 and m[1]==0
+
+pub fn test_oa_clock_resume() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  var w: FixedArray[u8,256]=fixed_new()
+  var d: FixedArray[u8,256]=fixed_new()
+  if oa_entropy(9)!=64 or oa_entropy(12)!=16 or oa_entropy(10)!=0: return false
+  if oa_bank_room(42)!=85 or oa_room(42)!=2636: return false
+  m[1]=77
+  if oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=18: return false
+  if m[1]!=77 or m[43]!=1: return false
+  m[26]=47
+  if oa_step(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=10: return false
+  return m[1]==78 and m[43]==0 and m[28]==47

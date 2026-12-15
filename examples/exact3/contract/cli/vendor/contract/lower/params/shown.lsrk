@@ -1,0 +1,65 @@
+// Domain five of the immutable pair index maps a spelling to the first row.
+// lengths holds the unique candidate byte widths in descending order.
+@export_abi
+pub fn cl_params_shown_new(data: Slice[u8], edit slots: Slice[u32], edit lengths: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<slots.len: slots[i]=0
+  var pos: u32=0
+  var count: u32=0
+  while pos<data.len:
+    let p=cl_params_pair(data:, pos:)
+    if p.end==0: return CL_NONE
+    if cl_params_insert(data:, start: p.key, end: p.value, domain: 5, id: pos, edit slots:)==CL_NONE: return CL_NONE
+    pos=p.end
+    let size=p.value-p.key
+    var at: u32=0
+    while at<count and lengths[at]>size: at=at+1
+    if at<count and lengths[at]==size: continue
+    if count==lengths.len: return CL_NONE
+    var j=count
+    while j>at:
+      lengths[j]=lengths[j-1]
+      j=j-1
+    lengths[at]=size
+    count=count+1
+  return count
+
+@export_abi
+pub fn cl_params_shown_text(message, data: Slice[u8], slots, lengths: Slice[u32], local: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(message): return CL_NONE
+  var pos: u32=0
+  var n: u32=0
+  while pos<message.len:
+    let rest=message.tail(pos)
+    let found=base_find(s: rest, needle: CL_PARAMS_PREFIX, start: 0)
+    if found<0: break
+    let start=as_u32(found)
+    n=cl_put(edit dst:, pos: n, part: rest.take(start))
+    let word=rest.tail(start)
+    var step: u32=0
+    for i in 0..<lengths.len:
+      let length=lengths[i]
+      if length==0 or length>word.len: continue
+      let at=cl_params_bucket(data:, key: word.take(length), domain: 5, slots:)
+      if at==CL_NONE or slots[at]==0: continue
+      let p=cl_params_pair(data:, pos: slots[at+3])
+      if p.end==0: return CL_NONE
+      if local: n=cl_put(edit dst:, pos: n, part: CL_PARAMS_PREFIX)
+      n=cl_put(edit dst:, pos: n, part: data.tail(p.value).take(p.end-p.value))
+      step=length
+      break
+    if step==0:
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_PREFIX)
+      step=6
+    pos=pos+start+step
+  return cl_put(edit dst:, pos: n, part: message.tail(pos))
+
+// Fold records borrow their declaration fields unchanged. This is the
+// only computed field and decides whether the edited design wins.
+@export_abi
+pub fn cl_params_folds(identity, file: Slice[u8], packaged, present: bool) -> bool:
+  facets no_gc, fuel
+  if packaged or not present or file.len<6 or not file.eq_at(file.len-6, b".forma"): return false
+  let after=cl_params_after(s: identity, sep: 35)
+  return after!=0 and after-1==file.len and identity.eq_at(0, file)

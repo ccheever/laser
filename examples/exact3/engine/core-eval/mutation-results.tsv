@@ -1,23 +1,241 @@
-file	seeded	initial_survivors	refused	timeouts	final_survivors
-bounds.lsrk	8	3	8	0	0
-callback.lsrk	8	2	8	0	0
-calls.lsrk	8	3	8	0	0
-decimal.lsrk	8	1	8	0	0
-expressions.lsrk	8	4	8	0	0
-format.lsrk	8	3	8	0	0
-handles.lsrk	8	8	8	0	0
-lib.lsrk	8	3	8	0	0
-lists.lsrk	8	1	8	0	0
-locale.lsrk	8	2	8	0	0
-native_props.lsrk	8	3	8	0	0
-numbers.lsrk	8	0	8	0	0
-record.lsrk	8	0	8	0	0
-redirect.lsrk	8	3	7	0	1
-routes.lsrk	8	3	8	0	0
-strings.lsrk	8	4	7	0	1
-traps.lsrk	8	5	7	0	1
-trig.lsrk	8	2	8	0	0
-types.lsrk	0	0	0	0	0
-value.lsrk	8	8	8	0	0
-wire.lsrk	8	2	8	0	0
-vendor/route/codec.lsrk	8	8	8	0	0
+file	line	column	original	replacement	initial	final
+bounds.lsrk	13	46	"or"	"and"	refused	refused
+bounds.lsrk	17	33	"<"	"<="	refused	refused
+bounds.lsrk	17	5	"size.err!=0 or remaining.len<2"	"true"	refused	refused
+bounds.lsrk	36	21	"or"	"and"	refused	refused
+bounds.lsrk	38	8	"=="	"!="	refused	refused
+bounds.lsrk	44	8	"!="	"=="	refused	refused
+bounds.lsrk	57	14	"!="	"=="	refused	refused
+bounds.lsrk	89	5	"size.nodes<=16777216"	"false"	refused	refused
+bounds.lsrk	91	5	"size.bytes<=67108864"	"false"	refused	refused
+bounds.lsrk	97	13	">"	">="	refused	refused
+bounds.lsrk	104	14	">="	">"	SURVIVED	refused
+bounds.lsrk	110	6	"child.err!=0"	"false"	SURVIVED	refused
+callback.lsrk	23	6	"f.sp==f.base"	"true"	refused	refused
+callback.lsrk	24	6	"f.lp>=f.limit*2"	"false"	SURVIVED	refused
+callback.lsrk	29	7	"=="	"!="	refused	refused
+callback.lsrk	33	5	"op==39"	"false"	refused	refused
+callback.lsrk	34	6	"f.cp>f.limit*2 and f.lp<=mem[f.cp-9]+2"	"false"	refused	refused
+callback.lsrk	34	6	"f.cp>f.limit*2 and f.lp<=mem[f.cp-9]+2"	"true"	refused	refused
+callback.lsrk	35	10	"=="	"!="	refused	refused
+callback.lsrk	39	8	"<"	"<="	SURVIVED	refused
+callback.lsrk	42	9	"=="	"!="	refused	refused
+callback.lsrk	76	9	"=="	"!="	refused	refused
+callback.lsrk	77	6	"h[v]!=1"	"true"	refused	refused
+callback.lsrk	77	6	"h[v]!=1"	"false"	refused	refused
+calls.lsrk	33	81	"or"	"and"	SURVIVED	refused
+calls.lsrk	71	42	"or"	"and"	refused	refused
+calls.lsrk	81	9	"!="	"=="	refused	refused
+calls.lsrk	114	30	"and"	"or"	SURVIVED	refused
+calls.lsrk	114	6	"id==7 and (x<y or (x==y and (raw>>63)!=0))"	"true"	refused	refused
+calls.lsrk	125	5	"not ce_list_head(edit dst:, edit w:, count: n)"	"false"	refused	refused
+calls.lsrk	183	6	"not ce_charge(edit f:, n: count+s.read_u32_le(b+1))"	"true"	refused	refused
+calls.lsrk	204	8	"=="	"!="	refused	refused
+calls.lsrk	220	7	"=="	"!="	refused	refused
+calls.lsrk	277	5	"n==CE_SPACE"	"false"	refused	refused
+calls.lsrk	316	40	"=="	"!="	refused	refused
+calls.lsrk	329	20	"and"	"or"	refused	refused
+decimal.lsrk	26	14	"<"	"<="	refused	refused
+decimal.lsrk	30	14	"<"	"<="	refused	refused
+decimal.lsrk	41	6	"top!=0"	"true"	refused	refused
+decimal.lsrk	100	6	"<"	"<="	SURVIVED	SURVIVED
+decimal.lsrk	118	37	"or"	"and"	refused	refused
+decimal.lsrk	161	5	"j==1"	"false"	refused	refused
+decimal.lsrk	164	5	"j==4"	"false"	refused	refused
+decimal.lsrk	170	6	"=="	"!="	refused	refused
+decimal.lsrk	229	10	"<"	"<="	SURVIVED	refused
+decimal.lsrk	261	5	"n!=3 and n!=8"	"false"	SURVIVED	refused
+decimal.lsrk	279	15	"or"	"and"	refused	refused
+decimal.lsrk	280	5	"at==s.len"	"false"	refused	refused
+expressions.lsrk	7	16	"or"	"and"	refused	refused
+expressions.lsrk	48	9	"true"	"false"	refused	refused
+expressions.lsrk	61	5	"t!=5 and not ce_word(edit dst: h, edit w:, u: count)"	"true"	refused	refused
+expressions.lsrk	67	6	"err!=0"	"true"	refused	refused
+expressions.lsrk	97	7	"bits and x!=y"	"false"	refused	refused
+expressions.lsrk	98	7	"not bits and f64_from_bits(x)!=f64_from_bits(y)"	"false"	refused	refused
+expressions.lsrk	99	6	"tag==1 and s[p+1]!=t[q+1]"	"false"	refused	refused
+expressions.lsrk	161	62	"!="	"=="	refused	refused
+expressions.lsrk	185	6	"h[b]!=1"	"false"	refused	refused
+expressions.lsrk	219	65	">"	">="	refused	refused
+expressions.lsrk	219	24	"<"	"<="	refused	refused
+expressions.lsrk	219	49	"or"	"and"	refused	refused
+format.lsrk	4	58	"!="	"=="	refused	refused
+format.lsrk	127	6	"style==2"	"false"	refused	refused
+format.lsrk	186	6	"ce_is(s: args, p: b, word: b\"currency\")"	"true"	refused	refused
+format.lsrk	203	5	"args[a]==0"	"false"	refused	refused
+format.lsrk	203	5	"args[a]==0"	"true"	refused	refused
+format.lsrk	215	6	"ce_is(s: args, p: d, word: b\"list\")"	"true"	refused	refused
+format.lsrk	234	10	"=="	"!="	refused	refused
+format.lsrk	237	6	"not ce_uint(edit dst:, edit w:, value: as_u64(date.m), width: 2)"	"false"	refused	refused
+format.lsrk	271	5	"not ce_valid_value(args) or args[0]!=14"	"true"	refused	refused
+format.lsrk	271	30	"or"	"and"	SURVIVED	refused
+format.lsrk	289	6	"n>tables.len-pos"	"false"	refused	refused
+format.lsrk	298	6	"n==count and ce_match(s: args, t: name, i: a)"	"false"	refused	refused
+handles.lsrk	37	5	"h[a]==2 and (id==4 or id==23 or id==38 or id==56 or id==62)"	"true"	refused	refused
+handles.lsrk	39	7	"=="	"!="	SURVIVED	refused
+handles.lsrk	40	5	"h[a]!=14"	"true"	refused	refused
+handles.lsrk	40	22	"true"	"false"	refused	refused
+handles.lsrk	42	7	"=="	"!="	SURVIVED	refused
+handles.lsrk	46	6	"id==33"	"true"	refused	refused
+handles.lsrk	52	5	"id==36"	"false"	refused	refused
+handles.lsrk	62	5	"id==58"	"false"	refused	refused
+handles.lsrk	62	7	"=="	"!="	refused	refused
+handles.lsrk	68	8	"not ce_alias(edit f:, edit mem:, at: pos, source: p+5, size: n)"	"false"	refused	refused
+handles.lsrk	82	14	"<"	"<="	refused	refused
+handles.lsrk	90	5	"op==10"	"false"	refused	refused
+lib.lsrk	15	5	"op==44 or op==51 or op==52"	"false"	refused	refused
+lib.lsrk	16	62	"and"	"or"	refused	refused
+lib.lsrk	24	5	"locals.len==0"	"false"	refused	refused
+lib.lsrk	59	38	"not "	""	refused	refused
+lib.lsrk	99	12	"and"	"or"	refused	refused
+lib.lsrk	101	57	"=="	"!="	refused	refused
+lib.lsrk	103	43	"or"	"and"	refused	refused
+lib.lsrk	111	9	"arg>=as_u64((plan.len-24)/4)"	"true"	SURVIVED	refused
+lib.lsrk	136	5	"state.len>=21"	"false"	refused	refused
+lib.lsrk	175	5	"state.len>=20"	"true"	refused	refused
+lib.lsrk	201	9	"=="	"!="	refused	refused
+lib.lsrk	209	6	"(code==6 or code==8) and not ce_put(edit dst:, edit w:, s: b\", index: \")"	"true"	refused	refused
+lists.lsrk	11	7	"t[0]==2 and ce_text_cmp(s:, a: p, t:, b: 0)==0"	"false"	refused	refused
+lists.lsrk	21	5	"not "	""	refused	refused
+lists.lsrk	37	5	"not "	""	refused	refused
+lists.lsrk	79	5	"keys[a]==2"	"false"	refused	refused
+lists.lsrk	114	7	"mid>n"	"false"	SURVIVED	SURVIVED
+lists.lsrk	119	8	"i<mid and j<hi"	"false"	refused	refused
+lists.lsrk	119	8	"i<mid and j<hi"	"true"	refused	refused
+lists.lsrk	145	39	"or"	"and"	refused	refused
+lists.lsrk	156	61	"!="	"=="	refused	refused
+lists.lsrk	157	6	"s[p]==2 and not ce_copy(edit dst:, edit w:, s:, a: p+5, z: q)"	"false"	refused	refused
+lists.lsrk	165	7	"=="	"!="	refused	refused
+lists.lsrk	166	5	"op==17"	"false"	refused	refused
+locale.lsrk	66	5	"y==0 or y>9999 or m==0 or m>12 or d==0 or d>31"	"true"	refused	refused
+locale.lsrk	66	10	"or"	"and"	SURVIVED	refused
+locale.lsrk	67	37	"and"	"or"	refused	refused
+locale.lsrk	67	5	"(m==4 or m==6 or m==9 or m==11) and d==31"	"true"	refused	refused
+locale.lsrk	70	7	">"	">="	refused	refused
+locale.lsrk	100	16	">="	">"	refused	refused
+locale.lsrk	100	5	"not (offset>=-1080.0 and offset<=1080.0) or x!=x"	"true"	refused	refused
+locale.lsrk	102	5	"wall< -62135596800000.0 or wall>253402300799999.0"	"true"	refused	refused
+locale.lsrk	106	5	"at==s.len"	"true"	refused	refused
+locale.lsrk	175	7	"not "	""	SURVIVED	refused
+locale.lsrk	180	6	"v>=1000"	"false"	refused	refused
+locale.lsrk	222	75	"false"	"true"	refused	refused
+native_props.lsrk	4	7	"!="	"=="	refused	refused
+native_props.lsrk	13	6	"c>=48 and c<=57"	"true"	refused	refused
+native_props.lsrk	80	7	"<"	"<="	SURVIVED	refused
+native_props.lsrk	93	10	"false"	"true"	refused	refused
+native_props.lsrk	116	8	"=="	"!="	refused	refused
+native_props.lsrk	143	7	">="	">"	refused	refused
+native_props.lsrk	146	9	"<"	"<="	refused	refused
+native_props.lsrk	159	17	"or"	"and"	refused	refused
+native_props.lsrk	193	15	"=="	"!="	refused	refused
+native_props.lsrk	211	8	"fields==CE_BAD or schema[fields]!=91"	"true"	refused	refused
+native_props.lsrk	221	53	"true"	"false"	refused	refused
+native_props.lsrk	253	7	"s[v]==2"	"false"	refused	refused
+numbers.lsrk	17	6	"x==0"	"false"	refused	refused
+numbers.lsrk	53	12	">"	">="	refused	refused
+numbers.lsrk	61	16	"and"	"or"	refused	refused
+numbers.lsrk	79	5	"scale>=-27 and scale<=27"	"true"	refused	refused
+numbers.lsrk	86	5	"a[1]!=0"	"false"	refused	refused
+numbers.lsrk	117	35	"or"	"and"	refused	refused
+numbers.lsrk	163	12	"or"	"and"	SURVIVED	refused
+numbers.lsrk	166	6	"not ce_number(edit dst:, edit w:, raw:, js: mode!=1)"	"true"	refused	refused
+numbers.lsrk	170	9	"=="	"!="	refused	refused
+numbers.lsrk	171	14	"and"	"or"	refused	refused
+numbers.lsrk	177	5	"raw!=bits and bits!=0"	"false"	refused	refused
+numbers.lsrk	188	89	"!="	"=="	refused	refused
+record.lsrk	18	6	"b<32"	"true"	refused	refused
+record.lsrk	19	7	"not "	""	refused	refused
+record.lsrk	20	7	"not ce_byte(edit dst:, edit w:, b: ce_hex(b>>4))"	"false"	refused	refused
+record.lsrk	28	5	"t==0"	"true"	refused	refused
+record.lsrk	31	6	"=="	"!="	refused	refused
+record.lsrk	32	5	"t==2"	"true"	refused	refused
+record.lsrk	39	5	"not ce_put(edit dst:, edit w:, s: prefix)"	"true"	refused	refused
+record.lsrk	44	8	"left[0]!=0 or depth!=0"	"false"	refused	refused
+record.lsrk	50	7	"not ce_byte(edit dst:, edit w:, b: 44)"	"true"	refused	refused
+record.lsrk	54	22	"=="	"!="	refused	refused
+record.lsrk	54	10	"=="	"!="	refused	refused
+record.lsrk	55	7	"depth+1>=left.len"	"false"	SURVIVED	refused
+redirect.lsrk	5	6	"a.len<48 or p.len<48"	"false"	refused	refused
+redirect.lsrk	7	6	"a.len<p.len"	"false"	refused	refused
+redirect.lsrk	11	16	"<"	"<="	refused	refused
+redirect.lsrk	20	19	"<"	"<="	refused	refused
+redirect.lsrk	22	21	"<"	"<="	refused	refused
+redirect.lsrk	45	49	"=="	"!="	refused	refused
+redirect.lsrk	45	44	"true"	"false"	SURVIVED	refused
+redirect.lsrk	46	61	"false"	"true"	SURVIVED	SURVIVED
+redirect.lsrk	47	6	"a[2]!=0"	"true"	refused	refused
+redirect.lsrk	47	6	"a[2]!=0"	"false"	refused	refused
+redirect.lsrk	116	76	"false"	"true"	SURVIVED	refused
+redirect.lsrk	118	14	"=="	"!="	refused	refused
+routes.lsrk	40	9	"!="	"=="	refused	refused
+routes.lsrk	108	6	"rtAdd(a: params, v: empty, edit h:)==0"	"true"	refused	refused
+routes.lsrk	152	9	"!="	"=="	refused	refused
+routes.lsrk	174	16	"!="	"=="	refused	refused
+routes.lsrk	185	6	"rtAdd(a: seen, v: name, edit h:)==0"	"false"	SURVIVED	refused
+routes.lsrk	215	5	"arg!=0 and rtAppend(dst: message, a: arg, edit h:)==0"	"false"	refused	refused
+routes.lsrk	224	10	">="	">"	refused	refused
+routes.lsrk	229	58	"=="	"!="	refused	refused
+routes.lsrk	395	15	"<"	"<="	refused	refused
+routes.lsrk	408	72	"=="	"!="	refused	refused
+routes.lsrk	459	9	"=="	"!="	refused	refused
+routes.lsrk	466	5	"names==0"	"true"	refused	refused
+strings.lsrk	69	22	"false"	"true"	refused	refused
+strings.lsrk	81	22	"false"	"true"	SURVIVED	refused
+strings.lsrk	86	6	">"	">="	refused	refused
+strings.lsrk	146	16	">="	">"	SURVIVED	SURVIVED
+strings.lsrk	241	51	"false"	"true"	refused	refused
+strings.lsrk	245	9	"not ce_unit(edit dst:, edit w:, c: 55296+((u-65536)>>10))"	"true"	refused	refused
+strings.lsrk	264	20	"and"	"or"	SURVIVED	refused
+strings.lsrk	268	6	"not "	""	refused	refused
+strings.lsrk	286	5	"not ce_valid(s)"	"true"	refused	refused
+strings.lsrk	292	37	"!="	"=="	refused	refused
+strings.lsrk	292	12	"and"	"or"	refused	refused
+strings.lsrk	300	6	"=="	"!="	refused	refused
+traps.lsrk	26	5	"code==13"	"true"	refused	refused
+traps.lsrk	37	6	"not "	""	refused	refused
+traps.lsrk	39	14	"and"	"or"	refused	refused
+traps.lsrk	61	5	"code==19 and not ce_put(edit dst:, edit w:, s: b\"the row key contains a non-finite number\")"	"false"	refused	refused
+traps.lsrk	79	10	"<"	"<="	refused	refused
+traps.lsrk	103	17	"<"	"<="	refused	refused
+traps.lsrk	155	7	"not ce_uint(edit dst:, edit w:, value: as_u64(e[i+1]), width: 1)"	"false"	refused	refused
+traps.lsrk	173	63	"false"	"true"	SURVIVED	refused
+traps.lsrk	198	21	">"	">="	refused	refused
+traps.lsrk	207	38	"and"	"or"	refused	refused
+traps.lsrk	207	8	"=="	"!="	refused	refused
+traps.lsrk	220	36	">"	">="	SURVIVED	refused
+value.lsrk	8	7	">="	">"	SURVIVED	refused
+value.lsrk	13	7	"s.len-p<8"	"false"	SURVIVED	refused
+value.lsrk	20	11	"or"	"and"	refused	refused
+value.lsrk	21	6	"t==5"	"true"	refused	refused
+value.lsrk	24	16	"!="	"=="	refused	refused
+value.lsrk	52	14	"<"	"<="	refused	refused
+value.lsrk	96	20	"!="	"=="	refused	refused
+value.lsrk	103	31	"=="	"!="	SURVIVED	refused
+value.lsrk	104	9	"=="	"!="	refused	refused
+value.lsrk	114	8	"n>names.len-a-4"	"false"	refused	refused
+value.lsrk	121	7	"stack.len-level<6"	"false"	SURVIVED	refused
+value.lsrk	135	29	"!="	"=="	SURVIVED	refused
+vendor/route/codec.lsrk	10	6	"<"	"<="	SURVIVED	refused
+vendor/route/codec.lsrk	21	5	"c==224 and b<160 or c==237 and b>159"	"false"	refused	refused
+vendor/route/codec.lsrk	44	6	"<"	"<="	SURVIVED	refused
+vendor/route/codec.lsrk	62	6	"d==16"	"true"	refused	refused
+vendor/route/codec.lsrk	98	8	"d!=98 and d!=102 and d!=110 and d!=114 and d!=116"	"true"	refused	refused
+vendor/route/codec.lsrk	111	31	"and"	"or"	refused	refused
+vendor/route/codec.lsrk	136	6	"pos>=src.len or h[5]!=0"	"true"	refused	refused
+vendor/route/codec.lsrk	141	32	"=="	"!="	refused	refused
+vendor/route/codec.lsrk	149	8	"pos>=src.len"	"false"	refused	refused
+vendor/route/codec.lsrk	162	12	"or"	"and"	refused	refused
+vendor/route/codec.lsrk	171	11	"c==34"	"true"	SURVIVED	refused
+vendor/route/codec.lsrk	247	8	"k==RT_LIST"	"true"	refused	refused
+wire.lsrk	18	6	"CE_OP_NAMES[i]==0"	"true"	SURVIVED	refused
+wire.lsrk	78	6	"op==41"	"false"	refused	refused
+wire.lsrk	81	8	"=="	"!="	refused	refused
+wire.lsrk	110	5	"code==3"	"false"	refused	refused
+wire.lsrk	115	5	"code==6 and not ce_put(edit dst:, edit w:, s: b\"invalid jump target \")"	"true"	refused	refused
+wire.lsrk	117	5	"not ce_uint(edit dst:, edit w:, value: as_u64(value), width: 1)"	"true"	refused	refused
+wire.lsrk	130	14	"<"	"<="	refused	refused
+wire.lsrk	141	6	"not ce_uint(edit dst:, edit w:, value: h>>32, width: 1)"	"true"	refused	refused
+wire.lsrk	151	5	"n==CE_BAD or offset>=n"	"false"	refused	refused
+wire.lsrk	176	8	"n>1"	"false"	refused	refused
+wire.lsrk	179	6	"markers[mid]<=pc"	"true"	refused	refused
+wire.lsrk	219	5	"value>=count"	"true"	refused	refused

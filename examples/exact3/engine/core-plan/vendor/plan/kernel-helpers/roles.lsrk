@@ -70,6 +70,12 @@ pub fn kh_face_color(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
 	let s=raw.tail(t.a).take(t.b-t.a)
 	if s.len==0: return 0
 	if s[0]!=35:
+		// 4..6 request handles from the kernel's wide, platform and
+		// profiled color tables. Ordinary values need no external state.
+		if s.len>=23 and s.eq_at(0,b"-exact-platform-color(") and s[s.len-1]==41:
+			if kh_platform_fallback(s.tail(22).take(s.len-23)): return 5
+			return 0
+		if s.len>=9 and gr_ci(a:s.take(8),b:b"color(--") and s[s.len-1]==41: return 6
 		let role=kh_role(s)
 		if role!=KH_NO:
 			dst[0]=role
@@ -80,11 +86,36 @@ pub fn kh_face_color(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
 			if comma>=body.len: return 0
 			let a=svg_parse_srgb(body.take(comma))
 			let b=svg_parse_srgb(body.tail(comma+1))
-			if a==0 or b==0: return 0
+			if a==0 or b==0:
+				let left=color_parse(body.take(comma))
+				let right=color_parse(body.tail(comma+1))
+				if left.tag==2 or right.tag==2: return 4
+				return 0
 			dst[0]=as_u32(a)
 			dst[1]=as_u32(b)
 			return 2
 	let fixed=svg_parse_srgb(s)
-	if fixed==0: return 0
+	if fixed==0:
+		let parsed=color_parse(s)
+		if parsed.tag==2: return 4
+		return 0
 	dst[0]=as_u32(fixed)
 	return 1
+
+// A platform reference can request interning only after its legacy fallback
+// is known. A nested comma in rgb() or light-dark() stays in the fallback.
+fn kh_platform_fallback(body: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var depth: i32=0
+	for i in 0..<body.len:
+		if body[i]==40: depth+=1
+		if body[i]==41: depth-=1
+		if body[i]==44 and depth==0: start=i+1
+	let tail=body.tail(start)
+	let t=sc_trim(tail)
+	let s=tail.tail(t.a).take(t.b-t.a)
+	if s.len<12 or not s.eq_at(0,b"light-dark(") or s[s.len-1]!=41: return svg_parse_srgb(s)!=0
+	let pair=s.tail(11).take(s.len-12)
+	let comma=svg_top_level_comma(pair)
+	return comma<pair.len and svg_parse_srgb(pair.take(comma))!=0 and svg_parse_srgb(pair.tail(comma+1))!=0

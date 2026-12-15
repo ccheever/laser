@@ -52,3 +52,11 @@ was first after frames. A group is reserved via the state column alone.
 The original groups and their ownership lists stay frozen. The joined
 coverage gate rejects a duplicate or an out-of-group claim even if its
 rung is weaker. Styles uses the same property kind numbers as inline.
+
+## 05:09 Pacific, December 15
+
+The generator now emits the original ordered tree for every development
+and held-out seed. Its arena is private. lc_generate_generate writes a
+preorder transfer buffer documented in generator/README.md. The three
+variety projections still borrow the ledger keys. No changes to shared
+records. No additional group lane appeared at the 05:07 merge.

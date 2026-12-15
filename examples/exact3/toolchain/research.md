@@ -196,3 +196,83 @@ remaining failure was the same pinned diagnostic mismatch. The
 dependent recorded 0 payload calls. The full launcher correctly
 returned a failure, with the successful differential results retained
 in [evidence.json](evidence.json). No file earns rung 3.
+
+## Storage and the combined build
+
+The runner checks each vendored base file against the published snapshots.
+Both direct and transitive copies now match 006. The two-module probe
+passed all 26 declarations by value, checking every field at both calls.
+See PLAN.md for the boundary and the lane blockers for negative probes.
+The linked runner preserves failing group and Cargo outcomes separately.
+
+In the first storage replay Lean approved 266 sites and left 128 checked.
+The 133 vectors and one cleanup test passed all three arms and Wasm. The
+first mutation run found a misspelled edit target in the seed list. After
+correcting the target the same replay refused all 13 edits. Native reads
+compare the complete Rust result, while their stored request traces are
+observations of K, useful for regression testing only. There is no Windows
+host result. K owns the time conversion of the reference timestamp helper
+on synthetic tick counts. Rust still owns the NT calls and marker serde.
+
+## Generated comparisons and cache publication
+
+The byte generator starts from the stock fixtures, crosses image
+fragments, perturbs fields, saturates lengths and offsets, replaces
+byte ranges, varies paths and injects non-UTF-8. It compares the
+complete result for one million inputs per policy on four host targets,
+Android, two iOS binary kinds and two unsigned policies. All nine million
+matched. DLLs reached solely by directory traversal have fixed host
+comparisons. The generated suite does not create a million directories.
+
+Storage matched five million generated inputs split evenly between
+scheme recognition, origin checks, record serialization and both public
+confined reads. K quotes both paths with the shared JSON writer and
+drives ignore-rule creation, record publication and cleanup. The first
+overlay after these changes reached K 4,150 times in storage and 120 in
+payload. All 96 toolchain tests passed. The CLI hit storage twice, with
+166 passes and the same one diagnostic failure. A nested Python launcher
+also supplied an incompatible default SDK to the storage child. The
+launcher now passes the selected compatible CLT stubs to each child.
+
+In isolation the cache installer and storage built with 840 Lean-approved
+sites and 480 residual checks. A fresh harvest matched 161 vectors, 22
+pairs of app directory snapshots and 75 install comparisons, including
+name collisions, private writes, modes and losing a rename race. All
+three arms and Wasm passed the 161 cases and private tests, including
+simulated sync failures before and after publication. The replay refused
+25 targeted changes. Follow-up kmutate runs refused 35 out of 36 sampled
+changes after adding missing edge cases. The sole equivalent boundary
+change is in mutation-survivors.tsv. The cache marker serde operations,
+verification of the manifest and file hashes, and collection of metadata
+still run in Rust. There is no Windows execution claim.
+
+## Directory identities and completion markers
+
+A traversal of the written path and a traversal of its canonical
+ancestors serve different purposes. The former follows one link at a
+time, checking every lookup directory. The latter determines nesting.
+The K jobs matched 982 stock comparisons, including the complete order
+of device and inode pairs. A generated million no-link paths also
+matched every successive metadata and link-read argument.
+
+The marker reader takes JSON events directly, accepts map and sequence
+forms and skips discarded fields without going through a Value tree.
+It refuses duplicate struct fields but keeps the last occurrence of a
+file name. SHA-256 is from the unmodified base module. The Rust harness
+uses the original derives for independent answers. The disposable cache
+adapter uses K for both directions. The separate archive Manifest type
+still runs through the original Rust decoder.
+
+The seven storage generators now include a million markers, with
+accepted records compared in both directions and malformed bytes
+compared for refusal. The first 214 fixed cases passed three arms,
+Wasm and 40 targeted edits. The first Wasm build of the test itself
+hit the Lean cutpoint limit. Moving row packing to a separate helper
+with an order-slice loop resolved it. Two more fixed cases for empty
+unknown keys and negative timestamp fractions brought the replay to
+216. Of 60 sampled edits to the ten storage modules, the two equivalent
+boundary edits are explained in mutation-survivors.tsv.
+
+The direct marker overlay passed all 96 toolchain tests and exercised
+all 30 K entries. Its CLI run passed 166 and failed only the previously
+reproduced diagnostic fixture. The stock disagreement remains blocking.

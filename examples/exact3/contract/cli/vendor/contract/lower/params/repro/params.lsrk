@@ -1,0 +1,8 @@
+// The edited file is known. Only a checked fold can say whether an
+// alias to another length is within 0..10 on every profile.
+pub fn test_cl_repro_param_alias() -> bool:
+  facets no_gc, fuel
+  if not cl_params_folds(identity: b"a.forma#C", file: b"a.forma", packaged: false, present: true): return false
+  var v: FixedArray[u64,3]=fixed_new()
+  var msg: FixedArray[u8,64]=fixed_new()
+  return cl_params_range(present: true, text: b"0..10", edit values: v.as_mut_slice(), edit why: msg.as_mut_slice())==0

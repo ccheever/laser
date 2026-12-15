@@ -48,3 +48,8 @@ pub fn cl_color_profile_error(profile,attr: Slice[u8], missing: bool, edit dst: 
   n=cl_put(edit dst:,pos: n,part: b"`: `")
   n=cl_put(edit dst:,pos: n,part: attr)
   return cl_put(edit dst:,pos: n,part: b"` is not a descriptor here; a profile takes `src` (an ICC file in the app's assets) and `rendering-intent` (relative-colorimetric, absolute-colorimetric, perceptual or saturation)")
+
+@export_abi
+pub fn cl_assets_default_intent(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_put(edit dst:,pos: 0,part: b"relative-colorimetric")

@@ -12,3 +12,18 @@ pub fn wg_surface_edit(staged, waiting, present, attached: bool) -> u32:
 	if present==attached: return 0
 	if attached: return 2
 	return 3
+
+// Native receipt layout: texture index and generation, width and height.
+// Install writes both fields. Resize publishes only the extent, present
+// only the handle. Failed configuration never reaches this transition.
+@export_abi
+pub fn wg_receipt(edit slot: Slice[u32], op, index, generation, width, height: u32) -> u32:
+	if op!=1:
+		slot[0]=index
+		slot[1]=generation
+	if op!=2:
+		slot[2]=width
+		slot[3]=height
+	if op==2: return 2
+	if op==0: return 1
+	return 0

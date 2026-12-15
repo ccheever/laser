@@ -1,0 +1,38 @@
+// Numbered inventory distinguishes an unrelated Unix leaf from a name
+// which parses successfully but does not round-trip in decimal.
+const FH_OTHER_LEAF: u64=4294967296
+const FH_BAD_NUMBER: u64=4294967297
+@export_abi
+pub fn fh_numbered_leaf(name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if name.len==0: return FH_OTHER_LEAF
+	var at: u32=0
+	if name[0]==43: at=1
+	if name.len==at: return FH_OTHER_LEAF
+	var number: u64=0
+	for i in at..<name.len:
+		let c=name[i]
+		if c<48 or c>57: return FH_OTHER_LEAF
+		number=number*10+as_u64(c-48)
+		if number>4294967295: return FH_OTHER_LEAF
+	if at!=0 or (name.len>1 and name[0]==48): return FH_BAD_NUMBER
+	return number
+
+// Account after each successful write prefix, including a torn write.
+// The held total always includes the previous length.
+@export_abi
+pub fn fh_legacy_length(old: u64, offset: u64, written: u64) -> u64:
+	let end=offset+%written
+	if end>old: return end
+	return old
+
+@export_abi
+pub fn fh_legacy_held(total: u64, old: u64, size: u64) -> u64:
+	return total-%old+%size
+
+@export_abi
+pub fn fh_legacy_available(blocks: u64, size: u64) -> u64:
+	if size==0: return 0
+	if blocks>18446744073709551615/size: return 18446744073709551615
+	return blocks*size

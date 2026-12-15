@@ -1,0 +1,13 @@
+fn sw_test_job_pages(edit state: Slice[u32], edit pins: Slice[u64], stack: Slice[u64], edit request: Slice[u64], room: u64) -> u32:
+	facets no_gc, fuel
+	var credit=room
+	var header: u64=64
+	for j in 0..<18:
+		let op=sw_job_page(state:, pins:, stack:, room: credit, header:, edit request:)
+		if op!=2: return op
+		credit-=4096+header
+		header=0
+		if sw_job_pin(edit state:, edit pins:, file: as_u32(request[0]), offset: request[1])==SW_NONE: return SW_NONE
+		if state[1]==4 and not sw_job_grow(state:, edit pins:): return SW_NONE
+		if not sw_job_pop(edit state:): return SW_NONE
+	return SW_NONE

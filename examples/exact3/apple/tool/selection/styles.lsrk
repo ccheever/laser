@@ -1,0 +1,124 @@
+// Kernel style bit indexes the original schema metadata. Low to high:
+// layout, border field, overflow axis, background paint, typography,
+// styled measurement and heading-only. No entry means an unknown style.
+const AT_STYLE_FACTS: Slice[u8]=b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x05\x05\x00\x01\x01\x01\x01\x01\x01\x31\x03\x03\x03\x03\x08\x00\x02\x02\x02\x02\x02\x02\x02\x02\x00\x00\x00\x00\x00\x00\x00\x61\x61\x31\x31\x20\x71\x31\x30\x31\x31\x30\x00\x00\x31\x00\x00\x01\x00\x00\x00\x00\x00\x00\x01\x03\x03\x03\x03\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x31\x08\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x31\x00\x01\x01\x01\x00\x00\x00\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x31\x31\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x01\x01\x01\x00\x03\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x01\x01\x01\x00\x01\x01\x01\x01\x00\x00\x00\x00"
+
+// Native style groups are disjoint in the scene table.
+fn at_selection_native_group(id: u32) -> u32:
+	if id==58 or id==145 or id==192: return 1
+	if id==85: return 2
+	if id==81 or id==82: return 3
+	if id==48 or id==127: return 4
+	if id==80 or id==205: return 5
+	return 0
+
+fn at_selection_native_prop(id: u32) -> bool:
+	if id==2 or id==39 or id==57 or id==58 or id==62: return true
+	if id==230 or id==252: return true
+	return id>=314 and id<=316
+
+fn at_selection_has_style_group(bindings: Slice[u8], group: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]==1 and at_selection_native_group(id: bindings.read_u16_le(at+1))==group: return true
+	return false
+
+@export_abi
+pub fn at_selection_authored_native_hints(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]==0 and at_selection_native_prop(id: bindings.read_u16_le(at+1)): return true
+	return at_selection_has_style_group(bindings:, group: 5)
+
+@export_abi
+pub fn at_selection_colour_scopes(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_style_group(bindings:, group: 1)
+
+@export_abi
+pub fn at_selection_scroll_indicators(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_style_group(bindings:, group: 2)
+
+@export_abi
+pub fn at_selection_snap(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_style_group(bindings:, group: 3)
+
+@export_abi
+pub fn at_selection_visual_effects(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_style_group(bindings:, group: 4) or at_selection_has_prop(bindings:, id: 265)
+
+@export_abi
+pub fn at_selection_appearance_effects(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_visual_effects(bindings:) or at_selection_snap(bindings:)
+
+@export_abi
+pub fn at_selection_requires_label_breaks(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]!=1: continue
+		let id=bindings.read_u16_le(at+1)
+		if id==178 or id==201: return true
+	return false
+
+fn at_selection_selects_style(bindings: Slice[u8], paint: bool) -> bool:
+	facets no_gc, fuel
+	for i in 0..<bindings.len/12:
+		let at=i*12
+		if bindings[at]!=1: continue
+		let id=bindings.read_u16_le(at+1)
+		if id>=AT_STYLE_FACTS.len: continue
+		let flags=AT_STYLE_FACTS[id]
+		if paint:
+			if (flags&10)!=0: return true
+		else:
+			if (flags&1)==0 or (flags&6)!=0: return true
+	return false
+
+@export_abi
+pub fn at_selection_appearance(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_selects_style(bindings:, paint: false)
+
+@export_abi
+pub fn at_selection_emits_paint(bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_selects_style(bindings:, paint: true)
+
+// A heading suppresses an implicit heading-only style on this node.
+// The same style explicitly written by the author remains observable.
+fn at_selection_has_text_style(nodes, bindings: Slice[u8], mask: u8) -> bool:
+	facets no_gc, fuel
+	for i in 0..<nodes.len/33:
+		let first=nodes.read_u32_le(i*33+13)
+		let n=nodes.read_u32_le(i*33+17)
+		var heading=false
+		for j in 0..<n:
+			let at=(first+j)*12
+			if ast_heading(kind: as_u32(bindings[at]), id: bindings.read_u16_le(at+1)): heading=true
+		for j in 0..<n:
+			let at=(first+j)*12
+			if bindings[at]!=1: continue
+			let id=bindings.read_u16_le(at+1)
+			if id>=AT_STYLE_FACTS.len: continue
+			let flags=AT_STYLE_FACTS[id]
+			if (flags&mask)==0: continue
+			if heading and bindings[at+11]==0 and (flags&64)!=0: continue
+			return true
+	return false
+
+@export_abi
+pub fn at_selection_typography(nodes, bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_text_style(nodes:, bindings:, mask: 16)
+
+@export_abi
+pub fn at_selection_text_styles(nodes, bindings: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_selection_has_text_style(nodes:, bindings:, mask: 32)

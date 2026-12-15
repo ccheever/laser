@@ -10,13 +10,15 @@ The [flow group](flow/README.md) implements block justification, child
 state transitions and float placement. It also routes relative offsets
 through the vendored layout API. The [position group](position/README.md)
 handles out-of-flow boxes, solver requests, forwarding and publication.
+The [shaping group](shaping/README.md) maintains prepared-core recency,
+batch requests, replies, failed-run reconstruction and metric lookup.
 Shipping Rust remains in place. A name in this index alone earns no coverage.
 
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
-scheduling, text, styles, the graph and other file groups still run in Rust.
+scheduling, inline orchestration, styles, the graph and other file groups still run in Rust.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
@@ -120,11 +122,23 @@ Rust, Clang, ar and Node. The native measurements use /usr/bin/time and report R
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential, build and measurement harness under oracle has 1,794 source lines
-excluding data and generated bindings. The forwarding adapter has 89.
-None count as K ownership. See [research](research.md) for the results,
-limits and the separate corpus failure.
+The table counts physical lines in each oracle directory. Adapter
+counts cover handwritten Rust in adapter/. Harness counts include
+the recorder, builders, tests and injection scripts, including any
+injected snippets. Generated bindings, data, vendor code and all
+scaffolding are excluded from coverage.
 
+| Directory | Adapter | Harness |
+|---|---:|---:|
+| oracle | 89 | 1,845 |
+| geometry/oracle | 439 | 2,836 |
+| flow/oracle | 918 | 743 |
+| position/oracle | 313 | 456 |
+| shaping/oracle | 414 | 733 |
+| lines/oracle | 427 | 680 |
+| inline/oracle | 700 | 961 |
+
+See [research](research.md) for results, limits and the separate corpus failure.
 
 After the unmodified suites the root check tests each native adapter
 route against stock Rust. A scratch-only switch skips one call at a time.
@@ -146,3 +160,26 @@ kmutate "$file" --root . --run "python3 -B oracle/mutant.py $file" \
 [Equivalent mutations](mutation-survivors.tsv) lists each surviving
 edit that preserves the computation. Tests for any other survivor
 belong with the implementation.
+
+The root check compares each vendored base input with the published
+versions in `../../base/snapshot`. When testing an isolated copy of the
+crate, point `EXACT3_SNAPSHOTS` to a copy of that directory from the
+same checkout. The check rejects both local edits and older versions.
+
+For groups following geometry, the group check
+reconstructs the Rust fixture before replay and builds the combined
+library for integration. The full root check runs all group checks.
+Use the group's mutate mode with each file listed in its SOURCES
+for a local fault sweep. For example, with a separate temporary
+output directory per worker, run
+
+```sh
+kmutate lines/pending.lsrk --root . --run "./lines/check.sh mutate" \
+    --max 40 --jobs 1 --timeout 45 --out "$TMPDIR/pending.tsv"
+```
+
+The group evidence distinguishes test crossings from distinct
+input and reply pairs. A test may have only metric crossings when the
+frame bypasses a phase. For the lines group the check captures those
+cases separately and checks their recorded arguments and results
+against the geometry fixture.

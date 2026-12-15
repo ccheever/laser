@@ -93,3 +93,57 @@ uses float literals such as `2.55000000000000000e2f` at the division
 site. [The original failing expression](oracle/f32.lsrk) is now a required
 three-arm regression. The circle, raster ramp, events and narrow stroke
 checks remain in place.
+
+## Clean checkout and coverage
+
+The final implementation and harness ran from an archive of 215afb8ec on
+Linux x86-64 with Rust 1.100.1 and compiler 2f0700f0. All 168 files under
+the archived crate directory had identical hashes after the run.
+`./check.sh build` also passed with fresh cache and output directories
+and RUST_TREE, R, KPORT and LANE_ROOT unset. The ordinary check used
+RUST_TREE, with KPORT and LANE_ROOT unset. macOS arm64 remains untested.
+
+[Evidence](evidence.json) records all 16 coverage rows at native rung 3.
+The nine complete sources have 2,277 newlines and the seven replayed test
+files have 2,016. Each of the original and integrated suites passed 51
+crate tests and 32 dependent tests, with none ignored. The trace comparison
+matched 76,747 callbacks, 4,940 refusals and 6,923 image inputs. The limit
+probe matched four constructors and 1,293 calls, including 1,070 successes.
+
+Three-arm replay passed 310 sessions with 387 callbacks, 34 solid cases,
+11 private tests, 52 edge checks and 33 boundary groups. The binary32
+regression also passed. All 30 fixed mutations failed their intended
+tests, including M7 and both pixel regressions. The separate native driver
+also rejected M7 and both unconditional clear-scan clamps.
+
+The solid Wasm module passed 34 vectors under Node. The full engine still
+fails the freestanding build with `unknown type name 'LaserArena'`.
+[The isolated arena example](oracle/arena.lsrk) fails on the same pin.
+The check preserves the failed build's status and diagnostic.
+
+## Additional clear regression
+
+The independent run exposed another shape fault after the clean run.
+Setting the first row unconditionally to each edge's top can miss rows
+when the closing edge starts below the minimum. For a 4 by 2 rectangle
+at the origin, transform [1, -0.5, 0, 1, 0, 2] and a 4 by 4 canvas,
+Rust's original shapes::aliased returned spans [3,4), [1,4), [0,3),
+[0,1) with 80 of 100 points remaining. I extended `test_cp_clear_fit`
+with these answers, then reran the affected private suite using the
+check's generator and the same engine. All 63 passed on three arms with
+the same command and counts recorded in the evidence. The native driver
+passed all 440 cases and rejected the changed comparison on reseeding.
+No implementation or binding changed after the clean run.
+
+## Independent mutation results
+
+The audit campaign used kmutate seed 1, 40 changes for each of the 14
+local K implementation files, with the native driver in each copy.
+Tests were added during the campaign. Of 560 changes, 545 were refused
+immediately, 15 survived and none timed out. I reapplied all 15 edits
+to the final 440-case driver. Nine more were refused. The resulting
+554 refusals include the one-past-end pixel read caught by a checked
+access. The other six preserve the result. The [audit ledger](oracle/audit-faults.tsv)
+maps the 15 edits to their tests or [equivalence explanations](mutation-survivors.tsv).
+The equality edit on shapes.lsrk line 137 listed for the earlier campaign
+differs from the unconditional assignment rejected in this one.

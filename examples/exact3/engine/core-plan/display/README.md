@@ -47,6 +47,15 @@ callbacks. The adapter stops polling choice and column callbacks when
 their streams terminate. K selects from the replies. The full crate and
 its dependencies remain outside this group's ownership.
 
+### Audit boundaries
+
+Promotion storage follows the projected node visits. Each visit takes
+four input words and writes up to three output words. The loan uses
+the entire projected word count as its capacity, so nodes may share
+binding ranges. Caption operations 40 and 57 use a four-word header
+containing the button ID, parent ID, node type and parent presence.
+Presence distinguishes an absent parent from every u32 ID.
+
 ## Checks
 
 Use the [port environment](../../../PORTING.md) with the pinned compiler,
@@ -61,15 +70,17 @@ mutation checks and unchanged Cargo tests, and writes [evidence.json](evidence.j
 The default check exits nonzero on the [stock census failure](BLOCKERS.md).
 Only scratch copies receive the observer or replacements.
 
-- `./check.sh quick` uses the recorded scope trace and skips integration and kmutate.
+- `./check.sh quick` runs the adapter differential, both generators, both
+  target replays and the named audit faults. It uses the recorded scope
+  trace and skips the Cargo test suites and per-file kmutate samples.
 - `./check.sh build` builds the K library without Rust source. Set
   `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN` when pin files and Git trees are unavailable.
 - `./check.sh mutate` runs the per-file sample against committed packets.
 - `./check.sh bench` prints paired optimized scans of the 16-bit ID space.
   See [research.md](research.md) for timing and memory limits.
 
-Scaffolding excluded from coverage totals 960 Rust adapter lines, 601 other
-Rust harness lines and 924 lines of check scripts, probes and K replay code.
+Scaffolding excluded from coverage totals 964 Rust adapter lines, 1,150 other
+Rust harness lines and 1,102 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
 
 The standalone replay reserves 128 KiB of wasm stack. The library takes
@@ -77,10 +88,15 @@ caller loans on both targets. The whitespace comparison calls K for each
 valid Unicode scalar and compares with the active Rust toolchain.
 The [generated differential](oracle/generated.rs) compares the Rust and
 K promotion rows, predicate and diagnostic on a million plans, with seed
-`0x1709`. It also compares UTF-8 errors on a million byte slices. Two
-scratch changes replace the adapter's K calls with early results. The
-unmodified probes must pass and each bypass must fail. The runner checks
-the compiler digest again at the end of the run.
+`0x1709`. It also compares UTF-8 errors on a million byte slices. The
+[adapter check](oracle/adapter_probe.py) compiles the three adapters
+beside the reference modules and counts calls at the generated ABI.
+It compares cold and cached display decisions and the full unread mask.
+It injects two early returns, in addition to the two existing bypass
+probes. All four must fail. [The text generator](oracle/grammar.rs)
+uses seed `0x1258` for a million cases per path. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the tested operations.
+The runner checks the compiler digest again at the end of the run.
 No floating-point function returns a NaN in this interface.
 
 The mutation command runs the default sample with seed 1 against a fresh
@@ -90,3 +106,12 @@ evidence. The harness compares every surviving file, line, substitution,
 source and multiplicity against [the equivalence explanations](mutation-survivors.tsv).
 It rejects any discrepancy, timeout, short run or unexpected exit.
 The [sample](mutation-sample.tsv) records the raw results.
+
+
+The [base check](oracle/snapshot.py) compares each vendored base file
+against the published snapshots and requires the newest. The recorded
+snapshot 006 hashes also allow a stand-alone export of this folder
+and the sibling types.lsrk to build without the rest of the repository.
+The production library must retain at least 719 Lean approvals. The
+[eight named faults](oracle/audit_faults.py) each require a failed packet
+after the unchanged native replay succeeds.

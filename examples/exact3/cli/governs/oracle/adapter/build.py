@@ -1,16 +1,16 @@
 """Overlay only in scratch. Preserve module sources for discovery and all test bodies."""
 import os,re
 from pathlib import Path
-lane=Path(os.environ['LANE_ROOT'])
-s=lane/'scratch'
+s=Path(os.environ.get('WORK_DIR') or Path(os.environ['LANE_ROOT'])/'scratch').resolve()
 repo=s/'repo'
-src=lane/'rust/cli/governs'
+rust_tree=Path(os.environ.get('RUST_TREE') or Path(os.environ['LANE_ROOT'])/'rust').resolve()
+src=rust_tree/'cli/governs'
 out=s/'overlay'
 out.mkdir(exist_ok=True)
 here=Path(__file__).parent
 manifest=src/'Cargo.toml'
 (repo/'cli/governs/Cargo.toml').write_text(manifest.read_text().replace('[package]',f'[package]\nbuild = "{out}/build.rs"')+f'\n[lib]\npath = "{out}/lib.rs"\n')
-(out/'build.rs').write_text(f'fn main() {{println!("cargo:rustc-link-search=native={s}");println!("cargo:rerun-if-changed={s}/liball.a");}}')
+(out/'build.rs').write_text(f'fn main() {{println!("cargo:rustc-link-search=native={s}");println!("cargo:rerun-if-changed={s}/liball.a");println!("cargo:rustc-env=WORK_DIR={s}");}}')
 (out/'host.rs').write_text((here/'host.rs').read_text())
 lib='#![allow(unused,dead_code)]\nmod host;\n'
 for file in sorted(here.glob('*.rs')):

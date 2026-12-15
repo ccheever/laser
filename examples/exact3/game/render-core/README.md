@@ -1,9 +1,13 @@
 # exact-game-render-core in Laser K
 
 This is an experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-See [the file inventory](inventory.csv), [schedule coverage](coverage.csv)
-[storage coverage](storage/coverage.csv) and [values coverage](values/coverage.csv). A file with no group claim
-remains at rung zero. The [plan](PLAN.md) assigns publication and release for each
+Use [the inventory](inventory.csv) to locate each file's sole
+coverage table. Schedule uses [coverage.csv](coverage.csv) and all
+other groups use their own directory. The [report](REPORT.md) and
+[blockers](BLOCKERS.md) distinguish integration coverage from K
+ownership. This remains an experiment. Keep shipping Rust.
+
+The [plan](PLAN.md) assigns publication and release for each
 store. The renderer owns session roots, slots, pose generations and GPU
 resources. Each producer store owns its records, payloads, clips and order.
 The frame owns fit storage, commands and report until publication. Producers
@@ -11,7 +15,30 @@ borrow restricted views. A host owns Sim input and executes device commands.
 Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
-## Implemented slice
+## Ownership by group
+
+| Group | Sources fully in K | Sources partially in K | Test files in scope |
+|---|---:|---:|---:|
+| [schedule](coverage.csv) | 2 | 0 | 2 |
+| [values](values/coverage.csv) | 2 | 2 | 4 |
+| [keys](keys/coverage.csv) | 1 | 4 | 5 |
+| [storage](storage/coverage.csv) | 1 | 2 | 6 |
+| [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
+| [assets](assets/coverage.csv) | 1 | 2 | 3 |
+| [records](records/coverage.csv) | 0 | 4 | 6 |
+| [producer](producer/coverage.csv) | 0 | 6 | 6 |
+| [device](device/coverage.csv) | 0 | 7 | 6 |
+| [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
+| [sync](sync/coverage.csv) | 0 | 4 | 8 |
+| [passes](passes/coverage.csv) | 1 | 4 | 4 |
+| [frame](frame/coverage.csv) | 0 | 5 | 13 |
+
+The counts are by file. For each partial row, read the notes for
+the remaining host state and algorithms. The table below under
+Public interface contract describes the design. The exported K
+entry points actually in this build are the functions marked
+@export_abi in the files listed by each sources.order. Each group
+README describes the boundary exercised in its oracle.
 
 The [values group](values/README.md) builds views and projections.
 K also compares Place poses, checks fault membership and writes typed
@@ -98,39 +125,53 @@ and the raw matrices is a byte-preservation test.
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
 | `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames, then mirror and list samples |
 
-The public oracle links the stock crate. The private oracle compiles
-the two unchanged source modules with a minimal Pass and PipelineId
-carrier and a refusal sink. It extracts fixture constants from
-lit_scheduled.rs. The integrated test uses the actual surrounding
-types and checks all four unmodified cases in that file plus the three
-post_baseline cases with real Metal readback. The storage harness uses
-the original private modules, span_bounds fixture and pose_ends pairs.
-The integrated check counts 33 storage cases, including both pose
-readbacks, as well as all surrounding tests in both packages. See [research](research.md) for
-the performance gaps, scope of the measurements and proposal.
+The public oracle links the stock crate. Private oracles use
+source excerpts from the pin with small carriers for the inputs.
+The combined check builds the Rust overlay in a new Cargo target.
+It checks the Rust test bytes, runs render-core and exact-game-2d,
+and runs the selected post test. It separately runs the ignored
+baked probe, counted fixtures, shelf laws and frame measurements.
+A trace then records successful calls in unmodified test binaries.
+Fresh processes return early at individual entries and must fail.
+See [the required entry witnesses](oracle/adapter/required.tsv).
+The combined evidence records group cases and the archive identity.
+The [binding probe](oracle/adapter/direct.rs) checks entries without
+an original positive witness and the constant constructor. It runs
+once for the answers and once per suppressed call. These checks
+are counted separately from the original suites.
 
-For optional device checks, use `python3 oracle/adapter/readbacks.py "$WORK"`
-after a combined run. WORK is its printed directory. The script
-uses the existing K archive, native adapter and a GPU. It reruns
-four normally ignored renderer cases and two normally ignored 2D
-cases. It also invokes the unmodified Rust fixture producers and
-compares six packets byte for byte. See [recorded packet hashes](oracle/adapter/readbacks.json).
-Timing output from those debug tests is excluded from the paired study.
+Use `python3 oracle/audit.py` from this directory to check the
+committed ledgers, evidence, per-site mutation counts and survivor
+explanations. The root run executes directed faults. The recorded
+kmutate samples are separate. For additional packet comparisons
+run `python3 oracle/adapter/readbacks.py "$WORK"` with WORK set to
+the printed scratch directory. This requires a usable GPU and
+compares four counted packets and two particle packets against Rust.
 
-| Scaffolding excluded from coverage | Physical lines |
-|---|---:|
-| Rust oracle, reference.rs, private.rs and depth.rs | 513 |
-| K replay, excluding generated data | 247 |
-| Runtime Rust adapters | 400 |
-| Python overlay and supplemental device runner | 233 |
-| Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 383 |
-| Import, join, provider and mutation drivers including record loans | 396 |
-| Storage oracle, adapters and scripts | See [storage](storage/README.md) |
+## Scaffolding
 
-The 303 schedule implementation lines and frozen 699-line schema are separate
-from these counts. Raw vectors, samples, provider copies and generated
-bindings earn no ported lines.
+Physical lines below count the handwritten harnesses, adapters,
+tests, scripts and benchmarks. The adapter column includes Rust
+adapter files and Python overlay generators containing Rust code.
+Root includes schedule and the common drivers. Data files, provider
+copies and generated build outputs earn no ownership credit.
+
+| Group | Rust oracle and bench | Adapter | K replay | Other drivers |
+|---|---:|---:|---:|---:|
+| root | 935 | 1,102 | 247 | 1,263 |
+| values | 234 | 189 | 213 | 10 |
+| keys | 340 | 158 | 197 | 57 |
+| storage | 470 | 1,293 | 1,065 | 468 |
+| spatial | 476 | 206 | 86 | 11 |
+| assets | 417 | 197 | 143 | 96 |
+| records | 225 | 257 | 182 | 50 |
+| producer | 313 | 148 | 123 | 94 |
+| device | 282 | 138 | 148 | 99 |
+| arrival | 138 | 55 | 51 | 46 |
+| sync | 159 | 93 | 88 | 57 |
+| passes | 232 | 154 | 102 | 56 |
+| frame | 201 | 139 | 93 | 53 |
+| Total | 4,422 | 4,129 | 2,738 | 2,360 |
 
 ## Public interface contract
 
@@ -721,10 +762,11 @@ absolute WORK directory inherited by child processes.
 kmutate schedule/projection.lsrk --root . --jobs 1 --run 'python3 oracle/mutate.py schedule "$WORK"'
 ```
 
-The storage equivalent passes storage as the first Python argument.
+For other groups pass the group name as the first argument. WORK
+is the first scratch directory from the corresponding group log.
 Keep the same seed and 40 changes per file for comparison. The
-ordinary combined check independently runs targeted K mutations,
-including in all native modes. See [the survivor log](mutation-survivors.tsv)
+ordinary combined check independently runs the directed mutations
+with the replay backend selected by each oracle. See [the survivor log](mutation-survivors.tsv)
 for every passing change and its equivalent behavior.
 
 ## Shader keys
@@ -732,3 +774,32 @@ for every passing change and its equivalent behavior.
 See the [keys ledger](keys/coverage.csv) and [interface notes](keys/README.md).
 The original native tests and the delivery object and golden-selection
 probe use separate K joins. Shipping Rust remains the default.
+
+## Full frame measurement
+
+The bench mode also runs the release fault gate experiment in
+[delivery.py](oracle/schedule/delivery.py) and restores the benchmark
+overlay afterward. It builds a separate Rust query control and checks
+all 128 single-bit inputs, 130 tag values and both switch settings.
+See [the study](research.md#full-frame-timing-and-gate-experiment) for
+the measured scope, raw samples and decision. The experiment never
+changes a renderer used in correctness testing.
+
+For the model-limit negative control run
+`python3 oracle/adapter/model_mutation.py "$WORK"` after a root
+check. The script builds a fresh scratch copy missing only the fault
+switch in the joined K guard. It requires the seeded case to fail
+at its catch_unwind assertion and the positive case to pass with
+device output. The vendor source stays unchanged.
+
+## Early returns
+
+The integrated suite trace and [direct probes](oracle/adapter/direct.rs)
+are separate. The former requires a failing positive test after
+suppressing the successful K call. The latter covers binding entries
+that the traced programs did not reach, including the default constant.
+It uses the same K archive and generated binding with checked-in Rust
+vectors for capabilities, layer bounds, lighting receipts and shader
+origins. It also checks the membership and tile boundaries. After
+the unmodified probe succeeds, each suppressed call must fail in its
+own process. These probes add no original Rust test cases.

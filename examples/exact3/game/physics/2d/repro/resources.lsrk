@@ -1,0 +1,8 @@
+// Each retained version in this resource owner carries one u32.
+// An external index can name a table, but capturing the version does not
+// retain the table or its rows. This shows the boundary for live buffers.
+pub fn test_resource_version() -> bool:
+	facets fuel
+	var pool: FixedArray[u64, 3]=fixed_new()
+	let row=gc_resource_allocate(edit pool: pool.as_mut_slice(), value: 17)
+	return row==1 and pool[0]==1 and pool[1]==1 and pool[2]==17

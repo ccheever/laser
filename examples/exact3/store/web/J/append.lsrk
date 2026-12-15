@@ -1,0 +1,53 @@
+// Append state owns file, end, two one-based staged numbers,
+// seal, overrun and the three charge totals. The caller holds
+// bytes separately and only installs a touch after queuing them.
+@export_abi
+pub fn sw_append_start(end: u64, below: bool) -> u64:
+	if below: return end&18446744073709547520
+	return sw_boundary(offset: end)
+
+// 1 requests one inline staging from a test host, 6 means full.
+// On success the first two words name the exact destination.
+@export_abi
+pub fn sw_append_place(edit s: Slice[u64], length: u64, inline_stage: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=9: return SW_NONE
+	if s[0]!=0 and (s[1]<=4096 or s[1]+length<=s[4]): return 0
+	if inline_stage: return 1
+	var at: u32=2
+	if s[2]==0: at=3
+	if s[at]!=0:
+		s[0]=s[at]-1
+		s[1]=4096
+		s[at]=0
+		return 0
+	if s[0]==0: return 6
+	s[5]+=1
+	return 0
+
+@export_abi
+pub fn sw_append_done(edit s: Slice[u64], touched: Slice[u32], cause: u32, length: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=9 or cause>=3: return SW_NONE
+	s[1]+=length
+	s[6+cause]+=length
+	for i in 0..<touched.len:
+		if as_u64(touched[i])==s[0]: return i
+	return touched.len
+
+@export_abi
+pub fn sw_append_total(written: Slice[u64], apart: u64) -> u64:
+	facets no_gc, fuel
+	if written.len!=3: return 0
+	return written[0]+written[1]+written[2]+apart
+
+@export_abi
+pub fn sw_append_cost(edit used: Slice[u64], key, value: u64) -> u64:
+	facets no_gc, fuel
+	if used.len!=1: return 0
+	let entry=6+key+value
+	if used[0]==0 or used[0]+entry+4>4096:
+		used[0]=entry
+		return entry+34+key
+	used[0]+=entry
+	return entry

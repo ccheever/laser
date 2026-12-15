@@ -16,7 +16,7 @@ impl History{
     fn fill(&mut self,engine:&mut Engine<'_,impl Store>){
         let mut h=[0;5];
         loop{
-            let action=k::col_probe_fill(&mut h,self.rows as u32,self.shape as u32,false).unwrap();
+            let action=k::col_probe_fill(&mut h,u32::try_from(self.rows).expect("collection ABI range"),self.shape as u32,false).unwrap();
             self.versions[0]=h[0];
             match action{
                 0=>break,
@@ -24,7 +24,7 @@ impl History{
                 2=>{
                     let input=batch(h[0],durability(h[3]!=0),(h[1]..h[2]).map(|id|DeltaEdit::Put(self.row(id as usize))));
                     let ack=apply(engine,&input);
-                    assert!(k::col_probe_check(0,input.deltas.len()as u32,ack.counts.inserted,0,h[0],ack.seq).unwrap());
+                    assert!(k::col_probe_check(0,u32::try_from(input.deltas.len()).expect("collection ABI range"),ack.counts.inserted,0,h[0],ack.seq).unwrap());
                 },
                 _=>unreachable!()
             }
@@ -34,7 +34,7 @@ impl History{
         let mut deltas=Vec::with_capacity(width);
         for i in 0..width{
             let mut header=[0;3];
-            let id=k::col_probe_version(&mut self.versions,index as u32,width as u32,i as u32,edit as u32,&mut header).unwrap();
+            let id=k::col_probe_version(&mut self.versions,u32::try_from(index).expect("collection ABI range"),u32::try_from(width).expect("collection ABI range"),u32::try_from(i).expect("collection ABI range"),edit as u32,&mut header).unwrap();
             assert_ne!(id,u32::MAX);
             deltas.push(DeltaEdit::Put(Version::project(header).row(self.shape,id as usize)));
         }
@@ -49,13 +49,13 @@ impl History{
     }
     fn row(&self,id:usize)->Row{
         let mut header=[0;3];
-        assert!(k::col_probe_current(&self.versions,id as u32,&mut header).unwrap());
+        assert!(k::col_probe_current(&self.versions,u32::try_from(id).expect("collection ABI range"),&mut header).unwrap());
         Version::project(header).row(self.shape,id)
     }
 }
 // body edit_once
 let(ack,commit)=measured(engine,input);
-assert!(k::col_probe_check(edit as u32,input.deltas.len()as u32,ack.counts.edited,ack.counts.identical,input.seq,ack.seq).unwrap());
+assert!(k::col_probe_check(edit as u32,u32::try_from(input.deltas.len()).expect("collection ABI range"),ack.counts.edited,ack.counts.identical,input.seq,ack.seq).unwrap());
 commit
 // body rest
 let mut calls=vec![];
@@ -122,7 +122,7 @@ label.line(out,&render(30,&[],&[phase,"summary"]),format_args!("{fields}"))
 let key=rows::key(first);
 let mut cursor=[0];
 engine.current(lease).unwrap().rows().filter_map(move|item|{
-    let code=k::col_probe_visible(&mut cursor,item.at.identity.key==key,width as u32).unwrap();
+    let code=k::col_probe_visible(&mut cursor,item.at.identity.key==key,u32::try_from(width).expect("collection ABI range")).unwrap();
     (code==2).then_some(&item.row)
 })
 // body read
@@ -131,7 +131,7 @@ drop(engine);
 let mut current=None;
 let mut h=[0;4];
 for step in 0..{
-    let action=k::col_probe_read(label.rows as u32,step,&mut h).unwrap();
+    let action=k::col_probe_read(u32::try_from(label.rows).expect("collection ABI range"),step,&mut h).unwrap();
     let first=h[0]as usize;
     let width=h[1]as usize;
     let name=match width{1=>"point",_=>"window"};

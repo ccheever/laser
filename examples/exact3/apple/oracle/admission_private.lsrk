@@ -1,0 +1,22 @@
+// The public decoder rejects malformed instructions before this visitor.
+// Exercise its defensive exit, short result loan and derive-index math.
+pub fn test_apple_private_admission() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 9]=fixed_new()
+	var scratch: FixedArray[u32, 1]=fixed_new()
+	if apple_admit(data: b"", low: 0, high: 0, edit scratch: scratch.as_mut_slice(), edit result: words.as_mut_slice())!=(as_u64(PLAN_INVALID)<<32): return false
+	var spans: Arena[PlanText]=arena_new(0)
+	if not spans.push(PlanText(offset: 1, len: 14, lent: false)): return false
+	let data=b"_scrollIntoView_"
+	if apple_seek_scan(body: b"\xff", data:, spans:): return false
+	if apple_seek_scan(body: b"\x23\x00\x00\x00\x00\x06\x00\x28", data:, spans:): return false
+	if apple_seek_scan(body: b"", data:, spans:): return false
+	let code=b"\xff\x23\x00\x00\x00\x00\x07\x00\x28"
+	var derives: FixedArray[u32, 10]=fixed_new()
+	derives[5]=1
+	derives[6]=8
+	derives[8]=1
+	let body=b"\x07\x01\x00\x00\x00\x28"
+	if not apple_seek_body(body:, code:, data:, spans:, derives: derives.as_slice()): return false
+	derives[8]=0
+	return not apple_seek_body(body:, code:, data:, spans:, derives: derives.as_slice())

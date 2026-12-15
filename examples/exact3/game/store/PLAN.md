@@ -8,7 +8,7 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each lead group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
 
-The lead takes groups one at a time in table order until a dedicated writer appears. A group with recorded blockers stays assigned to the lead. Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
+The lead took all eight groups in table order after the coordinator confirmed that no group lanes were free. A group with recorded blockers stays assigned to the lead. Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
 
 ## Join and dependencies
 
@@ -25,7 +25,7 @@ Each row names a writer, its prerequisite interfaces, and the calls it supplies.
 | query | store, marks, base | `gs_query_*`, `gs_iter_next` and `gs_store_for_each_with` consume GsPlan and GsTerm. Yield guard or run loans and feed reduction transitions in visit order. |
 | paged | base, game/data | `gs_paged_vec_*`, page cursors and GsPagedDifference. Expose retained roots by handle, canonical data by byte window. |
 
-The [launcher table](GROUPS.tsv) gives the file assignments from the Exact3 root. The lead is continuing base including the page pool. Every other writer can start against the declared interfaces. The lead runs each group's check from its directory, in table order. Place production K in top-level .lsrk files in your group and keep test sources and generated joins separate. An optional `JOIN.txt` lists the group's production files in order, one relative path per line, for nested files or nonalphabetical order. Keep owner entry modules separate from portable transitions. Never copy shared declarations. Flag required changes to the join in NOTES.md.
+The [launcher table](GROUPS.tsv) gives the file assignments from the Exact3 root. Each assignment includes its group ledger, test entry point and evidence file. The interfaces in this plan are design targets. Use the ledgers for implemented operations. The lead runs each group's check from its directory, in table order. Place production K in top-level .lsrk files in your group and keep test sources and generated joins separate. An optional `JOIN.txt` lists the group's production files in order, one relative path per line, for nested files or nonalphabetical order. Keep owner entry modules separate from portable transitions. Never copy shared declarations. Flag required changes to the join in NOTES.md.
 
 ## Native record imports
 

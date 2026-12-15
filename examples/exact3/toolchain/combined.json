@@ -1,0 +1,196 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "types_sha256": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+  "base": {
+    "vendor/base/ascii.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/base/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/codec.lsrk": [
+      "006"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/ignore.lsrk": [
+      "006"
+    ],
+    "vendor/base/json.lsrk": [
+      "006"
+    ],
+    "vendor/base/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "vendor/grants/vendor/base/002/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "groups": {
+    "payload": {
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "payload/words.lsrk": "3b4619a0b830baa24bb1cbbd24c60a01e8f15f658d67fda5de79699e524a846e",
+        "payload/macho.lsrk": "c95ea6a3cd2d79d63fa547af2c83b76f8da6b2afb331bf4d43712931c5fadd39",
+        "payload/apple.lsrk": "9c58aac84d40679fd62c8d487a76dbcefd9e0c600a0abf4a560281ce154e7f1d",
+        "payload/pe.lsrk": "ad9b68c2e5fe892ce4bcf8d6a73ca6e1c3428fcc95c73749d23276f03a18e46e",
+        "payload/elf.lsrk": "a78e9c29a0713c1533b04e060fd7825bd807372ef64cde463e1297acc795650e",
+        "payload/paths.lsrk": "3f22fac5cd08611146403a591a4fb0f5a90fe5f3894289d4638fba6f96d19a04",
+        "payload/verify.lsrk": "e13824295a45ebd6d91e5912a4a33f8e9e52bdcdb4c1a03bff094c16e91ca5fb",
+        "payload/message.lsrk": "b73dd012f5d53bd3c3606f1989e8957efb48d62c0a752d9b94019d379009e3e4",
+        "payload/walk.lsrk": "551e3a2cbf4197723c3ac47c635ce502e139b24edff0cbcbd3cb7fb862f4fe64",
+        "payload/diagnostic.lsrk": "656222ab957e2243a32141ca529f6525e580354fe9a3d493d8863dd3e99a9b5b"
+      },
+      "check": "included in linked payload gate"
+    },
+    "storage": {
+      "state": "lead",
+      "landed": true,
+      "sources": {
+        "storage/local.lsrk": "3639ca1b6892eb0b842c8d1d3a5203438f4e5146fdc65387ef86c5c7af7e6fbc",
+        "storage/confined.lsrk": "28abe411855620980db0ec9adb7264c51616d03980772c4ac5d702f9a3bed056",
+        "storage/cache.lsrk": "f43b02a2280482211aabb39478aa0fd92faa04a91e19690491d3858a4b3c5fb2",
+        "storage/record.lsrk": "77a5e168906991651ad2d588c2ad56bace3008027dad2f9cac250d3c160a0ae9",
+        "storage/keep.lsrk": "bd3dce5dd260c407763054c145d46768b98d1069b26c05edb6c8c5c62019b48d",
+        "storage/install.lsrk": "677b31e63012e9d9705a086ceb52358d2fd45935dec9cb851b67f777b70ffe95",
+        "storage/resolution.lsrk": "f7bdf1c4cd65233442b53cf00fc572eeefbab659581030ac00a8ea001d7242cd",
+        "storage/places.lsrk": "f21d7a16e1044aae8af8c7028988faca4fa98cc0ad8e4a54cbb277642a75af72"
+      },
+      "command": "./check.sh",
+      "exit": 0
+    },
+    "transport": {
+      "state": "open",
+      "landed": false
+    },
+    "signing": {
+      "state": "open",
+      "landed": false
+    },
+    "archive": {
+      "state": "open",
+      "landed": false
+    },
+    "client": {
+      "state": "open",
+      "landed": false
+    },
+    "catalog": {
+      "state": "open",
+      "landed": false
+    },
+    "origin": {
+      "state": "open",
+      "landed": false
+    },
+    "rotation": {
+      "state": "open",
+      "landed": false
+    },
+    "publish": {
+      "state": "open",
+      "landed": false
+    }
+  },
+  "failures": [
+    "joined"
+  ],
+  "records": {
+    "records": 26,
+    "fields": 145,
+    "names": [
+      "XtcSpan",
+      "XtcIdentity",
+      "XtcHandle",
+      "XtcProgress",
+      "XtcRefusal",
+      "XtcRequest",
+      "XtcCompletion",
+      "XtcPlace",
+      "XtcStamp",
+      "XtcFile",
+      "XtcArchive",
+      "XtcCommit",
+      "XtcOrigin",
+      "XtcWalk",
+      "XtcLoad",
+      "XtcProblem",
+      "XtcStage",
+      "XtcUpdate",
+      "XtcCheckpoint",
+      "XtcOriginFloor",
+      "XtcPrepared",
+      "XtcCatalogPage",
+      "XtcVerifiedCatalog",
+      "XtcPreparedCatalog",
+      "XtcLeg",
+      "XtcSigner"
+    ],
+    "by_value": 26,
+    "commands": [
+      {
+        "command": "$LASER test consumer.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build consumer.lsrk --release --lean --static-lib records.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build consumer.lsrk --release --lean --target=wasm32 -o records.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node records.js",
+        "exit": 0
+      }
+    ],
+    "three_arm": true,
+    "wasm32": true
+  },
+  "joint": {
+    "command": "python3 -B oracle/check.py full",
+    "exit": 1,
+    "tail": "Lean 2661 1293 residual\n519 native adapter comparisons and 6 live host pairs\n9000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3800 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 203, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 200, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "64a338b5bf84bb0cd7a3d43610a1364c06844012aaaeecd606340df5096f3aa5",
+    "evidence_sha256": "80c28b4909cd889f15cf0f3e00e4a59852b56dd1121a6dec7acc7b71c6c16410"
+  },
+  "passed": false
+}

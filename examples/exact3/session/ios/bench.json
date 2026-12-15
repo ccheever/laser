@@ -1,0 +1,59 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "ff894d70a06b91ef1cc1327592ed0a4c7f8f90c6c20119de73d0dab471bde2b9",
+  "rung1": {
+    "commands": [
+      "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
+      "$LASER verify $WORK/ios.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/ios.lsrk --lean --release --static-lib $WORK/libios.a --emit-abi $WORK",
+      "$LASER build $WORK/ios.lsrk --lean --release --target=wasm32 -o $WORK/ios.wasm"
+    ],
+    "native64": {
+      "approved": 1,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 1,
+      "residual": 0
+    }
+  },
+  "baseline": {
+    "commands": [
+      "rustc --edition=2021 -O $WORK/expiry.rs -Lnative=$WORK -lstatic=ios -o $WORK/expiry",
+      "/usr/bin/time -l $WORK/expiry rust",
+      "/usr/bin/time -l $WORK/expiry k",
+      "/usr/bin/time -l $WORK/expiry paired"
+    ],
+    "rust": {
+      "max_rss_bytes": 1933312,
+      "raw": [
+        "(10912084, 640000)"
+      ]
+    },
+    "k": {
+      "max_rss_bytes": 1949696,
+      "raw": [
+        "(52193625, 640000)"
+      ]
+    },
+    "paired": {
+      "max_rss_bytes": 1998848,
+      "raw": [
+        "rust 56451417 k 3183000 hits 640000",
+        "k 12487750 rust 59450667 hits 640000",
+        "rust 21537750 k 38225417 hits 640000",
+        "k 5104166 rust 11092334 hits 640000",
+        "rust 42216083 k 9919125 hits 640000",
+        "k 33255625 rust 28184458 hits 640000",
+        "rust 17083959 k 4247625 hits 640000",
+        "k 36647417 rust 15879541 hits 640000",
+        "rust 10573834 k 20677417 hits 640000",
+        "k 48501458 rust 31073000 hits 640000"
+      ]
+    }
+  },
+  "ok": true
+}

@@ -1,0 +1,36 @@
+// Take effects (1), read the next index (2), remember the write count
+// (3), publish through the journal (4), save developer detail (5), then
+// commit the arrival (6) and retire its clock arm (7). No effect repeats.
+@export_abi
+fn ce_turn_next(stage: u32, std, development, product, accepted, commit_refused: bool) -> u32:
+	let detail=std and development and not product
+	if stage==0: return 1
+	if stage==1: return 2
+	if stage==2 and detail: return 3
+	if stage==2 or stage==3: return 4
+	if stage==4 and detail: return 5
+	if stage==4 or stage==5:
+		if std and (accepted or commit_refused): return 6
+		return 0
+	if stage==6: return 7
+	if stage==7: return 0
+	return 8
+
+// The log owns the index and selects the forgotten prefix. Release
+// matching developer detail before forgetting the session's outcomes.
+@export_abi
+fn ce_forget_next(stage: u32, std, development, product, session: bool) -> u32:
+	if stage==0: return 1
+	if stage==1 and std and development and not product: return 2
+	if stage==1 or stage==2:
+		if session: return 3
+		return 0
+	if stage==3: return 0
+	return 4
+
+// The retired gate takes precedence over either clock implementation.
+@export_abi
+fn ce_install_clock(retired, std: bool) -> u32:
+	if retired: return 0
+	if std: return 1
+	return 2

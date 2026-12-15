@@ -298,3 +298,57 @@ rows have a K implementation (3,566 lines at the pin). Four Rust test
 rows cover 2,975 lines. This measures MCP at the service boundary above.
 The subsequent independent audit confirmed the coverage rows and found
 four gaps discussed in the [response](AUDIT-RESPONSE.md).
+
+## Independent audit and compiler update 3
+
+The [audit response](AUDIT-RESPONSE.md) describes the four findings,
+the red tests before the fix, and the changes in coverage. The direct
+ABI previously trapped on commit usage overflow. The Rust public
+session normally refuses the transaction first. All four commit
+counters now saturate on publication. The audit sequence has separate
+checked arithmetic and failure behavior.
+
+The [new mutation sample](oracle/mutations.tsv) uses the default seed
+on all 13 implementation files. The native comparison first refused
+467 of 482 edits, with zero timeouts. The augmented comparison refused
+another eight. Rechecking every occurrence of the modified operator
+on session.lsrk line 218 took three separate runs. Seven equivalent
+edits are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+The new transport equivalence changes a negative-width check to include
+zero. Punctuation, quoted strings and numbers always have positive
+width on success. Failures have negative width.
+
+During development an early rustc invocation selected incompatible
+serde_core instances (E0277). The runner now prefers the target profile
+when Cargo supplies both build and target libraries. Another draft
+collided with the original CLI helper named run (E0428). The capture
+entry has its own name. The generated in-process test omits Serialize
+derives in its adapter build, compares both byte streams separately and
+supplies empty stdin to the CLI. Original processes still exercise the
+unmodified Rust binary. Timings in the earlier section predate the K
+transport conversion and should only be used as a historical baseline.
+
+The [evidence](evidence.json) is from a clean Linux x86-64 git archive
+of 155d250db with Laser 2f0700f0 and Rust 1.100.1 at Exact3 fa6a2bcc.
+Standalone K passed with the workspace and lane variables unset. After
+the full check, all 30,224 paths, symlink targets, file hashes and
+modification times matched the initial inventory. macOS arm64 was
+unavailable. Cargo reused the lane's offline dependencies.
+
+* Lean approved 2,302 of 2,902 sites with 600 residual. Of 176 joined
+  functions, 75 were fully verified. The diagnostic build reached 104
+  of 104 MCP functions.
+* Native, ASan/UBSan, Pilot and Wasm each passed 976 tests. There were
+  750 outputs, 21 malformed frames, 12 displays, 67 refusals, 125 other
+  direct tests and one grouped comparison of 94 numeric inputs. All 38
+  deliberate faults failed as expected. The batch passed seven controls
+  and refused 34 faults. The other four faults each failed one test.
+* Each of five generated input families matched one million times.
+  The intact overlay passed 19 original tests, two supplemental tests,
+  one adapter overflow test and two exact-cli tests. The live comparison
+  matched 750 replies and 1,805 steps.
+* Returning None at frame entry failed all four MCP cases and six of
+  eight development cases. Both Contract-only cases still passed.
+  Skipping the CLI failed the evaluation case. Both deliberate failures
+  exited 101. All 21 CLI process comparisons passed before the bypasses
+  and after restoring the binary.

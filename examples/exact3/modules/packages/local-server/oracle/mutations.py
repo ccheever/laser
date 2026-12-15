@@ -44,15 +44,24 @@ def scan(names,collect=False):
     with (root/'mutation-survivors.tsv').open() as f:
         equivalents={key(r) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip() and r['file'] in names}
     reports={}
+    joined=program((root/'oracle/vectors.txt').read_text())
     for file in names:
         report=work/(file+'.tsv')
+        size='40' if file in ('wake.lsrk','ffi.lsrk') else '5'
+        selected=slice_program(joined,file)
+        identity=hashlib.sha256((env['K_PIN']+size+selected).encode()).hexdigest()
+        stamp=report.with_suffix('.sha256')
         cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh probe '+file
-        args=['kmutate',file,'--root','.','--seed','1','--max','5','--timeout','120','--run',cmd,'--out',str(report)]
+        args=['kmutate',file,'--root','.','--seed','1','--max',size,'--timeout','300','--run',cmd,'--out',str(report)]
         commands.append(' '.join(args).replace(str(work),'$WORK'))
         if not collect:
             report.unlink(missing_ok=True)
+            stamp.unlink(missing_ok=True)
             print('sampling',file,flush=True)
             status=subprocess.run(args,cwd=root).returncode
+            assert status in (0,1),status
+            stamp.write_text(identity)
+        assert stamp.read_text()==identity,'rerun scan '+file
         with report.open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
         lines=(root/file).read_text().splitlines()
@@ -63,6 +72,6 @@ def scan(names,collect=False):
             equivalents.remove(key(row))
         if not collect and not other:
             assert status==0,file
-        reports[file]={'seeded':len(rows),'equivalent':len(other),'refused':sum(row['result']=='refused' for row in rows)}
+        reports[file]={'program_sha256':hashlib.sha256(selected.encode()).hexdigest(),'seeded':len(rows),'equivalent':len(other),'refused':sum(row['result']=='refused' for row in rows)}
     assert not equivalents,equivalents
     return reports

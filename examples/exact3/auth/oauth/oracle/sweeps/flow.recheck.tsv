@@ -1,0 +1,18 @@
+file	line	offset	was	became	failures
+flow	22	14	expired!=0	false	1
+flow	42	11	or	and	1
+flow	42	5	op==7 or op==8	false	1
+flow	79	7	received!=0	true	1
+flow	88	15	!=	==	1
+flow	91	14	!=	==	1
+flow	100	9	==	!=	1
+flow	108	36	false	true	1
+flow	119	5	expired!=0	false	1
+flow	145	5	pc<70	false	1
+flow	160	33	and	or	1
+flow	160	45	and	or	1
+flow	160	16	==	!=	1
+flow	160	29	==	!=	1
+flow	160	54	==	!=	1
+flow	163	16	and	or	1
+flow	163	27	and	or	1

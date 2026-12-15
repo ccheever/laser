@@ -19,35 +19,19 @@ fn ct_lit_emit(edit dst: Slice[u8], pos: u64, s: Slice[u8], write: bool) -> u64:
 			dst[as_u32(pos)+i]=s[i]
 	return pos+as_u64(s.len)
 
-// Local Contract syntax idioms::argument until the vocabulary is available.
-fn ct_lit_method(name: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	let names=b"isEmpty toString includes startsWith endsWith trim toLowerCase toUpperCase slice concat indexOf split replaceAll at map filter join toFixed flat length "
-	var start: u32=0
-	for i in 0..<names.len:
-		if names[i]!=32: continue
-		if base_compare(a: names.tail(start).take(i-start), b: name)==0: return true
-		start=i+1
-	return false
+// Join syntax idioms here.
 
+// On the sizing pass render the fixed method spelling, or the generic
+// form with an empty name plus the unbounded name length. This keeps a
+// short destination untouched. Only syntax writes the actual argument.
 fn ct_lit_argument(name: Slice[u8], i: u32, edit dst: Slice[u8], write: bool) -> u64:
 	facets no_gc, fuel
-	let method=ct_lit_method(name)
-	var pos: u64=0
-	if method and i==0:
-		pos=ct_lit_emit(edit dst:, pos:, s: b"the value before `.", write:)
-	else:
-		var buf: FixedArray[u8, 20]=fixed_new()
-		var index=as_u64(i)
-		if not method: index+=1
-		let n=base_digits(bits: index, is_signed: false, edit dst: buf.as_mut_slice())
-		pos=ct_lit_emit(edit dst:, pos:, s: b"argument ", write:)
-		pos=ct_lit_emit(edit dst:, pos:, s: buf.as_slice().take(as_u32(n)), write:)
-		pos=ct_lit_emit(edit dst:, pos:, s: b" of `", write:)
-		if method: pos=ct_lit_emit(edit dst:, pos:, s: b".", write:)
-	pos=ct_lit_emit(edit dst:, pos:, s: name, write:)
-	if method and i!=0: pos=ct_lit_emit(edit dst:, pos:, s: b"(\xe2\x80\xa6)", write:)
-	return ct_lit_emit(edit dst:, pos:, s: b"`", write:)
+	if write: return as_u64(cs_argument(name:, i:, edit dst:))
+	var probe: FixedArray[u8, 64]=fixed_new()
+	if cs_is_method(name) or base_compare(a: name, b: b"length")==0:
+		return as_u64(cs_argument(name:, i:, edit dst: probe.as_mut_slice()))
+	let fixed=cs_argument(name: b"", i:, edit dst: probe.as_mut_slice())
+	return as_u64(fixed)+as_u64(name.len)
 
 fn ct_lit_choices(name: Slice[u8], i: u32, spec: Slice[u8], literal: u32, value: Slice[u8], edit dst: Slice[u8], write: bool) -> u64:
 	facets no_gc, fuel
