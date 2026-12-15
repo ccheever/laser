@@ -5,6 +5,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "sources": {
     "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
+    "shared/builders.lsrk": "3c82112a813cbc7dfa3192bd70a113471d562ec84dbbff82b831c2a75670a5a0",
     "shared/captures.lsrk": "da365e7896ee2c5fa69f96f04bcf68e0b40d0fde7ee6d73e80f0f5aa05ba4bcd",
     "shared/cases.lsrk": "3bf83a94cdf6ae2133b5ef4670deae678a67ee82bc5368877c058bd0e6182df4",
     "shared/controls.lsrk": "95b046bab5120b5ffe7fa52f708c08c6a156eb9dca02d198c0461acf2e1422c7",
@@ -27,18 +28,18 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 14,
+    "passed": 15,
     "failed": 0
   },
   "native": {
-    "approved": 119,
-    "total": 167,
-    "residual": 48
+    "approved": 140,
+    "total": 204,
+    "residual": 64
   },
   "wasm32": {
-    "approved": 119,
-    "total": 167,
-    "residual": 48
+    "approved": 140,
+    "total": 204,
+    "residual": 64
   },
-  "wasm_tests": 14
+  "wasm_tests": 15
 }

@@ -92,3 +92,9 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_node_first_empty(edit rows: Arena[LcNode]) -> u32`
 * `pub fn lc_node_first_text(edit rows: Arena[LcNode]) -> u32`
 * `pub fn lc_node_clear(edit rows: Arena[LcNode], index, kind: u32) -> bool`
+
+## Case builder function tables
+
+[shared/builders.lsrk](shared/builders.lsrk) Replace stored FAMILIES callbacks with ordered builder requests. Dispatch 0–3 to lc_equivalence_tree, 4–5 to line or inset, 6–7 to forms or break_word and 8 to mirror_seed. The second word selects the outer axis and the third selects the local row.
+
+* `pub fn lc_solver_builder(family, index: u32, edit plan: Slice[u32]) -> bool`
