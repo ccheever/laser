@@ -1,0 +1,16 @@
+// Ordinals are Exact3 Format 7 EventKind wire bytes. Only these handlers
+// need the commit bridge even in a product with no native controls.
+@export_abi
+pub fn at_is_gesture_commit(event: u8) -> bool:
+	if event==10 or event==11 or event==82: return true
+	if event==14 or event==15 or event==16 or event==17: return true
+	if event==34 or event==39 or event==91: return true
+	return event==85 or event==86
+
+@export_abi
+pub fn at_plan_uses_gesture_commits(events: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<events.len:
+		if at_is_gesture_commit(events[i]): return true
+	return false
