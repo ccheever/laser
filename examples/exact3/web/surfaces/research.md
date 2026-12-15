@@ -148,7 +148,7 @@ attributes rejected both on the second run. [The final sample](mutations.json)
 refused 44 of 45. The remaining guard is redundant for the current
 fixed module set as detailed in [the ledger](mutation-survivors.tsv).
 
-## Integrated results at the pin
+## Initial integrated results at the pin
 
 [observed] The staged run used the same differential, integration and
 control functions as the default check. I checked all 149 Rust files
@@ -199,7 +199,7 @@ standalone reference check passed with 310 docs, 2,091 references
 and zero errors. Caps passed all seven categories, all 22 caps tests
 passed, and the issue format check passed.
 
-## STEER rerun
+## Compiler and mutation audit
 
 [observed] The lane environment selects update 5, pin 91ed8193, with
 its new Lean checker and Rust 1.100.1. Neither silent-findings nor the
@@ -241,3 +241,59 @@ P2 replay needs the rest of the K build and runtime assets. The two
 [dependency probes](repro/) intentionally produce LSR0102 on the absent
 names. They are outside the production join. No compiler workaround
 addresses either missing implementation.
+
+
+[observed] The first expanded generator build failed with Rust E0433
+because the adapter expected an external crate and the generator
+included the bindings in a local module. Qualifying the module in the
+generated harness resolved the error. The full rerun passed one million
+inputs per entry for each of the original six comparisons plus SHA-256
+in standard base64 and streaming head construction. Structured heads
+include repeated URLs, C0 controls, HTML delimiters, Unicode, presence
+versus absence of CSS, origin refusals and port boundaries. Byte inputs
+include invalid UTF-8. Hashing accepts them. Text inputs must refuse them.
+
+[observed] A separate million document inputs ran through publication
+in 1,000 batches. Each batch contains one thousand document paths and
+two region scripts. The comparison covers every resulting key and byte,
+including the policy manifest and rewritten links. This is one million
+documents and one thousand calls per implementation. No independent
+claim of one million publication transactions is made.
+
+
+### Publication mutation results
+
+[observed] Each file in the complete publisher row ran with the default
+kmutate budget of 40. Its copied graph was joined and tested against
+the committed Rust vectors and private checks using forced native checks
+and Lean. The [audit](audit.json) lists the original outcomes and the
+targeted repeats. Run `./check.sh audit` for a fresh campaign with the
+expanded tests. The earlier [nine-file sample](mutations.json) overlaps
+these faults and is counted separately.
+
+| K file | Initially refused | Refused on targeted repeat | Equivalent |
+|---|---:|---:|---:|
+| publish | 39 | 0 | 1 |
+| files | 38 | 1 | 1 |
+| hoist | 38 | 2 | 0 |
+| regions | 29 | 6 | 5 |
+| attach | 33 | 5 | 2 |
+| Total | 177 | 14 | 9 |
+
+[observed] The additional tests caught an update acknowledging a failed
+write, punctuation admitted as digits, a missing class separator,
+a short key table, a growing replacement, a short rename buffer,
+failed propagation and rejection of convergence on the fourth round.
+They also caught treating a missing manifest comma as success, accepting
+a partial digest row, writing a digest span before byte admission, and
+losing the first malformed-input error. Every targeted repeat passed
+on a clean copy and failed with the single change. The two identical
+comparison entries on attach line 87 were tried separately, once at
+each occurrence. The [ledger](mutation-survivors.tsv) explains why the
+nine remaining changes preserve the results on the current domain.
+
+[observed] Integration merge 0be676a1f changed the chunks policy
+implementation and the lead's join during the full test run. The
+changed origin sort is in connect mode 1. Surfaces requests document
+mode 2. I reran the differential checks and lead join with the updated
+providers. Keep the integration results tied to the earlier archive.
