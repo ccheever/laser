@@ -651,3 +651,27 @@ and tretiremut1 logs. No implementation fallback was needed.
 3,424 of 5,567 sites on both targets and passed the ordinary and
 observation-enabled Cargo runs with 456 and 457 cases respectively.
 The scheduled suites and the joined replay are separate gates.
+
+## Block charges, list placement and appends
+
+[observed] The block cache replay passed 69 cases and refused 19
+new mutations. Charges use the Rust ABI's slot widths supplied by
+the host. These logical charges do not measure actual resident
+memory. The hash table retains capacity after eviction.
+
+[observed] The overflow cases compare files listed by the actual
+publication, membership probes, callback order, page reuse and
+the boundary at a quarter leaf. They include 600-file reads and
+a tree with a correct checksum and incorrect child separator.
+The first 56 cases rejected 24 mutations. The additional four
+separator and six live-byte cases rejected two more.
+
+[observed] The first 31 append cases missed changing the fresh
+file predicate from at most 4,096 to less than 4,096. A 5,000-byte
+append at 4,096 under a seal at 8,192 distinguishes the cases.
+All four spare combinations reject the change. The revised 35
+append traces and ten extra list cases passed all three arms.
+See scratch/uprobe1, umut1, mprobe1, mmut1, nprobe1, nmut1, nprobe2
+and nmut2 logs. Native and Wasm verification approved 3,583 sites
+of 5,794. Cargo check passed against both observed and ordinary
+test targets in scratch/nabi1.log. The full replay runs separately.

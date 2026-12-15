@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 7,941 lines and the benchmark has 32. The adapter
-has 5,177 lines including its overlay scripts. Python and JS runners
-add 551 lines. K replay helpers use 1,333 lines. These counts exclude
+The Rust harness has 8,404 lines and the benchmark has 32. The adapter
+has 5,403 lines including its overlay scripts. Python and JS runners
+add 555 lines. K replay helpers use 1,361 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -420,8 +420,10 @@ end only after the descriptor check. Retirement uses a half-open
 offset range. When a new block would exceed the charged bound K
 first asks for optional pointer layouts to be discarded and only
 then chooses a victim. The admission charge still uses the Rust
-format's conservative node accounting. The actual allocation
-tests run on both small and full cache limits.
+format's conservative node accounting. The host supplies ABI
+sizes. K computes the two roots, per-entry share, checked layout
+charge, byte total, touch counter and peak. The allocation tests
+run on both small and full cache limits.
 
 ## Opening and destruction
 
@@ -458,15 +460,20 @@ switch. Returning to a parent leaves its span count intact.
 K counts runs and accumulates bytes, calls, elapsed time and
 maximum latency for each write charge. A nested job suspends
 its parent even when the new file is absent. Rust keeps thread
-local storage, host clocks, driver and job maps and callbacks.
+local storage, host clocks, borrowed labels and callbacks.
 With observation enabled K selects the checksum path for a log
 span. The actual CPU-specific instructions still run in Rust.
 
 K encodes and decodes each 4 KiB list page, checks both sums,
 store identity, kind, padding, count and key order, and chooses
 the packing width and when a pool needs a neighbour. K converts
-the stated end and value flag. Rust still builds the tree,
-retains and moves pages and chooses which files go in the slot.
+the stated end and value flag. Its read cursor descends one level
+at a time, verifies every separator and checks global leaf order.
+The rebuild cursor can keep an unchanged page, write the pending
+pool or absorb the last kept page at the tail. K selects the
+sealed files to move out of the slot while preserving open files.
+Rust holds the tree vectors, compares borrowed page contents,
+performs write callbacks and keeps the published page byte map.
 
 ## Cleaning and slice boundaries
 
@@ -567,3 +574,14 @@ only after excluding the manifest slots, live log and manifest
 entries. The pending file survives an output growth request.
 The browser path skips the host check. Publication returns the
 finished numbers in inventory order.
+
+## Appending a run
+
+K computes the next aligned position and whether a write can
+stay in the current file. A fresh file accepts its first write
+even if the write crosses the seal. A later write takes the
+first available spare, continues past the seal with an overrun
+charge, or reports full when no file exists. The caller queues
+the bytes before K records the touched end and per-cause totals.
+The writer charges each row for its entry, and the first row
+of each block for the checksum, index entry and key as well.

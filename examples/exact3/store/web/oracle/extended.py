@@ -69,7 +69,7 @@ def file_evidence(evidence,schedule,observed):
 
 
 lane=Path(os.environ["LANE_ROOT"])
-d=lane/"scratch/web-check"
+d=lane/"scratch/web"
 env=dict(os.environ,SW_BINDINGS=str(d/"guarded.rs"),SW_LIB=str(d))
 args=["cargo","test","--release","--offline","--locked","-p","exact-store-web",
       "-p","exact-store-web-host","--","--ignored","--test-threads=2"]

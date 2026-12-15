@@ -50,6 +50,7 @@ fn describe(job: Option<crate::maintenance::Job>) -> [u32; 3] {
 }
 pub(crate) fn capture() {
     spare::cases();
+    write::cases();
     spare::registrations();
     budget::cases();
     remaining();

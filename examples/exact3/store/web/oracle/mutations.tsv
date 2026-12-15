@@ -800,3 +800,65 @@ retireopen	retireReserved	if file>1 and file!=live	if file>0 and file!=live
 retireopen	retireLive	if file>1 and file!=live	if file>1 and file==live
 retireopen	retireSave	finished[c[3]]=c[2]	finished[c[3]]=0
 retireopen	retireGrow	if c[3]>=finished.len: return 2	if c[3]>=finished.len: return 0
+blockmeter	blockEntry	entry*11+word*14	entry*10+word*14
+blockmeter	blockAge	age*11+word*14	age*10+word*14
+blockmeter	blockFraction	(first+second+4)/5	(first+second+4)/6
+blockmeter	blockMetadata	return raw+costs[2]	return raw
+blockmeter	blockTime	if event<=1: meter[2]+=1	if event==1: meter[2]+=1
+blockmeter	blockGrowth	meter[0]+=charge	meter[0]+=0
+blockmeter	blockInserts	meter[4]+=1	meter[4]+=0
+blockmeter	blockLayout	meter[1]+=1	meter[1]+=0
+blockmeter	blockStrip	meter[0]-=meter[1]*costs[2]	meter[0]-=0
+blockmeter	blockRelease	if checked: meter[1]-=1	if checked: meter[1]-=0
+blockmeter	blockPeak	meter[3]=meter[0]+costs[0]	meter[3]=meter[0]
+blockmeter	blockVictims	if event==5: meter[5]+=1	if event==4: meter[5]+=1
+blockmeter	blockReadLength	return exists and have==want	return exists and have>=want
+blockmeter	blockReadType	not need_layout or layout	need_layout or layout
+blockmeter	blockBound	span<=length-offset	span<length-offset
+blockmeter	blockCopy	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len	return true
+blockmeter	blockDefault	if override_bytes==0: return 4194304	if override_bytes==0: return 4096
+blocklisted	blockUnlisted	if state[0]!=0 and not listed:	if state[0]!=0 and listed:
+blocklisted	blockFile	state[1]=as_u32(nodes[i*5]-1)	state[1]=as_u32(nodes[i*5])
+placement	listSlot	if only or over+inline<=limit:	if only or over+inline<limit:
+placement	listDemoted	if spare>64: spare=64	if spare>64: spare=63
+placement	listStream	if not sw_in_use(open:, number: file):	if sw_in_use(open:, number: file):
+placement	listPrior	if prior<before.len and before[prior]==file:	if prior<before.len and before[prior]!=file:
+placement	listHold	while prior<before.len and before[prior]<file:	while prior<before.len and before[prior]<=file:
+placement	listDead	if not sw_list_dead(dead:, number: file):	if sw_list_dead(dead:, number: file):
+placement	listMoving	emptying==as_u64(file)	emptying!=as_u64(file)
+placement	listRoot	limit-=SW_SLOT_FILES-SW_LISTED_FILES	limit-=0
+placement	listIndex	chosen[n]=i	chosen[n]=0
+listpool	poolEnd	if keys[i]>=below: return i	if keys[i]>below: return i
+listpool	poolTail	if not bounded: return keys.len	if not bounded: return start
+listpool	poolBorrow	if c[0]!=0 and sw_list_small	if c[0]==0 and sw_list_small
+listpool	poolQuery	if same and not replied: return 1	if same and replied: return 1
+listpool	poolReuse	if not same or moving or sw_list_small	if not same or not moving or sw_list_small
+listpool	poolBegin	c[0]=stop	c[0]=start
+listwalk	listMarker	let top=as_u32(page[0])&191	let top=as_u32(page[0])
+listwalk	listSeek	if answer<=file:	if answer<file:
+listwalk	listEqual	if c[0]==3 and answer==file:	if c[0]==3 and answer!=file:
+listwalk	listSeekPage	c[4]=c[1]-1	c[4]=0
+listwalk	listCount	if files.len!=count: return false	if files.len==count: return false
+listwalk	listSorted	if files[i]<=files[i-1]:	if files[i]>=files[i-1]:
+listwalk	listDescend	if c[2]==entries:	if c[2]+1==entries:
+listwalk	listLevel	c[0]-=1	c[0]-=0
+listwalk	listRaise	if pages==1: return 0	if pages!=1: return 0
+appendplaces	appendAlign	return sw_boundary(offset: end)	return end
+appendplaces	appendSeal	s[1]+length<=s[4]	s[1]+length<s[4]
+appendplaces	appendFresh	s[1]<=4096 or	s[1]<4096 or
+appendplaces	appendTake	if s[2]==0: at=3	if s[2]!=0: at=3
+appendplaces	appendIdentity	s[0]=s[at]-1	s[0]=s[at]
+appendplaces	appendSpare	s[at]=0	s[at]=s[at]
+appendplaces	appendOverrun	s[5]+=1	s[5]+=0
+appendplaces	appendRefused	if s[0]==0: return 6	if s[0]==0: return 0
+appendplaces	appendUsed	s[1]+=length	s[1]+=0
+appendplaces	appendCause	s[6+cause]+=length	s[6]+=length
+appendplaces	appendTouch	if as_u64(touched[i])==s[0]:	if as_u64(touched[i])!=s[0]:
+appendplaces	appendWritten	written[0]+written[1]+written[2]+apart	written[0]+written[1]+apart
+appendcost	costHeader	let entry=6+key+value	let entry=5+key+value
+appendcost	costBoundary	used[0]+entry+4>4096	used[0]+entry+4>=4096
+appendcost	costIndex	return entry+34+key	return entry+34
+appendcost	costBlock	used[0]=entry	used[0]=0
+appendcost	costSum	used[0]+=entry	used[0]+=0
+childkey	listFirst	return child and needed==seen	return child and needed!=seen
+listlive	listLive	return referenced+listed	return referenced
