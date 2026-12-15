@@ -74,8 +74,8 @@
   },
   "rung1": {
     "native": {
-      "approved": 633,
-      "total": 1035,
+      "approved": 636,
+      "total": 1038,
       "residual": 402
     },
     "owner": {
@@ -84,8 +84,8 @@
       "residual": 12
     },
     "wasm32": {
-      "approved": 633,
-      "total": 1035,
+      "approved": 636,
+      "total": 1038,
       "residual": 402
     },
     "imports": {
@@ -313,9 +313,9 @@
     "inline": {
       "producers": 15,
       "lean": {
-        "approved": 1124,
-        "total": 1507,
-        "residual": 383
+        "approved": 1244,
+        "total": 1729,
+        "residual": 485
       }
     },
     "parity": {
@@ -412,6 +412,86 @@
         "Flex 64 scrollers, seed true: 6 layouts, 0 posts, 192 lookups",
         "Grid 64 scrollers, seed false: 2 layouts, 128 posts, 128 lookups",
         "Grid 64 scrollers, seed true: 4 layouts, 256 posts, 128 lookups"
+      ]
+    },
+    "debug_inline": {
+      "stock": {
+        "exit": 101,
+        "passed": 30,
+        "failed": 2,
+        "ignored": 13,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser",
+          "controls::paragraph_edges::seeded_block_rule_paragraph_edges"
+        ],
+        "diagnostic": [
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows",
+          "not kept: 0 rows",
+          "kept and gone: 8 rows",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2"
+        ]
+      },
+      "adapter": {
+        "exit": 101,
+        "passed": 30,
+        "failed": 2,
+        "ignored": 13,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser",
+          "controls::paragraph_edges::seeded_block_rule_paragraph_edges"
+        ],
+        "diagnostic": [
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows",
+          "not kept: 0 rows",
+          "kept and gone: 8 rows",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "paragraph-line-edges\tnested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2"
+        ]
+      },
+      "refused_bypasses": {
+        "cases": "controls::justify_spaces::justified_break_spaces_match_the_browser",
+        "digest": "controls::justify_spaces::justified_break_spaces_match_the_browser",
+        "compare": "controls::justify_spaces::seeded_rounding_the_line_once_is_refused",
+        "layout": "controls::paragraph_runs::intrinsic_widths_include_the_first_line_indent"
+      },
+      "commands": [
+        "cargo test --offline --locked --target-dir $TMPDIR-inline/stock-debug -p exact-layout-corpus --bin exact-layout-corpus -- --nocapture --test-threads=1 controls::inline:: controls::leading:: controls::justify_spaces:: controls::bidi_wrap:: controls::bidi_pieces:: controls::trailing_space:: controls::vertical_align:: controls::wrapping:: controls::repairs:: controls::paragraph_edges:: controls::seeds:: controls::paragraph_runs:: controls::text_properties::",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus -- --nocapture --test-threads=1 controls::inline:: controls::leading:: controls::justify_spaces:: controls::bidi_wrap:: controls::bidi_pieces:: controls::trailing_space:: controls::vertical_align:: controls::wrapping:: controls::repairs:: controls::paragraph_edges:: controls::seeds:: controls::paragraph_runs:: controls::text_properties::",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::justified_break_spaces_match_the_browser -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::justified_break_spaces_match_the_browser -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::seeded_rounding_the_line_once_is_refused -- --exact --test-threads=1",
+        "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::paragraph_runs::intrinsic_widths_include_the_first_line_indent -- --exact --test-threads=1"
       ]
     }
   }
