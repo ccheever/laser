@@ -5,6 +5,8 @@ from pathlib import Path
 import replay
 
 def body(name):
+    if name=='publish':
+        return '\n'.join(Path(f).read_text() for f in ('jobs.lsrk','publish.lsrk','oracle/publish.lsrk'))
     if name=='graph':
         return Path('graph.lsrk').read_text()+'\n'+Path('oracle/graph.lsrk').read_text()
     if name=='watch':
@@ -19,6 +21,7 @@ def body(name):
     if name=="loader": s+="\n"+Path("oracle/loader.lsrk").read_text()
     if name=="scope": s+="\n"+Path("oracle/scope.lsrk").read_text()
     if name=="config": s+="\n"+Path("oracle/config.lsrk").read_text()
+    if name=='schedule': s+='\n'+Path('oracle/schedule_bounds.lsrk').read_text()
     if name=='jobs':
         for i,line in enumerate(Path('oracle/jobs.tsv').read_text().splitlines()):
             cores,v,n=line.split('\t')
@@ -41,11 +44,15 @@ if __name__=='__main__':
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']
         result=subprocess.run([os.environ['LASER'],'test','probe.lsrk'],cwd=p)
-        if sys.argv[1]=='watch' and result.returncode==0:
+        if sys.argv[1] in ('watch','publish') and result.returncode==0:
             # Update 6 can lend mutable rows from the ABI. A local
             # record array supports only a read-only slice in K tests.
             subprocess.run([os.environ['LASER'],'build','probe.lsrk','--release','--lean','--static-lib','libprobe.a','--emit-abi','abi'],cwd=p,check=True)
             shutil.copyfile(p/'abi/probe.rs',p/'abi/catalogue.rs')
-            subprocess.run(['rustc','--edition=2021','-O',Path('oracle/watch_compare.rs').resolve(),'-L',p,'-lstatic=probe','-o','watch_compare'],cwd=p,env=dict(os.environ,W=str(p)),check=True)
+            test=Path('oracle/watch_compare.rs').resolve()
+            if sys.argv[1]=='publish':
+                test=p/'receipts.rs'
+                test.write_text('mod ci { include!("abi/catalogue.rs"); }\n'+Path('oracle/receipts.rs').read_text()+'\nfn main(){receipts()}')
+            subprocess.run(['rustc','--edition=2021','-O',test,'-L',p,'-lstatic=probe','-o','watch_compare'],cwd=p,env=dict(os.environ,W=str(p)),check=True)
             result=subprocess.run([p/'watch_compare'],cwd=p)
         sys.exit(result.returncode)

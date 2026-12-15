@@ -6,6 +6,7 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
+    if name=='publish': body+=Path('oracle/receipts.rs').read_text()
     if name=='watch':
         body+=Path('oracle/watch_compare.rs').read_text()
     return hashlib.sha256(body.encode()).hexdigest()

@@ -51,7 +51,10 @@ def native():
     check.run("rustc","--edition=2021","-O",check.root/"oracle/watch_compare.rs","-L",w,"-lstatic=catalogue","-o","watch_compare")
     watched=int(check.run(w/"watch_compare"))
     assert watched==1_000_000
-    return dict(command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",watch_command="rustc --edition=2021 -O oracle/watch_compare.rs -L $W -lstatic=catalogue -o watch_compare && ./watch_compare",generated_lookups=watched,generated_jobs=count,generated_lossy_stdout=count)
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/runner_compare.rs","-L",w,"-lstatic=catalogue","-o","runner_compare")
+    runs=int(check.run(w/"runner_compare"))
+    assert runs==10_002
+    return dict(command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",watch_command="rustc --edition=2021 -O oracle/watch_compare.rs -L $W -lstatic=catalogue -o watch_compare && ./watch_compare",runner_command="rustc --edition=2021 -O oracle/runner_compare.rs -L $W -lstatic=catalogue -o runner_compare && ./runner_compare",runner_cases=runs,generated_lookups=watched,generated_jobs=count,generated_lossy_stdout=count)
 
 def standalone():
     report=identity()

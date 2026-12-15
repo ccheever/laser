@@ -4,51 +4,32 @@
   "laser_version": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "b42b660ba2ff4a984e5299880c0b4a191edaa020d29524be7d9d9c598a25ef85",
-  "base": "006",
+  "source_sha256": "121a61a420ae314d985e732609a80d63823dfd93dbe2841df3dfd4ef2618b01f",
+  "base": "007",
   "lean": {
     "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 1200,
-    "residual": 687
+    "approved": 1359,
+    "residual": 748
   },
   "replay": {
     "command": "laser test replay.lsrk",
-    "passed": 463
+    "passed": 465
   },
   "wasm": {
     "command": "laser build portable.lsrk --lean --release --target=wasm32 -o portable.wasm",
-    "approved": 4475,
-    "residual": 706,
-    "replay": "node oracle/wasm.js 463",
-    "passed": 463
+    "approved": 4669,
+    "residual": 768,
+    "replay": "node oracle/wasm.js 465",
+    "passed": 465
   },
   "native": {
     "command": "rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",
     "watch_command": "rustc --edition=2021 -O oracle/watch_compare.rs -L $W -lstatic=catalogue -o watch_compare && ./watch_compare",
+    "runner_command": "rustc --edition=2021 -O oracle/runner_compare.rs -L $W -lstatic=catalogue -o runner_compare && ./runner_compare",
+    "runner_cases": 10002,
     "generated_lookups": 1000000,
     "generated_jobs": 1000000,
     "generated_lossy_stdout": 1000000
-  },
-  "mutations": {
-    "command": "bash oracle/sweep.sh jobs schedule recipe archive output inputs keys loader scope config stream watch graph",
-    "seeded": 52,
-    "refused": 48,
-    "equivalent": 4,
-    "pins": {
-      "jobs": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "schedule": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "recipe": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "archive": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "output": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "inputs": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "keys": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "loader": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "scope": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "config": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "stream": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "watch": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "graph": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-    }
   },
   "before": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -467,6 +448,28 @@
     ],
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
+  "mutations": {
+    "command": "bash oracle/sweep.sh jobs schedule recipe archive output inputs keys loader scope config stream watch graph publish",
+    "seeded": 56,
+    "refused": 53,
+    "equivalent": 3,
+    "pins": {
+      "jobs": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "schedule": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "recipe": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "archive": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "output": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "inputs": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "keys": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "loader": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "scope": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "config": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "stream": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "watch": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "graph": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "publish": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+    }
+  },
   "adapter": {
     "command": "python3 -B oracle/probe.py",
     "build": "cargo test --offline --locked --lib -p exact-apple-tool --no-run --message-format=json-render-diagnostics",
@@ -477,20 +480,24 @@
       "at_catalogue_cargo": "assertion",
       "at_catalogue_cfg": "vectors",
       "at_catalogue_command": "vectors",
+      "at_catalogue_complete": "assertion",
       "at_catalogue_config": "assertion",
+      "at_catalogue_core_error": "assertion",
       "at_catalogue_declared": "vectors",
       "at_catalogue_environment": "vectors",
       "at_catalogue_feed": "assertion",
       "at_catalogue_finish": "assertion",
       "at_catalogue_flags": "vectors",
-      "at_catalogue_jobs": "assertion",
+      "at_catalogue_job_value": "assertion",
       "at_catalogue_key": "assertion",
       "at_catalogue_limit": "assertion",
       "at_catalogue_literal": "assertion",
       "at_catalogue_loader": "assertion",
       "at_catalogue_lookup": "assertion",
+      "at_catalogue_needs_directory": "assertion",
       "at_catalogue_next": "assertion",
       "at_catalogue_output": "assertion",
+      "at_catalogue_publish": "assertion",
       "at_catalogue_recipe": "vectors",
       "at_catalogue_recipe_bypass": "vectors",
       "at_catalogue_rustflags": "vectors",
@@ -504,6 +511,6 @@
       "at_catalogue_watch": "assertion",
       "at_catalogue_watch_next": "assertion"
     },
-    "refused": 32
+    "refused": 36
   }
 }

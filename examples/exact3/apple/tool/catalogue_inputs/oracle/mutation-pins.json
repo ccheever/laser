@@ -6,8 +6,8 @@
   },
   "schedule": {
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "9335ac75b523cf5fbd3d682680bb8f2fc57a15e81a3d07d8e1f217962eb5d573",
-    "rows": "f06bc170ffca16fb2111cb26784e32345b32ee6434081680c956f55933d1ced0"
+    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
+    "rows": "677fa4ba4c54e9052324dd775071b69f7c6c2089e01c27a7628475899d1937e1"
   },
   "recipe": {
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -63,5 +63,10 @@
     "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sha256": "79dcf178cdcf0558a9a9da580af5254b8bcd8449720cb875e12e42af0c5e0225",
     "rows": "8a6cecdb9d2ae9723f28e80788855df95483c9a3706283fcafdf5af93b3db292"
+  },
+  "publish": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "918d257f13283c08b2d7a042dd3364491fedbd958448afa7f4e3bb5a9046d54d",
+    "rows": "c6bee8ab4718365e08ef5fb2dcfc84a45da5b92533be3117f8b5a9f89eeb022b"
   }
 }

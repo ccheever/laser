@@ -11,3 +11,4 @@ config.lsrk
 stream.lsrk
 watch.lsrk
 graph.lsrk
+publish.lsrk
