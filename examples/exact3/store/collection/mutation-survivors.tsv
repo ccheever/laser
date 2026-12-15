@@ -21,3 +21,4 @@ tickets.lsrk	104	1	false	true	The sampled edit changes forward to true. The quer
 positions.lsrk	12	1	n==0	false	A successful record key starts with the source tag 83. Stripping trailing bytes equal to 255 can never remove that tag. A failed key already returned at line 9.
 positions.lsrk	154	1	order==0	false	A zero order result latches the heap error. The next col_in_values has to reject the length or fail its first ca_vec reservation, so primary is zero. No output is published.
 positions.lsrk	297	1	blob==0	false	A zero ca_bytes result has set h[1]. The next ca_pair returns zero under that same error without modifying the heap. The v==0 branch then returns false with no component emitted.
+window_change.lsrk	65	1	>=	>	The requested row was matched uniquely and retained before this search. Every prior move reinserts its own row. The search stops at that row with index strictly below n.

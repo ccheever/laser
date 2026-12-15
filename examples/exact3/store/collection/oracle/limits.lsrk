@@ -992,3 +992,13 @@ pub fn test_col_window_fences() -> bool:
 	if col_lease_prepare(h: h.as_slice(),id: 1,wanted: 1,prefix: b"x",target: b"x",reuse: false)!=9: return false
 	h[12]=1
 	return col_lease_prepare(h: h.as_slice(),id: 1,wanted: 1,prefix: b"x",target: b"x",reuse: false)==5
+
+@export_abi
+pub fn test_col_notice_short() -> bool:
+	var h: FixedArray[u64,2]=fixed_new()
+	h[0]=3
+	if col_view_range(h: h.as_slice(),data: b"",key: b"",bound: 0,upper: false)!=0: return false
+	if col_view_range(h: h.as_slice(),data: b"",key: b"",bound: 0,upper: true)!=3: return false
+	if col_notice_body(edit bytes: h.as_mut_slice(),prior: 4,size: 0,field: 0,older: 0,ready: false,present: false,supplied: false)!=0: return false
+	var dst: FixedArray[u32,4]=fixed_new()
+	return col_diff(data: b"\x00\x00\x00\x01",old: 1,next: 0,edit dst: dst.as_mut_slice())==0
