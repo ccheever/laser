@@ -579,3 +579,9 @@ pub fn game_space_hit(lo, hi: SpacePoint3, o, d: SpaceWide3, limit: f64) -> bool
 	let r=game_space_clip(lo: game_space_point64(v: lo), hi: game_space_point64(v: hi), o:, d:, limit:, right_ties: true)
 	return r.face!=4
 
+
+// Select the minimum tie rule used by the target Rust build.
+@export_abi
+pub fn game_space_host_clip(lo, hi, o, d: SpaceWide3, limit: f64, wasm, x86: bool) -> SpaceRaySpan:
+	facets no_gc
+	return game_space_clip(lo:, hi:, o:, d:, limit:, right_ties: wasm)

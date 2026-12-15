@@ -277,3 +277,19 @@ pub fn test_space_digest_tail() -> u32:
 	let bad=gd_hash_str(v:, data: b"\xff", rounds: 1)
 	if bad.count!=0 or bad.tail!=0: return 3
 	return 0
+
+pub fn test_space_slab_signed_zero() -> u32:
+	facets no_gc
+	let lo=SpaceWide3(x: -1.0, y: -1.0, z: -1.0)
+	let hi=SpaceWide3(x: 1.0, y: 1.0, z: 1.0)
+	let v=SpaceWide3(x: 1.0, y: 0.0, z: 0.0)
+	let neg=f64_from_bits(0x8000000000000000)
+	let linux=game_space_host_clip(lo:, hi:, o: v, d: v, limit: neg, wasm: false, x86: true)
+	if linux.face!=3 or f64_to_bits(linux.enter)!=0 or f64_to_bits(linux.exit)!=0: return 1
+	let arm=game_space_host_clip(lo:, hi:, o: v, d: v, limit: neg, wasm: false, x86: false)
+	if arm.face!=3 or f64_to_bits(arm.exit)!=0x8000000000000000: return 2
+	let web=game_space_host_clip(lo:, hi:, o: v, d: v, limit: neg, wasm: true, x86: false)
+	if web.face!=3 or f64_to_bits(web.exit)!=0: return 3
+	let start=game_space_clip(lo:, hi:, o: v, d: SpaceWide3(x: -1.0, y: 0.0, z: 0.0), limit: 1.0, right_ties: true)
+	if start.face!=3 or f64_to_bits(start.enter)!=0: return 4
+	return 0
