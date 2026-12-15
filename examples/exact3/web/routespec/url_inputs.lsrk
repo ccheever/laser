@@ -1,3 +1,4 @@
+
 // Reads return 1 query, 2 fragment, 3 url, 4 query or fragment.
 // Inference ignores reads and only publishes the joined return type.
 fn web_routespec_body(d: Slice[u8], rows: Arena[WebRoutespecRow], body: WebRoutespecRow, frames: Arena[u64], router, snapshot, checking: bool, edit pending: Arena[u32], edit result: u64) -> i64:

@@ -241,12 +241,12 @@
       },
       {
         "file": "url_inputs.lsrk",
-        "line": "196",
+        "line": "197",
         "class": "1",
         "was": "sensitive!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "21",
+        "seconds": "10",
         "source": "if sensitive!=0: return sensitive"
       }
     ],
