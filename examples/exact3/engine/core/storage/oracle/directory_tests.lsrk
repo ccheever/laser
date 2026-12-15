@@ -63,3 +63,14 @@ pub fn core_replay_directory(data: Slice[u8]) -> bool:
 	if p==0: return false
 	p=core_check_dir_release(edit tree:, edit store:, edit nodes:, links:, data:, pos: p)
 	return p==data.len and store.available==nodes.len
+
+pub fn test_core_dir_budget() -> bool:
+	facets no_gc, fuel
+	var tree=core_directory_default()
+	var store=CoreDirectoryStore(free: 0, available: 0)
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(68)
+	if core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key: 12, value: 9): return false
+	if links.len!=16 or nodes.len!=1 or store.available!=1 or store.free!=1: return false
+	if core_directory_put(edit tree:, edit store:, edit nodes:, edit links:, key: 0, value: 2): return false
+	return links.len==16 and nodes.len==1 and tree.root==0

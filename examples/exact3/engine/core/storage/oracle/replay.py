@@ -39,12 +39,20 @@ seeds = [
     ("wire", "codec.fields_decoded+=as_u64(n)", "codec.fields_decoded+=0"),
     ("index", "index.work+=1+as_u64", "index.work+=2+as_u64"),
     ("index", "key:)!=0: return CORE_MALFORMED_RECORD", "key:)!=0: return CORE_ALLOCATION_REFUSED"),
-    ("index", "keys.at(entry.offset+i)!=key[i]", "false"),
+    ("index", "keys.at(entry.offset+i)!=key[i]", "false", "index_collision"),
     ("index", "entry.refs+=1", "entry.refs+=2"),
     ("table", "rows[offset+i]=bytes[i]\n\treturn 0\n\nfn core_byte_table_erase", "rows[offset+i]=0\n\treturn 0\n\nfn core_byte_table_erase"),
     ("table", "dst[mark+2]=1", "dst[mark+2]=0"),
     ("table", "dst[i]=rows.at(offset+i)", "dst[i]=0"),
     ("table", "(align&(align-1))!=0", "align==0"),
+    ("shared", "cells.len>slot:", "cells.len>slot+1:", "shared_budget"),
+    ("directory", "links.len>mark:", "links.len>mark+1:", "dir_budget"),
+    ("ordered", "CoreOrderedChange(ok: false", "CoreOrderedChange(ok: true", "ordered_budget"),
+    ("wire", "result.pop()\n\t\t\treturn CORE_ALLOCATION_REFUSED", "result.pop()\n\t\t\treturn CORE_MALFORMED_RECORD", "wire_budget"),
+    ("wire", "result.len>mark:", "result.len>mark+1:", "wire_rollback"),
+    ("wire", "result.len>mark:", "result.len>0:", "wire_rollback"),
+    ("index", "keys.len>mark:", "keys.len>mark+1:", "index_budget"),
+    ("table", "dst.len>mark:", "dst.len>mark+1:", "table_budget"),
 ]
 source = "\n".join(p.read_text() for p in [
     src/"types.lsrk", src/"vendor/base/text.lsrk",
@@ -93,7 +101,7 @@ assert result["ok"] and result["arms"] == ["native-o3","native-asan-ubsan","pilo
 info["tests"] = {k:result[k] for k in ["passed","failed","arms"]}
 print(info["tests"])
 controls = set()
-for stem, before, after in seeds:
+for stem, before, after, *test in seeds:
     module = "ordered" if stem == "cost" else stem
     implementation = "shared" if module == "retention" else module
     source = (src/"types.lsrk").read_text() + (group/(implementation+".lsrk")).read_text()
@@ -111,9 +119,7 @@ for stem, before, after in seeds:
     assert source.count(before)==1, before
     Path("store.lsrk").write_text(source.replace(before,after)+tests)
     r = subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    expected = "test_core_storage_"+stem
-    if before=="keys.at(entry.offset+i)!=key[i]":
-        expected = "test_core_index_collision"
+    expected = "test_core_"+(test[0] if test else "storage_"+stem)
     assert r.returncode and f"FAIL {expected}:" in r.stdout and "3-arm parity" in r.stdout, r.stdout[:1200]
     assert "FuelExhausted" not in r.stdout
     print(expected, repr(before), "rejected")
