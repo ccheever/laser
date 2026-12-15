@@ -3,12 +3,12 @@ from pathlib import Path
 import os,shutil,subprocess
 from overlay import root
 
-def observe(game,run,skip=False):
+def observe(game,run,skip=None):
     examples=game/'physics/3d/examples'
     examples.mkdir(exist_ok=True)
     path=examples/'ps_binding.rs'
     if not path.exists(): shutil.copyfile(root/'binding_probe.rs',path)
-    if skip: os.environ['PS_SKIP']='ps_check_binding'
+    if skip: os.environ['PS_SKIP']=skip
     try:
         output=run('cargo','run','--offline','--locked','--profile','test','-p','exact-game-physics-3d','--example','ps_binding',cwd=game)
     finally:

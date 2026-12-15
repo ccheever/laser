@@ -1,0 +1,35 @@
+// Candidate admission. State keeps the number of implicit colliders and
+// the exact required and limit words for the first refusal.
+@export_abi
+pub fn ps_prepare_one(owner, root: u32, limit: u64, collider, body: bool, edit state: Slice[u64]) -> u32:
+	var greatest=owner
+	if root>owner: greatest=root
+	let needed=as_u64(greatest)+1
+	if not pc_capacity(required: needed, limit:):
+		state[1]=needed
+		state[2]=limit
+		return 1
+	if not collider: state[0]=state[0]+1
+	if not body: return 2
+	return 0
+
+// Missing roots are full entity keys, including generation. Scratch holds
+// a sorted permutation. Body capacity precedes collider capacity in Rust.
+@export_abi
+pub fn ps_prepared(roots: Slice[u64], bodies, colliders, body_limit, collider_limit: u64, edit order: Slice[u32], edit state: Slice[u64]) -> u32:
+	facets fuel
+	let n=ps_sort(keys: roots, width: 1, edit ids: order)
+	var extra: u64=0
+	for i in 0..<n:
+		if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+	let total=ps_rows(contacts: bodies, assigned: extra, far: 0)
+	if not pc_capacity(required: total, limit: body_limit):
+		state[1]=total
+		state[2]=body_limit
+		return 1
+	let count=ps_rows(contacts: colliders, assigned: state[0], far: 0)
+	if not pc_capacity(required: count, limit: collider_limit):
+		state[1]=count
+		state[2]=collider_limit
+		return 2
+	return 0

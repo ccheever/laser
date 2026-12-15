@@ -112,4 +112,16 @@ fn main() {
             true,
         );
     });
+    let mut scratch = Scratch::default();
+    let mut limits = exact_game_physics_core::Limits::default();
+    limits.max_scratch_bytes = 64;
+    scratch.reset(limits);
+    for (label, count, stride) in [
+        ("scratch_exact", 8, 8),
+        ("scratch_over", 1, 1),
+        ("scratch_mul", u64::MAX, 2),
+    ] {
+        let result = scratch.add(count, stride);
+        println!("{label} {result:?} {}", scratch.used());
+    }
 }

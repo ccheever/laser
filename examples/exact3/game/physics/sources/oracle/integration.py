@@ -73,11 +73,14 @@ def integrated(run,evidence):
     from skip import challenges
     challenges(game,overlay.base/"target/ps_audit/adapter.log",evidence)
     assert observe(game,run)==expected
-    skipped=observe(game,run,skip=True)
-    changed=[key for key in expected if expected[key]!=skipped[key]]
-    assert set(changed)==set(expected)-{'valid'},changed
     evidence['binding_reference']=expected
-    evidence['skip']['ps_check_binding']=dict(binary='ps_binding',failed=changed)
+    scratch={key for key in expected if key.startswith("scratch_")}
+    assert len(scratch)==3 and len(expected)==11
+    for entry,affected in [('ps_check_binding',set(expected)-scratch-{'valid'}),('ps_scratch',scratch)]:
+        skipped=observe(game,run,skip=entry)
+        changed=[key for key in expected if expected[key]!=skipped[key]]
+        assert set(changed)==affected,(entry,changed)
+        evidence['skip'][entry]=dict(binary='ps_binding',failed=changed)
     print('Matching cases and assertions:',evidence['same_outcomes_and_assertions'])
     return evidence['same_outcomes_and_assertions'] and all(
         row['exit']==0 and row['passed'] for row in evidence['commands'] if 'suite' in row)

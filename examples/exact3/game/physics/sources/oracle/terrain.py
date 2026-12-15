@@ -120,7 +120,22 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     replace(f,'bases: Vec<Proxy>,','''bases:Vec<Proxy>,roots:Vec<(u32,usize)>,root_ids:Vec<u32>,owners:Vec<u64>,pair_words:Vec<u64>,''')
     replace(f,'regions: Vec<Region>,','regions: Vec<Region>, slots:Vec<u32>,')
     replace(f,'regions: Vec::new(),','regions: Vec::new(),slots:Vec::new(),')
-    replace(f,'sort_unique(&mut extra_roots);','''sort_unique(&mut extra_roots);
+    replace(f,'let mut implicit = 0u64;', 'let mut admission=[0u64;3];')
+    span(f,'capacity(\n                "max_entity_slots",','let body = d.body(root)', '''match ps::ps_prepare_one(b.collider.index,root.index,limit.into(),
+                d.body(EntityKey::from_entity(b.collider)).is_some_and(|p|p.collider.is_some()),
+                d.body(root).is_some(),&mut admission).unwrap() {
+                1=>return Err(StepError::Capacity{field:"max_entity_slots",required:admission[1],limit:admission[2]}),
+                2=>extra_roots.push(encoded(root)),
+                _=>{}
+            }
+            ''')
+    span(f,'sort_unique(&mut extra_roots);','Ok(())', '''let mut order=vec![0;extra_roots.len()];
+        let status=ps::ps_prepared(&extra_roots,d.bodies as u64,d.colliders as u64,
+            limits.max_bodies.into(),limits.max_colliders.into(),&mut order,&mut admission).unwrap();
+        if status!=0 {
+            return Err(StepError::Capacity{field:if status==1{"max_bodies"}else{"max_colliders"},
+                required:admission[1],limit:admission[2]});
+        }
         self.owners=self.bases.iter().map(|p|encoded(p.id)).collect();
         self.roots=self.bases.iter().enumerate().map(|(i,p)|(p.body.id.index,i)).collect();
         order_rows(&mut self.roots,|&(id,_)|[u64::from(id),0]);
