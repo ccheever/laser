@@ -26,9 +26,9 @@ the entire unpublished operation and its exact charge is unknown.
 | drive::phase, instructions, find, Options (layout, frames, blocked), APPLICATION, BLOCKED | cc_meter, cc_present | K selects metering and presentation. Rust owns find, constants, Options and closure invocation |
 | drive::present, changed | cc_present, cc_changed | One publication at a time until empty take. Apply then optionally probe blocked take before ack and frame |
 | drive::Op, name, matrix, body, rows_fixture | cc_name, cc_row, cc_body | Indexed op and target. K writes reply JSON. Rust compiles the fixture |
-| rows_op, rows_op_with, window_exchange_op, scrolled | cc_drive, cc_scroll | K requests setup, observation, measured event, drain and capture. Rust extracts scroll from the journal |
+| rows_op, rows_op_with, window_exchange_op, scrolled | cc_drive, cc_scroll, cc_position | K requests setup, observation, measured event, drain and capture. K selects the last positioned scroll from host-projected causes |
 | repeat, type_repeatedly, notes_phases, NotesStep, notes_turn, notes_reply | cc_drive, cc_repeat, cc_drain | Host supplies elapsed time, observers and opaque replies |
-| agree, cheapest, total, by_kind | cc_compare, cc_minimum, cc_reading, cc_kinds, cc_kind_field | K groups charges, writes JSON and compares geometry. Host constructs the Rust Value from typed fields |
+| agree, cheapest, total, by_kind | cc_frame, cc_compare, cc_minimum, cc_reading, cc_kinds, cc_kind_field | K groups charges, writes JSON and compares geometry. Host constructs the Rust Value from typed fields |
 | Consecutive, name, consecutive, NotesTurn, ALL, name, notes_consecutive | cc_turn, cc_subject_name, cc_drive, cc_cycle | K chooses engine reuse, alternating inputs, names and shown reads. Host stores handles and interns static strings |
 | judge::DECODE, NOTES_DECODE, FLAT, SIZES, Law, NOTES, Subject | cc_size, cc_row, cc_turn, cc_growth | Immutable matrix and bounds |
 | Attempt, Reading, Reading::of | cc_phase, cc_reading, cc_attempts | K bills phases in order and pairs each attempt with its changed count |
@@ -37,7 +37,7 @@ the entire unpublished operation and its exact charge is unknown.
 | calibrate::start_layout_capture, stop_layout_capture, capture_layout, rows_layout, notes_layout | cc_capture, cc_dirty, cc_instrument | One capture per thread. Driver retains layout handle and root space until retirement |
 | judge_calibrated, judge_layout_only, calibrate_list_decoder | cc_calibrate, cc_calibration_value, cc_layout, cc_decoder_sample | K selects samples and thresholds. Host polls futures and reads process counters |
 | notes::Run (lines, frames), Driver (e, run), new, open, press, type_into, back, reply, finish, Answer | cc_notes, cc_event, cc_held | K selects take through cancellation and oldest matching request. Host stores engine, snapshot, log and capabilities and performs events |
-| list, SCHEDULES, schedule, compare | ec_bodies, cc_schedule, cc_action, cc_difference, cc_compare | K chooses actions and compares lines, URLs and coordinates. Host assembles logs and frame errors |
+| list, SCHEDULES, schedule, compare | ec_bodies, cc_schedule, cc_action, cc_difference, cc_frame, cc_compare | K chooses actions and compares lines, URLs and coordinates. Host assembles typed log entries and scene diagnostics |
 | examples hello_core main and open, hello_core_all, hello_core_flex, hello_core_flex_buttons, hello_core_inline, notes_core, rows_core main | cc_recipe, cc_binding, cc_complete, cc_example, cc_metric, cc_screen, cc_row_count | K selects layouts, parses the Notes option and drives one engine per run. Host owns layout factories and retained handles |
 | examples launch_core main and launch::report::launch | cc_launch_request, cc_launch, cc_report | Rust main passes open. Host measures to first ack and retains engine until exit |
 
@@ -81,7 +81,7 @@ Rust owns their lifetime, the process and thread measurements, the
 revision objects, typed samples, scene and event diagnostics and the generic
 product factories. Retained Rust bodies are explicit gaps. Generated
 bindings and source from pinned dependencies are excluded from port
-counts. The 18 implementation files contain 1,249 lines of K. Scaffolding
-is 1,317 lines under oracle/adapter, 2,159 in the other oracle scripts,
+counts. The 19 implementation files contain 1,294 lines of K. Scaffolding
+is 1,361 lines under oracle/adapter, 2,218 in the other oracle scripts,
 helpers and test code, and 56 in check.sh. Data files, Cargo.lock and
 vendor files are excluded from these totals.

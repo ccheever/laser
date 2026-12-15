@@ -214,3 +214,21 @@ now uses an underscore. In the adapter, public generic engine handles and
 borrowed driver futures remain the main source of friction. Requests
 allow closed operations to be selected by K but the host must retain
 their typed objects, perform observer calls, and resolve capability loans.
+
+## Audit follow-up
+
+The compiler update preserved the source and option refusals. The latest
+base copy is snapshot 006, including its unchanged public radix API.
+The new helpers for link selection do not supply a plan emitter or
+admission check. K selects the final positioned scroll in the turn
+journal, keeps the worst accepted frame class, requests each scene
+comparison and formats the first frame failure. The Rust adapter still
+projects event payloads, owns the applied snapshots and formats their
+scene-specific diagnostics.
+
+A collision test initially checked only the number of unique node IDs.
+A mutant stored a duplicate in the second slot and lost the colliding
+ID, keeping the count unchanged. The test now checks the exact two
+occupants across wraparound. Another case exercises a root filling its
+stack and ordinal history exactly. The empty root list with a live item
+must fail before popping the stack.

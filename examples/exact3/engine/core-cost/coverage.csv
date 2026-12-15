@@ -12,7 +12,7 @@ engine/core-cost/examples/rows_core.rs,41,example,complete,2,examples.lsrk lib.l
 engine/core-cost/src/calibrate.rs,303,src,partial,1,calibrate.lsrk accounting.lsrk,K requests root changes and measurements. Host retains driver and macOS readings
 engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare.lsrk,K also computes absolute control origins. Host projects sides and calls Snapshot hit
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
-engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk frames.lsrk,K controls reuse and typed fields. Host executes operations and assembles samples
+engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk frames.lsrk,K controls reuse and frame comparison. Host executes operations and assembles samples
 engine/core-cost/src/judge.rs,321,src,complete,2,judge.lsrk rows.lsrk phases.lsrk verdict.lsrk,K requests reading callbacks and renders errors. Host prints typed Debug values
 engine/core-cost/src/lib.rs,159,src,partial,1,lib.lsrk,K selects compile paths and filters deltas. Host retains Plan codec and engine construction
 engine/core-cost/src/notes.rs,340,src,partial,2,notes.lsrk actions.lsrk frames.lsrk compare.lsrk vendor/cost/text.lsrk,K drives events and reply payloads. Host retains capabilities and assembles typed Run and diagnostics
