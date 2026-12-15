@@ -88,7 +88,7 @@ See the [inline research](inline/research.md) for the boundaries.
 
 The frames adapter contains 579 handwritten Rust lines. The Rust harness contains
 634 lines including the benchmark, recording taps, process and owner tests.
-There are 370 lines of K test helpers and 872 lines of Python, JavaScript
+There are 370 lines of K test helpers and 901 lines of Python, JavaScript
 and shell automation, including check.sh. These counts exclude generated
 bindings and generated vector literals. None counts as a ported source
 line.

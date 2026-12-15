@@ -28,6 +28,33 @@ def candidates(folder):
         yield p
 
 
+def coverage(groups):
+    """Count a path once, retaining the strongest landed claim and the pinned LOC."""
+    scope={r['rust_path']:r for r in csv.DictReader(
+        Path('scope.tsv').read_text().splitlines(),delimiter='\t')}
+    claims={}
+    for group in groups:
+        name=group['group']
+        source=Path('coverage.csv') if name=='frames' else Path(name)/'coverage.csv'
+        if not source.is_file(): continue
+        for row in csv.DictReader(source.read_text().splitlines()):
+            path=row['rust_path']
+            assert path in scope and int(row['rust_lines'])==int(scope[path]['rust_lines']),path
+            rung=int(row['rung'])
+            assert 0<=rung<=4
+            rank=(rung,row['status'] in ('replayed','complete'))
+            if path not in claims or rank>claims[path][0]:
+                claims[path]=(rank,row['status'],name)
+    by_rung={str(r):dict(files=0,lines=0) for r in range(5)}
+    by_status={}
+    for path,info in scope.items():
+        rank,status,_=claims.get(path,((0,False),'untouched',info['group']))
+        for counts in (by_rung[str(rank[0])],by_status.setdefault(status,dict(files=0,lines=0))):
+            counts['files']+=1
+            counts['lines']+=int(info['rust_lines'])
+    return dict(scope=len(scope),claimed=len(claims),rungs=by_rung,status=by_status)
+
+
 def main():
     mode=sys.argv[1:] or ['full']
     groups=list(csv.DictReader(Path('GROUPS.tsv').read_text().splitlines(),delimiter='\t'))
@@ -84,7 +111,9 @@ def main():
         errors.append(str(exc))
         raise
     finally:
-        evidence.update(commands=COMMANDS,failures=errors)
+        evidence.update(commands=COMMANDS,failures=errors,coverage=coverage(groups))
+        if 'LC_LEAD_STATUS' in os.environ:
+            evidence['lead_suite_exit']=int(os.environ['LC_LEAD_STATUS'])
         if mode==['full']:
             Path('combined.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('Joined',list(evidence['groups']),len(paths),'sources;',len(evidence['shared']['records']),'imports',flush=True)
