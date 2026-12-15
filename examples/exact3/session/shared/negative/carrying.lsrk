@@ -1,0 +1,5 @@
+from "carrying.lsrk" import SesCarrying, ses_carry_new, ses_carry_begin
+pub fn test_bad_carry_kind() -> bool:
+	var c=ses_carry_new(operation: 0)
+	c.kind=2
+	return ses_carry_begin(edit c:,app: 1,has_source: true)==1

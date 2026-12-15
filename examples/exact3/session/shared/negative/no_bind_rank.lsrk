@@ -1,0 +1,4 @@
+from "source_files.lsrk" import SesSourceFile, ses_files_bind
+pub fn test_no_bind_rank() -> bool:
+	var files: Arena[SesSourceFile]=arena_new(0)
+	return ses_files_bind(edit files:,rank: 0,tree: 1,start: 0,size: 0,capacity: 0)

@@ -1,0 +1,10 @@
+from "types.lsrk" import SesRefusal
+from "refusal.lsrk" import SesRefusalText, ses_refusal_empty, ses_refusal_rule, ses_refusal_write
+pub fn test_no_refusal_tag() -> bool:
+	return ses_refusal_rule(row: SesRefusal(tag: 0,message: 0,location: 0))==0
+pub fn test_unknown_refusal_tag() -> bool:
+	return ses_refusal_rule(row: SesRefusal(tag: 6,message: 0,location: 0))==0
+pub fn test_invalid_refusal_start() -> bool:
+	var dst=ses_refusal_empty()
+	var pool: FixedArray[u8,1]=fixed_new()
+	return ses_refusal_write(edit dst:,edit pool: pool.as_mut_slice(),first: 2,tag: 1,location: 0,text: b"")
