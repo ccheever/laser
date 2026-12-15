@@ -1,11 +1,11 @@
 """Regenerate oracle answers on the pinned sources, then check the joined library."""
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from join import root, body, joined, stage
+from join import root, body, joined, stage, snapshots
 
 env = os.environ
 oracle = root / 'oracle'
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'final'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
@@ -135,24 +135,24 @@ def check_k(source,raw,replay_only=False):
     return rung1,rung2
 
 def main():
-    def pin(file,key):
-        path=Path(env.get('KPORT',''))/file
-        return path.read_text().strip() if path.is_file() else env[key]
+    base_versions=snapshots()
     def compiler_digest():
         return hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     digest=compiler_digest()
-    pins=dict(compiler=pin('compiler-pin','K_PIN'),exact3=pin('exact3-pin','EXACT3_PIN'))
-    print('pins',pins,flush=True)
     source = joined()
     (work/'transforms.lsrk').write_text(source)
-    raw = (oracle/'vectors.tsv').read_text() if sys.argv[1:]==['replay'] else harvest()
+    raw = (oracle/'vectors.tsv').read_text()
+    if sys.argv[1:] in (['k'],['replay']):
+        check_k(source,raw,sys.argv[1:]==['replay'])
+        return
+    pins=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'])
+    print('pins',pins,flush=True)
+    actual=harvest()
     if sys.argv[1:]==['record']:
-        (oracle/'vectors.tsv').write_text(raw)
-    assert raw==(oracle/'vectors.tsv').read_text(), 'Rust answers drifted'
-    replay_only = sys.argv[1:]==['replay']
-    checked = check_k(source,raw,replay_only)
-    if replay_only: return
-    rung1,rung2=checked
+        print('Rust vectors:', work/'vectors.tsv')
+        return
+    assert actual==raw, 'Rust answers drifted'
+    rung1,rung2=check_k(source,raw)
     for name in ('run','compare'):
         print(run([sys.executable,'-B',oracle/'adapter'/(name+'.py')],name)[-1600:],flush=True)
     results=json.loads((work/'integration.json').read_text())
@@ -165,14 +165,15 @@ def main():
     assert extra['generated_per_entry']>=1_000_000
     assert compiler_digest()==digest, 'Compiler changed during run'
     assert source==joined(), 'Production input changed during run'
-    ev=dict(pins=pins,compiler_sha256=digest,
+    ev=dict(pins=pins,base=base_versions,compiler_sha256=digest,
             rust=run(['rustc','--version'],'rust',tree).strip(),host=platform.platform(),
             types_sha256=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest(),
             joined_sha256=hashlib.sha256(source.encode()).hexdigest(),
             vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
             rung1=rung1,rung2=rung2,
             rung3=dict(suites=results,supplementary=extra))
-    (root/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    print('Evidence:',work/'evidence.json')
+    (work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 
 if __name__=='__main__':
     main()
