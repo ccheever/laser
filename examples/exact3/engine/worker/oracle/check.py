@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 
+import identity
 import integration
 import measure
 import pack
@@ -20,7 +21,7 @@ tree = work / 'workspace'
 laser = env['LASER']
 commands = []
 env['EW_LIB'] = str(work)
-env['RUST_TEST_THREADS'] = '2'
+env['RUST_TEST_THREADS'] = '1'
 env.setdefault('LASER_WASM_CC',shutil.which('clang') or 'clang')
 
 
@@ -70,7 +71,10 @@ def mutations():
 
 
 def main():
+    base=identity.base()
     proof=verify.verify(work,laser,run)
+    if 'bench' not in sys.argv:
+        linker=identity.wasm_linker(work)
     if 'k' in sys.argv:
         portable.replay(work,laser,run)
         portable.replay(work,laser,run,full=True)
@@ -80,11 +84,14 @@ def main():
     if 'bench' in sys.argv:
         measure.bench(tree,work,rust,run)
         return
-    evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],
+    tool=json.loads(run('python3','oracle/identity.py'))
+    evidence=dict(exact3=env['EXACT3_PIN'],**tool,base=base,wasm_linker=linker,
+                  rust_test_threads=int(env['RUST_TEST_THREADS']),
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
                   rung1=proof)
     evidence['rung1']['residual']=proof['lean_total_sites']-proof['lean_approved_sites']
     diff=evidence['rung2']={}
+    diff['scalars']=verify.scalars(work,run)
     diff['capacity_vectors']=integration.capacity(tree,tests,run)
     diff['native_steps']=verify.native(work,laser,run)
     diff['observed']=integration.observe(tree,work,rust,run)
@@ -100,10 +107,10 @@ def main():
     evidence['rung3']=dict(stock=stock,adapter=result,dependent='exact-apple-inputs')
     mutation_start=len(commands)
     diff['mutations']=mutations()
-    evidence['identity_command']=commands[2]
+    evidence['identity_commands']=commands[2:4]
     evidence['commands_by_rung']={
         '1':commands[:2],
-        '2':commands[3:integration_start]+commands[mutation_start:],
+        '2':commands[4:integration_start]+commands[mutation_start:],
         '3':commands[integration_start:mutation_start],
     }
     (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

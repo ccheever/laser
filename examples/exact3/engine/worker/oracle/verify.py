@@ -5,7 +5,18 @@ import pack
 
 
 def source():
-    return ''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+    # Snapshot 006 shares numeric records. Only the joined program drops
+    # the import and makes its single declaration local.
+    blocks=[]
+    for n in Path('order').read_text().splitlines():
+        text=Path(n).read_text()
+        if n.endswith('/base/number.lsrk'):
+            declaration, text=text.split('\n',1)
+            assert declaration=='from "fields.lsrk" import base_Decimal, base_Width'
+        if n.endswith('/base/fields.lsrk'):
+            text=text.replace('pub record ', 'record ')
+        blocks.append(text+'\n')
+    return ''.join(blocks)
 
 
 def verify(work, laser, run):
@@ -26,3 +37,13 @@ def native(work, laser, run):
     shutil.copy('oracle/compare.rs',work)
     run('rustc','--edition=2021',work/'compare.rs','-L',work,'-l','static=replay','-o',work/'compare')
     return pack.native(pack.load(),work,run)
+
+
+def scalars(work, run):
+    shutil.copy('oracle/scalars.rs', work)
+    run('rustc', '--edition=2021', '-O', work/'scalars.rs', '-L', work,
+        '-l', 'static=worker', '-o', work/'scalars')
+    mappings, readings = map(int, run(work/'scalars').split())
+    assert mappings > 2_000_000 and readings > 1_000_000
+    print('Unicode mappings', mappings, 'clock readings', readings, flush=True)
+    return dict(case_mappings=mappings, clock_readings=readings)

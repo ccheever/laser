@@ -374,3 +374,52 @@ pub fn test_ew_count_limits() -> bool:
 	if ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=48: return false
 	s[14]-=1
 	return ew_step(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())==0
+
+// Audit M6. Decreasing revisions cannot share a take. Equal or newer
+// observations of the same target may publish through the active call.
+fn ew_motion_case(revision: u64, appkit, same: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,76]=fixed_new()
+	var x: FixedArray[u64,10]=fixed_new()
+	var y: FixedArray[u64,7]=fixed_new()
+	x[1]=4
+	if appkit: x[3]=1
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	x[0]=1
+	x[1]=3
+	x[2]=1
+	x[3]=7
+	x[4]=4
+	x[5]=9
+	x[6]=2
+	x[7]=10
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35 or y[1]!=1: return false
+	x[7]=revision
+	if not same: x[6]=3
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=35 or y[1]!=2: return false
+	x[0]=18
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=39 or y[1]!=1: return false
+	x[0]=19
+	if ew_flat(edit s: s.as_mut_slice(), x: x.as_slice(), edit y: y.as_mut_slice())!=0: return false
+	if appkit and same and revision>=10: return y[0]==1 and y[1]==1 and s[22]==1
+	return y[0]==0 and y[1]==0 and s[22]==0
+
+pub fn test_ew_older_queued_scroll_blocks_take() -> bool:
+	facets no_gc, fuel
+	return ew_motion_case(revision: 5, appkit: true, same: true)
+
+pub fn test_ew_motion_watermark_edges() -> bool:
+	facets no_gc, fuel
+	if not ew_motion_case(revision: 9, appkit: true, same: true): return false
+	if not ew_motion_case(revision: 10, appkit: true, same: true): return false
+	if not ew_motion_case(revision: 11, appkit: true, same: true): return false
+	if not ew_motion_case(revision: 11, appkit: false, same: true): return false
+	return ew_motion_case(revision: 11, appkit: true, same: false)
+
+pub fn test_ew_unicode18_pair() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,8]=fixed_new()
+	if base_case(s: b"\xc9\xb7", upper: true, edit dst: bytes.as_mut_slice())!=3: return false
+	if not bytes.as_slice().eq_at(0,b"\xea\x9f\x9d"): return false
+	if base_case(s: b"\xea\x9f\x9d", upper: false, edit dst: bytes.as_mut_slice())!=2: return false
+	return bytes.as_slice().eq_at(0,b"\xc9\xb7")
