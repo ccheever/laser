@@ -21,6 +21,20 @@ NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
 
+Import CeEngine and CeLifecycle from types.lsrk and the functions from
+shared/shell.lsrk listed in EXPORTS.md. In src/lib.rs build_shell, pass
+the admitted handles to ce_shell_new. In open_with_seed and the terminal
+reload path, publish at the successful projection via ce_shell_open.
+Use ce_shell_exchange_closed for failed projection and transfer. During
+retire_step call ce_shell_retire before the first release and
+ce_shell_detach after taking layout retirement. The joined adapter
+installs these changes via oracle/adapter/shell.py. For src/lifecycle.rs
+store the append position in CeLifecycle.engine and resolve it using
+ce_shell_find before the operation and ce_shell_store after it. These
+changes cover the engine descriptor used by 1,928 lines. The external
+session, payloads and selected publisher still require integration.
+
+
 Import `CeInputRing`, `ce_ring_new`, `ce_ring_vacancy`, `ce_ring_slot`,
 `ce_ring_append` and `ce_ring_remove` from shared/posted.lsrk, and
 `CeQueuedInput` directly from types.lsrk. Replace VecDeque<QueuedInput>

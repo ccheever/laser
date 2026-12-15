@@ -139,4 +139,5 @@ def install(package):
         }
     }
 ''')
-    path.write_text(src)
+    from . import shell
+    path.write_text(shell.install(src, path.parent, replace))

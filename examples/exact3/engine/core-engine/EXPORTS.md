@@ -31,3 +31,21 @@ worker with raw f64 bits in worker_ms, 2 for untimed and 3 for replay.
 The present byte selects arrival_ms. The arrival and wake fields are
 optional one-based handles, with zero absent. Use the same handle
 namespace as the state's carrier while transferring the row.
+
+## CoreEngine and lifecycle
+
+Import `CeEngine` and `CeLifecycle` from types.lsrk and the following
+functions from shared/shell.lsrk. Each nonzero handle selects a live
+entry in its own table. The owner releases the old entry returned by
+an exchange, after the last borrow. The agenda of calls comes from
+the product, launch and retirement schedulers in engine/.
+
+| Function | Contract |
+| --- | --- |
+| ce_shell_new | Construct the engine with its admitted dependencies and no session, URL, retirement or kept image. |
+| ce_shell_add | Append one shell to a K arena. On success use the resulting length as the one-based CeLifecycle.engine. |
+| ce_shell_find, ce_shell_store | Read or replace the engine at a live lifecycle slot. Store rejects a changed session_id. Keep arena positions stable. |
+| ce_shell_open | Publish nonzero session and URL handles after projection succeeds. Return the previous session handle. |
+| ce_shell_exchange_closed | Replace or take the queued layout retirement, including the case of a failed launch. |
+| ce_shell_retire | Stop accepting a live clock immediately and return the open session handle if present. |
+| ce_shell_detach | Transfer a nonzero open session out of the shell and retain its pending release queue. |

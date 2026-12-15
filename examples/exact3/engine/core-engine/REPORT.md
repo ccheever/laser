@@ -1379,3 +1379,22 @@ targets had 10,820 Lean-approved and 6,805 residual sites. All 68 layout
 checks, the state carrier test and three sibling queue tests passed.
 Both joined targets replayed 99 queue cases. The narrower check writes
 shared/evidence.json without replacing the full check's evidence.
+
+### CoreEngine
+
+Published CeEngine construction, lifecycle lookup, session publication and
+detachment in shared/shell.lsrk. The adapter uses a one-entry table per
+external singleton. Retiring changes the K shell before scheduling the
+release callback. Three new tests passed on native, ASan/UBSan, Pilot
+and Wasm. A first Wasm probe failed because memory growth detached the
+Node view. Refreshing the view after each call fixed the runner.
+The first shell sweep left the arena allocation failure result and a
+handle boundary untested. ce_shell_add now returns the arena result
+directly and the tests detach handle one. All 34 final mutations failed.
+
+The 132-input joined check passed on both targets with 10,820 approved
+and 6,810 residual sites each. The 128 retirement traces matched and
+four skipped K transitions were rejected. The independent regenerated
+fixture diagnostic from the queue run passed 327 tests with six ignored.
+It does not change the stock contract failure. Neither partial engine row
+has full K ownership of its dependent session and publisher.

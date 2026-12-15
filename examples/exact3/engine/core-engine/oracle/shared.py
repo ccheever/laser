@@ -34,11 +34,13 @@ def mutation(name):
         root = Path(work)
         stage(root)
         print(run(os.environ['LASER'], 'test', root / (name + '_test.lsrk')))
+        wasm = root / (name + '.wasm')
+        run(os.environ['LASER'], 'build', root / (name + '_test.lsrk'), '--lean', '--release',
+            '--target=wasm32', '-o', wasm)
+        probe = Path('shared') / (name + '_wasm.js')
+        if probe.exists():
+            run('node', probe, wasm, 'contracts')
         if name == 'posted':
-            wasm = root / 'posted.wasm'
-            run(os.environ['LASER'], 'build', root / 'posted_test.lsrk', '--lean', '--release',
-                '--target=wasm32', '-o', wasm)
-            run('node', 'shared/posted_wasm.js', wasm, 'contracts')
             archive = root / 'libposted.a'
             run(os.environ['LASER'], 'build', root / 'posted.lsrk', '--lean', '--release',
                 '--target=native64', '--emit-abi', root, '--static-lib', archive)
@@ -104,6 +106,10 @@ def probe(c):
             data[arch] = re.search(r'LEAN (\d+/\d+)', build)[1]
         data['wasm_tests'] = int(c.run('node', 'oracle/wasm_test.js', wasm))
         assert data['wasm_tests'] == total
+        probe = Path('shared') / (name + '_wasm.js')
+        if probe.exists() and name != 'posted':
+            c.run('node', probe, wasm, 'contracts')
+    results['shell'].update(shell_adapter(c))
     data = results['posted']
     data['sibling_wasm'] = int(c.run('node', 'shared/posted_wasm.js', root / 'posted_test.wasm', 'contracts'))
     data['joined_native'] = posted(root, c.abi / 'combined.rs', c.abi / 'libcombined.a', run)
@@ -111,3 +117,46 @@ def probe(c):
     assert data['joined_native'] == data['joined_wasm'] == data['sibling_wasm'] > 0
     data.update(posted_adapter(c))
     return results
+
+def shell_adapter(c):
+    from adapter import shell
+    from adapter.engine import replace
+    src = c.rust / 'engine/core-engine/src'
+    viewport = (src / 'viewport.rs').read_text()
+    start = viewport.index('pub(super) fn after(')
+    after = viewport[start:viewport.index('\n}\n', start)+2]
+    fixture = Path('engine/oracle/retire.rs').read_text().replace(
+        '// AFTER', after.removeprefix('pub(super) '))
+    fixture += '\nmod ce_bindings { include!("abi/combined.rs"); }\n'
+    methods = [Path('oracle/adapter', name + '.rs').read_text() for name in ('layout_take','retire')]
+    fixture = shell.retirement(replace(fixture,'    // PINNED_METHODS','\n'.join(methods)),replace)
+    fixture = replace(fixture,'retired: false,', """shell: {
+                        let mut shell = ce_bindings::ce_shell_new(7,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1).unwrap();
+                        if flags & 1 != 0 { ce_bindings::ce_shell_open(&mut shell,1,1).unwrap(); }
+                        ce_bindings::ce_shell_exchange_closed(&mut shell,(flags>>2)&1).unwrap();
+                        shell
+                    },""")
+    fixture = replace(fixture,'probe.retired &&','probe.shell.retired != 0 && probe.shell.session == 0 &&')
+    fixture = replace(fixture, 'rows.push(tape.0.replace(0));', """assert_eq!(probe.shell.closed != 0,probe.closed.is_some());
+                    rows.push(tape.0.replace(0));""")
+    faults = ['ce_shell_open', 'ce_shell_exchange_closed', 'ce_shell_retire', 'ce_shell_detach']
+    for name in faults:
+        # Keep the Rust operation but omit its K transition. A correct
+        # replay must disagree with at least one pinned callback trace.
+        pattern = r'ce_bindings::' + name + r'\(.*?\)\.unwrap\(\);'
+        fixture, edits = re.subn(pattern, lambda m: 'if std::env::args().nth(1).as_deref() != Some("' +
+                                 name + '") { ' + m[0] + ' }', fixture)
+        assert edits, name
+    source = c.scratch / 'shell_retire.rs'
+    source.write_text(fixture)
+    c.run('rustc', '--edition=2021', '-Awarnings','-L',c.abi,'-lstatic=combined',source,'-o',source.with_suffix(''))
+    actual = c.run(source.with_suffix(''))
+    reference = Path('engine/oracle/retire.jsonl').read_text().splitlines()
+    assert list(map(json.loads,actual.splitlines())) == list(map(json.loads,reference))
+    for name in faults:
+        bad = subprocess.run([source.with_suffix(''), name], capture_output=True, text=True)
+        if bad.returncode:
+            assert 'panicked at' in bad.stderr, bad.stderr
+        else:
+            assert actual != bad.stdout, name
+    return dict(retirement_traces=len(reference), rejected_skips=faults)
