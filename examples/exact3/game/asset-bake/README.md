@@ -66,4 +66,11 @@ storage, converts samples to i16 and projects the parsed tree. See the
 coverage table for the last fully measured subset. Run
 `./check.sh portable` to harvest and produce portable evidence in
 scratch. All adapter and oracle lines are excluded from ported code.
-Scaffolding includes 975 lines under oracle/adapter and 1918 lines directly under oracle.
+The adapter also delegates frame parsing and timing, key and memo
+validation, material and node parsing, motion preflight and key times.
+The interface table above describes the intended public surface.
+The scratch model adapter calls K for mesh and primitive validation,
+flattening, weight mapping, palette and pose data, keys and record writing.
+The oracle provides the example input streams. See research.md for two
+local substitutions needed to pass the compiler's proof checks.
+Scaffolding includes 1497 lines under oracle/adapter and 2877 lines directly under oracle.

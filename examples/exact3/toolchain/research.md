@@ -517,3 +517,623 @@ Across the full transport suite Lean approved 2,211 sites and retained
 1,188. Nine million generated comparisons passed and all 70 targeted
 mutations were refused. The CLI returned the same fixture failure
 with 166 passes. All checked calls came from the actual bindings.
+
+## Staging and directory durability
+
+The K job keeps a temporary file private until the final sync. Tests
+cover short and interrupted writes, a zero write, cancellation, stale
+or repeated completions and cleanup after permission and sync failures.
+The live Unix oracle checks five lengths and modes, two missing parents
+and successful and failed directory sync. The temporary filename
+operation is still supplied by tempfile. Its errors include independently
+random names. The first exact text comparison failed on those six
+characters. Both suffixes now have to match the six-character alphanumeric
+grammar. Everything else, including the full path prefix, must match.
+
+A sampled edit accepting a repeated completion led to an additional
+terminal-state test. All six sampled edits to stage.lsrk then failed.
+The 364 fixed replays, private suite and nine million generated cases
+passed. The gate refused 79 targeted changes. Lean approved 2,246 sites
+and retained 1,191.
+
+## Verified archives
+
+K orders the fetch, unpack and accept effects and compares the full
+core manifest to every recorded part. The driver lends borrowed views
+of the published record and the extracted manifest. It retains bytes
+and unpacked files until transfer or failure. The archive group's
+unpack operation is still Rust. Until its parts_for interface arrives,
+xtc_release_wants in transport/archives.lsrk is a local stand-in for
+toolchain/src/parts.rs. It uses the existing API ordinals.
+
+The 25 scripted comparisons extract verify_selected_archives and
+check_manifest from the pin. They compare callback order and every
+error field. They exercise all seven use modes, all 11 part names and
+a core-only record. A mutation issued an extra pin request beyond the
+last entry. The first simulated response accepted it. The replay now
+checks each requested index before responding and counts all checks
+before publication. All six sampled changes to archives.lsrk failed
+on the rerun. The 389 fixed comparisons and 95 targeted edits passed
+their gates. Lean approved 2,291 sites and retained 1,198.
+
+## Origin routing
+
+The Rust fixture methods supplied 36 local and remote requests and
+12 development CA lookups. The adapters check lookup order as well
+as the result. A present empty setting suppresses the compatibility
+fallback. For archive downloads K chooses either the exact recorded
+size or the 512 MiB ceiling. The result distinguishes a failure to
+obtain bytes from a mismatched length. All 437 fixed cases replayed
+on native optimized, sanitizer, Pilot and Wasm. A sampled edit dropped
+the request ticket check. Each case now injects a stale completion
+before the real one. The replay rejected all six sampled routing
+changes on the rerun.
+
+With the original unpacker, the linked tests made 17 archive steps,
+3,885 staging calls, 234 route calls and 60,429 K calls in total.
+They passed all 96 cases and reached 53 of 55 entries. The audit gaps
+are still xtc_admit_step and xtc_release_read_reason. The loopback
+test alone made 92 calls, including 10 to choose and finish its five
+requests and five CA decisions. The compiled negative controls detected
+all 55 single omissions and one complete omission.
+
+With routing linked, Lean approved 2,323 sites and left 1,198
+checks in the transport library. Nine million generated inputs
+matched and the 107 targeted edits all failed. Of the 54 sampled
+changes, 52 failed. The two equivalent edits are in
+mutation-survivors.tsv. The original CLI still reports the single
+push.evolution-refused fixture failure with 166 passes.
+
+## HTTP client errors
+
+K maps library and nested I/O variants to the caller's exact refusal,
+including the Linux advice for an empty trust store. The adapter
+borrows the unclassified library display text. The oracle supplies
+18 concrete ureq errors and 44 configuration cases. The Linux cases
+simulate the platform selector and environment reads on macOS. They
+compare the original lookup and remedy code, including empty search
+path components, without accessing the machine's certificate store.
+The first sweep found a missed Protocol branch. A real
+BodyContentAfterFinish value from the pinned ureq-proto closes it.
+
+All 499 fixed comparisons and one private suite passed on the three
+K builds and Wasm. All 116 targeted edits and 58 of 60 sampled edits
+failed, with the two previously documented equivalents. Lean approved
+2,349 sites and left 1,199 runtime checks in the transport library.
+The preceding joined routing check at 8232e1d00 observed 60,417 calls
+and the same 53 of 55 entries as the earlier isolated integration.
+Retry counts vary with scheduling. The same CLI fixture still failed.
+
+## CA bundle decoder
+
+The parser's observable result includes the order of certificates,
+their original DER bytes and the first malformed recognized section.
+The K decoder validates other recognized section labels without
+publishing their bytes. The eight-symbol batch boundary matters.
+For instance, an invalid ninth character takes precedence over a pad
+in the first batch. The differential oracle uses the pinned rustls
+PEM iterator. No real private material or host store is an input.
+
+The 69 fixed cases include 33 successes, multiple certificates,
+non-UTF-8 markers, carriage returns and missing terminators. Of a
+million generated inputs, both implementations accepted 76,180
+and refused 923,820. The expanded suite passed 568 fixed tests, one
+private suite and all 132 targeted edits. All six new samples failed.
+Lean approved 2,397 sites and retained 1,261 checks. This evidence
+covers the PEM representation. X.509 and the TLS stack stay external.
+
+## CA file reads
+
+K asks for a nonblocking open, then at most 64 KiB per read. Only
+WouldBlock samples the clock and orders a sleep of at most 5 ms.
+Interruption retries at the same offset. After a successful open K
+orders close even on cancellation. The oracle substitutes the host
+file and clock around Rust's own read_to_end loop. It coalesces
+consecutive byte counts between observable events so the comparison
+does not depend on the standard library's Vec growth strategy.
+
+All 41 new cases matched, including 4 MiB plus one byte, partial
+reads followed by interruptions, a late clock and sub-millisecond
+waits. The 609 fixed comparisons and private suite passed across
+the three K builds and Wasm. The targeted runner now compiles in up
+to two independent scratch directories and records both the seed
+index and failed assertion. All 146 targeted changes failed. Of 72
+sampled changes, 70 failed and the two known equivalents survived.
+Ten million generated comparisons still match. Lean approved 2,445
+sites and retained 1,267 in this version of transport.
+
+With CA reads and the HTTP error mapper linked, all 96 original
+toolchain tests passed. The trace saw 60,511 completed K calls and
+58 of 60 required entries. It included 82 calls to xtc_bundle_step
+and one each to xtc_bundle_reason, xtc_pem_certificates, xtc_pem_error
+and xtc_http_error. The original FIFO deadline test passed. Only
+xtc_admit_step and xtc_release_read_reason remained unreached.
+The controls detected all 60 single omissions and a complete skip.
+The linked build approved 4,003 sites and retained 1,867. The CLI
+passed 166 tests and failed its same diagnostic fixture.
+
+## TLS root selection
+
+The 72 new cases cover both platform configurations and both URL
+schemes. An explicit path wins even if it is empty. On macOS, HTTPS
+still reads SSL_CERT_FILE first. A late read receives the selected
+variable's repair hint. An unrelated failure keeps the reader's own
+diagnostic. The reference extracts the pinned builder and records
+its environment and read operations, including the label and remedy.
+
+Three of six sampled changes survived by dropping parts of the
+output argument guard. New private tests reject invalid variable
+selectors, result tags and undersized length slices. All six changes
+failed on the rerun. The 681 fixed tests and private suite passed
+across the three K builds and Wasm. All 157 targeted changes and 76
+of 78 sampled changes failed. The same two equivalent edits remain.
+Lean approved 2,482 sites and retained 1,272 in transport.
+
+## Public key, epoch and work counters
+
+The presence of a compiled pin suppresses the debug environment
+lookup even if the pin cannot decode. The oracle tests that distinction
+with synthetic public values, measuring both lookup count and result.
+It also passes real SystemTime offsets on each side of the Unix epoch,
+including one nanosecond before it. The work counter cases check the
+operation, object kind and byte count through the largest host usize.
+
+All 793 fixed comparisons and a private suite passed on the three
+builds and Wasm. The 170 targeted edits failed, as did all six new
+samples. Across the 84 samples, only the two documented equivalents
+survived. Lean approved 2,492 sites and kept 1,272 in transport.
+
+To keep the full check practical, each of the earlier 157 changes must
+now fail on its observed input from the full Wasm replay at 964854725.
+The check maps a digest of the change to a committed input digest or
+the private suite. It requires that exact assertion and rejects an
+absent input, compilation error or trap. All 157 still failed at their
+expected assertions. New changes run the full Wasm suite until an
+assertion fails. Every baseline and independent kmutate sample still
+uses every input.
+
+## HTTP attempt ordering
+
+All 30 scripted attempts matched the pinned GET methods. The agent
+fixture records the four timeout selections, disabled proxy lookup,
+redirect limit and both implicit error switches. It compares early
+returns at each effect, clock overflow and the distinct required
+and optional responses to a miss. The implementation asks the host
+to do a single GET. HTTP and TLS libraries remain host code.
+
+All 823 fixed tests and a private suite passed on three builds and
+Wasm. The 178 targeted edits failed, including the 157 pinned inputs,
+as did 88 of 90 sampled edits. The two documented equivalents remain.
+Ten million generated cases matched. Lean approved 2,513 sites and
+retained 1,273 checks in transport.
+
+The HTTP overlay completed 61,488 K calls in 96 passing tests.
+The loopback fixture alone reached 142 calls, including 35 attempt
+steps and five root selections. The audit saw 63 of 66 bindings.
+It missed xtc_roots_text, xtc_release_read_reason and xtc_admit_step.
+The controls caught each of the 66 single omissions and a full bypass.
+The CLI made five calls across two entries. It passed 166 tests and
+failed the same diagnostic fixture. The linked build approved 4,071
+sites and retained 1,873. The full command exited 1.
+
+## Origin checkpoint codec
+
+At 49a000de2 there was no signing directory. Commit d32b46485
+took the group before implementation. The codec borrows the original
+signed bytes. It validates the 64 KiB cap before UTF-8, checks the
+first separator, preserves the exact field order, distinguishes two
+hex digit errors in the same pair, and limits the signature list
+before decoding it. It uses the shared XtcCheckpoint layout and
+base's text, number and radix modules. The adapter converts views
+into the types owned by the Rust caller. The pinned signer creates
+one genuine test envelope with deterministic synthetic keys.
+
+Of 202 fixed parses, 28 succeeded and 174 refused. Fourteen format
+cases and the private suite also passed with three arms and Wasm.
+The native comparison matched a million formatted payloads and
+a million parses, including 295,583 successes and 704,417 refusals.
+A change allowing A in one position survived when both digits
+were uppercase. Twelve cases isolate the first and last uppercase
+digits in each position across the three digest fields. All 30
+targeted edits and six sampled edits then failed. Lean approved
+307 sites and left 269 checked in this group. A fixed upper bound
+and an early exit resolved a cutpoint failure in the replay loop.
+The cap fixture needs a larger test stack on Wasm.
+
+The joined release build approved 4,148 sites and retained 1,949.
+This slice covers serialization and parsing only. Rust still decides
+whether any key, group of signatures or supplied floor is trusted.
+
+The four-group checkpoint run passed all 96 unmodified toolchain tests
+with 62,077 completed K calls. All three checkpoint bindings ran. The
+audit saw 66 of 69 required bindings and detected each single omission
+and a complete bypass. It still missed xtc_admit_step,
+xtc_release_read_reason and xtc_roots_text. The CLI exercised five calls
+in two bindings, passed 166 tests and failed the pinned diagnostic
+fixture. The full run returned 1. It started before the archive claim
+at bb7a9e77e. Its combined ledger reflects the map at its start.
+
+## Checkpoint authentication
+
+The standalone reference includes four private Rust bodies extracted
+from the pinned crate. It verifies the exact public parser result
+against the root domain, channel, version, digest, freshness policy
+and ordered targets keys. The adapter marshals labels and public keys.
+K owns the comparisons and failure order. The unchanged trust queue
+suppresses repeated pairs, keeps the first matching key and interleaves
+the queues. Its empty answers slice selects the K Ed25519 verifier.
+This is experimental verification of public inputs only. Signing still
+uses Rust. A root accepted here can still fail the later floor checks.
+
+The 277 fixed cases include 19 threshold and 42 authenticated
+checkpoint comparisons. Twelve of those checkpoints passed and 30
+were refused. The three native arms and Wasm passed, including the
+private suite. Six multi-signature cases first exceeded five million
+Pilot steps. With the compiler's updated 50 million step option, all
+278 tests passed. The three million generated comparisons include
+a million role checks. One thousand accepted a valid signature,
+one thousand changed a signature and one thousand raised the required
+threshold. The rest varied unknown IDs. This distribution stresses
+dispatch more than elliptic curve arithmetic.
+
+The first six samples of the private UTF-8 bridge survived. Adding
+private range probes and a split SHA-256 comparison caught the new
+sample. All 18 sampled changes failed on the three files. Two targeted
+edits to the signature framing first trapped on malformed or short
+data. The Wasm dispatcher now begins with a valid long role before
+checking malformed loans. Both edits produced a wrong answer on
+that input. The targeted check requires an assertion, never a trap.
+All 52 targeted changes failed. For 31 it also checks the precise
+observed input by digest or the private test. The signing build approved
+1,000 sites and retained 660. The joint build approved 4,490 and
+retained 2,196 after resolving duplicate native digest and URL exports.
+
+An experimental second overlay sharing Cargo outputs with the first
+ran the old test binary. The audit missed both new bindings, and the
+binary's dependency file still named the earlier workspace. Discard
+that result. In a fresh target directory all 96 toolchain tests passed
+with 64,904 K calls. The two bindings ran 1,576 and 827 times. The
+audit saw 68 of 71, missing the same admission and two error paths.
+It caught all 71 single omissions and a complete bypass. The new
+adapter additionally tags completed calls with a digest of the native
+archive and overlay sources and rejects a stale log. The independent
+test of the tag rejected missing, wrong and unknown entries.
+
+## Archive policy and part selection
+
+Archive was open at 74a884c05. It tied with client and origin at
+two direct dependents. I took it in bb7a9e77e before implementation.
+The membership predicate is now shared with transport. All 178 edits
+from the isolated transport gate still have a unique site, including
+the five membership decisions. The earlier stand-in is gone.
+
+The fixed archive transcript has 389 comparisons. They cover seven
+uses, 50 cache directory observations, 108 component entries, 32
+relative names, 54 hex cases, 72 mode selections, 13 digests and 53
+archive limits. All passed across three K builds and Wasm, along
+with a private test. The limits included 24 successes, 16 failures
+before gzip and 13 after it. The adapter kept the original gzip
+algorithm. The K replay verified its position and both byte lengths.
+Compression, decompression, tar and the full manifest path remain
+open. The file mode fixture originally left a file without write
+permission between two invocations. The oracle now opens a new
+scratch file and unlinks it immediately, keeping the handle alive.
+
+The four generators matched a million inputs each for safe names,
+lowercase hex, mode selection and SHA-256. All 44 targeted edits and
+18 sampled edits failed. Lean approved 1,631 sites and retained 751.
+The full static build approved 4,578 and retained 2,254. A separate
+toolchain run passed 96 tests with 70,448 K calls. The eight new
+bindings all ran, including 79 archive size decisions and 27 ordered
+part selections. The audit detected all 79 individual omissions, a
+complete bypass and a stale artifact. It reached 76 of 79 entries.
+It still missed xtc_admit_step, xtc_release_read_reason and
+xtc_roots_text and returned a failure.
+
+All nine payload tests ran through K. The original archive-limit
+test alone recorded seven calls with its own thread name. Its first
+accepted tar and two tiny inputs each reached both size checks. The
+oversized tar stopped immediately. The aggregate audit still requires
+the earlier eight cases and now requires this exact trace count too.
+
+### Combined check through 4e87217e2
+
+At 16:51 UTC origin/port/exact3 was unchanged at 74a884c05, with no
+other toolchain group or request. The four-group check on the signing
+changes passed all 96 Unix toolchain tests and logged 63,705 completed
+calls over 68 of 71 bindings. Its CLI passed 166 and failed one with
+five K calls. The five-group run then passed all the isolated checks
+and all 96 original toolchain tests. It reached 76 of 79 bindings in
+69,224 calls. Calls vary between runs, including the polling loops.
+The CLI reached six entries in 23 calls. It passed 166 and failed
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The same three missing bindings keep the independent audit red. The
+stale artifact, full bypass and all 79 single omissions were detected.
+
+The repository check passed 22 regression cases and 1,978 references
+in 299 documents with no unchecked references.
+
+### Windows names and decoded manifests
+
+K now selects the host and component errors, Windows path check,
+required entry, bake library, version, commit and optional part pins.
+Rust still decodes the JSON. The filename pass preserves two distinct
+error orders. A malformed name or a collision wins in map order. Only
+if that pass succeeds can a prefix conflict win, in uppercase byte
+order. This uses the vendored grants component validator and the
+unchanged text and map modules from base 006. Building the isolated
+archive now also brings in payload, so the target failure formatter
+is the same as in the joined graph.
+
+A generated short key exposed a bounds trap in the initial BIN/EXACT-
+comparison. The implementation now checks the prefix length before
+comparing bytes. The replay helper initially failed Lean at a quotient
+used as a range end. Naming the bound restored the full Wasm replay.
+The 114 filename and 387 manifest cases bring the archive total to
+890, with one private suite and six million generated comparisons.
+All three builds and Wasm matched. The 83 targeted changes failed by
+wrong result. The first 60 are tied to specific input hashes or the
+private assertion. All 30 sampled edits were refused. Lean approved
+2,506 sites and retained 1,140 in this group. A native joined build
+approved 4,943 and retained 2,409.
+
+An independent Unix overlay passed 96 original tests with 70,514
+calls over 79 of 82 entries. It recorded 154 target checks, 125
+structure checks and 33 Windows table validations. All 82 omission
+controls, the full bypass and the stale executable probe were caught.
+The audit still exited with the same three required paths uncalled.
+There was no native Windows system call comparison.
+
+### Optional parts, bootstrap and application pins
+
+K checks usage, order, all requested pins and core identity before
+any part installation. It selects the app and airgap mode, orders
+calls under a shared deadline and checks the installed component,
+commit and marker size. A failure can leave earlier cache entries.
+The returned collection remains private on failure. The original
+install_parts algorithm and the K driver see the same scripted
+installer observations. A separate comparison calls the unmodified
+export directly for preflight. The 135 traces include 50 pairs of
+transfer logs. Both sides matched on name and byte count. The first
+harvest included variable timings in the vector stream. The harness
+now checks each timing field separately and keeps only deterministic
+data in the vectors.
+
+The bootstrap selector checks every argument before checking the host.
+It accepts the leading or trailing pack verification flag and returns
+both release operand indices. Invalid update flags remain deferred
+until after origin and app checks. The 157 selector inputs compare
+against the selection blocks from the pinned command with external
+operations removed. All command effects remain in the integrated
+run. The pin selector compares decoded application fields and writes
+the hash or complete reason. A sampled guard change survived when an
+unrelated end check also rejected the case. A malformed key end with
+a matching final offset now isolates that guard.
+
+On 9d7587d8, installation passed 1,025 fixed replays and 106 targeted
+edits. The subsequent bootstrap and pin checks matched 1,249 fixed
+replays and nine million generated inputs, with 96 passing crate tests
+and 70,618 calls over 82 of 85 entries. The latter run reached the
+bootstrap 22 times, the installer 82 and the pin selector 27. The new
+compiler arrived before completion of the remaining mutation runs.
+
+### Compiler and checker deployment
+
+The toolchain changed during the combined gate. On the first attempt
+signing mutation 13 and the separate bootstrap mutation 75 failed
+to build the unchanged base number module. At 17:17 UTC the coordinated
+branch reached 0b618a2e6. The new compiler 91ed8193 and the previous
+checker rejected the constant remainder examples in BLOCKERS.md.
+After a fresh merge, all four standalone groups and the joined check
+failed Lean. These failures do not count as mutation refusals. The
+checker changed at 17:20 UTC. Both reductions and the complete base
+number module passed again. The scratch workaround was discarded.
+Rerunning on the matched pair is required for current evidence.
+
+### Matched compiler and checker, 91ed8193
+
+The complete archive comparison at 07b5cb143 passed on the matched
+pair. The group verified 2,649 sites with Lean and retained 1,182
+checks. All 1,249 fixed cases and the private suite passed in three
+builds and Wasm. Nine generators compared a million inputs apiece.
+The 140 targeted mutations failed by wrong answer. The first 106
+also checked the digest of the failing observation or the private
+test. All 48 sampled edits were refused after isolating the pin
+key-end guard. The native run checked 50 paired transfer logs.
+The observations, assembled module hashes and test driver sources
+matched the archive submitted to the scheduled combined check.
+The repository checks passed 22 regression cases and 2,028 LLP
+references in 299 documents.
+
+### Current timing baseline
+
+Seven alternating 500,000-call process pairs on 91ed8193 with the
+250bd08bb sources gave a median of 6,579,375 ns in K, 2,937,833 ns
+in Rust and 2,932,750 ns in the Rust repeat. Median peak RSS was
+6,062,080 bytes for K and 6,045,696 for both Rust runs. The arm64
+Mach-O device acceptance path includes the K binding call. K took
+about 2.24 times as long here. These are shared-machine observations
+on a single input. They do not time the archive codecs or installations.
+See oracle/bench-91ed8193.txt for each pair. The corresponding joined
+build approved 5,091 sites and retained 2,446.
+
+### Combined gate on the matched 91ed8193 tools
+
+The rerun at 29909800f verified the imported records, their 145
+fields and their by-value calls in the two consumers. All four
+standalone checks passed. The combined build approved 5,091 sites
+and kept 2,446 checks. Across the five groups the replay covered
+3,192 fixed comparisons, 40 million generated comparisons and 469
+targeted mutations. The crate passed 96 tests with 69,344 completed
+K calls across 82 of 85 required functions. The audit rejected each
+of the 85 omitted bindings, a completely bypassed library and a stale
+artifact. It still reported xtc_admit_step, xtc_release_read_reason
+and xtc_roots_text absent from the original crate tests.
+
+The CLI reached seven functions over 25 calls, including three
+installation steps. It passed 166 tests and failed the same diagnostic
+at cli/tests/fixtures.rs:237. The overall result is failure. The
+earlier checker outage did not recur.
+
+### Extraction and member verification
+
+The decoder still uses Rust for gzip, reading individual tar fields
+and decoding JSON. A nine-word K job checks the compressed hash
+before requesting decompression, bounds the result, checks the final
+two blocks, evaluates names, types, modes and counts, requires one
+manifest and checks every listed SHA-256, size and executable bit.
+It aborts on the first mismatch or child failure. The Rust adapter
+retains the map and the reader until K releases them.
+
+The isolated oracle compared the exact output bytes, modes and errors
+for 55 additional compressed fixtures using the pinned archive helper.
+Seven succeeded and 48 returned refusals. The native boundary cases
+have 4,095, 4,096 and 4,097 entries. All 1,304 vectors and the private
+suite passed in three builds and Wasm, alongside nine million generated
+comparisons for the earlier functions. Lean approved 2,729 sites and
+retained 1,194. All 170 targeted edits were refused. The first sample
+missed cancellation after an invalid operation. Adding cancel after
+finish and after operation 10 brought the sample to 54 of 54.
+The standalone integration passed 96 tests with 71,388 calls to 83
+of 86 entries. Extraction accounted for 1,172 calls. The same three
+entries were missing. The aggregate evidence covers the preceding
+combined build until the next full check finishes.
+
+### UStar bytes and the original target tests
+
+K now writes the entire tar stream. The compressed representation
+still comes from Rust. One generated path first disagreed with the
+pinned tar writer at header bytes 98 and 99 and in the checksum.
+The path begins with 24 copies of 猫, then a directory of 25 emoji
+and a file of 35 beta characters. A failed UStar attempt already
+copied a component. UTF-8 truncation in the GNU fallback replaced
+only a shorter name and its terminator. The K writer now preserves
+those remaining bytes in the header. That path and a truncation
+that creates a parent component are explicit regression cases.
+
+The isolated graph approved 2,766 sites and retained 1,233 checks.
+All 1,424 fixed vectors, the private suite and ten million generated
+comparisons passed. These include 120 new fixed comparisons and one
+million generated tar outputs. All 195 targeted edits failed at an
+assertion. The first 170 also matched their pinned observation.
+The sample refused 59 edits. Changing the guard from at least 2
+to greater than 2 is equivalent because the UTF-8 boundary lies at
+or after byte 97. See archive/mutation-survivors.tsv.
+
+The joined Unix library approved 5,208 sites and kept 2,497 checks.
+The original toolchain tests passed 96 of 96, calling 84 of the 87
+required functions 71,647 times. There were 254 tar calls, 1,172
+unpack steps and 22 bootstrap calls. The three earlier omissions
+remain. Each target test and each archive test then ran in its own
+process with an empty call log. The counts in archive/oracle/case-replay.json
+are separate from the main run. All eight target tests reached K,
+including the Linux hash comparison and multiple dynamic headers.
+The archive suite passed all 31 tests. Thirty reached K. The hourly
+retention test runs pack_test.py and never enters the Rust crate.
+It remains visible as an uncovered case. The Unix lookup helper
+supplied the PATH fixture. Windows staging remains untested.
+
+### Reproducing the manifest bytes
+
+The K writer now owns declaration order, field names, escaping,
+component names, numbers and both maps' output bytes. It consumes
+the ordered views of the original BTreeMaps. Rust retains physical
+storage and input JSON decoding. One input exposed an error in the
+harness. Python's string splitlines broke a valid JSON string at
+a Unicode separator. Splitting the UTF-8 bytes before decoding
+preserves the actual records. The failing replay on Wasm was a
+Lean cutpoint failure in the two loops that reconstruct u64 rows.
+Checking local counts against the fixed arrays resolved it. The
+reduced example is in the lane's BLOCKERS.md.
+
+All 94 new fixed serializations and a million generated manifests
+matched the original typed serde_json output. The archive total is
+1,518 fixed vectors plus the private suite, eleven million generated
+comparisons and 219 targeted refusals. The matched 91ed8193 build
+approved 3,035 sites and kept 1,435 checks. Each targeted failure
+matched its pinned observation. Of 66 samples, 64 were refused.
+The component writer's only outputs for ordinals 0 to 11 have four
+to thirteen bytes. Replacing the disjunction between the zero and
+oversize checks with a conjunction cannot change the outcome.
+The other equivalent edit is in the tar UTF-8 boundary.
+
+The joined overlay approved 5,240 sites and retained 2,526 checks.
+It passed the 96 crate tests and recorded 71,724 calls, including 72
+serializations and 254 tar calls, over 85 of 88 required functions.
+The original targets suite reached K in all eight cases. The archive
+suite reached K in 30 of 31 cases. The Linux archive hash remained
+unchanged. The stock CLI mismatch and the same three audit gaps are
+unresolved. The separate combined rerun of the earlier sources at
+17:59 UTC again passed 96 crate tests and failed the CLI fixture.
+
+### Origin stage and sequence handling
+
+The first origin group comparison covers ordered stage preparation,
+versioned witness names and sequence and time floors. The two merge
+operations differ when a timestamp digest is absent, an equal
+sequence acquires a digest, or a nonzero sequence has no current
+value. At equal sequence two different digests leave the previous
+value unchanged and produce a conflict message. A missing trust
+directory and a live floor have different zero-sequence behavior.
+
+The stage oracle injects failure into each of seven operations and
+also tests success for all eight combinations of initial conditions.
+It calls the original method with recording file objects and compares
+each request, retained descriptor and stage names, and the first
+failure. It makes no assertion about real power loss. K owns the
+operation order, resource mask and terminal status. The Rust adapter
+retains descriptors and paths, performs the actual I/O and still
+owns operations after staging.
+
+On 91ed8193 the standalone gate approved 202 sites with 150 residual
+checks. All 682 observations and the private suite passed in three
+builds and Wasm. The generators ran one million comparisons apiece
+for targets, timestamps, the clock calculation, names and staging.
+A sample missed malformed buffer sizes. After adding isolated
+short and oversized inputs the sample refused 17 of 18 edits. At
+equal times writing the same u64 twice makes no observable change.
+Targeted edit 16 initially caused a bounds trap. Testing a too-large
+result array before a too-small one made the wrong decision visible
+without trapping. The new run refused all 48 edits by assertion.
+
+The joined build approved 5,297 sites and kept 2,536 checks. All
+96 crate tests passed with 76,906 calls to 89 of 92 bindings, with
+the same three uncalled entries. There were 1,906 stage calls, 853
+merges, 2,387 marker names and 36 time calculations. Replaying the
+two origin unit cases separately made 17,445 calls, including 1,366
+stage calls in the interruption matrix. Eight separate recovery
+runs made 4,312 calls. Neither count is added to the main suite.
+Post-exposure recovery remains in Rust. Rotation can now exercise
+the partial staging and floor paths.
+
+### Trust directory scans
+
+K now selects directory operations, counts entries before decoding
+the iterator result, sorts canonical versions and probes for metadata
+with or without temporary stages. The two root predicates differ.
+The presence test accepts a positive number with a leading plus or
+zeroes. Listing a version requires its canonical decimal spelling.
+Invalid UTF-8 still consumes an entry. Cleanup records indices at
+opposite ends of a bounded array so both phases keep enumeration
+order. It drops the iterator before unlinking. The first sync must
+succeed before K requests removal of an older checkpoint. A missing
+file during unlink is harmless. Rust retains names and performs
+each requested host action.
+
+The native scan oracle compared the pinned Rust methods with ordered
+fake directory observations, including the name on each unlink.
+Sixteen larger comparisons cover the two caps and a read error at
+entry 8,193. In that case the cap takes precedence. The 367 new
+fixed cases and one million generated scans bring origin to 1,049
+cases plus its private suite and six million generated comparisons.
+All three builds and Wasm passed. Lean approved 390 sites and kept
+285 checks. All 84 targeted edits and 23 of 24 samples were refused.
+The equivalent time comparison remains documented.
+
+The linked build approved 5,423 sites and kept 2,629 checks. All 96
+crate tests passed with 85,447 calls over 90 of 93 required entries,
+including 8,807 scan steps. The same three omissions remain. Separate
+runs reached K scans in each recovery case and both origin unit
+tests. They made 5,314 and 22,654 calls respectively. Actual power
+failure, post-exposure recovery decisions and drop handling remain
+outside the coverage of this scan.

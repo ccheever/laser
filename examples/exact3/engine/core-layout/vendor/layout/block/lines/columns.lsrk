@@ -1,0 +1,44 @@
+fn lb_line_boxes(r: Slice[u8],edit d: Slice[u32]) -> void:
+	d[2]=lb_line_w(r:,i: 2)
+	d[3]=lb_line_w(r:,i: 4)
+
+fn lb_line_inline_extents(r: Slice[u8],edit d: Slice[u32]) -> void:
+	d[0]=lb_line_w(r:,i: 1)
+	d[1]=lb_line_w(r:,i: 3)
+
+fn lb_cut_lines(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let _=lb_line_boxes(r:,edit d:)
+	let _=lb_line_inline_extents(r:,edit d:)
+	let y=lb_line_i(r:,i: 2)
+	if y>=lb_line_i(r:,i: 6) and y<lb_line_i(r:,i: 7):
+		let at=lu_add(a: y,b: lb_line_i(r:,i: 8))
+		d[4]=1
+		d[5]=as_u32(at)
+
+fn lb_cut_lines_with_baselines(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let _=lb_cut_lines(r:,edit d:)
+	if d[4]!=0:
+		let at=as_i32(d[5])
+		d[6]=as_u32(lu_add(a: at,b: lb_line_i(r:,i: 5)))
+
+fn lb_pending_shift_one(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let line=lb_line_w(r:,i: 1)
+	let coordinate=lb_line_w(r:,i: 2)
+	let n=lb_line_w(r:,i: 3)+lb_line_w(r:,i: 4)+lb_line_w(r:,i: 5)
+	let glyphs=lb_line_w(r:,i: 3)
+	let ranges=lb_line_w(r:,i: 4)
+	if coordinate!=0:
+		d[3]=1
+		d[4]=coordinate-1
+		if coordinate>glyphs:
+			d[3]=2
+			d[4]=coordinate-1-glyphs
+		if coordinate>glyphs+ranges:
+			d[3]=3
+			d[4]=coordinate-1-glyphs-ranges
+	d[0]=line
+	d[1]=coordinate+1
+	if coordinate==n:
+		d[0]=line+1
+		d[1]=0
+	d[2]=as_u32(lu_add(a: lb_line_i(r:,i: 7),b: lb_line_i(r:,i: 6)))

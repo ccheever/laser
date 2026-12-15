@@ -1,0 +1,61 @@
+pub fn test_ao_diagnostic_loan() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,100]=fixed_new()
+	dst[0]=42
+	if ao_diagnostic(code: 4, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(1))!=46 or dst[0]!=42: return false
+	if ao_diagnostic(code: 4, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=46: return false
+	if not dst.as_slice().eq_at(0,b"local wall time requires an Apple or Unix host"): return false
+	if ao_diagnostic(code: 5, bits: 0, first: b"x", second: b"bad", edit dst: dst.as_mut_slice())!=40: return false
+	if not dst.as_slice().eq_at(0,b"unknown location x: bad; open exact3:///"): return false
+	if ao_diagnostic(code: 6, bits: 0, first: b"io", second: b"", edit dst: dst.as_mut_slice())!=33: return false
+	if not dst.as_slice().eq_at(0,b"io; embed origin.plan and rebuild"): return false
+	return ao_diagnostic(code: 0, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_ao_notice_8_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,49]=fixed_new()
+	if ao_diagnostic(code: 8, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=49: return false
+	if ao_diagnostic(code: 8, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=49: return false
+	return dst.as_slice().eq_at(0,b"lend the host clock before opening a timed origin")
+
+pub fn test_ao_notice_9_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,14]=fixed_new()
+	if ao_diagnostic(code: 9, bits: 0, first: b"Refused", second: b"retry", edit dst: dst.as_mut_slice().take_mut(0))!=14: return false
+	if ao_diagnostic(code: 9, bits: 0, first: b"Refused", second: b"retry", edit dst: dst.as_mut_slice())!=14: return false
+	return dst.as_slice().eq_at(0,b"Refused; retry")
+
+pub fn test_ao_notice_10_40() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,28]=fixed_new()
+	if ao_diagnostic(code: 10, bits: 40, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=28: return false
+	if ao_diagnostic(code: 10, bits: 40, first: b"", second: b"", edit dst: dst.as_mut_slice())!=28: return false
+	return dst.as_slice().eq_at(0,b"unknown native event kind 40")
+
+pub fn test_ao_notice_10_18446744073709551615() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,46]=fixed_new()
+	if ao_diagnostic(code: 10, bits: 18446744073709551615, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=46: return false
+	if ao_diagnostic(code: 10, bits: 18446744073709551615, first: b"", second: b"", edit dst: dst.as_mut_slice())!=46: return false
+	return dst.as_slice().eq_at(0,b"unknown native event kind 18446744073709551615")
+
+pub fn test_ao_notice_11_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ao_diagnostic(code: 11, bits: 0, first: b"Dropped", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=64: return false
+	if ao_diagnostic(code: 11, bits: 0, first: b"Dropped", second: b"", edit dst: dst.as_mut_slice())!=64: return false
+	return dst.as_slice().eq_at(0,b"dialog acknowledgement Dropped; acknowledge the applied revision")
+
+pub fn test_ao_notice_12_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,76]=fixed_new()
+	if ao_diagnostic(code: 12, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=76: return false
+	if ao_diagnostic(code: 12, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=76: return false
+	return dst.as_slice().eq_at(0,b"image size records and source arena must be present; report the shown source")
+
+pub fn test_ao_notice_13_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,69]=fixed_new()
+	if ao_diagnostic(code: 13, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice().take_mut(0))!=69: return false
+	if ao_diagnostic(code: 13, bits: 0, first: b"", second: b"", edit dst: dst.as_mut_slice())!=69: return false
+	return dst.as_slice().eq_at(0,b"image size source is outside its UTF-8 arena; report the shown source")

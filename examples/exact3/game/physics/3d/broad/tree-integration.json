@@ -1,0 +1,132 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "adapter": {
+    "broad/oracle/adapter/tree.rs": "b2f38fc2f96acd020695008f80da6ecc369ceb07d1144e390f5e4133f5872dcd"
+  },
+  "bindings": "8e5e07c3d1a71edb01e1beb174eb7b6c3622782108737523a7c3d774c46d432b",
+  "source": "abfa7e222de5fc66c355972a15b95d5c139f3fa40110a39fe85ec75f84d7b4fa",
+  "object": "66381da5cd24086e5f661f761e441df44f5a3fdcc1a0abb00be7422a33133af7",
+  "results": {
+    "tree": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "tree::overlap_tests"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "tests_sha256": "f1957ea8c6819c59df9294da83b74b76dbde9870dd2c89460af063d4c333644f",
+      "rotation": [],
+      "failures": []
+    },
+    "refresh": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--lib",
+            "--",
+            "--include-ignored",
+            "--test-threads=1",
+            "fallback_tests::",
+            "expand_tests::",
+            "restore_tests::",
+            "broadphase::"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        6,
+        0,
+        0
+      ],
+      "tests_sha256": "38477d64d33315af398846df391571ebcf52ac6b1526f080770762cb9a2080cb",
+      "rotation": [],
+      "failures": []
+    },
+    "topology": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-3d",
+            "--test",
+            "topology",
+            "--",
+            "--include-ignored",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        10,
+        0,
+        0
+      ],
+      "tests_sha256": "26f085f0ddfb7ea9a44695e6b0867912e436bebcb1f2fa4d7b4a6433068feea0",
+      "rotation": [],
+      "failures": []
+    },
+    "hulls": {
+      "commands": [
+        {
+          "command": [
+            "cargo",
+            "test",
+            "--offline",
+            "--locked",
+            "--no-fail-fast",
+            "-p",
+            "exact-game-physics-hulls",
+            "--",
+            "--test-threads=1"
+          ],
+          "exit": 0
+        }
+      ],
+      "exit": 0,
+      "totals": [
+        4,
+        0,
+        1
+      ],
+      "tests_sha256": "064d516747623e9b94c490b7d5b9fba51a90147390b76df76dae45f0b113ff8e",
+      "rotation": [],
+      "failures": []
+    }
+  }
+}

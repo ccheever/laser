@@ -100,22 +100,26 @@ fn compute(groups: Vec<Handle<BindGroupLayout>>) -> Vec<Command> {
         SetComputePipeline(h(0)),
     ]
 }
+fn packet(name: &str, cmds: Vec<Command>) -> (u8, Vec<u8>) {
+    let native = name.starts_with("native/");
+    let mut v = [1u32, if native { 2048 } else { 0 }, 0, 0, 0, 0, 1, 7, 0]
+        .map(u32::to_le_bytes)
+        .concat();
+    if name == "image" {
+        v[8..24].copy_from_slice(&[1u32, 1, 2, 3].map(u32::to_le_bytes).concat());
+    }
+    let data = encode(&Frame {
+        commands: cmds,
+        bytes: vec![if name == "utf8" { 255 } else { 97 }; 64],
+    });
+    super::push(&mut v, data.len() as u32);
+    v.extend(data);
+    (if native { 7 } else { 3 }, v)
+}
 pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
     let mut add = |name: &str, cmds: Vec<Command>| {
-        let native = name.starts_with("native/");
-        let mut v = [1u32, if native { 2048 } else { 0 }, 0, 0, 0, 0, 1, 7, 0]
-            .map(u32::to_le_bytes)
-            .concat();
-        if name == "image" {
-            v[8..24].copy_from_slice(&[1u32, 1, 2, 3].map(u32::to_le_bytes).concat());
-        }
-        let data = encode(&Frame {
-            commands: cmds,
-            bytes: vec![if name == "utf8" { 255 } else { 97 }; 64],
-        });
-        super::push(&mut v, data.len() as u32);
-        v.extend(data);
-        emit(if native { 7 } else { 3 }, name, v);
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
     };
     for usage in [0, 1, 127, 128, u32::MAX] {
         add("buffer-mask", vec![buffer(usage)]);
@@ -575,4 +579,891 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
             )],
         );
     }
+
+    // Isolate each resolve predicate. A single-level mip view may resolve
+    // into a texture with more levels than the source.
+    for i in 0..9 {
+        let mut src = tex(8);
+        src.samples = SampleCount::Four;
+        let mut dst = tex(8);
+        let mut base_mip = 0;
+        match i {
+            0 => src.samples = SampleCount::One,
+            1 => dst.samples = SampleCount::Four,
+            2 => dst.size.width += 1,
+            3 => dst.size.height += 1,
+            4 => dst.format = Format::Bgra8Unorm,
+            5 => dst.usage = TextureUsage(4),
+            6 => {
+                dst.size.width *= 2;
+                dst.size.height *= 2;
+                base_mip = 1;
+            }
+            _ => (),
+        }
+        let mut attachment = color(0);
+        attachment.resolve = Some(h(1));
+        add(
+            "resolve-component",
+            vec![
+                CreateTexture(h(0), src),
+                CreateTextureView(h(0), h(0)),
+                CreateMipTexture(h(1), dst, if i == 6 || i == 7 { 2 } else { 1 }),
+                if i == 7 {
+                    CreateTextureView(h(1), h(1))
+                } else {
+                    CreateTextureViewMip {
+                        handle: h(1),
+                        texture: h(1),
+                        base_mip,
+                        mip_count: 1,
+                    }
+                },
+                BeginRenderPass(PassDesc {
+                    colors: vec![attachment],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+
+    // A valid first binding must not skip the remaining group entries.
+    for destroyed in [None, Some(0), Some(1)] {
+        let mut cmds = vec![
+            shader(),
+            CreateTexture(h(0), tex(8)),
+            CreateTextureView(h(0), h(0)),
+            buffer(16),
+            CreateBuffer(
+                h(1),
+                BufferDesc {
+                    size: 64,
+                    usage: BufferUsage(16),
+                },
+            ),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Uniform), layout(1, K::Uniform)]),
+            CreateBindGroup(
+                h(0),
+                h(0),
+                vec![
+                    b(0, BindingResource::Buffer(h(0), 0, 4)),
+                    b(1, BindingResource::Buffer(h(1), 0, 4)),
+                ],
+            ),
+            CreatePipelineLayout(h(0), vec![h(0)]),
+            CreateRenderPipeline(h(0), pipeline()),
+        ];
+        if let Some(key) = destroyed {
+            cmds.push(Destroy(Kind::Buffer, h(key)));
+        }
+        let unit = || Span { start: 0, end: 1 };
+        cmds.extend([
+            BeginRenderPass(PassDesc {
+                colors: vec![color(0)],
+                ..pass()
+            }),
+            SetPipeline(h(0)),
+            SetBindGroup(0, h(0)),
+            Draw(unit(), unit()),
+            EndRenderPass,
+        ]);
+        add("draw-two-buffers", cmds);
+    }
+
+    // Live texture view whose texture was destroyed before bind or compute pass.
+    add(
+        "destroyed-texture-bind-view",
+        vec![
+            CreateTexture(h(0), tex(4)),
+            CreateTextureView(h(0), h(0)),
+            Destroy(Kind::Texture, h(0)),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Texture)]),
+            CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+        ],
+    );
+    for side in 0..2 {
+        let mut usage = 4;
+        let (reads, writes) = if side == 0 {
+            (vec![h(0)], vec![])
+        } else {
+            usage = 32;
+            (vec![], vec![h(0)])
+        };
+        add(
+            "destroyed-texture-compute-view",
+            vec![
+                CreateTexture(h(0), tex(usage)),
+                CreateTextureView(h(0), h(0)),
+                Destroy(Kind::Texture, h(0)),
+                BeginComputePass(ComputePassDesc {
+                    reads,
+                    writes,
+                    pass: 0,
+                }),
+                EndComputePass,
+            ],
+        );
+    }
+
+    // Invalid UTF-8 continuation bytes (below lo, above hi, overlong, surrogate).
+    for bad in [
+        &[0xc2u8, 0x20][..],
+        &[0xe0u8, 0x80, 0x80][..],
+        &[0xedu8, 0xa0, 0x80][..],
+        &[0xf0u8, 0x80, 0x80, 0x80][..],
+    ] {
+        let f = Frame {
+            commands: vec![CreateShaderModule(
+                h(0),
+                ByteRange {
+                    offset: 0,
+                    length: bad.len() as u32,
+                },
+                Capabilities(0),
+            )],
+            bytes: bad.to_vec(),
+        };
+        let mut v = [1u32, 0, 0, 0, 0, 0, 1, 7, 0]
+            .map(u32::to_le_bytes)
+            .concat();
+        let data = encode(&f);
+        super::push(&mut v, data.len() as u32);
+        v.extend(data);
+        emit(3, "shader-bad-utf8-cont", v);
+    }
+    let mut add = |name: &str, cmds: Vec<Command>| {
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
+    };
+
+    // Each zero texture dimension on its own, with valid usage.
+    for (width, height) in [(0, 4), (4, 0), (0, 0)] {
+        let mut d = tex(8);
+        d.size = Size { width, height };
+        add("texture-extent", vec![CreateTexture(h(0), d)]);
+    }
+    // Each stencil field away from its default on its own, on each face.
+    for i in 0..10 {
+        let mut p = pipeline();
+        let mut depth = DepthState {
+            format: Format::Depth32Float,
+            write: true,
+            compare: Compare::Always,
+            stencil: Default::default(),
+            bias_constant: 0,
+            bias_slope: Scalar(0),
+        };
+        let s = &mut depth.stencil;
+        match i {
+            0 => s.front.compare = Compare::Never,
+            1 => s.front.fail = StencilOp::Zero,
+            2 => s.front.depth_fail = StencilOp::Invert,
+            3 => s.back.compare = Compare::Less,
+            4 => s.back.fail = StencilOp::Replace,
+            5 => s.back.depth_fail = StencilOp::Zero,
+            6 => s.back.pass = StencilOp::DecrementWrap,
+            7 => s.read_mask = 1,
+            8 => s.write_mask = u32::MAX,
+            _ => (),
+        }
+        p.depth = Some(depth);
+        add(
+            "stencil-field",
+            vec![
+                shader(),
+                CreatePipelineLayout(h(0), vec![]),
+                CreateRenderPipeline(h(0), p),
+            ],
+        );
+    }
+    // A render pass that reads a texture the table cannot return.
+    for i in 0..4 {
+        let read = if i == 1 {
+            Handle::new(0, 0)
+        } else {
+            h(if i == 0 { 3 } else { 1 })
+        };
+        let mut cmds = vec![
+            CreateTexture(h(0), tex(8)),
+            CreateTextureView(h(0), h(0)),
+            CreateTexture(h(1), tex(4)),
+        ];
+        if i == 2 {
+            cmds.push(Destroy(Kind::Texture, h(1)));
+        }
+        cmds.extend([
+            BeginRenderPass(PassDesc {
+                colors: vec![color(0)],
+                reads: vec![read],
+                ..pass()
+            }),
+            EndRenderPass,
+        ]);
+        add("pass-read-missing", cmds);
+    }
+    // A live frame whose footer or body no longer matches its checksum.
+    let live = Frame {
+        commands: vec![CreateTexture(h(0), tex(8)), Destroy(Kind::Texture, h(0))],
+        bytes: vec![1, 2, 3],
+    };
+    let mut good = vec![];
+    live.encode_live(&mut good);
+    for flip in [
+        None,
+        Some(good.len() - 1),
+        Some(good.len() - 4),
+        Some(good.len() - 5),
+    ] {
+        let mut b = good.clone();
+        if let Some(i) = flip {
+            b[i] ^= 1;
+        }
+        emit(1, "live-checksum", b);
+    }
+    let mut add = |name: &str, cmds: Vec<Command>| {
+        let (kind, v) = packet(name, cmds);
+        emit(kind, name, v);
+    };
+    // Storage texture bindings: a format other than the binding's, or a
+    // view of more than one mip level, each on its own.
+    for (kind, fmt, levels, whole) in [
+        (K::StorageTextureWriteRgba8Unorm, Format::R32Float, 1, true),
+        (K::StorageTextureWriteR32Float, Format::Rgba8Unorm, 1, true),
+        (K::StorageTextureWriteRgba16Float, Format::R32Uint, 1, true),
+        (K::StorageTextureWriteR32Float, Format::R32Float, 1, true),
+        (
+            K::StorageTextureWriteRgba8Unorm,
+            Format::Rgba8Unorm,
+            2,
+            true,
+        ),
+        (
+            K::StorageTextureWriteRgba8Unorm,
+            Format::Rgba8Unorm,
+            2,
+            false,
+        ),
+    ] {
+        let mut d = tex(32);
+        d.format = fmt;
+        add(
+            "storage-texture-binding",
+            vec![
+                CreateMipTexture(h(0), d, levels),
+                if whole {
+                    CreateTextureView(h(0), h(0))
+                } else {
+                    CreateTextureViewMip {
+                        handle: h(0),
+                        texture: h(0),
+                        base_mip: 0,
+                        mip_count: 1,
+                    }
+                },
+                CreateBindGroupLayout(h(0), vec![layout(0, kind)]),
+                CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+            ],
+        );
+    }
+    // A bind group whose layout is unknown, stale or destroyed.
+    for i in 0..4 {
+        let mut cmds = vec![CreateBindGroupLayout(h(0), vec![layout(0, K::Uniform)])];
+        if i == 2 {
+            cmds.push(Destroy(Kind::BindGroupLayout, h(0)));
+        }
+        let group_layout = match i {
+            0 => h(5),
+            1 => Handle::new(0, 0),
+            _ => h(0),
+        };
+        cmds.push(CreateBindGroup(h(0), group_layout, vec![]));
+        add("group-layout-missing", cmds);
+    }
+    // A mip level whose width or height rounds below one texel counts as one.
+    for (width, height) in [(1, 4), (4, 1), (2, 4)] {
+        let mut d = tex(8);
+        d.size = Size { width, height };
+        add(
+            "mip-attachment-size",
+            vec![
+                CreateMipTexture(h(0), d, 3),
+                CreateTextureViewMip {
+                    handle: h(0),
+                    texture: h(0),
+                    base_mip: 2,
+                    mip_count: 1,
+                },
+                CreateTexture(
+                    h(1),
+                    TextureDesc {
+                        size: Size {
+                            width: 1,
+                            height: 1,
+                        },
+                        ..tex(8)
+                    },
+                ),
+                CreateTextureView(h(1), h(1)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![color(0), color(1)],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+    // A layout and a group with 64 entries, so their maps are much larger
+    // than one map entry.
+    let entries: Vec<u32> = (100..164).collect();
+    add(
+        "wide-group",
+        vec![
+            buffer(16),
+            CreateBindGroupLayout(
+                h(0),
+                entries.iter().map(|&i| layout(i, K::Uniform)).collect(),
+            ),
+            CreateBindGroup(
+                h(0),
+                h(0),
+                entries
+                    .iter()
+                    .map(|&i| b(i, BindingResource::Buffer(h(0), 0, 4)))
+                    .collect(),
+            ),
+        ],
+    );
+    // A native byte range whose end passes u32::MAX lies outside the arena.
+    for (offset, length) in [(u32::MAX, 1), (u32::MAX - 15, 32), (u32::MAX - 1, 1)] {
+        add(
+            "range-wrap",
+            vec![CreateShaderModule(
+                h(0),
+                ByteRange { offset, length },
+                Capabilities(0),
+            )],
+        );
+    }
+    // Presenting a texture the table cannot return.
+    for (i, target) in [
+        PresentTarget::SharedTexture(h(5)),
+        PresentTarget::Surface {
+            texture: h(5),
+            surface: SurfaceId(7),
+        },
+        PresentTarget::SharedTexture(Handle::new(0, 0)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut cmds = vec![CreateTexture(h(0), tex(2))];
+        if i == 2 {
+            cmds.clear();
+        }
+        cmds.push(Present { target });
+        add("present-missing", cmds);
+    }
+    // Pipelines whose layout or shader is unknown.
+    for i in 0..4 {
+        let mut cmds = vec![shader(), CreatePipelineLayout(h(0), vec![])];
+        let (layout, module) = match i {
+            0 | 2 => (h(3), h(0)),
+            _ => (h(0), h(3)),
+        };
+        if i < 2 {
+            let mut p = pipeline();
+            p.layout = layout;
+            p.shader = module;
+            cmds.push(CreateRenderPipeline(h(0), p));
+        } else {
+            cmds.push(CreateComputePipeline(
+                h(0),
+                ComputePipelineDesc {
+                    layout,
+                    shader: module,
+                    entry: TEXT,
+                },
+            ));
+        }
+        add("pipeline-missing", cmds);
+    }
+    // No fragment stage: with no targets a depth state is required.
+    for depth in [false, true] {
+        let mut p = pipeline();
+        p.fragment_entry = None;
+        p.targets.clear();
+        if depth {
+            p.depth = Some(DepthState {
+                format: Format::Depth32Float,
+                write: true,
+                compare: Compare::Always,
+                stencil: Default::default(),
+                bias_constant: 0,
+                bias_slope: Scalar(0),
+            });
+        }
+        add(
+            "depth-only",
+            vec![
+                shader(),
+                CreatePipelineLayout(h(0), vec![]),
+                CreateRenderPipeline(h(0), p),
+            ],
+        );
+    }
+    // A sampler slot given a buffer or a texture, with a sampler that has
+    // the same handle.
+    for kind in [K::Sampler, K::ComparisonSampler] {
+        for resource in [
+            BindingResource::Buffer(h(0), 0, 4),
+            BindingResource::Texture(h(0)),
+            BindingResource::Sampler(h(0)),
+        ] {
+            add(
+                "sampler-slot",
+                vec![
+                    buffer(16),
+                    CreateTexture(h(0), tex(4)),
+                    CreateTextureView(h(0), h(0)),
+                    CreateSampler(
+                        h(0),
+                        SamplerDesc {
+                            address: AddressMode::Repeat,
+                            mag: Filter::Linear,
+                            min: Filter::Linear,
+                            mipmap: Filter::Linear,
+                            compare: None,
+                        },
+                    ),
+                    CreateBindGroupLayout(h(0), vec![layout(0, kind)]),
+                    CreateBindGroup(h(0), h(0), vec![b(0, resource)]),
+                ],
+            );
+        }
+    }
+    // Valid UTF-8 shader text with every lead-byte class, one per frame.
+    for text in [
+        "a\u{80}\u{7ff}",
+        "\u{800}\u{fff}",
+        "\u{1000}\u{d7ff}",
+        "\u{e000}\u{ffff}",
+        "\u{10000}\u{3ffff}",
+        "\u{40000}\u{fffff}",
+        "\u{100000}\u{10ffff}",
+    ] {
+        let f = Frame {
+            commands: vec![CreateShaderModule(
+                h(0),
+                ByteRange {
+                    offset: 0,
+                    length: text.len() as u32,
+                },
+                Capabilities(0),
+            )],
+            bytes: text.as_bytes().to_vec(),
+        };
+        let mut v = [1u32, 0, 0, 0, 0, 0, 1, 7, 0]
+            .map(u32::to_le_bytes)
+            .concat();
+        let data = encode(&f);
+        super::push(&mut v, data.len() as u32);
+        v.extend(data);
+        add_raw(&mut emit, "shader-utf8-valid", v);
+    }
+    // Buffer bindings that end exactly at, or just past, the buffer's end.
+    for (offset, size) in [(60, 4), (64, 0), (0, 64), (61, 4), (65, 0), (0, 65)] {
+        add2(
+            &mut emit,
+            "buffer-binding-end",
+            vec![
+                buffer(16),
+                CreateBindGroupLayout(h(0), vec![layout(0, K::Uniform)]),
+                CreateBindGroup(
+                    h(0),
+                    h(0),
+                    vec![b(0, BindingResource::Buffer(h(0), offset, size))],
+                ),
+            ],
+        );
+    }
+    // Depth attachments the pass cannot use, after valid colors.
+    for i in 0..4 {
+        let mut d = tex(8);
+        match i {
+            0 => (),
+            1 => d.format = Format::Depth32Float,
+            2 => {
+                d.format = Format::Depth32Float;
+                d.size.width = 8;
+            }
+            _ => d.format = Format::Depth32Float,
+        }
+        let depth_view = if i == 0 { h(5) } else { h(1) };
+        add2(
+            &mut emit,
+            "depth-attachment",
+            vec![
+                CreateTexture(h(0), tex(8)),
+                CreateTextureView(h(0), h(0)),
+                CreateTexture(h(1), d),
+                CreateTextureView(h(1), h(1)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![color(0)],
+                    depth: Some(DepthAttachment {
+                        view: depth_view,
+                        load: DepthLoad::Clear(Scalar::new(if i == 3 { 1.0 } else { 0.5 })),
+                        store: Store::Store,
+                    }),
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+    // A draw group whose sampler entry precedes a destroyed buffer.
+    for destroy in [false, true] {
+        let mut cmds = vec![
+            shader(),
+            CreateTexture(h(0), tex(8)),
+            CreateTextureView(h(0), h(0)),
+            buffer(16),
+            CreateSampler(
+                h(0),
+                SamplerDesc {
+                    address: AddressMode::Repeat,
+                    mag: Filter::Linear,
+                    min: Filter::Linear,
+                    mipmap: Filter::Linear,
+                    compare: None,
+                },
+            ),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Sampler), layout(1, K::Uniform)]),
+            CreateBindGroup(
+                h(0),
+                h(0),
+                vec![
+                    b(0, BindingResource::Sampler(h(0))),
+                    b(1, BindingResource::Buffer(h(0), 0, 4)),
+                ],
+            ),
+            CreatePipelineLayout(h(0), vec![h(0)]),
+            CreateRenderPipeline(h(0), pipeline()),
+        ];
+        if destroy {
+            cmds.push(Destroy(Kind::Buffer, h(0)));
+        }
+        let unit = || Span { start: 0, end: 1 };
+        cmds.extend([
+            BeginRenderPass(PassDesc {
+                colors: vec![color(0)],
+                ..pass()
+            }),
+            SetPipeline(h(0)),
+            SetBindGroup(0, h(0)),
+            Draw(unit(), unit()),
+            EndRenderPass,
+        ]);
+        add2(&mut emit, "draw-sampler-then-buffer", cmds);
+    }
+    // 32-bit indices need 4-byte offsets and sizes; 16-bit ones need 2.
+    for (format, offset, size) in [
+        (IndexFormat::Uint32, 2, 4),
+        (IndexFormat::Uint32, 4, 6),
+        (IndexFormat::Uint32, 4, 4),
+        (IndexFormat::Uint16, 2, 6),
+    ] {
+        add2(
+            &mut emit,
+            "index-alignment",
+            vec![
+                buffer(4),
+                BeginRenderPass(pass()),
+                SetIndexBuffer(h(0), format, offset, size),
+                EndRenderPass,
+            ],
+        );
+    }
+    // Reading back a texture the table cannot return.
+    for texture in [h(5), Handle::new(0, 0), h(0)] {
+        add2(
+            &mut emit,
+            "read-texture-missing",
+            vec![
+                CreateTexture(h(0), tex(1)),
+                ReadTexture { texture, into: 0 },
+            ],
+        );
+    }
+    // Storage bindings are visible to compute only.
+    for kind in [
+        K::StorageReadWrite,
+        K::StorageTextureWriteRgba16Float,
+        K::StorageTextureWriteR32Float,
+        K::StorageTextureWriteRgba8Unorm,
+    ] {
+        for visibility in [Stages::Fragment, Stages::Compute] {
+            add2(
+                &mut emit,
+                "storage-visibility",
+                vec![CreateBindGroupLayout(
+                    h(0),
+                    vec![BindingLayout {
+                        binding: 0,
+                        kind,
+                        visibility,
+                    }],
+                )],
+            );
+        }
+    }
+    // Copying from or to a texture the table cannot return.
+    for (source, target) in [(h(5), h(1)), (h(0), h(5)), (h(0), h(1))] {
+        let mut a = tex(1);
+        let mut b = tex(2);
+        a.format = Format::Depth32Float;
+        b.format = Format::Depth32Float;
+        add2(
+            &mut emit,
+            "copy-missing",
+            vec![
+                CreateTexture(h(0), a),
+                CreateTexture(h(1), b),
+                CopyTexture {
+                    source,
+                    region: Rect {
+                        x: 0,
+                        y: 0,
+                        width: 4,
+                        height: 4,
+                    },
+                    target,
+                    x: 0,
+                    y: 0,
+                },
+            ],
+        );
+    }
+    // Presentable formats stop below Rg16Float.
+    for format in [
+        Format::Rgba16Float,
+        Format::Rg16Float,
+        Format::R8Unorm,
+        Format::Depth32Float,
+    ] {
+        let mut d = tex(2);
+        d.format = format;
+        add2(
+            &mut emit,
+            "present-format",
+            vec![
+                CreateTexture(h(0), d),
+                Present {
+                    target: PresentTarget::SharedTexture(h(0)),
+                },
+            ],
+        );
+    }
+    // A compute bind group that is unknown, or whose texture was destroyed.
+    for i in 0..3 {
+        let mut cmds = vec![
+            CreateTexture(h(0), tex(4)),
+            CreateTextureView(h(0), h(0)),
+            CreateBindGroupLayout(h(0), vec![layout(0, K::Texture)]),
+            CreateBindGroup(h(0), h(0), vec![b(0, BindingResource::Texture(h(0)))]),
+        ];
+        if i == 1 {
+            cmds.push(Destroy(Kind::Texture, h(0)));
+        }
+        cmds.extend(compute(vec![h(0)]));
+        cmds.extend([
+            SetComputeBindGroup(0, if i == 0 { h(5) } else { h(0) }),
+            DispatchWorkgroups(1, 1, 1),
+            EndComputePass,
+        ]);
+        add2(&mut emit, "compute-group-missing", cmds);
+    }
+    // A dispatch whose pipeline layout was destroyed after the pipeline.
+    for destroy in [false, true] {
+        let mut cmds = vec![
+            shader(),
+            CreatePipelineLayout(h(0), vec![]),
+            CreateComputePipeline(
+                h(0),
+                ComputePipelineDesc {
+                    layout: h(0),
+                    shader: h(0),
+                    entry: TEXT,
+                },
+            ),
+        ];
+        if destroy {
+            cmds.push(Destroy(Kind::PipelineLayout, h(0)));
+        }
+        cmds.extend([
+            cp(),
+            SetComputePipeline(h(0)),
+            DispatchWorkgroups(1, 1, 1),
+            EndComputePass,
+        ]);
+        add2(&mut emit, "compute-layout-destroyed", cmds);
+    }
+    // Empty and reversed draw spans.
+    for (vertices, instances) in [
+        ((1, 1), (0, 1)),
+        ((0, 1), (2, 2)),
+        ((2, 1), (0, 1)),
+        ((0, 1), (3, 2)),
+    ] {
+        add2(
+            &mut emit,
+            "draw-span",
+            vec![
+                shader(),
+                CreatePipelineLayout(h(0), vec![]),
+                CreateRenderPipeline(h(0), pipeline()),
+                CreateTexture(h(0), tex(8)),
+                CreateTextureView(h(0), h(0)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![color(0)],
+                    ..pass()
+                }),
+                SetPipeline(h(0)),
+                Draw(
+                    Span {
+                        start: vertices.0,
+                        end: vertices.1,
+                    },
+                    Span {
+                        start: instances.0,
+                        end: instances.1,
+                    },
+                ),
+                EndRenderPass,
+            ],
+        );
+    }
+    // Lifecycle attach and resize with one invalid field at a time.
+    let one = Scalar::new(1.0).0;
+    for event in [0u32, 1] {
+        for (width, height, scale) in [
+            (0, 1, one),
+            (1, 0, one),
+            (1, 1, 0),
+            (1, 1, 0x7f800000),
+            (1, 1, 0x7f7fffff),
+            (1, 1, 1),
+        ] {
+            // A detached K state carries no size, matching Lifecycle::new.
+            let bits = event;
+            emit(
+                4,
+                "life-field",
+                [
+                    bits,
+                    4 * bits,
+                    8 * bits,
+                    one * bits,
+                    1,
+                    event,
+                    width,
+                    height,
+                    scale,
+                ]
+                .map(u32::to_le_bytes)
+                .concat(),
+            );
+        }
+    }
+    // Texture writes that name a missing or destroyed texture.
+    for (mip, destroy) in [(false, false), (false, true), (true, false), (true, true)] {
+        let target = if destroy { h(0) } else { h(5) };
+        let rect = Rect {
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        };
+        let mut cmds = vec![CreateTexture(h(0), tex(2))];
+        if destroy {
+            cmds.push(Destroy(Kind::Texture, h(0)));
+        }
+        cmds.push(if mip {
+            WriteTextureMip(target, rect, TEXT, 4, 0, 0)
+        } else {
+            WriteTexture(target, rect, TEXT, 4, 0)
+        });
+        add2(&mut emit, "write-texture-missing", cmds);
+    }
+    // Pipeline entry names that are not UTF-8, with valid shader text.
+    let bad = ByteRange {
+        offset: 1,
+        length: 1,
+    };
+    for which in 0..3 {
+        let mut p = pipeline();
+        let create = match which {
+            0 => {
+                p.vertex_entry = bad;
+                CreateRenderPipeline(h(0), p)
+            }
+            1 => {
+                p.fragment_entry = Some(bad);
+                CreateRenderPipeline(h(0), p)
+            }
+            _ => CreateComputePipeline(
+                h(0),
+                ComputePipelineDesc {
+                    layout: h(0),
+                    shader: h(0),
+                    entry: bad,
+                },
+            ),
+        };
+        let f = Frame {
+            commands: vec![shader(), CreatePipelineLayout(h(0), vec![]), create],
+            bytes: vec![b'a', 0xff],
+        };
+        let mut v = [1u32, 0, 0, 0, 0, 0, 1, 7, 0]
+            .map(u32::to_le_bytes)
+            .concat();
+        let data = encode(&f);
+        super::push(&mut v, data.len() as u32);
+        v.extend(data);
+        add_raw(&mut emit, "pipeline-entry-utf8", v);
+    }
+    // A loaded color attachment followed by a cleared one whose view index
+    // has the bit pattern of a non-finite float.
+    for index in [0x7f800000u32, 0x7fc00000, 0xffffffff] {
+        add2(
+            &mut emit,
+            "load-then-clear",
+            vec![
+                CreateTexture(h(0), tex(8)),
+                CreateTextureView(h(0), h(0)),
+                CreateTexture(h(1), tex(8)),
+                CreateTextureView(h(index), h(1)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![
+                        color(0),
+                        ColorAttachment {
+                            view: h(index),
+                            resolve: None,
+                            load: ColorLoad::Clear([Scalar(0); 4]),
+                            store: Store::Store,
+                        },
+                    ],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
+    }
+}
+fn add_raw(emit: &mut impl FnMut(u8, &str, Vec<u8>), name: &str, v: Vec<u8>) {
+    emit(3, name, v);
+}
+fn add2(emit: &mut impl FnMut(u8, &str, Vec<u8>), name: &str, cmds: Vec<Command>) {
+    let (kind, v) = packet(name, cmds);
+    emit(kind, name, v);
 }

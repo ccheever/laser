@@ -1,0 +1,7 @@
+// A plan digest and a nonempty job argument list do not build the plan.
+// This is the smallest post-compilation Swift job accepted by the host.
+pub fn test_repro_build() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=mac_swift_job(help:b"",work:b"w",cache:b"c",release:false,edit dst:dst.as_mut_slice())
+	return n>0 and n<96 and dst.as_slice().eq_at(0,b"-Onone")

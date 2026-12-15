@@ -1,0 +1,35 @@
+if held: job[0]=2	if held: job[0]=3
+if publish: job[0]=15	if publish: job[0]=16
+serial!=job[6]	serial<job[6]
+if op==7 and code==1	if op==7 and code==2
+if code==4:	if code==3:
+if count==0: failure=6	if count==0: failure=2
+if job[5]<job[4]: next=10	if job[5]>job[4]: next=10
+if op==9 and job[4]==0: next=11	if op==9 and job[4]==1: next=11
+or not read.eq_at(0,before)	or read.eq_at(0,before)
+if op==16: next=18	if op==16: next=17
+if failure==5 or	if failure==6 or
+if op>=9: next=17	if op>9: next=17
+job[2]>12	job[2]>11
+if op==7:	if op==8:
+the source must be a regular file	regular file required
+the source changed since this edit was checked	stale source
+Restore write access	retry
+left=line-1	left=line
+at-1]!=10: at-=1	at-1]!=13: at-=1
+if not base_whitespace(as_u32(next))	if base_whitespace(as_u32(next))
+if b<text.len: b+=1	if b>text.len: b+=1
+text[b]==9	text[b]==10
+text[a-1]==9	text[a-1]==10
+dst[start+i]=replacement[i]	dst[start+i]=0
+if end==0 or text[end-1]!=10	if end==0 or text[end-1]!=13
+sign: 45	sign: 43
+sign: 43,at: b	sign: 45,at: b
+if finish and n!=0	if not finish and n!=0
+if pos>text.len: return false	if pos>=text.len: return false
+if left!=right: return left<right	if left!=right: return left>right
+return a<b	return a>b
+while root<n/2:	while root<n/3:
+if lo==0: return 0	if lo==0: return 1
+l==line and c>col	l==line and c>=col
+return as_i64(last)+1	return as_i64(last)

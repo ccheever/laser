@@ -37,3 +37,310 @@ scalar adapter costs more than Rust's single-row search. A mutation
 that unconditionally marked an already marked slot hung the first Wasm
 audit. The rerun bounds each Node process. Surface and session work
 remain outside that comparison.
+
+The host pass writes exact-plan Value bytes, distinguishing absent
+answers from argument and availability errors. It borrows viewport,
+page, canvas, surface-name, bytecode and scalar implementations from
+plan/analysis. Surface defaults walk a 33-entry stack and report the
+path at excessive depth. The page pass checks string restrictions.
+Some malformed schemas are refused before bake by contract::compile.
+The oracle builds those declarations with a regular source and installs
+the reserved name in the input plan before invoking the unchanged
+private function. The original fixture refusal was
+`[bake-page-field] exactPage() has no field \`unknownField\``.
+402 vectors passed all three arms and Wasm.
+
+The initial integrated adapter for shapes, host answers and dataflow
+matched all test identities. Both runs passed 2,275 contract tests,
+failed 116 and ignored four. The MCP dependent passed all 19 twice.
+Rung 3 requires a passing suite. The 5/5 MIDI cases include compilation
+and grant checks that never reach these K adapters. Six runner cases
+already failed on stock, one release and five refresh cases.
+
+The [MIDI baseline](oracle/bench.csv) alternates nine 100,000-call
+pairs. The Rust allocator recorded zero bytes during each measured
+batch. K uses no dynamic storage for this call and borrows 441 input
+and 256 output bytes. This excludes input packing, compilation, startup
+and the resident plan. Rust borrows the typed plan. K validates and
+rescans a packed string pool. Typical batches took about 5 ms Rust
+and 52 ms K. Machine load and the extra validation limit attribution.
+
+Layout lint borrows a preorder projection with raw parent IDs, style
+variants, frame bits and ordered properties. K checks ancestor display,
+placeholder navigation, descendant images and canvases, extent with
+point padding, the half-point threshold and explicit zero dimensions.
+It renders the diagnostic, including ties-to-even decimal formatting.
+At this stage Rust still scheduled root layouts. K now issues the requests. 22 lint traces include
+the crate's unbounded, bounded and horizontal scroll examples, controls,
+hidden ancestors and canvas descendants with both answer policies.
+
+Tree construction starts with stable mergesort over the four mixed
+child tables, preserving insertion order for equal keys. K builds
+the per-parent each index and the ordered slot lists. The private
+probe reads Rust's actual maps, sorting only the unordered map keys
+for comparison. The 21 cases include matching authored orders,
+scrambled orders, duplicate regions and the in-module framed source.
+
+The layout pass borrows exact3/layout/unit types and lib unchanged
+at bcc4404d9. It selects nearest-away saturation and writes the size,
+ordered intrinsic contributions, baseline and optional unrounded
+aspect ratio. Fixed cases cover raw half units, NaN, infinities,
+saturation and known-size overrides. Text cases use the host's three
+Monospace measurements. The solver and text shaping remain in Rust.
+
+Settlement reads the original plan bytecode. Successful ready rows always
+settle, and failure aborts before the next row. This permits precomputing
+the round and resource transcript even when the data source is stateful.
+K marks cursor and member resources first, walks ready rows in order,
+rebuilds derive marks after each completion, stops on a stalled round,
+and closes store provenance over actual read flags. Rust still executes
+the effects. An iterative wire scan finds the first non-finite argument
+in lists, records and options. A first Wasm refusal test treated unused
+code bytes as required. The projection deliberately bounds referenced
+ranges, so truncation assertions now cover the required table prefix.
+The scratch adapter passed all four internal tests after these changes.
+
+K now consumes a flat view-indexed forest for preorder and requests
+root layouts in order. The host executes the requested layout and
+returns a completion or its error. The first refusal selects the
+failing site. A synthetic missing root exercises both skipping absent
+nodes in preorder and returning the real Rust layout diagnostic.
+The full three-arm replay at this point passed 632 vectors.
+
+## Reuse and scope
+
+The local K includes a decimal writer for rounded lint dimensions,
+a stable merge over table IDs, a stack for preorder, a canonical
+Value scan and the CLI projections. The base snapshot supplies UTF-8.
+The vendor files under analysis match plan/analysis by name except
+decode, scalar and types from its vendor/plan directory, values_page
+from vendor/plan/page, units from layout/unit/lib and unit_types from
+layout/unit/types. A byte comparison against the merged checkout
+confirmed all 15 copies. The native record import update did not
+eliminate the join. The routines share private arena state and do
+not copy any records from the lead schema. There is no floating-point
+platform math in the implemented subset beyond IEEE arithmetic and
+numeric conversion.
+
+[Measurement samples](oracle/bench.csv) have median batch times
+5,073,963 ns Rust and 52,919,469 ns K, a 10.43-fold ratio. These
+are MIDI validator numbers only. The Rust allocation counter observes
+Rust allocation calls. The K hot path has no arena and no allocating
+calls. Other workloads allocate scratch and are unmeasured.
+
+The replay covers the two message-shape sources from the original
+MIDI test, the release and refresh plan fixtures, the internal
+pagination and framed examples, and selected layout-lint fixtures.
+The scheduling probe computes an observable trace with the original
+private readiness predicate, assuming a successful completion per
+scheduled row. The adapter runs the real callback bodies and stops
+at the first refusal. This comparison does not expose every live
+runner history or every possible intervening failure. A successful
+private computation gives no evidence about the unpublished session
+API or K ownership of the remaining Rust stores.
+
+An additional [timing run](oracle/bench-repeat.csv) during the
+parallel audits gave medians 10,301,223 ns Rust and 86,858,994 ns K.
+It used the same inputs and batch sizes. The load sensitivity is large.
+Keep the first sample set as the baseline.
+
+## Mutation checks
+
+The [seed log](oracle/audit-seeds.tsv) records 40 faults per local
+implementation file, 480 across 12 files, with the unchanged program
+passing first. Campaigns ran as the port grew. Each log's source
+lines were checked against the final implementation. The command
+builds the joined K for Wasm, replays the Rust vectors and probes
+loan handling. The Node subprocess has a timeout to stop infinite
+loops. A refused mutant can include a compiler refusal or a process
+failure. The separate named faults in check.sh must fail a replay
+assertion under laser test.
+
+455 were refused initially in the retained campaigns. All 25 others
+were rebuilt against added tests. The [recheck](oracle/audit-recheck.tsv)
+refused 18 more. These tests cover empty and missing nodes, padded
+and flexible scrolls, siblings, NaN formatting, absent flags, final
+nested values and overflow. A sparse zeroed Wasm loan reaches the
+32-bit output bound with about 54 MiB peak resident process memory.
+Seven remaining [equivalences](mutation-survivors.tsv) include two
+extra fixed-point scans which can cost time without changing the trace.
+The earlier exploratory campaigns also exposed missing clock, grant
+and surface cases. Those files were rerun with the missing cases added.
+
+## First integration
+
+The initial 15-writer check compiled and verified K writers on native and
+Wasm with 766 accepted of 1,395 checked sites on each build. It
+reharvested all 632 answers, passed all three arms and Wasm, then
+rejected all 18 named faults. The integration step exited nonzero.
+The original and adapted runs each passed 2,275 contract tests,
+failed 116 and ignored four. Both passed 19 dependent tests. The
+five failing targets were it, llp1248_wave1, pages, ported and vnext.
+The failure identities match including multiplicity. Sorting the six
+scoped panic excerpts after normalizing thread IDs also gives equality.
+The error output and case lists are preserved in evidence.json.
+
+Two early probe compilation mistakes were local to the harness.
+The standalone harvest and the scratch copy of bake define distinct
+BakeRunError types. Matching the scratch probe with the crate's enum
+gave E0308. The probe now matches its own type. Initial wiring also
+required the actual CLI trait signatures. The scratch adapters leave
+the original tests, test support and public driver unchanged. A
+matching failure list cannot validate live ownership in K.
+
+## Steering pass
+
+The refreshed arm selection probe runs the original Rust match and
+list iteration bodies with a recording child sink. K selects the
+When, Bound or Row frame, its arm and the number of entries. The
+adapter borrows the corresponding payload by index. The 162 cases
+include no arms, an absent second arm and list lengths 31, 32 and 33.
+All 794 vectors passed three-way replay after this step.
+
+K now lowers intrinsic keywords, authored basis points, raw fractions,
+calc terms, viewport products and finite environment lengths. The
+adapter maps variants and supplies the kernel's environment lookup.
+The numeric basis-point reader and record come from byte-identical
+copies of num/lib and num/records. The 70 Rust cases check values near
+decimal round trips, signed zero, saturation and order of f32 operations.
+
+The BakeScope port uses tagged frame rows, slot and argument IDs, and
+indices into the active stack. The nearest binding wins. Cut uses the
+carrier region of a component and a checked u16 depth. Item, bound and
+index use the exact requested depth. The Rust probe generates active
+frame stacks and calls the original Scope implementation. All 168 new
+cases including wrong frame types and empty scopes passed.
+
+ResourcePart and mutation reads now use a closed tag dispatch. A
+borrowed value stays in the evaluation store. K supplies every new
+Value including the three-string failure record. The probe exercises
+the original scope on present and missing rows. Its 84 cases cover
+all request kinds. A scratch library test passed the four internal
+bake tests with the expanded adapter.
+
+
+## Current comparison protocol
+
+The assembled source on 9d7587d8 checks without unresolved calls or
+duplicate definitions. It has no Slice[i64] or unbounded stack arrays.
+The live variable needles have explicit length checks. The new guards
+test equal, longer and same-length unequal keys as well as native
+arena byte capacity. The Rust whitespace predicate supplies the set
+for 68 three-arm sweeps across the entire Unicode code point range.
+The addition of arm, scope, dimension and resource tags brought the
+committed corpus to 1,116 Rust answers. Five more K guards exercise
+comparison, storage, malformed inputs and capacity. The Wasm replay
+also probes every truncated prefix of the four new loans, unknown
+tags, invalid UTF-8, arm overflow and both sides of the u16 depth limit.
+
+The generated native comparison uses xorshift seed 0x5ae71dcb.
+It varies plan rows, names, arbitrary float bits, nested Values, bytecode
+including all 256 opcode bytes, grants, frame slots and request states.
+Each of 1,000,000 rounds compares all 19 entry points. Three closure
+comparisons per round give 21,000,000 calls including repeated cases.
+These are comparisons of individual operations. They do not represent
+a million distinct complete plans or session histories. The Rust probe
+captures child frames and layout requests at the callback boundary.
+A typed Rust Plan cannot contain invalid UTF-8, so invalid byte loans
+are a separate ABI test. Numeric NaNs compare by class in generated
+metrics and dimensions. Encoded values retain their byte comparison.
+
+The binding generator wraps each actual export. In the probe build,
+a selector bypasses one call with a zero length. All 19 bypass trials
+reached an expected mismatch with a committed Rust answer. The normal
+integration build omits the selector. No adapter derives a serde codec.
+The native and Wasm builds each recorded 846 Lean approvals out of
+1,502 checks. Remaining sites keep runtime checks. The compiler's
+record imports do not replace the join of functions sharing private
+helpers and in-module state. No shared record is copied into the join.
+
+## Mutation audit of the expanded port
+
+[The current campaign](oracle/steer-audit.tsv) seeded 40 changes in
+each of 16 local implementation files. The nine files used by complete
+rows rejected 359 of 360 on the first pass. Across all files 627 of
+640 were refused and none timed out. The seven earlier equivalent
+changes survived again. Changing the list cap test to inclusive also
+survived. It writes 32 over an existing count of 32.
+
+The other five revealed gaps in boundary coverage. Env clamps extreme
+lengths before loaning them to the dimension writer. Component argument
+and slot IDs in the probe coincided. The text failure cases lacked a
+valid final empty reason in the Wasm tests. Added raw inputs distinguish
+all five changes. The [recheck](oracle/steer-recheck.tsv) runs every
+possible column for repeated tokens, so two mask edits each have two
+rows. All eight remaining changes match [the explanations](mutation-survivors.tsv).
+The expanded Wasm tests were also rerun directly against the full
+check's module after adding these inputs.
+
+## Integration on 9d7587d8 and Rust 1.100.1
+
+The complete unfiltered check exited 1 with failed steps reference and
+adapter. Both failed the it, llp1248_wave1, pages, ported and vnext
+targets. The stock run passed 2,276 contract tests, failed 115 and
+ignored four. The adapter passed 2,275, failed 116 and ignored four.
+Both passed all 19 exact-agent-mcp tests. Each passed all four internal
+bake cases, five MIDI cases, two of three release cases and two of
+seven refresh cases. The scoped test files, core_runner.rs and the
+inline tests were checked against the pin. The six scoped failures
+match after sorting and normalizing thread IDs in panic output.
+
+The single additional failure was
+`forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The breaking-write case took 12.514296 ms against a limit below
+10 ms of thread CPU time, best of ten. It calls exact_forma and
+contract_lower directly. It also failed on stock at the previous
+checkpoint. Neither the full comparison nor its failure list is
+adjusted for this observation.
+
+The [latest benchmark](oracle/steer-bench.csv) used the same command,
+`./check.sh bench`, with the 19-writer library. Medians of nine pairs
+were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
+Both had zero counted Rust heap bytes. The sample variability across
+the three sets limits conclusions about speed.
+
+For the [isolated timing comparison](oracle/timing-recheck.csv) I
+rebuilt the unmodified integration test binary with
+`CARGO_PROFILE_TEST_DEBUG=0 cargo test --offline --locked --no-run -p contract --test it --message-format=json`.
+I used Cargo's executable path and the adapted test executable from
+the full run. Each pair alternated which binary ran first. Both ran
+the exact case above with `--exact` and `--test-threads=1` in their
+respective CLI crate directories. Eight of ten stock and ten of ten
+adapted trials exceeded a budget. A passing run prints no duration.
+This reproduces the failure independently of K. These trials cannot
+explain the pass-rate difference or establish performance parity.
+
+## Independent audit follow-up
+
+The [response](AUDIT-RESPONSE.md) maps F1–F4 to the changes and tests.
+The clock predecessor bug matters even though the validator excludes
+backward jumps. The K pass sees arbitrary instruction slices, so it
+now follows the Rust join on those slices too. A direct Wasm check
+varies the preceding Jump around the target and the subsequent store.
+The maximum live end still describes whether any prior interval is live.
+
+The frame probe holds the layout callback fixed to expose f32 neighbors
+of both half-point endpoints. It also supplies a virtualized List
+directly through StyleTree operations. These are lint inputs and do
+not establish which constructed views a source compiler can admit.
+The sparse preorder loan includes one ID per view. Sorting the input
+rows in the adapter makes the projection deterministic. K resolves
+each edge by binary search. Missing nodes are skipped. The returned
+values are the original IDs even for a sparse forest.
+
+The slot probe borrows the exact lookup expression from collect_children.
+It checks nearest-match shadowing by component definition, including a
+missing fill. The layout probe runs the original lower_style selections
+for block text, intrinsic or replaced sizing, and for default dimensions
+on a Canvas whose width and height are both automatic. Rust still
+converts dimensions, lays out the tree and performs style binding
+outside the operations in coverage.csv. These probes are differential
+tests of selected blocks. They do not prove complete view publication.
+
+On compiler 91ed8193 the new generator compared 25 million results
+in one million rounds. Each round includes two clock calls, two host
+fact calls, three closure calls and one call to every other writer.
+The generated single-field numeric viewport comparison checks NaNs
+by class. Its first payload difference was a font with bits 0x7f8e24b5
+at round 142. Both results were NaNs with identical container headers.
+The fixed vectors still carry the Rust bytes.

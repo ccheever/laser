@@ -12,3 +12,63 @@ pub fn test_aim_limits() -> bool:
 	if aim_lines(src: b"//!",edit buf:): return false
 	if aim_result(4294967295)!=4294967295: return false
 	return aim_result(4294967296)==AIM_LIMIT and aim_result(4294967297)==AIM_LIMIT
+
+pub fn test_aim_needle_mismatch() -> bool:
+	let decl=b"pub unsafe extern \"C\" fn "
+	let anchor=b"#[no_mangle]\n"
+	let name=b"exact_image"
+	if b"pub unsafe extern \"D\" fn ".eq_at(0,decl): return false
+	if b"#[no_manglf]\n".eq_at(0,anchor): return false
+	if b"exact_images".eq_at(0,name): return b"exact_imahe".eq_at(0,name)==false
+	return false
+
+pub fn test_aim_pack_boundary() -> bool:
+	var exact: Arena[u8]=arena_new(2)
+	if not aim_lines(src: b"x",edit buf: exact): return false
+	if exact.len!=2 or exact[0]!=120 or exact[1]!=10: return false
+	if exact.push(0): return false
+	var tiny: Arena[u8]=arena_new(1)
+	if aim_lines(src: b"x",edit buf: tiny): return false
+	var buf: FixedArray[u8,3]=fixed_new()
+	let n=aim_emit(edit dst: buf.as_mut_slice(),pos: 1,bytes: b"abc")
+	return n==4 and buf[0]==0 and buf[1]==97 and buf[2]==98
+
+pub fn test_aim_full_line() -> bool:
+	var tiny: Arena[u8]=arena_new(1)
+	if aim_lines(src: b"xy",edit buf: tiny): return false
+	if tiny.len!=1 or tiny[0]!=120: return false
+	return aim_result(4294967296)==8589934592
+
+pub fn test_aim_status_boundary() -> bool:
+	if not aim_span(0) or not aim_span(4294967295): return false
+	if aim_span(4294967296) or aim_span(18446744073709551615): return false
+	if aim_error_size(0)!=4294967296: return false
+	if aim_error_size(4294967295)!=8589934591: return false
+	if aim_error_size(4294967296)!=8589934592: return false
+	return aim_error_size(18446744073709551615)==8589934592
+
+pub fn test_aim_name_index() -> bool:
+	var heads: Arena[u32]=arena_new(4)
+	var names: Arena[AimName]=arena_new(0)
+	if not aim_heads(text: b"x\n",edit heads:) or heads.len!=1 or heads.at(0)!=0: return false
+	if aim_heads(text: b"\n",edit heads:): return false
+	let text=b"axabayax"
+	if aim_hash(b"hello")!=1335831723: return false
+	if aim_intern(text:,at: 0,count: 2,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 2,count: 1,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 4,count: 2,edit heads:,edit names:)!=0: return false
+	if aim_intern(text:,at: 6,count: 2,edit heads:,edit names:)!=1: return false
+	if names.len!=3 or heads.at(0)!=3: return false
+	var tiny: Arena[AimName]=arena_new(1)
+	var one: Arena[u32]=arena_new(4)
+	if not one.push(0): return false
+	return aim_intern(text:,at: 0,count: 1,edit heads: one,edit names: tiny)==2 and one.at(0)==0
+
+pub fn test_aim_index_capacity() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	let text=b"pub unsafe extern \"C\" fn x\n"
+	var heads: Arena[u32]=arena_new(1)
+	var names: Arena[AimName]=arena_new(1)
+	if aim_indexed(text:,edit dst: buf.as_mut_slice(),edit heads:,edit names:)!=AIM_LIMIT: return false
+	var ok: Arena[u32]=arena_new(4)
+	return aim_indexed(text:,edit dst: buf.as_mut_slice(),edit heads: ok,edit names:)==AIM_LIMIT

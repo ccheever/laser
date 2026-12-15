@@ -1,0 +1,56 @@
+// A descendant contributes its own border box. A nested scroller
+// contributes no descendants. Accumulate origins from ancestor to leaf
+// to preserve Rust f32 rounding. Zero belongs to both axis intervals.
+@export_abi
+pub fn apple_snapshot_extent(rows, geom: Slice[u32], id, width, height: u32, edit stack: Slice[u32]) -> u64:
+	facets fuel
+	let root=scene_item(rows:, id:)
+	if root==0: return 0
+	var w=f32_from_bits(width)
+	var h=f32_from_bits(height)
+	let n=rows[5]
+	if w>0.0 and h>0.0: return as_u64(width) | (as_u64(height)<<32)
+	if stack.len<n: return 18446744073709551615
+	var left: f32=0.0
+	var top: f32=0.0
+	var right: f32=0.0
+	var bottom: f32=0.0
+	for i in 0..<n:
+		let p=8+i*8
+		if p==root: continue
+		var at=p
+		var depth: u32=0
+		while at!=0 and at!=root:
+			if at!=p and (rows[at+2]&8)!=0: break
+			stack[depth]=apple_snapshot_slot(at)
+			depth+=1
+			at=apple_snapshot_up(rows:, p: at)
+		if at!=root: continue
+		var x: f32=0.0
+		var y: f32=0.0
+		while depth!=0:
+			depth-=1
+			let g=stack[depth]
+			x+=f32_from_bits(geom[g])
+			y+=f32_from_bits(geom[g+1])
+		let g=apple_snapshot_slot(p)
+		if scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2]):
+			if x<left: left=x
+			let edge=x+f32_from_bits(geom[g+2])
+			if edge>right: right=edge
+		if scene_finite(f32_to_bits(y)) and scene_finite(geom[g+3]):
+			if y<top: top=y
+			let edge=y+f32_from_bits(geom[g+3])
+			if edge>bottom: bottom=edge
+	if not (w>0.0): w=right-left
+	if not (h>0.0): h=bottom-top
+	return as_u64(f32_to_bits(w)) | (as_u64(f32_to_bits(h))<<32)
+
+@export_abi
+pub fn apple_snapshot_reorder(rows, geom: Slice[u32], role, row_node, first_y: u32) -> u64:
+	facets fuel
+	if role!=1: return as_u64(first_y)
+	let p=scene_item(rows:, id: row_node)
+	if p==0: return 0
+	let g=apple_snapshot_slot(p)
+	return as_u64(geom[g+1]) | (as_u64(geom[g+3])<<32)

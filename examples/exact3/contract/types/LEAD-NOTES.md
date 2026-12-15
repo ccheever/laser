@@ -159,3 +159,113 @@ targets and replayed 14,079 direct Wasm observations. Independent
 sampling left eleven equivalent edits and four timed-out mutants.
 The clean archive at e3988bcb8 passed routes and is testing
 collections. The next open group by published order is checks.
+
+## 07:23 Pacific
+
+Root evidence covers the clean e3988bcb8 archive through collections.
+The archive at 04f10db56 is running through data. The checks adapter
+is in progress. Both runs use the compiler at 9d7587d8.
+
+## 07:55 Pacific
+
+The checks installer replaces seven sources in a scratch tree and
+retains the original test module. The parent assembly now supplies
+the shared providers and the joined benchmark includes a command
+workload. The 04f10db56 archive passed algebra, events and routes.
+Its root result is still pending. The GROUPS.tsv row for checks
+remains with the lead while mutation and integration checks run.
+
+## 07:57 Pacific
+
+Merged 49a000de2 in a61e99876. No additional group directory arrived.
+The compiler is still 9d7587d8 and base is still 006. The newer syntax
+iterator helper and Plan callback iterator are additional interfaces.
+The versioned spelling, message and whitespace providers already used
+here have no missing functions on this graph.
+
+## 08:09 Pacific
+
+Checks passed its standalone gate and sampled mutation audit.
+The joined graph replayed 19,121 Wasm observations and approved
+5,841 sites with 4,495 residual checks. The archived six-group
+root run is still testing data. The seven-group root run will use
+a fresh archive so later work cannot change its inputs.
+
+## 08:13 Pacific
+
+After 378e7caff, origin/port/exact3 remained at 49a000de2.
+The update 4 compiler and snapshot 006 are unchanged. No group
+arrived. Started the seven-group root check on a clean archive and
+claimed calls after checks and collections both reached rung 3.
+
+## 08:39 Pacific
+
+The clean 04f10db56 archive passed through static data. I checked
+the emitted script, coverage and nested evidence hashes against
+the root report before copying the results. The seven-group run
+on 378e7caff has passed algebra. The active calls worktree is
+separate from both root runs.
+
+## 09:13 Pacific
+
+Merged local origin through 0b618a2e6. The compiler remains on
+update 4 and the newest base is 006. No separate group directory
+arrived. The 378e7caff root run passed routes and is checking
+collections. The new joined graph includes calls, passes all eight
+groups of direct Wasm observations and is in measurement. The
+calls row stays with the lead until its complete check finishes.
+
+## 09:24 Pacific
+
+Update 5 landed as the group gate was running. Snapshot 006
+passed the unchanged scale reproducer with its rebuilt Lean
+checker. Reran collection lookup and the failing literal-height
+edit directly against all 5,813 vectors. The original passed and
+the edited implementation returned a different result. The full
+root rerun will include calls. The 91ed8193 compiler is on local
+origin/compiler-next and has not yet reached origin/port/exact3.
+I started fresh isolated benchmarks from a frozen copy and a
+joined check of the same eight groups.
+
+## 09:32 Pacific
+
+Calls passed all stages on the matched update 5 tools. All 49 rows
+in the first eight groups are at rung 3. Of the 18 remaining files,
+six belong to patterns. No group is blocked. The no-Rust build
+verified both targets. The prior seven-group root run stopped during
+the tool transition. Keep the six-group root artifact as historical
+until the larger replay completes.
+
+## 09:35 Pacific
+
+Committed the calls gate as 40f8ad4b7. Local origin remained at
+0b618a2e6. Started the eight-group root check from a clean archive
+of the commit, with the original shared base. Claimed patterns,
+whose checks and calls dependencies are done.
+
+## 10:11 Pacific
+
+The six patterns rows have direct differential evidence. All nine
+groups build together and the joined Wasm export replay includes
+5,008 patterns observations. The standalone checker comparison and
+allocation traces are in patterns/research.md. No change to shared
+records or sums. Eight-group root rerun passed algebra and is
+checking events. The aggregate evidence still records the previous
+complete root run.
+
+## 10:14 Pacific
+
+Patterns passed its full gate including 842 tests per arm, the
+million-input comparison and both unmodified Cargo suites. All
+six rows advanced together. The nine groups now cover 55 files
+and 16,911 Rust lines. The next eligible group is components.
+The previous root run passed events and is checking routes.
+
+## 10:15 Pacific
+
+Committed patterns as eb1c5a4ab. Merged the local coordination
+branch at 513a16a27, yielding a5df3e452. The compiler pin 91ed8193
+is now an ancestor of origin/port/exact3 and its crates tree agrees
+with the merge. No incoming group directories or schema requests.
+Started the nine-group root check from that merge and claimed only
+components. The published dependencies patterns and calls are done.

@@ -1,0 +1,107 @@
+# Web shapes
+
+## Friction
+
+K needs an explicit unit return type for a writer. A declaration like
+`fn put(edit p: i64):` produced `K line 5: expected a function name and return type`.
+Use `fn put(edit p: i64) -> unit:` for the cursor update. No compiler change needed.
+
+### Sibling run cutpoint
+
+The first stable-order scan of web/src/shapes.rs used
+
+```
+while end<order.len and web_shapes_same(a:, e:, t:, lhs: order.at(end-1), rhs: order.at(end)):
+    end+=1
+```
+
+The release static library reported
+`Lean certify gate failed on \`shapes\` (287 residual site(s)): web_shapes_read (function 30) failed Lean cutpoint check`.
+The joined unit built after naming the loop bound and previous index
+and moving the predicate to an early break. The changes were tested
+together. I have not isolated which expression lost the proof. I would
+like the diagnostic to identify the expression. See LLP 0037.001.
+
+
+### Lending endpoints
+
+The first activation rewrite passed an owned Arena[u32] to the
+hook writer with `ends.as_slice()`. The compiler reported
+`replay.lsrk: K line 1065: [LSR0107] unknown Arena method \`as_slice\``.
+The byte arena does lend its initialized extent. For the seven fixed
+runtime hooks a single section takes at most six substitutions, hence
+14 endpoints including the initial zero and source end. A local
+FixedArray[u32,14] with a checked count works. The input and output
+storage still scale with the source. I would like numeric arenas to lend
+the same way as a byte arena. No compiler change is required here.
+
+## Remaining ownership
+
+These are missing dependency operations and shared state, not compiler
+errors. Run `./repro/check.sh` from web/shapes. All three K probes
+passed in native O3, ASan/UBSan and Pilot. The Cargo URL control printed
+`IPv6 references differed at URL resolution`. The shares below count
+inclusive Rust source ranges that still mix K and Rust or depend on the
+missing owner. They include declarations and comments and are not
+fractions of the algorithm executed by Rust.
+
+### web/src/shapes.rs
+
+The missing capability is a **plan-owned projection of the site record**
+with its binding identity, literal value and update indices. See
+[repro/shapes.lsrk](repro/shapes.lsrk). Two adjacent candidates yield
+the same indices. A previous skipped binding changes the runtime ID and
+therefore the data bytes. A candidate index alone cannot publish the
+right ID. The joined bindings query surface has no runtime_id entry
+and the linked unit has no plan-to-indices adapter. The derives group
+has web_derives_indices for an already computed selection, sorted reads
+and reached slots. This unit still needs those inputs from the plan.
+
+Rust still walks children and ancestors, obtains the binding and handler
+facts, projects literals through serde_json::Value and stores the
+BTreeMap and Vec<Vec<Value>> publication state. The adapter serializes
+the property key with serde_json. The original script guard in the data
+sink is also required by the source mutation in sanitize_tests.rs.
+See oracle/failures/first-lint.txt. The affected ranges are 145–181,
+240–260, 277–294, 306–325, 350–359, 417–426 and 460–524, or 181/634
+lines (28.5%). K now makes node, property, leaf and effect decisions,
+groups siblings and owns the activation rewrite and declaration bytes.
+
+### web/src/markup-row.rs
+
+The missing capability is **an authored reader tied to the source map
+and its plan generation**. [repro/markup-row.lsrk](repro/markup-row.lsrk)
+holds the projection, key and span constant. Changing only the component
+property fact switches acceptance to a public refusal. The parser slice
+under contract/syntax does not supply this group's parse_source tree
+with the matching component, member and span identities.
+
+Rust still obtains compiled source text and caches the syntax tree,
+projects paths, links exact_plan::Value answers to sites, obtains the
+key through exact_data_seam::encoding::value_json and stores the content,
+diagnostic and activation maps. K orders admission, error, removal and
+table writes. The affected ranges are 14–35, 69–96, 168–222, 278–301,
+327–343, 429–437, 455–489, 490–516, 528–549 and 579–589, or 250/589
+lines (42.4%). The source comes from compiled_sources. No filesystem
+read was substituted for that operation.
+
+### web/src/markup.rs
+
+The missing capability is **relative URL resolution with the pinned
+url::Url semantics**. [repro/markup.lsrk](repro/markup.lsrk) and
+[repro/url.rs](repro/url.rs) use the same two IPv6 references. The K
+sanitizer accepts both. The original URL join rejects the invalid host.
+K now owns trimming, atom refusal, the policy check through the sanitize
+group and final scheme selection. The join at 232–233 still requires
+Rust (2/297 lines, 0.7%). Including the plan and binding boundary at
+130–184 gives 57/297 affected lines (19.2%). The caller still supplies
+the lowering result and fixed value and records links through the
+publisher. The URL join is the unresolved external parser.
+
+## Integration
+
+The brief prohibits installing the missing playwright-core dependency
+and changing other groups or stock fixtures. Preserve full-suite and
+stock outcomes separately. See REPORT.md and oracle/failures for the
+gate status. The aggregate npm check timed out at the 60-second gate
+during the caps tests on the latest merge. All four checks passed independently.

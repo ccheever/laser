@@ -1,16 +1,20 @@
 from pathlib import Path
 from site_tests import lit
-import join
+import join, stock_tests
 
 names = dict(carried=['keyboard','source','payload','word'], controls=['progress','range'],
              effects=['glass','points'], projection=['float','ordinal'], markdown=['md'], sides=['side'])
 
 
+for group in names:
+    names[group].extend(stock_tests.kinds.get(group, []))
+
+
 def source(group):
     if group=='sides': return join.join('sides')
     if group=='markdown': return join.join(join.text)+join.md+join.join('markdown')
-    if group=='carried': return join.words+join.join('video','carried')
-    return join.words+join.numbers+(join.scene if group=='effects' else '')+join.join(group)
+    if group=='carried': return join.words+join.ascii_eq+join.join('video','carried')
+    return join.words+join.numbers+(join.scene if group=='effects' else join.ascii_eq)+join.join(group)
 
 
 def differs(call, expected):
@@ -96,12 +100,12 @@ def test(kind, row):
     if kind=='md':
         h,answer=row
         if answer=='-': answer=''
-        return f'''	var w: FixedArray[u8,65536]=fixed_new()
+        return f'''	var w: FixedArray[u32,16384]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	if ce_markdown_text(text:{lit(h)},edit w:w.as_mut_slice(),edit dst:dst.as_mut_slice())!={len(answer)//2}: return false
 	if not dst.as_slice().eq_at(0,{lit(answer)}): return false
 '''
-    raise ValueError(kind)
+    return stock_tests.test(kind,row)
 
 
 def group_cases(rows, group):
@@ -122,6 +126,14 @@ def side_test(row):
 	var removed: FixedArray[u64,3]=fixed_new()
 	var ids: FixedArray[u32,1]=fixed_new()
 	ids[0]={table}
+	var tags: FixedArray[u8,1]=fixed_new()
+	var left: FixedArray[u64,1]=fixed_new()
+	var right: FixedArray[u64,1]=fixed_new()
+	left[0]={a}
+	right[0]={b}
+	let same=ce_fields_record_equal(tags:tags.as_slice(),a:left.as_slice(),b:right.as_slice())
+	let visit=ce_fields_side_visit(op:3,wanted:0,table:{table},by_node:true,held_empty:{str(a=='0').lower()},now_empty:{str(b=='0').lower()},old_entry:{str(a!='0' and key=='1').lower()},new_entry:{str(b!='0' and key=='1').lower()},same_record:same,before:b"",after:b"")
+	if visit!={5 if up!='0' else 6 if removed!='0' else 4 if count!='0' else 0}: return false
 	held[0]={int(a!='0')}
 	held[1]={table}
 	held[2]=1

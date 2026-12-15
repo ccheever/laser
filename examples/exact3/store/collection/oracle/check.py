@@ -154,10 +154,17 @@ for line in vectors.splitlines():
     name,raw=line.split()
     cases[name].append(bytes.fromhex(raw))
 test=Path('oracle/replay.lsrk').read_text()+Path('oracle/page.lsrk').read_text()+Path('oracle/point_apply.lsrk').read_text()+Path('oracle/batch.lsrk').read_text()+Path('oracle/marks.lsrk').read_text()+Path('oracle/reap.lsrk').read_text()+Path('oracle/notice.lsrk').read_text()+Path('oracle/lease.lsrk').read_text()+Path('oracle/reader.lsrk').read_text()+Path('oracle/run.lsrk').read_text()+Path('oracle/engine.lsrk').read_text()+Path('oracle/worker.lsrk').read_text()+Path('oracle/page_ops.lsrk').read_text()+Path('oracle/limits.lsrk').read_text()+Path('oracle/requests.lsrk').read_text()
+# Corrupt point following a long prefix and an otherwise valid interval.
+# If the decoder restarts at offset zero, the prefix length looks like a tag.
+prefix=b'\x00\x09'+bytes(65534)
+bad_point=b''.join(len(part).to_bytes(4,'big')+part for part in (prefix,b'a',b'z'))+bytes(8)+b'\x01'
+test=test.replace('BAD_JOB_POINT',literal(bad_point))
 rows=cases['write']
 trace=b''.join(bytes([len(row)])+row for row in rows)
 wtest=Path('oracle/writes.lsrk').read_text().replace('TRACE',literal(trace)).replace('COUNT',str(len(rows)))
-wseeds=[('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
+wseeds=[('if not price.probe: return 0','if false: return 0'),
+        ('if limit<18446744073709551615: actual+=1','if limit<=18446744073709551615: actual+=1'),
+        ('price.remaining-=1','price.remaining-=0'),('if collapse: price.submitted','if not collapse: price.submitted'),
         ('price.packet+=8+bytes','price.packet+=9+bytes'),('entries[j-1]=next','entries[j]=next'),
         ('if not deleted:','if deleted:'),('price.probe and packet>limit','price.probe and packet>1000')]
 for i,(a,b) in enumerate([('','')]+wseeds):
@@ -840,6 +847,14 @@ seeds.append(('if cursor[0]==count: return 2','if cursor[0]==count: return 3'))
 targets.append('probe_script')
 seeds.append(('if h[5]<3: return 6','if h[5]<2: return 6'))
 targets.append('probe_script')
+seeds.append(('src.len!=8 and src.len!=24','src.len!=8 and src.len<24'))
+targets.append('origin')
+seeds.append(('if src.len-at!=32: return 0','if src.len-at<32: return 0'))
+targets.append('paged')
+seeds.append(('((index*%width+%i)*%7919)%rows','((index*width+i)*7919)%rows'))
+targets.append('id_wrap')
+seeds.append(('while l<r:','while l<=r:'))
+targets.append('empty_stamps')
 assert len(targets)==len(seeds)
 for before,_ in seeds: assert src.count(before)==1,before
 decls=list(re.finditer(r'^(?:@export_abi\n)?(?:(?:pub )?fn |const |record |sum )(\w+)',src+test,re.M))
@@ -925,6 +940,22 @@ for project,log in [(stock,'stock-confirm.log'),(root,'confirm.log')]:
         extra.unlink(missing_ok=True)
 boundary=suite('col-boundary','entries.log','--lib')
 skips=skip.verify(root,exports)
+import results,indirect
+typed=results.verify(stock,root,run)
+inside=indirect.verify(root,run)
+# An entries.rs hit alone cannot establish adapter coverage. Keep the
+# direct binding counts intact and separately identify the pinned paths.
+witnesses=skips['witnesses']
+pinned={k:v for k,v in witnesses.items() if k not in skips['supplementary'] and v!='main'}
+pinned.update(inside)
+extra={name:proof['test'] for name,proof in typed.items() if name not in pinned}
+assert witnesses['col_origin_confirm']=='confirm_only_the_recovered_origin_head'
+extra['col_origin_confirm']=witnesses['col_origin_confirm']
+assert witnesses['col_probe_launch']=='main'
+assert set(extra)=={'col_change_cut','col_origin_confirm','spans_intersects','writes_forget'},extra
+assert exports==pinned.keys()|extra.keys()|{'col_probe_launch'},exports-pinned.keys()
+paths=dict(pinned=len(pinned),internal_calls=inside,paired=extra,cli=['col_probe_launch'])
+
 from cases import declarations,inventory
 cases_run=declarations(rust_tree,[s/'integrated.log',s/'collection.log',s/'collection_probe.log',s/'native_collection.log'])
 assert compiler()==start
@@ -932,5 +963,5 @@ evidence=dict(compiler_pin=start,rust_pin=revision('exact3-pin',rust_tree),rustc
     host=platform.platform(),base_snapshots=base_matches,coverage=inventory(rust_tree,stock,root),rungs={1:dict(commands=r1,lean=lean),
     2:dict(commands=r2,generated=comparisons,portable_buffers=portable_buffers,wasm_arenas=wasm_arenas,by_case={k:len(v) for k,v in cases.items()},three_arm_tests=int(re.search(r'(\d+)/\d+ passed',parity)[1]),
         writes_tests=int(re.search(r'(\d+)/\d+ passed',(s/'write0.log').read_text())[1]),spans_tests=int(re.search(r'(\d+)/\d+ passed',(s/'span0.log').read_text())[1]),wasm_tests=wasm,vectors=len(vectors.splitlines()),sha256=hashlib.sha256(vectors.encode()).hexdigest(),mutations=len(seeds)+len(span_seeds)+len(wseeds)),
-    3:dict(commands=commands,early_returns=skips,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
+    3:dict(commands=commands,early_returns=skips,adapter_paths=paths,typed_results=typed,boundary=boundary,stock_and_adapter_confirmation=True,origin_cases=published,collection=collection,collection_host=dependent,file_host=files,probe=probe,native_marks=marks,cli_help=True,declared_tests=cases_run,supplement="oracle/extended.json from ./check.sh extended",scope="K collection and probe over typed Rust adapters and host callbacks")})
 (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -1,0 +1,128 @@
+from "process.lsrk" import lo_process_reason
+
+fn lo_units_meta_done(status, error, start, n: u64, edit s: Slice[u64]) -> u32:
+	facets no_gc
+	s[0]=0
+	s[7]=0
+	s[8]=0
+	s[9]=start
+	s[10]=n
+	s[11]=status
+	s[12]=n
+	s[14]=0
+	s[15]=error
+	return 0
+
+fn lo_units_meta_refuse(code: u64, edit s: Slice[u64]) -> u32:
+	facets no_gc
+	return lo_units_meta_done(status: 1, error: code, start: 0, n: 0, edit s:)
+
+fn lo_units_meta_request(op: u32, phase, size, offset, n: u64, edit s: Slice[u64]) -> u32:
+	facets no_gc
+	if size>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+	s[0]=as_u64(op)
+	s[1]+=1
+	s[2]=s[17]
+	s[3]=1
+	s[4]=phase
+	s[5]=0
+	s[6]=size
+	s[7]=0
+	s[8]=0
+	s[9]=0
+	s[10]=0
+	s[11]=4
+	if op==1:
+		s[9]=offset
+		s[10]=n
+		s[11]=3
+	else:
+		s[7]=offset
+		s[8]=n
+	return op
+
+fn lo_units_meta_put(value: Slice[u8], edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<value.len:
+		dst[i]=value[i]
+
+fn lo_units_meta_advance(present: bool, edit s: Slice[u64]) -> u32:
+	facets no_gc
+	if present:
+		if s[17]==0:
+			s[16]=1
+		else:
+			s[16]+=2
+	s[17]+=1
+	s[14]-=1
+	if s[17]==2: return lo_units_meta_done(status: 0, error: 0, start: 0, n: 0, edit s:)
+	return lo_units_meta_request(op: 1, phase: 1, size: s[18]+128, offset: 0, n: 0, edit s:)
+
+// Output the unmodified stop reason or the complete workspace diagnostic.
+// The message before wrapping is already in its final location.
+fn lo_units_meta_error(manifest: Slice[u8], offset, n: u32, edit state: Slice[u64], edit bytes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if lo_process_reason(s: bytes.tail(offset).take(n))!=0:
+		return lo_units_meta_done(status: 1, error: 3, start: as_u64(offset), n: as_u64(n), edit s: state)
+	let suffix=b"; repair the workspace game rows are admitted from"
+	lo_units_meta_put(value: manifest, edit dst: bytes)
+	lo_units_meta_put(value: b": ", edit dst: bytes.tail_mut(manifest.len))
+	lo_units_meta_put(value: suffix, edit dst: bytes.tail_mut(offset+n))
+	return lo_units_meta_done(status: 1, error: 2, start: 0, n: as_u64(offset+n+suffix.len), edit s: state)
+
+fn lo_units_meta_job(manifest, root: Slice[u8], edit s: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let phase=as_u32(s[4])
+	let prefix=manifest.len+2
+	if phase==1 or phase==3 or phase==5:
+		if reply[2]!=0 or s[6]>as_u64(bytes.len) or reply[5]!=s[10]: return lo_units_meta_refuse(code: 1, edit s:)
+		if phase==1:
+			lo_units_meta_put(value: root, edit dst: bytes)
+			var pos=root.len
+			if pos!=1:
+				bytes[pos]=47
+				pos+=1
+			lo_units_meta_put(value: manifest, edit dst: bytes.tail_mut(pos))
+			s[19]=as_u64(pos+manifest.len)
+			return lo_units_meta_request(op: 37, phase: 2, size: s[19], offset: 0, n: s[19], edit s:)
+		if phase==5:
+			return lo_units_meta_error(manifest:, offset: prefix, n: as_u32(s[20]), edit state: s, edit bytes:)
+		if s[19]!=s[20] or not bytes.eq_at(as_u32(s[19]),bytes.take(as_u32(s[19]))):
+			let alias=b"the manifest resolves through a symbolic link"
+			lo_units_meta_put(value: alias, edit dst: bytes.tail_mut(prefix))
+			return lo_units_meta_error(manifest:, offset: prefix, n: alias.len, edit state: s, edit bytes:)
+		let argv=b"cargo\x00metadata\x00--offline\x00--locked\x00--no-deps\x00--format-version\x001\x00--manifest-path\x00"
+		lo_units_meta_put(value: argv, edit dst: bytes)
+		lo_units_meta_put(value: manifest, edit dst: bytes.tail_mut(argv.len))
+		let count=as_u64(argv.len+manifest.len)
+		return lo_units_meta_request(op: 20, phase: 4, size: count, offset: 0, n: count, edit s:)
+	if phase==2 and reply[2]==2: return lo_units_meta_advance(present: false, edit s:)
+	if reply[5]>0xffffffff: return lo_units_meta_refuse(code: 1, edit s:)
+	s[20]=reply[5]
+	if reply[2]!=0:
+		return lo_units_meta_request(op: 1, phase: 5, size: reply[5]+128, offset: as_u64(prefix), n: reply[5], edit s:)
+	if phase==4: return lo_units_meta_advance(present: true, edit s:)
+	return lo_units_meta_request(op: 1, phase: 3, size: s[19]+s[20]+128, offset: s[19], n: s[20], edit s:)
+
+// Begin with a canonical Unix root. A callback runs the supplied argv
+// and decodes that workspace. A grant copies the last retained result.
+@export_abi
+pub fn lo_units_workspace_step(action, operation: u32, input: Slice[u8], edit state: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<21: return 0xffffffff
+	if action==0:
+		for i in 0..<21:
+			state[i]=0
+		if operation!=1 or input.len==0 or input[0]!=47: return lo_units_meta_refuse(code: 4, edit s: state)
+		state[14]=2
+		state[18]=as_u64(input.len)
+		return lo_units_meta_request(op: 1, phase: 1, size: state[18]+128, offset: 0, n: 0, edit s: state)
+	let op=as_u32(state[0])
+	if op==0: return 0
+	if action==2: return lo_units_meta_done(status: 2, error: 0, start: 0, n: 0, edit s: state)
+	if action!=1 or reply.len<6: return op
+	if reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return op
+	state[13]+=1
+	if state[17]==0:
+		return lo_units_meta_job(manifest: b"game/Cargo.toml", root: input, edit s: state, edit bytes:, reply:)
+	return lo_units_meta_job(manifest: b"gpu/Cargo.toml", root: input, edit s: state, edit bytes:, reply:)

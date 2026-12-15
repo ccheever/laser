@@ -92,7 +92,7 @@ records and wire still pass editable records. The join remains necessary.
 The compiler changed during a long vector run. A subsequent full run
 must certify the new pin.
 
-## Current implementation
+## Early implementation
 
 [observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
 Flat integer record declarations can now be imported. Editable record
@@ -344,7 +344,7 @@ three are the bucket offset in ca_remember, the slot offset in
 ca_stage_point and the append index in ca_push. Their operands come
 from earlier storage or length checks. The runtime guards stay in place.
 
-## Final measurements and limits
+## Measurements before full integration
 
 [observed] On 9d7587d8 and Rust 1.100.1, the standalone check verified
 both targets without a Rust tree. The combined check reran the stock
@@ -382,3 +382,305 @@ weaker coverage. No result here establishes production readiness.
 The final repository check ran with npm offline and its update
 notifier disabled. Caps passed, all 22 cap tests passed, issue
 formatting passed and 1,840 references checked without errors.
+
+## Runtime integration on the update 4 compiler
+
+[observed] The earlier adapter left nine source files below rung 3.
+The integration workspace now hands decisions in those files to K.
+The mapping in README.md lists the ABI entry points and host obligations.
+The integrated test sources are the originals. The scratch generator
+retains public declarations and trait glue. It deletes source/number.rs.
+K receives typed fields, including invalid values, before any wire
+encoding. There is no serde, Rust SHA-256 or Rust decimal fallback.
+
+[observed] The Rust interface has callbacks with an open set of possible
+implementations. A K request and completion pair works for those cases.
+For ordering, Rust supplies the result of an Ord comparison and moves
+the opaque owned payload. K selects the next candidate, insertion slot,
+split and both cursor ends. Reads through the shared origin interface
+borrow a mutable scratch suffix under a Rust mutex. The initial RefCell
+prototype lost Sync. The common public client now requires both Send and
+Sync. The caller still lends capacity and supplies external Access I/O.
+When a layout write fits but reserving the next probe fails, retry needs
+the old pending count. A short-lease test checks that exact point. Two
+further tests cover multiple marks before schema validation and a later
+matching summary for the same slot.
+
+[observed] Numeric equality, validity and rollback are runtime requests.
+The original constructor can still pack constant fields. The five
+evolution calls that now cross the ABI cannot be used in Rust const
+expressions. Consuming a generic Map returns an adapter drain iterator.
+These differences matter for callers outside the tested dependency.
+The generic facade stores opaque payloads in Rust leaves, while the
+origin and standalone K map own their indexes and links within the lease.
+Old origin payloads accumulate until reset. There is no measurement of
+steady-state memory under indefinite replacement.
+
+[observed] Streaming digest input originally required concatenation,
+which would have imposed an aggregate u32 length cap. The adapter now
+lends one string per call. The state consists of eight chaining words,
+the sixteen pending block words and a u64 byte counter. The test splits
+the next length prefix across a block boundary. Both K forms compare
+with the same reference hash. An oversized part reports its length to
+K without attempting to pass a slice outside the portable ABI.
+
+[observed] The original forward duplicate check kept 32 buckets and
+the counted version capped them at 256. Long distinct streams would
+grow the chains even at normal hash dispersion. Both versions now
+double the bucket array at two entries per bucket and relinks the old
+nodes after reserving the new array. Counted inputs reserve for at most 32 rows
+until the table starts to fill. Full
+key equality handles collisions. The K-only growth case forces a short
+lease, retries and looks up every existing key. This change addresses
+growth under ordinary inputs. Deliberately colliding hashes can still
+make a long chain. No performance claim follows from the change.
+
+## Failures found during integration
+
+[observed] The first transport copied full typed strings before the K
+key-width guard and allocated temporary heap vectors. The dependent
+reported four failures. The relevant output was
+
+```
+compound_remove_refuses_before_allocating_key_components
+  left: [(17, 8896), (21, 9188)]
+ right: [(0, 0), (22, 9148)]
+road_port_bounds_oversize_put_prefix_allocations
+oversize prefix added at least 4096 bytes
+road_port_rejects_oversize_remove_keys_before_allocating_for_encoding
+largest allocation for a 1048576-byte component
+  left: 2097328
+ right: 0
+replacing_a_ranked_page_keeps_only_one_old_inline_body_at_a_time
+prior inline bodies were retained: peak 4196276, retained 808
+```
+
+[observed] The adapter now uses inline storage with heap spill, transports
+only lengths for oversized key components and lifts borrowed strings
+from offsets after K validates the packet. The focused run measured zero
+calls and bytes for the local refusal. The bound and control paths both
+made four calls for 220 bytes. In the four-row replacement case the new
+peak was 2,098,868 bytes, with 808 retained. An intermediate source view
+also exceeded the 48-allocation budget with 51. A 64-entry inline loan
+table and 1,024-word inline buffer, both able to spill, fixed that case.
+The allocation meter counts Rust allocations. These numbers do not
+measure K high-water usage inside a loan.
+
+[observed] The pinned toolchain printed U+0558 literally. The previous
+K debug table escaped it. oracle/unicode.rs generates the new ranges
+and the native comparison exercises every scalar. Dynamic eq_at has
+positive, negative and short suffix probes. The preflight compares
+vendored text with the latest snapshot and checks joined names, f32
+and Slice[i64]. Standard builds check undeclared calls. The Wasm stack
+setting described above remains necessary.
+
+[observed] An early escape-chunk skip was invisible until a 502-NUL
+input was added. The final adapter requests source conversion directly
+through ca_view. A skipped ca_require also survived until a Vec<bool>
+claimed two elements with only one invalid byte left. The reference
+rejects length before the tag. The bypass driver checks its discovered
+entry set against the committed list and compares the normal client
+before trying any of these faults.
+
+[observed] The additional seed-1 audit produced the following survivors
+before the supplemental tests were expanded. Some line numbers moved.
+
+```
+evolution.lsrk   61   or                 and
+generic.lsrk     95   cursor exhausted   false
+lib.lsrk        102   s[i]>=128          true
+origin.lsrk     246   seq==o.seq         false
+projection.lsrk  23   i==CA_NONE         true
+session.lsrk     53   stage==0           true
+storage.lsrk     41   d==0               true
+boundary.lsrk    37   >                  >=
+```
+
+These prompted tests for partial field tuples, cursor exhaustion, edit
+rewind, projected slot lookup, typed staging, empty catalog validation
+and a four-byte debug scalar. The ASCII prefix optimization is equivalent
+under the mutation. See mutation-survivors.tsv. Intermediate verification
+runs were interrupted to rebuild after the fixes. A terminated process
+contributes no evidence. Only matching input, compiler and successful
+log hashes may be reused.
+
+
+[observed] The first attempt to grow the counted table allocated its
+entire declared size after reading just the second record. That changed
+the first failure on the large duplicate case. The three builds reported
+
+```
+FAIL test_ca_stop_after_duplicate: pilot=Ok(0) arm1=`test_ca_stop_after_duplicate 0 0` arm2=`test_ca_stop_after_duplicate 0 0`
+oversize.lsrk: 19/20 passed
+```
+
+The counted and forward versions now share ca_grow_keys. The original
+4,096-word lease and 4,096-byte output buffer are unchanged. The
+served-window input already has its completed rows resident and uses
+the known length to size its table.
+
+[observed] The unchanged oversize suite passed 20/20 on all three
+builds after that correction. Moving the growth function also changed
+the forward.lsrk sample. The fault `h[state+9]!=2` to `false` on line
+81 survived legal iterator traces. A K-only protocol test now sends a
+field end while K awaits a row and checks CA_TAG and suffix release.
+
+## Full check after integration
+
+[observed] The reference tree remained unchanged. The stock run passed
+69 tests. Rust regenerated the 19,589 vectors and 11 additional private
+witnesses byte for byte. After sharing identical stateless comparisons,
+16,782 events were required and replayed. Each complete history stayed
+live, including both the 1,000-row and 8,000-row histories. The ten
+generated suites passed 1,377 test executions, and the supplemental suite
+passed 62. These include repeated tests from linked modules. Both
+ownership faults, both complexity faults and 26 other targeted faults
+failed the intended execution checks. The first ownership fault also
+failed three other assertions.
+
+Both profiles matched all 19,589 vectors on each target. Each Wasm
+profile also passed 18 exported tests. The following Lean counts are
+the same for native64 and wasm32. Residual guards still execute.
+
+| Profile | Functions | Approved | Residual |
+|---|---:|---:|---:|
+| Scalar | 401 | 2,393 | 2,797 |
+| Wide | 403 | 2,406 | 2,816 |
+
+[observed] The native oracle compared 10,000 rollback pairs, 1,000
+field digests, 1,024 SHA-256 IDs in each form, all 1,112,064 Unicode
+scalars, 3,015,171 numeric conversions and 6,532 fixed structural packet
+comparisons. The numeric count includes one million generated decimals
+per numeric scalar. A further million generated packets per record tag
+ran through both structural and checked decoding. All 44 typed-reader
+runs compared one million inputs apiece, including the remaining bytes
+on failure. One million layout cases included 331,018 successful reads,
+109,843 paged cases and 286,337 successful fills. The evidence records
+the per-entry counts and both outcomes. These generated comparisons
+run on native code. The committed corpus also runs under Pilot, the
+sanitizer and Wasm.
+
+The combined run used a fresh Cargo target and reused hash-verified
+successful work with `--resume`. The oversize suite and hand-written
+fault jobs ran alongside the other suites with the same compiler,
+generated programs and vectors. The Rust-free verification also joined
+byte-identical modules with the reference tree unset. The earlier
+benchmark above remains the single historical measurement. It does
+not measure this revision or the integrated control flow.
+
+[observed] The final per-file sweep visited 27 first-party modules.
+types.lsrk had no candidates. With seed 1 and one sample per eligible
+file, 23 faults failed execution and the two invalid loop ranges in
+ordered.lsrk and schema.lsrk failed parsing. The only equivalent change
+is the ASCII prefix optimization recorded in mutation-survivors.tsv.
+The illegal forward completion now fails its test when the guard is
+removed. The sample leaves untested mutations and combinations of
+public inputs.
+
+[observed] The integrated run passed the 69 API tests and 313
+exact-collection tests, including the compile-fail doctest. The dependent
+ignored 18 tests. With no skip the common client matched Rust. Skipping
+the 27 entries individually yielded 14 different outputs and 13 client
+failures. The final streaming client also matched a million generated
+inputs each for Plan.convert, Plan.convert_flat, Vec<Option<Value>>::read
+and Option<Value>::read. The final offline repository check passed all
+22 cap tests, issue formatting and 1,840 reference checks.
+
+## Clean checkout review after the integration merge
+
+[observed] I merged 49a000de2, read the compiler updates and Rust-side
+audit notes, and ran the full check with the pinned Rust 1.100.1 and
+Laser 9d7587d8. The merged checkout passed. The earlier inventory counted
+an empty segment after each final newline. Counting line feeds with
+`wc -l` gives 3,619 source lines and 3,642 test lines. All nine Rust
+test files are replayed. The five evolution cases also have K tests.
+The coverage check compares the list and counts with the pinned tree
+and searches the checkout for duplicate Rust paths.
+
+[observed] The original layout probe rejected any key under seven bytes.
+Rust accepts six bytes for a local adoption. An all-255 prefix has no
+successor. Changing a family requires byte six only when a probe is
+needed. The old field-key path also reported a length error for a
+short key. K now reports the failed index, slice end or missing prefix
+successor separately. The host translates each to the corresponding
+panic. Filling a missing slot after a valid summary consumes the value
+before the panic. Invalid bytes can prevent the assignment altogether.
+The common public client records the message, remaining iterator
+length and mutated row. It also checks unchanged summaries and missing
+fields before a key is required. K tests use synthetic counts at and
+above u32::MAX to test overflow without a four-GiB allocation.
+
+[observed] The first draft of the stock probe failed with E0599
+(`pop_first` requires a unit payload) and then E0382 (`c` moved into
+the descriptor). The corrected probe uses Set for pop_first and borrows
+the collection through slice::from_ref. Formatting standalone adapter
+fragments required rustfmt's skip_children option because their test
+modules live in the reference workspace. The compiler lacks a --version
+subcommand. Evidence takes the compiler revision from K_PIN, checks the
+pin file when available, and invokes rustc for its version.
+
+[observed] On the archive of 0ab614d0b the first new per-file audit
+reported the following survivor.
+
+```text
+SURVIVED generic.lsrk:112  a[0]==a[2] and a[3]==0 -> false
+```
+
+The cursor can move from the last slot of a leaf to the first slot of
+the next after checking its end. A range ending at that first slot must
+already be exhausted. The added test exercises both slot zero and slot
+one as the exclusive end. The public comparison uses 80 ascending keys
+and checks the ranges 63..64 and 63..65. This change only adds tests.
+
+[observed] The first archive and its parallel audit both ended with
+`AssertionError: ['generic.lsrk']`. The updated archive of 54c5052ef
+refused the identical fault with `Error: laser_test_ca_cursor_excludes_next_leaf`.
+The final sweep covered 27 implementation files, using one sampled
+mutation per eligible file. Of 26 changes, 21 compiled and failed at
+execution. Four invalid loop ranges in apart, boundary, ordered and
+schema failed with `expected exclusive upper bound`. The sole surviving
+change is the equivalent UTF-8 prefix check in mutation-survivors.tsv.
+The type declarations have no candidate. All 30 separate targeted
+mutations failed their intended execution checks.
+
+[observed] Both review trees were extracted with `git archive HEAD`
+piped to tar. Each ran `./check.sh k` with RUST_TREE and EXACT3_BASE
+unset. Lean verification and native and Wasm builds passed, and the
+joined programs matched the full run byte for byte. The full command
+was `./check.sh --resume`. The first archive reran all ten generated
+suites. The second used a fresh Cargo target and reused their matching
+input, pin and output hashes and the hand-seeded fault logs. The new
+per-file sweep ran concurrently in that target. The supplemental suite
+ran again, including the new cursor case. The total is 1,377 generated
+plus 69 supplemental test executions. Both profiles matched every one
+of 19,589 vectors on each target. Each Wasm profile also passed its 18
+exported tests. The final Lean counts were identical on the two targets.
+
+| Profile | Functions | Approved | Residual |
+|---|---:|---:|---:|
+| Scalar | 401 | 2,396 | 2,809 |
+| Wide | 403 | 2,409 | 2,828 |
+
+[observed] The bounds client matched all 39 returned results and 25
+caught panics, including the preceding mutations and cursor progress.
+K also tests the closed map's lazy insertion, equality, extension,
+clear, page reuse and empty put versus delete. The opaque generic map
+now queries K for cardinality and emptiness. The stock and substituted
+clients agreed on the range boundaries, repeated insertion, supplier
+failure, equality, removal and set operations. Host callbacks and opaque
+payload storage remain in Rust. Packet lengths and lease offsets cross
+a u32 ABI. Checked conversions replace unchecked count casts. A host
+capacity beyond that ABI remains a limit. No second benchmark was run.
+
+[observed] The final full command passed on Linux x86-64. The stock
+and substituted API each passed 69 tests. The exact-collection dependent
+passed 313 with 18 ignored. Each of four generated source and sequence
+comparisons matched one million inputs. Individually skipping each of
+the 27 runtime calls yielded 12 mismatches and 15 failed clients. The
+first and final archive trees each contained 46,447 entries. A manifest
+of paths, file modes, SHA-256 contents and symlink targets matched before
+and after each run. The final manifest SHA-256 was
+`c4f35b88baeca2fd77d3b6643f3a3bc85a567c64934c4435c8cae0b55e658d17`.
+The check writes evidence under the external target directory. I copied
+the verified result into the working checkout afterward. macOS arm64
+was unavailable for execution.

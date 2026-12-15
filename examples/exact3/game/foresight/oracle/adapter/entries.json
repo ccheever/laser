@@ -1,0 +1,73 @@
+{
+  "src/carry.rs": {
+    "calls": [
+      "fs_carry_start",
+      "fs_carry_complete",
+      "fs_carry_start",
+      "fs_carry_complete",
+      "fs_window_capacity",
+      "fs_capture",
+      "fs_window_len",
+      "fs_window_empty",
+      "fs_at_or_before",
+      "fs_carry_start",
+      "fs_carry_complete",
+      "fs_carry_complete",
+      "fs_reason"
+    ],
+    "sha256": "4b3a15deecdf365684d5cc6ebddcb26077fde42c1479712922c2c3c8a67776ea"
+  },
+  "src/hitstop.rs": {
+    "calls": [
+      "fs_hitstop_new",
+      "fs_trigger",
+      "fs_active",
+      "fs_sample_frame"
+    ],
+    "sha256": "a32c2c2fe133b7b3b5c49dc32350c611a0db1c07e8b438e95873de2d9b4ac17f"
+  },
+  "src/lib.rs": {
+    "calls": [
+      "fs_budget_default",
+      "fs_plan",
+      "fs_schedule",
+      "fs_resume",
+      "fs_charge",
+      "fs_plan",
+      "fs_quota",
+      "fs_schedule",
+      "fs_resume",
+      "fs_charge",
+      "fs_schedule",
+      "fs_charge",
+      "fs_schedule",
+      "fs_due",
+      "fs_diverges",
+      "fs_diverges",
+      "fs_index",
+      "fs_probe",
+      "fs_remember",
+      "fs_remaining"
+    ],
+    "sha256": "4e5fb31b8dedad3264b1aeab3244cdc771020190bd6ba86ef8997d736d07fb95"
+  },
+  "src/moment.rs": {
+    "calls": [
+      "fs_png_plan",
+      "fs_encode_playable_png",
+      "fs_scan",
+      "fs_decode",
+      "fs_prefix",
+      "fs_block",
+      "fs_trailer",
+      "fs_png_plan",
+      "fs_chunk",
+      "fs_crc_more",
+      "fs_chunk",
+      "fs_prefix",
+      "fs_payload",
+      "fs_end"
+    ],
+    "sha256": "626e8b95500924bc9e90b079238159941cb3104c4bbb4684b986a2e0bfc39c37"
+  }
+}

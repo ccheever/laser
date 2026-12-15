@@ -1,0 +1,239 @@
+
+// Tags index the binary's entry points. Unknown names request usage.
+@export_abi
+pub fn dt_cli_route(name: Slice[u8]) -> u32:
+	if name.len==4 and name.eq_at(0,b"gate"): return 1
+	if name.len==6 and name.eq_at(0,b"corpus"): return 2
+	if name.len==7 and name.eq_at(0,b"explore"): return 3
+	if name.len==6 and name.eq_at(0,b"verify"): return 4
+	if name.len==5 and name.eq_at(0,b"quick"): return 5
+	if name.len==6 and name.eq_at(0,b"random"): return 6
+	if name.len==7 and name.eq_at(0,b"numbers"): return 7
+	if name.len==5 and name.eq_at(0,b"arith"): return 8
+	if name.len==5 and name.eq_at(0,b"types"): return 9
+	if name.len==8 and name.eq_at(0,b"lowering"): return 10
+	if name.len==15 and name.eq_at(0,b"lowering-corpus"): return 11
+	if name.len==9 and name.eq_at(0,b"expansion"): return 12
+	if name.len==4 and name.eq_at(0,b"show"): return 13
+	if name.len==6 and name.eq_at(0,b"--help"): return 14
+	if name.len==2 and name.eq_at(0,b"-h"): return 14
+	return 0
+
+fn dt_cli_number(s: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if s.len<2 or not s.eq_at(0,b"0x"):
+		return base_integer(s:, is_signed: false, edit dst:)==0
+	var first: u32=2
+	if first<s.len and s[first]==43: first+=1
+	if first==s.len: return false
+	var v: u64=0
+	for i in first..<s.len:
+		let d=base_nibble(as_u32(s[i]))
+		if d==16 or v>0xfffffffffffffff: return false
+		v=(v<<4)|as_u64(d)
+	dst[0]=v
+	return true
+
+// The caller lends a packed UTF-8 argument vector. Reject invalid
+// framing before reading any argument. Publish the options on success.
+// Slots 0,1 are one-based file and proof indices. Slot 2 holds flags,
+// 3..6 hold walks, steps, seed and confirm. Slot 7 marks an explicit seed.
+@export_abi
+pub fn dt_cli_verify(text: Slice[u8], ends: Slice[u32], edit published: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if published.len<8: return 6
+	var p: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<p or ends[i]>text.len: return 6
+		p=ends[i]
+	if p!=text.len: return 6
+	var config: FixedArray[u64,8]=fixed_new()
+	config[3]=20
+	config[4]=40
+	config[6]=2
+	var i: u32=0
+	p=0
+	while i<ends.len:
+		let a=text.tail(p).take(ends[i]-p)
+		let err=as_u64(i)<<32
+		p=ends[i]
+		i+=1
+		if a.len==7 and a.eq_at(0,b"--types"):
+			config[2]=config[2]|1
+			continue
+		if a.len==13 and a.eq_at(0,b"--runner-only"):
+			config[2]=config[2]|2
+			continue
+		var field: u32=0
+		if a.len==7 and a.eq_at(0,b"--prove"): field=1
+		if a.len==7 and a.eq_at(0,b"--walks"): field=3
+		if a.len==7 and a.eq_at(0,b"--steps"): field=4
+		if a.len==11 and a.eq_at(0,b"--walk-seed"): field=5
+		if a.len==9 and a.eq_at(0,b"--confirm"): field=6
+		if field==0:
+			if config[0]!=0 or (a.len>0 and a[0]==45): return err|2
+			config[0]=as_u64(i)
+			continue
+		if i==ends.len:
+			if field==1: return err|3
+			return err|4
+		let value=text.tail(p).take(ends[i]-p)
+		p=ends[i]
+		i+=1
+		if field==1:
+			config[1]=as_u64(i)
+			continue
+		var number: FixedArray[u64,1]=fixed_new()
+		if not dt_cli_number(s: value, edit dst: number.as_mut_slice()): return err|5
+		config[field]=number[0]
+		if field==5: config[7]=1
+	if config[0]==0: return 1
+	for j in 0..<8: published[j]=config[j]
+	return 0
+
+fn dt_quick_word(word: Slice[u8]) -> u32:
+	// routes
+	if word.len==5 and word.eq_at(0,b"route"): return 4096
+	if word.len==6 and word.eq_at(0,b"router"): return 4096
+	// rows lists
+	if word.len==3 and word.eq_at(0,b"row"): return 8224
+	if word.len==5 and word.eq_at(0,b"keyed"): return 8224
+	if word.len==4 and word.eq_at(0,b"list"): return 8224
+	if word.len==10 and word.eq_at(0,b"collection"): return 8224
+	// rows lists resources
+	if word.len==4 and word.eq_at(0,b"each"): return 10272
+	// timers
+	if word.len==5 and word.eq_at(0,b"timer"): return 32768
+	if word.len==4 and word.eq_at(0,b"task"): return 32768
+	if word.len==5 and word.eq_at(0,b"clock"): return 32768
+	// resources derives
+	if word.len==8 and word.eq_at(0,b"resource"): return 2052
+	if word.len==6 and word.eq_at(0,b"source"): return 2052
+	if word.len==6 and word.eq_at(0,b"oracle"): return 2052
+	if word.len==6 and word.eq_at(0,b"settle"): return 2052
+	// mutations
+	if word.len==8 and word.eq_at(0,b"mutation"): return 128
+	if word.len==4 and word.eq_at(0,b"send"): return 128
+	// numbers
+	if word.len==6 and word.eq_at(0,b"number"): return 256
+	if word.len==5 and word.eq_at(0,b"float"): return 256
+	// numbers format
+	if word.len==6 and word.eq_at(0,b"format"): return 272
+	// text
+	if word.len==4 and word.eq_at(0,b"text"): return 16384
+	if word.len==6 and word.eq_at(0,b"string"): return 16384
+	if word.len==3 and word.eq_at(0,b"str"): return 16384
+	// views rows
+	if word.len==4 and word.eq_at(0,b"view"): return 73728
+	if word.len==6 and word.eq_at(0,b"render"): return 73728
+	if word.len==8 and word.eq_at(0,b"instance"): return 73728
+	if word.len==4 and word.eq_at(0,b"node"): return 73728
+	if word.len==7 and word.eq_at(0,b"element"): return 73728
+	// actions
+	if word.len==6 and word.eq_at(0,b"action"): return 1
+	if word.len==4 and word.eq_at(0,b"stmt"): return 1
+	if word.len==4 and word.eq_at(0,b"exec"): return 1
+	if word.len==11 and word.eq_at(0,b"transaction"): return 1
+	// derives
+	if word.len==6 and word.eq_at(0,b"derive"): return 4
+	// fns
+	if word.len==2 and word.eq_at(0,b"fn"): return 8
+	if word.len==4 and word.eq_at(0,b"call"): return 8
+	// options
+	if word.len==6 and word.eq_at(0,b"option"): return 512
+	if word.len==5 and word.eq_at(0,b"match"): return 512
+	// records
+	if word.len==6 and word.eq_at(0,b"record"): return 1024
+	if word.len==5 and word.eq_at(0,b"shape"): return 1024
+	// components
+	if word.len==9 and word.eq_at(0,b"component"): return 2
+	if word.len==6 and word.eq_at(0,b"expand"): return 2
+	if word.len==3 and word.eq_at(0,b"use"): return 2
+	// logic
+	if word.len==5 and word.eq_at(0,b"logic"): return 64
+	return 0
+
+// Bit 31 requests the whole corpus. Otherwise select areas by bit
+// and return a concrete changed program's byte count, if present.
+@export_abi
+pub fn dt_quick_change(f: Slice[u8], edit areas: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires dst.len>=f.len
+	if f.len>=17 and f.eq_at(0,b"semantics/corpus/"):
+		if f.len<26 or not f.eq_at(f.len-9,b".contract"):
+			areas=areas|0x80000000
+			return 0
+		var n=f.len-9
+		if f.len>=14 and f.eq_at(f.len-14,b".test.contract"): n-=5
+		for i in 0..<n: dst[i]=f[i]
+		for i in 0..<9: dst[n+i]=f[f.len-9+i]
+		return n+9
+	var end=f.len
+	var first=end
+	while end>0:
+		first=end
+		while first>0 and f[first-1]!=47: first-=1
+		if end>first and (end-first!=1 or f[first]!=46): break
+		if first==0: break
+		end=first-1
+	var stop=end
+	while stop>first and f[stop-1]!=46: stop-=1
+	if stop>first+1: end=stop-1
+	var mask: u32=0
+	var i=first
+	while i<end:
+		let start=i
+		while i<end:
+			var c=f[i]
+			if c>=65 and c<=90: c+=32
+			if not ((c>=97 and c<=122) or (c>=48 and c<=57)): break
+			dst[i]=c
+			i+=1
+		if i>start: mask=mask|dt_quick_word(word: dst.tail(start).take(i-start))
+		if i<end: i+=1
+	if mask==0: mask=0x80000000
+	areas=areas|mask
+	return 0
+
+@export_abi
+pub fn dt_quick_area(mask, i: u32, edit dst: Slice[u8]) -> u32:
+	if (mask&0x80000000)!=0: return 0
+	if i==17: return dt_gate_copy(name: b"counter.contract", edit dst:)
+	if i>=17 or (mask&(as_u32(1)<<i))==0: return 0
+	if i==0: return dt_gate_copy(name: b"actions", edit dst:)
+	if i==1: return dt_gate_copy(name: b"components", edit dst:)
+	if i==2: return dt_gate_copy(name: b"derives", edit dst:)
+	if i==3: return dt_gate_copy(name: b"fns", edit dst:)
+	if i==4: return dt_gate_copy(name: b"format", edit dst:)
+	if i==5: return dt_gate_copy(name: b"lists", edit dst:)
+	if i==6: return dt_gate_copy(name: b"logic", edit dst:)
+	if i==7: return dt_gate_copy(name: b"mutations", edit dst:)
+	if i==8: return dt_gate_copy(name: b"numbers", edit dst:)
+	if i==9: return dt_gate_copy(name: b"options", edit dst:)
+	if i==10: return dt_gate_copy(name: b"records", edit dst:)
+	if i==11: return dt_gate_copy(name: b"resources", edit dst:)
+	if i==12: return dt_gate_copy(name: b"routes", edit dst:)
+	if i==13: return dt_gate_copy(name: b"rows", edit dst:)
+	if i==14: return dt_gate_copy(name: b"text", edit dst:)
+	if i==15: return dt_gate_copy(name: b"timers", edit dst:)
+	if i==16: return dt_gate_copy(name: b"views", edit dst:)
+	return 0
+
+@export_abi
+pub fn dt_quick_reproduce(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires as_u64(dst.len)>=as_u64(name.len)+32
+	var p: u32=0
+	while p<name.len and name[p]!=58: p+=1
+	if p<name.len and p>=9 and name.eq_at(p-9,b".contract"):
+		let n=dt_gate_copy(name: b"corpus semantics/", edit dst:)
+		for i in 0..<p: dst[n+i]=name[i]
+		return n+p
+	if name.len>=4 and name.eq_at(0,b"gen-"):
+		let n=dt_gate_copy(name: b"random --seed ", edit dst:)
+		for i in 4..<name.len: dst[n+i-4]=name[i]
+		let at=n+name.len-4
+		let count=b" --count 1"
+		for i in 0..<count.len: dst[at+i]=count[i]
+		return at+count.len
+	return dt_gate_copy(name: b"corpus", edit dst:)

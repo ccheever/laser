@@ -9,9 +9,9 @@ import subprocess
 import sys
 import tempfile
 
-from inputs import harvest
+from inputs import generated, harvest
 from mutations import EDITS
-from source import implementation, tests, portable
+from source import implementation, tests, portable, unit_declarations
 sys.path.insert(0, str(Path("../oracle").resolve()))
 from pins import pins
 
@@ -61,12 +61,56 @@ def main():
         raise ValueError("pinned session vectors changed")
     source = implementation()
     suite, count = tests(data)
-    for name in ["types.lsrk", "clock.lsrk", "turns.lsrk"]:
+    for name in ["types.lsrk", "clock.lsrk"]:
         shutil.copyfile(Path(".." if name == "types.lsrk" else ".") / name, WORK / name)
+    (WORK / "turns.lsrk").write_text("\n".join(unit_declarations()) + "\n" + Path("turns.lsrk").read_text())
     run(1, LASER, "build", "clock.lsrk", "--release", "--lean", "--emit-abi", "clock", "--static-lib", "clock/libclock.a")
     (WORK / "session.lsrk").write_text(source + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
+    (parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+     literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if parents != 1_000_000 or not 0 < windowed < parents:
+        raise ValueError("incomplete window parent comparison")
+    evidence["rungs"]["2"][-1].update(parent_cases=parents, windowed=windowed, parent_seed="da7a55c014f7")
+    if pairs != 1_000_000 or not 0 < equal_pairs < pairs:
+        raise ValueError("incomplete structural comparison")
+    evidence["rungs"]["2"][-1].update(pairs=pairs, equal_pairs=equal_pairs, pair_seed="da7a55c014f6")
+    if page_cases != 1_000_000 or not 0 < mixed_pages < multi_page:
+        raise ValueError("incomplete list window comparison")
+    evidence["rungs"]["2"][-1].update(number_lists=page_cases, multiple_pages=multi_page, mixed_pages=mixed_pages, page_seed="da7a55c014f5")
+    if dimensions != 1_000_000 or not 0 < rejected < dimensions:
+        raise ValueError("incomplete dimension comparison")
+    evidence["rungs"]["2"][-1].update(dimensions=dimensions, rejected_dimensions=rejected, dimension_seed="da7a55c014f4")
+    if partitions != 1_000_000 or min(mixed, held) == 0:
+        raise ValueError("incomplete guarded boot comparison")
+    evidence["rungs"]["2"][-1].update(boot_partitions=partitions, mixed=mixed, deferred=held, boot_seed="da7a55c014f3")
+    if resized + retained != 1_000_000 or min(resized, retained) == 0:
+        raise ValueError("incomplete viewport comparison")
+    evidence["rungs"]["2"][-1].update(viewport_changes=resized, viewport_unchanged=retained, viewport_seed="da7a55c014f2")
+    if callbacks != 1_000_000 or combined == 0:
+        raise ValueError("incomplete callback or demand comparison")
+    evidence["rungs"]["2"][-1].update(callbacks=callbacks, demands_combined=combined, callback_seed="da7a55c014f1")
+    if batches != 1_000_004 or not 0 < routed < batches:
+        raise ValueError("incomplete fold comparison")
+    evidence["rungs"]["2"][-1].update(batches=batches, routed=routed, fold_seed="da7a55c014f0")
+    if min(writes, derives, replies) < 1_000_000 or inspected == 0:
+        raise ValueError("incomplete settlement comparison")
+    evidence["rungs"]["2"][-1].update(writes=writes, derives=derives, replies=replies, inspected=inspected)
+    if refresh + keep < 1_000_000 or min(refresh, keep) <= 0:
+        raise ValueError("incomplete terminal comparison")
+    evidence["rungs"]["2"][-1].update(terminal_refresh=refresh, terminal_skip=keep)
+    if reads + ignored < 1_000_000 or min(reads, ignored) <= 0:
+        raise ValueError("incomplete window comparison")
+    evidence["rungs"]["2"][-1].update(window_refresh=reads, window_skip=ignored)
+    if min(selected, skipped, literals, expressions) <= 0 or min(selected + skipped, literals + expressions) < 1_000_000:
+        raise ValueError("incomplete canvas comparison")
+    evidence["rungs"]["2"][-1].update(selected_drawers=selected, skipped_drawers=skipped,
+                                      literals=literals, expressions=expressions)
+    if total < 1_000_000 or valid + mismatch + nonfinite != total or min(valid, mismatch, nonfinite, invalid) <= 0:
+        raise ValueError("incomplete parameter comparison")
+    evidence["rungs"]["2"][-1].update(generated=total, accepted=valid, type_errors=mismatch,
+                                      nonfinite=nonfinite, malformed=invalid, seed="a6c017aa7018")
     (WORK / "trace.lsrk").write_text(source + suite)
     if "LEAN CHECKED" not in run(1, LASER, "verify", "trace.lsrk", "--lean"):
         raise ValueError("session verification missing")

@@ -52,6 +52,22 @@ pub fn driver_bench(name: &str) {
                 }
             }
         }),
+        "interior" => {
+            let mut geometry = Geometry::default();
+            geometry.scroll = Some(Box::new(ScrollGeometry {
+                port: Default::default(),
+                overflow: Default::default(),
+            }));
+            run(200000, |i| {
+                geometry.padding.bottom = LayoutUnit::from_raw(i as i32);
+                let Some(LayoutInterior::Scroll(bounds)) =
+                    black_box(modal::interior_sample(black_box(&geometry)))
+                else {
+                    unreachable!()
+                };
+                bounds.padding[2] as usize
+            });
+        }
         "rollback" => {
             let mut d = inspectable_driver();
             run(1000, |_| {

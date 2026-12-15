@@ -127,6 +127,29 @@ fn cc_decimal(edit h: Slice[u32],x: u64) -> u32:
 		n-=1
 	return a
 
+// Rust's debug overflow checks panic in the solver. K records the first
+// message and unwinds through the refusal checks; cc_run publishes it.
+fn cc_panic(edit h: Slice[u32],code: u32) -> u32:
+	facets no_gc, fuel
+	if h[18]==0: h[18]=code
+	h[2]=1
+	return 0
+
+fn cc_message(edit d: Slice[u8],t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=cc_word(edit d:, pos: 0, x: 4294967294)
+	let m=cc_word(edit d:, pos: n, x: t.len)
+	if m==4294967295 or d.len-m<t.len: return 4294967295
+	for i in 0..<t.len:
+		d[m+i]=t[i]
+	return m+t.len
+
+fn cc_crash(h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h[18]==2: return cc_message(edit d:, t: b"attempt to negate with overflow")
+	if h[18]==3: return cc_message(edit d:, t: b"attempt to subtract with overflow")
+	return cc_message(edit d:, t: b"attempt to add with overflow")
+
 fn cc_error(edit h: Slice[u32],t: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	h[3]=cc_str(edit h:, t:)

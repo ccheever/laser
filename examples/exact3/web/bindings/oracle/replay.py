@@ -1,0 +1,133 @@
+import json
+from pathlib import Path
+
+def data(xs):
+    return 'b"'+''.join('\\x%02x'%x for x in xs)+'"'
+
+def query_cases():
+    cases=[]
+    rows=json.loads(Path('oracle/queries.json').read_bytes())
+    unique={json.dumps(r):r for r in rows}
+    tests=[]
+    for i,(op,arg,a,b,value,*rest) in enumerate(unique.values()):
+        lines=[]
+        def array(name,items):
+            lines.append(f'var {name}: FixedArray[u32,{max(len(items),1)}]=fixed_new()')
+            for j,x in enumerate(items):
+                lines.append(f'{name}[{j}]={x}')
+            return f'{name}.as_slice().take({len(items)})'
+        flag='true' if value else 'false'
+        if op==0:
+            lines.append(f'if web_bindings_style(id: {arg}, depends: true, reads: true)!={value}: return false')
+        if op==1:
+            lines.append(f'if web_bindings_pure({arg})!={flag}: return false')
+        if op==2:
+            lines.append(f'if web_bindings_scalar_leaf(data: {data(a)}, slots: {data(b)})!={flag}: return false')
+            lines.append(f'if web_bindings_direct_read({data(a)})!={rest[0]}: return false')
+        if op==3:
+            lines.append(f'if web_binding_members_read(data: {data(a)}, owned: {data(b)})!={flag}: return false')
+        if op==4:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['handlers','scheduled','delivered','special'],b))
+            lines.append(f'if web_bindings_fixed_slot(id: {a}, flags: {arg}, {args})!={flag}: return false')
+        if op==5:
+            nodes=array('nodes',sum(a,[]))
+            arms=array('arms',sum(b,[]))
+            lines.append(f'if web_bindings_reachable_length(nodes: {nodes}, arms: {arms})!={flag}: return false')
+        if op==6:
+            lines.append(f'var facts: FixedArray[u64,{len(a)}]=fixed_new()')
+            lines.append('var dst: FixedArray[u64,16]=fixed_new()')
+            for j,x in enumerate(a): lines.append(f'facts[{j}]={x}')
+            expected=len(b) if value==0 else -value
+            lines.append(f'if web_binding_stops_read(flags: {arg}, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= {expected}: return false')
+            for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
+            writers=(len(a)-1)//3
+            first=expected if arg or writers==0 else -10
+            call=f'web_bindings_stop_next(flags: {arg}, writers: {writers}, facts: facts.as_slice()'
+            lines.append(f'if {call}.take(0), edit dst: dst.as_mut_slice())!= {first}: return false')
+            if first==-10:
+                lines.append(f'if {call}.take(1), edit dst: dst.as_mut_slice())!= {-6 if value==6 else -11}: return false')
+            lines.append(f'if {call}, edit dst: dst.as_mut_slice())!= {expected}: return false')
+            for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==7:
+            frames=array('frames',[2,1])
+            routes=array('routes',b)
+            lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
+            lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==18:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['ops','derives','reads','owned','regions'],a))
+            lines.append(f'if web_bindings_selection(flags: {arg}, {args})!={value}: return false')
+        if op==19:
+            lines.append(f'if web_bindings_dead_arm(kind: {arg}, tag: {a[0]}, payload: {a[1]}, index: {b})!={flag}: return false')
+        if op==16:
+            lines.append(f'if web_bindings_style_action(id: {arg}, flags: {a})!={value}: return false')
+        if op==17:
+            lines.append(f'if web_bindings_css({data(a.encode())})!={value}: return false')
+        if op==13:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['nodes','regions','bindings'],b))
+            lines.append(f'if web_bindings_passive(flags: {arg}, code: {data(a[0])}, kinds: {data(a[1])}, owned: {data(a[2])}, {args})!={flag}: return false')
+        if op==14:
+            args=f'flags: {arg}, enclosing: {data(a.encode())}, key: {data(b.encode())}'
+            lines.append(f'if web_bindings_row_action(op: 0, {args})!={value}: return false')
+            if value: lines.append(f'if web_bindings_row_action(op: 1, {args})!={rest[0]}: return false')
+        if op==15:
+            text=value.encode()
+            lines.append(f'var fast: FixedArray[u64,{max(len(a),1)}]=fixed_new()')
+            for j,x in enumerate(a): lines.append(f'fast[{j}]={x}')
+            lines.append(f'var dst: FixedArray[u8,{len(text)}]=fixed_new()')
+            call=f'web_bindings_row(id: {arg}, flat: {str(rest[0]).lower()}, fast: fast.as_slice().take({len(a)}), version: {data(b[0].encode())}, body: {data(b[1].encode())}, env: {data(b[2].encode())}, edit dst: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({len(text)-1}))!= -1: return false')
+            lines.append(f'if {call})!={len(text)}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(text)}): return false')
+        if op==12:
+            rows=array('layout',rest[0])
+            for var,t in zip(['steps','mem','heap','tmp','aux','text','schema'],['u64','u32','u8','u8','u32','u8','u8']):
+                lines.append(f'var {var}: FixedArray[{t},512]=fixed_new()')
+            params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['steps','mem','heap','tmp','aux','text','schema'])
+            lines.append(f'if web_bindings_visit_answer(code: {data(a)}, plan: {data(b)}, rows: {rows}, depth: {arg}, name: {data(rest[1].encode())}, {params})!={value}: return false')
+        if op==11:
+            rows=array('layout',rest[0])
+            lines.append('var dst: FixedArray[u8,512]=fixed_new()')
+            for var,t in zip(['memo','steps','mem','heap','tmp','aux','text','schema'],['u32','u64','u32','u8','u8','u32','u8','u8']):
+                lines.append(f'var {var}: FixedArray[{t},1024]=fixed_new()')
+            params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['memo','steps','mem','heap','tmp','aux','text','schema'])
+            call=f'web_bindings_constant(code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
+            if value: lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
+            lines.append(f'if {call}.take_mut({len(value)}))!={len(value)}: return false')
+            if value: lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
+        if op==10:
+            slot,bits,css,ends=b
+            for j,index in enumerate(a):
+                lines.append(f'if web_bindings_stop_request(count: {arg}, ready: {j})!={index}: return false')
+            if "Ok" in value:
+                assert len(ends)==len(a)==arg
+                lines.append(f'if web_bindings_stop_request(count: {arg}, ready: {arg})!= -1: return false')
+                lines.append(f'var bits: FixedArray[u64,{arg}]=fixed_new()')
+                for j,item in enumerate(bits): lines.append(f'bits[{j}]={item}')
+                end=array('ends',ends)
+                text=value['Ok'].encode()
+                lines.append(f'var dst: FixedArray[u8,{len(text)}]=fixed_new()')
+                call=f'web_bindings_print(slot: {data(slot.encode())}, bits: bits.as_slice(), css: {data(css.encode())}, ends: {end}, edit dst: dst.as_mut_slice()'
+                lines.append(f'if {call}.take_mut({len(text)-1}))!= -1: return false')
+                lines.append(f'if {call})!={len(text)}: return false')
+                lines.append(f'if not dst.as_slice().eq_at(0,{data(text)}): return false')
+            else:
+                assert len(a)==len(ends)+1 and value['Err']=='mapping refused'
+        if op==9:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['handlers','scheduled','delivered','special'],a))
+            lines.append(f'var dst: FixedArray[u32,{max(value,1)}]=fixed_new()')
+            call=f'web_bindings_changing_slots(count: {arg}, {args}, edit dst: dst.as_mut_slice()'
+            if value: lines.append(f'if {call}.take_mut({value-1}))!= -1: return false')
+            lines.append(f'if {call}.take_mut({value}))!={value}: return false')
+            for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==8:
+            flag=str(a).lower()
+            lines.append('var dst: FixedArray[u8,200]=fixed_new()')
+            lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value}))!={value}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(b.encode())}): return false')
+            if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
+        assert lines
+        tests.extend(lines)
+        if 4<=op<=15 or op==18 or len(tests)>=20 or i==len(unique)-1:
+            cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
+            tests=[]
+    return '\n'.join(cases)

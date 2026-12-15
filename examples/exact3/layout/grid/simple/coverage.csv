@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/simple_inline.rs,1068,src,partial,2,simple/scan.lsrk,K checks admission and sparse row placement. The caller still runs the original cold trial.
+layout/grid/src/simple_inline.rs,1068,src,complete,3,simple/scan.lsrk simple/columns.lsrk simple/layout.lsrk simple/step.lsrk vendor/layout/unit/lib.lsrk,"K owns the sparse continuation, child requests, observation decisions, allocation sizes, baselines and publication. The adapter holds typed API loans. The native comparison matched 154 decisions and 110 snapshots."

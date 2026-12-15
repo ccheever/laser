@@ -14,12 +14,14 @@ fn loc_declared_params(edit a: Slice[u32], row: u32) -> u32:
   facets no_gc, fuel
   let defs=loc_list(edit a: a)
   let typed=loc_defs(a: a, row: row)
-  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  var p=loc_head(a: a, xs: loc_split(edit a: a, s: loc_pattern(a: a, row: row), c: 47, start: 0))
   while p!=0:
-    let k=loc_cap(a: a, part: p)
-    if k!=0 and loc_has(a: a, xs: a[14], k: k):
-      let def=loc_lookup(a: a, xs: typed, k: k)
-      let _=loc_param(edit a: a, defs: defs, name: k, kind: loc_tag(a: a, e: def), required: 1, variants: loc_get(a: a, p: loc_val(a: a, e: def), i: 1), identity: loc_get(a: a, p: loc_val(a: a, e: def), i: 2), default_value: loc_get(a: a, p: loc_val(a: a, e: def), i: 3))
+    let seg=loc_key(a: a, e: p)
+    if loc_byte(a: a, s: seg, i: 0)==58:
+      let k=loc_sub(edit a: a, s: seg, i: 1, end: loc_len(a: a, s: seg))
+      if loc_has(a: a, xs: a[14], k: k):
+        let def=loc_lookup(a: a, xs: typed, k: k)
+        let _=loc_param(edit a: a, defs: defs, name: k, kind: loc_tag(a: a, e: def), required: 1, variants: loc_get(a: a, p: loc_val(a: a, e: def), i: 1), identity: loc_get(a: a, p: loc_val(a: a, e: def), i: 2), default_value: loc_get(a: a, p: loc_val(a: a, e: def), i: 3))
     p=loc_next(a: a, e: p)
   var d=loc_head(a: a, xs: typed)
   while d!=0:
@@ -45,6 +47,16 @@ fn loc_declared_parent(a: Slice[u32], rows: u32, row: u32) -> u32:
     e=loc_next(a: a, e: e)
   return loc_val(a: a, e: e)
 
+fn loc_is_notfound(a: Slice[u32], row: u32) -> bool:
+  facets no_gc, fuel
+  let f=loc_flags(a: a, row: row)
+  return loc_is(a: a, s: f, b: b"N") or loc_is(a: a, s: f, b: b"B")
+
+fn loc_is_tab(a: Slice[u32], row: u32) -> bool:
+  facets no_gc, fuel
+  let f=loc_flags(a: a, row: row)
+  return loc_is(a: a, s: f, b: b"T") or loc_is(a: a, s: f, b: b"B")
+
 fn loc_ancestor_tab(a: Slice[u32], rows: u32, row: u32, tabs: u32) -> u32:
   facets no_gc, fuel
   var current=row
@@ -52,35 +64,46 @@ fn loc_ancestor_tab(a: Slice[u32], rows: u32, row: u32, tabs: u32) -> u32:
   for i in 0..<bound50:
     current=loc_declared_parent(a: a, rows: rows, row: current)
     if current==0: return 0
-    if loc_is(a: a, s: loc_flags(a: a, row: current), b: b"T") and loc_has(a: a, xs: tabs, k: loc_rname(a: a, row: current)): return loc_rname(a: a, row: current)
+    if loc_is_tab(a: a, row: current) and loc_has(a: a, xs: tabs, k: loc_rname(a: a, row: current)): return loc_rname(a: a, row: current)
   return loc_nth(a: a, xs: tabs, n: 0)
 
 fn loc_declared(edit a: Slice[u32], rows: u32) -> u32:
   facets no_gc, fuel
   let live=loc_list(edit a: a)
   let tabs=loc_list(edit a: a)
+  let pages=loc_list(edit a: a)
   var e=loc_head(a: a, xs: rows)
   while e!=0:
     let row=loc_val(a: a, e: e)
     let _=loc_set(edit a: a, p: row, i: 13, v: loc_parent(a: a, row: row))
     let _=loc_declared_params(edit a: a, row: row)
-    if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"N"):
+    let domain=loc_pages(a: a, row: row)
+    if domain!=0:
+      let prev=loc_lookup(a: a, xs: pages, k: loc_rname(a: a, row: row))
+      if prev!=0:
+        let _=loc_set(edit a: a, p: prev, i: 2, v: domain)
+      else:
+        let _=loc_push(edit a: a, xs: pages, k: loc_rname(a: a, row: row), v: domain)
+    if loc_is_notfound(a: a, row: row):
       if a[10]==0: a[10]=row
     else:
       let _=loc_push(edit a: a, xs: live, k: loc_rname(a: a, row: row), v: row)
-      if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"T") and loc_no_required(a: a, row: row):
+      if loc_is_tab(a: a, row: row) and loc_no_required(a: a, row: row):
         let _=loc_push(edit a: a, xs: tabs, k: loc_rname(a: a, row: row), v: 0)
     e=loc_next(a: a, e: e)
   e=loc_head(a: a, xs: live)
   while e!=0:
     let row=loc_val(a: a, e: e)
+    let entry=loc_lookup(a: a, xs: pages, k: loc_rname(a: a, row: row))
+    if entry!=0:
+      let _=loc_set(edit a: a, p: row, i: 9, v: loc_val(a: a, e: entry))
     let parent=loc_declared_parent(a: a, rows: rows, row: row)
     let _=loc_set(edit a: a, p: row, i: 7, v: loc_rname(a: a, row: parent))
     let places=loc_list(edit a: a)
     let _=loc_push(edit a: a, xs: places, k: loc_lit(edit a: a, b: b"M"), v: 0)
     let _=loc_set(edit a: a, p: row, i: 3, v: places)
     if loc_count(a: a, xs: tabs)>=2:
-      if loc_is(a: a, s: loc_flags(a: a, row: row), b: b"T"):
+      if loc_is_tab(a: a, row: row):
         if loc_has(a: a, xs: tabs, k: loc_rname(a: a, row: row)):
           let _=loc_push(edit a: a, xs: places, k: loc_lit(edit a: a, b: b"C"), v: 0)
       else:
@@ -166,7 +189,8 @@ fn loc_canonical(edit a: Slice[u32], s: u32, frag: bool, legacy: bool) -> u32:
 fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel
   let names=loc_list(edit a: a)
-  var x=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
+  var x: u32=0
+  if loc_len(a: a, s: s)!=0: x=loc_head(a: a, xs: loc_split(edit a: a, s: s, c: 10, start: 0))
   while x!=0 and a[1]==0:
     let nodes=loc_open(edit a: a, s: loc_field(edit a: a, s: loc_key(a: a, e: x)), frag: false)
     var name: u32=0
@@ -176,11 +200,9 @@ fn loc_match_route_names(edit a: Slice[u32], s: u32) -> u32:
       let _=loc_put(edit a: a, xs: names, k: name, v: 0, tag: 0)
     let _=loc_reset_error(edit a: a)
     x=loc_next(a: a, e: x)
-  let result=loc_buf(edit a: a, n: a[0])
+  let result=loc_buf(edit a: a, n: 0)
   var e=loc_head(a: a, xs: names)
-  while e!=0:
-    if e!=loc_head(a: a, xs: names):
-      let _=loc_add(edit a: a, s: result, c: 10)
-    let _=loc_append(edit a: a, s: result, t: loc_key(a: a, e: e))
+  while e!=0 and a[1]==0:
+    let _=loc_emit_text(edit a: a, dst: result, s: loc_key(a: a, e: e))
     e=loc_next(a: a, e: e)
   return result

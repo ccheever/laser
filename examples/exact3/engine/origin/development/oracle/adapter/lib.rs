@@ -104,6 +104,10 @@ fn bind_links(bits: u32) -> CollectionLinks {
         return CollectionLinks::NOTEBOOK;
     }
     let mut links = CollectionLinks::FLAT;
+    // with_paging captures the decoder at the instant it is installed.
+    if bits & 16 != 0 && bits & 64 == 0 {
+        links = links.with_paging();
+    }
     if bits & 1 != 0 {
         links = links.with_mapped_fields();
     }
@@ -116,7 +120,7 @@ fn bind_links(bits: u32) -> CollectionLinks {
     if bits & 8 != 0 {
         links = links.with_projected_order();
     }
-    if bits & 16 != 0 {
+    if bits & 64 != 0 {
         links = links.with_paging();
     }
     links
@@ -130,7 +134,7 @@ fn open(
     mut selection: Option<SelectedCollection>,
 ) -> Result<Collecting, String> {
     let mut admitted = None;
-    let mut links: Option<CollectionLinks> = None;
+    let mut links = None;
     let mut directory = None;
     loop {
         let next = |ok| k::eod_open_next(tag, ok, false).unwrap();
@@ -153,17 +157,21 @@ fn open(
                     notebook_write_stamps(plan),
                     d.served.is_some(),
                 ];
-                let facts = flags
+                let facts: u32 = flags
                     .iter()
                     .enumerate()
                     .map(|(i, &b)| u32::from(b) << i)
                     .sum();
-                links = Some(bind_links(k::eo_for_admitted_plan(facts).unwrap()));
+                links = Some((facts, k::eo_for_admitted_plan(facts).unwrap()));
                 tag = next(true);
             }
             EOD_SELECT => {
-                let answer = links.take().unwrap().select(admitted.take().unwrap());
-                tag = next(answer.is_ok());
+                let (facts, mask) = links.take().unwrap();
+                let accepted = k::eo_select(facts, mask).unwrap();
+                // Origin must construct the opaque selection or supply its typed refusal.
+                let answer = bind_links(mask).select(admitted.take().unwrap());
+                assert_eq!(accepted, answer.is_ok(), "selection disagrees with origin");
+                tag = next(accepted);
                 selection = Some(complete(tag, answer)?);
             }
             EOD_DIRECTORY | EOD_TEST_DIRECTORY => {

@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 
+from linker import configure
+
 
 def main():
     root = Path.cwd()
@@ -16,9 +18,11 @@ def main():
     shutil.copytree(root, stage)
     shutil.copyfile(root.parent / "shared.lsrk", work / "shared.lsrk")
     args = sys.argv[1:]
-    if args in (["bench"], ["stress"]):
-        (work / "oracle").mkdir()
-        shutil.copyfile(root.parent / "oracle/bench.py", work / "oracle/bench.py")
+    # The parent supplies the timing module and the arena Wasm runner.
+    # Stage the latter for the default suite as well as the JS driver it invokes.
+    (work / "oracle").mkdir()
+    for name in ("bench.py", "arena_replay.py", "table.js"):
+        shutil.copyfile(root.parent / "oracle" / name, work / "oracle" / name)
     abi = work / "bindings"
     abi.mkdir()
     external = os.environ.get("GRID_STAGE")
@@ -29,6 +33,9 @@ def main():
     def invoke(script, *options):
         subprocess.run([sys.executable, "oracle/" + script, *options], check=True)
 
+    if not args or args == ["audit"]:
+        linker = configure(work)
+        print("Wasm linker", linker, flush=True)
     if args == ["audit"]:
         invoke("check.py", "owner")
         data = {}
@@ -43,10 +50,17 @@ def main():
         data = json.loads(Path("evidence.json").read_text())
         data["vectors_sha256"] = hashlib.sha256(original).hexdigest()
 
+    data["wasm_linker"] = linker
     invoke("stock/check_stock.py")
     data["fixtures"] = json.loads(Path("oracle/stock/evidence.json").read_text())
     invoke("stock/calls.py", str(abi))
     data["adapter"] = json.loads(Path("oracle/stock/calls.json").read_text())
+    invoke("stock/retire.py", "--output", "oracle/stock/retirement.json")
+    data["retirement"] = json.loads(Path("oracle/stock/retirement.json").read_text())
+    invoke("stock/mutations.py", "--output", "oracle/stock/mutations.tsv")
+    rows = Path("oracle/stock/mutations.tsv").read_text().splitlines()
+    assert len(rows) == 5 and all(row.endswith("\trefused") for row in rows)
+    data["retirement"]["rejected"] = rows
     assert data["fixtures"]["compiler"] == os.environ["K_PIN"]
     if not args:
         assert data["compiler"] == data["fixtures"]["compiler"]

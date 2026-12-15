@@ -353,3 +353,30 @@ assert!(port_ffi::co_box_query(&[lo.x,lo.y,lo.z,hi.x,hi.y,hi.z].map(f64::to_bits
 let [a,b,c,d,e,f]=dst.map(f32::from_bits);
 InBox{min:Vec3::new(a,b,c),max:Vec3::new(d,e,f),filter:filter.spatial(self.seeds())}''')
 p.write_text(t)
+
+# Keep the typed debug cell in Rust. K updates its six counters in place.
+p=src/'lib.rs'
+t=p.read_text()
+a=t.index('    pub(crate) fn bump(')
+b=t.index('\n}',a)
+t=t[:a]+'''    pub(crate) fn bump(&self, _field:u32, _delta:u64) {
+        #[cfg(debug_assertions)] {
+            let w=self.0.get();
+            let mut values=[w.rows,w.extents,w.layers,w.candidates,w.tested,w.exhausted];
+            assert!(port_ffi::co_work(&mut values,_field,_delta).unwrap(),"attempt to add with overflow");
+            let [rows,extents,layers,candidates,tested,exhausted]=values;
+            self.0.set(Work{rows,extents,layers,candidates,tested,exhausted});
+        }
+    }'''+t[b:]
+for slot,field in enumerate(['rows','extents','layers']):
+    t=re.sub(r'work\.bump\(\|c\|\s*c\.'+field+r'\s*\+=\s*1\)',f'work.bump({slot},1)',t)
+assert 'bump(|' not in t
+p.write_text(t)
+p=src/'world.rs'
+t=p.read_text().replace('self.work.bump(|c| c.tested += ','self.work.bump(4,').replace('self.work.bump(|c| c.exhausted += ','self.work.bump(5,')
+a=t.index('        self.work.bump(|c| {')
+b=t.index('        });',a)+len('        });')
+t=t[:a]+'''        #[cfg(debug_assertions)]
+        for list in &found[..n] { self.work.bump(3,list.len() as u64); }'''+t[b:]
+assert 'bump(|' not in t
+p.write_text(t)

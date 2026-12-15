@@ -1,0 +1,111 @@
+fn cl_wl_bare(d: Slice[u8], r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let v=cl_wl_get(d:, r:, s: b"appearance")
+  if cl_wl_word_is(d:, i: v, s: b"auto", mode: 0): return false
+  if cl_wl_word_is(d:, i: v, s: b"none", mode: 0): return true
+  for j in 0..<r.len:
+    let a=r.at(j)
+    if (cl_wl_y(d:, i: a)&1)!=0: return true
+  return false
+
+fn cl_wl_auto(d: Slice[u8], i, unset: u32) -> bool:
+  facets no_gc, fuel
+  if cl_wl_kind(d:, i: i)!=31: return false
+  if (unset&1)!=0: return true
+  let t=d.tail(cl_wl_start(d:, i: i))
+  let s=t.take(cl_wl_len(d:, i: i))
+  var lo: u32=0
+  var hi=s.len
+  while lo<hi and (s[lo]==32 or s[lo]==9 or s[lo]==10 or s[lo]==12 or s[lo]==13):
+    lo+=1
+  while hi>lo and (s[hi-1]==32 or s[hi-1]==9 or s[hi-1]==10 or s[hi-1]==12 or s[hi-1]==13):
+    hi-=1
+  let v=s.tail(lo)
+  return cs_tree_case_eq(a: v.take(hi-lo), b: b"auto")
+
+fn cl_wl_columns(d: Slice[u8], r: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var width=false
+  var count=false
+  for j in 0..<r.len:
+    let a=r.at(j)
+    let v=cl_wl_val(d:, i: a)
+    if cl_wl_is(d:, i: a, s: b"columns"):
+      let w=cl_wl_sub(d:, i: a, kind: 56)
+      let c=cl_wl_sub(d:, i: a, kind: 57)
+      let num=cl_wl_val(d:, i: c)
+      width=not cl_wl_auto(d:, i: cl_wl_val(d:, i: w), unset: cl_wl_x(d:, i: w))
+      count=cl_wl_kind(d:, i: num)!=30 or cl_wl_num(d:, i: num)!=0.0
+    if cl_wl_is(d:, i: a, s: b"column-width"):
+      let flags=cl_wl_sub(d:, i: a, kind: 55)
+      width=not cl_wl_auto(d:, i: v, unset: cl_wl_x(d:, i: flags))
+    if cl_wl_is(d:, i: a, s: b"column-count"): count=not cl_wl_word_is(d:, i: v, s: b"auto", mode: 1)
+  return width or count
+
+fn cl_warnings_container(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var p: u32=0
+  var r: Arena[u32]=arena_new(0)
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    if cl_wl_kind(d:, i: i)!=1: continue
+    if not ((cl_wl_box(d:, i: i) and not cl_wl_in(d:, i: i, s: b"row|column")) or cl_wl_in(d:, i: i, s: b"scroll|button|link")): continue
+    r.clear()
+    let known=cl_warnings_width_rows(d:, i:, edit r:)
+    if known==CL_NONE: return CL_NONE
+    if known==0 or (cl_wl_is(d:, i: i, s: b"button") and not cl_wl_bare(d:, r:)): continue
+    let display=cl_wl_get(d:, r:, s: b"display")
+    if display!=0 and not cl_wl_word_is(d:, i: display, s: b"block", mode: 1): continue
+    let multi=cl_wl_columns(d:, r:)
+    var names: FixedArray[u32,10]=fixed_new()
+    var count: u32=0
+    var grid=true
+    for j in 0..<r.len:
+      let a=r.at(j)
+      if cl_wl_x(d:, i: a)==0: continue
+      let g=cl_wl_in(d:, i: a, s: b"grid-template-columns|grid-template-rows|grid-auto-flow")
+      if not g and not cl_wl_in(d:, i: a, s: b"flex-direction|flex-wrap|align-items"):
+        if multi or not cl_wl_in(d:, i: a, s: b"gap|row-gap|column-gap|justify-content"): continue
+      var seen=false
+      for k in 0..<count:
+        if cl_wl_same(d:, i: a, j: names[k]): seen=true
+      if seen: continue
+      grid=grid and g
+      names[count]=a
+      count+=1
+    if count==0: continue
+    let duplicate=cl_wl_mark(d:, i: i, name: 0, code: 3, edit seen:)
+    if duplicate==CL_NONE: return CL_NONE
+    if duplicate!=0: continue
+    let at=p
+    p=cl_wl_begin(d:, i:, code: 3, edit o:, p:)
+    for j in 0..<count:
+      if j!=0:
+        if j+1==count:
+          p=cl_wl_put(edit o:, p:, s: b" and ")
+        else:
+          p=cl_wl_put(edit o:, p:, s: b", ")
+      p=cl_wl_put(edit o:, p:, s: b"`")
+      p=cl_wl_name(d:, i: names[j], edit o:, p:)
+      p=cl_wl_put(edit o:, p:, s: b"`")
+    if count==1:
+      p=cl_wl_put(edit o:, p:, s: b" does")
+    else:
+      p=cl_wl_put(edit o:, p:, s: b" do")
+    p=cl_wl_put(edit o:, p:, s: b" nothing on this `")
+    p=cl_wl_name(d:, i: i, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"`: it is `display: block`, as in CSS, and they lay out the children of a flex or grid container only; ")
+    if grid:
+      p=cl_wl_put(edit o:, p:, s: b"write `display=\x22grid\x22`")
+    else if display==0 and cl_wl_in(d:, i: i, s: b"view|box"):
+      p=cl_wl_put(edit o:, p:, s: b"write `column` (children stacked) or `row` in place of `")
+      p=cl_wl_name(d:, i: i, edit o:, p:)
+      p=cl_wl_put(edit o:, p:, s: b"`, or `display=\x22flex\x22` (a row unless `flex-direction` says otherwise)")
+    else if cl_wl_is(d:, i: i, s: b"button"):
+      p=cl_wl_put(edit o:, p:, s: b"write `display=\x22flex\x22` (a row unless `flex-direction` says otherwise), and `text-align=\x22left\x22` where its text should not be centred, as a button's is")
+    else:
+      p=cl_wl_put(edit o:, p:, s: b"write `display=\x22flex\x22` (a row unless `flex-direction` says otherwise) or `display=\x22grid\x22`")
+    p=cl_wl_finish(edit o:, at:, p:)
+    if p==CL_NONE: return p
+  return p

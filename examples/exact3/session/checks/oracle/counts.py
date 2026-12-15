@@ -1,39 +1,30 @@
-"""Subtract captured libtest child summaries from an unfiltered Cargo invocation."""
-from pathlib import Path
-import json
+"""Count unfiltered Cargo summaries separately from libtest children."""
+from collections import Counter
 import re
-import sys
 
 
-def normalize(report):
-    for phase in ("stock","rung3"):
-        for package in ("exact-session", "exact-session-verify"):
-            record=report.get(phase,{}).get(package,{})
-            if "output" not in record or "nested" in record:
-                continue
-            # A subprocess test prints its own summary inside the stdout
-            # of the failing parent. Cargo ran each suite unfiltered.
-            output=record["output"]
-            children=re.findall(
-                r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
-                r"\d+ measured; [1-9]\d* filtered out;",output,re.M)
-            names=re.findall(r"^test (.*?) \.\.\. FAILED$",output,re.M)
-            if not children:
-                continue
-            nested=dict(zip(("passed","failed","ignored"),map(sum,zip(*(map(int,row) for row in children)))))
-            assert len(names)==nested["failed"]
-            for key,number in nested.items():
-                record[key]-=number
-            for name in names:
-                if "cases_failed" in record:
-                    record["cases_failed"].remove(name)
-            record["nested"]=dict(nested,cases_failed=names)
-            print(phase,package,"excluding child summaries",nested,flush=True)
-    return report
+def totals(stdout):
+    rows=re.findall(
+        r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+        r"\d+ measured; (\d+) filtered out;", stdout,re.M)
+    full=[row for row in rows if row[-1]=="0"]
+    children=[row for row in rows if row[-1]!="0"]
+    keys=("passed","failed","ignored")
+    def sum_rows(group):
+        return {key:sum(int(row[i]) for row in group) for i,key in enumerate(keys)}
 
-
-if __name__=="__main__":
-    for name in sys.argv[1:]:
-        path=Path(name)
-        data=normalize(json.loads(path.read_text()))
-        path.write_text(json.dumps(data,indent=2)+"\n")
+    result=sum_rows(full)
+    failed=re.compile(r"^test (.*?) \.\.\. FAILED$",re.M)
+    names=Counter(failed.findall(stdout))
+    if children:
+        # A passing child may print directly. A failing child's libtest
+        # output is also captured in the parent failure diagnostics.
+        child=sum_rows(children)
+        blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",stdout,re.S)
+        child["cases_failed"]=sorted(failed.findall("\n".join(blocks)))
+        assert child["failed"]==len(child["cases_failed"])
+        names.subtract(child["cases_failed"])
+        result["nested"]=child
+    result["cases_failed"]=sorted(names.elements())
+    assert result["failed"]==len(result["cases_failed"])
+    return result

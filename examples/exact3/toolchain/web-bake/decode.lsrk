@@ -1,173 +1,302 @@
-// Branch targets are indexed by the byte following the block type.
-// Store else and end separately by keying the second arm at its start.
-fn wb_body(s: Slice[u8], edit index: Slice[u32], ends, start, stop: u32) -> bool:
-	facets fuel
-	var labels: Arena[u32]=arena_new(0)
-	var p=start
-	let groups=wb_nat(s:, edit p:)
-	for j in 0..<groups:
-		let n=wb_nat(s:, edit p:)
-		let t=wb_byte(s:, edit p:)
-		if p>stop: return false
-	while p<stop:
-		let op=wb_byte(s:, edit p:)
-		if op>=2 and op<=4:
-			let ty=wb_byte(s:, edit p:)
-			if ty!=64 and (ty<124 or ty>127): return false
-			if not labels.push(p): return false
-			continue
-		if op==11 or op==5:
-			if labels.len==0: return op==11 and p==stop
-			let target=labels.at(labels.len-1)
-			index[ends+target]=p
-			labels.pop()
-			if op==5 and not labels.push(p): return false
-			continue
-		if op==14:
-			let n=wb_nat(s:, edit p:)
-			if n>=stop: return false
-			for j in 0..<n:
-				let label=wb_nat(s:, edit p:)
-				if label>labels.len: return false
-		if op==12 or op==13 or op==14 or op==16 or op==17 or (op>=32 and op<=36) or (op>=40 and op<=64):
-			let a=wb_nat(s:, edit p:)
-			if (op>=12 and op<=14) and a>labels.len: return false
-			if op==16 and a>=index[12]: return false
-			if op==17 or (op>=40 and op<=62):
-				let b=wb_nat(s:, edit p:)
-			continue
-		if op==65 or op==66:
-			let val=wb_leb(s:, edit p:, wide: op==66, signed: true)
-			continue
-		if op==67 or op==68:
-			var width: u32=4
-			if op==68: width=8
-			let skipped=wb_skip(s:, edit p:, size: width)
-			continue
-		if op==252:
-			let kind=wb_nat(s:, edit p:)
-			if kind!=10 and kind!=11: return false
-			let mem=wb_nat(s:, edit p:)
-			if kind==10:
-				let src=wb_nat(s:, edit p:)
-			continue
-		if op==0 or op==1 or op==15 or op==26 or op==27: continue
-		if op<69 or op>196: return false
-	return false
+// Operator and type decoding as wasmparser 0.228 reads them with the
+// features wasmi 2.0.5 enables. Every encoding the binary reader accepts
+// is decoded, including proposals the validator later refuses, so a
+// malformed immediate is reported before the feature refusal.
 
-fn wb_sig(s: Slice[u8], edit p: u32) -> u32:
-	facets fuel
-	if wb_byte(s:, edit p:)!=96: return WB_BAD
-	let n=wb_nat(s:, edit p:)
-	if n>65535: return WB_BAD
-	var mask: u32=0
-	for j in 0..<n:
-		let t=wb_byte(s:, edit p:)
-		if t!=127: mask=1
-	let results=wb_nat(s:, edit p:)
-	if results>1 or p==WB_BAD: return WB_BAD
-	var ret: u32=0
-	if results==1:
-		ret=wb_byte(s:, edit p:)
-		if ret<124 or ret>127: return WB_BAD
-	return n|(ret<<16)|(mask<<24)
+// Value type codes. Codes from WB_T_BAD up name the feature refusal
+// the validator reports for a type the reader accepted.
+const WB_T_I32: u32=1
+const WB_T_I64: u32=2
+const WB_T_F32: u32=3
+const WB_T_F64: u32=4
+const WB_T_FUNC: u32=6
+const WB_T_EXTERN: u32=7
+const WB_T_BAD: u32=16
+const WB_T_V128: u32=16
+const WB_T_INDEX: u32=17
+const WB_T_NONNULL: u32=18
+const WB_T_SHARED: u32=19
+const WB_T_GC: u32=20
+const WB_T_EXN: u32=21
+const WB_T_CONT: u32=22
+fn wb_type_byte(t: u32) -> u32:
+	if t==WB_T_I32: return 0x7f
+	if t==WB_T_I64: return 0x7e
+	if t==WB_T_F32: return 0x7d
+	if t==WB_T_F64: return 0x7c
+	if t==WB_T_FUNC: return 0x70
+	return 0x6f
 
-fn wb_export(s: Slice[u8], edit index: Slice[u32], edit p: u32) -> bool:
+// The abstract heap type byte, classified for a nullable or non-null
+// reference. shared marks the 0x65 prefix.
+fn wb_abstract(b: u32, nullable, shared: bool) -> u32:
+	if shared: return WB_T_SHARED
+	if b==0x70 or b==0x6f:
+		if not nullable: return WB_T_NONNULL
+		if b==0x70: return WB_T_FUNC
+		return WB_T_EXTERN
+	if b==0x69 or b==0x74: return WB_T_EXN
+	if b==0x68 or b==0x75: return WB_T_CONT
+	return WB_T_GC
+
+fn wb_is_abstract(b: u32) -> bool:
+	return b>=0x68 and b<=0x75
+
+// HeapType::from_reader. An invalid byte is "invalid heap type", or
+// "invalid abstract heap type" after the shared prefix; the readers of
+// reference and value types rename both.
+fn wb_heap(s: Slice[u8], edit r: WbRd, nullable: bool) -> u32:
 	facets fuel
-	let at=wb_name(s:, edit p:)
-	if at==WB_BAD: return false
-	let tail=s.tail(at)
-	let name=tail.take(p-at)
-	let kind=wb_byte(s:, edit p:)
-	let id=wb_nat(s:, edit p:)
-	if kind==2 and id==0 and name.len==6 and name.eq_at(0,b"memory"): index[2]=1
-	if kind!=0: return kind<=3
-	if id>=index[12]: return false
-	let ty=index[WB_HDR+s.len+id]
-	let sig=index[WB_HDR+ty]
-	if name.len==4 and name.eq_at(0,b"open") and sig==0x7f0000: index[3]=id+1
-	if name.len==5 and name.eq_at(0,b"alloc") and sig==0x7f0001: index[4]=id+1
-	if name.len==4 and name.eq_at(0,b"free") and sig==2: index[5]=id+1
-	if name.len==6 and name.eq_at(0,b"answer") and sig==0x7e0003: index[6]=id+1
+	var probe=r
+	let v=wb_signed(s:, edit r: probe, kind: 2)
+	if probe.code!=0:
+		r=probe
+		return 0
+	if (v>>63)==0:
+		r=probe
+		if v>=0x100000:
+			let _=wb_err(edit r:, code: WE_TYPE_LIMIT)
+			return 0
+		return WB_T_INDEX
+	let first=wb_u8(s:, edit r:)
+	if first==0x65:
+		let b=wb_u8(s:, edit r:)
+		if r.code!=0: return 0
+		if not wb_is_abstract(b):
+			let _=wb_fail(edit r:, code: WE_BAD_ABSHEAP, at: r.pos-1, x: 0, y: 0)
+			return 0
+		return wb_abstract(b:, nullable:, shared: true)
+	if not wb_is_abstract(first):
+		let _=wb_fail(edit r:, code: WE_BAD_HEAPTYPE, at: r.pos-1, x: 0, y: 0)
+		return 0
+	return wb_abstract(b: first, nullable:, shared: false)
+
+fn wb_reftype(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	if not wb_has(edit r:, n: 1): return 0
+	let b=as_u32(s[r.pos])
+	if b==0x63 or b==0x64:
+		r.pos+=1
+		return wb_heap(s:, edit r:, nullable: b==0x63)
+	let t=wb_heap(s:, edit r:, nullable: true)
+	if r.code==WE_BAD_HEAPTYPE or r.code==WE_BAD_ABSHEAP: r.code=WE_BAD_REFTYPE
+	return t
+
+fn wb_valtype(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	if not wb_has(edit r:, n: 1): return 0
+	let b=as_u32(s[r.pos])
+	if b>=0x7b and b<=0x7f:
+		r.pos+=1
+		if b==0x7b: return WB_T_V128
+		return 0x80-b
+	let t=wb_reftype(s:, edit r:)
+	if r.code==WE_BAD_HEAPTYPE or r.code==WE_BAD_ABSHEAP or r.code==WE_BAD_REFTYPE: r.code=WE_BAD_VALTYPE
+	return t
+
+// Block types: 0 empty, 0x100+type for one result, 0x200000+index for
+// a function type index, WB_BAD on failure.
+fn wb_blocktype(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	if not wb_has(edit r:, n: 1): return WB_BAD
+	let b=as_u32(s[r.pos])
+	if (b&0x80)==0 and (b&0x40)!=0:
+		if b==0x40:
+			r.pos+=1
+			return 0
+		let t=wb_valtype(s:, edit r:)
+		if r.code!=0: return WB_BAD
+		return 0x100+t
+	let v=wb_signed(s:, edit r:, kind: 2)
+	if r.code!=0: return WB_BAD
+	if (v>>32)!=0:
+		let _=wb_err(edit r:, code: WE_BAD_FUNCTYPE)
+		return WB_BAD
+	return 0x200000+as_u32(v)
+
+// A decoded instruction. op is the opcode byte, or 0x1000, 0x1100 and
+// 0x1200 plus the subopcode for the 0xfb, 0xfc and 0xfe prefixes.
+// Immediates a, b and c depend on op; pos is the opcode's offset.
+fn wb_ins0() -> WbIns:
+	return WbIns(op: 0, pos: 0, a: 0, b: 0, c: 0)
+
+// read_memarg: alignment, then a memory index when bit 6 is set, then
+// the offset, 64-bit when the reader enables memory64 (admission's
+// parser enables every feature; wasmi's does not). a is the alignment, b the offset, c the memory.
+fn wb_memarg(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
+	facets fuel
+	let at=r.pos
+	var flags=wb_u32(s:, edit r:)
+	var mem: u32=0
+	if (flags&64)!=0:
+		flags=flags^64
+		mem=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	if flags>=64: return wb_fail(edit r:, code: WE_ALIGN_LARGE, at:, x: 0, y: 0)
+	var offset: u64=0
+	if r.wide: offset=wb_var(s:, edit r:, wide: true)
+	else: offset=as_u64(wb_u32(s:, edit r:))
+	ins.a=as_u64(flags)
+	ins.b=offset
+	ins.c=as_u64(mem)
+	return r.code==0
+
+fn wb_ordering(s: Slice[u8], edit r: WbRd) -> bool:
+	facets fuel
+	let v=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	if v>1: return wb_fail(edit r:, code: WE_ORDERING, at: r.pos-1, x: as_u64(v), y: 0)
 	return true
 
-@export_abi
-pub fn wb_words(len: u32) -> u32:
-	if as_u64(len)>WB_VALUE: return 0
-	return WB_HDR+len*4
-
-// Admission runs first. Private slot offsets are relative to the same
-// immutable binary for the lifetime of this module.
-@export_abi
-pub fn wb_compile(s: Slice[u8], edit index: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn wb_cast(s: Slice[u8], edit r: WbRd) -> bool:
 	facets fuel
-	let error=wb_admit(s:, edit msg:)
-	if error!=0: return error
-	let n=s.len
-	if index.len<wb_words(n): return 99
-	for i in 0..<WB_HDR: index[i]=0
-	var pos: u32=8
-	var seen: u32=0
-	var bodies: u32=0
-	var expected=WB_BAD
-	var segments: u32=0
-	while pos<n:
-		let tag=wb_byte(s:, edit p: pos)
-		let len=wb_nat(s:, edit p: pos)
-		var p=wb_skip(s:, edit p: pos, size: len)
-		if p==WB_BAD: return 1
-		if tag==0: continue
-		if (seen&(1<<tag))!=0: return 1
-		seen=seen|(1<<tag)
-		let count=wb_nat(s:, edit p:)
-		if p>pos or count>n: return 1
-		if tag==6:
-			index[7]=p
-			index[13]=count
-			continue
-		if tag==11:
-			segments=count
-			index[8]=pos-len
-			continue
-		if tag==9:
-			index[9]=pos-len
-			continue
-		if tag==12:
-			if p!=pos: return 1
-			expected=count
-			continue
-		if tag==1: index[11]=count
-		if tag==3: index[12]=count
-		if tag==10: bodies=count
-		for i in 0..<count:
-			if tag==1:
-				let sig=wb_sig(s:, edit p:)
-				if sig==WB_BAD: return 1
-				index[WB_HDR+i]=sig
-			if tag==3:
-				let ty=wb_nat(s:, edit p:)
-				if ty>=index[11]: return 1
-				index[WB_HDR+n+i]=ty
-			if tag==4 or tag==5:
-				if tag==4:
-					let ref=wb_byte(s:, edit p:)
-				let flags=wb_byte(s:, edit p:)
-				let low=wb_nat(s:, edit p:)
-				let high=wb_nat(s:, edit p:)
-				if low>high: return 1
-				if tag==5:
-					index[0]=low
-					index[1]=high
-				else:
-					index[10]+=low
-			if tag==7 and not wb_export(s:, edit index:, edit p:): return 1
-			if tag==10:
-				let size=wb_nat(s:, edit p:)
-				let pc=wb_skip(s:, edit p:, size:)
-				if pc==WB_BAD or p>pos: return 1
-				index[WB_HDR+n*2+i]=pc
-				if not wb_body(s:, edit index:, ends: WB_HDR+n*3, start: pc, stop: p): return 1
-			if p>pos: return 1
-		if p!=pos: return 1
-	if bodies!=index[12] or (expected!=WB_BAD and expected!=segments): return 1
-	return 0
+	let at=r.pos
+	let flags=wb_u8(s:, edit r:)
+	let depth=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	if flags>3: return wb_fail(edit r:, code: WE_CAST_FLAGS, at:, x: as_u64(flags), y: 0)
+	let from=wb_heap(s:, edit r:, nullable: true)
+	let to=wb_heap(s:, edit r:, nullable: true)
+	return r.code==0
+
+fn wb_op_fb(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
+	facets fuel
+	let code=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	ins.op=0x1000+code
+	if code>0x1e: return wb_fail(edit r:, code: WE_FB_SUB, at: ins.pos, x: as_u64(code), y: 0)
+	if code==0x0f or code>=0x1a: return true
+	if code>=0x14 and code<=0x17:
+		let t=wb_heap(s:, edit r:, nullable: true)
+		return r.code==0
+	if code==0x18 or code==0x19: return wb_cast(s:, edit r:)
+	ins.a=as_u64(wb_u32(s:, edit r:))
+	if (code>=2 and code<=5) or (code>=8 and code<=0x0a) or code==0x11 or code==0x12 or code==0x13:
+		ins.b=as_u64(wb_u32(s:, edit r:))
+	return r.code==0
+
+fn wb_op_fc(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
+	facets fuel
+	let code=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	ins.op=0x1100+code
+	if code>0x16: return wb_fail(edit r:, code: WE_FC_SUB, at: ins.pos, x: as_u64(code), y: 0)
+	if code<=7 or code>=0x13: return true
+	ins.a=as_u64(wb_u32(s:, edit r:))
+	if code==8 or code==0x0a or code==0x0c or code==0x0e: ins.b=as_u64(wb_u32(s:, edit r:))
+	return r.code==0
+
+fn wb_op_fe(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
+	facets fuel
+	let code=wb_u32(s:, edit r:)
+	if r.code!=0: return false
+	ins.op=0x1200+code
+	if code==3:
+		if wb_u8(s:, edit r:)!=0 and r.code==0: return wb_fail(edit r:, code: WE_FENCE, at: ins.pos, x: 0, y: 0)
+		return r.code==0
+	if code<=2 or (code>=0x10 and code<=0x4e): return wb_memarg(s:, edit r:, edit ins:)
+	if code>=0x4f and code<=0x71:
+		if not wb_ordering(s:, edit r:): return false
+		ins.a=as_u64(wb_u32(s:, edit r:))
+		if code>=0x5c and code<=0x66: ins.b=as_u64(wb_u32(s:, edit r:))
+		return r.code==0
+	if code==0x72: return true
+	return wb_fail(edit r:, code: WE_FE_SUB, at: ins.pos, x: as_u64(code), y: 0)
+
+// Handlers of try_table (tag and label) or of a resume table.
+fn wb_clauses(s: Slice[u8], edit r: WbRd, resume: bool) -> bool:
+	facets fuel
+	var desc=WB_DESC_CATCHES
+	if resume: desc=WB_DESC_RESUME
+	let n=wb_size(s:, edit r:, limit: 10000, desc:)
+	for i in 0..<n:
+		let kind=wb_u8(s:, edit r:)
+		if r.code!=0: return false
+		if resume:
+			if kind>1: return wb_fail(edit r:, code: WE_LEADING, at: r.pos-1, x: as_u64(kind), y: as_u64(WB_DESC_ON))
+			let tag=wb_u32(s:, edit r:)
+			if kind==0:
+				let label=wb_u32(s:, edit r:)
+		else:
+			if kind>3: return wb_fail(edit r:, code: WE_LEADING, at: r.pos-1, x: as_u64(kind), y: as_u64(WB_DESC_CATCH))
+			let first=wb_u32(s:, edit r:)
+			if kind<2:
+				let label=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+	return r.code==0
+
+// Reads one operator. br_table keeps its count in a, the offset of its
+// targets in b and its default in c.
+fn wb_op(s: Slice[u8], edit r: WbRd, edit ins: WbIns) -> bool:
+	facets fuel
+	ins=wb_ins0()
+	ins.pos=r.pos
+	let code=wb_u8(s:, edit r:)
+	if r.code!=0: return false
+	ins.op=code
+	if code<=1 or code==5 or code==0x0a or code==0x0b or code==0x0f or code==0x19 or code==0x1a or code==0x1b: return true
+	if (code>=0x45 and code<=0xc4) or code==0xd1 or code==0xd3 or code==0xd4: return true
+	if code==2 or code==3 or code==4 or code==6:
+		ins.a=as_u64(wb_blocktype(s:, edit r:))
+		return r.code==0
+	if (code>=7 and code<=9) or (code>=0x0c and code<=0x0d) or code==0x10 or code==0x12 or code==0x14 or code==0x15 or code==0x18 or (code>=0x20 and code<=0x26) or code==0x3f or code==0x40 or code==0xd2 or code==0xd5 or code==0xd6 or code==0xe0 or code==0xe2:
+		ins.a=as_u64(wb_u32(s:, edit r:))
+		return r.code==0
+	if code==0x11 or code==0x13 or code==0xe1 or code==0xe5:
+		ins.a=as_u64(wb_u32(s:, edit r:))
+		ins.b=as_u64(wb_u32(s:, edit r:))
+		return r.code==0
+	if code==0x0e:
+		let n=wb_size(s:, edit r:, limit: 131072, desc: WB_DESC_BR_TABLE)
+		ins.a=as_u64(n)
+		ins.b=as_u64(r.pos)
+		for i in 0..<n:
+			let t=wb_u32(s:, edit r:)
+			if r.code!=0: return false
+		ins.c=as_u64(wb_u32(s:, edit r:))
+		return r.code==0
+	if code==0x1c:
+		let n=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		if n!=1: return wb_err(edit r:, code: WE_ARITY)
+		ins.a=as_u64(wb_valtype(s:, edit r:))
+		return r.code==0
+	if code==0x1f:
+		ins.a=as_u64(wb_blocktype(s:, edit r:))
+		if r.code!=0: return false
+		return wb_clauses(s:, edit r:, resume: false)
+	if code>=0x28 and code<=0x3e: return wb_memarg(s:, edit r:, edit ins:)
+	if code==0x41:
+		ins.a=wb_signed(s:, edit r:, kind: 0)
+		return r.code==0
+	if code==0x42:
+		ins.a=wb_signed(s:, edit r:, kind: 1)
+		return r.code==0
+	if code==0x43:
+		ins.a=as_u64(wb_u32le(s:, edit r:))
+		return r.code==0
+	if code==0x44:
+		ins.a=wb_u64le(s:, edit r:)
+		return r.code==0
+	if code==0xd0:
+		ins.a=as_u64(wb_heap(s:, edit r:, nullable: true))
+		return r.code==0
+	if code==0xe3 or code==0xe4:
+		ins.a=as_u64(wb_u32(s:, edit r:))
+		if code==0xe4: ins.b=as_u64(wb_u32(s:, edit r:))
+		if r.code!=0: return false
+		return wb_clauses(s:, edit r:, resume: true)
+	if code==0xfb: return wb_op_fb(s:, edit r:, edit ins:)
+	if code==0xfc: return wb_op_fc(s:, edit r:, edit ins:)
+	if code==0xfd: return wb_fail(edit r:, code: WE_SIMD_OP, at: ins.pos, x: as_u64(code), y: 0)
+	if code==0xfe: return wb_op_fe(s:, edit r:, edit ins:)
+	return wb_fail(edit r:, code: WE_ILLEGAL, at: ins.pos, x: as_u64(code), y: 0)
+
+// skip_const_expr: operators up to and including the first end.
+fn wb_skip_expr(s: Slice[u8], edit r: WbRd) -> bool:
+	facets fuel
+	var ins=wb_ins0()
+	while r.code==0:
+		if not wb_op(s:, edit r:, edit ins:): return false
+		if ins.op==0x0b: return true
+	return false

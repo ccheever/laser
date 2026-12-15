@@ -1,0 +1,67 @@
+// Job counters are releases, outcomes, cancellations, forks, inputs
+// replayed and carrier deliveries. The adapter lends engine handles.
+// Events request selection, injection, delivery and witness retention.
+@export_abi
+pub fn vfy_call_probe(edit job: Slice[u64], event: u32, a,b,c: bool, n: u64) -> u32:
+  if job.len<6: return 0
+  if event==0:
+    if (a and b) or (not a and c):
+      job[2]+=1
+      return 1
+    job[0]+=1
+    return 2
+  if event==1:
+    if a: return 3
+    if b: return 1
+    return 4
+  if event==2:
+    if n==0: return 5
+    if n==1: return 6
+    if n==2 or (n==3 and a): return 7
+    return 1
+  if event==3:
+    if not a: return 8
+    if not b or c: return 9
+    job[3]+=1
+    job[4]+=n
+    return 10
+  if event==4:
+    job[5]+=n
+    if not a or b: return 11
+    job[1]+=1
+    if c: return 1
+    return 12
+  if event==5:
+    if a: return 1
+    return 13
+  if event==6:
+    if not a and not c: return 14
+    if a and b: return 15
+    return 1
+  return 0
+
+@export_abi
+pub fn vfy_call_text(op: u32,source,target,path: Slice[u8],ticket: u64,edit dst: Slice[u8]) -> u64:
+  if op==8: return vfy_append(edit dst:,at: 0,data: b"the call did not replay")
+  if op==9: return vfy_append(edit dst:,at: 0,data: b"the replay did not leave the same call live")
+  if op==11:
+    let p=vfy_append(edit dst:,at: 0,data: b"failure delivery was ")
+    return vfy_append(edit dst:,at: p,data: source)
+  if op==14:
+    var p=vfy_append(edit dst:,at: 0,data: source)
+    p=vfy_append(edit dst:,at: p,data: b": ")
+    return vfy_append(edit dst:,at: p,data: target)
+  if op<4 or op>7: return 0
+  var p=vfy_append(edit dst:,at: 0,data: b"app call ")
+  p=vfy_append(edit dst:,at: p,data: source)
+  if op==4:
+    p=vfy_append(edit dst:,at: p,data: b" has no declared failure target ")
+    return vfy_append(edit dst:,at: p,data: target)
+  p=vfy_append(edit dst:,at: p,data: b" (")
+  p=vfy_append(edit dst:,at: p,data: target)
+  p=vfy_append(edit dst:,at: p,data: b") ticket ")
+  p=vfy_decimal(edit dst:,at: p,value: ticket)
+  if op==5: p=vfy_append(edit dst:,at: p,data: b" with UnknownSource after ")
+  if op==6: p=vfy_append(edit dst:,at: p,data: b" with BadArguments after ")
+  if op==7: p=vfy_append(edit dst:,at: p,data: b" with Unavailable after ")
+  return vfy_append(edit dst:,at: p,data: path)

@@ -1,0 +1,50 @@
+// svg_default.rs, svg. Fastest axis last.
+@export_abi
+pub fn lc_replaced_svg(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=64 or row.len<3: return false
+	row[0]=109
+	if (index/16)==1: row[0]=401
+	if (index/16)==2: row[0]=611
+	if (index/16)==3: row[0]=1009
+	row[1]=as_i32((index/8)%2)
+	row[2]=as_i32(index%8)
+	return true
+
+fn lcr_default(edit w: Slice[i32], index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,3]=fixed_new()
+	if not lc_replaced_svg(index:, edit row: p.as_mut_slice()): return 0
+	let root=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: p[0])
+	let _=lcg_put(edit w:, id: root, key: 0, t: 2+3*p[1], a: 0)
+	for i in 0..<2:
+		let svg=lcr_svg(edit w:, width: -1, height: -1)
+		let _=lcg_put(edit w:, id: svg, key: 0, t: 2, a: 0)
+		if p[2]%2==1:
+			let _=lcg_put(edit w:, id: svg, key: 28, t: 0, a: 0)
+			let _=lcg_put(edit w:, id: svg, key: 29, t: 0, a: 0)
+		if p[2]>=2:
+			var limit: i32=61
+			if p[2]>=4: limit=100
+			if p[2]>=6: limit=163
+			let _=lcg_put(edit w:, id: svg, key: 9, t: 3, a: limit)
+		let _=lcg_attach(edit w:, parent: root, child: svg)
+	return root
+
+@export_abi
+pub fn lc_replaced_tree(kind, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if kind==8 or kind==9: return lcr_control(kind:, index:, edit dst:)
+	var w: FixedArray[i32,512]=fixed_new()
+	w[0]=16
+	var root: u32=0
+	if kind==0: root=lcr_leaf(edit w: w.as_mut_slice(), index:)
+	if kind==1: root=lcr_minimum(edit w: w.as_mut_slice(), index:)
+	if kind==2: root=lcr_preferred(edit w: w.as_mut_slice(), index:)
+	if kind==3: root=lcr_positioned(edit w: w.as_mut_slice(), index:)
+	if kind==4: root=lcr_default(edit w: w.as_mut_slice(), index:)
+	if kind==5: root=lcr_ratio(edit w: w.as_mut_slice(), index:)
+	if kind==6: root=lcr_inline(edit w: w.as_mut_slice(), index:)
+	if kind==7: root=lcr_natural(edit w: w.as_mut_slice(), index:)
+	if root==0: return -2
+	return lcg_publish(w: w.as_slice(), root:, edit dst:)

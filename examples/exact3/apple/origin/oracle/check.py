@@ -38,7 +38,7 @@ def source():
         Path('vendor/engine/origin/types.lsrk').read_text(),
         section('engine/origin/links','fn eo_from_bits','// Plan facts'),
         section('engine/origin/links','pub fn eo_unbits','// Digests'),
-        section('apple/links','pub fn apple_links_select','// BorderGrid'),
+        section('apple/links','pub fn apple_links_create','// BorderGrid'),
         Path('vendor/apple/links.lsrk').read_text().split('// Probe the plan')[1].split('\n',1)[1],
         section('store/file-host/native/native','pub fn fh_partition_segment','@export_abi'),
         Path('lib.lsrk').read_text(),
@@ -52,6 +52,7 @@ def source():
         Path('begin.lsrk').read_text(),
         Path('attempt.lsrk').read_text(),
         Path('directory.lsrk').read_text(),
+        Path('diagnostic.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
@@ -65,6 +66,7 @@ def build(src):
     assert q['verification_mode']=='lean4'
     a=q['lean_ir']['approved']
     report['queue_lean']=dict(approved=a,residual=q['lean_ir']['total']-a)
+    if mode=='owner': return
     file=work/'ao.lsrk'
     file.write_text(src)
     abi=work/'abi'
@@ -86,7 +88,7 @@ def replay(rows,private=True):
             continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
     if not private: return '\n'.join(tests)
-    return '\n'.join(tests)+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
+    return '\n'.join(tests)+Path('oracle/attempt.lsrk').read_text()+Path('oracle/diagnostic.lsrk').read_text()+Path('oracle/begin.lsrk').read_text()+Path('oracle/presentation.lsrk').read_text()+'\n'+Path('oracle/private.lsrk').read_text()+Path("oracle/queue.lsrk").read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -139,6 +141,8 @@ def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
         args+=['-Ldependency='+str(work),'-Lnative='+str(work),'-lstatic=ao','-lstatic=queue']
     for name,addition in additions.items():
         with (out/'src'/name).open('a') as f: f.write('\n'+addition)
+    if 'startup-probe' in active and sys.platform.startswith('linux'):
+        args+=['-C','link-arg='+str(work/'libmain_thread.a')]
     if native: args+=integration.FLAGS.split()
     if optimized: args.append("-O")
     for feature in active: args+=['--cfg',f'feature="{feature}"']
@@ -153,7 +157,13 @@ def overlay(tree,features,additions,adapt=False,optimized=False,native=False):
 
 def harvest(tree):
     exe=overlay(tree,[],{'collection.rs':Path('oracle/collection.rs').read_text(),
-                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
+                    'directory.rs':Path('oracle/directory.rs').read_text(),'presentation.rs':'use exact_engine_api::scroll_observation as scroll;\n'+Path('oracle/view.rs').read_text(),'attempt.rs':'''fn remaining(time: Option<std::time::Duration>) -> u64 {
+    time.unwrap_or_default().as_nanos() as u64
+}
+unsafe fn host_path(p: *const std::ffi::c_char) -> std::path::PathBuf {
+    std::path::PathBuf::from(std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned())
+}
+'''+Path('oracle/attempt.rs').read_text()+Path('oracle/host.rs').read_text(),'lib.rs':Path('oracle/product.rs').read_text(),'clock.rs':Path('oracle/clock.rs').read_text()})
     log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
@@ -164,6 +174,7 @@ def harvest(tree):
 def generated(tree):
     libs,paths,_=artifacts(tree,[])
     args=['rustc','-O','--edition=2021','generated.rs','-Lnative=.','-lstatic=ao',
+          '--extern','exact_store_file_host='+str(libs['exact_store_file_host']),
           '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
     shutil.copyfile('oracle/generated.rs',work/'generated.rs')
@@ -187,9 +198,30 @@ def vendor():
         if rel.parts[0]=='base': print(path,'snapshot',latest.name)
     report['snapshot']=latest.name
 
+def sample(src):
+    # Compile each isolated mutant with the focused input generator.
+    file=work/'sample.lsrk'
+    file.write_text(src.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
+    run([laser,'build',file,'--lean','--target=wasm32','-o','sample.wasm'],rung=2)
+    count=int(run(['node',root/'oracle/wasm.js','sample.wasm'],rung=2))
+    assert count==src.count('pub fn test_ao_') and count>0
+
+def mutate():
+    table=work/'sweep.tsv'
+    if table.exists(): table.unlink()
+    run([root/'oracle/mutate.sh',table],root,rung=2)
+    report['kmutate']=seeds.sweep(table)
+    shutil.copyfile(table,'mutation-sweep.tsv')
+    print(report['kmutate'],flush=True)
+
 def main():
+    if mode=='mutate': return mutate()
     src=source()
-    if mode in ('view','url','clock','begin','directory','collection'):
+    if mode=='sample':
+        import focus
+        if sys.argv[2]=='fifo': return sample(fifo.source())
+        return focus.focused(sys.argv[2],src,replay,sample)
+    if mode in ('view','url','clock','begin','directory','collection','diagnostic','attempt','lib'):
         import focus
         return focus.focused(mode,src,replay,test)
     if mode=="fifo": return test(fifo.source())
@@ -206,14 +238,21 @@ def main():
     if mode=='owner': return
     tree=Path(os.environ['RUST_TREE']).resolve()
     report['rustc']=run(['rustc','--version']).strip()
+    if sys.platform.startswith('linux'):
+        run(['cc','-c',root/'oracle/linux.c','-o','main_thread.o'])
+        run(['ar','rcs','libmain_thread.a','main_thread.o'])
+        host_flag='-Clink-arg='+str(work/'libmain_thread.a')
+        os.environ['RUSTFLAGS']=(os.environ.get('RUSTFLAGS','')+' '+host_flag).strip()
+        report['probe_host']='Linux gettid == getpid'
     if mode=="bench":
         import bench
         bench.measure(tree,work,run)
         return bench.integrated(tree,work,overlay)
     if mode=='native':
         return integration.native(tree,work,run,overlay,report,[])
-    if mode=='matrix':
-        integration.run_matrix(tree,work,run,overlay,report)
+    if mode in ('integrated','matrix'):
+        integration.run_matrix(tree,work,run,overlay,report,compact=True)
+        (work/'integrated-tests.json').write_text(json.dumps(report,indent=2)+'\n')
         print(report['integration'])
         return
     rows=harvest(tree)
@@ -226,6 +265,7 @@ def main():
     test(suite)
     wasm(suite)
     generated(tree)
+    audit.bypass(work,run,report)
     seeds.check(src,replay(rows),test,report)
     integration.run_matrix(tree,work,run,overlay,report)
     import csv
@@ -238,6 +278,7 @@ def main():
         assert all(Path(k).exists() for k in row['k_paths'].split())
         assert int(row['rung'])<=2
     report['coverage']={str(i):sum(int(r['rung'])==i for r in ledger) for i in range(5)}
+    mutate()
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__': main()

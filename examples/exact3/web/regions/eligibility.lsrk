@@ -1,0 +1,148 @@
+const WEB_REGIONS_REPEATED_MANIFEST: u64=8192
+const WEB_REGIONS_SPARSE: u32=4294967295
+
+@export_abi
+pub fn web_regions_share_url(shells, documents, routes: u32) -> bool:
+	return shells>=8 or as_u64(documents)*(as_u64(routes)+2)>WEB_REGIONS_REPEATED_MANIFEST
+
+// Slot flags are owner, persisted, literal. Routes carry render policy
+// and a separate notfound bit. Bit 0 of the result admits request regions,
+// bit 1 admits data splitting and bit 2 admits a deferred session.
+@export_abi
+pub fn web_regions_read(router: u32, slots, routes: Slice[u8], resources, mutations, browser, windowed, addressed, synchronous, drag, pages: bool) -> i32:
+	facets no_gc, fuel
+	if router==WEB_REGIONS_SPARSE: return 0
+	if router>=slots.len: return -3
+	var supported=not resources and not mutations and not browser and not windowed
+	for i in 0..<slots.len:
+		let row=slots[i]
+		if (row&3)!=0: supported=false
+		if i!=router and ((row&4)==0 or (row>>3)>2): supported=false
+	var request=false
+	var authored: u32=0
+	for i in 0..<routes.len:
+		let route=routes[i]
+		if (route&127)==3: request=true
+		if (route&128)==0: authored+=1
+	var result_bits: i32=0
+	if supported:
+		result_bits=4
+		if request: result_bits+=1
+	let local=not resources and not request and (authored>=8 or pages)
+	if not synchronous and not windowed and not drag and (mutations or addressed or local): result_bits+=2
+	return result_bits
+
+// Each instruction is (opcode, argument zero, pc) in exact-plan wire order.
+// Bit 0 is a router write, 1 a stack operation (including writes), 2 any
+// non-projectable use. Top only consumes a load from this same body.
+@export_abi
+pub fn web_regions_router(router: u32, ops: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if ops.len%3!=0: return -3
+	var flags: i32=0
+	let n=ops.len/3
+	for i in 0..<n:
+		let p=i*3
+		let op=ops[p]
+		let arg=ops[p+1]
+		if op==34 and router!=WEB_REGIONS_SPARSE and arg==router: return 7
+		if op==33 and (arg&255)>=8 and (arg&255)<=15: flags=6
+		if op==6 and router!=WEB_REGIONS_SPARSE and arg==router:
+			if i+1==n or ops[p+5]<=ops[p+2] or ops[p+3]!=33 or ops[p+4]!=16: flags=flags|4
+	return flags
+
+@export_abi
+pub fn web_regions_admit_stack(views, fragment, stateful, reads_url: bool) -> u32:
+	if not views: return 0
+	if fragment: return 1
+	if not stateful and reads_url: return 2
+	return 0
+
+@export_abi
+pub fn web_regions_fragment(entry, field: u32, unique: bool, derives, ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if ops.len%3!=0: return false
+	for i in 0..<ops.len/3:
+		let p=i*3
+		if ops[p]==33 and ops[p+1]==61: return true
+		if ops[p]!=12 or ops[p+1]!=field: continue
+		if unique: return true
+		if p==0 or ops[p-1]>=ops[p+2]: continue
+		if ops[p-3]==33 and ops[p-2]==16: return true
+		if ops[p-3]==7 and ops[p-2]<derives.len and derives[ops[p-2]]==entry: return true
+	return false
+
+// Each frame references a node. A guard (indexed or indirect) on an
+// enclosing region is treated like an unbaked arm for this walk.
+@export_abi
+pub fn web_regions_frames(nodes, arms, frames: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if nodes.len%2!=0 or arms.len%3!=0: return -3
+	for i in 0..<frames.len:
+		if frames[i]>=nodes.len/2: return -3
+		let offset=frames[i]*2
+		let visible=web_regions_included(nodes:, arms:, parent: nodes[offset], arm: nodes[offset+1])
+		if visible<0: return visible
+		if visible==0: return 1
+	return 0
+
+// An absent tab subject skips the region. A tab without a redirect
+// projects the region itself. The wire uses id+1, zero and MAX.
+@export_abi
+pub fn web_regions_views(nodes, arms, sites, subjects: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if sites.len%2!=0 or sites.len/2!=subjects.len: return -3
+	if dst.len<subjects.len: return -1
+	for i in 0..<subjects.len: dst[i]=0
+	for i in 0..<subjects.len:
+		let subject=subjects[i]
+		if subject==0: continue
+		var id=i
+		if subject!=WEB_REGIONS_SPARSE: id=subject-1
+		if id>=subjects.len: return -3
+		let visible=web_regions_included(nodes:, arms:, parent: sites[id*2], arm: sites[id*2+1])
+		if visible<0: return -3
+		dst[id]=as_u32(visible)
+	return as_i64(subjects.len)
+
+@export_abi
+pub fn web_regions_addressed(router: u32, routes: Slice[u8], ops: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if router==WEB_REGIONS_SPARSE or ops.len%3!=0: return false
+	for i in 0..<routes.len:
+		if (routes[i]&127)==3: return false
+	for i in 0..<ops.len/3:
+		if ops[i*3]==6 and ops[i*3+1]==router: return true
+	return false
+
+// A validation derive can require a router only if an action may
+// write one of its inputs. Use a slot bitmap once for all derives.
+@export_abi
+pub fn web_regions_needs(router, slots: u32, stack, url: bool, ops, spans, bodies: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if stack and url: return 1
+	let flags=web_regions_router(router:, ops:)
+	if flags<0 or spans.len%3!=0: return -3
+	if (flags&4)!=0: return 1
+	var writes: Arena[u8]=arena_new(0)
+	for i in 0..<slots:
+		if not writes.push(0): return -1
+	for i in 0..<ops.len/3:
+		if ops[i*3]==34:
+			let id=ops[i*3+1]
+			if id>=slots: return -3
+			writes[id]=1
+	for i in 0..<spans.len/3:
+		if spans[i*3]!=4: continue
+		let off=spans[i*3+1]
+		let count=spans[i*3+2]
+		if off>bodies.len or count>bodies.len-off or count%3!=0: return -3
+		let body=bodies.tail(off).take(count)
+		for j in 0..<count/3:
+			if body[j*3]!=6: continue
+			let id=body[j*3+1]
+			if id>=slots: return -3
+			if writes.at(id)!=0:
+				if (web_regions_router(router:, ops: body)&4)!=0: return 1
+				break
+	return 0

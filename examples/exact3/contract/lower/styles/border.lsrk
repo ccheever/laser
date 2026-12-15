@@ -1,0 +1,185 @@
+// Named lengths come from the same schema as the kernel. The word
+// splitter already removes CSS whitespace at both ends.
+fn cl_border_named(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if word.len<7 or not sc_ci(a: word.take(7), b: b"-exact-"): return false
+  let lengths=sc_group(b"lengths")
+  let count=sc_len(lengths)
+  for i in 0..<count:
+    let at=sc_child(p: lengths, i:)
+    if sc_ci(a: word.tail(7), b: SC_ROM.tail(at+5).take(sc_len(at))): return true
+  return false
+
+fn cl_border_width(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_border_named(word): return true
+  var end=word.len
+  if end>=2 and word[end-2]==112 and (word[end-1]==120 or word[end-1]==116): end-=2
+  let parsed=num_css_f32(word.take(end))
+  if parsed.status!=0: return false
+  let bits=as_u32(parsed.bits)
+  if (bits&2147483647)==0: return true
+  return bits<2147483648 and end<word.len
+
+// Keywords 1..6 name a supported style, 7 an unsupported one,
+// 8..10 a named width, 11 a length and 0 a colour candidate.
+fn cl_border_kind(word: Slice[u8], rule: bool) -> u32:
+  facets no_gc, fuel
+  if sc_ci(a: word, b: b"none"): return 1
+  if sc_ci(a: word, b: b"hidden"): return 2
+  if sc_ci(a: word, b: b"solid"): return 3
+  if sc_ci(a: word, b: b"inset"):
+    if rule: return 7
+    return 4
+  if sc_ci(a: word, b: b"dotted"):
+    if rule: return 7
+    return 5
+  if sc_ci(a: word, b: b"dashed"):
+    if rule: return 7
+    return 6
+  if sc_ci(a: word, b: b"double") or sc_ci(a: word, b: b"groove"): return 7
+  if sc_ci(a: word, b: b"ridge") or sc_ci(a: word, b: b"outset"): return 7
+  if sc_ci(a: word, b: b"thin"): return 8
+  if sc_ci(a: word, b: b"medium"): return 9
+  if sc_ci(a: word, b: b"thick"): return 10
+  if cl_border_width(word): return 11
+  return 0
+
+fn cl_border_style(style, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if style==2: return cl_atom_piece(text: b"hidden", n: pos, edit dst:)
+  if style==3: return cl_atom_piece(text: b"solid", n: pos, edit dst:)
+  if style==4: return cl_atom_piece(text: b"inset", n: pos, edit dst:)
+  if style==5: return cl_atom_piece(text: b"dotted", n: pos, edit dst:)
+  if style==6: return cl_atom_piece(text: b"dashed", n: pos, edit dst:)
+  return cl_atom_piece(text: b"none", n: pos, edit dst:)
+
+fn cl_border_duplicate(name: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  if kind==0: n=cl_put(edit dst:, pos: n, part: b"` needs a width, style or color")
+  if kind==1: n=cl_put(edit dst:, pos: n, part: b"` has more than one line style")
+  if kind==2: n=cl_put(edit dst:, pos: n, part: b"` has more than one line width")
+  if kind==3: n=cl_put(edit dst:, pos: n, part: b"` has more than one color")
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_border_unsupported(name, word: Slice[u8], rule: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00CSS line style `")
+  n=cl_put(edit dst:, pos: n, part: word)
+  n=cl_put(edit dst:, pos: n, part: b"` in `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is not implemented by native painters; supported styles are ")
+  if rule:
+    n=cl_put(edit dst:, pos: n, part: b"none, hidden and solid")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"none, hidden, solid, inset, dotted and dashed")
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_border_color_error(name, text, word, lead: Slice[u8], reply: u8, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  if reply==3:
+    n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00")
+    n=cl_put(edit dst:, pos: n, part: lead)
+  else if reply==9:
+    n=cl_put(edit dst:, pos: 0, part: b"forma-unknown-token\x00`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"=\"")
+    n=cl_put(edit dst:, pos: n, part: text)
+    n=cl_put(edit dst:, pos: n, part: b"\"`: `")
+    n=cl_put(edit dst:, pos: n, part: word)
+    n=cl_put(edit dst:, pos: n, part: b"` is no token of this app's design and no role")
+  else:
+    n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+    n=cl_put(edit dst:, pos: n, part: word)
+    n=cl_put(edit dst:, pos: n, part: b"` is not an admitted `")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` width, style or color; widths are nonnegative px/pt lengths, `-exact-hairline` or thin/medium/thick")
+  return cl_tags_failure(p: 1, size: n)
+
+// A role is relative to the rejected word. Keep that spelling while
+// moving its range into the original attribute for the suggested edit.
+@export_abi
+pub fn cl_styles_border_hint(name, text, word: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_NONE
+  if start>text.len or word.len>text.len-start: return CL_NONE
+  if not text.eq_at(start,word): return CL_NONE
+  var hint: FixedArray[u32,3]=fixed_new()
+  let found=cl_edits_role_hint(text: word, colour: true, edit result: hint.as_mut_slice())
+  if found==CL_NONE: return CL_NONE
+  if found==0: return 0
+  let token=word.take(hint[1]).tail(hint[0])
+  if not cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: start): return CL_NONE
+  return cl_edits_lead(attr: name, text:, word: token, hint: hint.as_slice(), edit dst:)
+
+// The service reports dynamic paint admission, then a role edit for
+// rejected colours. Only a dotted identifier needs theme membership.
+// Theme replies are 8 plus bits for bound, named, scale and length.
+// A bound unnamed token with neither kind has reply 9.
+fn cl_border_query(name, text, word, lead: Slice[u8], i: u32, reply: u8, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if reply==0: return cl_tags_failure(p: 2, size: i)
+  if reply==1: return 0
+  if reply==2:
+    let start=base_find(s: text, needle: word, start: 0)
+    if start<0 or dst.len<4: return CL_TAGS_BAD
+    if cl_atom_emit(n: 0, x: as_u64(start), size: 4, edit dst:)==CL_NONE: return CL_TAGS_BAD
+    return cl_tags_failure(p: 3, size: i)
+  if reply==4 and forma_is_name(word) and base_find(s: word, needle: b".", start: 0)>=0:
+    return cl_tags_failure(p: 4, size: i)
+  if (reply>4 and reply<8) or reply>23: return CL_TAGS_BAD
+  return cl_border_color_error(name:, text:, word:, lead:, reply:, edit dst:)
+
+fn cl_border_result(text: Slice[u8], offsets: Slice[u32], width, kind, style, color: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  if kind==11:
+    let word=text.take(offsets[2*width+1]).tail(offsets[2*width])
+    n=cl_atom_piece(text: word, n: 0, edit dst:)
+  else if kind==8:
+    n=cl_atom_piece(text: b"1px", n: 0, edit dst:)
+  else if kind==10:
+    n=cl_atom_piece(text: b"5px", n: 0, edit dst:)
+  else:
+    n=cl_atom_piece(text: b"3px", n: 0, edit dst:)
+  n=cl_border_style(style:, pos: n, edit dst:)
+  if color==CL_NONE:
+    n=cl_atom_piece(text: b"currentcolor", n:, edit dst:)
+  else:
+    let word=text.take(offsets[2*color+1]).tail(offsets[2*color])
+    n=cl_atom_piece(text: word, n:, edit dst:)
+  return cl_tags_failure(p: 0, size: n)
+
+@export_abi
+pub fn cl_styles_border(name, text, replies, lead: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(lead): return CL_TAGS_BAD
+  let count=cl_styles_words(text:, atom: false, edit dst: offsets)
+  if count==CL_NONE or count>replies.len: return CL_TAGS_BAD
+  if count==0: return cl_border_duplicate(name:, kind: 0, edit dst:)
+  let rule=cl_same(a: name, b: b"column-rule")
+  var width=CL_NONE
+  var kind: u32=0
+  var style: u32=0
+  var color=CL_NONE
+  for i in 0..<count:
+    let word=text.take(offsets[2*i+1]).tail(offsets[2*i])
+    let token=cl_border_kind(word:, rule:)
+    if token==0:
+      let result=cl_border_query(name:, text:, word:, lead:, i:, reply: replies[i], edit dst:)
+      if result!=0: return result
+      if color!=CL_NONE: return cl_border_duplicate(name:, kind: 3, edit dst:)
+      color=i
+    else if token==7:
+      return cl_border_unsupported(name:, word:, rule:, edit dst:)
+    else if token<7:
+      if style!=0: return cl_border_duplicate(name:, kind: 1, edit dst:)
+      style=token
+    else:
+      if width!=CL_NONE: return cl_border_duplicate(name:, kind: 2, edit dst:)
+      width=i
+      kind=token
+  return cl_border_result(text:, offsets:, width:, kind:, style:, color:, edit dst:)

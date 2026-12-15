@@ -491,3 +491,173 @@ results are recorded in evidence.json, with no timeouts. The older
 revalidate.lsrk line 4 equivalent remains in the ledger but was not
 drawn this time. The release products retained 0, 2 and 11 leaf symbols,
 respectively, with one driver, one entry and no unrelated symbols.
+
+## Second independent audit and compiler update 4
+
+[observed] The second audit used 3b5476346, transaction 59a539a16
+and compiler 2f0700f0. The new checkout joined 49a000de2 and compiler
+9d7587d8. The committed snapshot check first failed with
+`AssertionError: compiler pin changed`. Compared with the previous
+clean archive, owned functions have 308 residual sites on each
+target, down from 309. Comparing multisets of function name,
+expression bytes and site kind showed no added residual. The removed
+site was arithmetic overflow on state[1]=next+1 in la_txn_review_answer.
+Increment is guarded by next being strictly below the question count.
+
+[observed] A focused copy of test_la_txn_detached_order passed
+1/1, then failed 0/1 after deleting the insert exception. Pilot,
+optimized native and checked native agreed. The original Rust
+reparent fixture reported Some(1) and restored both epochs. The
+first wider fixture borrowed the job immutably during a mutable
+push and failed E0502. Reading the epoch before the push fixed it.
+
+[observed] The first instrumentation pass failed preprocessing with
+`('restore_observation', 4)`. The overlay generator puts the method
+closing brace at column zero. Scoping calls to the next method
+resolved that problem. The first runtime probe then found no witness
+for leaf_effect, touch_effect, walk_charge, wide or wide_credit.
+The added leaf membership fixture observes dirty and undo lengths
+and the parent epoch. Walking one edge observes depth and spend.
+The 128th insertion behind an epoch edit leaves 128, then 127,
+then 127 children across one-credit polls and finishes with Some(2).
+Each result is independently captured from the original Rust job.
+
+[observed] The scratch adapter with six named unused results passed
+the 34-row stock comparison. The private substitution probe failed
+with `discarded successful K answer` and listed la_txn_close_request,
+la_txn_end_enter, la_txn_restore_epoch, la_txn_suspend, root_release
+and root_select. The intact instrumented integration refused all
+57 early returns and 62 successful-result changes.
+
+[observed] The detached API catalog matched all nine inputs of the
+shared vendor check. Adding a newline to the scratch text copy
+raised ValueError. All nine assigned paths occurred exactly once in
+549 coverage files under examples/exact3. The lead's joined launcher
+failed with `AssertionError: update the recorded compiler pin`. Its
+oracle/compiler-pin was still 2f0700f0. The group has no authority
+to change it. The following diagnostic uses the installed 9d7587d8
+compiler and the shared build and peer replay functions directly.
+
+[observed] The separate 9d7587d8 peer diagnostic resolved 2,575 names
+across all 12 groups. Both targets approved 7,393 of 12,871 sites and
+retained 5,478 checks. The linked Wasm module had zero imports and
+passed 66,112 product comparisons. The peer replay covered 1,024 host
+cases, 480 forward cases in 24 batches, 35 private session tests and
+205 projection pairs in 13 batches. The lead launcher remains blocked
+by its recorded pin.
+
+[observed] I applied each of the 12 mutations from the second audit
+to a separate transaction replay from archive 1939b61f5. The focused
+worker compared each selection before and after the change. All 12
+mutants failed a test with no fuel exhaustion. For m1, the first small
+case still passed. The complete set of 52 reachable cases returned
+51 passed and 1 failed. For m11 the three direct cases returned 2
+passed and 1 failed. The 270-case native entry diagnostic reached
+all 140 functions and reproduced the committed reach.tsv exactly.
+
+[observed] Nine alternating benchmark pairs used the same 32,768 bytes
+of heap storage and computed the same hash on each side. The medians
+were 4.760 ms for Rust and 8.758 ms through K under concurrent build
+load. See oracle/bench-update4.csv for the variation. The measurements
+cover heap storage and include the generated binding calls.
+
+[observed] The clean git archive of 1939b61f5 completed ./check.sh
+from 08:21:40 to 08:33:57 Pacific on 2026-12-15. All 707 hashes and
+file timestamps under layout/api matched before and after. A separate
+build without RUST_TREE, EXACT3_BASE or LANE_ROOT produced the same
+K join. The snapshot check passed after copying the fresh evidence.
+The compiler and Lean binary digests matched the files used. Both
+targets approved 7,351 of 12,853 sites, leaving 5,502 residual.
+
+[observed] Both configurations passed 115 layout and 65 grid tests
+with zero ignored. Five example invocations matched per configuration,
+plus 138 turn rows, 20 root rows, 34 private observations and three
+panic messages. Each binding refused both an early return and a changed
+successful result. The 62 substitutions failed 48 invocations, changed
+13 sets of private observations and changed one example output.
+The 15-file sample refused 250 mutations and recorded ten documented
+equivalents with no timeouts. The five targeted changes failed 20, 1,
+1, 1 and 26 cases respectively. The release checks kept 0, 2 and 11
+leaf symbols and no unrelated symbols.
+
+## Third independent audit and compiler update 5
+
+[observed] At 513a16a27 the toolchain selected 91ed8193. The snapshot
+from update 4 stopped at `AssertionError: compiler pin changed`. Both
+new targets approve 7,378 of 12,912 sites, leaving 5,534 residual.
+Comparing the function, expression and site kind of the residuals in
+the 15 production files gives 307 on each target, down from 308. New
+sites are the two calls into the chain helpers and the checked debit.
+The old debit and loop subtraction disappeared. The other two removed
+sites were widened additions for retirement capacity and receipt space.
+The adapter calls the debit only for a present ancestor. Such an entry
+counts the chain that is about to leave, so its count must be positive.
+
+[observed] The reviewer's N2 accepted all 30 reachable tests before
+the new vector. Repeating a layout ID in a warmed job gave one node,
+one short circuit and an empty receipt list in Rust, both with and
+without the patch. Only the former case recorded a new live patch.
+Linking the mutated K and repeating the private comparison changed
+exactly the last field of `TXN inside true 1 1 0 true` to false.
+The first Rust fixture failed E0308 because the cache stores boxed
+observations. Supplying the actual Box fixed that mismatch.
+
+[observed] The first replacement of the driver's answer with 255
+made the reviewer's range check panic at `(1..=8).contains(...)`.
+The fallback still printed the original dimensions and exited zero
+when PRINT became DROP. The new probe rejected the fallback because
+the output did not change. The intact driver reached
+the release loop and exited without printing. The remaining command
+trials and successful slice edits are recorded by binding name in
+the second overlay. Four initially had no witness. A direct release
+poll, escalation of an unobserved child and the work and serial of
+the warmup solve exposed those results. A single changed completion
+allows the next drain to make progress.
+
+[observed] Root lookup now gets an input-ordered projection, eight
+bytes per root plus the Rust Vec header, allocated once per review.
+The K scan compares both index and generation and returns the first
+match. It remains linear per query. The chain protocol needs no copy
+of the stored keys. K issues a batch and its completion bit, then
+debits the counts lent by the live map. A 65-element test leaves one
+entry at count one, then none. The following commit evicts the patch.
+Rust still owns the live map and typed chain, root payloads and job
+providers. The tree group's style and undo rows and the jobs group's
+job and cold rows still report these host-owned operations.
+
+[observed] The first batch expression mixed shift and comparison
+without parentheses (LSR0010). The new root fixture omitted the labels
+on adjacent u32 parameters (LSR0108). The unchanged focused replay
+stopped before seeding. After both fixes the sample exposed a hold
+phase mutation and an answer release mutation. The new tests vary each
+guard independently. Repeating those samples refused 6 of 6 changes
+in each of holds and revalidate. The eviction branch shifted the
+equivalent append comparison from undo line 80 to 81.
+
+[observed] The optional oracle/lookup.rs diagnostic compared 65,536
+root searches with Rust iterator position, including 39,238 matches
+and 26,298 misses, duplicate keys, maximal words and single-field
+differences. It also checked 65,536 batch lengths and positive count
+debits. All agreed. The full replay entry diagnostic reached all
+143 group functions. Entry alone says nothing about unvisited branches.
+
+[observed] On the named queue workload the nine alternating pairs in
+oracle/bench-update5.csv had medians of 2.057 ms for Rust and 4.047 ms
+through K. Both used 32,768 bytes of reserved heap backing and hashed
+to 7451887681914881024 every time. The samples overlap under concurrent
+build load. This is a storage and queue baseline only. The measurements
+do not establish integrated parity.
+
+[observed] The complete gate in a clean git archive of b906242d1 ran
+from 10:21:19 to 10:29:41 Pacific on 2026-12-15. All 714 files under
+layout/api kept their hashes and modification times. The compiler
+and checker hashes matched the recorded binaries. A separate build
+without a Rust tree supplied produced the same production bytes.
+Both Rust overlays passed 115 layout tests, 65 grid tests and five
+paired outputs. The second compared 44 private rows and three panic
+messages, rejected all 60 skipped entries and detected 96 successful
+result substitutions. Of these, 66 failed an invocation, 25 changed a
+private observation and five changed example output. The lead's
+joined replay now passes with the matching compiler pin. The two
+shared text refreshes are still outstanding. This run used macOS
+arm64. No Linux result is claimed.

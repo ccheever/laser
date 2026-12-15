@@ -1,0 +1,149 @@
+record ClWlFixed:
+  meta: bool
+  scroll: bool
+  beside: bool
+  strip: bool
+  only: u32
+  fixed: u32
+  first: u32
+  peer: bool
+
+fn cl_wl_empty_fixed() -> ClWlFixed:
+  facets no_gc, fuel
+  return ClWlFixed(meta: true, scroll: false, beside: false, strip: false, only: 2, fixed: 0, first: 0, peer: false)
+
+fn cl_wl_across(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  let v=cl_wl_expr(d:, i:, s: b"flex-direction")
+  if cl_wl_kind(d:, i: v)!=31: return cl_wl_is(d:, i: i, s: b"row") or v!=0
+  return cl_wl_prefix(d:, i: v, prefix: b"row", trim: false)
+
+fn cl_wl_strip(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  let v=cl_wl_expr(d:, i:, s: b"width")
+  if cl_wl_kind(d:, i: v)==30: return cl_wl_num(d:, i: v)<=48.0
+  if cl_wl_kind(d:, i: v)!=31: return false
+  let t=d.tail(cl_wl_start(d:, i: v))
+  var end=cl_wl_len(d:, i: v)
+  while end>=2 and t.eq_at(end-2,b"px"):
+    end-=2
+  let value=num_parse_f64(t.take(end))
+  return value.status==0 and f64_from_bits(value.bits)<=48.0
+
+fn cl_wl_fixed_node(d: Slice[u8], i: u32, states: Arena[ClWlFixed]) -> ClWlFixed:
+  facets no_gc, fuel
+  let k=cl_wl_kind(d:, i: i)
+  var f=cl_wl_empty_fixed()
+  var j=i+1
+  while j<cl_wl_end(d:, i: i):
+    let child=cl_wl_kind(d:, i: j)
+    if child>=1 and child<=14:
+      let c=states.at(j)
+      f.meta=f.meta and c.meta
+      f.scroll=f.scroll or c.scroll
+      f.beside=f.beside or c.beside
+      f.strip=f.strip or c.strip
+      if c.only==1 or (c.only==0 and f.only==2): f.only=c.only
+      if f.fixed==0: f.fixed=c.fixed
+      if c.scroll and f.first==0: f.first=j
+      if not c.scroll and c.beside: f.peer=true
+    j=cl_wl_end(d:, i: j)
+  if k==14: return f
+  if k==2 or k>=11:
+    f=cl_wl_empty_fixed()
+    f.meta=false
+    f.only=0
+    f.beside=k==2
+    return f
+  if k==3 or k==5 or k==6:
+    f.fixed=0
+    f.beside=f.strip
+    if f.only==1: f.only=0
+  if k==9: f.meta=false
+  if k!=1: return f
+  let boxed=cl_wl_box(d:, i: i) and not cl_wl_is(d:, i: i, s: b"header")
+  let overflow=cl_wl_expr(d:, i:, s: b"overflow-y")
+  if cl_wl_is(d:, i: i, s: b"list") or (cl_wl_is(d:, i: i, s: b"scroll") and not cl_wl_word_is(d:, i: overflow, s: b"hidden", mode: 0)):
+    f.scroll=cl_wl_raw(d:, i: i, s: b"flex")!=0 or cl_wl_raw(d:, i: i, s: b"flex-grow")!=0
+  else:
+    f.scroll=boxed and f.scroll
+  f.meta=(cl_wl_y(d:, i: i)&1)!=0
+  let role=cl_wl_expr(d:, i:, s: b"role")
+  if f.meta or cl_wl_in(d:, i: i, s: b"button|link|input|textarea|select") or cl_wl_word_is(d:, i: role, s: b"tablist", mode: 0):
+    f.only=2
+  else if not boxed or cl_wl_raw(d:, i: i, s: b"background-color")!=0 or cl_wl_raw(d:, i: i, s: b"background")!=0:
+    f.only=1
+  let pos=cl_wl_expr(d:, i:, s: b"position")
+  let display=cl_wl_expr(d:, i:, s: b"display")
+  let hidden=cl_wl_word_is(d:, i: pos, s: b"absolute|fixed", mode: 0) or cl_wl_word_is(d:, i: display, s: b"none", mode: 0) or cl_wl_raw(d:, i: i, s: b"popover")!=0 or cl_wl_is(d:, i: i, s: b"dialog")
+  f.beside=not hidden and not f.meta
+  f.strip=f.beside and cl_wl_strip(d:, i: i)
+  f.fixed=0
+  if not hidden and not cl_wl_dynamic(d:, i: pos) and not cl_wl_dynamic(d:, i: display) and not cl_wl_is(d:, i: i, s: b"header") and cl_wl_raw(d:, i: i, s: b"navigationSplit")==0 and f.only==1: f.fixed=i
+  return f
+
+fn cl_warnings_fixed_beside(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  let n=cl_wl_end(d:, i: 0)
+  if n<2 or cl_wl_kind(d:, i: 1)!=16: return CL_NONE-1
+  if cl_wl_across(d:, i: 1): return 0
+  var state: Arena[ClWlFixed]=arena_new(0)
+  var active: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    if not state.push(cl_wl_empty_fixed()) or not active.push(0): return CL_NONE
+  var index=n
+  while index>1:
+    index-=1
+    let next=cl_wl_fixed_node(d:, i: index, states: state)
+    state[index]=next
+  var prior: u32=1
+  while prior<n:
+    if cl_wl_kind(d:, i: prior)==17 and cl_wl_is(d:, i: prior, s: b"lower-list-beside-fixed"):
+      if cl_wl_mark(d:, i: prior, name: 0, code: 5, edit seen:)==CL_NONE: return CL_NONE
+    prior=cl_wl_end(d:, i: prior)
+  active[1]=1
+  var p: u32=0
+  for i in 2..<n:
+    if cl_wl_kind(d:, i: i)!=14: continue
+    let parent=cl_wl_up(d:, i: i)
+    if active.at(parent)==0: continue
+    let chosen=state.at(i).first
+    if chosen==0: continue
+    var j=i+1
+    var initial=parent==1
+    while j<cl_wl_end(d:, i: i):
+      let item=state.at(j)
+      if initial and cl_wl_kind(d:, i: j)!=15 and not item.meta:
+        if cl_wl_kind(d:, i: j)==1 and not cl_wl_is(d:, i: j, s: b"header"): return 0
+        initial=false
+      let span=item.fixed
+      if j!=chosen and span!=0:
+        let duplicate=cl_wl_mark(d:, i: span, name: 0, code: 5, edit seen:)
+        if duplicate==CL_NONE: return CL_NONE
+        if duplicate==0:
+          let at=p
+          p=cl_wl_begin(d:, i: span, code: 5, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"this box stays put ")
+          if j>chosen:
+            p=cl_wl_put(edit o:, p:, s: b"below")
+          else:
+            p=cl_wl_put(edit o:, p:, s: b"above")
+          p=cl_wl_put(edit o:, p:, s: b" the list that scrolls this route, and holds more than controls (a text, an image or a fill), so on iOS the rows stop at it in a hard line where a hand-built screen's list scrolls under what is pinned over it, blurred by the scroll edge effect. Put what it says in the list (a section's `header` or `footer`, or the first row), or keep only buttons, fields and a tablist in it, unfilled: those the list runs under, faded and blurred where it passes as iOS does under a hand-built composer, so a field's text over it stays legible (docs/recipes/list-rows.md)")
+          p=cl_wl_finish(edit o:, at:, p:)
+          if p==CL_NONE: return p
+      j=cl_wl_end(d:, i: j)
+    if cl_wl_kind(d:, i: chosen)==1:
+      if not cl_wl_box(d:, i: chosen) or cl_wl_is(d:, i: chosen, s: b"header"): continue
+      if cl_wl_across(d:, i: chosen):
+        let kids=cl_wl_sub(d:, i: chosen, kind: 14)
+        if state.at(kids).peer:
+          if cl_wl_mark(d:, i: chosen, name: 0, code: 5, edit seen:)==CL_NONE: return CL_NONE
+          let at=p
+          p=cl_wl_begin(d:, i: chosen, code: 5, edit o:, p:)
+          p=cl_wl_put(edit o:, p:, s: b"the list that scrolls this route sits in a row beside another box, so on iOS it is not the route's own: its large title never collapses, and its rows stop above the bottom bar (a search field there) where a hand-built screen's list collapses the title and runs under the bar. Make the list the route's child after its `header`, and leave what stands beside it to the platform: a list whose sections are each headed by one letter has UIKit's A\xe2\x80\x93Z index, and sections above the letters (Favorites) are left out of it")
+          p=cl_wl_finish(edit o:, at:, p:)
+          if p==CL_NONE: return p
+        continue
+    active[chosen]=1
+  return p

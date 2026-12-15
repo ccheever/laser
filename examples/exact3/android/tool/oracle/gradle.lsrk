@@ -1,0 +1,20 @@
+pub fn test_gradle_effects() -> bool:
+	if at_gradle_step(count: 0,state: 0,completion: 1)!=1: return false
+	if at_gradle_step(count: 2,state: 0,completion: 0)!=20: return false
+	if at_gradle_step(count: 2,state: 20,completion: 2)!=0x100000014: return false
+	if at_gradle_step(count: 2,state: 0x100000014,completion: 1)!=0x100000015: return false
+	if at_gradle_step(count: 2,state: 0x100000015,completion: 1)!=0x100000016: return false
+	if at_gradle_step(count: 2,state: 0x100000015,completion: 0)!=0x100000017: return false
+	if at_gradle_step(count: 2,state: 0x100000015,completion: 2)!=24: return false
+	if at_gradle_step(count: 2,state: 0x100000016,completion: 0)!=0x100000017: return false
+	if at_gradle_step(count: 2,state: 0x100000016,completion: 1)!=1: return false
+	if at_gradle_step(count: 2,state: 22,completion: 1)!=0x100000014: return false
+	if at_gradle_step(count: 1,state: 0x100000014,completion: 1)!=18: return false
+	if at_gradle_step(count: 2,state: 19,completion: 1)!=18: return false
+	if at_gradle_step(count: 2,state: 23,completion: 1)!=18: return false
+	if at_gradle_step(count: 0,state: 6,completion: 2)!=19: return false
+	for op in 1..<8:
+		if at_gradle_step(count: 0,state: as_u64(op),completion: 1)!=as_u64(at_gradle(request: op,ok: true)): return false
+		if at_gradle_step(count: 0,state: as_u64(op),completion: 0)!=as_u64(at_gradle(request: op,ok: false)): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return at_gradle_text(id: 15,edit dst: dst.as_mut_slice())== -2 and at_gradle_text(id: 7,edit dst: dst.as_mut_slice())== -1

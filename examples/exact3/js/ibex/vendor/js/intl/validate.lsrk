@@ -1,0 +1,110 @@
+// Check borrowed postcard fields before the cache takes their offsets.
+// A VarZeroVec16 stores n followed by n-1 offsets from the data area.
+fn intl_pattern_ok(pattern: Slice[u8], double: bool) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: u32=1
+	if double: count=2
+	var last: u32=0
+	for i in 0..<count:
+		let scalar=base_scalar(s: pattern, at: pos)
+		var code=as_u32(scalar)
+		if code==INTL_NONE: return false
+		pos=as_u32(scalar>>32)
+		if double: code=code>>1
+		if code==0: continue
+		if code<last: return false
+		last=code
+	if last>pattern.len-pos+1: return false
+	return base_validate(pattern.tail(pos))==as_u64(pattern.len-pos)
+
+fn intl_variants_ok(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<2: return false
+	if data[0]<128: return intl_pattern_ok(pattern: data.tail(1), double: false)
+	let end=2+as_u32(data[1])
+	if end>data.len or data.len-end<2: return false
+	if not intl_pattern_ok(pattern: data.tail(2).take(end-2), double: false): return false
+	let choices=data.tail(end)
+	let n=as_u32(choices.read_u16_le(0))
+	for i in 0..<n:
+		let row=intl_row(data: choices, i:)
+		if row==0: return false
+		let start=as_u32(row)+1
+		if not intl_pattern_ok(pattern: choices.tail(start).take(as_u32(row>>32)-start), double: false): return false
+	return true
+
+// Kinds 0..3 hold names, compact patterns, currency patterns and date items.
+fn intl_rows_ok(table: Slice[u8], kind: u32) -> bool:
+	facets no_gc, fuel
+	if table.len==0: return true
+	if table.len<2: return false
+	let count=as_u32(table.read_u16_le(0))
+	let base=count*2
+	if base>table.len: return false
+	var start=base
+	for i in 0..<count:
+		var end=table.len
+		if i+1<count: end=base+as_u32(table.read_u16_le(i*2+2))
+		if end<start or end>table.len: return false
+		let item=table.tail(start).take(end-start)
+		if kind==0 and base_validate(item)!=as_u64(item.len): return false
+		if kind==1:
+			if item.len<3 or not intl_variants_ok(data: item.tail(1)): return false
+		if kind==2 and not intl_pattern_ok(pattern: item, double: true): return false
+		if kind==3 and (item.len==0 or item.len%3!=1): return false
+		start=end
+	return true
+
+fn intl_payload_ok(data: Slice[u8], slot: u32) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	if slot==5:
+		for i in 0..<5:
+			let p=intl_span(src: data, edit c:, text: true)
+			if c.err!=0: return false
+			if i<2 and not intl_pattern_ok(pattern: data.tail(p).take(c.at-p), double: i==0): return false
+		return true
+	if slot==2:
+		let zero=intl_byte(src: data, edit c:)
+		let names=intl_span(src: data, edit c:, text: false)
+		if c.err!=0 or not intl_rows_ok(table: data.tail(names).take(c.at-names), kind: 0): return false
+		for j in 0..<2:
+			let at=intl_span(src: data, edit c:, text: false)
+			if c.err!=0 or not intl_variants_ok(data: data.tail(at).take(c.at-at)): return false
+		return true
+	if slot==11:
+		let header=intl_var(src: data, edit c:, narrow: true)
+	let start=intl_span(src: data, edit c:, text: false)
+	if c.err!=0: return false
+	let table=data.tail(start).take(c.at-start)
+	if slot==6: return intl_rows_ok(table:, kind: 1)
+	if slot==11: return intl_rows_ok(table:, kind: 3)
+	if slot==12: return table.len%3==0
+	if slot==8:
+		if not intl_rows_ok(table:, kind: 2): return false
+		for j in 0..<2:
+			let selected=intl_byte(src: data, edit c:)
+			let has=intl_byte(src: data, edit c:)
+			if c.err!=0 or has>1 or intl_row(data: table, i: selected)==0: return false
+			if has==1:
+				let minus=intl_byte(src: data, edit c:)
+				if c.err!=0 or intl_row(data: table, i: minus)==0: return false
+		return true
+	if slot==9:
+		let values=intl_span(src: data, edit c:, text: false)
+		return c.err==0 and table.len%3==0 and c.at-values==table.len/3*2 and c.at<data.len
+	if slot==10:
+		return table.len>0 and base_validate(table.tail(1))==as_u64(table.len-1)
+	if table.len<6 or data.len-c.at<3: return false
+	var prev: u32=0
+	for k in 0..<6:
+		let next=as_u32(table[k])
+		if next<prev or next>table.len-6: return false
+		prev=next
+	return base_validate(table.tail(6))==as_u64(table.len-6)
+
+fn intl_checked(src: Slice[u8], span: u64, slot: u32) -> bool:
+	facets no_gc, fuel
+	if span==0: return false
+	return intl_payload_ok(data: src.tail(as_u32(span)).take(as_u32(span>>32)), slot:)

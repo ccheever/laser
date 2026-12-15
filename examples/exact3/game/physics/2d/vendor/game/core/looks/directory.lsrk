@@ -1,0 +1,101 @@
+// Wide names are borrowed descriptors. A host supplies one pair of byte
+// windows at a time, and performs the selected storage move. No key bytes
+// are retained in the directory. All positions, lengths and costs are u64.
+// State: base, size, probes, shifts, fault, probe/result, offset, move count.
+@export_abi
+pub fn gc_looks_directory_reserve(count, additional, width, max_bytes: u64) -> bool:
+	if width==0: return false
+	let limit=max_bytes/width
+	return count<=limit and additional<=limit-count
+
+// 2 absent, 3 read, 4 overwrite, 5 insert, 6 remove, 7 remove and
+// rebuild, 8 counter overflow, 9 rebuild overflow after removal.
+fn gc_looks_directory_finish(edit s: Slice[u64], op: u32, n, pos: u64, found: bool) -> u32:
+	s[5]=pos
+	if found:
+		if op==0: return 3
+		if op==1: return 4
+	else:
+		if op!=1: return 2
+	var tail=n-pos
+	if found: tail=tail-1
+	s[7]=tail
+	if tail>18446744073709551615-s[3]: return 8
+	s[3]=s[3]+tail
+	if not found: return 5
+	if s[4]!=2: return 6
+	if n-1>18446744073709551615-s[3]: return 9
+	s[3]=s[3]+(n-1)
+	return 7
+
+fn gc_looks_directory_probe(edit s: Slice[u64]) -> u32:
+	if s[2]==18446744073709551615: return 8
+	s[2]=s[2]+1
+	s[6]=0
+	return 1
+
+// Event zero starts a lookup. Event one lends the requested bytes at
+// offset s[6] of entry s[5]. For an equal nonfinal window, request the
+// next window without charging a second probe.
+@export_abi
+pub fn gc_looks_directory_step(edit s: Slice[u64], op: u32, n: u64, resume: bool, held, key: Slice[u8], more: bool) -> u32:
+	facets fuel
+	if s.len<8: return 0
+	if not resume:
+		if op==4 or op==5:
+			s[4]=as_u64(op-3)
+			return 10
+		if op>2: return 0
+		s[0]=0
+		s[1]=n
+		if n==0: return gc_looks_directory_finish(edit s:, op:, n:, pos: 0, found: false)
+		s[5]=n/2
+		if s[4]==1: s[5]=0
+		return gc_looks_directory_probe(edit s:)
+	if op>2 or s[5]>=n or s[1]==0 or s[1]>n or s[0]>n-s[1]: return 0
+	let cmp=gc_looks_name_compare(bytes: held, name: key, first: 0, length: held.len)
+	if cmp==0 and more:
+		if held.len==0 or as_u64(held.len)>18446744073709551615-s[6]: return 0
+		s[6]=s[6]+as_u64(held.len)
+		return 1
+	let at=s[5]
+	if s[4]==1:
+		if cmp==0: return gc_looks_directory_finish(edit s:, op:, n:, pos: at, found: true)
+		if cmp<0: s[0]=at+1
+		if at+1==n: return gc_looks_directory_finish(edit s:, op:, n:, pos: s[0], found: false)
+		s[5]=at+1
+		s[1]=n-s[5]
+		return gc_looks_directory_probe(edit s:)
+	if s[1]==1:
+		var pos=at
+		if cmp<0: pos=pos+1
+		return gc_looks_directory_finish(edit s:, op:, n:, pos:, found: cmp==0)
+	if cmp<=0: s[0]=at
+	s[1]=s[1]-s[1]/2
+	s[5]=s[0]+s[1]/2
+	return gc_looks_directory_probe(edit s:)
+
+record GcLooksDirectoryAction:
+	action: u32
+	slot: u64
+	born: u64
+
+// The first request selects get (5) or remove (6). The caller lends a
+// returned index and the birth from its value row on the second call.
+@export_abi
+pub fn gc_looks_directory_project(stated, ready: bool, live, slot, serial, prior: u64) -> GcLooksDirectoryAction:
+	var r=GcLooksDirectoryAction(action: 0, slot:, born: prior)
+	if not ready:
+		r.action=6
+		if stated: r.action=5
+		return r
+	if stated:
+		r.action=2
+		if slot==live:
+			r.action=1
+			r.born=serial
+	else:
+		if slot<live:
+			r.action=3
+			if slot+1<live: r.action=4
+	return r

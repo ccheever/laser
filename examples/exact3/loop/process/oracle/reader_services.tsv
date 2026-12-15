@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+reader_services.lsrk	8	1	or	and	refused	10	if doc.len>text.len or as_u64(offset)+as_u64(frames.len)>4294967295: return -85
+reader_services.lsrk	10	1	<	<=	SURVIVED	10	if words<0: return -83
+reader_services.lsrk	21	1	or	and	refused	11	if e[id]==5 or e[id]==6: child=e[id+10]
+reader_services.lsrk	22	1	child!=0	false	refused	10	while child!=0:
+reader_services.lsrk	25	1	!=	==	refused	10	if value==0 or e[value]!=14: return -84
+reader_services.lsrk	37	1	==	!=	refused	9	if name.len==0 or name[0]!=47:
+reader_services.lsrk	51	1	as_u32(span)<=dst.len	false	refused	10	if as_u32(span)<=dst.len:
+reader_services.lsrk	55	1	size<0	true	refused	10	if size<0: return -1
+reader_services.lsrk	62	1	<=	<	refused	10	if as_u32(span)<=dst.len:
+reader_services.lsrk	62	1	as_u32(span)<=dst.len	true	refused	9	if as_u32(span)<=dst.len:

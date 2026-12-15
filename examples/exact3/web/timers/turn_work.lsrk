@@ -1,0 +1,12 @@
+@export_abi
+pub fn web_turn_work_emit(kind: u32, src: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	if base_validate(src)!=as_u64(src.len): return -2
+	if kind==0:
+		return web_timers_once(src:, hook: b"function turn(body){", replacement: b"function turn(body){$work.turns++;", edit dst:, edit status:)
+	if kind==1:
+		return web_timers_once(src:, hook: b"$num=s=>{", replacement: b"$num=s=>{$work.parses++;", edit dst:, edit status:)
+	if kind==2:
+		return web_timers_once(src:, hook: b"rows.flatMap(v=>{", replacement: b"rows.flatMap(v=>{$work.rowVisits++;", edit dst:, edit status:)
+	return -3
