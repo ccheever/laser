@@ -42,6 +42,20 @@ def adapt(text):
         if special==1 || special==5 {
             if special==5 {''')
     text=replace(text,'        if const { SELECT & exact_core_plan::HIDDEN_TEXT != 0 }\n            && kind == Kind::Box','            return Ok(Item {','        if special==2 {\n')
-    text=text.replace('if !self.keeps_stacking(core, last, &change.updated) {',
-        'if !ce_bindings::ce_projection_stacking(true,self.keeps_stacking(core,last,&change.updated),false,false).unwrap() {')
-    return text
+    text=replace(text,'        !(const { SELECT & exact_core_plan::PAINT_ORDER','\n    }','''
+        let active=SELECT & exact_core_plan::PAINT_ORDER!=0 && self.stacking;
+        updates.iter().all(|row|{
+            let held=last.stacking_inputs.as_ref().and_then(|m|m.get(&row.id));
+            let site=if active && held.is_some(){self.site(core,row.id)}else{None};
+            let equal=site.zip(held).is_some_and(|((kind,site),prev)|Self::stacking_inputs(core,row,kind,site)==*prev);
+            ce_bindings::ce_projection_keeps(active,held.is_some(),site.is_some(),equal).unwrap()
+        })''')
+    text=body(text,'structure_keeps_stacking',read('stack'))
+    text=replace(text,'        if removed.is_empty() && created.is_empty()', '            let map = alloc::rc::Rc::make_mut(rc);','''
+        let action=ce_bindings::ce_projection_update_inputs(projection.stacking_inputs.is_some(),
+            removed.len() as u32,created.len() as u32).unwrap();
+        if action==0 {return;}
+        if action==1 {
+            let rc=projection.stacking_inputs.as_mut().unwrap();
+''')
+    return text.replace('} else if !created.is_empty() {','} else if action==2 {')

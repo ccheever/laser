@@ -39,3 +39,38 @@ core scene group lists scene_names.rs as untouched. The routes group
 is absent at the first merge. Projection supplies a local order and
 entry selector with reader loans. No complete standalone live engine
 or fully K-owned scene payload store is available through those loans.
+
+### Borrowed reader fields
+
+The Rust image row builder holds a TextNode while asking the style
+reader for paint. A direct model of a borrowed byte field fails on
+335a4d45. I wanted a temporary view that would expire at the end of
+the walk. I used validated offset and length pairs instead.
+
+```text
+record CeProjectionText:
+	text: Slice[u8]
+```
+
+```text
+check loan.lsrk: FAILED (0.15 ms, 1 diags, 0/0 checks deleted)
+  [LSR1001] Error line 1:1 (0..24): record `CeProjectionText` field `text` stores a second-class view type (violates Law 1/2)
+    hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
+```
+
+Rust resolved_image_source selects a function pointer and passes it
+to TextNode.image. A proposed callback field to borrow reader access
+gave the following diagnostic with laser check.
+
+```text
+record CeProjectionReader:
+	read: fn(u32) -> bool
+
+cb.lsrk: K line 2: expected one typed field per line
+```
+
+Reader facts are supplied synchronously with integer IDs. The compiler
+also rejected an output parameter named `out` with “invalid lowered Beam
+[LSR0002] expected parameter name; found `out`”. The tint writer uses
+`edit result: Slice[u32]`. None of these spelling or lifetime limits
+prevents computing the decisions from borrowed inputs.

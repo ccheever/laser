@@ -91,3 +91,23 @@ pub fn test_ce_projection_mount() -> bool:
 	if ce_image_scroll(resolved: true, value: b"\xff", offset: 0, count: 1): return false
 	if ce_image_scroll(resolved: false, value: b"a", offset: 0, count: 1): return false
 	return ce_image_scroll(resolved: true, value: b"ab", offset: 1, count: 1)
+
+@export_abi
+pub fn test_ce_projection_partial_sizes() -> bool:
+	var w: FixedArray[u64,23]=fixed_new()
+	var u: FixedArray[u64,10]=fixed_new()
+	var v: FixedArray[u32,1]=fixed_new()
+	if ce_image_sizes_raw(live: 0, session: 0, revision: 0, rows: w.as_slice().take(6), pool: b"", edit decoded: v.as_mut_slice())!=4294967295: return false
+	w[2]=1
+	w[4]=1
+	w[5]=1
+	w[8]=1
+	w[12]=1
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=16: return false
+	w[12]=0
+	w[14]=1
+	w[17]=1
+	if ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())!=4: return false
+	w[14]=0
+	w[19]=1
+	return ce_image_sizes(words: w.as_slice(), pool: b"", edit updates: u.as_mut_slice())==16

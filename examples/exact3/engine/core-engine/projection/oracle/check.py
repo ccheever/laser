@@ -138,6 +138,10 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'companion',P('companion.lsrk').read_text(),P('oracle/companion_test.lsrk').read_text(),{
+        'role':('result[3]=a+1','result[3]=a'),
+        'retained':('flags!=2','flags==2'),
+        'equal':('site and equal','site or equal')}
     yield 'walk',P('walk.lsrk').read_text(),walk_tests(),{
         'reverse':('pending.push(children[i])','pending.push(children[children.len-1-i])'),
         'stage':('or held!=mounted','or held==mounted'),

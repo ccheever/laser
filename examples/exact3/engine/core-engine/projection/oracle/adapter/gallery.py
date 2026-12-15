@@ -1,4 +1,4 @@
-from .install import replace,body
+from .install import replace,body,read
 
 def gallery(text):
     text=body(text,'has_image_nodes','''
@@ -26,4 +26,6 @@ def gallery(text):
                     let media=ce_bindings::ce_image_and_vector_rows(site.node_type==NodeType::Image as u8,
                         kind==exact_scene::Kind::Svg,kind==exact_scene::Kind::SvgPart,true,true).unwrap();
                     if media==1 {''').replace('} else if matches!(kind, exact_scene::Kind::Svg | exact_scene::Kind::SvgPart) {','} else if media==2 {')
+    text=text.replace('                            let mut tint_role = None;','')
+    text=replace(text,'                            let tint = tint.and_then','                            let lazy =',read('tint'))
     return text.replace('(numbers.held(slot), reader.get(slot))','(numbers.held(slot), Some(stored))')

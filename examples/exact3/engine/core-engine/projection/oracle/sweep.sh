@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/ce-projection/sweep"
 mkdir -p "$TMPDIR/bin"
