@@ -124,3 +124,15 @@ contract/syntax/shared, lex/lib, lex/text, lex/grammar_table and tree/state
 in that order before the lowering types. The joined check builds each
 dependency once. Groups using only the foundation prefix can still call
 library() without arguments. For tags use library(syntax=True).
+
+## groups, attributes and values
+
+At 39a1b59ef cl_styles_sides and cl_styles_sides_literal are in the
+combined library. Use the [box expression format](styles/README.md#box-expressions)
+for ternary, match, let and template values. The direct string path
+returns borrowed ranges. Both report full refusals. The computed_list
+check that precedes sides in grouped.rs is still pending. The join
+requires vendor/num/records, decimal and lib once, before styles.
+The 76-file native build verified 2,771/4,796 sites. The 205 default
+contract-lower tests reached the two side paths and template_words.
+No changes to the frozen interface were needed at the 10:42 UTC sync.
