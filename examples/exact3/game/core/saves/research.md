@@ -19,6 +19,18 @@ The simulation receives the completed vector after typed decoding.
 Rust handles other layouts, wire evolution, validation of game-specific
 fields and the final Rc objects.
 
+The first full Core run reported
+`input_current::queued_argument_bytes_survive_load_report_checkpoint_and_fork`
+at input_current.rs:158. The hashes after stepping were
+3808300981173250440 and 13572925348120863960. The test game normalizes
+the pause bit during decode. Reading that bit from the original pending
+event gave the wrong pause decision even though the saved bytes matched.
+The adapter now decodes before insertion, lends K the canonical encoding
+and retains the typed object for the matching word. This avoids applying
+the decoder twice. Pending retains the original event, as the Rust test
+requires. Evolved arguments still use the game's conversion path.
+The adapter stage was rerun against the same compiled library.
+
 For ordinary fixed records and byte sequences K owns the detached claim,
 marker and sequence count. The adapter obtains the body from the private
 slot's public encoder and removes the framing before the loan. K copies

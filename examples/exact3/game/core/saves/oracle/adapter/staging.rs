@@ -34,19 +34,32 @@ fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pen
                 _=>width,
             };
             let ticks:Vec<_>=pending.argument_ticks().map(|t|t.0).collect();
-            let raw:Vec<_>=pending.arguments().flat_map(|b|b.iter().copied()).collect();
+            // The game can normalize a field during decode. Pause belongs
+            // to that value, while the Pending event keeps its saved bytes.
+            // Retain the typed counterpart of each canonical word so it
+            // never needs to pass through a normalizing decoder twice.
+            let mut decoded=Vec::with_capacity(n);
+            let mut raw=Vec::with_capacity(n*width);
+            for bytes in pending.arguments() {
+                let args=(calls.args)(bytes,wire)?;
+                let mut canonical=Writer::new();
+                (calls.encode_args)(&*args,&mut canonical);
+                assert_eq!(canonical.as_bytes().len(),width);
+                raw.extend_from_slice(canonical.as_bytes());
+                decoded.push(args);
+            }
             let mut due=Scratch::<u64,8>::new(n);
             let mut values=Scratch::<u8,64>::new(raw.len());
             let mut flags=Scratch::<u8,8>::new(n);
-            if crate::ks::gc_saves_queue(now,width as u32,pause as u32,&ticks,&raw,&mut due,&mut values,&mut flags).unwrap() {
-                return (0..n).map(|i|{
-                    let args=(calls.args)(&values[i*width..(i+1)*width],wire)?;
-                    Ok((crate::Tick(due[i]),args,flags[i]!=0))
-                }).collect()
+            if !crate::ks::gc_saves_queue(now,width as u32,pause as u32,&ticks,&raw,&mut due,&mut values,&mut flags).unwrap() {
+                return Err(input_error(11,0,0))
             }
-            // Recover the game's exact decoder error for malformed fields.
-            for bytes in pending.arguments() { (calls.args)(bytes,wire)?; }
-            return Err(input_error(11,0,0))
+            return decoded.into_iter().enumerate().map(|(i,args)|{
+                let range=i*width..(i+1)*width;
+                let word=&values[range.clone()];
+                let value=if word==&raw[range] {args} else {(calls.args)(word,wire)?};
+                Ok((crate::Tick(due[i]),value,flags[i]!=0))
+            }).collect()
         }
     }
     let mut queued=Vec::with_capacity(n);
