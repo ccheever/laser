@@ -30,7 +30,7 @@ def empty_scratch(program, root):
     source=root/'data.lsrk'
     source.write_text(program)
     subprocess.run([os.environ['LASER'],'build',source,'--release','--lean',
-                    '--emit-abi',root/'abi','--static-lib',root/'libcd.a'],check=True)
+                    '--emit-abi',root/'abi','--static-lib',root/'libcd.a'],check=True,stdout=subprocess.PIPE)
     rs=root/'empty.rs'
     rs.write_text('mod k { include!("abi/data.rs"); }\n'+Path('oracle/empty.rs').read_text()+
                   'fn main() { empty_scratch(); }\n')
