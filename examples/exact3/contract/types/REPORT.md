@@ -1476,3 +1476,20 @@ ETIMEDOUT`, `issues: spawnSync ... ETIMEDOUT`, `LLP references
 and metadata: spawnSync python3 ETIMEDOUT` and `4 check(s) failed
 in 60.02s.` Seven budget categories passed before the deadline.
 Separately the caps tests passed 22/22 and issue format passed.
+
+The standalone reference check validated 328 LLP documents and
+2,169 references in 49,251 files, with no errors or unchecked
+references. [The direct reader](oracle/surface.js) called the
+joined Wasm library on all 27 visits from the private Rust trace.
+All 337 cumulative results over 22 sites reproduced the first
+agreed argument bytes or the absence of a value after conflict.
+The script encodes projected rows and compares the entire byte
+sequence for each answer. It never parses the input payload.
+
+The driver generator exercised both scope exports on every one of
+1,000,000 branches. Rust and K agreed on lookups, captured write
+sites, action flags, region depth and the component name. The frame
+prototype initially failed verification on a projected edit
+(LSR0105 and LSR1003). With distinct metadata and type loans the
+single binding test passed on O3, ASan/UBSan and Pilot in scratch.
+This does not promote the frame row.

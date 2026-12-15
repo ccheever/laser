@@ -152,11 +152,17 @@ def build_only():
     build_native()
     assembly.join(sys.modules[__name__])
 
-def check():
+def check(joined_only=False):
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
     assembly.join(ctx)
     assembly.replay_joined(ctx)
+    runner=root/"oracle/surface.js"
+    trace=root/"oracle/diagnostics.tsv"
+    direct=json.loads(run("node",runner,"ct.wasm",trace))
+    assert direct["visits"]==27 and direct["sites"]==22 and direct["answers"]==337
+    report["joined_surface"]={**direct,"runner":sha(runner),"trace":sha(trace)}
+    print("Joined Wasm surface visits",direct["visits"],"answers",direct["answers"])
     for test in sorted(Path("shared").glob("test_*.lsrk")):
         checks=step(test.stem)
         checks["sha256"]=sha(test)
@@ -177,6 +183,14 @@ def check():
     report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
     assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
     build_reference()
+    if joined_only:
+        import combined
+        report["entry"]="./check.sh joined"
+        combined.check(ctx)
+        assert sha(Path(laser))==report["compiler_sha256"]
+        if pin_file.is_file(): assert pin_file.read_text().strip()==pin
+        (work/"joined-evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
@@ -231,8 +245,8 @@ def check():
     joined += re.sub(r"(?m)^from .*\n","",code)+"\n"+tests
     (work/"wasm.lsrk").write_text(joined)
     w.update(verify("wasm.lsrk","--target=wasm32"))
-    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","ct.wasm")
-    w["passed"]=int(run("node",root/"oracle/wasm.js","ct.wasm"))
+    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","url.wasm")
+    w["passed"]=int(run("node",root/"oracle/wasm.js","url.wasm"))
     assert w["passed"]==verdict["passed"]
     print("Wasm",w["passed"])
     assert Path("oracle/url.tsv").read_text()==vectors
@@ -439,5 +453,6 @@ if __name__=="__main__":
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
     elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"]): integrated_bench(True,sys.argv[2])
+    elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|bench-joined [facts|holes]|build]")
+    else: raise SystemExit("usage: ./check.sh [joined|bench|bench-joined [facts|holes]|build]")

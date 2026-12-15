@@ -358,6 +358,7 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
@@ -366,7 +367,8 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 
 Before testing the leaf modules the combined check calls the joined
 Wasm library directly with algebra, events, routes, collections,
-data, checks, calls, patterns, components and refinement vectors.
+data, checks, calls, patterns, components, refinement, hole and driver vectors.
+Each Rust surface visit also checks the typed projection of every key.
 It checks results and input bytes after each operation. It resolves
 event IDs using the library's own roster.
 
@@ -375,7 +377,8 @@ K archive. It also checks the individual groups. The suppression test
 compares Rust observations before and after skipping one binding at a
 time. It observes the lazy frame index because a fallback scan returns
 the same position. The generator compares all five URL operations and
-all four literal operations on one million inputs each. Invalid byte
+all four literal operations plus surface arguments on one million
+inputs each. Invalid byte
 strings are checked separately at the K boundary. The Rust APIs take str.
 
 The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
@@ -394,6 +397,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2183 |
 | Rust adapter including 37 lines for constant extraction | 1598 |
 | Rust benchmarks and allocator meter | 794 |
-| Python runners | 1661 |
+| Python runners | 1676 |
 | K replay helpers and private state tests | 856 |
 | Shell entry and Node Wasm runners | 23 + 158 |
