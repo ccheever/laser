@@ -40,3 +40,99 @@ fn core_fonts_face(data: Slice[u8]) -> bool:
 		for j in 0..<10:
 			if buf[j]!=data[at+6+j]: return false
 	return true
+
+fn core_fonts_schema(data: Slice[u8]) -> bool:
+	var at: u32=0
+	if base_compare(a: data.tail(at).take(CORE_FONT_NAMES.len), b: CORE_FONT_NAMES)!=0: return false
+	at+=CORE_FONT_NAMES.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_BODIES.len), b: CORE_FONT_BODIES)!=0: return false
+	at+=CORE_FONT_BODIES.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_SIZES.len), b: CORE_FONT_SIZES)!=0: return false
+	at+=CORE_FONT_SIZES.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_IOS_PITCHES.len), b: CORE_FONT_IOS_PITCHES)!=0: return false
+	at+=CORE_FONT_IOS_PITCHES.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_WEIGHTS.len), b: CORE_FONT_WEIGHTS)!=0: return false
+	at+=CORE_FONT_WEIGHTS.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_LEADING.len), b: CORE_FONT_LEADING)!=0: return false
+	at+=CORE_FONT_LEADING.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_LENGTHS.len), b: CORE_FONT_LENGTHS)!=0: return false
+	at+=CORE_FONT_LENGTHS.len
+	if base_compare(a: data.tail(at).take(CORE_FONT_HEADING.len), b: CORE_FONT_HEADING)!=0: return false
+	at+=CORE_FONT_HEADING.len
+	if base_compare(a: data.tail(at).take(CORE_BUTTON_SIZE.len), b: CORE_BUTTON_SIZE)!=0: return false
+	at+=CORE_BUTTON_SIZE.len
+	if base_compare(a: data.tail(at).take(CORE_CONTROL_SIZES.len), b: CORE_CONTROL_SIZES)!=0: return false
+	at+=CORE_CONTROL_SIZES.len
+	if base_compare(a: data.tail(at).take(CORE_INSET_SHADES.len), b: CORE_INSET_SHADES)!=0: return false
+	at+=CORE_INSET_SHADES.len
+	return data.len==at+1 and as_u32(data[at])==CORE_IOS_COLUMN
+
+fn core_fonts_named(data: Slice[u8]) -> bool:
+	if core_named_length(link: CORE_NAMED_STYLES, id: 0, body: 0)!=CORE_FONT_REFUSED: return false
+	if core_named_length(link: CORE_BODY_READERS, id: 0, body: 0)!=CORE_FONT_REFUSED: return false
+	if core_named_length(link: 0, id: 0, body: 0)!=CORE_FONT_REFUSED: return false
+	let count=data.len/24
+	for i in 0..<count:
+		let at=i*24
+		let id=data.read_u32_le(at)
+		let body=data.read_u32_le(at+4)
+		if core_named_size(id:, body:)!=core_font_read(data:, i: at+8): return false
+		let wanted=core_font_read(data:, i: at+16)
+		if core_named_length(link: CORE_WITH_LENGTHS, id:, body:)!=wanted: return false
+		if core_named_length(link: CORE_LENGTHS_ONLY, id:, body:)!=wanted: return false
+	return true
+
+fn core_fonts_leading(data: Slice[u8]) -> bool:
+	let count=data.len/20
+	for i in 0..<count:
+		let at=i*20
+		let got=core_font_start_line_height(kind: data.read_u32_le(at), leading: data.read_u32_le(at+4), font: data.read_u32_le(at+8))
+		if got!=core_font_read(data:, i: at+12): return false
+	return true
+
+fn core_fonts_caps(data: Slice[u8]) -> bool:
+	let count=data.len/9
+	for i in 0..<count:
+		let at=i*9
+		let ok=core_style_value_named_font(id: data.read_u32_le(at), cap: data.read_u32_le(at+4))
+		if ok!=(data[at+8]==1): return false
+	return true
+
+fn core_fonts_transform(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<5:
+		if core_apply_text_transform(s: b"\x80", transform: as_u8(i), edit dst: buf.as_mut_slice())!=-2: return false
+	var at: u32=0
+	while at<data.len:
+		let op=data[at]
+		let m=as_u32(data[at+1])
+		let n=as_u32(data[at+2])
+		let borrowed=data[at+3]==1
+		at+=4
+		let s=data.tail(at).take(m)
+		at+=m
+		let expected=data.tail(at).take(n)
+		at+=n
+		if borrowed:
+			if core_apply_text_transform(s:, transform: op, edit dst: buf.as_mut_slice().take_mut(0))!=-3: return false
+			if base_compare(a: s, b: expected)!=0: return false
+		else:
+			if n!=0:
+				if core_apply_text_transform(s:, transform: op, edit dst: buf.as_mut_slice().take_mut(n-1))!=-1: return false
+			if core_apply_text_transform(s:, transform: op, edit dst: buf.as_mut_slice().take_mut(n))!=as_i64(n): return false
+			if base_compare(a: buf.as_slice().take(n), b: expected)!=0: return false
+	return true
+
+fn core_fonts_rows(data: Slice[u8]) -> bool:
+	let order=b"\x00\x03\x01\x04\x02"
+	for i in 0..<256:
+		let byte=as_u8(i)
+		if core_text_box_trim(byte)!=data[i*6]: return false
+		if core_text_box_edge(byte)!=data[i*6+1]: return false
+		if core_opacity(byte)!=data.read_u32_le(i*6+2): return false
+		if i<5:
+			if core_white_space(byte)!=order[i]: return false
+		else:
+			if core_white_space(byte)!=0: return false
+	return true

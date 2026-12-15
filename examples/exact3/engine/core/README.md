@@ -42,7 +42,7 @@ The full gate retains its named mutations and longer traces.
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
 the integration order. The lead owns the common definitions, group A
 and storage, and is taking the open groups in dependency order. Use the root and group coverage ledgers for actual claims.
-Native sources join `types.lsrk` once, followed by base snapshot 002
+Native sources join `types.lsrk` once, followed by base snapshot 005
 and the production sources in the order recorded by the build. The
 shared file is frozen at commit `c4524635`. See [PLAN.md](PLAN.md) for
 the importable subset, group manifests and integration procedure.
@@ -307,7 +307,7 @@ containers. An alias shares its definition's implementation and ownership.
 | `src/style_ir/named.rs:104` <br> `src/style_ir/named.rs:115` <br> `src/style_ir/named.rs:122` <br> `src/style_ir/named.rs:126` | `NAMED_STYLES` <br> `BODY_READERS` <br> `WITH_LENGTHS` <br> `LENGTHS_ONLY` | `CORE_NAMED_STYLES` <br> `CORE_BODY_READERS` <br> `CORE_WITH_LENGTHS` <br> `CORE_LENGTHS_ONLY` | CoreFonts |
 | `src/style_ir/named.rs:373` | `FontStart.{weight, leading, weight_said, leading_kind}` | `CoreFontStart fields` | CoreFonts |
 | `src/style_ir/named.rs:384` <br> `src/style_ir/named.rs:385` <br> `src/style_ir/named.rs:386` <br> `src/style_ir/named.rs:387` <br> `src/style_ir/named.rs:388` | `LeadingKind::Fallback` <br> `LeadingKind::Shorthand` <br> `LeadingKind::Number` <br> `LeadingKind::Points` <br> `LeadingKind::Normal` | `CoreLeadingKind.Fallback` <br> `CoreLeadingKind.Shorthand` <br> `CoreLeadingKind.Number` <br> `CoreLeadingKind.Points` <br> `CoreLeadingKind.Normal` | CoreFonts |
-| `src/style_ir/named.rs:44` | `size` | `core_size` | CoreFonts |
+| `src/style_ir/named.rs:44` | `size` | `core_named_size` | CoreFonts |
 | `src/style_ir/named.rs:65` <br> `src/style_ir/named.rs:136` <br> `src/style_ir/named.rs:326` <br> `src/style_ir/named.rs:331` <br> `src/style_ir/named.rs:335` <br> `src/style_ir/named.rs:392` | `StyleValue::named_font` <br> `Named::has_length` <br> `FontColumn::index` <br> `FontColumn::from_index` <br> `FontColumn::with_named` <br> `FontStart::line_height` | `core_style_value_named_font` <br> `core_named_has_length` <br> `core_font_column_index` <br> `core_font_column_from_index` <br> `core_font_column_with_named` <br> `core_font_start_line_height` | CoreFonts |
 | `src/style_ir/range.rs:1` | `range` | `core_range_*` | CoreFonts |
 | `src/style_ir/range.rs:26` | `Ranged` | `CoreBodyFont` or packed u64 | CoreFonts |

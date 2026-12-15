@@ -1,2 +1,5 @@
 range.lsrk
 face.lsrk
+schema.lsrk
+named.lsrk
+typography.lsrk

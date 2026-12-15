@@ -9,7 +9,9 @@ use std::io::Write;
 fn save(name: &str, data: &[u8]) {
     std::fs::File::create(format!("{name}.bin")).unwrap().write_all(data).unwrap();
 }
+mod named;
 fn main(){
+    named::collect();
     let mut data = vec![];
     let end = f64::from(range::FONT_SIZE_END);
     let mut sizes=vec![0.,-0.,f64::from_bits(1),-f64::from_bits(1),-1.,-0.5,0.5/64.,(0.5f64/64.).next_down(),

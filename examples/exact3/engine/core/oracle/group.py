@@ -80,10 +80,14 @@ evidence["wasm_tests"]=int(run("node",src/"oracle/group.mjs"))
 assert evidence["wasm_tests"]==passed["passed"]
 print(evidence["lean"])
 if mode=="mutate":
-    for stem in sources(name):
+    failed=False
+    for stem in sys.argv[3:] or sources(name):
         cmd=f'python3 oracle/group_audit.py {name} {out}/tests.lsrk'
-        run("kmutate",stem+".lsrk","--root",".","--run",cmd,"--jobs","1","--timeout","120","--out",out/(Path(stem).name+".tsv"),cwd=src)
-    sys.exit()
+        try:
+            print(run("kmutate",stem+".lsrk","--root",".","--run",cmd,"--jobs","1","--timeout","120","--out",out/(Path(stem).name+".tsv"),cwd=src))
+        except subprocess.CalledProcessError:
+            failed=True
+    sys.exit(int(failed))
 evidence["mutations"]=[]
 with (oracle/"seeds.tsv").open() as f:
     for key,before,after in csv.reader(f,delimiter="\t"):

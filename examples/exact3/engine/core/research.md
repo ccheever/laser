@@ -681,3 +681,26 @@ suite did not call them. The 186 hello tests from exact-core-plan
 reached the size, points, em and wire size operations. A passing
 suite alone gives no execution count. Timings for these kernels
 have not been measured separately.
+
+### Named styles and transforms
+
+Schema projections are immutable and include the pinned build script's
+control metrics. The oracle reads Cargo's reported build output and
+checks the bytes against K. It also checks base 005's Unicode tables
+against all Rust scalar values. The named style uses the same operation
+order at both outer segments and on the interior. Each body knot and
+its adjacent floats are in the replay. The full 1/64 grid runs in
+the original layout suite through the adapter. The Rust style object
+still stores the link and tracks the boxes that depend on the body.
+The K transform borrows explicit scratch and returns the used prefix.
+The borrowed case needs no scratch. In this experiment a nonempty
+owned transform can require a second pass in the adapter.
+
+The nine tests approved 232 sites with 98 guards on both targets
+and rejected 24 named mutations. The schema survey refused both
+edits. The named survey accepted the two equivalent comparisons
+described in mutation-survivors.tsv. The K-only expression probe
+reported "index a named slice" on direct indexing of a byte literal.
+A local binding works. Adding the new base snapshot also exposed
+an ambiguous mutation selector for the face capacity check. The
+selector now includes the refusal code.
