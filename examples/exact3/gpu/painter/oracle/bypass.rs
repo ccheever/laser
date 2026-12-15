@@ -4,6 +4,19 @@ fn main() {
     let red = Color { r: 255, g: 0, b: 0, a: 255 };
     assert_eq!(gpu_blur::premul_color(red), [1., 0., 0., 1.]);
     assert_eq!(glyph::run_premul_color(0, red), [1., 0., 0., 1.]);
+    let mut p = Painter::new(exact_gpu_device::ShaderKey([7; 32]), 16, exact_gpu_device::SubmissionId(1));
+    let mut replies = exact_gpu_device::reply_examples();
+    replies.push(exact_gpu_device::Reply {
+        submission: exact_gpu_device::SubmissionId(u64::MAX),
+        generation: u32::MAX,
+        body: exact_gpu_device::ReplyBody::PresentSkipped { surface: exact_gpu_device::SurfaceId(97) },
+    });
+    let _ = p.observe_replies(replies.clone());
+    assert_eq!(p.take_other_replies(), replies);
+    assert!(p.take_other_replies().is_empty());
+    let _ = p.observe_replies(replies);
+    p.reset_for_generation();
+    assert!(p.take_other_replies().is_empty());
     let path = Path::rect(-10., -10., 5e9, 5e9);
     assert_eq!(
         blur_samples(&path, 0., 4294967289, 4294967291),

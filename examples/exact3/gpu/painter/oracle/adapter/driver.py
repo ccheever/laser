@@ -31,7 +31,7 @@ def install(src,replace):
     for bit,condition in [(1,'reads'),(2,'uses_glyphs'),(4,'uses_blur')]:
         s=s.replace('&& replay.'+condition+'\n',f'&& setup&{bit}!=0\n')
     file.write_text(s)
-    splice(file,'        if !encoded {','        let mut s=self.state_words();','''        let status=gp_driver::gp_finish(encoded,replay.batches.is_empty(),
+    splice(file,'        if !encoded {','        let mut s=self.edit_flight();','''        let status=gp_driver::gp_finish(encoded,replay.batches.is_empty(),
             replay.last.is_some() && self.slots.contains(&replay.last),!in_flight.is_empty()).unwrap();
         if status!=0 {
             out.commands.truncate(start_cmds);
