@@ -31,7 +31,7 @@ run. It is a dependency and earns no local source credit.
 
 This is the target interface. A name in the table alone carries no
 implementation claim. The entries ai_identity, ai_select, ai_release,
-ai_transport, ai_worker, ai_start, ai_close, ai_output, ai_request and
+ai_transport, ai_worker, ai_start, ai_output, ai_request and
 ai_calls are still planned. Names in a row share the listed K entry family. Braces expand each
 alternative. The captured exports use the prefix exact_clock_shown_.
 Indices and slice lengths are u32, identities, sequences and byte charges
@@ -70,9 +70,9 @@ The following table omits the exact_worker_ prefix on C exports.
 | WorkerSession | ai_worker | One worker per session, one shared publication and one consumer |
 | WorkerStyledMeasure, WorkerPlainMeasure, WorkerCtxCreate, WorkerCtxDrop | ai_measure request | Host holds context and invokes callbacks during loan |
 | create_styled_ctx_inputs, create_inputs, create_styled_inputs, create_mac_fonts, create_mac_window | ai_plan, ai_start | Worker takes plan copy and platform context on start |
-| set_wake, take, acknowledge, refuse, free | ai_notify, ai_wait, ai_recovery, ai_close | K sequences wake replacement, drain, close and join |
+| set_wake, take, acknowledge, refuse, free | ai_notify, ai_wait, ai_recovery, ai_publish | K sequences wake replacement, drain, close and join |
 | scrolled, scroll_quiet, scroll_interactive, take_renewed | ai_scroll, ai_nodes | K tracks live nodes, offsets and next take budget. Last two exports are inert |
-| fixtures, open, resize | ai_fixture, ai_open, ai_height | Worker consumes pending fixtures and kept seed once |
+| fixtures, open, resize | ai_fixture, ai_advance, ai_height | Worker consumes pending fixtures and kept seed once |
 | run, run_shown, shown_identity, press, text, back, dismiss_modal | ai_input | Mailbox owns accepted event, identity side queue rolls back on refusal |
 | error, url | ai_output | Consumer owns borrowed result until next output |
 | carrier_poll, carrier_release, carrier_deliver | ai_retire, ai_retry | Consumer matches cancellations before callbacks, retains undelivered suffix |
@@ -120,8 +120,8 @@ on K. Anonymous worker calls are listed separately.
 ## Size
 
 Physical lines excluding generated bindings, original Rust sources and
-vector data. The 661 local implementation lines and 3,672 unchanged K
-dependency lines are separate. The scratch adapter has 862 lines and the
-unchanged engine worker driver has 668. Other oracle code has 630 Python,
-420 Rust, 276 K, 14 JavaScript and 7 shell lines. The four vector files
+vector data. The 718 local implementation lines and 3,672 unchanged K
+dependency lines are separate. The scratch adapter has 968 lines and the
+unchanged engine worker driver has 668. Other oracle code has 685 Python,
+420 Rust, 295 K, 14 JavaScript and 7 shell lines. The four vector files
 have 382 rows. Scaffolding and vendor copies earn no port credit.

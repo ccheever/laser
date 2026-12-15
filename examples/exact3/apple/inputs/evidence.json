@@ -4,25 +4,25 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
-    "verified_fns": 57,
-    "total_fns": 79,
-    "lean_approved_sites": 159,
-    "lean_total_sites": 274,
+    "verified_fns": 59,
+    "total_fns": 81,
+    "lean_approved_sites": 166,
+    "lean_total_sites": 281,
     "residual": 115,
     "json": {
-      "approved": 547,
-      "total": 951,
-      "residual": 404
+      "approved": 677,
+      "total": 1274,
+      "residual": 597
     }
   },
   "rung2": {
     "private_observations": 291,
     "isolated_rust": 50,
-    "three_arm": 310,
-    "wasm": 310,
+    "three_arm": 313,
+    "wasm": 313,
     "json": {
-      "three_arm": 43,
-      "wasm": 43
+      "three_arm": 44,
+      "wasm": 44
     }
   },
   "rung3": null,

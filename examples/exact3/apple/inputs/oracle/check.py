@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge, integration, mutants, fixture
+import schedule,arm, linked, edge, integration, mutants, fixture
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -47,7 +47,7 @@ def build():
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()
     program.write_text(source()+tests)
     result=run(laser,'test',program)
     print(result,flush=True)

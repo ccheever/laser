@@ -9,7 +9,7 @@ apple/inputs/tests.rs,1500,test,partial,0,entries.lsrk,Leeway inputs only.
 apple/inputs/tests/scroll_window_cost.rs,628,test,untouched,0,,Ignored macOS instruction counter requires a dedicated release run.
 apple/inputs/tests/turn_retention.rs,461,test,untouched,0,,Turn retention relies on the Apple session reader and native fields.
 apple/inputs/tests/window_dialogs.rs,112,test,untouched,0,,Requires the exact_native archive and dialog carrier.
-apple/inputs/worker.rs,1500,src,partial,1,worker.lsrk,K owns clock math and scroll decisions. Rust retains engine orchestration and shared objects.
+apple/inputs/worker.rs,1500,src,partial,1,worker.lsrk lifecycle.lsrk,K sequences run open resize and close plus clock and scroll decisions. Rust owns the engine and shared payloads.
 apple/inputs/worker_carrier.rs,397,src,partial,1,worker_carrier.lsrk fixture.lsrk debug.lsrk,K cancellation and JSON. Host owns opaque work and loses private JSON syntax details.
 apple/inputs/worker_commands.rs,79,src,partial,1,worker_commands.lsrk,K selects callbacks and producer order. Rust retains clipboard strings and callback ownership.
 apple/inputs/worker_haptics.rs,41,src,partial,1,worker_haptics.lsrk,K controls append wake and emission. Host lends Vec storage and holds lock.

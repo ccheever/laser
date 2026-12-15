@@ -145,3 +145,31 @@ Compaction is linear, including stamp relocation. The original stores
 live IDs in a BTreeMap. These choices favor a simple testable ABI and
 may regress allocation cost. Time and memory were measured only for
 the deadline workload. No measurements cover an interactive window.
+
+## Scheduling, diagnostics and seeded faults
+
+The input worker's run, open and resize operations now drive a K cursor.
+It requests a new-input reset where applicable, fixtures, a clock sample,
+the engine operation, settlement, forgetting and a final metadata refresh.
+A failed open skips settlement. A resize skips forgetting. A reused wake
+counter wraps on publication. Close detaches the wake before the optional
+join. Tests check the effect order for each configuration including
+module and window hooks. These order tests are private K tests. The
+Rust tests check externally visible effects of the linked paths.
+
+The fixture mutation changing the event comparison in
+`if event==2 and depth==0` survived. Only the root closing bracket has
+depth zero at that point. I removed the redundant comparison. Debug
+mutations at lines 27 and 45 let malformed packets through. The new
+cases check descending and out-of-range offsets, shape and tag failures.
+The first try used a reserved binding name and failed with
+`[LSR0002] expected binding name; found out`. It now uses packet.
+The comparison of the cursor against zero at line 74 also survived.
+See mutation-survivors.tsv for the prefix-length argument and the exact
+mutation. The check rejects all other survivors and all timeouts.
+
+A compiler update during the port changed the proof counts. The
+remaining run-time checks include slice reads through caller-supplied
+lengths, JSON offsets and additional imported worker operations. A
+site count is not an assertion of semantic equivalence. The command
+records use the actual compiler environment and Rust toolchain.
