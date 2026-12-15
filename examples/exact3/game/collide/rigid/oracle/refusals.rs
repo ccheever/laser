@@ -252,3 +252,106 @@ fn short_circuit_corner() {
         }
     }
 }
+
+#[test]
+fn nan_vertex_bounds() {
+    for i in 0..4 {
+        let mut heights = [1., 2., 4., 3.];
+        heights[i] = f32::NAN;
+        let h = Heights::read(Vec3::ZERO, 1., [0; 2], [1; 2], |p| {
+            heights[match p {
+                [0, 0] => 0,
+                [1, 0] => 1,
+                [1, 1] => 2,
+                _ => 3,
+            }]
+        });
+        let mut b = ample().seeded(&[Fault::NonFiniteLevel]);
+        let mut seen = None;
+        let source = RigidHeights {
+            heights: &h,
+            binding: binding(),
+            motion: SourceMotion::Fixed,
+        };
+        assert!(!source
+            .revise(&mut seen, &mut b, &mut |_| unreachable!())
+            .unwrap());
+        let r = seen.unwrap();
+        let bounds = r
+            .part(Part::cell([0; 2]), &mut b)
+            .unwrap()
+            .unwrap()
+            .bounds();
+        assert_eq!(
+            (bounds.min.y, bounds.max.y),
+            [(2., 4.), (1., 4.), (1., 3.), (1., 4.)][i]
+        );
+        assert_eq!(Some(bounds), r.extent());
+    }
+}
+
+#[test]
+fn decoded_nan_span() {
+    let mut h = field();
+    let mut bytes = data::encode(&receipt());
+    for offset in [56, 60] {
+        bytes[offset..offset + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+    }
+    let mut seen: Option<HeightReceipt> = Some(data::decode(&bytes).unwrap());
+    let before = seen.as_ref().unwrap().extent().unwrap();
+    assert!(before.min.y.is_nan() && before.max.y.is_nan());
+    assert!(h.set([0; 2], 5.));
+    let source = RigidHeights {
+        heights: &h,
+        binding: binding(),
+        motion: SourceMotion::Fixed,
+    };
+    assert!(source.revise(&mut seen, &mut ample(), &mut |_| {}).unwrap());
+    let after = seen.unwrap().extent().unwrap();
+    assert_eq!((after.min.y, after.max.y), (5., 5.));
+}
+
+#[test]
+fn disjoint_ranges() {
+    let mut layer = Layer::default();
+    let ranges: Vec<_> = (0..5000)
+        .map(|i| {
+            let p = [2 * i, 0];
+            layer.set(
+                p,
+                Cell {
+                    tile: 1,
+                    flags: SOLID,
+                },
+            );
+            Cells { first: p, last: p }
+        })
+        .collect();
+    let mut watch = TileWatch::default();
+    let mut edits = TileEdits::of(&layer);
+    watch.observe(OWNER, &layer, &mut edits).unwrap();
+    let source = RigidTiles {
+        layer: &layer,
+        watch: &watch,
+        edits: &edits,
+        binding: binding(),
+        motion: SourceMotion::Fixed,
+    };
+    let mut seen = None;
+    source
+        .revise(&mut seen, &mut ample(), &mut |_| unreachable!())
+        .unwrap();
+    let r = seen.unwrap();
+    let mut parts = Vec::new();
+    let start = std::time::Instant::now();
+    r.list(&ranges, &mut ample(), &mut |p, _| parts.push(p.bits()))
+        .unwrap();
+    println!("list_ns {}", start.elapsed().as_nanos());
+    assert_eq!(
+        parts,
+        ranges
+            .iter()
+            .map(|r| Part::cell(r.first).bits())
+            .collect::<Vec<_>>()
+    );
+}

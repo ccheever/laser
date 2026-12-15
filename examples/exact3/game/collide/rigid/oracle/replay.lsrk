@@ -109,6 +109,7 @@ fn rg_answer(op: u64,a: Slice[u64],edit b: Slice[u64]) -> u64:
 	if op==14: return rg_test_height(a:,edit b:)
 	if op==15: return rg_test_tile(a:,edit b:)
 	if op==19: return rg_test_order(a:,edit b:)
+	if op==21 or op==22: return rg_test_levels(op:,a:,edit b:)
 	if op==20: return rg_test_cold(a:,edit b:)
 	if op==17: return rg_test_wide(a:,edit b:)
 	if op==18:

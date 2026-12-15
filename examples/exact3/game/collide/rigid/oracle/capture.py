@@ -27,18 +27,18 @@ def capture(run,s,here,game,target,e):
     os.environ["CARGO_PKG_NAME"]="exact-game-rigid-source"
     for name,base,work in [('rust',target,game),('k',s/'target',s/'overlay/game')]:
         packages=['core','tiles','rigid-source']
-        run('cargo','build','--offline','--locked','--target-dir',base,*sum([['-p','exact-game-'+p] for p in packages],[]),cwd=work)
-        libs=base/'debug'
-        flags=['-L','dependency='+str(libs/'deps')]
-        for p in sorted(libs.glob('build/*/*/out')):flags+=['-L','dependency='+str(p)]
-        for p in packages:
-            crate='exact_game_'+p.replace('-','_')
-            flags+=['--extern',f'{crate}={libs}/lib{crate}.rlib']
+        from artifacts import build_flags
+        flags=build_flags(run,work,base,packages)
         binary=folder/f'{name}_refusals'
         run('rustc','--test','--edition=2021','-Copt-level=2','-Cdebug-assertions=yes','-Coverflow-checks=yes',*flags,here/'oracle/refusals.rs','-o',binary,cwd=game)
-        log=run(binary,'--test-threads=1')
-        assert 'test result: ok. 6 passed' in log,log
-        e.setdefault('refusals',{})[name]=6
+        log=run(binary,'--test-threads=1','--show-output')
+        cases=sorted(re.findall(r'^test (\S+) \.\.\. ok$',log,re.M))
+        passed=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
+        assert cases and len(cases)==passed,log
+        if name=='rust': expected_cases=cases
+        else: assert cases==expected_cases,(cases,expected_cases)
+        e.setdefault('refusals',{})[name]=passed
+        e.setdefault('disjoint_list_ns',{})[name]=int(re.search(r'^list_ns (\d+)$',log,re.M)[1])
         for suite in sorted(suites):
             binary=folder/f'{name}_{suite}'
             run('rustc','--test','--edition=2021','-Copt-level=2','-Cdebug-assertions=yes','-Coverflow-checks=yes',*flags,folder/f'{suite}.rs','-o',binary,cwd=game)
