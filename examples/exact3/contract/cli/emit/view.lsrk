@@ -1,0 +1,106 @@
+// Private read loan over the table projection in oracle/adapter/view.rs.
+// Directory entries are (byte offset, row count). Name IDs index strings.
+const CLI_EMIT_NONE: u32=4294967295
+
+const CLI_EMIT_STR: u32=0
+record CliEmitStr:
+	offset: u32
+	size: u32
+
+fn cli_emit_str(p: Slice[u8], i: u32) -> CliEmitStr:
+	let at=p.read_u32_le(0)+8*i
+	return CliEmitStr(offset: p.read_u32_le(at+0), size: p.read_u32_le(at+4))
+
+const CLI_EMIT_TYPE: u32=1
+record CliEmitType:
+	kind: u32
+	elem: u32
+	start: u32
+	size: u32
+	name: u32
+
+fn cli_emit_type(p: Slice[u8], i: u32) -> CliEmitType:
+	let at=p.read_u32_le(8)+20*i
+	return CliEmitType(kind: p.read_u32_le(at+0), elem: p.read_u32_le(at+4), start: p.read_u32_le(at+8), size: p.read_u32_le(at+12), name: p.read_u32_le(at+16))
+
+const CLI_EMIT_FIELD: u32=2
+record CliEmitField:
+	name: u32
+	ty: u32
+
+fn cli_emit_field(p: Slice[u8], i: u32) -> CliEmitField:
+	let at=p.read_u32_le(16)+8*i
+	return CliEmitField(name: p.read_u32_le(at+0), ty: p.read_u32_le(at+4))
+
+const CLI_EMIT_SOURCE: u32=3
+record CliEmitSource:
+	name: u32
+	start: u32
+	size: u32
+	ty: u32
+
+fn cli_emit_source(p: Slice[u8], i: u32) -> CliEmitSource:
+	let at=p.read_u32_le(24)+16*i
+	return CliEmitSource(name: p.read_u32_le(at+0), start: p.read_u32_le(at+4), size: p.read_u32_le(at+8), ty: p.read_u32_le(at+12))
+
+const CLI_EMIT_PARAM: u32=4
+
+fn cli_emit_param(p: Slice[u8], i: u32) -> u32:
+	let at=p.read_u32_le(32)+4*i
+	return p.read_u32_le(at)
+
+const CLI_EMIT_MODULE: u32=5
+record CliEmitModule:
+	source: u32
+	extension: u32
+	declared: u32
+	send: u32
+	live: u32
+	substitute: u32
+
+fn cli_emit_module(p: Slice[u8], i: u32) -> CliEmitModule:
+	let at=p.read_u32_le(40)+24*i
+	return CliEmitModule(source: p.read_u32_le(at+0), extension: p.read_u32_le(at+4), declared: p.read_u32_le(at+8), send: p.read_u32_le(at+12), live: p.read_u32_le(at+16), substitute: p.read_u32_le(at+20))
+
+const CLI_EMIT_FETCH: u32=6
+
+fn cli_emit_fetch(p: Slice[u8], i: u32) -> u32:
+	let at=p.read_u32_le(48)+4*i
+	return p.read_u32_le(at)
+
+const CLI_EMIT_RESOURCE: u32=7
+
+fn cli_emit_resource(p: Slice[u8], i: u32) -> u32:
+	let at=p.read_u32_le(56)+4*i
+	return p.read_u32_le(at)
+
+const CLI_EMIT_THEME: u32=8
+record CliEmitTheme:
+	name: u32
+	role: u32
+	kind: u32
+
+fn cli_emit_theme(p: Slice[u8], i: u32) -> CliEmitTheme:
+	let at=p.read_u32_le(64)+12*i
+	return CliEmitTheme(name: p.read_u32_le(at+0), role: p.read_u32_le(at+4), kind: p.read_u32_le(at+8))
+
+const CLI_EMIT_ACTION: u32=9
+record CliEmitAction:
+	offset: u32
+	size: u32
+
+fn cli_emit_action(p: Slice[u8], i: u32) -> CliEmitAction:
+	let at=p.read_u32_le(72)+8*i
+	return CliEmitAction(offset: p.read_u32_le(at+0), size: p.read_u32_le(at+4))
+
+const CLI_EMIT_EXTRA: u32=10
+
+fn cli_emit_extra(p: Slice[u8], i: u32) -> u32:
+	let at=p.read_u32_le(80)+4*i
+	return p.read_u32_le(at)
+
+const CLI_EMIT_EXPORT: u32=11
+
+fn cli_emit_export(p: Slice[u8], i: u32) -> u32:
+	let at=p.read_u32_le(88)+4*i
+	return p.read_u32_le(at)

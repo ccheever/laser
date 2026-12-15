@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/module_rust.rs,299,src,untouched,0,,emit
-contract/cli/src/rust.rs,602,src,partial,1,names.lsrk,Rust name conversion only
+contract/cli/src/rust.rs,602,src,partial,1,names.lsrk reach.lsrk rust.lsrk,Driver and plan redecode remain Rust
 contract/cli/src/typescript.rs,752,src,untouched,0,,emit
 contract/cli/tests/it/rust_shapes.rs,294,test,untouched,0,,emit
 contract/cli/tests/it/typescript.rs,415,test,untouched,0,,emit

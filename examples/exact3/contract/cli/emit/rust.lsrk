@@ -1,0 +1,315 @@
+fn cli_emit_value(edit w: CliEmitWriter, edit dst: Slice[u8], plan: bool) -> bool:
+	facets fuel
+	if plan:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_plan::Value")
+	else:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::exact_data_seam::Value")
+	return w.status==0
+
+fn cli_emit_reserved(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], named: Arena[u32], item: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<named.len:
+		let t=cli_emit_type(p:, i: named.at(i))
+		let span=cli_emit_str(p:, i: t.name)
+		var key: FixedArray[u8,32]=fixed_new()
+		let n=cli_emit_ident(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), field: false, edit dst: key.as_mut_slice())
+		if n==as_i64(item.len) and key.as_slice().eq_at(0,item):
+			let _=cli_emit_refuse(edit w:)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"shape `")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"` takes the name of the generated item `")
+			let _=cli_emit_put(edit w:, edit dst:, s: item)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"`; rename the shape")
+			return false
+	return true
+
+fn cli_emit_json_key(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id: u32, comma: bool) -> bool:
+	facets fuel
+	let span=cli_emit_str(p:, i: id)
+	if span.size>715827881:
+		w.status=-3
+		return false
+	var scratch: Arena[u8]=arena_new(0)
+	let size=span.size*6+4
+	for i in 0..<size:
+		if not scratch.push(0):
+			w.status=-3
+			return false
+	var start: u32=0
+	if comma:
+		scratch[0]=44
+		start=1
+	let n=base_quote(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), edit dst: scratch.as_mut_slice().tail_mut(start))
+	if n<0:
+		w.status=n
+		return false
+	scratch[start+as_u32(n)]=58
+	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice().take(start+as_u32(n)+1))
+
+fn cli_emit_struct(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: CliEmitType, opts: CliRustOptions) -> bool:
+	facets fuel
+	let plan=opts.value_crate==1
+	if not cli_emit_fields(p:, edit w:, edit dst:, t:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// Contract `shape ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"`.\n#[derive(Debug, Clone, PartialEq, Default)]\npub struct ")
+	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+	let _=cli_emit_put(edit w:, edit dst:, s: b" {\n")
+	for j in 0..<t.size:
+		let f=cli_emit_field(p:, i: t.start+j)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"    pub ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 0)
+		if w.status!=0: return false
+		let _=cli_emit_put(edit w:, edit dst:, s: b",\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"}\n")
+	if opts.emit_value==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"impl ContractValue for ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n        ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Record([\n")
+		for j in 0..<t.size:
+			let f=cli_emit_field(p:, i: t.start+j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"            self.")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+			let _=cli_emit_put(edit w:, edit dst:, s: b".to_value(),\n")
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        ].into())\n    }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> {\n        let ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Record(fields) = value else { return None };\n        if fields.len() != ")
+		let _=cli_emit_dec(edit w:, edit dst:, x: t.size)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { return None; }\n        Some(Self {\n")
+		for j in 0..<t.size:
+			let f=cli_emit_field(p:, i: t.start+j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"            ")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+			let _=cli_emit_put(edit w:, edit dst:, s: b": ContractValue::from_value(&fields[")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"])?,\n")
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        })\n    }\n}\nimpl ::core::convert::From<&")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"> for ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n    fn from(v: &")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> Self { v.to_value() }\n}\nimpl ::core::convert::TryFrom<&")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"> for ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n    type Error = &'static ::core::primitive::str;\n    fn try_from(v: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::result::Result<Self, Self::Error> {\n        Self::from_value(v).ok_or(\"not a ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\")\n    }\n}\n")
+	if opts.emit_json==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"impl ContractJson for ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 2)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n    fn write_json(&self, out: &mut impl ::core::fmt::Write) -> ::core::fmt::Result {\n        out.write_str(\"{\")?;\n")
+		for j in 0..<t.size:
+			let f=cli_emit_field(p:, i: t.start+j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"        out.write_str(")
+			if not cli_emit_json_key(p:, edit w:, edit dst:, id: f.name, comma: j!=0): return false
+			let _=cli_emit_put(edit w:, edit dst:, s: b")?;\n        ContractJson::write_json(&self.")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
+			let _=cli_emit_put(edit w:, edit dst:, s: b", out)?;\n")
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        out.write_str(\"}\")\n    }\n}\n")
+	return w.status==0
+
+fn cli_emit_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], sources: Arena[u32], plan: bool) -> bool:
+	facets fuel
+	for i in 0..<sources.len:
+		let r=cli_emit_source(p:, i: sources.at(i))
+		for j in 0..<i:
+			let prev=cli_emit_source(p:, i: sources.at(j))
+			let order=cli_emit_order(p:, a: prev.name, b: r.name, field: true)
+			if order==2:
+				w.status=-3
+				return false
+			if order==0: return cli_emit_collide(p:, edit w:, edit dst:, shape: 0, a: prev.name, b: r.name, sources: true)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// Typed dispatch interface for app-owned Contract sources (`LLP 1260.000`).\npub trait Sources {\n")
+	for i in 0..<sources.len:
+		let r=cli_emit_source(p:, i: sources.at(i))
+		let _=cli_emit_put(edit w:, edit dst:, s: b"    fn ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"(&mut self")
+		for j in 0..<r.size:
+			let arg=cli_emit_param(p:, i: r.start+j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b", arg")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0)
+			if w.status!=0: return false
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::result::Result<")
+		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b", ::std::string::String>;\n")
+		if w.status!=0: return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"}\npub fn dispatch_source<S: Sources>(\n    sources: &mut S,\n    name: &::core::primitive::str,\n    args: &[")
+	let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"],\n) -> ::core::result::Result<")
+	let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+	let _=cli_emit_put(edit w:, edit dst:, s: b", ::std::string::String> {\n    match name {\n")
+	for i in 0..<sources.len:
+		let r=cli_emit_source(p:, i: sources.at(i))
+		let _=cli_emit_put(edit w:, edit dst:, s: b"        ")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 6)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" => {\n            if args.len() != ")
+		let _=cli_emit_dec(edit w:, edit dst:, x: r.size)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n                return ::core::result::Result::Err(::std::format!(\"source `")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 0)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"` expects ")
+		let _=cli_emit_dec(edit w:, edit dst:, x: r.size)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" args, got {}\", args.len()));\n            }\n")
+		for j in 0..<r.size:
+			let arg=cli_emit_param(p:, i: r.start+j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"            let arg")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b": ")
+			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b" = ContractValue::from_value(&args[")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"])\n                .ok_or_else(|| ::std::string::String::from(\"source `")
+			let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 0)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"` arg ")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+			let _=cli_emit_put(edit w:, edit dst:, s: b" type mismatch\"))?;\n")
+		let _=cli_emit_put(edit w:, edit dst:, s: b"            let answer = sources.")
+		let _=cli_emit_text(p:, edit w:, edit dst:, id: r.name, style: 1)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"(")
+		for j in 0..<r.size:
+			if j>0:
+				let _=cli_emit_put(edit w:, edit dst:, s: b", ")
+			let _=cli_emit_put(edit w:, edit dst:, s: b"arg")
+			let _=cli_emit_dec(edit w:, edit dst:, x: j)
+		let _=cli_emit_put(edit w:, edit dst:, s: b")?;\n            ::core::result::Result::Ok(ContractValue::to_value(&answer))\n        }\n")
+	let _=cli_emit_put(edit w:, edit dst:, s: b"        other => ::core::result::Result::Err(::std::format!(\"unknown source `{other}`\")),\n    }\n}\n")
+	return w.status==0
+
+fn cli_emit_finish(w: CliEmitWriter, edit dst: Slice[u8]) -> i64:
+	if w.status<0: return w.status
+	if dst.len==0: return -1
+	dst[0]=as_u8(w.status)
+	return as_i64(w.pos)
+
+fn cli_rust_options_default() -> CliRustOptions:
+	return CliRustOptions(value_crate: 0, emit_value: 1, emit_sources: 0, emit_json: 0)
+
+fn cli_emit_rust(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], opts: CliRustOptions) -> bool:
+	facets fuel
+	let sourceCount=p.read_u32_le(28)
+	let typeCount=p.read_u32_le(12)
+	let plan=opts.value_crate==1
+	if opts.emit_sources==1 and opts.emit_value==0:
+		let _=cli_emit_refuse(edit w:)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"emit_sources requires emit_value")
+		return false
+	if not cli_emit_valid(p):
+		w.status=-2
+		return false
+	var named: Arena[u32]=arena_new(0)
+	var sources: Arena[u32]=arena_new(0)
+	for i in 0..<typeCount:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind!=6 or cli_emit_equals(p:, id: t.name, value: b"") or cli_emit_extra_name(p:, id: t.name): continue
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: i): return false
+	for i in 0..<sourceCount:
+		let r=cli_emit_source(p:, i: i)
+		if not cli_emit_app(p:, id: r.name, ts: false): continue
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: r.ty): return false
+		for j in 0..<r.size:
+			if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: cli_emit_param(p:, i: r.start+j)): return false
+		if not sources.push(i):
+			w.status=-3
+			return false
+	let dispatch=opts.emit_sources==1 and sources.len>0
+	if opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"ContractValue"): return false
+	if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"Sources"): return false
+	if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"dispatch_source"): return false
+	if opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"ContractJson"): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_RUST)
+	if opts.emit_value==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// A value the data seam carries, with its conversion both ways.\npub trait ContractValue: ::core::marker::Sized {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b";\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self>;\n}\nimpl ContractValue for ::core::primitive::f64 {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Number(*self) }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> { value.as_number() }\n}\nimpl ContractValue for ::core::primitive::bool {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Bool(*self) }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> { value.as_bool() }\n}\nimpl ContractValue for ::std::string::String {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::str(self) }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> { value.as_str().map(::std::string::ToString::to_string) }\n}\nimpl ContractValue for () {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Unit }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> { matches!(value, ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Unit).then_some(()) }\n}\nimpl<T: ContractValue> ContractValue for ::core::option::Option<T> {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" {\n        self.as_ref().map_or(")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Option(None), |v| ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::some(v.to_value()))\n    }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> {\n        match value {\n            ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Option(None) => Some(None),\n            ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::Option(Some(v)) => T::from_value(v).map(Some),\n            _ => None,\n        }\n    }\n}\nimpl<T: ContractValue> ContractValue for ::std::vec::Vec<T> {\n    fn to_value(&self) -> ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" { ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::list(self.iter().map(T::to_value).collect()) }\n    fn from_value(value: &")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::option::Option<Self> {\n        match value {\n            ")
+		let _=cli_emit_value(edit w:, edit dst:, plan: plan)
+		let _=cli_emit_put(edit w:, edit dst:, s: b"::List(items) => items.iter().map(T::from_value).collect(),\n            _ => None,\n        }\n    }\n}\n")
+	if opts.emit_json==1:
+		let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)
+	for i in 0..<named.len:
+		if not cli_emit_struct(p:, edit w:, edit dst:, t: cli_emit_type(p:, i: named.at(i)), opts:): return false
+	if dispatch: return cli_emit_sources(p:, edit w:, edit dst:, sources:, plan:)
+	return w.status==0
+
+@export_abi
+pub fn cli_rust_with_options(p: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	if flags>15: return -2
+	let value=CliValueCrate(tag: flags&1, first: 0, count: 0)
+	let opts=CliRustOptions(value_crate: value.tag, emit_value: as_u8((flags>>1)&1), emit_sources: as_u8((flags>>2)&1), emit_json: as_u8((flags>>3)&1))
+	var w=CliEmitWriter(pos: 1, status: 0)
+	let _=cli_emit_rust(p:, edit w:, edit dst:, opts:)
+	return cli_emit_finish(w:, edit dst:)
+
+@export_abi
+pub fn cli_rust(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	var w=CliEmitWriter(pos: 1, status: 0)
+	let _=cli_emit_rust(p:, edit w:, edit dst:, opts: cli_rust_options_default())
+	return cli_emit_finish(w:, edit dst:)
+
+@export_abi
+pub fn cli_rust_json(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return cli_rust_with_options(p:, flags: 9, edit dst:)
