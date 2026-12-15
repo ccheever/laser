@@ -6,7 +6,7 @@ catalogue_inputs::Inputs	object	apple/tool/src/build/catalogue.rs,apple/tool/src
 catalogue::load_recipes(read)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue_inputs::Snapshot	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_inputs.rs	2926	published
 catalogue_store::Store	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open
+catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 catalogue_store::restore(build)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open
 prebuilt::Building	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open
 catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open

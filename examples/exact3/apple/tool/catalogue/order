@@ -12,3 +12,4 @@ machine.lsrk
 ../shared/input_rows.lsrk
 ../shared/recipe_read.lsrk
 ../shared/snapshot_rows.lsrk
+../shared/publication.lsrk

@@ -92,3 +92,11 @@ observation even when the state ID is 4294967295, meaning absent.
 at_snapshot_present filters valid slots. at_snapshot_first_change takes
 valid observation slots in caller order and equal-length current state IDs.
 It compares interned IDs and returns the first changed path or 4294967295.
+
+## Publication lifetime
+
+Use `shared/publication.lsrk` with the frozen AtCataloguePublication and
+AtStore. at_publication_new creates a row with no builder. File slot zero
+is valid. Only 4294967295 denotes absence. at_publication_attach refuses a
+second loan. at_publication_ready checks the store identity, stripe loan
+and disable bit. at_publication_release consumes the loan exactly once.

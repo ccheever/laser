@@ -10,3 +10,4 @@ shared/recipe_set.lsrk	60	and	or	Weakens the precondition only. Both output aren
 shared/input_rows.lsrk	35	<	<=	Weakens the index precondition only. All in-range callers read the same arena element.
 shared/recipe_read.lsrk	45	1	2	Only relaxes the precondition for a mode the constructor cannot emit. Required and optional reads are unchanged.
 shared/snapshot_rows.lsrk	34	<	<=	The weaker slot precondition adds a caller outside the domain. It does not change the returned state of a valid observation.
+shared/publication.lsrk	16	1	2	Only weakens the disabled-flag precondition. Enabled and disabled stores produce the same readiness as before.

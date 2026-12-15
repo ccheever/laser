@@ -127,6 +127,15 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Use AtCataloguePublication, AtStore and shared/publication.lsrk.
+In Store::publication (catalogue_store.rs, 311 lines) construct the
+row with at_publication_new. On stripe-lock success call
+at_publication_attach once. In catalogue.rs (1,439 lines) lend this
+same row to each restore and commit. Test at_publication_ready against
+the current store under the short synchronization guard. The host
+retains the file handle until at_publication_release returns it after
+every job has finished. Failure to attach must drop the unclaimed loan.
+
 Import AtSnapshot from types.lsrk and AtWatchedInput plus the
 at_snapshot_* calls from shared/snapshot_rows.lsrk. In catalogue_inputs.rs
 (1,487 lines) use at_snapshot_new for Snapshot::default and

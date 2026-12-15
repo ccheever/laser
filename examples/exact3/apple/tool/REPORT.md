@@ -891,3 +891,11 @@ residuals per target. Two cross-file tests passed per target and five
 joined Wasm calls passed. The sweep rejected 33 of 34 changes. The other
 relaxes the slot precondition. The two 2,926-line consumers still require
 path and metadata integration. See joined-catalogue-snapshot.json.
+
+## Publication lifetime
+
+The publication interface covers 1,750 waiting lines. The two lifetime
+tests passed per target. The sweep rejected 27 of 28 mutations, with
+one equivalent precondition change. The 334-source native and Wasm
+builds passed with 13,378 approvals and 7,542 residuals. Five Wasm ABI
+calls passed. See joined-store-publication.json.
