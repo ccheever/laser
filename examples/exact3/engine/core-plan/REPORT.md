@@ -1181,3 +1181,10 @@ also exercises the mounted gate and the neighboring opcode. The
 shared table sweep is running separately. The repository check
 passed 22/22, issue format and 2,233 references in 328 LLP files
 across 54,221 files.
+
+The dispatch sweep caught 9/10. Changing the first table opcode
+from 129 to 128 is equivalent, as documented in the survivor ledger.
+The plan run passed 457 tests and failed only the original census.
+Every outcome and the candidate bytes matched stock. The 23:08 UTC
+merge was current. Additional typed turn, instance and template
+loans needed by the next callbacks are in NEEDS.md.
