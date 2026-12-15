@@ -341,3 +341,24 @@ report that entry's mismatch. The integration copy receives no fault
 code. The first probe build used a PathBuf where CompileError takes a
 boxed path. I fixed the conversion in the driver and reran the native
 sweep stage with the unchanged release libraries.
+
+### Mutation and bypass results on 2f0700f0
+
+Every targeted change produced a failed three-arm case. The unmodified
+adapter control passed. All five early returns produced the mismatch
+named by the probe. The automatic sampler used seed 1 and a limit of
+40 per implementation. The targeted and sampled sets overlap.
+
+| Module | Targeted refusals | Sampled refusals | Equivalent | Timeouts |
+|---|---:|---:|---:|---:|
+| excerpt | 20 | 35 | 5 | 0 |
+| cap | 17 | 39 | 1 | 0 |
+| diff | 25 | 40 | 0 | 0 |
+| Total | 62 | 114 | 6 | 0 |
+
+All six equivalent changes match the exact file, line and substitution
+in [mutation-survivors.tsv](mutation-survivors.tsv). The private writer
+preflights the entire result and leaves room for at least one caret.
+The two clamp assignments write the existing value at equality. The
+window's 46-column subtraction at equality gives the existing start
+of zero. The last cap path iteration finds both paths exhausted.
