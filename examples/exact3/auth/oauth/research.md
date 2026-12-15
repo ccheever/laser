@@ -84,7 +84,7 @@ non-Bearer token type. New tests refused all four on rerun. See
 oracle/kmutate.tsv. This is a sample, far short of exhaustive mutation
 coverage. The regular gate replays explicit seeds in oracle/mutations.tsv.
 The optimized grammar harness compares a million inputs per reader for
-five families. These grammar distributions do not span arbitrary URLs or
+six families. These grammar distributions do not span arbitrary URLs or
 serde values. They exercise output and refusal, not allocation failure.
 
 ## URL normalization and detached state
@@ -194,15 +194,61 @@ median paired ratio was 1.84 and combined peak RSS was 5,600 KiB. K
 was slower in each pair. The shared host and verification work still
 limit the interpretation of this measurement.
 
-## Final verification
+## Audit pass
 
-The post-merge [evidence](evidence.json) records 2,183 Lean-approved
-sites and 1,417 residual checks. All 271 differential vectors, 82
-journal traces and 13 private cases passed on the three K builds and
-Wasm. The check rejected 20 explicit mutations and matched five
-million generated parser inputs. Both native builds passed the same
-85 OAuth and 34 Apple Auth tests, including the two normally ignored
-Swift host cases. The separate refresh probe matched. Disabling the
-dispatcher caused the expected assertion failure. The test files and
-the dependent's Rust sources matched the pin byte for byte after the
-overlay run. The limitations above still apply.
+The first audit looked for dynamic byte comparisons, undeclared calls,
+duplicate definitions, arithmetic with f32 literals, i64 slice arguments,
+arena capacity and oversized Wasm locals. The joined K uses no f32
+arithmetic, i64 slices or arenas. The seven dynamic comparisons have
+length guards. The tests now distinguish equal-length query keys and
+values, callback targets, credential tags and different byte ranges.
+Joining rejects duplicate declarations. Wasm uses a 2 MiB stack, including
+space for two 32,769-byte body-limit test arrays.
+
+An earlier Rust shim kept the endpoint strings, selected help text and
+sampled the clock at each step. K now stores normalized endpoints beside
+the raw identity fields, renders validation messages in order and issues
+a clock request at the continuations that consume a timestamp. The
+installation predicate checks expiry again inside the lease. A detached
+send keeps the original flight while K accepts an exchange completion
+and requests the receipt time. HTTP send failures, unreadable bodies,
+status refusals and token replies pass through distinct K transitions.
+
+The full 40-fault sweep on each of 11 files produced 327 immediate
+refusals and 113 survivors. The original reports are in oracle/sweeps.
+Some rows list the same operator several times without a column. The
+replay script tests every matching position in that source line. It ran
+138 changes after adding guards and fixtures. Of these, 129 failed tests
+and nine preserved observable behavior. The surviving edits and their
+arguments are in mutation-survivors.tsv. These samples leave other
+possible faults untested. The sweep used the full replay for controller
+files and selected committed suites with their transitive dependencies
+for the smaller modules. The regression replay isolates the relevant
+tests for each source file.
+
+The callback grammar uses a seeded choice of targets, query spelling,
+conflicting fields, malformed UTF-8 escapes and state substitutions. It
+uses the real pending state from each unmodified controller. A capturing
+transport refuses the grant after recording the decoded code. The test
+compares that code and the public error with the K continuation. This
+brings the release comparison to six million generated inputs.
+
+An initial call trace found no calls to try_read_secret_for_header or
+received_at in the enabled tests. The additional public probe checks a
+token already expired when delivered, a successful nonblocking header
+read and a busy lease. A separate scratch build records the entries.
+The bypass controls change one generated binding at a time to return
+without calling K, and require a previously successful test to fail.
+
+The first file-store diagnostic checked only that the types compiled.
+On Apple the public constructor actually returns Unavailable. The
+host probe now calls it and requests a lease on hosts that support it.
+The unmodified Linux-only umask test and 23 other platform-gated cases
+remain outside this machine's integration evidence.
+
+## Verification
+
+See [the run record](evidence.json) for both pins, the actual commands,
+the generated input counts, public entry list, bypasses, platform spans
+and the two named test inventories. The archive proof and coverage totals
+are in [REPORT.md](REPORT.md).
