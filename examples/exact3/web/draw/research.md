@@ -193,3 +193,15 @@ web pass predates the file protocol and is retained separately. The
 default command repeats all stages on the current code. Source rows
 remain partial for the dependency, diagnostic and host ownership limits
 above. The four replay rows count test inputs only.
+
+## Compiler audit
+
+[Observed] The pre-change joined source passed laser check with the
+Update 4 compiler. The silent findings list did not name this group.
+No duplicate declarations, f32 arithmetic, Slice[i64] parameters or
+exported arenas were found. The largest local production array in draw
+was the 135-word pull reader. The six dynamic comparison sites now use
+a bounded loop, including unequal windows and offsets near u32::MAX.
+The additional private test passed with the prior corpus on all three
+arms. The build compares each vendor file with the latest numbered
+snapshot before copying it into the build directory.

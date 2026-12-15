@@ -24,7 +24,7 @@ pub fn web_draw_admits(names,name: Slice[u8],node: u8,has: bool) -> i64:
 	while pos<names.len:
 		let span=web_draw_span(s: names,edit pos:)
 		if span.start==0: return -2
-		if span.count==name.len and names.eq_at(span.start,name): return index
+		if span.count==name.len and web_draw_matches(s: names,at: span.start,word: name): return index
 		index+=1
 	return -1
 

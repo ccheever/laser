@@ -85,7 +85,7 @@ fn web_draw_read_module(edit buf: Arena[u8],s,layout: Slice[u8],pages: u32,edit 
 			var cur=WebDrawCursor(pos: 0,bad: 0)
 			let name=web_draw_block(s: data,edit c: cur)
 			if cur.bad!=0: return false
-			if name.count==WEB_DRAW_SECTION.len and data.eq_at(name.start,WEB_DRAW_SECTION):
+			if name.count==WEB_DRAW_SECTION.len and web_draw_matches(s: data,at: name.start,word: WEB_DRAW_SECTION):
 				if abi.signature.start!=0: return web_draw_put(edit buf:,s: b"module has more than one layout signature")
 				abi.signature=WebSpan(start: span.start+cur.pos,count: data.len-cur.pos)
 			continue

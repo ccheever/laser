@@ -150,12 +150,21 @@ def main():
     if mode=='harvest':
         rust()
         return
-    for f in P('vendor/base/006').glob('*.lsrk'):
+    base=P(env.get('DRAW_BASE','../../base/snapshot')).resolve()
+    latest=max(p for p in base.iterdir() if p.name.isdigit())
+    stage['base']={}
+    for f in sorted(P('vendor/base/006').glob('*.lsrk')):
+        assert (latest/f.name).read_bytes()==f.read_bytes(), 'base copy differs: '+str(f)
+        stage['base'][f.name]=latest.name
+        print(f.name,'matches snapshot',latest.name,flush=True)
         shutil.copy(f,work/f.name)
     shutil.copy(P(env.get('DRAW_TYPES','../types.lsrk')),work/'types.lsrk')
     src='\n'.join(P(f).read_text() for f in P('order').read_text().splitlines())
     imports=re.findall('^from .*',src,re.M)
     src='\n'.join(imports)+'\n'+re.sub('^from .*\n','',src,flags=re.M)
+    names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',src,re.M)
+    assert len(set(names))==len(names), 'duplicate names in K join'
+    stage['declarations']=len(names)
     file=work/'webdraw.lsrk'
     file.write_text(src)
     if mode=='replay':
