@@ -1,3 +1,5 @@
 vendor/base/007/text.lsrk
+../types.lsrk
 origin_hooks.lsrk
 terminal_reload.lsrk
+terminal_companion.lsrk

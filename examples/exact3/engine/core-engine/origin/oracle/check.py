@@ -25,8 +25,9 @@ def run(*cmd,cwd=None,negative=False):
     raise RuntimeError(f"{name} returned {p.returncode}\n{clean(p.stdout[-3000:])}")
 
 def join():
-    parts=[P(p) for p in P("join.list").read_text().splitlines()]
-    return "\n".join(p.read_text() for p in parts)+"\n"
+    root=P(os.environ.get("CE_ROOT",".."))
+    parts=[root/p[3:] if p.startswith("../") else P(p) for p in P("join.list").read_text().splitlines()]
+    return "\n".join(re.sub(r'^from "types.lsrk" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
 
 def build():
     global stage
@@ -60,14 +61,14 @@ def tests():
         elif op=="clock":
             args=["true" if fields[0]=="1" else "false",*fields[1:]]
             labels=["opened","bits","expected","end","start"]
-        elif op in ("write","reply","field","reload","launch","refresh"):
+        elif op in ("write","reply","field","reload","launch","refresh","grid","list"):
             args=fields
-            labels={"reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
+            labels={"grid":"chord acted prev rev opacity white","list":"rev stamp found scrollable","reload":"opened url staged reset carried","launch":"url expected","refresh":"opened expected tickets","write":"opened valid facts verdict invoked","reply":"seal admission saw ok verdict","field":"opened matches expected"}[op].split()
         else: raise ValueError(op)
         assert len(args)==len(labels)
         params=",".join(f"{k}:{v}" for k,v in zip(labels,args))
         cases.append(f"\tif not ce_origin_{op}_case({params}): return false")
-    body=P("oracle/replay.lsrk").read_text()
+    body=P("oracle/replay.lsrk").read_text()+P("oracle/companion_tests.lsrk").read_text()
     for i in range(0,len(cases),16):
         body+=f"\n@export_abi\npub fn test_ce_origin_replay_{i}() -> bool:\n"+"\n".join(cases[i:i+16])+"\n\treturn true\n"
     return body
@@ -89,7 +90,10 @@ def replay():
     for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due"),
                  ("if facts: return 9","if facts: return 10"),("if admitted: return 2","if admitted: return 4"),
                  ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
-                 ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2")]:
+                 ("if prior==6: return 7","if prior==6: return 8"),("if changed: return 4","if changed: return 2"),
+                 ("if painted: return paint","if painted: return style"),("if prior==3: return 4","if prior==3: return 5"),
+                 ("if modal: return 3","if modal: return 4"),("dialog and cancel","dialog or cancel"),
+                 ("if tag==11: return 10","if tag==11: return 0"),("order[count]=order[j]","order[count]=0")]:
         assert source.count(a)==1
         mutant=work/"mutant.lsrk"
         mutant.write_text(source.replace(a,b))
@@ -105,6 +109,7 @@ def main():
         import workspace
         if "bench" in sys.argv: return workspace.bench(run)
         report["rustc"]=run("rustc","--version").strip()
+        workspace.strings(run,stage)
         vec=workspace.harvest(run)
         path=P("oracle/capture.tsv")
         if "record" in sys.argv: path.write_text(vec)

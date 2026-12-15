@@ -9,6 +9,7 @@ fn harvest() {
     let mut out = std::fs::File::create(std::env::var("ORIGIN_CAPTURE").unwrap()).unwrap();
     hook_vectors(&mut out);
     reload_vectors(&mut out);
+    companions(&mut out);
     let plan = compile(DRAFT);
     let mut engine = CoreEngine::new(&plan, 3, host()).unwrap();
     writeln!(out,"clock 0 0 {} {} 0",engine.clock_to(0.) as u32, engine.now_ms().to_bits()).unwrap();
@@ -127,3 +128,35 @@ component NotFound
   view
     text url
 "#;
+
+fn companions(out:&mut std::fs::File) {
+    use exact_engine_api::Acknowledgement;
+    let mut engine=terminal(GRID,1,640.,384.);
+    engine.open("/").unwrap();
+    let mut previous=None;
+    let mut snapshot=exact_scene::Snapshot::default();
+    for chord in ["","z","t",""] {
+        let acted=if chord.is_empty(){false}else{engine.dispatch_terminal_key(None,None,chord).unwrap()};
+        let result=engine.take_revision_with_terminal(previous.as_ref()).unwrap();
+        let kind=match chord { "z"=>1, "t"=>2,_=>0 };
+        if let Some((rev,comp))=result {
+            let dim=comp.nodes.values().find(|m|m.test_id.as_deref()==Some("dim")).unwrap();
+            writeln!(out,"grid {} {} {} {} {} {}",kind,acted as u8,previous.is_some() as u8,
+                comp.revision,dim.opacity.to_bits(),dim.white_space).unwrap();
+            snapshot.apply(&rev).unwrap();
+            assert_eq!(engine.acknowledge(Acknowledgement {session:rev.header.session,
+                generation:rev.header.generation,revision:rev.header.revision}),Verdict::Accepted);
+            previous=Some(comp);
+        } else {
+            writeln!(out,"grid {} {} {} 0 0 0",kind,acted as u8,previous.is_some() as u8).unwrap();
+        }
+    }
+    let mut list=terminal(LIST,1,300.,120.);
+    list.open("/").unwrap();
+    let (rev,comp)=list.take_revision_with_terminal(None).unwrap().unwrap();
+    let found=comp.nodes.values().any(|m|m.test_id.as_deref()==Some("row-1"));
+    writeln!(out,"list {} {} {} {}",rev.header.revision,comp.revision,found as u8,list.scrollable().len()).unwrap();
+    let plan=contract::compile(ABSOLUTE).unwrap();
+    let admission=exact_core_link::terminal().admit(&plan).unwrap();
+    assert!(admission.missing.contains_key("layout.positioned-viewport-geometry"));
+}

@@ -15,9 +15,11 @@ def methods(text,files):
     return "use ce_bindings as k;\n"+text if not text.startswith("//!") else text.replace("use super::*;","use super::*;\nuse ce_bindings as k;",1)
 
 def install_source(src):
-    for source,files in {"origin_hooks":["clock","hooks"],"terminal_reload":["reload"]}.items():
+    for source,files in {"origin_hooks":["clock","hooks"],"terminal_reload":["reload"],"terminal_companion":["companion","terminal_input"]}.items():
         path=src/(source+".rs")
-        path.write_text(methods(path.read_text(),files))
+        text=methods(path.read_text(),files)
+        if source=="terminal_companion": text=properties(text)
+        path.write_text(text.replace("use exact_core_plan::{ActionHook, MAX_CLOCK};","use exact_core_plan::ActionHook;"))
 
 def install(tree,abi):
     pkg=tree/"engine/core-engine"
@@ -46,3 +48,15 @@ fn main() {
     start=s.index("dependencies = [",s.index('name = "exact-core-engine"'))+len("dependencies = [")
     lock.write_text(s[:start]+'\n "ce-bindings",'+s[start:]+'\n[[package]]\nname = "ce-bindings"\nversion = "0.1.0"\n')
     install_source(pkg/"src")
+
+def properties(text):
+    start=text.index("fn negative_tab_index")
+    end=text.index("impl<const DATA",start)
+    return text[:start]+"""fn negative_tab_index(row:&exact_core::scene_delta::TextNode) -> bool {
+    let columns=row.properties.carried();
+    let v=columns.as_ref().and_then(|s|s.get(PropId::TabIndex as u16));
+    let n=match v {Some(exact_core::scene_delta::columns::Value::Int(i))=>Some(*i),_=>None};
+    k::ce_origin_negative(n.is_some(),n.unwrap_or_default()).unwrap()
+}
+
+"""+text[end:]

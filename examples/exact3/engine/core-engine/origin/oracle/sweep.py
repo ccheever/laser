@@ -5,7 +5,7 @@ from pathlib import Path as P
 def sweep():
     tmp=P(os.environ["CARGO_TARGET_DIR"])/"ce-origin"/"mutations"
     tmp.mkdir(parents=True,exist_ok=True)
-    env=dict(os.environ,TMPDIR=str(tmp),CE_ROOT=str(P.cwd().parent))
+    env=dict(os.environ,TMPDIR=str(tmp),CE_ROOT=os.environ.get("CE_ROOT",str(P.cwd().parent)))
     for name in sys.argv[1:] or P("join.list").read_text().splitlines():
         if "/" in name: continue
         out=tmp/(name+".tsv")

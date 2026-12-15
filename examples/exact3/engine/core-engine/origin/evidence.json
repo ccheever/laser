@@ -15,17 +15,19 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 71,
-        "residual": 41
+        "approved": 103,
+        "residual": 58
       },
       "wasm32": {
-        "approved": 71,
-        "residual": 41
+        "approved": 103,
+        "residual": 58
       }
     },
     "2": {
       "commands": [
         "rustc --version",
+        "rustc --edition=2021 -O strings.rs -L abi -lstatic=origin",
+        "$TMPDIR/strings",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture",
         "laser test $TMPDIR/test.lsrk",
         "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
@@ -38,16 +40,30 @@
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
+        "laser test $TMPDIR/mutant.lsrk",
         "laser test $TMPDIR/mutant.lsrk"
       ],
-      "vectors": 43,
-      "tests": 6,
+      "generated": {
+        "per_entry": 1000000,
+        "invalid_utf8": 472736,
+        "entries": [
+          "ce_origin_url",
+          "ce_origin_keyword"
+        ]
+      },
+      "vectors": 48,
+      "tests": 11,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 6,
+      "wasm": 11,
       "mutations": [
         [
           "changed=current!=dark",
@@ -84,11 +100,35 @@
         [
           "if changed: return 4",
           "if changed: return 2"
+        ],
+        [
+          "if painted: return paint",
+          "if painted: return style"
+        ],
+        [
+          "if prior==3: return 4",
+          "if prior==3: return 5"
+        ],
+        [
+          "if modal: return 3",
+          "if modal: return 4"
+        ],
+        [
+          "dialog and cancel",
+          "dialog or cancel"
+        ],
+        [
+          "if tag==11: return 10",
+          "if tag==11: return 0"
+        ],
+        [
+          "order[count]=order[j]",
+          "order[count]=0"
         ]
       ]
     }
   },
   "passed": true,
-  "source_sha256": "8756d1c051b99c8c1f2362f3b40146765ef5a9b55e228a0d09148e25bb9917bb",
+  "source_sha256": "7da27b03aea8fce567ca6b68d68904dd029ed5bd354e73621500001896f8222b",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

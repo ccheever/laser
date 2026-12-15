@@ -59,3 +59,22 @@ URL. The same replacement from a closed engine had no reset. These cases
 do not force allocation failure or a refusal by the second shell.
 The private K replay supplies those operation errors. The portable text
 validator comes unchanged from base snapshot 007.
+
+## Companion
+
+The reader lends a projection for one extraction. K decides bitwise opacity
+change, negative tab index, handler and accessibility flags, scroll bottom,
+and host-number order. In-place heap sort uses the original item position
+as a tie breaker, so the last repeated key wins. The typed Rust boundary
+still owns the strings, scene rows and map returned to the caller.
+The stock virtualized list contains row-1 and a scrollable node. A grid
+change to z-index alone emits nothing. Toggling dim emits a revision
+with updated paint opacity. Admission of the constrained absolute child
+is tested by core-link directly, without calling this engine.
+
+A seeded jump from empty delta to extraction skipped the freeze operation.
+All 11 tests initially passed that change. Checking the intermediate
+request fixed this hole and the same mutation now fails. Comparing a
+final revision alone did not constrain this side effect. A first compile
+also rejected two property loans with E0515. Keeping the carried columns
+alive through the lookup removed both errors. No test changed in Rust.

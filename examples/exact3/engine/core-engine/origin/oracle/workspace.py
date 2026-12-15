@@ -88,3 +88,10 @@ def skipped(run,stage,abi):
             stage.setdefault("bypasses_refused",[]).append(name)
     finally:
         write(path,saved)
+
+def strings(run,stage):
+    shutil.copy("oracle/strings.rs",work)
+    run("rustc","--edition=2021","-O","strings.rs","-L","abi","-lstatic=origin",cwd=work)
+    n,bad=map(int,run(work/"strings",cwd=work).split())
+    assert n>=1000000 and bad>0
+    stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword"])
