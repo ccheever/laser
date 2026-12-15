@@ -1804,3 +1804,15 @@ check passed 35 cases on each target, 822 page operations and 23 tree
 changes, with 1,843/2,950 sites approved. It caught removal of the
 configured binding and the other ten substitutions. The mutation
 sweep rejected 40/40.
+
+## Receipt ownership, 335a4d45
+
+On both targets the jobs, scene and graph declarations exercised the
+new root owner with distinct and identical fragment IDs. On the first
+run the job kept 93 operations through a suspension. On cancellation
+the scene reported three chunks and seven list frames. Both roots
+returned to their original reference counts. A separate abort after
+acquiring only the base released exactly that reference. Substituting
+success for the graph retain broke the consumer. The check passed 38
+cases, 822 page operations and 23 tree changes, rejecting 12 faulty
+consumers. Lean approved 1,928/3,116 sites. All 40 mutations failed.

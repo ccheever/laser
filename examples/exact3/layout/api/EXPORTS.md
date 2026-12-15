@@ -183,3 +183,16 @@ unlinked, 1 configured, 2 ordinary and 3 measured leaf. Use
 continuation, or 2 for a refusal handle. Stage 4 transfers the frame
 and stage 5 reports a refusal. Unlinked errors use the solver index
 or 8 for a measured leaf.
+
+## shared/receipts.lsrk
+
+`LaDiffOwner` binds a session, job and fragment arena to the base,
+root, acquisition phase and outstanding cursor. `la_diff_new` uses
+u32::MAX for a missing base. Reserve the paired Arena[u64] with
+`la_diff_reserve`. `la_diff_effect` returns the fragment in the low
+word and the phase in the high word. Retain for phases 1 and 2,
+release for 4 and 5, and call `la_diff_ack` only after success.
+Phase 3 allows `la_diff_begin` with a 25-word scene image. Persist
+with `la_diff_save` on that same owner and store, using the returned
+ticket. `la_diff_close` cancels outstanding loans and schedules the
+acquired references for release. Phase 6 ends ownership.

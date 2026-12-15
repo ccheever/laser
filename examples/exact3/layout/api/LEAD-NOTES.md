@@ -1305,3 +1305,30 @@ See la_stack_select and la_stack_create in oracle/storage/solver_tests.lsrk
 for tests/frame_stack.rs. Register TextFrame the same way for
 tests/jobs.rs with its own continuation arena. The runtime override
 must use the provider's K service state.
+
+## ReceiptDiffJob and held roots
+
+### jobs
+
+Use shared/receipts.lsrk in src/job.rs. After la_job_begin_diff
+reserve a 25-word scene store and initialize la_diff_new using the
+job and arena identity. For phases 1 and 2 call la_fragment_arena_retain
+on the effect's low word. Use la_diff_ack on success. A zero ID can
+be held twice. Keep the independent work answer. Loan the image with
+la_diff_begin for la_scene_poll. If the last write batch yields, keep
+the receipt with la_scene_job command 1, save the cursor and issue
+command 2 on resume. For abort run command 3 and retire the returned
+chunks, lists and page directory. Close with la_diff_close and apply
+each release using la_fragment_arena_release, acknowledging only a
+successful call. The exact hold and keep sequence is exercised in
+oracle/storage/receipt_tests.lsrk. The adapters for tests/jobs.rs
+and tests/frame_stack.rs need to carry the cursor through each yield.
+
+### txn
+
+For src/incremental/revalidate.rs import the same operations. Create
+a distinct LaDiffOwner and store per diff_with_patches. The live patch
+and above tables are borrowed. Keep the consumed-key buffer, heap,
+pending pages, operation chunks and scene stack with the cursor until
+completion. Restore the 25 words before advancing after a checkpoint.
+The scene group retains control of matching and patch consumption.

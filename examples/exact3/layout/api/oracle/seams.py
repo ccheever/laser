@@ -69,6 +69,7 @@ def check():
     tests+="\n"+Path("oracle/storage/frame_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/solver_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/style_tests.lsrk").read_text()
+    tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
     reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
@@ -80,11 +81,15 @@ def check():
                           "la_solver_registry_with_guarded_configured_factory")),
             ("jobs/scheduler",("LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
                                "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
-            ("graph/lifetime",("LA_GRAPH_NONE","la_graph_pair")),
+            ("jobs/dispatch",("la_job_begin_diff",)),
+            ("scene/receipt",("LA_SCENE_NONE","LaReceiptDiffJob","la_receipt_diff_job_new","la_receipt_diff_job_keep",
+                              "la_receipt_diff_job_kept","la_receipt_diff_job_drop","la_scene_job_read","la_scene_job_write","la_scene_job")),
+            ("graph/lifetime",("LA_GRAPH_NONE","LA_GRAPH_FRAGMENT","la_graph_pair","la_graph_find","la_graph_allocate",
+                               "la_fragment_arena_retain","la_graph_room","la_graph_append","la_fragment_arena_release")),
             ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
             ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH")),
             ("txn/undo",("la_txn_patch_request",)),
-            ("graph/values",("LA_NO_LEAF_UNIT","la_leaf_memo_empty")),
+            ("graph/values",("LA_NO_LEAF_UNIT","la_leaf_memo_empty","la_graph_bit")),
             ("leaf/metrics",("LaLeafReply","la_leaf_fixed_pair"))]:
         producer=Path(path+".lsrk").read_text()
         for name in names:
@@ -126,6 +131,8 @@ def check():
             ("replace_frame", r"continuation: f.handle, kind: f.kind", "continuation: 0, kind: f.kind", "test_la_shared_job_frames"),
             ("replace_factory", r"let configured=la_factory_load.*", "let configured=la_factory_absent()", "test_la_shared_factory"),
             ("replace_step", r"step: la_stack_parent\)", "step: la_stack_child)", "test_la_solver_stack"),
+            ("skip_retain", r"if not la_fragment_arena_retain\(edit slots:, id:\): return false",
+             "if false: return false", "test_la_shared_receipt"),
             ("replace_style", r"let restored=la_tree_read_box_style.*", "let restored=la_tree_init_box_style()", "test_la_shared_styles"),
             ("replace_memo", r"last_h: cell.last.height", "last_h: 0", "test_la_saved_leaf_memo"),
             ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),

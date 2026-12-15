@@ -75,3 +75,13 @@ if (!process.argv[3] || process.argv[3] === 'factories') {
     assert.equal(instance.exports.laser_la_factory_guard(s, k, t, p), s > 7 || k > 2 || t > 2 ? 4 : 0)
   }
 }
+if (!process.argv[3] || process.argv[3] === 'receipts') {
+  for (const op of [0, 1]) {
+    for (const n of [24, 25, 26]) {
+      new Uint8Array(memory.buffer, p, 240).fill(0)
+      new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 0])
+      assert.equal(instance.exports.laser_la_diff_guard(p, op, p + 8), n === 25 ? 0 : 4)
+      assert.equal(new Uint32Array(memory.buffer, p, 3)[2], 0)
+    }
+  }
+}
