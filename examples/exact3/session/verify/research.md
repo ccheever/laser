@@ -430,3 +430,20 @@ for a 52-byte joined path capacity. The property probe uses an 8-byte
 scalar loan. The resident receipt uses 96 bytes for nesting metadata.
 The route scanner returned vectors with capacity four on each side.
 The root result had 54 bytes of capacity with K and 11 in Rust.
+
+## Language and ownership follow-up
+
+Two draft sub-RFCs cover [bounded prefix queries](prefix.rfc.md) and
+[retained exact-state rows](retained-rows.rfc.md). Neither is a compiler
+dependency for this experiment. The prefix query has a library spelling.
+The row experiment needs a comparison with the current host loans before
+an ABI extension can be justified. Shared records alone do not remove
+the source join. The cross-file calls also use functions and slice loans.
+
+The adapter is larger than the Rust source being replaced. It traverses
+typed dependency data, packages events and report objects, retains paths
+and engine handles and drives requests synchronously. This leaves real
+Rust execution and allocation costs in every integrated sample. Detecting
+a skipped export establishes that the differential tests observe that
+call. It cannot prove the adapter has no remaining policy, establish
+complete branch coverage or substitute for independent ownership review.
