@@ -335,3 +335,20 @@ They also test the two viewport limits independently, each delimiter
 and the error text for the size and coordinate failures. Repeating
 the edits against those tests left 14 explained equivalents in 400
 changes. This sample cannot establish exhaustive mutation coverage.
+
+The final archive 2f9c54c2e included the expanded private boundary unit.
+All 54,691 manifest entries matched after the full check, benchmark,
+standalone replay and development Wasm sample. The archive used the
+existing Cargo cache and a separate standalone target. The native
+build had 2,150 approved sites and 1,800 residual checks. The release
+Wasm suite had 3,334 approved and 1,879 residual. The separate boundary
+unit had 2,389 approved and 1,815 residual. These units overlap.
+All 17 host and 40 server tests passed. Every direct K entry used by
+the adapter had a failing skip control across those tests and the
+supplemental public caller.
+
+The [seven paired samples](bench.json) measured medians of 634,750 ns
+in Rust and 1,619,125 ns in K per million role lookups. Each run returned
+4,200,000. The K call includes crossing the binding, which is costly
+relative to a scalar lookup. The benchmark does not measure end-to-end
+chart or projection performance.
