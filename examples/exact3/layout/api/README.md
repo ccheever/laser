@@ -1160,7 +1160,11 @@ joins core and lengths to exercise these together. The all-group replay
 also checks the views inset against core, then uses the computed inset
 for all 480 stock forwarding requests. [LEAD-NOTES.md](LEAD-NOTES.md)
 describes the source manifest. Outputs go under CARGO_TARGET_DIR/layout-api.
-The root writes evidence.json. A failed group check keeps its exit code
+The root writes evidence.json.
+An audit build calls the same stock driver with one Rust binding
+returning zero before entering K. Each omitted call must change the
+result or trigger a Rust panic. The normal suites use unmodified
+generated bindings. A failed group check keeps its exit code
 and any fresh counts. The core run still executes after a successful joined
 build. Check both `core_passed` and the overall `passed` result. The root
 checks K_PIN or LASER_PIN against the current compiler and recorded pin. Standalone checkouts use the recorded pin in oracle/compiler-pin.
@@ -1234,14 +1238,14 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh, oracle/wasm-cc.sh | 34 |
+| check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1240 |
-| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 804 |
-| oracle/adapter sources | 1140 |
+| oracle/*.py excluding bench.py | 1332 |
+| oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1069 |
+| oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1310 |
-| core/tests.lsrk | 330 |
+| oracle/storage sources | 1397 |
+| core/tests.lsrk | 426 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements
