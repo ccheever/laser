@@ -34,10 +34,16 @@ def install(admission, census):
         k::web_census_omitted(false,&sites).unwrap()''')
     src = replace(src, 'self.keep_omitted_style_reader || self.has_omitted_styles()',
                   'k::web_census_omitted(self.keep_omitted_style_reader,&[u8::from(self.has_omitted_styles())]).unwrap()')
-    src = replace(src,'d.actual = Some(format!("{kind} `{name}` ({site})"));',
-                  '''let mut dst = vec![0; name.len()+site.len()+16];
-                            let n = k::web_census_label(kind=="style",name.as_bytes(),site.as_bytes(),&mut dst).unwrap();
-                            d.actual = Some(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap());''')
+    src = replace(src,'expected: BTreeSet<String>', 'expected: Vec<String>')
+    src = replace(src,'pub refusals: BTreeMap<(String, String, Option<CommandSite>), exact_diag::Diagnostic>',
+                  'pub refusals: CensusRefusals')
+    src = splice(src,'        self.refusals\n            .entry((site.clone()', '\n    }',
+                 '''        let d = refusal(STATIC,message.clone(),"Remove the named requirement or add its web lowering").actual(site.clone());
+        self.refusals.retain((site,message,command),d,false);''')
+    src = splice(src,'        self.refusals\n            .entry((owner,', '\n    }',
+                 '        self.refusals.retain((owner,diagnostic.message.clone(),None),diagnostic,false);')
+    src = splice(src,'        let mut binding_nodes = None;', '\n    }', Path('oracle/adapter/diagnostics.rs').read_text())
+    src += '\n'+Path('oracle/adapter/refusals.rs').read_text()
     src = splice(src,'        #[cfg(test)]\n        let errors = if self.first_expression_refusal','\n        value\n',
                  '''        #[cfg(test)]
         let first = self.first_expression_refusal;
