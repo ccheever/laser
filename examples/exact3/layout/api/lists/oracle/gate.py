@@ -149,7 +149,7 @@ def main(e):
     from bench import bench
 
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
-    snapshots=API.parents[1]/'base/snapshot'
+    snapshots=Path(os.environ.get('BASE_SNAPSHOTS',API.parents[1]/'base/snapshot'))
     table=(API/'vendor/base/table.lsrk').read_bytes()
     if snapshots.is_dir():
         versions={p.parent.name:hashlib.sha256(p.read_bytes()).hexdigest()
