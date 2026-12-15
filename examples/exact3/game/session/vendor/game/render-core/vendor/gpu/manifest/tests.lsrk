@@ -46,3 +46,10 @@ fn gm_checkpoint(start, n: u32, initial, expected: Slice[u8]) -> bool:
 	for i in 0..<8:
 		if h.at(i)!=expected.read_u32_le(4*i): return false
 	return true
+
+// instructions already rejects this name. Exercise the map independently.
+pub fn test_gm_map_nul() -> bool:
+	facets no_gc, fuel
+	let s=b"\x02\x00\x00\x00\x00\x00\x00\x00v\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let e=gd_ShaderEntryReflection(name: 0, stage: 0, bindings: 10, vertex_inputs: 0)
+	return not gm_map(s:, e:, dx: false) and gm_map(s:, e:, dx: true)

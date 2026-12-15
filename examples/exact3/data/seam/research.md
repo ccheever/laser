@@ -489,3 +489,87 @@ The portable template writer and encoder consume flat events and loans.
 After the merge at d45a2a5d3 all vendor K copies were refreshed, keeping
 base at snapshot 005. The first integration with these copies matched
 1,764 vectors through 196 substitutions and passed all 94 main checks.
+
+### Grants
+
+The K scanner retains the next byte, source line, two loan endpoints,
+validator phase, diagnostic length and error count. It requests one link
+operation at a time. Success emits a source span. Refusal strips only
+the exact line-one prefix, adds the source position and continues. At
+EOF K checks duplicate process names before either releasing the accepted
+spans or discarding the set. The facade lends storage, invokes the supplied
+link function and collects the selected slices and diagnostic bytes.
+The linked parser, presence policy and process check use the unchanged
+grants port. The K list writer emits ordered refusals and first-occurrence
+plan origins. It also appends missing declarations to a verbatim spec.
+
+The 34 additional records include no link, default validation, a rejecting
+validator, malformed declarations, duplicate names and grant word offsets.
+Integrated replay matched all 1,798 records across 205 substituted bodies.
+The validator scanner test first failed on process.spawn diagnostics. The
+process parser names the target for that error. The scanner now selects
+the target span. K tests additionally distinguish a raw error with no
+prefix, comment-only lines, scoped Unix admission, short output loans,
+out-of-range scan offsets, and invalid list endpoints.
+
+### Compiler boundaries after snapshot 005
+
+The open rows are capture jobs, declared fetches, the crate root, retained
+request work, dynamic data sources and the main store. The source probes
+in repro isolate weak foreign handles, a retained callable, reentry,
+typed interfaces, portable Arena emission and loans. A closed action
+table works for local permission, generation and lease policy. It cannot
+intercept writes via a previously exported weak mutex handle. An index
+can replace a loan inside the store but it does not supply foreign code
+a borrow rooted in the original map. Native Plan and js/value import
+still need a portable allocator for the shared graph. The root reexports
+also depend on the open provider interfaces. These six rows include
+further implementation work beyond the individual probes.
+
+The portable and hosted orders have no duplicate or missing prefixed
+declarations. All eq_at needles are byte literals. The two f32 thresholds
+in the number vendor are typed local bindings. There is no Slice[i64].
+The Wasm stack allowance is 1 MiB for the joined replay. There is no
+source transcription from Rust to K in the build.
+
+### Replaying the second pass
+
+The stock and integrated runs each passed 127 checks across seam,
+logic ABI, Caltrain data and plan analysis. The final committed join
+uses 1,748 portable and 50 hosted records. Node ran the 149 portable
+groups. Optimized native, checked native and Pilot agreed on those
+groups and on the seven hosted groups. All 134 selected edits failed
+at runtime under the three-arm test runner. The two isolated release
+builds used only the joined K sources. Lean leaves dynamic checks
+in both libraries. See evidence.json for the per-target counts.
+
+The separate kmutate pass uses seed 1 and up to 40 changes per file.
+Run oracle/audit.sh from a checkout with kmutate on PATH. Each trial
+rebuilds from relative paths in the tool's copied root. The dependency
+walk in oracle/fault.py selects committed vectors that reach the changed
+module and includes K-only guards. The script uses laser run for a fast
+focused comparison and laser test on native64 for the modules listed in
+its case statement. This sampling is independent of the 134 edits above.
+The lib sample also runs two extra copies with a renderer or release
+failure injected. Both copies must refuse publication. The original Plan
+calls still run for every unmodified comparison.
+
+Early samples used snapshot 004 and earlier vector sets. The implementation
+lines in the recorded samples are checked against the final files. The
+unchanged focused checks ran again with 005, along with the full three-arm
+replay. The text helper's final focused replay also passed on all three
+arms with 1,302 vectors and 34 guards in 112 groups. A changed loop
+condition can make the compiled test nonterminating. The native runner
+bounds each child to 30 CPU seconds. Such an exit rejects the changed
+program, just as a nonzero test result does. The sample results include
+the file, location and source in oracle/kmutate.tsv. Related equivalence
+arguments refer to the copied program and its input representation.
+
+The final sample totals 937 changes across 24 files. There are 40 per
+file except the reexport bridge, for which the tool found 17 possible
+changes. It refused 920. The remaining 17 are accounted for individually
+in mutation-survivors.tsv. This includes three changes to an early
+invalid-tag check. The Plan release routine independently rejects tag
+255 before any caller output is written. The other cases involve capacity
+checks, overwritten initializers, fixed ASCII names or unused information
+in the representation. This sample cannot establish exhaustive coverage.

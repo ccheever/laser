@@ -6,7 +6,7 @@ impl Wire for Span {
     }
     fn read(d: &Output, id: u64) -> Self {
         let (_, cells) = d.row(id, 2);
-        crate::tree_ast::span(std::array::from_fn(|i| cells[i] as u32))
+        crate::tree_ast::span(std::array::from_fn(|i| u32::try_from(cells[i]).unwrap()))
     }
 }
 fn load(w: &Input) -> Output {
@@ -38,10 +38,10 @@ fn load(w: &Input) -> Output {
         lengths,
         [
             w.nr,
-            w.words.len() as u32,
+            u32::try_from(w.words.len()).unwrap(),
             w.np,
-            w.items.len() as u32,
-            w.bytes.len() as u32
+            u32::try_from(w.items.len()).unwrap(),
+            u32::try_from(w.bytes.len()).unwrap()
         ]
     );
     d
@@ -61,4 +61,11 @@ pub(crate) fn publish(file: &mut File) {
     file.design = Wire::read(&d, design);
     file.package_designs = Wire::read(&d, packages);
     file.modules = Wire::read(&d, modules);
+}
+
+#[cfg(test)]
+pub(crate) fn check_parent_width(value: usize) -> usize {
+    let mut w = Input::default();
+    let id = value.write(&mut w);
+    usize::read(&load(&w), id)
 }

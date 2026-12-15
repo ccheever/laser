@@ -21,10 +21,16 @@ def harvest():
     ctx.step("reference")
     report['rustc_version']=ctx.run("rustc","--version",cwd=ctx.rust).strip()
     assert report['rustc_version'].startswith('rustc 1.100.1 ')
+    import debug
+    ctx.run("rustc","-O",oracle/"debug.rs","-o",work/"debug",cwd=ctx.rust)
+    assert debug.table(ctx.run("./debug"),ctx.lit)==(group/"escape.lsrk").read_text()
+    report["debug_scalars"]=0x110000-0x800
     ctx.build_reference()
     src=work/"reference"
     shutil.copytree(ctx.src,src)
     shutil.copy(oracle/"harvest.rs",src)
+    shutil.copy(oracle/"length_input.rs",src)
+    shutil.copy(oracle/"ty_input.rs",src)
     with (src/"lib.rs").open("a") as stream:
         stream.write("\nmod harvest;\nfn main(){harvest::run();}\n")
     args=[x for lib in ctx.REFERENCE[1:] for x in ("--extern",ctx.external(lib.replace("-","_")))]
@@ -103,6 +109,14 @@ def overlay():
     src=types/"src"
     for p in (oracle/"adapter").glob("*.rs"):
         shutil.copy(p,src/p.name)
+    shutil.copy(oracle/"length_input.rs",src)
+    shutil.copy(oracle/"ty_input.rs",src)
+    lib=src/"lib.rs"
+    marks="id_prints: Arc<std::sync::Mutex<std::collections::BTreeSet<Span>>>"
+    assert lib.read_text().count(marks)==1
+    lib.write_text(lib.read_text().replace(marks,"id_prints: Arc<std::sync::Mutex<Vec<u32>>>"))
+    limit=re.search(r"const CT_AG_LIMIT: u32=(\d+)",(group/"bounds.lsrk").read_text())[1]
+    with (src/"bounds.rs").open("a") as f:f.write(f"\n/// Maximum nesting of a value.\npub const MAX_TYPE_DEPTH:u32={limit};\n")
     with (src/"lib.rs").open("a") as f:f.write("\nmod ag;\n")
     return tree
 
@@ -124,6 +138,10 @@ def main():
     code=source()
     mode=sys.argv[1:]
     if mode==["mutant"]:return replay(code)
+    if mode==["bench"]:
+        import bench
+        build(code)
+        return bench.measure(ctx,overlay(),oracle)
     if mode==["build"]:return build(code)
     if mode==["overlay"]:build(code);return integrated()
     if mode==["test"]:return replay(code)

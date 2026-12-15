@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+baked.lsrk	15	1	start==word.len	true	refused	8	if start==word.len: start=at
+baked.lsrk	18	1	end==0	true	refused	8	if end==0: return true
+baked.lsrk	33	1	scalar	false	SURVIVED	5	if scalar: return true
+baked.lsrk	35	1	or	and	SURVIVED	8	if declaration==1 and (not string or clear): return true
+baked.lsrk	35	1	declaration==1 and (not string or clear)	true	SURVIVED	8	if declaration==1 and (not string or clear): return true
+baked.lsrk	84	1	>	>=	refused	11	if count>(table.len-2)/6: return CP_PAINT_MISSING
+baked.lsrk	95	1	kind!=1 and (hi!=0 or lo==CP_PAINT_MISSING)	true	refused	6	if kind!=1 and (hi!=0 or lo==CP_PAINT_MISSING): return 1
+baked.lsrk	154	1	>	>=	SURVIVED	8	if prop>65535 or written>1 or flags>8191: return 1
+baked.lsrk	170	1	!=	==	refused	10	if dynamic and ((flags&2048)==0 or not open or (flags&1024)!=0): return 1
+baked.lsrk	174	1	themed!=0	true	refused	7	if themed!=0:

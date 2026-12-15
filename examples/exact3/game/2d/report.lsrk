@@ -138,3 +138,39 @@ pub fn g2_bounds(meta, colour, sample: u32, debug: bool, p: Slice[u8], edit dst:
 	if action==2: dst[5]=g2_rgba(tint: colour, sample:)
 	dst[6]=p.read_u32_le(44)
 	return true
+
+// Materialize the four clockwise corners and the depth sample. Keep
+// projection itself on the renderer that owns the view and pose.
+@export_abi
+pub fn g2_corners(bounds: Slice[u32], edit points: Slice[u32]) -> bool:
+	if bounds.len!=4 or points.len!=10: return false
+	let half: f32=0.5
+	for i in 0..<2:
+		points[i]=bounds[i]
+		points[4+i]=bounds[2+i]
+		points[8+i]=f32_to_bits((f32_from_bits(bounds[i])+f32_from_bits(bounds[2+i]))*half)
+	points[2]=bounds[2]
+	points[3]=bounds[1]
+	points[6]=bounds[0]
+	points[7]=bounds[3]
+	return true
+
+// Request 1..4 projects a corner, 5 projects the center. A failed
+// projection cancels the entire row. Only 6 authorizes publication.
+@export_abi
+pub fn g2_projection(done: u32, ok: bool, x, y, z: u32, edit box_words: Slice[u32]) -> u32:
+	if box_words.len!=5 or not ok or done>5: return 0
+	if done==0:
+		box_words[0]=0x7f7fffff
+		box_words[1]=0x7f7fffff
+		box_words[2]=0xff7fffff
+		box_words[3]=0xff7fffff
+		return 1
+	if done==5:
+		box_words[4]=z
+		return 6
+	if f32_from_bits(x)<f32_from_bits(box_words[0]): box_words[0]=x
+	if f32_from_bits(y)<f32_from_bits(box_words[1]): box_words[1]=y
+	if f32_from_bits(x)>f32_from_bits(box_words[2]): box_words[2]=x
+	if f32_from_bits(y)>f32_from_bits(box_words[3]): box_words[3]=y
+	return done+1

@@ -4,14 +4,14 @@ entries	request.entries<=	request.entries<
 options	if replay<FH_MAX_RECORD	if replay>FH_MAX_RECORD
 header	entries*%FH_SAVED	entries*%FH_HEADER
 minimum	payload/(FH_HEADER+1)	payload/FH_HEADER
-oversize	encoded>SA_MAX_BATCH_BYTES: return SA_BATCH	encoded>SA_MAX_BATCH_BYTES: return SA_BUSY
+oversize	encoded>SAPI_MAX_BATCH_BYTES: return SAPI_BATCH	encoded>SAPI_MAX_BATCH_BYTES: return SAPI_BUSY
 empty	request.bytes<FH_COUNT	request.bytes<=FH_COUNT
 reserve	records+=reserved	records+=0
 capacity	entries>bounds.max_entries	entries>=bounds.max_entries
 pressure	extent>bounds.pressure	extent>=bounds.pressure
 continuation	d: unit-8	d: unit
 strict	framed+unit-1	framed+unit
-isolate	if bounds.records!=0: return SA_BUSY	if bounds.records==0: return SA_BUSY
+isolate	if bounds.records!=0: return SAPI_BUSY	if bounds.records==0: return SAPI_BUSY
 saturation	if a>FH_MAX-b: return FH_MAX	if a>FH_MAX-b: return 0
 entry_room	b: entries)>bounds.max_entries	b: entries)>=bounds.max_entries
 extent_room	b: extent)>bounds.pressure	b: extent)>=bounds.pressure
@@ -47,7 +47,7 @@ snapshot	if op==10: return s.fraction	if op==10: return s.owed
 replay_room	b: records)>replay	b: records)>=replay
 bulk_limit	records>FH_MAX_RECORD	records>=FH_MAX_RECORD
 bulk_entries	entries+=FH_LIGHT_ENTRIES	entries+=0
-record_charge	strict: not light or mode==SA_STRICT	strict: mode==SA_STRICT
+record_charge	strict: not light or mode==SAPI_STRICT	strict: mode==SAPI_STRICT
 wait_clear	s.bulk_extent=0	s.bulk_extent=1
 jump_reset	s.jumped=s.jumped+%1	s.jumped=s.jumped+%2
 hold_clear	s.held=0	s.held=1

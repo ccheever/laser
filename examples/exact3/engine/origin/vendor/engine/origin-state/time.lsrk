@@ -1,0 +1,156 @@
+const OS_MAX_CLOCK: f64=9007199254740991.0
+const OS_SEED_LIMIT: f64=4294967296.0
+const OS_SOURCE: Slice[u8]=b"exactTime"
+
+@export_abi
+pub fn os_wall(epoch, offset: u64) -> bool:
+	let t=f64_from_bits(epoch)
+	let z=f64_from_bits(offset)
+	return t>=0.0 and epoch!=0x7ff0000000000000 and z>=-1080.0 and z<=1080.0
+
+fn os_fine(s:Slice[u8], zone:bool) -> bool:
+	if s.len==0 or s.len>64: return false
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if c==45 or (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+		if zone and (c==47 or c==95 or c==43): continue
+		return false
+	return true
+
+@export_abi
+pub fn os_place(locale,zone,format:Slice[u8], seed:u64) -> bool:
+	if not os_fine(s:locale,zone:false) or not os_fine(s:zone,zone:true): return false
+	if format.len!=0 and not os_fine(s:format,zone:false): return false
+	let x=f64_from_bits(seed)
+	if not (x>=0.0 and x<OS_SEED_LIMIT): return false
+	if x>=2147483648.0:
+		let high=x-2147483648.0
+		return i64_to_f64(as_i64(f64_to_i32_sat(high)))==high
+	return i64_to_f64(as_i64(f64_to_i32_sat(x)))==x
+
+@export_abi
+pub fn os_clock(bits:u64) -> bool:
+	let x=f64_from_bits(bits)
+	return x>=0.0 and x<=OS_MAX_CLOCK
+
+@export_abi
+pub fn os_source(s:Slice[u8]) -> bool:
+	return base_compare(a:s,b:OS_SOURCE)==0
+
+@export_abi
+pub fn os_field(name:Slice[u8], empty:bool) -> u32:
+	if base_compare(a:name,b:b"epochAtZero")==0: return 1
+	if base_compare(a:name,b:b"utcOffset")==0: return 2
+	if base_compare(a:name,b:b"locale")==0: return 3
+	if base_compare(a:name,b:b"formatLocale")==0:
+		if empty: return 3
+		return 4
+	if base_compare(a:name,b:b"resolvedLocale")==0: return 5
+	if base_compare(a:name,b:b"timeZone")==0: return 6
+	if base_compare(a:name,b:b"seed")==0: return 7
+	return 0
+
+@export_abi
+pub fn os_seed(s:Slice[u8], present:bool) -> u64:
+	if not present: return 1
+	var start:u32=0
+	if s.len!=0 and s[0]==43: start=1
+	if s.len==start: return 4294967296
+	var value:u64=0
+	for i in start..<s.len:
+		let c=as_u32(s[i])
+		if c<48 or c>57: return 4294967296
+		value=value*%10+as_u64(c-48)
+		if value>=4294967296: return 4294967296
+	return value
+
+fn os_until(s:Slice[u8], at:u32, c:u8) -> u32:
+	for i in at..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+@export_abi
+pub fn os_launched(s:Slice[u8], edit cuts:Slice[u32]) -> u64:
+	if base_validate(s)!=as_u64(s.len) or cuts.len<5: return 0xffffffffffffffff
+	let a=os_until(s:,at:0,c:0)
+	if a==s.len: return 0xffffffffffffffff
+	let b=os_until(s:,at:a+1,c:0)
+	if b==s.len: return 0xffffffffffffffff
+	let c=os_until(s:,at:b+1,c:0)
+	let f=c+os_bit(c<s.len)
+	let d=os_until(s:,at:f,c:0)
+	let z=s.tail(a+1)
+	let num=s.tail(b+1)
+	let fmt=s.tail(f)
+	let parsed=num_read_decimal(s:num.take(c-b-1),single:false)
+	if parsed.status!=0: return 0xffffffffffffffff
+	if not os_place(locale:s.take(a),zone:z.take(b-a-1),format:fmt.take(d-f),seed:parsed.bits): return 0xffffffffffffffff
+	cuts[0]=a
+	cuts[1]=b
+	cuts[2]=c
+	cuts[3]=f
+	cuts[4]=d
+	return parsed.bits
+
+@export_abi
+pub fn os_category(all,category,lang:Slice[u8]) -> u32:
+	if all.len!=0: return 1
+	if category.len!=0: return 2
+	if lang.len!=0: return 3
+	return 0
+
+// Caller provides five extra bytes for a script or the fallback.
+@export_abi
+pub fn os_locale(s:Slice[u8], fallback:bool, edit dst:Slice[u8]) -> u32:
+	if base_validate(s)!=as_u64(s.len) or dst.len<5 or s.len>dst.len-5: return OS_NONE
+	if s.len==0 and not fallback: return 0
+	let at=os_until(s:,at:0,c:64)
+	let head=s.take(at)
+	let n=os_until(s:head,at:0,c:46)
+	let tag=s.take(n)
+	if n==0 or base_compare(a:tag,b:b"C")==0 or base_compare(a:tag,b:b"POSIX")==0:
+		let default_tag=b"en-US"
+		for i in 0..<5:
+			dst[i]=default_tag[i]
+		return 5
+	let modifier=s.tail(at+os_bit(at<s.len))
+	let lat=base_compare(a:modifier,b:b"latin")==0
+	let cyr=base_compare(a:modifier,b:b"cyrillic")==0
+	var end=n
+	var region=n
+	var after=n
+	for i in 0..<n:
+		if s[i]==45 or s[i]==95:
+			if end==n:
+				end=i
+				region=i+1
+			else:
+				after=i
+				break
+	var pos:u32=0
+	for i in 0..<n:
+		if i==end and (lat or cyr):
+			let latin=b"-Latn"
+			let cyrl=b"-Cyrl"
+			for j in 0..<5:
+				if lat:
+					dst[pos]=latin[j]
+				else:
+					dst[pos]=cyrl[j]
+				pos+=1
+		var b=as_u32(s[i])
+		if b==95: b=45
+		if i<end and b>=65 and b<=90: b+=32
+		if i>=region and i<after and after-region==2 and b>=97 and b<=122: b-=32
+		dst[pos]=as_u8(b)
+		pos+=1
+	if end==n and (lat or cyr):
+		let latin=b"-Latn"
+		let cyrl=b"-Cyrl"
+		for j in 0..<5:
+			if lat:
+				dst[pos]=latin[j]
+			else:
+				dst[pos]=cyrl[j]
+			pos+=1
+	return pos

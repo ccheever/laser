@@ -7,7 +7,7 @@ pub fn matrix(mode: u32, src: &[f32]) -> Transform {
     Transform(dst.map(f32::from_bits))
 }
 
-fn unpack(v: &[u32]) -> PathVerb {
+pub(crate) fn unpack(v: &[u32]) -> PathVerb {
     let p = |i: usize| [f32::from_bits(v[i]), f32::from_bits(v[i + 1])];
     match v[0] {
         0 => PathVerb::Move(p(1)),

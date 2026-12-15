@@ -1,0 +1,412 @@
+// Shelf words: ready, seed, owner count, then at most eight triples.
+// A shelf can outlive a loader. Beginning a load preserves registrations.
+@export_abi
+pub fn ga_keep(cat: Slice[u8], edit shelf: Slice[u64], id: u64, w, h: u32, debug: bool) -> u32:
+	let n=as_u32(shelf[2])
+	if n>=8: return 838
+	var cost: FixedArray[u64,1]=fixed_new()
+	let i=ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
+	var limit: u32=0
+	if i!=GA_NONE: limit=as_u32(cat[28+i*64+33])
+	var held: u32=0
+	for j in 0..<n:
+		if shelf[3+j*3]==id: held+=1
+	if debug and held>=limit and shelf[1]!=23: return 832
+	shelf[3+n*3]=id
+	shelf[4+n*3]=as_u64(w)
+	shelf[5+n*3]=as_u64(h)
+	shelf[2]+=1
+	return n
+
+@export_abi
+pub fn ga_owners(shelf: Slice[u64], id: u64, all, writing: bool, edit list: Slice[u32]) -> u32:
+	let n=as_u32(shelf[2])
+	if writing and shelf[1]==16: return 0
+	var used: u32=0
+	for i in 0..<n:
+		if all or shelf[3+i*3]==id:
+			list[used]=i
+			used+=1
+			if writing and shelf[1]==18: break
+	return used
+
+@export_abi
+pub fn ga_find(cat: Slice[u8], shelf: Slice[u64], id: u64, frame: u32, array: bool, edit e: Slice[u64], edit r: Slice[u32]) -> bool:
+	if shelf[0]==0: return false
+	var cost: FixedArray[u64,1]=fixed_new()
+	let i=ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
+	if not ga_entry(b: cat, i:, edit e:): return false
+	if e[2]!=gd_fnv1a(b"start"): return false
+	if shelf[1]==19: e[5]=0
+	if array and e[5]>1: return false
+	return ga_rect(b: cat, base: 28+cat.read_u32_le(8)*64, available: cat.read_u32_le(12), e:, mode: 2, key: as_u64(frame), seed: as_u32(shelf[1]), edit r:)==1
+
+// State indices: mode, wanted count, cursor, row, bound, remaining,
+// rows, visits, seed, sealed, staging, pitch, largest, slot count,
+// pending transfer count, refused handle. A slot holds status followed
+// by twelve picture words. Slots never move when dependencies arrive.
+@export_abi
+pub fn ga_bound(edit s: Slice[u64], bound, seed: u32) -> u32:
+	s[4]=as_u64(bound)
+	s[8]=as_u64(seed)
+	s[10]=s[12]
+	if seed!=13 and s[10]>s[4]: s[10]=s[4]
+	return as_u32(s[10])
+
+@export_abi
+pub fn ga_begin(cat: Slice[u8], models: bool, group: u64, bound: u32, edit shelf: Slice[u64], edit s: Slice[u64], edit order: Slice[u32], edit slots: Slice[u32]) -> u32:
+	if models and bound<256: return 838
+	var info: FixedArray[u32,7]=fixed_new()
+	let code=ga_catalogue(b: cat, seed: 0, tail: false, edit info: info.as_mut_slice())
+	if code!=0: return code
+	let n=info[0]
+	s[13]=as_u64(n)
+	if order.len<n or slots.len/13<n: return 1
+	if models: s[0]=1
+	else: shelf[0]=0
+	var used: u32=0
+	for i in 0..<n:
+		let p=28+i*64
+		if ga_long(b: cat, p: p+16)!=group: continue
+		if models:
+			if cat[p+28]!=5: continue
+		else:
+			if cat[p+29]>2: continue
+			let pitch=as_u64(cat.read_u32_le(p+48))*4
+			let bytes=pitch*as_u64(cat.read_u32_le(p+52))
+			if pitch>s[11]: s[11]=pitch
+			if bytes>s[12]: s[12]=bytes
+		slots[i*13]=1
+		order[used]=i
+		used+=1
+	s[1]=as_u64(used)
+	let _=ga_bound(edit s:, bound:, seed: 0)
+	return 0
+
+@export_abi
+pub fn ga_waiting(cat: Slice[u8], s: Slice[u64], order, slots: Slice[u32], start: u32, edit pair: Slice[u64]) -> u32:
+	let end=as_u32(s[1])
+	for i in start..<end:
+		if as_u64(i)<s[2]: continue
+		let slot=order[i]
+		if slots[slot*13]==1:
+			pair[0]=ga_long(b: cat, p: 28+slot*64)
+			pair[1]=ga_long(b: cat, p: 36+slot*64)
+			return i+1
+	return 0
+
+@export_abi
+pub fn ga_complete(s: Slice[u64]) -> bool:
+	return s[1]==s[2]
+
+@export_abi
+pub fn ga_take(edit s: Slice[u64], order: Slice[u32], edit slots: Slice[u32]) -> u32:
+	if s[0]==0: return GA_NONE
+	if s[9]==0:
+		let end=as_u32(s[1])
+		for i in 0..<end:
+			if slots[order[i]*13]!=2: return GA_NONE
+		s[9]=1
+	if ga_complete(s): return GA_NONE
+	let k=order[as_u32(s[2])]
+	slots[k*13]=3
+	s[2]+=1
+	return k
+
+fn ga_alike(cat, b: Slice[u8], idx: u32, info: Slice[u32]) -> bool:
+	var entry: FixedArray[u64,17]=fixed_new()
+	if not ga_entry(b: cat, i: idx, edit e: entry.as_mut_slice()): return false
+	if entry[3]!=as_u64(b.len) or entry[13]!=as_u64(info[0]) or entry[14]!=as_u64(info[1]): return false
+	if entry[6]!=as_u64(info[2]) or entry[8]!=as_u64(info[3]): return false
+	let end=info[4]+1
+	var a: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,8]=fixed_new()
+	for i in 0..<end:
+		let ca=ga_rect(b: cat, base: 28+cat.read_u32_le(8)*64, available: cat.read_u32_le(12), e: entry.as_slice(), mode: 0, key: as_u64(i), seed: 0, edit r: a.as_mut_slice())
+		let cr=ga_picture_rect(b:, info:, mode: 0, key: as_u64(i), edit r: r.as_mut_slice())
+		if cr!=ca: return false
+		if cr==1:
+			for j in 0..<8:
+				var v=as_u64(r[j])
+				if j==2 or j==3: v+=entry[j+9]
+				if v!=as_u64(a[j]): return false
+	return true
+
+fn ga_dependency(cat: Slice[u8], id: u64) -> u32:
+	var cost: FixedArray[u64,1]=fixed_new()
+	return ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
+
+fn ga_dependencies(cat, b: Slice[u8], spans: Slice[u32]) -> u32:
+	let np=(spans[6]-spans[5])/8
+	for i in 0..<np:
+		let k=ga_dependency(cat:, id: ga_long(b:, p: spans[5]+i*8))
+		if k==GA_NONE: return 837
+		if cat[56+64*k]!=6: return 822
+	let nm=(spans[4]-spans[3])/96
+	for i in 0..<nm:
+		for j in 0..<5:
+			let pic=b.read_u32_le(spans[3]+96*i+48+j*8)
+			if pic==GA_NONE: continue
+			let k=ga_dependency(cat:, id: ga_long(b:, p: spans[5]+pic*8))
+			let srgb=cat[60+64*k]==1
+			if srgb!=(j==0 or j==3): return 836
+	return 0
+
+fn ga_enroll(cat, b: Slice[u8], spans: Slice[u32], edit s: Slice[u64], edit order: Slice[u32], edit slots: Slice[u32]) -> u32:
+	facets fuel
+	let n=(spans[6]-spans[5])/8
+	for i in 0..<n:
+		let idx=ga_dependency(cat:, id: ga_long(b:, p: spans[5]+8*i))
+		if slots[idx*13]!=0: continue
+		var j=as_u32(s[1])
+		while j>0:
+			let prev=order[j-1]
+			if cat[56+prev*64]==5 or prev<idx: break
+			order[j]=prev
+			j-=1
+		order[j]=idx
+		slots[idx*13]=1
+		s[1]+=1
+	return 0
+
+// No slot is marked present before all aliases and dependencies agree.
+// transfers names precisely the host allocations to move or duplicate.
+@export_abi
+pub fn ga_admit(cat, b: Slice[u8], digest: u64, animated: bool, edit s: Slice[u64], edit order: Slice[u32], edit slots: Slice[u32], edit transfers: Slice[u32]) -> u32:
+	let end=as_u32(s[1])
+	var matches: u32=0
+	s[14]=0
+	for i in 0..<end:
+		let k=order[i]
+		if slots[k*13]==1 and ga_long(b: cat, p: 36+64*k)==digest:
+			transfers[matches]=k
+			matches+=1
+	if matches==0: return 0
+	let first=28+64*transfers[0]
+	s[15]=ga_long(b: cat, p: first)
+	if ga_hash(b)!=digest and s[8]!=12: return 835
+	var info: FixedArray[u32,12]=fixed_new()
+	var spans: FixedArray[u32,15]=fixed_new()
+	var visits: u64=0
+	let kind=cat[first+28]
+	if s[0]==0:
+		let code=ga_picture(b:, seed: 0, edit info: info.as_mut_slice())
+		if code!=0: return code
+		visits=as_u64(info[8])
+	else if kind==5:
+		var code: u32=0
+		if animated: code=ga_animation(b:, edit spans: spans.as_mut_slice())
+		else: code=ga_model(b:, edit spans: spans.as_mut_slice())
+		if code!=0: return code
+		let err=ga_dependencies(cat:, b:, spans: spans.as_slice())
+		if err!=0: return err
+		for j in 0..<4:
+			info[j]=b.read_u32_le(spans[0]-32+j*4)
+		visits=as_u64(info[0])+as_u64(info[1])
+	else if kind==6:
+		let code=ga_mips(b:, edit info: info.as_mut_slice())
+		if code!=0: return code
+		if as_u32(cat[first+32])!=info[1] or as_u32(cat[first+33])!=info[2]: return 836
+		info[1]=info[0]
+		info[2]=info[3]
+		info[3]=1
+	else: return 822
+	let count=matches
+	for i in 0..<count:
+		let k=transfers[i]
+		let p=28+64*k
+		s[15]=ga_long(b: cat, p:)
+		if s[0]==0:
+			if not ga_alike(cat:, b:, idx: k, info: info.as_slice()): return 836
+			visits+=as_u64(info[4])+1
+		else:
+			if cat[p+28]!=kind or cat[p+32]!=cat[first+32] or cat[p+33]!=cat[first+33] or cat.read_u32_le(p+24)!=b.len: return 836
+			for j in 0..<4:
+				if cat.read_u32_le(p+48+j*4)!=info[j]: return 836
+	s[7]+=visits
+	for i in 0..<count:
+		let slot=transfers[i]*13
+		slots[slot]=2
+		for j in 0..<12:
+			slots[slot+1+j]=info[j]
+	if s[0]!=0 and kind==5:
+		let _=ga_enroll(cat:, b:, spans: spans.as_slice(), edit s:, edit order:, edit slots:)
+	s[14]=as_u64(count)
+	return 0
+
+// Request one loan. 0 waits, 1 completes, 2 needs bytes from req[0].
+// The host may invoke multiple writes before acknowledging the decoded rows.
+@export_abi
+pub fn ga_request(edit s: Slice[u64], edit shelf: Slice[u64], order, slots: Slice[u32], begin: bool, edit req: Slice[u32]) -> u32:
+	if s[0]!=0:
+		s[15]=0
+		return 822
+	if begin:
+		s[5]=s[4]
+		if s[8]==13: s[5]=0xffffffffffffffff
+	if ga_complete(s):
+		shelf[0]=1
+		return 1
+	let idx=order[as_u32(s[2])]
+	if slots[idx*13]!=2:
+		shelf[0]=0
+		return 0
+	req[0]=idx
+	return 2
+
+// req: slot, bytes, x/y/w/h, target count, target indices 7..14,
+// target kind, sampling, layer. Only the acknowledgement releases a slot.
+@export_abi
+pub fn ga_step(cat, b, above: Slice[u8], slots: Slice[u32], edit s: Slice[u64], shelf: Slice[u64], edit dst: Slice[u8], edit req: Slice[u32]) -> u32:
+	let idx=req[0]
+	let info=slots.tail(idx*13+1)
+	let p=28+idx*64
+	let id=ga_long(b: cat, p:)
+	s[15]=id
+	if s[8]==14:
+		var check: FixedArray[u32,12]=fixed_new()
+		let err=ga_picture(b:, seed: 0, edit info: check.as_mut_slice())
+		if err!=0: return err
+		s[7]+=as_u64(check[8])
+	var owners: u32=0
+	req[15]=as_u32(cat[p+29])
+	if req[15]==2:
+		owners=ga_owners(shelf:, id:, all: false, writing: true, edit list: req.tail_mut(7))
+		req[6]=owners
+	else: req[6]=1
+	if owners==0: owners=1
+	let pitch=info[0]*4
+	let cost=as_u64(pitch)*as_u64(owners)
+	let y=as_u32(s[3])
+	var rows=info[1]-y
+	if s[5]/cost<as_u64(rows): rows=as_u32(s[5]/cost)
+	if rows==0:
+		if s[4]==s[5] or s[8]==13: return 838
+		return 0
+	let bytes=rows*pitch
+	var prior: u32=0
+	if y!=0: prior=1
+	let code=ga_pixels(b:, info:, y:, rows:, prior:, above: above.take(pitch), edit dst: dst.take_mut(bytes))
+	if code!=0: return code
+	s[6]+=as_u64(rows)
+	req[1]=bytes
+	req[2]=cat.read_u32_le(p+40)
+	req[3]=cat.read_u32_le(p+44)+y
+	req[4]=info[0]
+	req[5]=rows
+	req[16]=info[2]
+	req[17]=cat.read_u32_le(p+36)
+	return 2
+
+@export_abi
+pub fn ga_ack(edit s: Slice[u64], edit slots: Slice[u32], req: Slice[u32], dst: Slice[u8], edit above: Slice[u8]) -> bool:
+	let p=req[0]*13
+	let pitch=req[4]*4
+	let start=req[1]-pitch
+	for i in 0..<pitch:
+		above[i]=dst[start+i]
+	var times=req[6]
+	if times==0: times=1
+	s[5]-=as_u64(times)*as_u64(req[1])
+	s[3]+=as_u64(req[5])
+	if s[3]!=as_u64(slots[p+2]): return false
+	slots[p]=3
+	s[2]+=1
+	s[3]=0
+	return true
+
+@export_abi
+pub fn ga_cancel(edit s: Slice[u64], edit slots: Slice[u32], edit release: Slice[u32]) -> u32:
+	let count=as_u32(s[13])
+	var n: u32=0
+	for i in 0..<count:
+		if slots[i*13]==2:
+			release[n]=i
+			n+=1
+		slots[i*13]=0
+	s[14]=0
+	s[1]=0
+	s[2]=0
+	s[3]=0
+	return n
+
+// Rigid models retain the original allocation in the first slot. Copy all
+// aliases before consuming it. Animated and picture readers copy every slot.
+fn ga_move(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32) -> GaTransfer:
+	let n=as_u32(s[14])
+	if i>=n or n>transfers.len: return GaTransfer(op: GaMove.Done, slot: 0)
+	if animated or s[0]==0: return GaTransfer(op: GaMove.Copy, slot: transfers[i])
+	if i+1==n: return GaTransfer(op: GaMove.Take, slot: transfers[0])
+	return GaTransfer(op: GaMove.Copy, slot: transfers[i+1])
+
+@export_abi
+pub fn ga_transfer(s: Slice[u64], transfers: Slice[u32], animated: bool, i: u32, edit ticket: Slice[u32]) -> u32:
+	let t=ga_move(s:, transfers:, animated:, i:)
+	ticket[0]=t.slot
+	match t.op:
+		GaMove.Done: return 0
+		GaMove.Copy: return 1
+		GaMove.Take: return 2
+
+fn ga_surface(req: Slice[u32], i: u32) -> GaWrite:
+	if i>=req[6]: return GaWrite(surface: GaSurface.Finished, index: 0, sampling: 0)
+	if req[15]==2: return GaWrite(surface: GaSurface.Own, index: req[7+i], sampling: 0)
+	return GaWrite(surface: GaSurface.Array, index: req[17], sampling: req[16])
+
+@export_abi
+pub fn ga_target(req: Slice[u32], i: u32, edit ticket: Slice[u32]) -> u32:
+	let t=ga_surface(req:, i:)
+	ticket[0]=t.index
+	ticket[1]=t.sampling
+	match t.surface:
+		GaSurface.Finished: return 0
+		GaSurface.Array: return 1
+		GaSurface.Own: return 2
+
+@export_abi
+pub fn ga_ready(shelf: Slice[u64]) -> bool:
+	return shelf[0]!=0
+
+@export_abi
+pub fn ga_seeded(shelf: Slice[u64], seed: u32) -> bool:
+	return shelf[1]==as_u64(seed)+1
+
+@export_abi
+pub fn ga_set_seed(edit shelf: Slice[u64], seed: u32) -> bool:
+	shelf[1]=as_u64(seed)+1
+	return true
+
+@export_abi
+pub fn ga_owned(shelf: Slice[u64], i: u32, edit triple: Slice[u64]) -> bool:
+	if as_u64(i)>=shelf[2]: return false
+	for j in 0..<3:
+		triple[j]=shelf[3+i*3+j]
+	return true
+
+@export_abi
+pub fn ga_storage(s: Slice[u64], edit sizes: Slice[u32]) -> u32:
+	let n=as_u32(s[13])
+	sizes[0]=n
+	sizes[1]=n*13
+	sizes[2]=as_u32(s[10])
+	sizes[3]=as_u32(s[11])
+	return n
+
+@export_abi
+pub fn ga_keep_error(cat: Slice[u8], shelf: Slice[u64], id: u64, code: u32, edit dst: Slice[u8]) -> u32:
+	if dst.len<256: return 0
+	if code==838: return ga_copy(edit dst:, p: 0, src: b"more pictures are kept as producers' own textures than there are arrays for them (8): bake tiles drawn together into one atlas, and glyph sets into one picture")
+	if code!=832: return 0
+	var cost: FixedArray[u64,1]=fixed_new()
+	let i=ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
+	var limit: u64=0
+	if i!=GA_NONE: limit=as_u64(cat[28+i*64+33])
+	var list: FixedArray[u32,8]=fixed_new()
+	let held=ga_owners(shelf:, id:, all: false, writing: false, edit list: list.as_mut_slice())
+	var p=ga_copy(edit dst:, p: 0, src: b"the picture 0x")
+	p+=gd_hex16(edit dst: dst.tail_mut(p), n: id)
+	p=ga_copy(edit dst:, p:, src: b" is kept by more producers than its settings state (")
+	p+=gd_decimal(edit dst: dst.tail_mut(p), n: limit)
+	p=ga_copy(edit dst:, p:, src: b"), each an array the bake's ledger counts: write `keepers ")
+	p+=gd_decimal(edit dst: dst.tail_mut(p), n: as_u64(held)+1)
+	return ga_copy(edit dst:, p:, src: b"` beside its `tiles` or `glyphs`")

@@ -1,6 +1,4 @@
-# The lead supplies base_scalar, base_validate and base_whitespace.
-vendor/plan/layout.lsrk
-vendor/base/radix.lsrk
+# Lead supplies plan code layout, base radix and text operations.
 common.lsrk
 tier2.lsrk
 promotions.lsrk

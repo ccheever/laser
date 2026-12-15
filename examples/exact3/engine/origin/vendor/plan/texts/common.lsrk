@@ -1,0 +1,61 @@
+// Input spans are relative to the synchronous job's single UTF-8 backing.
+// The empty span is distinct from a missing value (a separate tag).
+fn plan_texts_span(a, b: u32) -> PlanText:
+	return PlanText(offset: a, len: b-a, lent: true)
+
+fn plan_texts_empty() -> PlanText:
+	return plan_texts_span(a: 0, b: 0)
+
+fn plan_texts_input_string(edit r: PlanReader, data: Slice[u8]) -> PlanText:
+	let n=plan_reader_u32(edit r:, data:)
+	let x=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	if not plan_sticky_failed(r) and not plan_utf8(data:, offset: x.offset, len: x.len):
+		r.error=plan_error(tag: PLAN_BAD_UTF8, x: 0, y: 0)
+	return PlanText(offset: x.offset, len: x.len, lent: true)
+
+fn plan_texts_put(edit dst: Arena[u8], data: Slice[u8], x: PlanText) -> bool:
+	let t=data.tail(x.offset)
+	return plan_writer_bytes(edit dst:, b: t.take(x.len))
+
+fn plan_texts_string(edit dst: Arena[u8], data: Slice[u8], x: PlanText) -> bool:
+	if not plan_writer_u32(edit dst:, v: x.len): return false
+	return plan_texts_put(edit dst:, data:, x:)
+
+fn plan_texts_cmp(data: Slice[u8], x, y: PlanText) -> i32:
+	let a=data.tail(x.offset)
+	let b=data.tail(y.offset)
+	return base_compare(a: a.take(x.len), b: b.take(y.len))
+
+fn plan_texts_is(data: Slice[u8], x: PlanText, s: Slice[u8]) -> bool:
+	if x.len!=s.len: return false
+	let t=data.tail(x.offset)
+	return base_compare(a: t.take(x.len), b: s)==0
+
+fn plan_texts_space(c: u32) -> bool:
+	if c>=9 and c<=13: return true
+	if c>=8192 and c<=8202: return true
+	return c==32 or c==133 or c==160 or c==5760 or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+fn plan_texts_skip(data: Slice[u8], start, end: u32, spaces: bool) -> u32:
+	var p=start
+	while p<end:
+		let v=base_scalar(s: data, at: p)
+		if plan_texts_space(as_u32(v))!=spaces: break
+		p=as_u32(v>>32)
+	return p
+
+fn plan_texts_trim(data: Slice[u8], x: PlanText) -> PlanText:
+	let end=x.offset+x.len
+	let start=plan_texts_skip(data:, start: x.offset, end:, spaces: true)
+	var p=start
+	var stop=start
+	while p<end:
+		let v=base_scalar(s: data, at: p)
+		p=as_u32(v>>32)
+		if not plan_texts_space(as_u32(v)): stop=p
+	return plan_texts_span(a: start, b: stop)
+
+fn plan_texts_diagnostic(edit dst: Arena[u8], data: Slice[u8], before: Slice[u8], x: PlanText, after: Slice[u8]) -> bool:
+	if not plan_writer_bytes(edit dst:, b: before): return false
+	if not plan_texts_put(edit dst:, data:, x:): return false
+	return plan_writer_bytes(edit dst:, b: after)
