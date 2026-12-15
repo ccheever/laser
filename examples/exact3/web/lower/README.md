@@ -30,3 +30,35 @@ per pass and allocation requirements. Timing has no bearing on the rungs.
 
 At the first checkpoint the roster harness has 40 lines of Rust,
 112 lines of Python and 16 of Node. No adapter is counted as K.
+
+## Tables and failure
+
+`web_lower` and `web_lower_parameters` consume instruction quadruples
+(pc, opcode, first operand, raw number bits or UTF-8 byte count) and
+half-open derive ranges into that table. Root instructions come first.
+The slot slice records whether the slot is scalar and nonpersisted.
+The parameter count represents the all-Input case used by witnesses.
+The body result starts with eight u64 words holding the value, writes,
+checks, stages, used temporaries and the three list counts. Each graph
+row then holds tag, data, up to three earlier references, raw bits,
+text bound and analysis flags. The flags are arithmetic, finite and
+optional from low bit to high. Zero references denote absence. The
+graph lives until the caller releases the returned prefix. See
+[lowering.lsrk](lowering.lsrk) for the internal list tags.
+
+The standalone builder returns the used word count. A negative result
+publishes nothing. Capacity is -1 and malformed input is -3. Errors
+-4 through -17 cover nonfinite literals, slot admission, stack underflow,
+nested options, unbound parameters, unbound locals, unmatched jumps,
+backwards joins, conditional writes, unknown functions, stack shape,
+result count, derive writes and derive depth. Other refusals identify
+the opcode by -100 minus its ordinal or the function by -200 minus its
+ordinal. Rust still supplies the user-facing diagnostic strings.
+
+`web_lower_lift` accepts postorder choice rows (key, known direction,
+yes, no) and a list of roots. A zero key means a leaf. Directions are
+unknown, false and true. It emits ordered tuples of leaf indexes and
+returns the tuple count. A count of 65 discards the entire expansion.
+`web_lower_derive_facts` accepts opcode and argument pairs indexed by
+offset, with owner and refusal flags. Bit zero in its result denotes a
+constant. Bit one denotes possible refusal.

@@ -45,6 +45,7 @@ def integrate(work,rust,stage,clean):
     tree=work/'linked'
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/"target").mkdir(exist_ok=True)
     patch(tree,rust)
     args=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','lower_abi',
           '-L',f'native={work}','-l','static=weblower',str(work/'weblower.rs'),'-o',str(work/'liblower_abi.rlib')]
@@ -56,13 +57,14 @@ def integrate(work,rust,stage,clean):
              RUST_TEST_THREADS='2')
     runner=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())] if sys.platform=='linux' else []
     failed=[]
-    for tag,cmd in [('web',['-p','exact-static-web']),('dependent',['-p','exact-web-routes-check']),
-                    ('hourly',['-p','exact-static-web','--test','finite_values','--','--ignored'])]:
+    from batches import batches,discard
+    for tag,cmd,tests in batches(tree):
         args=runner+['cargo','test','--offline','--locked','--no-fail-fast']+cmd
         stage['commands'].append(clean(' '.join(args)))
         log=work/(tag+'.log')
         with log.open('w') as f:
             p=subprocess.run(args,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+        discard(tests)
         output=log.read_text()
         counts=Counter()
         for part in re.split(r'(?m)^\s*(?:Running [^\n]+\.rs \(|Doc-tests )',output)[1:]:

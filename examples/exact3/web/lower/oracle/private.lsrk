@@ -36,3 +36,92 @@ pub fn test_web_lower_evidence() -> bool:
 		if i>61: want=65
 		if web_lower_choice(printed: 7, yes:, no: 3, taken: 0, bounded: true)!=(want|256): return false
 	return true
+
+pub fn test_web_lower_empty_suffix() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,1]=fixed_new()
+	if web_lower_put(edit dst: buf.as_mut_slice(), pos: 1, s: b"")!=1: return false
+	return web_lower_put(edit dst: buf.as_mut_slice(), pos: 2, s: b"")==-1
+
+pub fn test_web_lower_lift_boundaries() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,12]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var tape: FixedArray[u32,2]=fixed_new()
+	nodes[8]=4
+	nodes[9]=2
+	nodes[11]=1
+	roots[0]=2
+	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=1 or tape[0]!=0: return false
+	if not web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x00\x00", root: 2, evidence: 64): return false
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x01\x00", root: 2, evidence: 64): return false
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x01\x00", root: 2, evidence: 65): return false
+	if not web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x00\x00", root: 2, evidence: 321): return false
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x01", root: 2, evidence: 0): return false
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x01\x01\x01", root: 3, evidence: 0): return false
+	nodes[9]=1
+	if not web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x01\x00", root: 2, evidence: 0): return false
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x00\x00", root: 2, evidence: 0): return false
+	nodes[9]=0
+	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice().take_mut(1))!=-1: return false
+	if web_lower_lift(nodes: nodes.as_slice().take(11), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=-3: return false
+	nodes[9]=3
+	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=-3: return false
+	nodes[9]=1
+	nodes[10]=2
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x01\x00", root: 2, evidence: 0): return false
+	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=-3: return false
+	nodes[9]=2
+	nodes[10]=0
+	nodes[11]=2
+	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x00\x00", root: 2, evidence: 0): return false
+	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=-3: return false
+	if web_lower_item_alternatives(count: 64, bounded: true)!=64: return false
+	if web_lower_item_alternatives(count: 66, bounded: false)!=66: return false
+	return web_lower_item_alternatives(count: 66, bounded: true)==65
+
+pub fn test_web_lower_reuse_projection() -> bool:
+	facets fuel
+	if not web_lower_capture_thunk(unsettled: true, numeric: true, name: b"@argument:"): return false
+	if web_lower_capture_thunk(unsettled: true, numeric: true, name: b"@argument"): return false
+	if web_lower_capture_thunk(unsettled: false, numeric: true, name: b"@argument:x"): return false
+	if web_lower_capture_thunk(unsettled: true, numeric: false, name: b"@argument:x"): return false
+	if not web_lower_indexed(b"\x2e\x2f") or web_lower_indexed(b"\x2e\x30"): return false
+	var short: FixedArray[u32,2]=fixed_new()
+	if web_lower_reused(ops: short.as_slice(), id: 0): return false
+	if web_lower_constant(0)!=5 or web_lower_id_text(6)!=9: return false
+	for i in 0..<3:
+		if web_lower_navigation_hints(ok: true, errors: 0, forwards: i)!=(i==2): return false
+		if web_lower_navigation_hints(ok: false, errors: 0, forwards: i): return false
+		if web_lower_navigation_hints(ok: true, errors: 1, forwards: i): return false
+	if not web_lower_extended(op: 33, arg: 3) or web_lower_extended(op: 33, arg: 4): return false
+	for op in 0..<61:
+		let expected=op==1 or op==3 or op==5 or op==30 or (op>20 and op<28)
+		if web_lower_extended(op:, arg: 4)!=expected: return false
+	return true
+
+pub fn test_web_lower_facts_cycles() -> bool:
+	facets fuel
+	var offsets: FixedArray[u32,4]=fixed_new()
+	var ops: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	for i in 0..<4: offsets[i]=i
+	ops[0]=7
+	ops[1]=1
+	ops[2]=7
+	ops[3]=0
+	if web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice(), flags: b"\x00\x02\x18", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=2 or dst[2]!=3: return false
+	ops[3]=2
+	if web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice(), flags: b"\x00\x02\x1c", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=1 or dst[1]!=3 or dst[2]!=1: return false
+	if web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice(), flags: b"\x00\x00\x01", edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=0 or dst[2]!=0: return false
+	if web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice(), flags: b"\x00\x00\x01", edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if web_lower_derive_facts(offsets: offsets.as_slice().take(0), ops: ops.as_slice(), flags: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_lower_derive_facts(offsets: offsets.as_slice(), ops: ops.as_slice().take(5), flags: b"xxx", edit dst: dst.as_mut_slice())!=-3: return false
+	if not web_lower_numeric_shape(shape: b"#px -2.5px", translate: true): return false
+	if web_lower_numeric_shape(shape: b"#px -2.5px", translate: false): return false
+	if web_lower_numeric_shape(shape: b"#px #px #px", translate: true): return false
+	if not web_lower_numeric_shape(shape: b"#px 1fr #fr", translate: false): return false
+	return not web_lower_numeric_shape(shape: b"", translate: false)

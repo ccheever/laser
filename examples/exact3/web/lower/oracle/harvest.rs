@@ -52,5 +52,6 @@ fn lower_vectors() {
                  crate::witness::canonical_artifact_digest(&map)).unwrap();
     }
     include!("more.rs");
+    include!("bodies.rs");
     std::fs::write(std::env::var("WEB_VECTORS").unwrap(),rows).unwrap();
 }

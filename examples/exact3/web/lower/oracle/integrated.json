@@ -1,0 +1,26 @@
+{
+  "commands": [
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name lower_abi -L native=$TMPDIR -l static=weblower $TMPDIR/weblower.rs -o $TMPDIR/liblower_abi.rlib",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+    "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test finite_values -- --ignored"
+  ],
+  "web": {
+    "exit": -15,
+    "output": "oracle/failure-web.txt"
+  },
+  "dependent": {
+    "passed": 83,
+    "failed": 8,
+    "ignored": 21,
+    "exit": 101,
+    "output": "oracle/failure-dependent.txt"
+  },
+  "hourly": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0
+  },
+  "complete": false
+}

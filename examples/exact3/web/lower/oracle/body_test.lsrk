@@ -1,0 +1,25 @@
+fn web_lower_case(words, expected: Slice[u8], root, middle: u32, checked: bool, status: i64, tag, flags, writes, checks, stages: u32) -> bool:
+	facets fuel
+	var code: FixedArray[u64,128]=fixed_new()
+	for i in 0..<words.len/8: code[i]=words.read_u64_le(i*8)
+	var ranges: FixedArray[u32,4]=fixed_new()
+	ranges[0]=root
+	ranges[1]=middle
+	ranges[2]=middle
+	ranges[3]=words.len/32
+	var graph: FixedArray[u64,512]=fixed_new()
+	var n: i64=0
+	if checked:
+		n=web_lower_parameters(code: code.as_slice().take(words.len/8), root:, derives: ranges.as_slice(), slots: b"\x01", args: 1, routed: false, edit dst: graph.as_mut_slice())
+	else:
+		n=web_lower(code: code.as_slice().take(words.len/8), root:, derives: ranges.as_slice(), slots: b"\x01", routed: false, edit dst: graph.as_mut_slice())
+	if status!=0: return n==status
+	if n<8: return false
+	let at=as_u32(graph[0])*8
+	if graph[at]!=as_u64(tag) or (graph[at+7]&3)!=as_u64(flags): return false
+	if graph[5]!=as_u64(writes) or graph[6]!=as_u64(checks) or graph[7]!=as_u64(stages): return false
+	var spans: FixedArray[u32,128]=fixed_new()
+	for j in 0..<64: spans[j*2+1]=2
+	var dst: FixedArray[u8,256]=fixed_new()
+	let k=web_lower_js(graph: graph.as_slice().take(as_u32(n)), text: b"\xc3\xa9", spans: spans.as_slice(), edit dst: dst.as_mut_slice())
+	return k==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

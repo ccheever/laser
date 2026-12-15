@@ -51,6 +51,7 @@ def roster():
          '--extern','exact_plan='+str(next(f for f in libs if f.name.startswith('libexact_plan')))]
     for d in sorted({f.parent for f in libs}):
         cmd.extend(['-L',d])
+    (work/'link.args').write_text('\n'.join(map(str,cmd[7:]))+'\n')
     if mode=='bench':
         cmd+=['--cfg','bench_roster','-L',work,'-lstatic=weblower']
     run(*cmd,env=dict(env,BINDINGS=str(work/'weblower.rs')))
@@ -78,20 +79,16 @@ def tests():
 def replay(source):
     path=work/'replay.lsrk'
     from replay import replay_vectors
-    cases=(tests()+"\n"+replay_vectors()+"\n"+Path("oracle/private.lsrk").read_text()).expandtabs(2)
+    cases=(Path("oracle/body_test.lsrk").read_text()+"\n"+tests()+"\n"+replay_vectors()+"\n"+Path("oracle/private.lsrk").read_text()).expandtabs(2)
     path.write_text(source+'\n'+cases)
     result=json.loads(run(laser,'test',path,'--json'))
     assert result['ok'] and result['passed']==cases.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result)
-    stage['refused']=[]
-    for good,bad in [('extent(f): return 3','extent(f): return 2'),('return web_call_check(f)!=0','return false')]:
-        assert source.count(good)==1
-        path.write_text(source.replace(good,bad)+'\n'+cases)
-        failed=json.loads(run(laser,'test',path,'--json',reject=True))
-        assert failed['failed']>0
-        stage['refused'].append(good)
+    if mode not in ('k','harvest'):
+        from mutations import seed
+        seed(work,stage,run,laser,cases)
     stage['wasm']=int(run('node','oracle/wasm.mjs',work/'weblower.wasm'))
 
 
@@ -102,10 +99,19 @@ try:
     if mode in ("check","harvest"):
         from verify import verify
         verify(work,rust,stage,run,mode)
+        from stress import native
+        native(work,rust,stage,run)
     if mode!='bench': replay(source)
+    if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    if mode=='check':
+        from integration import integrate
+        stage=evidence['rung3']=dict(commands=[])
+        failed=integrate(work,rust,stage,clean)
+        if failed: raise RuntimeError('Integration failures '+str(failed))
 except Exception as error:
     evidence['failures'].append(clean(str(error) or repr(error)))
     raise
 finally:
+    if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

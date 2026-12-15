@@ -15,4 +15,5 @@ def prepare(work,rust):
     (src/'expr').mkdir(exist_ok=True)
     shutil.copyfile('oracle/harvest.rs',src/'expr/lower_oracle.rs')
     shutil.copyfile("oracle/more.rs",src/"expr/more.rs")
+    shutil.copyfile("oracle/bodies.rs",src/"expr/bodies.rs")
     return tree

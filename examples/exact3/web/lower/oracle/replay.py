@@ -77,5 +77,6 @@ def replay_vectors():
             body.append('return true')
             case(kind,body)
         else:
-            raise ValueError(kind)
+            from bodies import render
+            render(kind,args,writer,array,case,literal,flag)
     return '\n'.join(cases)

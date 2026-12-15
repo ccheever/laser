@@ -34,3 +34,17 @@ path has an extra allocation relative to Rust. Base validation and plan
 predicates come from unchanged vendors. The definitions writer uses local
 constant prefixes for the dataset limit and the development number hook
 until the expressions and timers groups publish those routines.
+
+## Body and derive graphs
+
+The graph uses a single arena for nodes, persistent stacks, stages and
+temporary names. A stack cell carries the expression identity across both
+arms. A merge shares the unchanged prefix and builds assignments from
+the bottom up, using an explicit worklist instead of recursion. This
+costs more intermediate rows than the Rust stack. Errors discard the
+entire unpublished graph. The printed result uses an explicit stack and
+base 006 decimal and JSON rendering. The local backwards script escape
+pass works on the freshly quoted buffer. The plan view is a temporary
+projection of decoded instructions and immutable flags. The current
+facts group provides baked arms only. The active walker, general
+expression callback and the plan publication owner are still Rust.
