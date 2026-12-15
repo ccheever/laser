@@ -113,6 +113,6 @@ is confined to InputKind tag operations. The adapter checks Rust test
 sources against the reference. See [the receipt](evidence.json) for pins,
 host, vector digests, test totals and mutation names.
 
-The oracle and benchmark drivers contain 1,291 lines, the adapter 792,
+The oracle and benchmark drivers contain 1,297 lines, the adapter 792,
 and check.sh 62. These counts exclude CSV samples and generated bindings.
 None contributes to ported coverage.

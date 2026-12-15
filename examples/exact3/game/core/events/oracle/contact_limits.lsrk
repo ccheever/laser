@@ -1,0 +1,27 @@
+// Canonical omission, inactive feature, truncated and malformed input.
+pub fn test_gc_events_contact_bounds() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let blank=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	let empty=gc_events_anchors(src: blank, slots: true, edit dst: dst.as_mut_slice())
+	if empty.status!=0 or empty.length!=0: return false
+	let disabled=gc_events_anchors(src: blank, slots: false, edit dst: dst.as_mut_slice())
+	if disabled.status!=8 or disabled.at!=4: return false
+	let invalid=gc_events_contact_admit(src: b"", sample: b"", player: 0, slot: 1, owned: true, edit dst: dst.as_mut_slice())
+	if invalid.status!=1 or invalid.length!=0: return false
+	let sample=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	for cap in 0..<48:
+		let data=dst.as_mut_slice()
+		let res=gc_events_contact_admit(src: b"", sample:, player: 7, slot: 0, owned: true, edit dst: data.take_mut(cap))
+		if cap<47:
+			if res.status!=9 or res.length!=0: return false
+		else:
+			if res.status!=0 or res.length!=47: return false
+	return true
+
+pub fn test_gc_events_contact_reject() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	// A partial slot after a valid primary must never trigger the writer.
+	let short=b"\x01\x00\x00\x00Pabcdefgh1234\x01\x00\x00\x00Q"
+	dst[0]=77
+	let r=gc_events_anchors(src: short, slots: true, edit dst: dst.as_mut_slice())
+	return r.status==1 and r.length==0 and dst[0]==77
