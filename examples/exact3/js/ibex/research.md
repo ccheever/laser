@@ -60,7 +60,7 @@ The account result remains unresolved. Keep both failures. For the
 required dependent run use exact-android-session with ibex-carrier
 and delivery, including worker execution and bundle replacement.
 
-## Dependency snapshot
+## Initial dependency snapshot
 
 [observed] vendor holds unchanged top-level K files from data/crypto,
 engine/api, js/intl, js/value, grants and plan at Laser 310118ca, and
@@ -145,7 +145,7 @@ probe conflated existing capacity with requested space and reported
 one-byte prefix isolates the request. The unmodified integration tests
 retain the original initial capacity. 447 reservations now match.
 
-[observed] The [second run](oracle/paired.txt) checks the adapted result
+[observed] The [second run](oracle/paired-prior.txt) checks the adapted result
 as well and uses K growth in the adapter. Both writers now retain 3,269
 bytes. Across 21 pairs the adapted median is +253.5% over shipping Rust
 (middle half +242.2% to +258.8%), raw K +69.4% over two-pass Rust
@@ -271,7 +271,7 @@ The blocked-wake case passed under these features. A failure on stock
 Rust does not establish that every time-dependent failure has the same
 cause. Preserve the separate results.
 
-## Final evidence at the port boundary
+## Earlier evidence before the dependency refresh
 
 [observed] Native64 and wasm32 Lean verification each approved 1,005
 sites and retained 459 checks. The library hash is in evidence.json.
@@ -301,12 +301,12 @@ not reproduce on stock in either run. Its cause remains unresolved.
 
 ## Audit after the steering update
 
-[observed] The final audit found five literal eq_at needles, no
+[observed] The earlier audit found five literal eq_at needles, no
 missing calls, no duplicate definitions, no f32 arithmetic, no Slice[i64]
 and no arenas in the joined implementation. The largest library function
 used 4,096 bytes of explicit local arrays. The exhaustive text fixture does
 exceed 64 KiB. The test build now requests a 1 MiB Wasm stack at link
-time and checks it at runtime. A new regression writes at offsets 0,
+time and checks the high offsets in the output. A new regression writes at offsets 0,
 65536 and 131073, verifies the high-byte expansion, and checks the guards.
 The old Node workaround that moved the stack by hand is gone.
 oracle/audit.py checks every joined module, including replay-only helpers.
@@ -318,7 +318,7 @@ without the Rust tree. Full comparisons take RUST_TREE explicitly.
 string stride helper before any build. It printed
 `AssertionError: ['ibx_stride']`. Renamed the wire function to
 `ibx_element_width`. All eight shape widths now have Rust vectors.
-The full join contains 188 definitions. The scan uses a closed intrinsic
+That join contained 188 definitions. The scan uses a closed intrinsic
 list and source patterns. It cannot prove correct lowering for all
 possible inputs. The full build with RUST_TREE unset matched the joined
 source hash from integration.
@@ -369,11 +369,9 @@ implementations from source syntax limits. The pinned Rust URL check
 passed one test. A first attempt reused a cached harvest artifact
 and printed `0 passed`. The separate reference build now selects a
 package-specific test profile and requires exactly one pass. The
-combining-acute example returns a different actual key in K. The
-two probes lock down the divergence to make it visible. They are
-excluded from the 499 parity checks. A regression in grant decisions
-rules out adoption. The other ten probes reach an outstanding operation
-and establish no equivalence beyond it.
+combining-acute example originally returned a different key in K.
+Two probes captured that discrepancy outside the 499 checks. The
+dependency refresh below corrects it.
 
 [inferred] Fixed records, indexed buffers and explicit completions
 avoided a new language requirement for the control paths. Scalar
@@ -384,3 +382,118 @@ comparison needs the same validated plan, live realm, cache state,
 guest work, counters, caller ownership and failure paths on both
 sides. Measure allocations, peak memory and crossings per turn along
 with paired latency. The shipping implementation stays in place.
+
+## Compiler and dependency rerun on December 15
+
+[observed] The current run uses the compiler and Rust pins in
+[the README](README.md) and [the evidence](evidence.json). The K join
+contains 234 definitions. The largest sum of local array sizes in one
+function is 16,000 bytes. The audit checks six known error patterns
+before compiling. It also runs on the replay sources. No call in the
+join needs a missing definition, a saved loan or an untagged callback.
+The source join remains necessary for the private definitions.
+
+[observed] Updated seven Exact3 dependencies and copied base text and
+digest from 006. The join originally included duplicate SHA-512
+definitions and mixed indentation. It now takes the digest primitives
+once from base and normalizes leading indentation in memory. The
+copies stay unchanged. The local ibx_host_source predicate still
+stands in for exact_plan::host_owned_source. The newer dispatcher
+still requests an engine result. The newer catalogue has date support,
+but a guest date can execute JS through getTime before formatting.
+
+[observed] The grants Unicode tables and a borrowed normalization
+workspace correct the previous combining-acute key. Rust and K now
+return xn--xample-9ua.com. The [probes](repro/README.md) retain the
+example and exercise one outstanding dependency per partial file.
+Full URL joining for a relative Location still belongs to Rust.
+The actor grant test produced 2,814 admissions and 997,186 denials or
+invalid inputs in one million comparisons with the Rust actor.
+
+[observed] The generated comparisons are separate from the fixed tests.
+The seed and first differing input are available in the generating
+test or its assertion message. Grant decisions use the same inputs
+as origin parsing. Count that workload only once.
+
+| Path | Success | Refusal |
+|---|---:|---:|
+| List validation | 479,270 | 520,730 |
+| Typed validation | 411,461 | 588,539 |
+| Latin-1 | 503,636 | 496,364 |
+| UTF-16 | 504,796 | 495,204 |
+| Origin | 209,259 | 790,741 |
+| End of verified sections | 1,000,000 | 0 |
+| One-line diagnostic | 1,112,064 | 0 |
+| Reply fault | 1,112,064 | 0 |
+
+[observed] Rust rejected 472,692 additional module headers before
+the extent comparison. They give no evidence for a K header verifier.
+The two diagnostic sweeps include every Unicode scalar. Wire tests
+mix nested lists, enum keys, options, malformed UTF-8, all tag bytes,
+depth and count boundaries, short inputs and trailing bytes. Writer
+tests check refusal, contents, unchanged prefix and suffix and the
+requested reservation. The 64 MiB expansion check uses grown Wasm
+memory and a separate slice descriptor.
+
+[observed] The first 40 text mutations left nine survivors. Isolating
+the size and block predicates and testing both sides of their limits
+left two. The Wasm expansion test caught the lost size refusal. The
+remaining [equivalent mutation](mutation-survivors.tsv) forces scalar
+output for an ASCII block. The smaller sample on the fifteen other
+implementation files exposed six gaps. Added the exact saturation,
+option-table, debug extent, nested sibling and origin-table cases,
+then repeated the affected samples. The [final sample](oracle/kmutate.tsv)
+has 84 refusals, one equivalent result and no timeouts. The three
+faults per partial implementation file give limited coverage.
+
+[observed] In the [current comparison](oracle/paired.txt), the paired
+median time ratio for the adapted writer over shipping Rust was 4.167
+with inclusive quartiles 4.160 and 4.370. Raw K over the two-pass
+Rust loop was 2.094 (1.793 to 2.096). Shipping repeat over shipping
+was 1.0002 (0.9992 to 1.0017). The comparison uses 21 measured
+pairs after two warmups, 500 calls per timed sample. Both complete
+writers retained 3,269 bytes for 2,176 bytes of input and 1,605 bytes
+of output. Both preallocated loops held 4,352 bytes. This measures
+retained buffer capacity. Process peak and integrated VM costs remain
+unknown. Quartiles describe observed spread on a shared host.
+
+[inferred] The two-pass Rust comparison isolates some traversal cost,
+but only the adapted writer includes both reservation calls and
+initialization of the borrowed tail. The next performance experiment
+should measure redundant scans, buffer initialization and crossings
+separately. A prepared reservation could avoid a scan only if it is
+bound to the same unchanged input and the publication checks remain
+intact. The measurements do not justify adoption or a language change.
+The outstanding guest roots and executable realm are independent of
+this result. Keep the Rust implementation.
+
+## Current evidence and handoff
+
+[observed] Lean approved 1,101 sites on each target, leaving 578
+runtime checks. The independent build with RUST_TREE unset produced
+the same joined hash. There were 22 harvest tests, 149 text inputs,
+447 reservations and 511 replay functions per execution mode. Of
+these, 23 functions are handwritten K checks. All 128 directed
+mutations failed at least one test. The generated Rust comparisons
+above are additional. A final inventory found one unused decimal
+source removed upstream. Deleted the obsolete copy. The remaining
+104 files match their originals. All 31 line counts, all 16 replay
+hashes and the 18 unchanged Rust test files were checked.
+
+[observed] The five stock string tests passed without the adapter.
+The runtime check rejected the run because it had no calls to K.
+After separate differential testing and a marker reset, Ibex passed
+170 tests and Android session passed 41, with one ignore in each.
+These tests covered 76 of 83 required symbols. The five local
+operations, redirect and Intl truth conversion required three extra
+comparisons. All seven then ran and the outputs matched the stock
+vectors and local-call trace. The trace preserves the wrong-ID error,
+success or cancellation reply and completion after termination.
+A marker alone is insufficient evidence for all results of a Rust file.
+
+[observed] Coverage remains one complete source, twelve partial
+sources and one replayed test file at rung 3, with seventeen test
+files at rung 0. The [per-file dependencies](repro/README.md) document
+which operations still need execution, storage or URL semantics. The
+historical SDK, JVM, runner and wake limitations remain open. No
+review or integrated performance measurement was performed.
