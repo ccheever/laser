@@ -22,7 +22,7 @@ results = {'compiler_pin': env['K_PIN'], 'exact3_pin':env['EXACT3_PIN'],
            'host':platform.platform(), 'rungs':{'1':[], '2':[], '3':[]}, 'failed_steps':[]}
 
 def clean(s):
-    for a,b in [(work,'$WORK'),(rust,'$RUST_TREE'),(root,'$GROUP'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
+    for a,b in [(work,'$WORK'),(rust,'$RUST_TREE'),(root,'$GROUP'),(root.parent,'$GROUP/..'),(laser,'$LASER'),(target,'$CARGO_TARGET_DIR')]:
         s=s.replace(str(a),b)
     return s
 

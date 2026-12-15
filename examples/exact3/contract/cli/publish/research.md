@@ -26,7 +26,7 @@ unchanged modules in dependency order. The join only normalizes leading
 indentation and strips imports. Arguments use Value semantics and keys use
 a typed visitor before normalization. A malformed value hidden by a
 duplicate name must still invalidate the warning map. The host lends file
-bytes and materializes returned maps. It still walks directories and
+bytes, executes directory requests, materializes returned maps and
 resolves plan-analysis callbacks. The shape selector consumes those
 callbacks, so this remains partial. The oracle now includes 21 documents
 per reader and compares the parser's diagnostic on syntax failures.
@@ -119,3 +119,82 @@ a variable prefix length can express the desired shorter view. Calling
 take on the literal directly produced LSR0107. Joining base's digest
 and other sources required normalizing leading spaces to tabs on staging.
 The unchanged files remain available for the base snapshot check.
+
+## Differential results
+
+The final replay ran 258 Rust observations and 18 protocol tests. Native
+optimized, sanitizer, Pilot and Node Wasm each passed all 276. Native
+Lean approved 1,033 of 1,556 CheckIr sites, leaving 523 checked at run
+time. The Wasm build includes the replay exports and approved 1,757 of
+2,305 sites with 548 residual. Neither result establishes termination or
+proves the adapter's filesystem behavior.
+
+The reverse-time control failed 28 tests. The randomized mutation audit
+seeded 40 changes per file. All 40 were refused in surface and scan, 39
+in publication and json_view and 38 in reach. The four survivors are
+[documented individually](mutation-survivors.tsv). These are sampled
+faults. The initial audit found that a stale sequence masked the short
+reply and that a short output did not distinguish two quote errors.
+The corrected scan and publication runs refused both faults. No timeouts
+occurred in the final samples.
+
+## Timing and memory
+
+On macOS arm64, over nine paired samples of one million newest-source
+comparisons, Rust's median was 41.010 ms and K's was 9.158 ms. Each
+selected 261,905 paths per sample. The two implementations shared one
+process with a peak resident size of 2,097,152 bytes. The run includes
+the K ABI call and Rust's Path operations. It excludes directory I/O,
+compilation and publication. These figures measure a small selector on
+a busy machine. The [raw samples](baseline.json) allow a fresh comparison.
+
+## Integration attempts
+
+The first Cargo run stopped partway through the 1,928-case integration
+binary. The harness now obtains its test list and runs unreported names
+in groups with one test thread. It retains the first failing Cargo exit
+and identifies the aborting case on retry. This is the same test binary,
+with no stack-size change or test edits. An initial parser assumed names
+were followed immediately by the result delimiter. Rust marks expected
+panics with an extra annotation. The corrected parser includes those
+tests and retains the failed expected-panic assertion in theme.
+
+Both stock and publish-only Cargo runs exited 101. The following targets
+failed. These excerpts are from the scratch logs.
+
+```text
+error: 6 targets failed:
+    `-p contract --test compile_cost`
+    `-p contract --test it`
+    `-p contract --test llp1248_wave1`
+    `-p contract --test pages`
+    `-p contract --test ported`
+    `-p contract --test vnext`
+
+stock    apps/notes/app.contract: 34025139 instructions exceed 33762858
+adapted  apps/notes/app.contract: 33856008 instructions exceed 33762858
+fatal runtime error: stack overflow, aborting
+```
+
+The shop module failed with syntax-expected-declaration. The plain-plan
+wire image compared 5e1cbc29… with 394a5da3…. Ported-entry comparisons
+differed on plan bytes and omission records, and vnext reported a style
+alternative missing for style.transition. See the failure lists and
+resume attempts in [evidence.json](evidence.json). The repository gate
+passed, including 22 budget regression cases and 1,980 LLP references.
+
+The final stock and publish-only runs each reported 2,275 Contract
+passes, 116 failures, two ignored tests and one abort. All 1,928 names
+in the integration binary were attempted once across each original
+report and its previously unreported cases. The same 116 names failed
+and stack_depth::deep_whens_fit_a_small_stack aborted in both runs.
+The dependent exact-agent-mcp passed 19 of 19 in each. All 16 focused
+publish and recovery tests passed, including two private unit tests
+and the four cases in the assigned integration files. Adding the agent
+group's K face implementation yielded 19 of 19 focused passes.
+
+These results were collected in stages after fixing the resume parser
+and two mutation tests. Only the two full Cargo suites remain failed
+in the recorded evidence. Both compiler-test files still need a real
+K driver. The retained Rust host and callback work independently limits
+the source rows to partial differential coverage.
