@@ -2,3 +2,4 @@ commit result width	reg.len!=2 or detail.len!=2	false
 lookup width	reg.len!=2 or offsets.len!=2	reg.len!=2 and offsets.len!=2
 model space width	sizes.len!=2	sizes.len==2
 cursor width	if cursor.len!=2: return false	if cursor.len!=2: return true
+generator pool	pool.len<4096 or state.len!=1 or	pool.len<4096 and state.len!=1 or

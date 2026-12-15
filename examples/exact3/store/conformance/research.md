@@ -102,3 +102,9 @@ The exact edit is in mutation-survivors.tsv. Nine malformed prefixes
 exercise both length fields and the missing value. The original loop
 over these prefixes failed the Lean cutpoint check. Using nine constant
 prefixes avoids that failure without dropping an input.
+
+Repeating the generator sample on a stable copy after the new tests
+compiled found one additional fault. Combining the short pool and
+invalid state checks with AND allowed the maintenance step to succeed
+without a key pool. The guard test now supplies an empty pool with a
+valid state and enough output space. The exact mutation is retained.

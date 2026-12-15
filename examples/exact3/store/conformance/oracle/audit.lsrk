@@ -9,6 +9,9 @@ pub fn test_model_loans() -> bool:
 	var changes: FixedArray[u8, 128]=fixed_new()
 	var leases: FixedArray[u64, 10]=fixed_new()
 	var offsets: FixedArray[u32, 3]=fixed_new()
+	var stream: FixedArray[u64, 1]=fixed_new()
+	var step: FixedArray[u8, 8192]=fixed_new()
+	if sc_next(pool: b"", edit state: stream.as_mut_slice(), step: 31, word: 8, edit dst: step.as_mut_slice())!=0: return false
 	var one: FixedArray[u32, 1]=fixed_new()
 	var key: FixedArray[u8, 1]=fixed_new()
 	if sc_remember(edit cursor: one.as_mut_slice(), edit spans: offsets.as_mut_slice(), edit keys: key.as_mut_slice(), key: b"k"): return false
