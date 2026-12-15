@@ -78,3 +78,19 @@ Its CLI tests launch cargo without the required flags and use a temporary
 directory outside this workspace. The run was interrupted at those tests.
 The first doctest also lacked the external chunks binding. Use the routes
 and web-bake dependents for reproduction.
+
+## Cost and tooling
+
+The nine paired measurements in [baseline.csv](oracle/baseline.csv) have
+medians of 13,132,965 ns for Rust and 12,848,027 ns for K per 50,000 calls.
+All pairs produced checksum 9,050,000. The prepacked Rust input occupies
+4,096 bytes and K uses 2,304 input bytes plus 32 error bytes. Neither
+loop needs heap allocation. These are storage sizes, not process RSS.
+The measurements preceded the larger modules and shared import change.
+
+The initial mixed source join needed consistent indentation. Sibling imports
+now let the base files and shared types keep their own indentation. The
+Wasm linker expects the generated laser_ prefix. The test arms differ on
+nontermination. A lexer fault caused native binaries to spin even though
+Pilot has fuel. The per-site campaign now limits process CPU time and
+counts that rejection separately from ordinary failing assertions.

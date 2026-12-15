@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -31,8 +32,11 @@ def test(file):
     assert result["ok"] and result["passed"] and not result["fuel_exhausted"]
     return result
 
-def source():
-    files = sorted(Path("vendor/base").glob("*.lsrk")) + [shared] + sorted(Path(".").glob("*.lsrk"))
+def source(d):
+    shutil.copyfile(shared,d/"types.lsrk")
+    for path in Path("vendor/base").glob("*.lsrk"):
+        shutil.copyfile(path,d/path.name)
+    files = [Path(name) for name in Path("order").read_text().splitlines()]
     return "\n".join(f.read_text() for f in files).expandtabs(2)
 
 def replay(d, src):
@@ -72,10 +76,26 @@ def build(d, src):
                 approved=native["lean_approved"], residual=native["portable_k"]["residual_sites"],
                 wasm32_bytes=wasm["wasm_bytes"])
 
+def joined(d):
+    script = """import json, sys
+from pathlib import Path
+sys.path.insert(0,"oracle")
+from join import build
+d=Path(sys.argv[1])
+log={}
+build(["embed","chunks"],d,log)
+(d/"joined.json").write_text(json.dumps(log))
+"""
+    sp.run([sys.executable,"-B","-c",script,d],cwd="..",check=True)
+    return json.loads((d/"joined.json").read_text())
+
 def main(d):
-    src = source()
+    src = source(d)
     if mode=="mutate":
-        return mutations.campaign(work)
+        print(json.dumps(mutations.campaign(work),indent=2))
+        return
+    if mode=="joined":
+        return joined(d)
     if mode in ("replay","js-replay"):
         print(replay(d,src))
         return
@@ -110,6 +130,8 @@ def main(d):
     assert result["generated_per_closure_entry"]>=1000000
     evidence["rung2"] = result
     if mode=="check":
+        evidence["joined"]=joined(d)
+        result["kmutate"]=mutations.campaign(work)
         evidence["rung3"]=integrate.integrated(d,rust,work)
     print(json.dumps(evidence,indent=2))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

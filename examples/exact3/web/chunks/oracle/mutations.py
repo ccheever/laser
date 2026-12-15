@@ -38,15 +38,20 @@ def refuse(d,laser):
 
 def campaign(work):
     env=dict(os.environ,WEB_TYPES=str(Path("../types.lsrk").resolve()))
-    for file in sorted(Path(".").glob("*.lsrk")):
+    counts={}
+    for file in sorted(Path(".").glob("chunk_*.lsrk")):
         command="./check.sh js-replay" if file.stem in ("chunk_closure","chunk_js") else "./check.sh replay"
         if env.get("LANE_ROOT"):
             command='. "$LANE_ROOT/lane-env.sh" && '+command
         path=work/(file.stem+".tsv")
         limit=80 if file.stem=="chunk_api" else 40
         sp.run(["kmutate",file,"--root",".","--max",str(limit),"--run",command,"--out",path],env=env,check=True)
-        for row in csv.DictReader(path.open(),delimiter="\t"):
+        rows=list(csv.DictReader(path.open(),delimiter="\t"))
+        assert rows
+        counts[file.name]=dict(seeded=len(rows),refused=sum(row["result"]=="refused" for row in rows))
+        for row in rows:
             if row["result"]=="refused": continue
             key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
             if row["result"]!="SURVIVED" or key not in Path("mutation-survivors.tsv").read_text():
                 raise SystemExit(str(row))
+    return dict(command="./check.sh mutate",files=counts)

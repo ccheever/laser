@@ -1,8 +1,8 @@
 # Joining chunks
 
-Join vendor/base (codec, digest, text from 006), web/types, chunk_api and
-chunk_policy in that order. Normalize indentation to two spaces in the
-scratch join. All public functions use the web_ prefix. Span arguments at
+Use the group order file. Stage types.lsrk and the unmodified base 006
+codec, digest and text files as siblings. imports.lsrk declares the shared
+imports for the production unit. All public functions use the web_ prefix. Span arguments at
 the ABI are pairs of u32 words (start, count) over a single byte store.
 The policy builders expect script rows first, then style rows for v2, then
 the origins. Counts are row counts. The flags take 0 or 1. Negative return
@@ -37,3 +37,10 @@ demonstrated. The K closure functions never call it.
 
 No change to the shared type file. The broader JavaScript dependency
 needs an ECMAScript parser and scope graph with Oxc-compatible diagnostics.
+
+At the integration merge, the lead's build with embed and chunks passed
+for native and Wasm. The full assembly stopped at conflicting json.lsrk
+vendors including records/vendor/op and records/vendor/base. Omitting
+records stopped in sanitize/vendor/contract/url.lsrk with missing
+CtUrlRefusal from shared.lsrk. Please resolve the vendor names with
+those groups. No change to either dependency is made here.
