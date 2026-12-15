@@ -369,3 +369,9 @@ def cases():
     yield case(57,[2,2,1,1,1,68])
     yield case(57,[2,2,1,1,1,68,1,1])
     yield case(57,[2,2,0,1,1,68,1],0)
+    for depth in (127,128,129):
+        a=[0,0,0,depth+1,0,0,1,depth,0]
+        for i in range(depth+1):
+            a.extend([i-1 if i else NONE,0,0,0,int(i<depth),0,0,0,0])
+        words=[0] if depth<=128 else [0,2]
+        yield case(56,a,len(words),words=words)
