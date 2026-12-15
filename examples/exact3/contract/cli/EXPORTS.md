@@ -192,3 +192,27 @@ caller. Code, value and plan IDs refer to the original owner's tables.
 | `cli_pure_new` | Bind a plan and fresh derive cache. |
 | `cli_pure_slot` | Admit only exact locale and format slot names. Status 4 asks for execution of the returned code in a new scope. |
 | `cli_pure_derive` | Return a cache hit before consulting the plan. On a miss admit only the data prefix. Run the returned code in the current scope. Malformed results carry the original program counter. |
+
+## Compiler callback dispatch
+
+[compile_call.lsrk](shared/compile_call.lsrk) defines `CliCompileCall`.
+Its four u32s are kind, path, source and stage. The next four booleans
+are mapped, surfaces, warned and first. The last three u32s are plan,
+map and errors. The source slot holds the file ID after parsing text.
+`CliRankedWarning` contains a frozen CliCompileError and a u32 rank.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_compile_begin` | Select text (0), path (1), supplied file text (2), all path errors (3), all supplied file errors (4), warned path (5) or warned build with surfaces (6). Missing inputs yield stage 2. |
+| `cli_compile_resume` | Supply the exact pending stage and its value, optional map and error count. A stale stage or incomplete successful payload is rejected without advancing. Stage 0 publishes the plan, stage 1 publishes the first or all errors. |
+| `cli_compile_warnings` | Stable rank sort the call's suffix after success or refusal. Drop that suffix when syntax is incomplete or the caller requested no warnings. |
+
+Stage 10 requests a read. Stage 11 calls the path lowering provider with
+the mapped, surfaces and warned flags and consumes its joined result.
+Text stages 12 through 19 request parse, resolve_clock_timelines,
+params, vars, check_text_data_decls, unresolved-use checking,
+check_text_profile and compile_file_output, respectively. Return the
+parser's file ID at stage 12 and edit that file through the later
+passes. All row IDs must remain on this call's lease. Stage numbers
+are internal to this turn and distinct from session request codes.
+The callback dispatch does not implement its producers.

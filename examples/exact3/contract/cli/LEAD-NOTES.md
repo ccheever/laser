@@ -91,6 +91,13 @@ journal failures and auth and hatch providers remain open.
 
 ## proof
 
+In src/lean/components.rs and src/lean/sharing.rs import
+`shared/compile_call.lsrk`. Replace the compiler callback selection with
+`cli_compile_begin`, using 0 for compile and 2 for compile_path_source.
+Return each producer result via `cli_compile_resume` and finish with
+`cli_compile_warnings` before exposing the result. See EXPORTS.md for
+the pending operations. The producer bodies still belong to their groups.
+
 In src/lean/components.rs and src/lean/sharing.rs send the checked
 document producer's errors through shared/diagnostics.lsrk in source
 order. Keep the checked document until the writer has returned.
@@ -151,6 +158,13 @@ is `cli_history_compare` to avoid the agent comparator name.
 
 ## emit
 
+In src/rust.rs import
+`shared/compile_call.lsrk`. Replace the compiler callback selection with
+`cli_compile_begin`, using 1 for a file and 3 when collecting all diagnostics.
+Return each producer result via `cli_compile_resume` and finish with
+`cli_compile_warnings` before exposing the result. See EXPORTS.md for
+the pending operations. The producer bodies still belong to their groups.
+
 For src/rust.rs replace CompileCx::empty with `cli_context_empty`
 in shared/context.lsrk. Use shared/source_graph.lsrk to start and seal
 the source lease with `cli_graph_begin` and `cli_graph_seal`, then use
@@ -183,6 +197,13 @@ original order. Keep warning and fatal lists separate when calling
 12 inputs once the design-row producer is available.
 
 ## session
+
+In src/session.rs import
+`shared/compile_call.lsrk`. Replace the compiler callback selection with
+`cli_compile_begin`, using 1 for a path, 3 for all errors and 5 for warnings.
+Return each producer result via `cli_compile_resume` and finish with
+`cli_compile_warnings` before exposing the result. See EXPORTS.md for
+the pending operations. The producer bodies still belong to their groups.
 
 For src/cx.rs and src/session.rs use shared/context.lsrk for both
 sides of the overlay map. Insert with `cli_overlay_set` and replace
@@ -282,6 +303,13 @@ remain necessary.
 
 ## locations
 
+In src/map.rs and src/selection_sites.rs import
+`shared/compile_call.lsrk`. Replace the compiler callback selection with
+`cli_compile_begin`, using 4 for supplied text with mapping and 5 for warned path requests.
+Return each producer result via `cli_compile_resume` and finish with
+`cli_compile_warnings` before exposing the result. See EXPORTS.md for
+the pending operations. The producer bodies still belong to their groups.
+
 For src/map.rs and src/selection_sites.rs create a fresh context with
 `cli_context_empty` in shared/context.lsrk and use the plan's path IDs
 in shared/source_graph.lsrk. Replace graph creation, manifest collection
@@ -299,6 +327,13 @@ raw keys. Keep the table in the same store as the session.
 
 ## forma_emit
 
+In src/forma_import_css.rs import
+`shared/compile_call.lsrk`. Replace the compiler callback selection with
+`cli_compile_begin`, using 4 after installing the overlay for each source check.
+Return each producer result via `cli_compile_resume` and finish with
+`cli_compile_warnings` before exposing the result. See EXPORTS.md for
+the pending operations. The producer bodies still belong to their groups.
+
 In src/forma_import_css.rs stage the design in shared/session_state.lsrk
 with `cli_session_design`. Call `cli_session_enter` and `cli_session_leave`
 around each compile attempt. Read the selected design with
@@ -306,6 +341,15 @@ around each compile attempt. Read the selected design with
 through the diagnostic batch above.
 
 ## vocabulary
+
+For tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs
+import `shared/compile_call.lsrk`. Replace the Rust selection of
+compile, compile_path_all, compile_path_source_all and
+compile_path_all_warned with `cli_compile_begin` kinds 0, 3, 4 and 5.
+Supply each requested producer's reply to `cli_compile_resume`. Pass
+the lowerer's warning ranks to `cli_compile_warnings`. Read only the
+published prefix of the errors. The actual producers and the runner
+are still required. See EXPORTS.md for every stage.
 
 Use the diagnostic batch above for the first or all compile errors in
 tests/it/docs.rs, tests/it/vocab.rs and tests/it/vocab/entries.rs. Keep
@@ -373,4 +417,7 @@ The `view_sites.lsrk` join on 335a4d45 passed 28 cases on each target.
 The audit rejected 31 of 31 changes with no timeouts.
 
 The `pure_scope.lsrk` join on 335a4d45 passed 29 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `compile_call.lsrk` join on 335a4d45 passed 33 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
