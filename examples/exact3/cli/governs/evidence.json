@@ -108,8 +108,8 @@
     "approved": 48,
     "residual": 25,
     "joined": {
-      "approved": 1272,
-      "residual": 627
+      "approved": 1463,
+      "residual": 728
     }
   },
   "rung2": {
@@ -199,5 +199,5 @@
     }
   },
   "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
-  "adapter_unit": 14
+  "adapter_unit": 15
 }

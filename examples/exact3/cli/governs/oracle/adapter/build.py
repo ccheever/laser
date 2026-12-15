@@ -28,7 +28,11 @@ for file in sorted(here.glob('*.rs')):
             traits+=',Copy'
         attrs=f'#[derive({traits})]\n'
         if kind=='enum' and name!='Owner':attrs+='#[serde(rename_all="kebab-case")]\n'
-        body=body.replace('#[serde(skip)]','')
+        if mod=="answer":
+            body=body.replace("#[serde(skip)]","#[serde(skip_serializing)]")
+            body=re.sub(r"(pub \w+: \&.static str,)",r'#[serde(deserialize_with="word")]\n    \1',body)
+            body=body.replace("&'static str","Word")
+        else:body=body.replace("#[serde(skip)]","")
         decls+=f'{attrs}pub {kind} {name} {body}\n'
     tests=stock[stock.index('#[cfg(test)]'):]
     (out/file.name).write_text('use exact_diag::Range;\nuse serde_json::Value;\n'+decls+file.read_text()+'\n'+tests)

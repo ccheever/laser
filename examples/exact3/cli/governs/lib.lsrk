@@ -6,6 +6,12 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 	if op>=3 and op<=8: return gv_tree(edit p:, edit t:, edit b:, f:, op:, stage:, rc:, s:)
 	if op==9: return gv_copies(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
 	if op==10: return gv_owner(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==101: return gv_done(edit t:, f:, result: gv_governing(edit p:, edit t:, edit b:, docs: gv_get(t:, b:, n: as_u32(t[14]), key: b"documents"), path: t[f+2], parent: 0))
+	if op==102: return gv_decisions(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
+	if op==103: return gv_answer(edit p:, edit t:, edit b:, f:, stage:, rc:)
+	if op==11:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		return gv_done(edit t:, f:, result: gv_checks(edit p:, edit t:, edit b:, docs: a, copies: gv_next(t:, n: a), path: t[gv_next(t:, n: gv_next(t:, n: a))+2], parent: 0))
 	if op==100:
 		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
 		var i=gv_first(t:, n: docs)
@@ -33,7 +39,7 @@ pub fn gv_step(command: u32, rc: u32, s: Slice[u8], edit t: Slice[u64], edit b: 
 		else:
 			p.used=as_u32(t[15])
 			p.free=as_u32(t[15]>>32)
-			if p.free<32: return ~1
+			if p.free<32: p.free=32
 		let root=gv_input(edit p:, edit t:, edit b:, s:)
 		if p.err==1: return ~0
 		if root==0: return ~1

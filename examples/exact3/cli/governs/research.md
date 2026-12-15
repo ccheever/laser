@@ -31,3 +31,11 @@ compiler update permits integer field declarations in another file. It
 does not remove the join here because DgState and DgWriter are edited
 across helpers. The TOML extension adds dotted and quoted paths but has
 incomplete scalar and syntax-error coverage.
+
+## Answers
+
+Selection uses a stable numeric rank, decision and check tables use
+linear lookup. Citation text never accumulates across file completions.
+The vendored unknown-number test passes over K. The Rust projections
+materialize public fields and use static enum strings. K keeps a private
+checkpoint for queries against the same record.

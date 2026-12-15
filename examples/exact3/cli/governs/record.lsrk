@@ -280,6 +280,7 @@ fn gv_document(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32,
 	let stated=gv_put(edit p:, edit t:, edit b:, n: doc, key: b"stated", a: 0)
 	let stub=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"stub", kind: 6, val: 0)
 	let pats=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"governs", kind: 3, val: 0)
+	t[doc+8]=as_u64(pats)
 	let sups=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"supersedes", kind: 3, val: 0)
 	let back=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"superseded_by", kind: 3, val: 0)
 	let props=gv_field(edit p:, edit t:, edit b:, n: doc, key: b"properties", kind: 3, val: 0)
@@ -292,38 +293,38 @@ fn gv_document(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32,
 		if gv_starts(b:, a:, x: b"**"):
 			let sep=gv_find(b:, a: gv_view(lo: as_u32(a)+2, hi: gv_end(a:)), x: b":**")
 			if sep==gv_end(a:):
-				let wrote273=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: gv_trim_end(b:, a:)), z: gv_str(edit p:, edit b:, v: b"` is not a header line `**Label:** value`: the colon closes the label, inside the bold")))
+				let wrote274=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: gv_trim_end(b:, a:)), z: gv_str(edit p:, edit b:, v: b"` is not a header line `**Label:** value`: the colon closes the label, inside the bold")))
 			else:
 				let key=gv_view(lo: as_u32(a)+2, hi: sep)
 				let bit=gv_label(b:, a: key)
 				let x=gv_trim(b:, a: gv_view(lo: sep+3, hi: gv_end(a:)))
 				if bit==0:
-					let wrote279=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` is not a header label; the labels are Type, Status, Systems, Related, Scope, Source, Governs, Supersedes, Superseded by")))
-				else if (seen&bit)!=0: let wrote280=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` appears twice")))
+					let wrote280=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` is not a header label; the labels are Type, Status, Systems, Related, Scope, Source, Governs, Supersedes, Superseded by")))
+				else if (seen&bit)!=0: let wrote281=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: key), z: gv_str(edit p:, edit b:, v: b":**` appears twice")))
 				else if bit==2:
 					t[stated+2]=x
 					if gv_starts(b:, a: x, x: b"Stub"): t[stub+2]=1
-				else if bit==64: let wrote284=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: pats, paths: true)
+				else if bit==64: let wrote285=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: pats, paths: true)
 				else if bit==128:
 					t[src+10]=as_u64(line)
-					let wrote287=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: sups, paths: false)
+					let wrote288=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: sups, paths: false)
 				else if bit==256:
 					t[src+11]=as_u64(line)
-					let wrote290=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: back, paths: false)
+					let wrote291=gv_header_list(edit p:, edit t:, edit b:, src:, line:, label: key, value: x, list: back, paths: false)
 				seen=seen|bit
 		i=gv_next(t:, n: i)
 		line+=1
-	if (seen&1)==0: let wrote294=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Type:**` line"))
-	if (seen&2)==0: let wrote295=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Status:**` line"))
-	if i!=0 and gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote296=gv_properties(edit p:, edit t:, edit b:, src:, start: gv_next(t:, n: i), props:, num:, at: line+1)
+	if (seen&1)==0: let wrote295=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Type:**` line"))
+	if (seen&2)==0: let wrote296=gv_problem(edit p:, edit t:, edit b:, src:, line: 2, msg: gv_str(edit p:, edit b:, v: b"the header has no `**Status:**` line"))
+	if i!=0 and gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote297=gv_properties(edit p:, edit t:, edit b:, src:, start: gv_next(t:, n: i), props:, num:, at: line+1)
 	let mark=line
 	i=gv_next(t:, n: i)
 	while i!=0:
 		line+=1
-		if gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote301=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_str(edit p:, edit b:, v: b"`## Properties` must be the first section, directly after the header"))
+		if gv_eq(b:, a: gv_trim_end(b:, a: t[i+2]), x: b"## Properties"): let wrote302=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_str(edit p:, edit b:, v: b"`## Properties` must be the first section, directly after the header"))
 		i=gv_next(t:, n: i)
-	if t[stub+2]!=0 and gv_first(t:, n: props)!=0: let wrote303=gv_problem(edit p:, edit t:, edit b:, src:, line: mark, msg: gv_str(edit p:, edit b:, v: b"a stub states no properties: its public text is pending"))
-	if old!=0: let wrote304=gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"LLP "), z: num), z: gv_str(edit p:, edit b:, v: b" is also ")), z: gv_val(t:, b:, n: old, key: b"file")), z: gv_str(edit p:, edit b:, v: b"; a number names one document")))
+	if t[stub+2]!=0 and gv_first(t:, n: props)!=0: let wrote304=gv_problem(edit p:, edit t:, edit b:, src:, line: mark, msg: gv_str(edit p:, edit b:, v: b"a stub states no properties: its public text is pending"))
+	if old!=0: let wrote305=gv_problem(edit p:, edit t:, edit b:, src:, line: 1, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"LLP "), z: num), z: gv_str(edit p:, edit b:, v: b" is also ")), z: gv_val(t:, b:, n: old, key: b"file")), z: gv_str(edit p:, edit b:, v: b"; a number names one document")))
 	return true
 
 fn gv_converse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32, doc: u32, rev: bool) -> bool:
@@ -348,16 +349,16 @@ fn gv_converse(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], docs: u32
 				label1=label2
 				label2=tmp
 			let start=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`**"), z: label1), z: gv_str(edit p:, edit b:, v: b":**` names LLP ")), z: num)
-			if other==0: let wrote328=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", which has no document")))
-			else: let wrote329=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", whose header has no `**")), z: label2), z: gv_str(edit p:, edit b:, v: b":** LLP ")), z: t[doc+2]), z: gv_str(edit p:, edit b:, v: b"`")))
+			if other==0: let wrote329=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", which has no document")))
+			else: let wrote330=gv_problem(edit p:, edit t:, edit b:, src:, line:, msg: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: start, z: gv_str(edit p:, edit b:, v: b", whose header has no `**")), z: label2), z: gv_str(edit p:, edit b:, v: b":** LLP ")), z: t[doc+2]), z: gv_str(edit p:, edit b:, v: b"`")))
 		i=gv_next(t:, n: i)
 	return true
 
 fn gv_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let rec=gv_node(edit p:, edit t:, parent: 0, kind: 4, val: 0)
-	let wrote335=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"documents", kind: 3, val: 0)
-	let wrote336=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"problems", kind: 3, val: 0)
+	let wrote336=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"documents", kind: 3, val: 0)
+	let wrote337=gv_field(edit p:, edit t:, edit b:, n: rec, key: b"problems", kind: 3, val: 0)
 	return rec
 
 fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec: u32) -> u32:
@@ -365,8 +366,8 @@ fn gv_finish_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], rec:
 	let docs=gv_get(t:, b:, n: rec, key: b"documents")
 	var doc=gv_first(t:, n: docs)
 	while doc!=0:
-		let wrote343=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false)
-		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true)
+		let wrote344=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: false)
+		let wrote345=gv_converse(edit p:, edit t:, edit b:, docs:, doc:, rev: true)
 		doc=gv_next(t:, n: doc)
 	return rec
 
@@ -379,7 +380,7 @@ fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32
 			var j=gv_first(t:, n: gv_arg(t:, f:))
 			while j!=0 and p.err==0:
 				let k=gv_first(t:, n: j)
-				let wrote356=gv_document(edit p:, edit t:, edit b:, rec:, file: t[k+2], text: t[gv_next(t:, n: k)+2])
+				let wrote357=gv_document(edit p:, edit t:, edit b:, rec:, file: t[k+2], text: t[gv_next(t:, n: k)+2])
 				j=gv_next(t:, n: j)
 			return gv_done(edit t:, f:, result: gv_finish_record(edit p:, edit t:, edit b:, rec:))
 		return gv_ask(edit t:, f:, stage: 1, op: 2, path: gv_str(edit p:, edit b:, v: b"llp"))
@@ -389,11 +390,11 @@ fn gv_read_record(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32
 	let rec=as_u32(t[f+8])
 	if stage==1:
 		let dir=gv_directory(edit p:, edit t:, edit b:, s:)
-		let wrote366=gv_sort(edit t:, b:, n: dir)
+		let wrote367=gv_sort(edit t:, b:, n: dir)
 		t[f+9]=as_u64(gv_first(t:, n: dir))
 	else:
 		let text=gv_lossy(edit p:, edit b:, s:)
-		let wrote370=gv_document(edit p:, edit t:, edit b:, rec:, file: t[f+10], text:)
+		let wrote371=gv_document(edit p:, edit t:, edit b:, rec:, file: t[f+10], text:)
 	var i=as_u32(t[f+9])
 	while i!=0:
 		let name=t[i+2]
