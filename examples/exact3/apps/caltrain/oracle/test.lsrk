@@ -81,3 +81,15 @@ pub fn test_cal_boundary_bytes_and_empty_delivery() -> bool:
 	var s: FixedArray[u64, 4]=fixed_new()
 	s[1]=8
 	return cal_step(result: 0, count: 0, edit state: s.as_mut_slice())==12 and s[3]==0
+
+// Only an actual revision creates an acknowledgement request.
+pub fn test_cal_revision_completion() -> bool:
+	var state: FixedArray[u64, 4]=fixed_new()
+	for result in 0..<3:
+		if cal_start(op: 4, edit state: state.as_mut_slice())!=10: return false
+		let next=cal_step(result:, count: 0, edit state: state.as_mut_slice())
+		if result==0:
+			if next!=11 or state[1]!=11: return false
+			if cal_step(result: 0, count: 0, edit state: state.as_mut_slice())!=0: return false
+		else if next!=0 or state[1]!=0: return false
+	return true

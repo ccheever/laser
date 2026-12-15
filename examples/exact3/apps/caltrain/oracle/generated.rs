@@ -2,7 +2,13 @@ include!("inputs.rs");
 mod k {
     include!(env!("K_ABI"));
 }
+#[path = "adapter/lib.rs"]
+mod port;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+static K_CALLS: AtomicUsize = AtomicUsize::new(0);
+
 fn main() {
+    let substitute = std::env::args().nth(1).as_deref() == Some("--substitute-rust");
     let mut seed = 1902u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -52,13 +58,33 @@ fn main() {
             let m = measure(s, size, offer, has, |r| {
                 caltrain::MonospacePlatform.measure(r)
             });
-            for (got, want) in result.into_iter().zip([m.width, m.height, m.baseline]) {
-                assert!(
-                    got == want.to_bits() || want.is_nan() && f32::from_bits(got).is_nan(),
-                    "input {i}: {s:?} {tag} {width:?} {size:?} {got:x} != {:x}",
-                    want.to_bits()
-                );
+            // Start the observation after both the raw K comparison and
+            // Rust's result. Only the adapter call can advance it.
+            let before = K_CALLS.load(Relaxed);
+            let v = measure(s, size, offer, has, |r| {
+                if substitute && tag == 1 {
+                    caltrain::MonospacePlatform.measure(r)
+                } else {
+                    port::MonospacePlatform.measure(r)
+                }
+            });
+            for words in [
+                result,
+                [v.width.to_bits(), v.height.to_bits(), v.baseline.to_bits()],
+            ] {
+                for (got, want) in words.into_iter().zip([m.width, m.height, m.baseline]) {
+                    assert!(
+                        got == want.to_bits() || want.is_nan() && f32::from_bits(got).is_nan(),
+                        "input {i}: {s:?} {tag} {width:?} {size:?} {got:x} != {:x}",
+                        want.to_bits()
+                    );
+                }
             }
+            assert_eq!(
+                K_CALLS.load(Relaxed),
+                before + 1,
+                "missing K call: cal_measure input {i} offer {tag}"
+            );
         }
     }
     println!("measure {} {}", counts[0], counts[1]);
