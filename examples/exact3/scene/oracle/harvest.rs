@@ -35,6 +35,7 @@ fn parse_reorder_drop_payload(raw:&str)->Option<ReorderDropPayload> {
 
 fn main() {
     exgl::harvest();
+    layout::harvest();
     let mut seed=0x5ced;
     File::create("payload.bin").unwrap();
     payload_fixtures();
@@ -59,6 +60,8 @@ fn main() {
         bytes(&mut roles,v.as_bytes());
         word(&mut roles,Role::authored(v).map(|x|x.map_or(u32::MAX-1,|r|r as u32)).unwrap_or(u32::MAX));
         word(&mut roles,images::Role::authored(v).map(|x|x.map_or(u32::MAX-1,|r|r as u32)).unwrap_or(u32::MAX));
+        bytes(&mut roles,Role::authored(v).err().unwrap_or_default().as_bytes());
+        bytes(&mut roles,images::Role::authored(v).err().unwrap_or_default().as_bytes());
     }
     let mut styles=File::create("styles.bin").unwrap();
     for i in 0..64 {
@@ -94,3 +97,4 @@ fn main() {
 }
 mod producer;
 mod exgl;
+mod layout;

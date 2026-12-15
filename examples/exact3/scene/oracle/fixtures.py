@@ -15,3 +15,22 @@ exgl = (src / "tests/exgl_wire.rs").read_text()
 cases = exgl[exgl.index("fn sample_v3_doc"):exgl.index("#[test]\nfn exgl_kotlin")]
 cases = cases.replace("#[test]\nfn exgl_rust_roundtrip_v1_v2_v3_and_malformed_seeds()", "pub fn run()")
 Path("exgl_cases.rs").write_text(cases)
+
+# Read field types from the generated declarations, independently of rustc's
+# offset_of! answers. Ignore the generated offset and padding constants.
+import re
+def declarations():
+    out = Path(os.environ["CARGO_TARGET_DIR"]) / "release/build"
+    path = next(out.glob("**/out/scene-focus-layouts.rs")).with_name("scene.rs")
+    with open("layout_decls.rs","w") as f:
+        print("fn declaration(row:&str,name:&str)->(&'static str,u32) {match (row,name) {",file=f)
+        for file in [path,path.with_name("scene-focus-layouts.rs")]:
+            raw=file.read_text()
+            for row in re.findall(r'crate::RecordLayout \{ name: "(.*?)"', raw):
+                body=raw.split('pub struct '+row+' {')[1].split('}')[0]
+                for field,ty in re.findall(r'pub (\w+): (.*?),',body):
+                    count="1"
+                    if ty.startswith("["): ty,count=ty[1:-1].split("; ")
+                    print(f'("{row}","{field}")=>("{ty}",{count}),',file=f)
+        print('_=>panic!("missing declaration {row}.{name}")}}',file=f)
+if __name__=="__main__" and __import__("sys").argv[1:]==["layout"]: declarations()

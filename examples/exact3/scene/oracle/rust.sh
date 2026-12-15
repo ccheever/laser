@@ -22,6 +22,7 @@ if [ "$1" = native ]; then
 else
     flags+=(--extern exact_scene_images="$CARGO_TARGET_DIR/release/libexact_scene_images.rlib")
     if [ "$1" = vectors ]; then
+        python3 "$src/oracle/fixtures.py" layout
         "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
         ./harvest
     else
