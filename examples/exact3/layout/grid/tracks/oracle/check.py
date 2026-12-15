@@ -50,14 +50,13 @@ def capture():
     shutil.copytree(rust,dst,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     path=dst/"layout/grid/src/tracks.rs"
     text=path.read_text()
-    marker="pub(crate) fn unit(raw: i64) -> LayoutUnit {"
-    assert text.count(marker)==1
-    text=text.replace(marker,marker+'\n    record(format!("unit {raw}"));')
+    from instrument import instrument
+    text=instrument(text)
     path.write_text(text+"\n"+Path("oracle/trace.rs").read_text())
     log=run("cargo","test","--offline","--locked","-p","exact-layout-grid","--",
-            "--include-ignored","--nocapture","--test-threads=1",cwd=dst)
+            "--include-ignored","--nocapture","--test-threads=1",cwd=dst,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"capture-target")))
     rows=sorted(set(re.findall(r"GD\|([^|\n]+)\|",log)))
-    assert rows
+    assert all(any(line.startswith(k+" ") for line in rows) for k in ("unit","share","expand","add"))
     print(len(rows),"distinct inputs",flush=True)
     (work/"inputs").write_text("\n".join(rows)+"\n")
     evidence["harvest"]=dict(distinct=len(rows),passed=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log))))
@@ -85,16 +84,26 @@ def harvest(rows):
 
 def suite(rows):
     import struct
-    for i in range(0,len(rows),256):
-        data=b"".join(struct.pack("<qi",*map(int,r.split()[1:])) for r in rows[i:i+256])
-        blob="".join(f"\\x{b:02x}" for b in data)
-        yield f'pub fn test_gd_unit_{i}() -> bool:\n\treturn gd_check_unit(b"{blob}")\n'
+    for op,kind in enumerate(("unit","add","share","expand")):
+        selected=[r.split()[1:] for r in rows if r.startswith(kind+" ")]
+        size=256 if op==0 else 24
+        for i in range(0,len(selected),size):
+            data=bytearray()
+            for row in selected[i:i+size]:
+                if op==0:
+                    data+=struct.pack("<qi",*map(int,row))
+                else:
+                    for v in row:
+                        data+=struct.pack("<Q",int(v)%(1<<64))
+            blob="".join(f"\\x{b:02x}" for b in data)
+            call=f'gd_check_unit(b"{blob}")' if op==0 else f'gd_check_math(buf: b"{blob}", op: {op}, stride: {8*len(row)})'
+            yield kind,f'pub fn test_gd_{kind}_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n'
 
 def replay(prod,rows):
     prod+=Path("oracle/replay.lsrk").read_text()
     tests=list(suite(rows))
     file=work/"replay.lsrk"
-    file.write_text(prod+"\n"+"\n".join(tests))
+    file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
     assert data["ok"] and data["passed"]==len(tests)
     print(data,flush=True)
@@ -102,7 +111,7 @@ def replay(prod,rows):
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         name,old,new=line.split("\t")
         assert prod.count(old)==1,old
-        file.write_text(prod.replace(old,new)+"\n"+tests[0])
+        file.write_text(prod.replace(old,new)+"\n"+"\n".join(t for k,t in tests if k==name.split(".")[0]))
         failure=json.loads(run(laser,"test",file,"--json",reject=True))
         assert failure["failed"]>0
         rejected.append(name)

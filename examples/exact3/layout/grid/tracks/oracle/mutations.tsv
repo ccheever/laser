@@ -1,1 +1,7 @@
 unit	return lu_narrow(raw)	return as_i32(raw)
+add.order	return gd_track_integer(a+b)	return gd_track_integer(a-b)
+add.round	if odd: top=top+1	if not odd: top=top+1
+share.floor	den: as_i64(denominator.lo), mode: LU_FLOOR	den: as_i64(denominator.lo), mode: LU_TRUNC
+share.high	w.hi*%t	w.hi*%0
+expand.frozen	if raw<as_i64(base): return base	if raw<=as_i64(base): return base
+expand.epsilon	f32_from_bits(0x34000000)	f32_from_bits(0)

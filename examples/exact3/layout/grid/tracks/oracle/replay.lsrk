@@ -8,3 +8,26 @@ fn gd_check_unit(buf: Slice[u8]) -> bool:
 		let i=j*12
 		if gd_unit(as_i64(gd_read64(buf:, i:)))!=as_i32(buf.read_u32_le(i+8)): return false
 	return n>0 and n*12==buf.len
+
+fn gd_vector_wide(buf: Slice[u8], i: u32) -> GdWide:
+	return GdWide(lo: gd_read64(buf:, i:), hi: as_i64(gd_read64(buf:, i: i+8)))
+
+fn gd_check_math(buf: Slice[u8], op, stride: u32) -> bool:
+	facets fuel
+	let n=buf.len/stride
+	for j in 0..<n:
+		let i=j*stride
+		if op==1:
+			let w=gd_add_fr_weight(acc: gd_vector_wide(buf:, i:), weight: gd_vector_wide(buf:, i: i+16))
+			let expect=gd_vector_wide(buf:, i: i+32)
+			if w.lo!=expect.lo or w.hi!=expect.hi: return false
+		if op==2:
+			let raw=gd_share(total: as_i64(gd_read64(buf:, i:)), weight: gd_vector_wide(buf:, i: i+8), denominator: gd_vector_wide(buf:, i: i+24))
+			if raw!=as_i64(gd_read64(buf:, i: i+40)): return false
+		if op==3:
+			var r=gd_fr_remainder_default()
+			let carry=buf.read_u32_le(i)
+			if carry!=0: r.carry=carry
+			let raw=gd_fr_remainder_expand(edit rem: r, space: as_i64(gd_read64(buf:, i: i+8)), factors: gd_vector_wide(buf:, i: i+16), weight: gd_vector_wide(buf:, i: i+32), base: as_i32(buf.read_u32_le(i+48)))
+			if raw!=as_i32(buf.read_u32_le(i+56)) or r.carry!=buf.read_u32_le(i+64): return false
+	return n>0 and n*stride==buf.len

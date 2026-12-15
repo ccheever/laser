@@ -9,28 +9,40 @@
     "rustc $GROUP/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Adead_code -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
     "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json"
   ],
   "rung3": null,
   "rung1": {
-    "approved": 64,
-    "residual": 1,
-    "sha256": "edc4bfda1a52c3196db51024d23cf1abb8af5fee3bbe8a860002196f40dd61aa"
+    "approved": 102,
+    "residual": 4,
+    "sha256": "801fa8a16dc69634ca72ec2498916e1f7f3965ca9fcfa4497d56dba5eb500a34"
   },
   "harvest": {
-    "distinct": 3529,
+    "distinct": 3714,
     "passed": 65
   },
   "rung2": {
-    "tests": 14,
+    "tests": 30,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 3568,
+    "vectors": 3927,
     "rejected": [
-      "unit"
+      "unit",
+      "add.order",
+      "add.round",
+      "share.floor",
+      "share.high",
+      "expand.frozen",
+      "expand.epsilon"
     ]
   }
 }

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/tracks.rs,680,src,partial,2,tracks/math.lsrk,unit only. Other functions still Rust.
+layout/grid/src/tracks.rs,680,src,partial,2,tracks/math.lsrk,Units and fractional arithmetic. Constructors and intrinsic sizing still Rust.
