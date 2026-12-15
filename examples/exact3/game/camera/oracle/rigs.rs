@@ -78,6 +78,8 @@ fn main() {
     edges::retained_follow();
     edges::audit();
     edges::blend_projection();
+    edges::shake_hold();
+    edges::director_transitions();
     println!();
     let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
