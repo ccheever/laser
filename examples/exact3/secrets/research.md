@@ -70,3 +70,10 @@ cost is unmeasured. The grants codec provides the integer writer and JSON
 unquoter. Base snapshot 001 has no JSON schema support. This parser
 accepts the three named fields in any order. It lacks serde's tolerance
 for unknown fields and array representations. Those are compatibility gaps.
+
+[observed] The follow-up implements positional structs, skipped nested
+values, duplicate rejection and journal decoding. The two compatibility
+gaps identified above passed targeted regressions. Unknown-field skipping
+is bounded to 128 nested containers. Exact serde syntax error strings and
+larger nesting remain unverified. K also handles the file activation log,
+the writable reopen policy, pinned directory admission and mode repair.

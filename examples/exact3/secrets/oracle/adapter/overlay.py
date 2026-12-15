@@ -75,10 +75,23 @@ def desktop(s):
     s=replace(s,'use std::collections::BTreeMap;', '#[cfg(test)]\nuse std::collections::BTreeMap;')
     i=s.rindex('    fn read_slot_in(')
     s=s[:i]+s[s.index('    pub fn read_journal',i):]
+    s=region(s,"        text.lines()","\n    }\n}",(here/"journal.rs").read_text())
     start=s.rindex('    pub fn read_secret(&self, name:')
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
 
 def file(s):
+    s=region(s,'        journal\n','        Self { dir, journal }','''        let path=dir.display().to_string();
+        let mut dst=vec![0;path.len()+64];
+        let n=crate::k::sec_log(path.as_bytes(),&mut dst).unwrap();
+        dst.truncate(n as usize);
+        journal.lock().unwrap_or_else(|e|e.into_inner()).push(String::from_utf8(dst).unwrap());
+''')
+    s=region(s,'    match writable {','\n}\n','''    let denied=writable.as_ref().is_err_and(|e|e.kind()==io::ErrorKind::PermissionDenied);
+    match crate::k::sec_flush(writable.is_ok(),denied).unwrap(){
+        0=>sync(writable?.borrow().file()),
+        1=>Ok(()),
+        _=>Err(writable.err().unwrap())
+    }''')
     s=region(s,'        if !exists {','\n    }\n}',(here/'store.rs').read_text())
     return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
 
@@ -92,6 +105,13 @@ def oauth(s):
     return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
 
 def directory(s):
+    s=region(s,'        if expected.is_some_and(|identity| unix_identity(&metadata) != identity)', '\n    }\n\n    fn with_permissions', '''        let same=expected.is_none_or(|id|unix_identity(&metadata)==id);
+        let owner=metadata.uid()==unsafe {libc::geteuid()};
+        match crate::k::sec_repair(metadata.mode(),same,owner).unwrap(){
+            1=>Err(moved()),2=>check_owner(metadata.uid()),3=>chmod(PRIVATE),_=>Ok(())
+        }''')
+    s=replace(s,'Ok(CredentialDirectory::Exposed(exposure, _pin)) if expected.is_none() => {','Ok(CredentialDirectory::Exposed(exposure, _pin)) if crate::k::sec_admit(expected.is_some(),1).unwrap()==2 => {')
+    s=replace(s,'error.kind() == io::ErrorKind::NotFound && expected.is_none() => None,','error.kind() == io::ErrorKind::NotFound && crate::k::sec_admit(expected.is_some(),2).unwrap()==3 => None,',2)
     s=replace(s,'mode & 0o122 == 0o100','crate::k::sec_search(mode).unwrap()')
     s=replace(s,'mode.into() & 0o1077 != 0','crate::k::sec_exposed(mode.into()).unwrap()')
     s=replace(s,'if metadata.nlink() != 1 {','''let status=crate::k::sec_leaf(metadata.nlink(),metadata.mode()).unwrap();

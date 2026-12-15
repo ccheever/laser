@@ -36,7 +36,7 @@ def test():
     base=["vendor/grants/text","lib"]
     desktop=base+["vendor/grants/sha256","desktop"]
     files=base+["file","directory","oauth"]
-    slots=desktop+["vendor/grants/codec","oauth","slot"]
+    slots=desktop+["vendor/grants/codec","oauth","fields","slot","journal"]
     parts=slots+["android","file","directory"]
     body="\n".join(Path(f+".lsrk").read_text() for f in parts)
     src.write_text(body)

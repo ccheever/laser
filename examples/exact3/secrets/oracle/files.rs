@@ -26,6 +26,17 @@ pub fn emit() {
     let dir = temp.path().join("secrets");
     let backend = LoggedFileBackend::new(&dir, Default::default());
     start("ordinary");
+    let entry = backend.journal().lock().unwrap()[0].replace(dir.to_str().unwrap(), "root");
+    println!("\tvar dst: FixedArray[u8,128]=fixed_new()");
+    check(format!(
+        "sec_log(path: b\"root\",edit dst: dst.as_mut_slice())=={}",
+        entry.len()
+    ));
+    check(format!(
+        "gr_eq(a: dst.as_slice().take({}),b: {})",
+        entry.len(),
+        bytes(entry)
+    ));
     for value in [None, Some("v1"), Some("v2"), None, None] {
         let exists = dir.exists();
         let missing = !dir.join("api.token").exists() && value.is_none();
