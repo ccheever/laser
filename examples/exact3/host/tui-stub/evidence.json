@@ -51,6 +51,11 @@
     {
       "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
       "exit": 0,
+      "cwd": "reload"
+    },
+    {
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
       "cwd": "surface"
     },
     {
@@ -59,7 +64,12 @@
       "cwd": "serve"
     },
     {
-      "command": "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/libjoined.a --json",
+      "command": "bash -c if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; . \"$0\" ./check.sh",
+      "exit": 0,
+      "cwd": "kernel"
+    },
+    {
+      "command": "laser build $TMPDIR/joined.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libjoined.a --json",
       "exit": 0
     },
     {
@@ -721,14 +731,16 @@
     "order": [
       "reload",
       "surface",
-      "serve"
+      "serve",
+      "kernel"
     ],
     "checked": [
+      "reload",
       "surface",
-      "serve"
+      "serve",
+      "kernel"
     ],
     "absent": [
-      "kernel",
       "build",
       "worker",
       "driver"
@@ -736,11 +748,12 @@
     "additional_sources": [
       "serve/../vendor/base/text.lsrk",
       "serve/../vendor/grants/text.lsrk",
-      "serve/serve.lsrk"
+      "serve/serve.lsrk",
+      "kernel/kernel.lsrk"
     ],
     "inventory": 19,
-    "approved": 1314,
-    "residual": 516
+    "approved": 1353,
+    "residual": 522
   },
   "rung2": {
     "tests_per_arm": 78,
@@ -866,7 +879,81 @@
         "tui_wire_action",
         "tui_wire_emit"
       ],
-      "stock_substitution_refused": true
+      "stock_substitution_refused": true,
+      "joined_tests": [
+        "tui_admit",
+        "tui_args",
+        "tui_capacity",
+        "tui_diagnostic",
+        "tui_frame",
+        "tui_hot_state",
+        "tui_hot_step",
+        "tui_hot_take",
+        "tui_hot_timer",
+        "tui_kernel_buffer",
+        "tui_kernel_finish",
+        "tui_kernel_numeric",
+        "tui_label",
+        "tui_metric",
+        "tui_metric_index",
+        "tui_metric_insert",
+        "tui_metric_ms",
+        "tui_overlay",
+        "tui_phase",
+        "tui_profile",
+        "tui_ring",
+        "tui_shape",
+        "tui_signature",
+        "tui_status",
+        "tui_surface_add",
+        "tui_surface_field",
+        "tui_surface_label",
+        "tui_surface_step",
+        "tui_surface_take",
+        "tui_wake",
+        "tui_wire_action",
+        "tui_wire_emit"
+      ],
+      "joined_exports": [
+        "tui_admit",
+        "tui_args",
+        "tui_capacity",
+        "tui_diagnostic",
+        "tui_frame",
+        "tui_hot_state",
+        "tui_hot_step",
+        "tui_hot_take",
+        "tui_hot_timer",
+        "tui_kernel_buffer",
+        "tui_kernel_finish",
+        "tui_kernel_mode",
+        "tui_kernel_numeric",
+        "tui_label",
+        "tui_metric",
+        "tui_metric_index",
+        "tui_metric_insert",
+        "tui_metric_ms",
+        "tui_overlay",
+        "tui_phase",
+        "tui_profile",
+        "tui_ring",
+        "tui_serve_admit",
+        "tui_serve_name",
+        "tui_serve_step",
+        "tui_shape",
+        "tui_signature",
+        "tui_status",
+        "tui_surface_add",
+        "tui_surface_field",
+        "tui_surface_label",
+        "tui_surface_mount",
+        "tui_surface_step",
+        "tui_surface_take",
+        "tui_wake",
+        "tui_wake_fd",
+        "tui_wire_action",
+        "tui_wire_emit"
+      ]
     },
     "adapter_vectors": 689,
     "bypass": {

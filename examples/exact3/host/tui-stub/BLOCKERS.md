@@ -249,3 +249,22 @@ The VM owner must supply execution, reentrant exceptions, pinning and
 a transferable actor mailbox. The parent adapter replaces numeric,
 capacity and streak decisions. The original host still renders images.
 The test cases cannot be credited as fully replayed by those decisions.
+
+## Build group
+
+The original build binary invokes ibex_compile and the supervisor
+recompiles and spawns the development executable. No K provider in
+the joined tree supplies its bytecode or child lifetime. Reproduce the
+binding gap with laser check compiler.lsrk containing this line.
+
+```
+extern fn tui_compile(entry: u32) -> u32
+```
+
+It prints `compiler.lsrk: K line 1: expected fn or pub fn`.
+The original IPC decoder uses serde_json::from_slice into WireHeader
+before dispatching the compiled plan and bytecode. To see the remaining
+Rust work, feed decode_frame the four bytes 00 00 00 00. Framing succeeds
+in K, then the original JSON decoder rejects the empty document. There
+is no K WireHeader codec on this path. Frame validation alone cannot
+replace that protocol, the compiler, or process supervision.

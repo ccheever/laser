@@ -135,7 +135,7 @@ def integration(stock_answers):
     expected = set(re.findall(r"^pub fn (tui_\w+)\(", read(tmp/"tui.rs"), re.M))
     joined = audit.instrument(tmp, "joined.rs")
     assert expected and expected <= joined
-    install(crate, tmp)
+    install(crate, tmp, data["groups"]["checked"])
     adapted = test_names()
     assert adapted == stock
     tests = audit.observe(tmp)
