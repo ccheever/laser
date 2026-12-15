@@ -58,6 +58,14 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    # World supplies the queue that Tree drains. Leave hierarchy
+    # traversal, generation filtering and publication in their owner.
+    s += '\n' + (here/'breaks.rs').read_text()
+    hier = src/'hier.rs'
+    code = hier.read_text()
+    old = 'pub breaks: RefCell<Vec<Entity>>,'
+    assert code.count(old) == 1
+    hier.write_text(code.replace(old, 'pub breaks: RefCell<crate::world::PendingBreaks>,'))
     start = s.index('        crate::pose::bind_fallback(&mut store);')
     end = s.index('            outbox: RefCell::default()', start)
     s = s[:start] + (here / 'construct.rs').read_text() + s[end:]

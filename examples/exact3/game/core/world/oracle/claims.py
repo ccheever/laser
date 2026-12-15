@@ -169,6 +169,11 @@ if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3'][
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
         notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
+if proof['2'].get('pending_breaks', {}).get('rows') == 103:
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' pending_breaks.lsrk',
+            notes + ' K owns the pending pose break queue through the hierarchy drain.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')

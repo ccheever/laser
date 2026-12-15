@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 14,453 lines of oracle code include the Rust observers, K replay driver,
+Its 14,764 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -845,3 +845,23 @@ request for each of three types, continues using the original
 buffer and checks that the next loan sees both writes. The
 [adapter control](../oracle/adapter/bypass.rs) compares each panic
 with the byte string obtained from the unmodified crate.
+
+### Pending pose breaks
+
+[The queue](pending_breaks.lsrk) is shared by ordinary spawns,
+staging commits, parent changes and teleports. Its first u64
+counts active requests. Each subsequent word stores the index
+below the generation. Request the backing length from
+gc_pending_break_words before a batch. Preserve its prefix on
+growth. Zero indicates an invalid header or unrepresentable
+length. A failed push leaves every word unchanged.
+
+gc_pending_break_take consumes the prefix without deallocating
+storage. Hold the loan exclusively while reading the returned
+number of requests through gc_pending_break_entity. The new
+queue is empty even if the caller stops reading early. Tree still
+filters dead generations and determines unique roots. The host
+keeps the typed Entity conversion and provides backing storage.
+[The replay](oracle/pending_breaks/replay.lsrk) compares every
+queued handle with the bounded World owner and checks the six
+flat-world presentations from the original Rust game.

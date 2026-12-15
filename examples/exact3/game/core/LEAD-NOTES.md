@@ -1058,3 +1058,27 @@ Keep the typed provider loan functions private to the group with
 the existing byte entry points. The Queue manifest follows Events
 and Content. The typed constructor and pinned charge contract
 requires no frozen declaration change.
+
+## 17:30 UTC
+
+### Looks and World
+
+The unmodified 228042409 join now passes both targets with the
+installed 91ed8193 compiler and checker. All 196 sources compiled.
+6,727 of 12,230 checks were approved and 5,503 remain. Wasm used
+801,003 bytes. Keep the existing index functions and angle reducer.
+The original runs that crossed the transition remain failed.
+
+### Queue
+
+The 12:38 snapshot passed 77 three-arm and 77 Wasm tests plus
+36 seeded omissions. The adapter failed compiling Replay.
+
+```text
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: could not compile `exact-game-replay` (lib test)
+```
+
+This is a shared volume issue. Keep the Replay dependency and
+test invocation. I cleaned finished profiles and restarted the
+exact command in the same adapter with the original library.

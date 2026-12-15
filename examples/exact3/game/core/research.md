@@ -1301,3 +1301,18 @@ on three arms. Wasm matched 5,236 bytes with 191/451 sites
 approved. The native generated driver approved 142/360. Across
 3,145,728 inputs, the two owners again agreed on 458,752 commits
 and 905,441 published values. All 16 targeted edits failed.
+
+[observed] Both targets at 228042409 passed once both executables
+were in place. The join approved 6,727/12,230 with 5,503 runtime
+checks on each target. Wasm size was 801,003 bytes.
+
+[observed] The pending break replay first passed two of three
+tests. The 54th row opens a batch of four and cancels it with
+21 live entities. A 24-slot fixture could never open that batch.
+With 25 slots, all three arms passed and Wasm matched 1,236 bytes,
+including 33 published handles over six presentations. All 14
+targeted edits failed. The standalone runtime bridge passed 29
+controls with one ignored and refused 49 independent omissions.
+Each break omission now runs the same six-presentation observer.
+Its 103 observations include duplicate requests, cancelled
+staging, a dead generation, live slot reuse and an empty frame.
