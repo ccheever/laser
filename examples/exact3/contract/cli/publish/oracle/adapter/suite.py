@@ -7,7 +7,7 @@ def suites(root,work,tree,rust,run,results,clean):
     env=os.environ
     env['CARGO_TARGET_DIR']=str(tree/'target')
     ex=tree/'contract/cli/examples'
-    for file in ('harvest.rs','cases/mtime.rs','cases/surfaces.rs','cases/publication.rs','cases/reach.rs','cases/launch.rs','cases/abi.rs','cases/plans.rs','cases/tools.contract','sweep.rs'):
+    for file in ('harvest.rs','cases/mtime.rs','cases/plan_loan.rs','cases/surfaces.rs','cases/publication.rs','cases/reach.rs','cases/launch.rs','cases/abi.rs','cases/plans.rs','cases/tools.contract','sweep.rs'):
         (ex/file).unlink(missing_ok=True)
     cargo=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     def one(name,args):
@@ -40,6 +40,8 @@ def suites(root,work,tree,rust,run,results,clean):
         assert (tree/path).read_bytes()==(rust/path).read_bytes()
         (tree/path).touch()
     stock=one('stock_suite',cargo)
+    from .entries import entries
+    entries(root,work,tree,run,results,False)
     install(root,work,tree,rust,run)
     focus=['cargo','test','--offline','--locked','-p','contract','--lib','--test','it','--test','preflight','--',
            '--test-threads=2','surface::tests::','publication::tests::','launch_identity::','plan_surface::','publication','shared_bundle','interrupted_']
@@ -51,6 +53,7 @@ def suites(root,work,tree,rust,run,results,clean):
     for entry in [stock,adapted]:
         if not entry.get('exact-agent-mcp',{}).get('ok'): results['failed_steps'].append('missing dependent')
 
+    entries(root,work,tree,run,results,True)
     from .agent import join_agent
     join_agent(root,work,tree,rust,run,os.environ['LASER'])
     joined=one('joined_faces',focus+['agent_manifest::'])

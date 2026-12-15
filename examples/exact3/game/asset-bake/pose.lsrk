@@ -1,0 +1,57 @@
+fn ab_column(m: Slice[u32], k: u32) -> GMV3:
+	return GMV3(x:f32_from_bits(m[k]), y:f32_from_bits(m[k+1]), z:f32_from_bits(m[k+2]))
+
+fn ab_store_rotation(q: GMQuat, edit pose: Slice[u32]) -> bool:
+	pose[3]=f32_to_bits(q.x)
+	pose[4]=f32_to_bits(q.y)
+	pose[5]=f32_to_bits(q.z)
+	pose[6]=f32_to_bits(q.w)
+	return true
+
+// The rest pose differs from the local transform for two reasons.
+// TRS rotations are normalized, and an explicit matrix must survive a
+// decomposition and recomposition within the source tool's tolerance.
+@export_abi
+pub fn ab_rest(t: Slice[u32], text: Slice[u8], node: u32, m: Slice[u32], edit pose: Slice[u32]) -> u32:
+	if m.len<16 or pose.len<10: return 255
+	if t[ab_get(t:, text:, node:, key:b"matrix")]==0:
+		var v: FixedArray[u32,10]=fixed_new()
+		let code=ab_trs(t:, text:, node:, edit v:v.as_mut_slice())
+		if code!=0: return code
+		for i in 0..<3:
+			pose[i]=v[i]
+			pose[7+i]=v[3+i]
+		let q=GMQuat(x:f32_from_bits(v[6]), y:f32_from_bits(v[7]), z:f32_from_bits(v[8]), w:f32_from_bits(v[9]))
+		let _=ab_store_rotation(q:gm_q_normalize(q:), edit pose:)
+		return 0
+	let x=ab_column(m:, k:0)
+	let y=ab_column(m:, k:4)
+	let z=ab_column(m:, k:8)
+	var sx=gm_v3_length(a:x)
+	let sy=gm_v3_length(a:y)
+	let sz=gm_v3_length(a:z)
+	if gm_v3_dot(a:gm_cross(a:x, b:y), b:z)<0.0: sx= -sx
+	if sx==0.0 or sy==0.0 or sz==0.0: return 1
+	for j in 0..<3: pose[j]=m[12+j]
+	pose[7]=f32_to_bits(sx)
+	pose[8]=f32_to_bits(sy)
+	pose[9]=f32_to_bits(sz)
+	let q=gm_columns(x:gm_v3_div(a:x, k:sx), y:gm_v3_div(a:y, k:sy), z:gm_v3_div(a:z, k:sz))
+	let _=ab_store_rotation(q:, edit pose:)
+	var a: FixedArray[f32,10]=fixed_new()
+	var rebuilt: FixedArray[f32,12]=fixed_new()
+	for i in 0..<10: a[i]=f32_from_bits(pose[i])
+	let _=ga_matrix(pose:a.as_slice(), edit dst:rebuilt.as_mut_slice())
+	let tolerance=f64_to_f32(0.0001)
+	for r in 0..<3:
+		for c in 0..<4:
+			let source=f32_from_bits(m[4*c+r])
+			if gm_abs(rebuilt[4*r+c]-source)>tolerance*(1.0+gm_abs(source)): return 2
+	return 0
+
+@export_abi
+pub fn ab_source_rest(t: Slice[u32], text: Slice[u8], index: u32, m: Slice[u32], edit pose: Slice[u32]) -> u32:
+	let list=ab_get(t:, text:, node:6, key:b"nodes")
+	let at=ab_at(t:, node:list, index:)
+	if at==0: return 10
+	return ab_rest(t:, text:, node:at, m:, edit pose:)

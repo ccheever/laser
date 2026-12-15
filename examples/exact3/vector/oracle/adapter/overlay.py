@@ -68,3 +68,24 @@ s=s[:a]+"""        let result=ffi::vector_dynamic_row(site,what as u32,u32::try_
 
 """+s[b:]
 p.write_text(s)
+
+a=s.index("            let reason = match (r.kind,")
+b=s.index("            regions.entry(",a)
+s=s[:a]+"""            let key = match value(plan, r.key) { Value::Str(s) => Some(s), _ => None };
+            let bytes = key.unwrap_or_default().as_bytes();
+            let mut detail = None::<String>;
+            let reason = loop {
+                let arg = detail.as_deref().unwrap_or_default().as_bytes();
+                let mut out = vec![0; bytes.len() + arg.len() + 32];
+                let n = ffi::vector_region_reason(r.kind as u32, key.is_some(), bytes, detail.is_some(), arg, &mut out).unwrap();
+                if n == u32::MAX {
+                    assert!(detail.is_none());
+                    detail = Some(operand(plan, r.subject));
+                    continue;
+                }
+                assert!(n > 0);
+                out.truncate((n-1) as usize);
+                break String::from_utf8(out).unwrap();
+            };
+"""+s[b:]
+p.write_text(s)

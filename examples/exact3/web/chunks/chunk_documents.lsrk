@@ -121,7 +121,9 @@ pub fn web_inline_scripts(html: Slice[u8], edit spans: Slice[u32]) -> i64:
 	var info: FixedArray[u32,3]=fixed_new()
 	let rc=web_chunks_read(html:, offset: 0, edit scripts:, edit info: info.as_mut_slice())
 	if rc!=0: return rc
-	if scripts.len>spans.len/2: return -1
+	if scripts.len>spans.len/2:
+		if spans.len>0: spans[0]=scripts.len
+		return -1
 	for i in 0..<scripts.len:
 		let item=scripts.at(i)
 		spans[i*2]=item.start
@@ -170,7 +172,7 @@ pub fn web_policies(store: Slice[u8], rows: Slice[u32], verified, wasm: u8, edit
 	if rows.len%9!=0 or verified>1 or wasm>1: return -3
 	if info.len<3 or index.len/3<rows.len/9: return -1
 	var pos: u32=0
-	var count: u32=0
+	var keys: Arena[WebChunksKey]=arena_new(0)
 	for i in 0..<rows.len/9:
 		let r=rows.tail(i*9)
 		info[0]=i
@@ -184,24 +186,16 @@ pub fn web_policies(store: Slice[u8], rows: Slice[u32], verified, wasm: u8, edit
 		let begin=pos
 		let rc=web_chunks_document(html: store.tail(r[2]).take(r[3]), digest:, mapped: r[4], start: r[5], end: r[6], verified:, wasm:, edit dst:, edit pos:, edit info:)
 		if rc!=0: return rc
-		var j: u32=0
-		var duplicate=false
-		while j<count:
-			let other=rows.tail(index[j*3]*9)
-			let cmp=base_compare(a: file, b: store.tail(other[0]).take(other[1]))
-			if cmp==0: duplicate=true
-			if cmp<=0: break
-			j+=1
-		if not duplicate:
-			var k=count
-			while k>j:
-				for h in 0..<3:
-					index[k*3+h]=index[(k-1)*3+h]
-				k-=1
-			count+=1
-		index[j*3]=i
-		index[j*3+1]=begin
-		index[j*3+2]=pos-begin
+		if not keys.push(WebChunksKey(start: r[0], count: r[1], row: i, begin:, size: pos-begin)): return -1
+	web_chunks_sort(store:, edit keys:)
+	var count: u32=0
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		if i+1<keys.len and web_chunks_key_compare(store:, a: key, b: keys.at(i+1))==0: continue
+		index[count*3]=key.row
+		index[count*3+1]=key.begin
+		index[count*3+2]=key.size
+		count+=1
 	return as_i64(count)
 
 fn web_chunks_number(value: u32, edit dst: Slice[u8], edit pos: u32) -> bool:

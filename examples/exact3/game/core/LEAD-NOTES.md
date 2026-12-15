@@ -996,3 +996,276 @@ Using the merged audit.py with the 13:18 generator, original
 schema source, Rust vectors and private assertions passed 180/180
 on all three arms. This confirms the provider change for that
 failure. The full historical run stays failed.
+
+### Content
+
+The 12:38 snapshot repeated the 12:18 failure. After 436 controls,
+mutant.lsrk passed 1/90. At content/oracle/replay.py line 52 the
+failed-set comparison raised `AssertionError: {82}`.
+
+Keep the intermediate count assertion in the merged
+content/oracle/limits.lsrk. I replayed test_gc_content_private_transport
+against the 12:38 original and its gc_look_rows_work_seed_82.
+The original passed 1/1 and the inverted decode branch failed
+0/1 on Native, ASan/UBSan and Pilot. The first call must leave
+nine decodes. Checking only the final count of ten missed the edit.
+
+### Looks
+
+12:38 reproduced the 12:18 failure on 9d7587d8. All 138 three-arm
+tests, 48 fixtures and 48 Wasm replays passed first. At
+instrumented.rs:3281:8 the call to looks_skip for gc_looks_declaration
+gave ``error[E0425]: cannot find function `looks_skip` in this scope``.
+The compiler reported 18 previous errors. Retain the qualification
+in looks/oracle/adapter/skip.py line 40 as requested above.
+
+## 17:18 UTC
+
+### Schema and Views
+
+Keep both dense sources in the production manifest. The World
+collision in 74a884c05 is fixed in 06c95271d. The private publisher
+and its callers now use gc_twin_publish_shown. Only the reader
+retains gc_twin_present. The 196-source join at 228042409 reached
+native verification with one declaration of each. Keep Store types
+and column_stats before Views and use the Frames definition of
+gc_frames_since. Schema's row plan stays local. A custom column
+reader must retain access to its original bytes.
+
+### Pages
+
+Accepted the explicit pin request. The parent and World both use
+K_PIN first and compare the actual compiler and Lean checker hashes
+again before publishing. Both shared Data files still match
+cbfeab835. Keep taking text and digest together from base/join.
+I verified both files again against that commit. Keep the two
+archive profiles, the projection prefix and the stock column check.
+
+### Looks
+
+Retain the split cleanup functions and super::looks_skip. The
+new log probe is in the production manifest. Readers should use
+gc_looks_cursor for checked addition. The 17:18 build first failed
+at the compiler switch. It reported cutpoint failures in
+gc_looks_index_run, gc_looks_index_settle and gc_looks_index_batch,
+alongside gc_twins_math_large_angle in World. The companion checker
+changed after the compiler. Hold changes to those functions pending
+the rerun with both installed.
+
+### Queue
+
+Keep the typed provider loan functions private to the group with
+the existing byte entry points. The Queue manifest follows Events
+and Content. The typed constructor and pinned charge contract
+requires no frozen declaration change.
+
+## 17:30 UTC
+
+### Looks and World
+
+The unmodified 228042409 join now passes both targets with the
+installed 91ed8193 compiler and checker. All 196 sources compiled.
+6,727 of 12,230 checks were approved and 5,503 remain. Wasm used
+801,003 bytes. Keep the existing index functions and angle reducer.
+The original runs that crossed the transition remain failed.
+
+### Queue
+
+The 12:38 snapshot passed 77 three-arm and 77 Wasm tests plus
+36 seeded omissions. The adapter failed compiling Replay.
+
+```text
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: could not compile `exact-game-replay` (lib test)
+```
+
+This is a shared volume issue. Keep the Replay dependency and
+test invocation. I cleaned finished profiles and restarted the
+exact command in the same adapter with the original library.
+
+The same Replay command passed after the cleanup. Both suites
+passed, 142 and 5 tests respectively, with zero failed or ignored.
+No Queue source change is needed for the storage failure. The
+original check stopped before its contacts run.
+
+### Tree
+
+13:18 passed 66 three-arm tests and refused 110 independent edits.
+The final pin check refused the run at tree/oracle/run.py line 234.
+
+```text
+    assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8 and the installed pair changed to
+91ed8193. Keep the assertion. Regenerate the receipt in a fresh
+environment with one compiler and checker pair for the entire run.
+
+## 17:45 UTC
+
+### Content
+
+The 13:18 run passed 449 cases and rejected all 115 replay edits,
+including the missing decode check from 12:38. The final compiler
+comparison stopped publication.
+
+```text
+compiler-pin /home/ccheever/k-port/compiler-pin differ: byte 2, line 1
+```
+
+The recorded pin was 9d7587d8. Keep that comparison and rerun
+against 91ed8193 with a matching checker.
+
+### Reads
+
+The 13:18 adapter check stopped in reads/oracle/run.py lines
+142 and 47 before starting the suite.
+
+```text
+RuntimeError: Missing or inconsistent compiler pins: {'91ed8193ec878057442a32463ff2c33e4a7b57be', '9d7587d8ff26367b49c573e7b913cfbdd79e2d64'}
+```
+
+Keep the refusal. Source lane-env.sh again before starting a
+fresh check. The next queued combined runs reload it on launch.
+
+### Frames
+
+The 12:38 run passed both sets of 58 and 49 cases on three arms
+and Wasm, rejected 31 mutations, passed Core 887 with 19 ignored,
+Drift 16 and three timing cases. The final gate in
+frames/oracle/run.py line 250 refused the mixed run.
+
+```text
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+This process inherited 9d7587d8. Keep the gate and regenerate
+with the 91ed8193 pair before publishing those results.
+
+## 17:55 UTC
+
+### Looks
+
+The 13:18 run passed 138 + 58 three-arm cases and Wasm replays,
+Core 887 with 19 ignored, Session 261 and 68 refusals including
+18 adapter skips. This confirms that the adapter builds with
+the corrected lookup. Its receipt combined two different builds.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+compiler_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+That digest belongs to the installed 91ed8193 binary. The earlier
+9d7587d8 digest starts with f6fc6201. Reject a stale environment
+in looks/oracle/check.py when using the shared compiler. Compare
+the revision to the shared compiler-pin as well as checking the
+fingerprint at both ends. Retain the option of using a separate
+pinned compiler for historical runs. The combined runner now checks
+the compiler and checker before capturing each receipt, and compares
+reported hashes to the joined build at capture and publication.
+
+### History
+
+The 12:38 snapshot repeated the two 12:18 free-function audit
+failures quoted above at core/tests/hier/reads.rs:476:55.
+
+```text
+integrated/game/core/src/history.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+Keep the restoration of lib-before-audit.rs before Cargo tests.
+The 12:38 overlay predates that fix.
+
+## 17:58 UTC merge at 513a16a27
+
+### Schema
+
+The restored typed path and Rust-only control support rung 3
+for the partial registry.rs row. The ledger now records 101
+rung 3 files and 53 rung 2 files. Keep the remaining registered
+types identified as Rust work. Refresh on 91ed8193 for the next
+joined receipt.
+
+### Views
+
+Keep the gc_tree_tick and gc_tree_report controls in the new
+receipt. The old 12:38 snapshot passed 136 cases on three arms
+and Wasm, then repeated the error at views/oracle/adapter/bypass.py
+line 5.
+
+```text
+missing gc_tree_propagate
+subprocess.CalledProcessError: Command '['.../probe', '0']' returned non-zero exit status 42.
+```
+
+The merged probe.rs lines 265 and 266 check both replacement
+exports. No shared layout change is needed.
+
+### Saves
+
+12:38 reproduced the 12:18 failure after 197 three-arm tests.
+The first diagnostic is at core/src/save.rs:644:24.
+
+```text
+error[E0308]: `match` arms have incompatible types
+644 |                       3=>world.store.restore(&loaded.take().unwrap()),
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `()`, found `u64`
+```
+
+The merged saves/oracle/adapter/restore.rs line 36 already uses
+the requested statement block. Keep it through the adapter run.
+
+## 18:11 UTC
+
+### Queue
+
+The 13:18 snapshot passed 87 three-arm tests, Core 887 with 19
+ignored, Replay 147 and seven contact tests. Its evidence paired
+the old environment with the installed Update 5 compiler.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+Check the pin at both ends of a shared compiler run in addition
+to reading LASER_PIN or K_PIN in queue/oracle/evidence.py.
+A changed compiler or checker must prevent publication. The
+root collector now compares the laser_sha256 spelling used in
+Queue, Archives, Saves and History as well as compiler_sha256.
+
+## 18:18 UTC merge at 513a16a27
+
+### Archives
+
+12:38 passed 19 three-arm cases, 830 traces, Core 887 with 19
+ignored and Foresight 11. The receipt contains this pair.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+This digest belongs to the installed 91ed8193 compiler. For runs
+using the shared binary, reject a stale environment at startup
+and before publishing the receipt. Rerun on a single compiler
+and checker pair. The combined collector now checks laser_sha256.
+
+### Frames
+
+On 13:18 the final check again caught a 9d7587d8 to 91ed8193
+pin change. Core passed including its 559-test integration
+binary, Drift passed 16 and the discovery probe passed three.
+
+```text
+frames/oracle/run.py:266
+    assert compiler==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
+AssertionError
+```
+
+Keep this guard. Rerun on the same pair throughout. No shared
+type change is needed.

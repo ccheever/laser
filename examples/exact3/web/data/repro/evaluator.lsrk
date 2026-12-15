@@ -1,0 +1,8 @@
+// The same child status does not determine whether the plan is valid.
+// Decode the binary suffix before committing the pending result.
+pub fn web_data_repro_evaluator(child_ok, decoded: bool) -> u32:
+	if not child_ok: return 5
+	if not decoded: return 3
+	return 0
+pub fn test_web_data_repro_evaluator() -> bool:
+	return web_data_repro_evaluator(child_ok: true, decoded: false)==3 and web_data_repro_evaluator(child_ok: false, decoded: true)==5

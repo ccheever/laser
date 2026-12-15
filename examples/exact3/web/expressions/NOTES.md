@@ -11,39 +11,37 @@ comes from types.lsrk. The reader and policy writer use web_lower_with,
 web_function_helper and web_call_can_refuse. The linked script adapter
 uses web_lower_definitions. The lead can use the same provider in K.
 
-The reader still needs lowering facts for calls, choices, helpers,
-slot owners, nested derives and ordered failures. Proposed rows for
-sharing with lower, facts and projection follow. Optional handles
-reference the caller's immutable tables. Please add an optional
-`options: u32` to WebScope referencing WebExprScopeOptions. WebScope.frames
-indexes an owner list of WebExprFrame. Flags follow Scope declaration
-order with non-boolean fields skipped. Frames are outermost first.
+The accepted WebExprFrame, WebExprScope and WebExprFact definitions are
+imported unchanged in frames.lsrk. The active group still owns reached()
+and its provider rows. The expressions test harness routes the final
+worklist through web_dataset_walk so the original slot-order test exercises
+K. The Rust provider still assembles the roots.
 
-```k
-pub record WebExprFrame:
-	value: u32
-	index: u32
-	failure: u8
-	region: u32
+The combined assembly needs edits before expressions. paint.lsrk calls
+web_part_rule and web_edits_part. Supply one shadow registry bit per
+input pair to web_dataset_program and use its sorted rule spans in the
+draft. A later domain error can leave earlier accepted rules. The low
+level web_dataset_emit writer takes preadmitted fields only.
 
-pub record WebExprScopeOptions:
-	authored_data: u8
-	svg_length: u32
-	numeric_style: u32
-	enclosing_kept: u32
+## For lower
 
-pub record WebExprFact:
-	pc: u32
-	value: u32
-	slot: u32
-	record_width: u32
-	finite: u32
-	alternatives: u32
-	helper_bits: u32
-	diagnostic: u32
-```
+Please confirm the following convention under For expressions in your
+NOTES before publication consumes this interface.
 
-web_expr_read currently accepts packed names and one length-prefixed
-payload per instruction. Callers must discard scratch and meta on failure.
-Please coordinate the table handles and ordered error publication with
-lower before using this entry point in publication.
+* The owner freezes the frame table and its UTF-8 text table for one
+  expression. The start, count and shift fields count rows, outermost
+  first. An optional value, index or region uses one plus the row index.
+  Zero is absent. A value is a handle into the text table, not an offset.
+* The plan owner supplies one WebExprFact per decoded instruction.
+  pc is the byte offset relative to the current code. value, slot,
+  finite, alternatives and diagnostic are optional one-based handles
+  into the plan's value, slot, finite, alternative and diagnostic tables.
+  record_width is an element count. helper_bits uses lower's helper
+  ordinals. A nested body has its own fact range.
+* web_expr_errors validates PC correspondence and yields WebCollectedError
+  rows in instruction order without deduplication. A command site uses
+  pc plus one, with zero elsewhere. A producer with multiple refusals
+  at the same instruction needs an ordered diagnostic list at that handle.
+  The census owner publishes once after admission. Discard scratch on
+  negative status. The legacy web_expr_read path still uses a byte
+  payload per instruction and cannot yet operate on the full fact table.

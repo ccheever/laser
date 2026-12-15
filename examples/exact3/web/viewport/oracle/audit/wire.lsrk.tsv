@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+wire.lsrk	17	1	not	(removed)	refused	4	if dev and not projected: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.sample*/",replacement: b"$work.viewportSamples=($work.viewportSamples||0)+1;")
+wire.lsrk	27	1	scalar	false	refused	11	if scalar: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.indices*/",replacement: b"")
+wire.lsrk	33	1	gated	false	refused	7	if gated: p=web_viewport_hook(edit dst:,p:,anchor: b"/*platform.gate*/",replacement: b"row.platform.gateFrom=platformLatest.get(resources.indexOf(row));row.platform.gateKey=row.platform.key(value);")
+wire.lsrk	43	1	!=	==	refused	5	if op==18: return web_viewport_helpers(source:,dev:,projected: (flags&2)!=0,gated:,scalar: (flags&8)!=0,edit dst:)
+wire.lsrk	47	1	<	<=	refused	5	if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3
+wire.lsrk	47	1	meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len	false	refused	4	if meta.len<2 or meta[0]>meta[1] or meta[1]>extra.len: return -3
+wire.lsrk	51	1	!=	==	refused	4	let projected=web_viewport_projected(all: id,shared: (flags&8)!=0,wall: wall.len!=0,gated:)
+wire.lsrk	51	1	!=	==	refused	4	let projected=web_viewport_projected(all: id,shared: (flags&8)!=0,wall: wall.len!=0,gated:)
+wire.lsrk	54	1	not	(removed)	refused	5	let scalar=resize and not projected and not gated
+wire.lsrk	59	1	(flags&16)!=0	false	refused	5	if (flags&16)!=0:
+wire.lsrk	66	1	<	<=	SURVIVED	4	if p<0: return p
+wire.lsrk	66	1	p<0	false	refused	5	if p<0: return p
+wire.lsrk	68	1	n<0	false	SURVIVED	5	if n<0: return n
+wire.lsrk	70	1	(flags&32)!=0	true	refused	7	if (flags&32)!=0:
+wire.lsrk	70	1	(flags&32)!=0	false	refused	6	if (flags&32)!=0:
+wire.lsrk	74	1	!=	==	refused	10	if (flags&64)!=0: p=web_viewport_put(edit dst:,p:,s: b"viewportRegions.clear();")
+wire.lsrk	74	1	(flags&64)!=0	true	refused	7	if (flags&64)!=0: p=web_viewport_put(edit dst:,p:,s: b"viewportRegions.clear();")
+wire.lsrk	75	1	(flags&128)!=0	false	SURVIVED	5	if (flags&128)!=0: p=web_viewport_put(edit dst:,p:,s: b"bindingCache.clear();regionCache.clear();if(typeof deriveCache!=='undefined')deriveCache.clear();")
+wire.lsrk	85	1	not web_viewport_has(mask: id,field:)	true	refused	5	if not web_viewport_has(mask: id,field:): continue
+wire.lsrk	89	1	wall.len!=0	false	SURVIVED	5	if wall.len!=0:
+wire.lsrk	89	1	wall.len!=0	true	refused	8	if wall.len!=0:
+wire.lsrk	94	1	projected	true	refused	5	if projected:
+wire.lsrk	95	1	dev	true	refused	6	if dev: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_COUNT)
+wire.lsrk	97	1	gated	true	refused	5	if gated: p=web_viewport_put(edit dst:,p:,s: b"&&!platformNeedsProjection")
+wire.lsrk	97	1	gated	false	refused	5	if gated: p=web_viewport_put(edit dst:,p:,s: b"&&!platformNeedsProjection")
+wire.lsrk	100	1	scalar	false	refused	5	if scalar: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_SAMPLE_SINGLE)
+wire.lsrk	102	1	not projected and not gated	true	refused	4	if not projected and not gated: p=web_viewport_put(edit dst:,p:,s: b"platformLatest.set(index,value);")
+wire.lsrk	102	1	not	(removed)	refused	4	if not projected and not gated: p=web_viewport_put(edit dst:,p:,s: b"platformLatest.set(index,value);")
+wire.lsrk	102	1	not	(removed)	refused	5	if not projected and not gated: p=web_viewport_put(edit dst:,p:,s: b"platformLatest.set(index,value);")
+wire.lsrk	111	1	topology	true	refused	6	if topology:
+wire.lsrk	120	1	topology	true	refused	5	if topology: p=web_viewport_put(edit dst:,p:,s: b"function platformTopologyChanged(){platformChanged();}")
+wire.lsrk	123	1	events.len!=0	false	SURVIVED	5	if events.len!=0: p=web_viewport_put(edit dst:,p:,s: b"wallStop();")
+wire.lsrk	123	1	!=	==	refused	5	if events.len!=0: p=web_viewport_put(edit dst:,p:,s: b"wallStop();")
+wire.lsrk	126	1	subscriber.len!=0	false	refused	6	if subscriber.len!=0: p=web_viewport_put(edit dst:,p:,s: b"for(const [,list]of platformPointer)list.removeEventListener('change',platformChanged);")
+wire.lsrk	126	1	!=	==	refused	5	if subscriber.len!=0: p=web_viewport_put(edit dst:,p:,s: b"for(const [,list]of platformPointer)list.removeEventListener('change',platformChanged);")
+wire.lsrk	128	1	dev	false	refused	8	if dev: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_LIFETIME)
+wire.lsrk	128	1	dev	true	refused	12	if dev: p=web_viewport_put(edit dst:,p:,s: WEB_VIEWPORT_PLATFORM_LIFETIME)
+wire.lsrk	132	1	!=	==	refused	4	if (flags&256)!=0 and (flags&512)==0 and (dev or (flags&1024)!=0) and (flags&2048)==0:
+wire.lsrk	132	1	(flags&256)!=0 and (flags&512)==0 and (dev or (flags&1024)!=0) and (flags&2048)==0	true	refused	9	if (flags&256)!=0 and (flags&512)==0 and (dev or (flags&1024)!=0) and (flags&2048)==0:
+wire.lsrk	132	1	!=	==	refused	5	if (flags&256)!=0 and (flags&512)==0 and (dev or (flags&1024)!=0) and (flags&2048)==0:

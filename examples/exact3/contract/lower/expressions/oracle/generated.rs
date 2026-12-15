@@ -51,32 +51,45 @@ fn project(v:&Value,id:usize,types:&mut Vec<u32>,ops:&mut Vec<u64>,text:&mut Vec
         Value::Unit=>ops.extend([4,0]),
         Value::Option(None)=>ops.extend([3,0]),
         Value::Option(Some(x))=>{
-            types[id*3..id*3+3].copy_from_slice(&[1,base as u32,1]);
+            types[id*3..id*3+3].copy_from_slice(&[1,u32::try_from(base).expect("projection exceeds u32"),1]);
             types.extend([0;3]);
             project(x,base,types,ops,text);
             ops.extend([5,0]);
         }
         Value::Record(xs)=>{
-            types[id*3..id*3+3].copy_from_slice(&[3,base as u32,xs.len() as u32]);
+            types[id*3..id*3+3].copy_from_slice(&[3,u32::try_from(base).expect("projection exceeds u32"),u32::try_from(xs.len()).expect("projection exceeds u32")]);
             types.resize(types.len()+3*xs.len(),0);
+            let reservation=ops.len() as u64;
             ops.extend([61,id as u64]);
             for (j,x) in xs.iter().enumerate() {project(x,base+j,types,ops,text)}
-            ops.extend([13,id as u64]);
+            ops.extend([13,reservation]);
         }
         Value::List(xs)=>{
-            types[id*3..id*3+3].copy_from_slice(&[2,base as u32,1]);
+            types[id*3..id*3+3].copy_from_slice(&[2,u32::try_from(base).expect("projection exceeds u32"),1]);
             types.extend([0;3]);
             for x in xs.iter(){project(x,base,types,ops,text)}
             ops.extend([14,xs.len() as u64]);
         }
         _=>{
             let s=v.as_str().unwrap();
-            ops.extend([2,((s.len() as u64)<<32)|text.len() as u64]);
+            ops.extend([2,(u64::from(u32::try_from(s.len()).unwrap())<<32)|text.len() as u64]);
             text.extend(s.as_bytes());
         }
     }
 }
+// Only opcode zero has a floating operand. Never classify an integer
+// handle or a packed text range as NaN, even if its bit pattern fits.
+fn same_ops(got:&[u64],want:&[u64])->bool {
+    got.len()==want.len() && got.chunks_exact(2).zip(want.chunks_exact(2)).all(|(a,b)| {
+        a[0]==b[0] && (a[1]==b[1] || (a[0]==0 && f64::from_bits(a[1]).is_nan() && f64::from_bits(b[1]).is_nan()))
+    })
+}
 fn main() {
+    let nan=f64::NAN.to_bits();
+    assert!(same_ops(&[0,nan],&[0,nan^((1u64<<63)|1)]));
+    assert!(!same_ops(&[0,nan],&[0,0]));
+    assert!(!same_ops(&[2,nan],&[2,nan^1]));
+    assert!(!same_ops(&[0,0],&[0,(-0.0f64).to_bits()]));
     let mut seed=1243;
     let mut bytes=vec![];
     let mut accepted=0;
@@ -96,14 +109,30 @@ fn main() {
         let matches=match &r {
             Ok(_)=>{
                 accepted+=1;
-                status==ops.len() as u64 && body[..ops.len()]==ops && strings[..text.len()]==text
+                status==ops.len() as u64 && same_ops(&body[..ops.len()],&ops) && strings[..text.len()]==text
             }
             Err(e)=>{
                 let n=cl_ffi::cl_expressions_data_error(status as u32,body[0],body[1],&mut message).unwrap();
                 status>>32==1 && message.get(..n as usize)==Some(format!("{e:?}").as_bytes())
             }
         };
-        assert!(matches,"case {i} {bytes:02x?}, Rust {r:?} {ops:?}, K {status:x} {:?}",&body[..ops.len().max(2)]);
+        let program=cl_ffi::cl_expr_static_program(0x1ffffffff,&bytes,&types,&mut body,&mut strings).unwrap();
+        let scheduled=match &r {
+            Ok(_)=>{
+                let end=2+ops.len();
+                for pair in ops.chunks_exact_mut(2) {
+                    if pair[0]==13 {pair[1]+=2}
+                }
+                program==end as u64+8 && body[..2]==[62,0] && same_ops(&body[2..end],&ops)
+                    && body[end..end+8].chunks_exact(2).enumerate().all(|(j,p)|p==[63+j as u64,u32::MAX as u64])
+                    && strings[..text.len()]==text
+            }
+            Err(e)=>{
+                let n=cl_ffi::cl_expressions_data_error(program as u32,body[0],body[1],&mut message).unwrap();
+                program==status && message.get(..n as usize)==Some(format!("{e:?}").as_bytes())
+            }
+        };
+        assert!(matches && scheduled,"case {i} {bytes:02x?}, Rust {r:?} {ops:?}, K {status:x} {:?}",&body[..ops.len().max(2)]);
     }
     println!("{accepted} accepted, {} refused",1_000_000-accepted);
 }

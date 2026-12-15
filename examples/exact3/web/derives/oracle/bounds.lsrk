@@ -1,0 +1,42 @@
+pub fn test_web_derives_selection() -> bool:
+	facets fuel
+	var slots: FixedArray[u8,3]=fixed_new()
+	slots[0]=9
+	slots[1]=10
+	slots[2]=11
+	var chosen: FixedArray[u8,3]=fixed_new()
+	var nodes: FixedArray[u32,6]=fixed_new()
+	nodes[2]=8
+	nodes[3]=1
+	var arms: FixedArray[u32,3]=fixed_new()
+	var reads: FixedArray[u32,12]=fixed_new()
+	for i in 0..<3:
+		reads[i*4]=2
+		reads[i*4+1]=i
+		reads[i*4+2]=2
+		reads[i*4+3]=5
+	reads[6]=4
+	reads[11]=11
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=2: return false
+	if chosen[0]!=0 or chosen[1]!=1 or chosen[2]!=1: return false
+	nodes[2]=9
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=0: return false
+	arms[2]=1
+	nodes[4]=1
+	if web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())!=1: return false
+	if chosen[0]!=1: return false
+	arms[1]=1
+	return web_derives_leaves(facts: 64, slots: slots.as_slice(), nodes: nodes.as_slice(), arms: arms.as_slice(), reads: reads.as_slice(), edit selected: chosen.as_mut_slice())==-3
+
+pub fn test_web_derives_misuse() -> bool:
+	facets fuel
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	var row: FixedArray[u32,4]=fixed_new()
+	if web_derives_field(value: bad.as_slice(), autocomplete: 1, sensitive: 1)!=-2: return false
+	if web_derives_field(value: b"", autocomplete: 2, sensitive: 0)!=-3: return false
+	if web_visit_writes(carried: 0, limit: 0, program: row.as_slice(), urls: row.as_slice(), seeds: row.as_slice(), edit marked: bad.as_mut_slice())!=-3: return false
+	if web_derives_leaves(facts: 0, slots: b"x", nodes: row.as_slice(), arms: row.as_slice(), reads: row.as_slice(), edit selected: bad.as_mut_slice().take_mut(0))!=-1: return false
+	var result_cells: FixedArray[u32,4]=fixed_new()
+	if web_derives_indices(selected: bad.as_slice(), reads: row.as_slice(), reached: row.as_slice(), edit dst: result_cells.as_mut_slice())!=-3: return false
+	return true

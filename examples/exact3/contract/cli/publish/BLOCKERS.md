@@ -1,88 +1,102 @@
-# Publish lane
+# Publish integration boundaries
+
+These counts use physical lines at the Exact3 pin. They identify the
+smallest affected Rust region, including comments within a function.
+They do not estimate equivalent K lines. Integration credit applies to
+whole files. No new compiler defect is alleged.
+
+| Rust path below contract/cli | Capability needed | Directly affected region | Probe |
+| --- | --- | --- | --- |
+| src/publication.rs | A typed journal reader that preserves serde's exact diagnostic and stream position | read_journal, lines 271–312, 42/573 (7.3%). The derive at 174–185 still supplies diagnostics. | [publication](repro/publication.lsrk) |
+| src/reach.rs | The declared-manifest callback chain over the original compiler context | Auth and native hatch requests at 34–41 and 54–60, 15/245 (6.1%). The caller cannot finish a declared manifest without them. | [reach](repro/reach.lsrk) |
+| src/surface.rs | A green unmodified Contract integration run | No remaining analysis function lacks K code, 0/182. All 182 lines are below rung 3. | [surface](repro/surface.lsrk) |
+| tests/it/launch_identity.rs | A K driver that produces lowering warnings through cli_compile_warned | Both tests, 146/146 (100%) | [launch](repro/launch_identity.lsrk) |
+| tests/it/plan_surface.rs | A K compiler driver with terminal and GUI entry points | Both tests, 104/104 (100%) | [terminal](repro/plan_surface.lsrk) |
+
+The reader accepts named and positional records, skips unknown fields
+and refuses duplicate or missing fields. Its -2 response loses the
+field name and position. On this path only, Rust invokes the reference
+Deserialize implementation for Vec of Artifact to obtain its error.
+A successful Rust decode after K refusal is itself an error. The host
+also retains the directory and lock operations, slot traversal and OS
+error construction. Whole-buffer reads can differ from a buffered reader
+if the file fails late. The journal probe shows two distinct missing
+fields with the same K status.
+
+The manifest cursor requests auth before identity and hatches before
+navigation. The host still supplies check_build and hatch_rows, searches
+the native tool rows, projects manifest values, applies updates and
+constructs top-level CompileError values. The separate K agent join
+supplies the tool signature and digest. The native, manifest, driver,
+analysis and command directories have only inventories. The two
+compiler test files need the producer chain through lowering, encoding,
+both decoders, generators and command dispatch. Captures alone give
+neither file replay credit.
+
+## Reproducing the boundaries
+
+From the publish group, append the two host probes to the same staged
+source used by the check. On Darwin use the system linker as in check.py.
+
+```sh
+python3 oracle/join.py > "$TMPDIR/boundary.lsrk"
+cat repro/publication.lsrk repro/surface.lsrk >> "$TMPDIR/boundary.lsrk"
+if [ "$(uname)" = Darwin ]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi
+"$LASER" test "$TMPDIR/boundary.lsrk"
+```
+
+Both probes passed on all three native arms. The surface probe reaches
+the filesystem request. It does not reproduce a Rust stack overflow.
+The actual integration reproducer is ./check.sh and its unmodified
+stock_suite and adapter_suite commands. The full suite remains a
+separate gate even when all assigned cases pass.
+
+The other three probes use names from the lead's interface. Search the
+CLI group sources for a declaration first. No declaration was present
+for these three names. Running laser check on each corresponding probe
+reported LSR0102, unknown K function cli_hatch_rows, cli_compile_warned
+or cli_compile_terminal respectively. The probes exercise linkage only.
+The producer signatures cannot be verified until the owning groups
+provide them. No stubs are linked into the publisher.
 
 ## Friction
 
-The group inventory counts newlines plus one. The brief counts physical lines.
-The aggregate check compares against the former, so coverage keeps the lead's units.
+* Joining space-indented base digest with tab-indented modules raised
+  a mixed-indentation diagnostic. Normalize indentation in scratch and
+  include each declaration once. Module-level imports of private helpers
+  would avoid this staging step.
+* A mutable byte view raised LSR1013 and a take directly on a byte literal
+  raised LSR0107. Use an immutable local followed by a prefix of variable
+  length. A conditional loan expression would make the trace simpler.
+* The journal decoder initially used ordinal*=2 and declared two editable
+  buffers in one group. K rejected the assignment and treated the second
+  buffer as read-only. Use ordinal=ordinal*2 and repeat edit for each loan.
+* A flipped loop condition can run indefinitely. A CPU bound applies to
+  each mutant after an unchanged baseline. Stock and adapter test logs
+  include expected panics with an extra annotation. Parse that annotation
+  and resume previously unreported names after a process abort.
+* The Darwin LLD override failed on SDK stubs and unresolved printf in a
+  standalone probe. The system linker succeeded, as in the main harness.
+* The lead inventory counts newline separators plus one, producing
+  1,255 inventory lines for 1,250 physical lines.
 
-## Integration
+## Full-suite failure on the pinned toolchain
 
-The untouched Rust workspace failed compile_cost (33,952,077 vs
-33,762,858 instructions on notes), it (stack overflow), llp1248_wave1
-(shop module syntax), pages (wire digest), ported and vnext. See
-scratch/reference.log. The six owned tests passed. No waiver applied.
-Driver, command and analysis directories in the lead checkout contain
-coverage.csv only. The warning and plan integration cases cannot claim
-a K compiler replay through those missing entry points.
+Stock Rust and the adapter each passed 2,275 Contract tests, failed 116
+and ignored two. Both aborted in stack_depth::deep_whens_fit_a_small_stack
+and passed 19 dependent tests. The failing targets were compile_cost,
+it, llp1248_wave1, pages, ported and vnext. For notes, the instruction
+ceiling was 33,762,858. The observed minimum was 34,001,268 on stock
+and 34,070,091 on the adapter. The independent failure-name comparison
+was empty. The integration failure remains a blocker on all source rows.
 
-## Friction continued
+## Compiler source sync
 
-Leading spaces in base digest and tabs in the other modules cannot be
-joined literally. The diagnostic was "K line 1612: mixed indentation.
-Use one tab or two spaces per level throughout the file". The join
-normalizes leading indentation on staged copies. A module import with
-ordinary private helper calls would avoid the staging pass.
-
-## Compiler and ownership boundaries
-
-The installed K compiler has no host-call declaration (shared workarounds
-17). Calls such as Directory::child, File::try_lock and filesystem metadata
-are explicit requests or synchronous host observations here. A single
-local request is modeled by `cli_publish_plan_output` in publication.lsrk.
-No compiler defect is claimed for this documented interface. A joined
-driver needs to supply the callback implementations for plan analysis,
-native hatches and auth. The publish-only test keeps the stock agent
-callbacks, with a second focused run for the K face and digest join. The publication adapter also retains reference fragments
-in install.py and the map materializers use serde_json.
-
-## Directory scan and test harness friction
-
-The path loans in the directory scan test initially used the following code.
-
-```text
-var path=b"logic/z.rs"
-if skip: path=b"logic/name"
-```
-
-The compiler reported the following error.
-
-```text
-[LSR1013] derived slice/view `path` must be a non-rebindable `let` binding (not `var`)
-```
-
-With a literal receiver
-`b"logic/z.rs".take(n)` it reported `[LSR0107] unsupported call target in K`.
-A named immutable loan followed by `let path=z.take(n)` works. A
-conditional choice between two static byte strings would simplify this
-case. The test variable `out` also had to become `next_request` after
-``[LSR0002] expected binding name; found `out` ``. These are authoring
-costs, with no dependency on a compiler fix.
-
-Two surface mutation runs needed a CPU limit because a flipped guard
-can remove the termination of a loop. The replay now bounds CPU per
-child. The unmodified compiler and original three-arm baseline run first.
-The first attempt to resume the Rust integration suite missed the extra
-` - should panic` text in a test name. The parser now retains that test
-and its actual failure.
-
-## Per-file disposition
-
-| Rust path below contract/cli | Remaining boundary |
-| --- | --- |
-| src/publication.rs | Recovery reads a typed Vec of Artifact through serde, canonicalizes prior output paths, walks descriptor-backed slots and acquires a BTreeSet of locks. The shared filesystem and directory interface must expose the required operations and identities to remove this host work. |
-| src/surface.rs | Plan resource lookup, literal extraction, canvas validation, filesystem reads and map materialization still run in Rust. No joined driver supplies the resource and analysis loans. |
-| src/reach.rs | The host invokes check_build and hatch_rows, iterates the Plan and syntax tables, emits diagnostics and applies updates. The manifest, native and driver adapters do not provide the full K path. |
-| tests/it/launch_identity.rs | Needs compile_warned, lowering and the actual warning analysis. |
-| tests/it/plan_surface.rs | Needs the driver, command, encoder, both decoder modes and Rust and TypeScript generators. |
-
-The current stock run aborted in stack_depth::deep_whens_fit_a_small_stack.
-The remaining cases were run against the identical test binary by full
-test name. Stock passed 2,275 tests, failed 116 and ignored two, plus
-the abort. Logs are in scratch/target/cli-publish, including stock_suite.log
-and stock_suite_remaining.log.
-
-The final adapter run had exactly the same failing names, ignored count
-and stack overflow. Publication and recovery passed all 16 focused
-tests. The separate joined run using K tool signatures and digests passed
-all 19 focused tests. This removes the face implementation as a missing
-dependency. The other caller and host boundaries above remain.
+The installed compiler and checker advanced to 91ed8193 during this work.
+The final check and benchmark ran with that pin from lane-env.sh.
+The latest fetched port/exact3 branch at 0b618a2e6 still has older
+compiler sources. A comparison of crates/ with 91ed8193 reports 43
+different files. The lane has merged port/exact3 and has not edited
+the compiler or merged compiler-next. The coordinator must land the
+compiler update on the integration branch before a checkout comparison
+can pass.

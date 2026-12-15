@@ -238,3 +238,204 @@ After the final integration merge the [aggregate check](oracle/failures/npm-chec
 again reached the time budget during reference checking. The standalone
 check passed with 1,980 references in 43,451 files, including 299 LLP
 documents, zero errors and zero unchecked references.
+
+## Compiler 9d7587d8, second pass
+
+The earlier sections record intermediate trials. That pass used
+`base` snapshot 006, Rust 1.100.1 and the compiler from Update 4. The
+silent findings list named a different shapes file under gpu/painter.
+For this group the two dynamic needles now have direct same-length
+mismatch cases. The tests also exercise the exact end offset, a short
+suffix and a two-word arena with an eight-byte budget. The join rejects
+duplicate declarations. Production has no Slice[i64], large local array
+or arithmetic on f32 literals. Typography crosses as raw f32 bits, and
+the test compares the rendered spelling of special values.
+
+### Ergonomics and correctness
+
+The arm emitter and factories can use a sequence of small callback
+requests and one final byte reply. The enclosing plan lends the facts
+needed for that request. The key callback runs before any window or tab
+change. A failed key never publishes a declaration. The factory layout
+request allows the caller to mark a definition before recursive body
+emission. Curried values run in order and the guarded-expression query
+happens only for a numeric parameter without an internal name. In the
+bake path the first pass can reject without removing a reader. The
+second pass removes a missing reader even on a live-mode error. The
+input fixtures preserve this distinction.
+
+Fixed-layout facts are easy to lend but positional indices are hard
+to review. The largest gain here would come from changing the web
+interface to named immutable rows. Imported records let the K sides
+share these definitions already. Keep the byte and word ABI for now.
+For activation, a fourteen-word fixed endpoint table suffices for one
+source plus six closed pairs. Arena[u32] lacked the byte arena's slice
+method. No new language feature or sub-RFC is needed for this table.
+See BLOCKERS.md for the exact diagnostic and the open producer APIs.
+
+### Measurements with 91ed8193
+
+All three drivers use release K and `rustc -O`. The two new drivers
+compile the original view arm and ensure_factory functions beside their
+linked versions. Both sides get the same test doubles for other plan
+operations, body generation and key evaluation. Each observation
+produces 64 batches of 400 calls. Arms alternate Each, When and Match
+with a route frame, selectors and a key. Factory calls cycle through
+50 definitions, giving 50 misses and 350 hits per batch. The checksum
+covers the bodies and returned strings. The arm fixture also checks
+selector count and the factory fixture checks the emitted set size.
+These are section costs. The separate integrated measurement below
+includes test setup and the rest of the page build.
+
+| Workload | Median ms K / Rust | Paired K/Rust median [central seven] | Median process peak bytes K / Rust | Last batch string capacity K / Rust |
+|---|---:|---:|---:|---:|
+| [declare400](baseline.json) | 9.18 / 5.20 | 1.41 [0.57, 4.40] | 3,031,040 / 2,932,736 | 16,180 / 23,940 |
+| [arms400](arms400.json) | 58.96 / 52.65 | 1.11 [1.00, 1.27] | 3,620,864 / 3,751,936 | 104,589 / 152,230 |
+| [factory400](factory400.json) | 8.96 / 4.85 | 2.50 [1.41, 3.40] | 3,145,728 / 2,998,272 | 25,333 / 6,836 |
+
+Medians of ratios differ from ratios of medians. The median ratio of
+slower to faster Rust-only repetitions was 1.03, 1.14 and 1.66 in
+table order. Arms reversed direction from the Update 4 sample (0.89).
+This shared machine cannot establish parity. The extra retained
+capacity in the factory trial is consistent with returning a short
+cached name in a draft allocated with 64 spare bytes. A future profile
+should count fresh buffers and projection traversals separately.
+Test a borrowed batch of outputs with stable owner indices and shared
+capacity before changing any shipping path. Keep Rust in production.
+
+## Compiler 91ed8193
+
+The checker changed while the previous run was in flight. Two builds
+failed certification, including a base number module that had already
+passed. See [driver diagnostics](oracle/failures/driver.txt). I discarded
+that incomplete sample and restarted the entire command with both tools
+on Update 5. No proof flag, vector or source workaround changed. The
+standalone native and Wasm counts stayed at 1,192 approved sites and
+631 residual checks. The three ownership probes and pinned URL control
+also passed again. The original initial.json is historical. Current
+paired samples, including the same declaration workload, are above.
+
+### Boundary audit
+
+The [raw samples](oracle/kmutate) cover 40 mutations per file in all 14
+production files, seed 41. The Wasm harness rejected 537 of 560. This
+includes compile rejections. The additional six K tests rejected seven
+more edits, leaving 16 [equivalences](mutation-survivors.tsv). Both
+occurrences of false on the inline JSON call can change independently.
+The TSV lacks a column, so the supplementary check recompiles every
+possible placement. Both quoting and escaping must fail independently.
+The initial audit still accepted a conjunction in the writer's first
+guard. A new descriptor with an unowned prefix, ordered spans and a
+correct final end rejects the two possible edits to that guard. The
+[recheck](audit.json) covers all original surviving line and token
+combinations, including this descriptor.
+
+The draft tests use the actual capacity expression extracted from each
+copy. Testing the arithmetic at 2^32 minus 640 avoids a four GiB
+allocation. A separate private copy limits the draft to 400 bytes.
+The 397-byte left rewrite must succeed and write the success tag. The
+right side then fills the draft before its first key. It must return
+the negative status. The key writer also has an independent one-byte
+capacity test. None of these changes the production source or ABI.
+
+The first [links sample](oracle/failures/links-timeout.tsv) timed out on
+an inclusive end bound. The scalar reader at the end of the slice returns
+a sentinel with a zero next offset. An inclusive scan can then cycle.
+The new Wasm check presents a zero-length reference followed by four
+scheme bytes. An inclusive read now gives a wrong answer immediately.
+I repeated all 40 links mutations, checked their file, lines, edit
+pairs, classes and source against the first sample and used the rerun.
+The only outcome that changed was the timeout becoming a refusal.
+The final classification had no timeouts or unexpected survivors.
+
+### Integrated baseline
+
+[pages.json](pages.json) times the same nine library cases in each
+process. These include page publication, framed actions, slot wrappers,
+style and chunk assertions, a Node runtime exercise and shop plan
+compilation. The unit of measurement is the test process, including
+startup. The Cargo test profile uses debug=0 and the K archive uses
+release optimization. This measurement cannot establish parity with
+a release web binary. The shipping source ran without tracing. The test
+executable for the linked side came from the full suite. The stock
+library command ran the nine names explicitly because no library test
+needed the stock failure rerun. I checked the symbol table for the K
+dispatch in the linked executable and its absence in the stock one.
+The executable digests distinguish the two builds. The standalone
+reproduction command uses the same nine names on both sides.
+
+One warm pair preceded nine alternating pairs. Every process had to
+pass all nine cases. Median elapsed time was 1.469 s for linked web and
+1.317 s for stock web. The paired ratio was 1.03 with a central seven
+of 0.89 to 1.58. Median peak resident size from wait4 was 109,608,960
+and 108,691,456 bytes respectively. These figures do not sum concurrent
+child processes. The host was shared and the spread includes both wins
+and regressions. No adoption is supported.
+
+The full web and dependent suites and the timed binaries used the
+joined source at integration commit 0b618a2e6 with the lane changes
+through d31941646. SHA-256 of webjoined.lsrk was
+`36c2c03257e1464c75b78f4e7d397d0bfc61df3975cfbe64d7ea37d1ea972c8f`.
+The subsequent merge of 513a16a27 brought a bindings selection helper
+and a streamed plain-text path in Markdown. The latter required two
+new vendor snapshots, copied without source edits. The full-suite totals
+and timings belong to the earlier join. The dependency rerun is separate.
+
+### Full-suite results on 91ed8193
+
+The linked web tests passed 1,041 cases, failed 43 and ignored 250.
+The routes dependent passed 86, failed five and ignored 21. Both Cargo
+commands exited 101. All [17 assigned cases](focused.json) passed
+inside the unfiltered run. I reran just the 43 and five failing names
+with the unmodified stock sources and build script. All 48 failed.
+There were zero names unique to either side, zero panic-site differences
+and zero differences in the first message line after normalizing
+temporary paths. This does not establish equality of entire diagnostics
+or a passing integration gate. No file reaches rung 3.
+
+The web failures include missing playwright-core, unavailable tracked
+file lists in the copied tree, payload and compressed size limits,
+changed publication expectations and syntax diagnostics. Routes had
+two missing-record failures, a keyboard fixture mismatch, a release
+split byte difference and a script source limit. The four failed-target
+logs are under oracle/failures and [evidence.json](evidence.json)
+includes the commands, counts and control comparisons.
+
+The original combined run had already started the mutation classifier
+when the unowned-prefix case was added. It exited with the mutation
+error preserved in [driver diagnostics](oracle/failures/driver.txt).
+The final audit object in the evidence is the separate reclassification
+of those same 560 sampled edits with the added tests. The initial result
+is [preserved](oracle/failures/initial-audit-91ed8193.json). The two
+red integration results would independently fail the command.
+
+The [repository gate](oracle/failures/npm-check-91ed8193.txt) exhausted
+its 60-second budget during the cap tests. All four [individual
+commands](oracle/failures/individual-91ed8193.txt) passed, including
+seven budget categories, 22 cap tests, issue format and 2,089 references
+across 310 LLP documents and 47,010 files with zero errors or unchecked
+references. The lane brief excluded review, so no independent review or
+adoption is claimed.
+
+The first post-merge linked command failed to locate the adapter crates
+(E0463). Both rlibs existed. Cargo had reused the stock build script
+despite the different workspace. Its cached output listed only the
+original Markdown and live reader inputs. Retrying after stock finished
+reproduced it. I gave the adapter its own build-shapes.rs in the scratch
+manifest and declared both libraries and TMPDIR as rebuild inputs.
+Cargo then kept separate outputs and the adapter emitted the expected
+search path. Both stock controls and the benchmark use restore_stock
+to restore the reference manifest, script and source directory. I
+exercised that operation on a copy of the staged tree. A recursive
+diff against the original web directory found no differences. The
+[first attempt](oracle/failures/dependencies-first.json) remains separate.
+
+After that fix, [the dependency check](dependencies.json) exited zero
+on the 513a16a27 integration base. The new assembly passed both Lean
+targets, all 4,044 Wasm vectors, 90 chunk checks, 906 style decisions
+and both bypass controls. The fresh stock run passed 21 library and
+eight integration tests, with the same 23,339 observations, the same
+4,044 committed vectors after adding boundary cases and one million
+generated inputs per entry. The new linked library passed nine library
+and eight integration cases. This focused check does not replace the
+full failed suites or the measurements from the previous assembly.

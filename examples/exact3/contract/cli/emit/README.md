@@ -13,26 +13,25 @@ text result with its own discriminator. No call retains a reference.
 | ValueCrate (DataSeam, Plan) | CliValueCrate, tags 0 and 1 | shared schema, caller selects |
 | RustOptions (value_crate, emit_value, emit_sources, emit_json) | CliRustOptions | shared schema, caller lends |
 | RustOptions::default | cli_rust_options_default | K value |
-| compile_path_for_rust | cli_compile_path_for_rust | driver owns compilation, emitter collects module shape names |
+| compile_path_for_rust | cli_compile_path_for_rust via cli_emit_resume | K chooses operations and orders shape names, driver owns compilation |
 | rust | cli_rust | K default selection and writer |
 | rust_json | cli_rust_json | K JSON selection and writer |
 | rust_with_options | cli_rust_with_options | K reachable record set and source dispatch |
 | module_rust | cli_module_rust | K extension groups and call bindings |
 | typescript | cli_typescript | K default selection |
 | typescript_exporting | cli_typescript_exporting | K named types, summaries, sources, tokens and tools |
-| design_exports | cli_design_exports | paths and Forma supply file and parse results, K selects exports |
+| design_exports | cli_design_exports via cli_emit_resume | K requests path, file and Forma results and projects the export list |
 
 The crate-private Rust naming, collision and reach helpers belong with
 the printers. TypeScript Node, Table and Noted use indexed type rows and
 an ordered K work list. The symbols group also consumes inline, record,
-parameter and key. The interface above is the target. See coverage.csv
-for delivered scope.
+parameter and key. See coverage.csv for test scope.
 
 Run ./check.sh with the port environment and RUST_TREE set. Use
 ./check.sh bench for paired samples. The primary workload is emitting
 the rust_shapes Post and Author plan. Compare elapsed time per complete
 call in alternating pairs after warmup, keep both raw times and a Rust
-repeat, and require the paired interval entirely below zero to claim a win.
+repeat, and require the paired ratio interval entirely below one to claim a win.
 Include ownership and boundary costs and retain shipping Rust on uncertainty.
 
 For module bindings compare an Upload option record with enum and optional
@@ -64,16 +63,22 @@ index strings appended after the plan's strings. String and action
 spans are relative to the trailing byte pool. See [view.lsrk](view.lsrk)
 for column order and [common.lsrk](common.lsrk) for validation.
 
-The module writer owns the whole binding algorithm. For the other two
-files, K chooses request steps, sorts and deduplicates record names,
-selects tokens, walks the type graph and emits the declarations. The
-isolated Rust adapter obtains path, loader, module, compiler and Forma
-results. It holds the intermediate objects, propagates dependency errors,
-calls Plan revalidation and projects the resolved code bytes. A plan
-failure arrives as the dependency's Debug text. K adds the diagnostic
-prefix. These dependency operations are outside the K writer measurement.
-The generic symbol-table helpers still run in Rust for editor requests.
-See [the handoff](NOTES.md) for connecting the owning groups.
+The compiler and design operations use cli_emit_resume. The host owns
+the graph, compiler, file and parsed Forma leases and services each
+request. K checks the session, generation and sequence, handles refusal
+and chooses the next request. See [the handoff](NOTES.md) for operation
+numbers and completions. cli_emit_plan_step applies the option rule before
+asking the Plan owner to revalidate. The adapter projects each PlanError
+or CodeError into a tag and fields. K owns all diagnostic text. During
+projection cli_emit_alias uses the vendored plan query for action code.
+
+The editor client uses cli_emit_editor with checked type IDs held by
+the symbols group. A pending node causes a request for one ID. K resumes
+with a fresh projection, writes the type and returns the new names in
+first-use order. A missing later field keeps the preceding names. Only the caller retains the IDs across visits.
+cli_emit_parameter checks identifier spelling. cli_emit_utf8 checks
+design bytes before the Forma call. cli_emit_exports verifies the
+resulting spans. The adapter supplies no output templates or JSON parser.
 
 ## Verification
 
@@ -97,6 +102,13 @@ The harness uses the lead's scratch-copy helper and compiler wrapper.
 It captures calls by aliasing the test crate in copies of the two direct
 test modules. The library stays unchanged during harvest. Integration
 uses the original test files and replaces writer bodies only in scratch.
-The 1,086 lines of harness under oracle, 319 lines in oracle/adapter
-and nine lines in check.sh are scaffolding. Those figures exclude data,
-generated bindings, vendored files and the lead's tools.
+A second build after each suite compares private and public results,
+observes completed calls through the generated bindings and rejects
+matching stock text supplied with the call skipped. The seeded audit
+samples two changes in each executable implementation file. The benchmark
+uses the adapter's emit function and separately times prevalidated
+writers. See [research](research.md) for comparison limits.
+
+The check uses 2,007 lines of harness under oracle, 824 in oracle/adapter
+and nine in check.sh. These counts include test code and exclude data,
+generated bindings, vendored files and shared tools.

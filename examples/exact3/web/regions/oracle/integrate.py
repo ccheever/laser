@@ -16,6 +16,10 @@ def prepare():
 def suite(label,opts,**extra):
     cmd=["cargo","test","--offline","--locked","--no-fail-fast",*opts]
     log=work/(label+".log")
+    if "exact-session-web" in opts:
+        directory=Path(os.environ["REGIONS_TEST_TMP"]).resolve()
+        directory.mkdir(parents=True,exist_ok=True)
+        extra["TMPDIR"]=str(directory)
     with log.open("w") as f:
         r=sp.run(cmd,cwd=tree,env=dict(os.environ,RUST_TEST_THREADS="2",**extra),stdout=f,stderr=sp.STDOUT)
     data=log.read_text()
@@ -63,13 +67,7 @@ def install(d):
     patch("regions/loader.rs","    crate::sanitize::escape_inline_script", "\n}",(adapter/"values.rs").read_text())
     with (tree/"web/src/regions.rs").open("a") as f:
         f.write("\n"+(adapter/"bridge.rs").read_text())
-    patch("regions/name_guards.rs","    let mut candidates =","    Some(candidates)",'''
-    let a:Vec<_>=kept.iter().map(|&i|i as u32).collect();
-    let b:Vec<_>=quiet.iter().map(|&i|i as u32).collect();
-    let mut ids=vec![0;a.len()+b.len()];
-    let n=regions_k::web_regions_candidates(&a,&b,&mut ids).unwrap();
-    let candidates=ids[..usize::try_from(n).unwrap()].iter().map(|&i|i as usize).collect();
-''')
+    patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
     let ids=resource::slots(&cold_plan).iter().map(|id|resource::slots(plan).binary_search(id).unwrap() as u32).collect::<Vec<_>>();
     let mut handoff=String::new();
@@ -87,6 +85,7 @@ def install(d):
 ''')
     patch("scalar_region.rs","    let mut js = String::new();","    let mut urls", "")
     patch("scalar_region.rs","    if literal_build {\n        js.push_str", "    let finite =", (adapter/"scalar.rs").read_text())
+    patch("region_drafts.rs","        let kept = ||", "        let source = press.then", (adapter/"preflight.rs").read_text())
     patch("region_drafts.rs","        if cold.is_none()","            let shell = format!",(adapter/"drafts.rs").read_text())
     patch("region_drafts.rs","            let needs_cover = joined","            cold_documents.push",'''
             let needs_cover=regions_k::web_regions_cover(joined,document.covered,dynamic_url,crate::routes::split::active(plan,census)).unwrap();
@@ -107,6 +106,8 @@ def install(d):
     let region=|r:&exact_plan::RegionsRow|regions_k::web_regions_literal_arm(router.0,r.kind as u32,
         &opcodes(r.subject),&opcodes(r.key),literal(r.key)).unwrap();
 ''')
+    patch("literal_regions.rs","    let rows = [", '        ("derives",',(adapter/"admission.rs").read_text())
+    patch("literal_regions.rs",'        ("effects",', '    ];', "")
     patch("literal_regions.rs","    let mut used =", "\n}\n\n/// A literal document",'''
     let mut events=vec![];
     for (index,(url,_)) in documents.iter().enumerate() {
@@ -119,6 +120,14 @@ def install(d):
     }
     regions_k::web_regions_literal(router.0,plan.slots.len() as u32,plan.derives.len() as u32,&events).unwrap()==1''')
     patch("regions.rs","    let mut live = vec![false;", "\n}\n\nfn written_slots", (adapter/"timers.rs").read_text())
+    patch("regions/eligibility.rs","    let (why, fix) = if reads_entry_fragment","        (\n            \"A keyed stack view needs", """
+    let fragment=reads_entry_fragment(plan,codes.clone());
+    let stateful=!fragment && crate::routes::stateful(plan);
+    let url=!fragment && !stateful && codes.iter().any(|&code|crate::url_inputs::reads(plan,code,false).is_some());
+    let status=regions_k::web_regions_admit_stack(true,fragment,stateful,url).unwrap();
+    let (why,fix)=if status==1 {
+""")
+    patch("regions/eligibility.rs","    } else if !crate::routes::stateful","        (\n            \"A keyed stack view that","    } else if status==2 {\n")
     patch("regions/eligibility.rs","    std::iter::once(None)", "\n}\n\n// A cold entry",'''
     let types=plan.derives.iter().map(|d|d.ty.0).collect::<Vec<_>>();
     regions_k::web_regions_fragment(entry as u32,fragment as u32,unique,&types,&wire(&ops)).unwrap()''')
@@ -131,6 +140,8 @@ def install(d):
             press.unwrap_or_default().as_bytes(),self.module_url,shared_url.is_some(),press.is_some(),dst,&mut map_at)).unwrap();
         *html=bytes.into_bytes();
         map.attach(import_map,file,map_at[0] as usize);''')
+    patch("region_cold.rs","fn new(integrity: impl serde::Serialize",", url_module: Option<&str>",
+          "fn new<K:AsRef<str>,V:AsRef<str>>(integrity: impl IntoIterator<Item=(K,V)>")
     patch("region_cold.rs","        let mut imports =", "\n    }\n\n    pub(super) fn attach(",(adapter/"map.rs").read_text())
     patch("region_cold.rs","    let code = &mut script.code;", "\n}\n\nfn ancestors", (adapter/"stack.rs").read_text())
     from adapter import decisions

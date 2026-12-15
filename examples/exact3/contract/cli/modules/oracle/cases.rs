@@ -294,6 +294,10 @@ fn events() {
     }
 }
 pub fn run() {
+    audit_bounds();
+    audit_states();
+    audit_events();
+    audit_bool();
     sites();
     signed_zeros();
     events();
@@ -308,6 +312,12 @@ pub fn run() {
         package: "@apple".into(),
         words: vec![field("level", vocab), field("tone", named("string"))],
     });
+    let mut repeated = m.clone();
+    repeated.words[0]
+        .words
+        .push(field("level", named("string")));
+    trial(&repeated, vec![vec![kw("apple.level", string("bad"))]]);
+    trial(&repeated, vec![vec![kw("apple.level", string("ok"))]]);
     let valid = || kw("mode", string("ok"));
     trial(
         &m,
@@ -638,4 +648,239 @@ fn signed_zeros() {
         )]
     };
     trial(&m, vec![item(-0.0), item(0.0), item(2.0)]);
+}
+
+// A kind's JSON representation matters. In particular as_i64 rejects
+// both an unsigned value above i64::MAX and a floating-point integer.
+fn audit_bounds() {
+    let mut m = module("limits");
+    m.request = "schema:limits".into();
+    m.options = vec![field("value", named("number"))];
+    for wire in [
+        r#"{"kind":"int","max":9223372036854775807}"#,
+        r#"{"kind":"int","max":9223372036854775808}"#,
+        r#"{"kind":"int","max":18446744073709551615}"#,
+        r#"{"kind":"int","max":1.0}"#,
+        r#"{"kind":"int","max":1}"#,
+        r#"{"kind":"number","max":1}"#,
+        r#"{"kind":5,"max":1}"#,
+        r#"{"max":1}"#,
+    ] {
+        m.substitute = format!(r#"{{"schemaWire":{{"value":{{"wire":{wire}}}}}}}"#);
+        trial(
+            &m,
+            [0.0, 1.0, 9.0]
+                .into_iter()
+                .map(|n| vec![kw("value", Expr::Number(n, S))])
+                .collect(),
+        );
+    }
+    m.substitute = r#"{"schemaWire":{"value":{"wire":{"kind":"list","max_len":2,"item":{"kind":"int","min":0,"max":1}}}}}"#.into();
+    for (a, b) in [(-1., 2.), (2., -1.), (1., -1.), (0., 1.)] {
+        let v = list(vec![
+            Expr::Number(a, S),
+            Expr::Number(b, Span::at(5, 6, 9, 0)),
+        ]);
+        trial(&m, vec![vec![kw("value", v)]]);
+    }
+}
+
+fn audit_states() {
+    // All reserved words and close nonmatches, including the final key.
+    let names = "slots derives resources mutationFailures mutationRequests device writes failed pending streams watches faults background tasks queued sounds transport midi extensions wakelock orientationlock head focus language storage keyboard navigation media mediaSession window canvas surfaceRefusals reorder scrollIntoView presence hatches store delivery logic collections clock wake epoch incarnation error incarnatio Error errors";
+    for chunk in names.split_whitespace().collect::<Vec<_>>().chunks(6) {
+        let mut f = app();
+        for (i, key) in chunk.iter().enumerate() {
+            let mut m = module(&format!("action{i}"));
+            m.substitute = format!(r#"{{"list":{{"state":"{key}"}}}}"#);
+            f.modules.push(m);
+        }
+        case(&f, &[], false);
+    }
+    for same in [true, false] {
+        let mut f = app();
+        let mut a = module("a");
+        a.substitute = r#"{"list":{"state":"shared"}}"#.into();
+        let mut b = module("b");
+        b.substitute = r#"{"set":{"state":"shared"}}"#.into();
+        if same {
+            b.package = a.package.clone();
+        }
+        f.modules = vec![a, b];
+        case(&f, &[], false);
+    }
+}
+
+fn audit_events() {
+    let mut scopes = [Scope::default()];
+    scopes[0]
+        .names
+        .insert((Kind::Call, "heard".into()), "tap".into());
+    let mut m = module("tap");
+    m.kind = ModuleKind::Event;
+    let mut f = app();
+    let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+        panic!()
+    };
+    attrs.push(Attr {
+        name: "heard".into(),
+        value: ident("opened"),
+        span: S,
+        written: true,
+    });
+    f.modules = vec![m.clone()];
+    case(&f, &scopes, true);
+    m.package = "@another/tap".into();
+    f.modules.push(m);
+    case(&f, &scopes, true);
+    case(&f, &scopes, false);
+
+    for supplied in [&[][..], &scopes[..]] {
+        if !supplied.is_empty() {
+            let Node::Element { attrs, .. } = &mut f.components[0].view[0] else {
+                panic!()
+            };
+            let mut second = attrs.last().unwrap().clone();
+            second.span = Span::at(3, 5, 9, 1);
+            attrs.push(second);
+        }
+        let mut invalid = f.clone();
+        // The single-threaded harvest keeps the expected panic off its TSV stream.
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            module_events::bind(&mut invalid, supplied, &mut vec![]);
+        }));
+        std::panic::set_hook(hook);
+        let panic = refused.expect_err("Rust should reject a missing scope");
+        assert!(
+            panic
+                .downcast_ref::<String>()
+                .unwrap()
+                .contains("index out of bounds")
+        );
+        let mut d = Doc::default();
+        let root = d.input(&f, supplied);
+        emit("missing_scope", &d, root, supplied.len() as u32, &[3]);
+    }
+}
+
+fn audit_bool() {
+    let mut m = module("publish");
+    m.options = vec![field("items", named("Items"))];
+    m.substitute = r#"{"declares":{"items":"id"}}"#.into();
+    let item = |v| {
+        vec![kw(
+            "items",
+            list(vec![call(
+                "Item",
+                vec![kw("id", string("k")), kw("enabled", Expr::Bool(v, S))],
+            )]),
+        )]
+    };
+    trial(&m, vec![item(false), item(true)]);
+    trial(&m, vec![item(true), item(false)]);
+    trial(&m, vec![vec![kw("items", Expr::None(S))]]);
+    trial(&m, vec![vec![kw("items", string("present"))]]);
+}
+
+// Exercise the entire ABI, including growth retries. The declaration
+// forces a new substitute, so equality checks key order and deduplication.
+#[cfg(check_adapter)]
+pub fn wide() {
+    use std::{fmt::Write, time::Instant};
+    for n in [10_000, 20_000, 40_000] {
+        let mut m = module("wide");
+        m.options = vec![field("items", named("Items"))];
+        let mut sub = String::from("{");
+        for i in (0..n).rev() {
+            write!(sub, r#""k{i:05}":{i},"#).unwrap();
+        }
+        sub.push_str(r#""declares":{"items":"id"},"k00007":false}"#);
+        m.substitute = sub;
+        let mut f = app();
+        f.components[0].actions[0].body = vec![send(&m, vec![kw("items", list(vec![]))])];
+        f.modules = vec![m];
+        let mut expected = f.clone();
+        let start = Instant::now();
+        modules::desugar(&mut expected, &[]).unwrap();
+        let rust_ns = start.elapsed().as_nanos();
+        assert_ne!(expected.modules[0].substitute, f.modules[0].substitute);
+        let start = Instant::now();
+        let mut d = Doc::default();
+        let root = d.input(&f, &[]);
+        let (actual, id, status) = d.run(0, root);
+        assert_eq!(status, 0);
+        actual.write_file(id, &mut f);
+        let k_ns = start.elapsed().as_nanos();
+        assert_eq!(f, expected);
+        println!("{n} {rust_ns} {k_ns}");
+    }
+}
+
+// Both branches carry an event below the outermost element. Distinct
+// spans expose a skipped child list or reversed traversal order.
+pub fn nested_events() {
+    let mut scopes = [Scope::default()];
+    scopes[0]
+        .names
+        .insert((Kind::Call, "heard".into()), "tap".into());
+    let mut m = module("tap");
+    m.kind = ModuleKind::Event;
+    let mut f = app();
+    f.modules.push(m);
+    let branch = |at| {
+        let mut el = app().components.remove(0).view.remove(0);
+        let Node::Element { attrs, .. } = &mut el else {
+            panic!()
+        };
+        attrs.push(Attr {
+            name: "heard".into(),
+            value: ident("opened"),
+            span: Span::at(at, 1, 8, 0),
+            written: true,
+        });
+        vec![el]
+    };
+    f.components[0].view = vec![
+        Node::Use {
+            name: "Child".into(),
+            args: vec![],
+            children: branch(20),
+            span: S,
+        },
+        Node::Let {
+            name: "x".into(),
+            value: string("x"),
+            body: branch(30),
+            span: S,
+        },
+        Node::When {
+            tag: 0,
+            cond: Expr::Bool(true, S),
+            then: branch(40),
+            otherwise: branch(50),
+            span: S,
+        },
+        Node::WithStyle {
+            attrs: vec![],
+            body: branch(60),
+            span: S,
+        },
+        Node::Section {
+            name: "header".into(),
+            attrs: vec![],
+            when: None,
+            body: branch(70),
+            span: S,
+        },
+        Node::Match {
+            tag: 0,
+            subject: ident("x"),
+            some: ("v".into(), branch(80)),
+            none: branch(90),
+            span: S,
+        },
+    ];
+    case(&f, &scopes, true);
 }

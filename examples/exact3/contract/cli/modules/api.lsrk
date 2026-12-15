@@ -164,10 +164,14 @@ fn cli_m_run(op, root: u32, bytes: Slice[u8], edges, rows: Slice[u32], cells: Sl
 	else if op==5 or op==6:
 		if cli_m_kind(d:, id: root)!=0 or cli_m_tag(d:, id: root)!=3 or cli_m_len(d:, id: root)!=2: return 3
 		var why: u32=CLI_M_NONE
+		let start=as_u32(d[1])
 		let obj=cli_shape_schema(edit d:, edit b:, name: cli_m_get(d:, id: root, i: 0), shapes: cli_m_get(d:, id: root, i: 1), edit why:)
 		if why==CLI_M_NONE:
 			if op==5: result_id=cli_m_encode(edit d:, edit b:, root: obj)
-			else: result_id=obj
+			else:
+				for id in start..<as_u32(d[1]):
+					if cli_m_kind(d:, id:)==201 and cli_m_tag(d:, id:)==3: cli_m_order(edit d:, b:, obj: id)
+				result_id=obj
 		else:
 			result_id=why
 			d[6]=1
