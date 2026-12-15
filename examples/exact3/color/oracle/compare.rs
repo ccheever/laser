@@ -30,6 +30,7 @@ fn check_hue() {
     println!("Matched {count} hue arcs");
 }
 fn main() {
+    check_raw();
     check_hue();
     check_named();
     check_text();
@@ -102,13 +103,7 @@ const METHODS: [HueMethod; 4] = [
     HueMethod::Decreasing,
 ];
 
-fn bits(v: f64) -> u64 {
-    if v.is_nan() {
-        f64::NAN.to_bits()
-    } else {
-        v.to_bits()
-    }
-}
+fn bits(v:f64) -> u64 { v.to_bits() }
 fn triple(v: [f64; 3]) -> [u64; 3] {
     v.map(bits)
 }
@@ -501,4 +496,34 @@ fn compare_mix(a: Wide, b: Wide, t: f64, how: Interpolation) {
         (triple(v), bits(alpha)),
         "{a:?} {b:?} {t} {how:?}"
     );
+}
+
+fn check_raw() {
+    let mut data = &include_bytes!("vectors.bin")[..];
+    let mut cases = 0;
+    let mut bad = 0;
+    while !data.is_empty() {
+        let len = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+        let row = &data[4..4 + len];
+        data = &data[4 + len..];
+        if row[0] != 27 {
+            continue;
+        }
+        let mode = u32::from_le_bytes(row[1..5].try_into().unwrap());
+        let word = |i: usize| u64::from_le_bytes(row[5 + i * 8..13 + i * 8].try_into().unwrap());
+        let [a, b, c] = [0, 1, 2].map(word);
+        let p = k::color_observe(mode, a, b, c).unwrap();
+        let got = [p.x, p.y, p.z].map(f64::to_bits);
+        let expected = [3, 4, 5].map(word);
+        if got != expected {
+            eprintln!(
+                "raw row {cases} mode {mode} {a:x} {b:x} {c:x} got {got:x?} expected {expected:x?}"
+            );
+            bad += 1;
+        }
+        cases += 1;
+    }
+    assert!(cases >= 29);
+    assert_eq!(bad, 0);
+    println!("Matched {cases} raw ABI triples");
 }
