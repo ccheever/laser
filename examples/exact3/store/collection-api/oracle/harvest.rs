@@ -314,10 +314,12 @@ fn main() {
     apart::cases();
     apart_vectors::run();
     apart_vectors::layouts();
+    messages::run();
     FILE.with_borrow_mut(|f| f.flush().unwrap());
 }
 
 mod ordered_vectors;
+mod messages;
 mod apart_vectors;
 mod apart {
     use exact_collection_api::{Collection,Scalar,Descriptor,APART,field_key};

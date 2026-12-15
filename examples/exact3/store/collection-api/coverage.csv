@@ -7,10 +7,10 @@ store/collection-api/src/evolution_tests.rs,91,test,complete,2,evolution_tests.l
 store/collection-api/src/lib.rs,49,src,complete,1,lib.lsrk types.lsrk oracle/order,Fixed source order and Invalid statuses
 store/collection-api/src/ordered.rs,439,src,complete,1,ordered.lsrk types.lsrk,Handles with scalar or byte order and explicit keep decisions
 store/collection-api/src/ordered_tests.rs,167,test,partial,1,oracle/ordered.lsrk,Native traces and work bounds passed. Seeded work mutants pending
-store/collection-api/src/origin.rs,496,src,partial,1,origin.lsrk digest.lsrk ordered.lsrk,"K admission, edits, windows, fences and recovery. Diagnostic rendering pending"
+store/collection-api/src/origin.rs,496,src,complete,1,origin.lsrk digest.lsrk ordered.lsrk messages.lsrk,"Native reference delivery, sorted runs, authority checks, diagnostics and recovery"
 store/collection-api/src/origin/tests.rs,247,test,partial,1,oracle/origin.lsrk,Native private 1k/8k-row work counts and corrupt heads. Three-build replay pending
 store/collection-api/src/records.rs,335,src,complete,1,records.lsrk remedy.lsrk store.lsrk types.lsrk,Standalone edit and borrowed record operations over handles
-store/collection-api/src/schema.rs,160,src,partial,1,schema.lsrk,diagnostic formatting and fixture replay pending
+store/collection-api/src/schema.rs,160,src,complete,1,schema.lsrk messages.lsrk,"K diagnostic templates, numbers and remedies. Rust Display checked natively"
 store/collection-api/src/source.rs,470,src,complete,1,source.lsrk forward.lsrk,"Counted and forward views, visits and refusal rewind checked natively. Rust allocator meter is host specific"
 store/collection-api/src/source/number.rs,226,src,complete,2,number.lsrk,
 store/collection-api/src/validate.rs,114,src,complete,1,validate.lsrk,new pin replay pending

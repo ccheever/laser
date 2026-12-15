@@ -61,3 +61,14 @@ pub fn test_ca_shared_bucket_keeps_distinct_second_fields() -> bool:
 		h[fields+2]=as_u64(y)
 		if ca_remember(edit h:, table:, slots:, fields:)!=(i!=2): return false
 	return true
+
+fn ca_message_case(x, y: Slice[u8], edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:): return false
+	var r=CaReader(pos: 28, end: x.len)
+	let app=ca_get_blob(edit h:, s: x, edit r:, text: true)
+	let name=ca_get_blob(edit h:, s: x, edit r:, text: true)
+	let p=ca_message(edit h:, code: x.read_u32_le(0), a: ca_word(s: x, i: 4), b: ca_word(s: x, i: 12), c: ca_word(s: x, i: 20), app: as_u32(app), name: as_u32(name))
+	if p==0 or h[p]!=as_u64(y.len): return false
+	for i in 0..<y.len:
+		if ca_byte(h:, p:, i:)!=y[i]: return false
+	return true
