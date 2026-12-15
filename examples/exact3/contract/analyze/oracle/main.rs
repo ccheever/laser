@@ -1,3 +1,4 @@
+mod passes;
 mod audit;
 mod extra;
 mod footprints;
@@ -44,6 +45,9 @@ fn main() {
     if std::env::args().len() > 1 {
         return bench::bench();
     }
+    audit::private_passes();
+    audit::breadth();
+    audit::guard_cases();
     audit::cases();
     audit::handlers();
     audit::clock();
@@ -262,7 +266,7 @@ fn main() {
             emit(11, &d, ca::check_properties(&e.root, &f.fns, &[p]));
         }
     }
-    for chord in [
+    for chord in ["Insert","Meta+Insert","Alt+Insert","PageUp","Control+Plus","Control++","",
         "",
         "Shift+",
         "++",

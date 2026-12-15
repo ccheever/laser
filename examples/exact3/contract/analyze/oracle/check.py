@@ -76,6 +76,9 @@ for t in ['native64','wasm32']:
     msg=run(1,laser,'verify','ca.lsrk','--lean','--target='+t,log='verify-'+t)
     n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
     one[t]=dict(approved=n,residual=total-n)
+    if n<3219 or total-n>1230:
+        save()
+        raise SystemExit(f'{t} Lean regression: {n} approved and {total-n} residual')
 build=[laser,'build','ca.lsrk','--release','--lean']
 run(1,*build,'--target=native64','--emit-abi','abi','--static-lib','libca.a',log='build.log')
 if sys.argv[1:]==["bench"]:
@@ -84,6 +87,8 @@ if sys.argv[1:]==["bench"]:
 wasm=['--target=wasm32','--wasm-export','laser_ca_run','-o','ca.wasm']
 run(1,*build,*wasm,log='wasm.log')
 run(2,'node',root/'oracle/wasm.js')
+run(2,'node',root/'oracle/bounds.js')
+two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 def literal(v):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(v))+'"'
@@ -133,7 +138,13 @@ run(2,'node',root/'oracle/wasm.js',0)
 for index in range(1,len(mutations)+1):
     run(2,'node',root/'oracle/wasm.js',index,refuse=True)
     assert 'MISMATCH' in two['commands'][-1]['refused']
-two['mutations']=len(mutations)
+# The list/set fault can change scratch use without changing public bytes.
+assert src.count('w[a]<33')==1
+(d/'m09.lsrk').write_text(src.replace('w[a]<33','w[a]<34')+extra_tests)
+fault=run(2,laser,'test','m09.lsrk','--target=native64',refuse=True,log='m09.log')
+assert 'FAIL test_list_not_literal_set:' in (d/'m09.log').read_text()
+two['commands'][-1]['refused']='FAIL test_list_not_literal_set'
+two['mutations']=len(mutations)+1
 save()
 print(len(cases),'three-arm comparisons')
 if only_k: sys.exit()

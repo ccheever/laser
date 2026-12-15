@@ -38,6 +38,13 @@ fn prop(kind: PropertyKind, form: PropertyForm) -> PropertyDecl {
     }
 }
 pub fn cases() {
+    let file=parse("component App\n  state x = 1\n  state n = 2\n  action go\n    n = 3\n  view\n    text n\n").unwrap();
+    let mut expanded=expand(&file).unwrap();
+    for owners in [vec![],vec![Owner::Root],vec![Owner::Root, Owner::Instance],vec![Owner::Arm{tag:1,arm:0},Owner::Root],vec![Owner::Root,Owner::Arm{tag:2,arm:1}]] {
+        expanded.owners=owners;
+        probe(&file,&expanded,&[prop(PropertyKind::After("go".into()),PropertyForm::OnlyWrites(vec!["x".into()]))]);
+    }
+
     let f=parse("component App\n  state mode = \"a\"\n  action go\n    mode = \"b\u{301}\u{200b}\"\n  view\n    text mode\n").unwrap();
     let e=expand(&f).unwrap();
     probe(&f,&e,&[prop(PropertyKind::Always,PropertyForm::Hold{name:"mode".into(),test:PropertyTest::In(vec![V::String("a".into()),V::String("c".into())])})]);

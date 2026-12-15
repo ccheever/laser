@@ -168,3 +168,17 @@ impl std::fmt::Display for AnalyzeError {
         f.write_str(std::str::from_utf8(&run(23, &doc)).unwrap())
     }
 }
+
+// Test-driver entry points for the private passes. The stock driver
+// builds their original implementations in a separate module.
+pub fn test_pass(op:u32,data:&[u8],spans:&[Span])->Vec<AnalyzeError>{
+    let mut d=Doc::new();
+    d.data=data.to_vec();
+    d.spans=spans.to_vec();
+    errors(op,&d)
+}
+pub fn test_later(data:&[u8])->bool{
+    let mut d=Doc::new();
+    d.data=data.to_vec();
+    !run(10,&d).is_empty()
+}
