@@ -10,7 +10,7 @@ use std::fmt::Debug;
 
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x.to_bits() == y.to_bits(),
+        (Value::Number(x), Value::Number(y)) => (x.is_nan() && y.is_nan()) || x.to_bits() == y.to_bits(),
         (Value::Option(Some(x)), Value::Option(Some(y))) => same(x, y),
         (Value::Record(x), Value::Record(y)) | (Value::List(x), Value::List(y)) => {
             x.len() == y.len() && x.iter().zip(y.iter()).all(|(v, w)| same(v, w))
@@ -132,6 +132,8 @@ fn main() {
                     );
                     std::process::exit(2)
                 }
+                #[cfg(fetch_trace)]
+                eprintln!("checked {}", $name);
             };
         }
         let a = reference::decode(&p, row, ty, bytes, None);
