@@ -231,10 +231,10 @@
   "audio_sha256": "079e218f70b2b888bb6fcad68b1a990f27195055315fd91889bda4aa069e4566",
   "audio_wasm_bytes": 231496,
   "cargo_artifacts": {
+    "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_host": "release/libexact_game_host.rlib",
-    "exact_game_audio_player": "release/libexact_game_audio_player.rlib",
     "exact_game_audio": "release/libexact_game_audio.rlib",
-    "exact_game_core": "release/libexact_game_core.rlib"
+    "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
   },
   "differential": {
     "ga_wire": {
@@ -559,7 +559,7 @@
         "sounds_cross_as_bytes_and_bad_ones_are_refused",
         "substituted_sources_are_told_apart"
       ],
-      "command": "cargo test --offline --locked -p exact-game-audio-player --features music -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-audio-player --features music -- --nocapture --test-threads=1",
       "passed": 32,
       "ignored": 0
     },
@@ -645,7 +645,7 @@
         "ten_steady_seconds_with_volume_changes_allocate_nothing",
         "the_script_renders_to_the_pinned_digest_both_ways"
       ],
-      "command": "cargo test --offline --locked -p exact-game-web-sounding -- --nocapture",
+      "command": "cargo test --offline --locked -p exact-game-web-sounding -- --nocapture --test-threads=1",
       "passed": 17,
       "ignored": 0
     },

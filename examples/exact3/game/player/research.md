@@ -30,4 +30,4 @@ The original dependency copies came from integration d45a2a5d. Base files were c
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 stretch calls, Rust took a median 173,417 ns and K including the ABI took 195,584 ns (1.13 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
+In 11 paired runs of 100,000 stretch calls, Rust took a median 50,500 ns and K including the ABI took 77,875 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the shared process. This scalar measurement cannot isolate each arm’s memory cost or predict end-to-end throughput. See oracle/bench.txt for raw samples.
