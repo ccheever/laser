@@ -189,3 +189,21 @@ selects the empty fallback on a failed UTF-8 read and consumes best-effort
 write errors. Added actual missing-path, directory, invalid UTF-8 and
 malformed-key cases to the oracle. Counterexamples for the earlier
 unguarded ready-line trim now include a whitespace-only response.
+
+## Observed state keys
+
+[observed] Compared 512 generated write/work sets, including order,
+ticket independence, duplicate slots, non-ASCII, embedded zeroes and absent
+providers. The image writer agreed on 8192 sets of raw f32 words including
+signed zero, infinity and NaN. The key ordering test now also checks that
+a row cannot be less than itself. Insertion visits unequal ordinals only,
+so the first mutation of this strict relation escaped the public tests.
+
+For 64 complete reads of the image-routes snapshot with a repeated write,
+the first paired median was +3.6% (+3.2 to +4.4%, control −0.5%). Each
+Observed value is 136 bytes. The two writes use 8 useful payload bytes,
+40 bytes of cuts and 8 bytes of order indices before capacity slack.
+The original BTreeMap nodes and the allocation cost of formatting each
+line separately remain unmeasured. Use one growing destination across
+fields and compare large reversed batches before replacing insertion
+sort. Current K supports this with indexed loans and a retry count.

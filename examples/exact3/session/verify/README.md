@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 1416 Rust lines and 487 Python and JavaScript lines. The
-adapter contains 1182 Rust lines before generated bindings and constants.
+oracle contains 1684 Rust lines and 534 Python and JavaScript lines. The
+adapter contains 1543 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -157,3 +157,16 @@ file-system cases run as part of the child oracle. It has a separate
 mutation group and no extra JSON rows. Set VFY_ORACLE_TARGET_DIR to a
 separate writable cache if building multiple workspace copies on this
 machine. A shared Cargo target can invalidate artifacts during tests.
+
+## Observed state keys
+
+The schema job selects image-aware projection and sequences the walk,
+producer and revision calls. The snapshot lends fields and role names.
+K resolves the route, reads parent indices, selects roles and control
+flags, filters nodes, renders the key and hashes the resulting bytes
+with FNV-1a. K sorts the packed writes and HTTP work. It keeps the last
+write per non-router slot. Each row is a loan of four byte spans.
+The host retains the returned control names, positions and key text.
+It supplies raw f32 bits for image dimensions. The oracle compares
+the pinned private key module on image-routes and generated text and
+image lists of length 1 and 64. The mutation group is key.

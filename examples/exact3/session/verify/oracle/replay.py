@@ -19,6 +19,8 @@ groups['child']=groups['scene']+['statics.lsrk','vendor/kernel-style/debug_data.
     'vendor/num/writer.lsrk','vendor/kernel-style/position_try.lsrk',
     'vendor/kernel-style/debug.lsrk','child.lsrk']
 
+groups["key"]=groups["child"]+["key.lsrk"]
+
 def literal(data):
     if isinstance(data,str):
         data=data.encode()
@@ -108,6 +110,9 @@ def join(program,tests,group=None):
         for key in selected:
             file = {'canonical':'tests','statics':'scan_tests'}.get(key,key+'_tests')
             print(Path(f'oracle/{file}.lsrk').read_text(),file=stream)
+            if key=='key':
+                counts[key]=key_replay(stream)
+                continue
             if key=='scene':
                 counts[key]=scene_replay(stream)
                 continue
@@ -164,4 +169,46 @@ def scene_replay(stream):
                 emit(f'return op==1 and vfy_pointer(edit job: job.as_mut_slice(), op: 1, {args}, hit: {node}, descendant: true)==3')
             else:
                 emit('return op==3 and job[0]==0')
+    return len(rows)
+
+def key_replay(stream):
+    rows=records('key')
+    for i,(kind,*args) in enumerate(rows):
+        def emit(stmt):
+            print('  '+stmt,file=stream)
+        print(f'@export_abi\npub fn test_vfy_key_{i}() -> bool:',file=stream)
+        if kind=='hash':
+            emit(f'return vfy_hash(s: {literal(args[0])})=={args[1]}')
+            continue
+        emit('var dst: FixedArray[u8,1024]=fixed_new()')
+        if kind=='state':
+            work,entries,router,result=args
+            buf=bytearray()
+            cuts=[]
+            for fields in entries:
+                if not work: fields+=['',[]]
+                for field in fields:
+                    cuts.append(len(buf))
+                    buf.extend(field.encode() if isinstance(field,str) else field)
+                cuts.append(len(buf))
+            emit(f'var cuts: FixedArray[u32,{max(1,len(cuts))}]=fixed_new()')
+            emit(f'var ids: FixedArray[u32,{max(1,len(entries))}]=fixed_new()')
+            for j,c in enumerate(cuts):
+                emit(f'cuts[{j}]={c}')
+            call=(f'vfy_state(work: {str(work).lower()},buf: {literal(buf)},router: {literal(router)},'
+                  f'cuts: cuts.as_slice().take({len(cuts)}),edit order: ids.as_mut_slice().take_mut({len(entries)}),')
+        elif kind=='image':
+            bits,result=args
+            emit('var bits: FixedArray[u32,4]=fixed_new()')
+            for j,c in enumerate(bits):
+                emit(f'bits[{j}]={c}')
+            call='vfy_image(boxes: bits.as_slice(),'
+        else:
+            op,a,b,c,x,y,z,result=args
+            call=f'vfy_key_text(op: {op},a: {a},b: {b},c: {c},x: {literal(x)},y: {literal(y)},z: {literal(z)},'
+        emit(f'let expected={literal(result)}')
+        emit(f'let size={call}edit dst: dst.as_mut_slice().take_mut(0))')
+        emit('if size!=as_u64(expected.len): return false')
+        emit(f'let n={call}edit dst: dst.as_mut_slice().take_mut(expected.len))')
+        emit('return n==size and dst.as_slice().eq_at(0,expected)')
     return len(rows)

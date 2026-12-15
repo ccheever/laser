@@ -1,3 +1,4 @@
+mod projection;
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
 mod requests {
     pub use crate::failure_view::{failure_read, Target};
@@ -107,10 +108,12 @@ fn main() {
             witness::bench();
             panics::bench();
             journal::bench();
+            projection::bench();
         }
         "failure_view" => witness::run(),
         "scene" => scene::run(),
         "child" => journal::run(),
+        "key" => projection::run(),
         "--session" => journal::child(),
         "seed" => panics::run(),
         "scan" => scan::run(),
