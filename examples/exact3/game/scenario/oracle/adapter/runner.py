@@ -95,4 +95,4 @@ def run_overlay(src,body):
     code=code[:code.index('        let mut left =')]+(here/'resim.rs').read_text()+code[code.index('\n    }\n}\n\nfn reserved'):]
     p.write_text(code)
     p=src/'run/replay.rs'
-    p.write_text(body(p.read_text(),'pub(super) fn record_replay',(here/'recording.rs').read_text()))
+    p.write_text(body(p.read_text(),'pub(super) fn record_replay',(here/'recording.rs').read_text())+(here/'replay_message.rs').read_text())

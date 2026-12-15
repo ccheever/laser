@@ -26,6 +26,17 @@ pub fn sc_recording(phase: u32, admitted,prepared,diverged: bool) -> u32:
 	if phase==0: return 1
 	if phase==1 and not prepared: return 10
 	if phase==4 and diverged: return 11
+	if phase==8 and diverged: return 12
 	if phase==8: return 0
 	if phase<8: return phase+1
+	return SC_NONE
+
+@export_abi
+pub fn sc_replay_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(left) or not gd_utf8(right): return SC_NONE
+	if code==9: return sc_expand(pattern: b"\x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==10: return sc_expand(pattern: b"record/replay was not prepared at the scenario start",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==11: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==12: return sc_expand(pattern: b"replay messages or cues differ at tick \x01; reproduce from the capsule",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==13: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: recorded input frames differ",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
 	return SC_NONE

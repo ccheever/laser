@@ -206,3 +206,27 @@ pub fn test_sc_protocol_session() -> bool:
 			if cmd!=0: return false
 		else if cmd!=2: return false
 	return bad[2]==0 and bad[4]>0 and reason[4]==100
+
+@export_abi
+pub fn test_sc_protocol_replay_messages() -> bool:
+	var dst: FixedArray[u8,180]=fixed_new()
+	if sc_replay_message(code: 9,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=3: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 3,expected: b"one")!=0: return false
+	if sc_replay_message(code: 10,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=52: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 52,expected: b"record/replay was not prepared at the scenario start")!=0: return false
+	if sc_replay_message(code: 11,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=50: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 50,expected: b"replay diverged at tick 123: first difference: one")!=0: return false
+	if sc_replay_message(code: 12,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=70: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 70,expected: b"replay messages or cues differ at tick 123; reproduce from the capsule")!=0: return false
+	if sc_replay_message(code: 13,tick: 123,left: b"one",right: b"two",edit dst: dst.as_mut_slice())!=75: return false
+	if sc_test_prefix(data: dst.as_slice(),n: 75,expected: b"replay diverged at tick 123: first difference: recorded input frames differ")!=0: return false
+	return true
+
+@export_abi
+pub fn test_sc_protocol_recording_failure() -> bool:
+	for step in 1..<9:
+		if sc_recording(phase: step,admitted: false,prepared: true,diverged: false)!=9: return false
+	return sc_recording(phase: 8,admitted: true,prepared: false,diverged: true)==12
+
+fn sc_test_prefix(data: Slice[u8], n: u32, expected: Slice[u8]) -> i32:
+	return base_compare(a: data.take(n),b: expected)

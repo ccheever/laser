@@ -87,3 +87,8 @@ protocol	if phase==2: return 2	if phase==2: return 0
 protocol	phase==0 or phase==4	phase==0 or phase==9
 example	size>68 or at>=size	size>68 or at>=size-1
 example	return as_u32(buf[at])	return as_u32(buf[0])
+protocol	code==10: return sc_expand(pattern: b"record/replay was not prepared at the scenario start"	code==10: return sc_expand(pattern: b"bad"
+protocol	code==11: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: \x03"	code==11: return sc_expand(pattern: b"bad"
+protocol	code==12: return sc_expand(pattern: b"replay messages or cues differ at tick \x01; reproduce from the capsule"	code==12: return sc_expand(pattern: b"bad"
+protocol	code==13: return sc_expand(pattern: b"replay diverged at tick \x01: first difference: recorded input frames differ"	code==13: return sc_expand(pattern: b"bad"
+protocol	phase==8 and diverged: return 12	phase==8 and diverged: return 0
