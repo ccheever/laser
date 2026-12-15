@@ -846,3 +846,22 @@ encountered ids. After an existing id, the cursor skips its nested nodes.
 The independent fingerprint lookup takes triples in sorted order and
 halves the remaining interval at every step. The integrated schema path
 uses the pinned fingerprints separately.
+
+## Provider refresh at a12f43a78
+
+The merge of 7ed7c602a changed three dependencies. The data codec now
+checks lengths through gd_limit. The sort loop tracks its width. The
+shape traversal can borrow a stack for declarations. I refreshed all
+three vendor files before the final run. The previous archive at 2c8a538b3
+had already passed the 71 three-arm batches and Wasm link and execution.
+I terminated that obsolete run during integration (exit 143). Its output
+does not supply the counts in evidence.json.
+
+The old provider check stopped on gc_sim_lifetime. The core history group
+has private lifetime and checkpoint operations on its own GcSim. Its
+README documents the remaining binding of payload roots and game
+callbacks. Neither private function can take a live Rust simulator's
+handle. The reductions now check that both internal definitions still
+exist, and test two other missing dependencies from these files, the
+live save used by Recorder and the counters used in RollbackReport.
+All six missing names produced LSR0102 under the current compiler.

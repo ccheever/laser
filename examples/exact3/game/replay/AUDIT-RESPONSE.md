@@ -100,3 +100,26 @@ A recorded K export establishes only the call that ran. The per-file
 inventory separates directly observed exports from helpers without a
 direct integration trace. Rust still decodes typed frame payloads in
 the codec, history and text bridges. These three rows remain partial.
+
+## Additional independent mutations
+
+I ran kmutate for every implementation file with seed 1 and the default
+40 faults. The command joined the K copy under test and executed its
+reachable committed vector batches. Four text survivors led to checks
+for the exact rate limit, a bare crash marker, a short frame and a blank
+first line. The event sample added scalar-leaf state, last-node width,
+variant kind, invalid label bytes and same-id fingerprint lookups.
+
+After rechecking the changed cases, 596 of 600 mutations failed. The
+four equivalent changes are the kind-five return in cause, tag ordering
+in events, an EOF read in history and a copied flag in recorder. Each
+has a line in the equivalence ledger. For the two less-than operators
+on events line 275 I separately ran both changes. Only the tag change
+is equivalent. One capsule timeout was rerun and rejected. The final
+[table](oracle/independent.tsv) includes the rerun outcomes.
+
+The final integration merge also updated the data codec, sorting loop
+and shape traversal. The Rust-free and full runs both use those copies.
+Private GcSim lifetime and checkpoint helpers exist in core/history.
+Replay still needs live game save and counter access, and cannot use
+those private helpers with the Rust simulation.
