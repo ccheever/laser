@@ -168,9 +168,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 6,214 lines and the benchmark has 32. The adapter
-has 4,199 lines including its overlay scripts. Python and JS runners
-add 409 lines. K replay helpers use 1,212 lines. These counts exclude
+The Rust harness has 6,565 lines and the benchmark has 32. The adapter
+has 4,338 lines including its overlay scripts. Python and JS runners
+add 411 lines. K replay helpers use 1,239 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -420,3 +420,22 @@ the frozen prefix and chooses between first publication, a new log,
 a writer claim or retaining the recovered head. K also sequences
 destruction after lease admission. Rust supplies the file and row
 storage, drives replay and executes the requested host operations.
+
+## Detached values and part walks
+
+Each detached pointer requires a listed value file, a nonzero
+length within the batch bound and bytes after the header within
+the published file. K sorts valid requests by file, offset and
+original position using the batch heap. It assigns extents and
+counts loans, subtracting every intervening gap from the same
+window allowance. Invalid requests keep an empty place for
+individual resolution. Rust executes the reads, retains buffers,
+checks the requested values and applies reference changes.
+
+K selects the next listed part and tests the far boundary before
+admission. A cached image skips the opening charge. K chooses
+between waiting for credit, a resident read and a file window.
+The adapter opens images and runs the block cursor. K updates
+the output shape as the encoder consumes each row, including
+leading, trailing and longest deletion runs. Rust owns the live
+writer and the remaining maintenance loop.

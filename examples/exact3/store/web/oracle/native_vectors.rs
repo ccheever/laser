@@ -31,8 +31,8 @@ impl RunFiles for Fixture {
     fn read_into(&mut self, _: u32, _: u64, _: &mut [&mut [u8]]) -> Result<(), DiskError> {
         unreachable!()
     }
-    fn advise(&mut self, _: &[(u32, u64, u64)]) -> Result<(), DiskError> {
-        unreachable!()
+    fn advise(&mut self, extents: &[(u32, u64, u64)]) -> Result<(), DiskError> {
+        self.advice.borrow_mut().push(extents.len()); Ok(())
     }
 }
 fn example() -> Native<Fixture> {
@@ -52,6 +52,7 @@ pub(crate) fn capture() {
     remaining();
     read::cases();
     blocks::cases();
+    values::cases();
     let mut store = example();
     let mut random = 0xf00dcafeu64;
     let mut next = || {

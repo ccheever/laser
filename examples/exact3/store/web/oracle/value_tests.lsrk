@@ -1,0 +1,27 @@
+fn sw_test_detached(b: Slice[u8], file: u32, offset: u64, length, sum: u32, mask: u64, listed: bool, end: u64, status: u32) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,4]=fixed_new()
+	if not sw_detached_decode(b:, edit p: p.as_mut_slice()): return false
+	if p[0]!=as_u64(file) or p[1]!=offset or p[2]!=as_u64(length) or p[3]!=as_u64(sum): return false
+	if sw_detached_bit(file:)!=mask: return false
+	var image: FixedArray[u8,20]=fixed_new()
+	if not sw_detached_encode(file:, offset:, length:, sum:, edit b: image.as_mut_slice()): return false
+	for i in 0..<20:
+		if image[i]!=b[i]: return false
+	return sw_detached_range(listed:, offset:, length: as_u64(length), end:)==status
+
+fn sw_test_value_extents(data, spans, loans: Slice[u8], joined: bool, gap, total: u64) -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,128]=fixed_new()
+	var ext: FixedArray[u64,128]=fixed_new()
+	var places: FixedArray[u64,64]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	let words=data.len/8
+	for i in 0..<words: p[i]=sw_u64_at(b: data, pos: i*8)
+	let n=sw_detached_plan(p: p.as_slice().take(words), edit order: order.as_mut_slice(), edit ext: ext.as_mut_slice(), edit places: places.as_mut_slice(), joined:, gap:, total:)
+	if n!=spans.len/32: return false
+	for i in 0..<spans.len/8:
+		if ext[i]!=sw_u64_at(b: spans, pos: i*8): return false
+	for i in 0..<loans.len/8:
+		if places[i]!=sw_u64_at(b: loans, pos: i*8): return false
+	return true

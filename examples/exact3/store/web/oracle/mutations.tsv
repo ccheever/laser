@@ -597,3 +597,54 @@ directorydestroy	destroy_keep	s[2]=next-1	s[2]=next
 directorydestroy	destroy_check	if not skip and s[1]<named.len:	if skip and s[1]<named.len:
 directorydestroy	destroy_replace	s[3]=as_u32(live+1)	s[3]=as_u32(live)
 directorydestroy	destroy_empty	s[2]=2	s[2]=3
+detachedpointer	detachedWidth	if b.len!=20 or p.len!=4	if b.len!=21 or p.len!=4
+detachedpointer	detachedFile	p[0]=as_u64(b.read_u32_le(0))	p[0]=as_u64(b.read_u32_le(4))
+detachedpointer	detachedOffset	p[1]=sw_u64_at(b:, pos: 4)	p[1]=sw_u64_at(b:, pos: 0)
+detachedpointer	detachedLength	p[2]=as_u64(b.read_u32_le(12))	p[2]=as_u64(b.read_u32_le(16))
+detachedpointer	detachedSum	p[3]=as_u64(b.read_u32_le(16))	p[3]=as_u64(b.read_u32_le(12))
+detachedpointer	detachedImage	pos: d, n: sum)==20	pos: d, n: length)==20
+detachedpointer	detachedMask	<<(file&63)	<<(file&31)
+detachedpointer	detachedListed	if not listed: return 1	if not listed: return 4
+detachedpointer	detachedEmpty	if length==0: return 2	if length==0: return 3
+detachedpointer	detachedCap	if length>SA_MAX_BATCH_BYTES: return 3	if length>=SA_MAX_BATCH_BYTES: return 3
+detachedpointer	detachedUnit	if offset<as_u64(SW_UNIT)	if offset<=as_u64(SW_UNIT)
+detachedpointer	detachedEnd	length>end-offset: return 4	length>=end-offset: return 4
+detachedadvice	detachedSingle	if not multiple: return 0	if not multiple: return 1
+detachedadvice	detachedBound	if left>64: return 64	if left>64: return 65
+detachedadvice	detachedTail	return left	return left+1
+detachedplan	detachedOrder	if p[a]<p[b]: return -1	if p[a]<p[b]: return 1
+detachedplan	detachedByOffset	if p[a+1]<p[b+1]: return -1	if p[a+1]<p[b+1]: return 1
+detachedplan	detachedTie	if x<y: return -1	if x<y: return 1
+detachedplan	detachedSeparate	if n!=0 and joined:	if n!=0:
+detachedplan	detachedSkip	if skip<=gap and skip<=gaps:	if skip<gap and skip<=gaps:
+detachedplan	detachedTotal	if skip<=gap and skip<=gaps:	if skip<=gap:
+detachedplan	detachedCharge	else: gaps-=length	else: gaps-=0
+detachedplan	detachedDeductions	else: gaps-=used	else: gaps-=0
+detachedplan	detachedLent	ext[prev+3]+=1	ext[prev+3]+=2
+detachedplan	detachedWithin	places[at*2+1]=ext[prev+2]+skip	places[at*2+1]=ext[prev+2]
+detachedplan	detachedSpan	ext[prev+2]+=skip+p[k+2]	ext[prev+2]+=p[k+2]
+detachedplan	detachedSelect	if sw_detached_range(listed: true	if sw_detached_range(listed: false
+walkpart	walkEnd	if taken>=count: return SW_NONE	if taken>=count: return 0
+walkpart	walkReverse	if reverse: return count-1-taken	if reverse: return taken
+walkedge	walkUnlimited	if bound==0: return false	if bound==0: return true
+walkedge	walkExclusive	if cmp==0: return bound==2	if cmp==0: return bound==1
+walkedge	walkLower	if reverse: return cmp<0	if reverse: return cmp>0
+walkedge	walkUpper	return cmp>0	return cmp<0
+walkedge	walkAdvance	return left-1	return left
+walkentry	walkSkip	if reverse!=below: return 2	if reverse==below: return 2
+walkentry	walkWithin	if not below and not above: return 1	if not below or not above: return 1
+walkopen	walkBudget	if not bounded: return 1	if not bounded: return 0
+walkopen	walkPause	room<4152+header	room<=4152+header
+walkopen	walkHeader	room<4152+header	room<4152+0
+walkopen	walkHeld	if not opened and room	if room
+walkopen	walkChunk	if length>524288: return 2	if length>=524288: return 2
+walkrun	walkAdjacent	if stretch<deletes: return stretch	if stretch>deletes: return stretch
+walkwriter	writerFirst	let first=s[0]==0	let first=s[0]==1
+walkwriter	writerRows	s[0]+=1	s[0]+=2
+walkwriter	writerMax	if s[7]<as_u64(key):	if s[7]>as_u64(key):
+walkwriter	writerDeletes	s[1]+=1	s[1]+=2
+walkwriter	writerStretch	if s[2]<s[4]:	if s[2]>s[4]:
+walkwriter	writerLead	if s[0]==s[1]:	if s[0]!=s[1]:
+walkwriter	writerTrail	s[4]=0	s[4]=1
+walkwriter	writerDetached	s[5]+=as_u64(length)	s[5]+=1
+walkwriter	writerMask	s[6]=s[6]|sw_detached_bit(file:)	s[6]=sw_detached_bit(file:)

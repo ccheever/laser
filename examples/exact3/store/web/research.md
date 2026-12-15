@@ -512,3 +512,22 @@ The ordinary Cargo run passed 347, three and 106 cases. Of the
 141 ignored by default, 24 passed in a separate run. Coverage
 at this point is eight complete and 16 partial sources and 34
 replayed test files at rung 3. The other 39 remain at zero.
+
+## Detached reads and part walks
+
+[observed] LSR0102 caught a duplicate sw_test_gather in the
+recorder (scratch/vprobe1.log). With the helper renamed,
+detachedDeductions survived the first 50 plans. None exhausted
+the budget after paying for one gap. Three 1,024-byte values
+spaced 4,096 bytes apart under an 8,192-byte total made the
+second gap unaffordable. The added trace refused this mutant.
+See scratch/vmut1.log and vmut2.log.
+
+[observed] The 74 detached cases and 174 walk and encoder cases
+passed on all arms and Wasm. All 27 and 24 mutations respectively
+were refused. The scratch join passed 347, three and 106 cases
+including four private advice tests. See scratch/vprobe3.log,
+xprobe1.log, xmut1.log and xabi1.log. The walk recorder builds
+original encoder images and calls Chain::fill in both directions.
+For the forwarding and read credit decisions it also checks
+individual branches using the original bounds and budget helpers.

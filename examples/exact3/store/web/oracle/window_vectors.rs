@@ -71,6 +71,7 @@ pub(super) fn cases() {
     }
     windows();
     fences();
+    chain::cases();
 }
 fn windows() {
     use super::{case, example, Fixture};

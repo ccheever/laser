@@ -22,13 +22,13 @@ store/web/src/native/runs/list.rs,495,src,untouched,0,,group I
 store/web/src/native/runs/mod.rs,1380,src,untouched,0,,group K
 store/web/src/native/runs/policy.rs,146,src,partial,3,K/policy.lsrk G/policy.lsrk H/leases.lsrk,Weighted level and job choice and remaining work. Rust projects running jobs and supplies relocation and cleaning statistics.
 store/web/src/native/runs/read.rs,1052,src,partial,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,Page pin policy and read routing and held range limits. Rust retains page and value loans and runs the queries.
-store/web/src/native/runs/read/chain.rs,373,src,untouched,0,,group I
+store/web/src/native/runs/read/chain.rs,373,src,partial,3,I/chain.lsrk I/window.lsrk,Part selection and admission and key bounds and cached advancement. Rust retains open images and cursor loading.
 store/web/src/native/runs/relocate.rs,806,src,untouched,0,,group J
 store/web/src/native/runs/slice.rs,304,src,untouched,0,,group J
 store/web/src/native/runs/spare.rs,168,src,partial,3,J/spare.lsrk,Staging plan and latch and FIFO removal. Rust supplies files and registers the newly used files.
-store/web/src/native/runs/values.rs,597,src,untouched,0,,group I
+store/web/src/native/runs/values.rs,597,src,partial,3,I/values.lsrk H/batch.lsrk,Detached pointer codec and limits and sorted extent planning and advice sizing. Rust retains value buffers and file reads and reference accounting.
 store/web/src/native/runs/walk.rs,493,src,untouched,0,,group J
-store/web/src/native/runs/write.rs,1066,src,untouched,0,,group J
+store/web/src/native/runs/write.rs,1066,src,partial,3,J/write.lsrk I/values.lsrk,Writer row shape and detached value summary. Rust retains output staging and job sequencing.
 store/web/src/observe.rs,95,src,untouched,0,,group H
 store/web/src/observe/write.rs,188,src,untouched,0,,group H
 store/web/src/reads.rs,298,src,partial,3,H/batch.lsrk H/scan.lsrk,Heap sort and point request compaction plus scan bounds and merge. Rust owns result allocations and iterator dispatch.
@@ -87,7 +87,7 @@ store/web/tests/checks/tree_law.rs,802,test,untouched,0,,group D
 store/web/tests/checks/upgrade.rs,501,test,replayed,3,C/manifest.lsrk C/log.lsrk C/replay.lsrk D/open.lsrk,All cases in the active and scheduled integrated runs.
 store/web/tests/checks/upgrade_fixture.rs,214,test,untouched,0,,group C
 store/web/tests/measure/mod.rs,75,test,untouched,0,,group H
-store/web/tests/native_parts/advice.rs,312,test,untouched,0,,group I
+store/web/tests/native_parts/advice.rs,312,test,replayed,3,I/values.lsrk,All four advice and malformed range and table cases passed in integration.
 store/web/tests/native_parts/blocks.rs,173,test,replayed,3,I/blocks.lsrk D/pointers.lsrk,All six block cache tests including measured allocation bounds.
 store/web/tests/native_parts/cache.rs,159,test,replayed,3,I/cache.lsrk I/window.lsrk H/leases.lsrk,All four native page and range tests integrated.
 store/web/tests/native_parts/fills.rs,349,test,replayed,3,E/plan.lsrk E/cut.lsrk E/parts.lsrk,All six cases including work bounds and intentional defects through K.

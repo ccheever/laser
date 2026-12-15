@@ -30,6 +30,8 @@ def file_evidence(evidence,schedule):
             prefix="run::levels::pointer_hits"
         elif name=="blocks":
             prefix="native::runs::blocks::allocation_tests"
+        elif name=="advice":
+            prefix="native::runs::values::advice_tests"
         elif name=="cache":
             prefix="native::runs::read::cache_tests"
         elif "/native_parts/" in key:

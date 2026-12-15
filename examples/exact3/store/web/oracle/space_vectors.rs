@@ -23,6 +23,7 @@ pub(crate) fn case(suite: &str, i: usize) {
 
 #[derive(Clone, Default)]
 pub(crate) struct Fixture {
+    pub(crate) advice: Rc<RefCell<Vec<usize>>>,
     ops: Rc<RefCell<Vec<u8>>>,
     events: Rc<RefCell<Vec<u8>>>,
     pub(crate) fail: Rc<Cell<u8>>,
