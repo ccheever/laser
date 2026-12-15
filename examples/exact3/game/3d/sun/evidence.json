@@ -259,6 +259,12 @@
       }
     }
   },
+  "base_snapshots": {
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
     "groups": [

@@ -34,11 +34,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib trace.rs -o trace",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib trace.rs -o trace",
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib reference.rs -o reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib reference.rs -o reference",
       "exit": 0
     },
     {
@@ -46,7 +46,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib $CRATE/oracle/wire.rs -o wire",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib $CRATE/oracle/wire.rs -o wire",
       "exit": 0
     },
     {
@@ -262,7 +262,7 @@
       ]
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib project.rs -o project",
       "exit": 0
     },
     {
@@ -314,6 +314,26 @@
       "exit": 0
     },
     {
+      "command": "env G3_GRID_TRACE=$WORK/cluster_picture-extra.bin CLUSTER_PICTURE=$WORK/local-lights.ppm cargo test --offline --locked --release -p exact-game-3d --test cluster_picture -- room_with_close_spot_and_zero_range_lamp --exact --ignored --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "./project $WORK/cluster_picture-extra.bin",
+      "exit": 0
+    },
+    {
+      "command": "env G3_GRID_TRACE=$WORK/suite-extra.bin cargo test --offline --locked --release -p exact-game-3d --test suite -- cluster_measure::frame_cpu --exact --ignored --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "./project $WORK/suite-extra.bin",
+      "exit": 0
+    },
+    {
+      "command": "env G3_CLUSTER_ENTRIES=$WORK/lamp-entries.tsv cargo test --offline --locked -p exact-game-3d --lib -- lamps::tests:: --test-threads=2",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-terrain -- --test-threads=2",
       "exit": 0
     },
@@ -330,7 +350,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib --extern k=libg3_native.rlib generated.rs -o generated",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib --extern k=libg3_native.rlib generated.rs -o generated",
       "exit": 0
     },
     {
@@ -342,7 +362,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib --extern g3_native=libinstrumented.rlib bypass.rs -o bypass",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib --extern g3_native=libinstrumented.rlib bypass.rs -o bypass",
       "exit": 0
     },
     {
@@ -454,7 +474,47 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_lamp_batch ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_hooks ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_lamp_illuminance ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_new ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_pose ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_socket ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_tile ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_visit ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_lamp_words ./bypass",
       "exit": 101
     },
     {
@@ -626,6 +686,10 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_spot_new ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_sun_bias ./bypass",
       "exit": 101
     },
@@ -681,12 +745,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 592,
-        "residual": 265
+        "approved": 754,
+        "residual": 447
       },
       "wasm32": {
-        "approved": 592,
-        "residual": 265
+        "approved": 754,
+        "residual": 447
       }
     },
     "2": {
@@ -774,11 +838,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_bounds::perspective_and_orthographic_cells_hold_their_reaching_light": [
             "g3_bytes",
@@ -787,6 +861,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -800,11 +883,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_bounds::strong_point_light_survives_cell_overflow": [
             "g3_bytes",
@@ -813,11 +906,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_pixels::carried_light_moves_in_reports_and_pixels": [
             "g3_bytes",
@@ -826,6 +929,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -843,6 +955,10 @@
             "g3_fill_new",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_sync",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_alpha",
             "g3_material_double_sided",
@@ -863,6 +979,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -876,11 +1001,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_pixels::seeded_missing_falloff_is_refused": [
             "g3_bytes",
@@ -889,6 +1024,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -902,6 +1046,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -915,6 +1068,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -928,11 +1090,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_rank::a_lamp_before_the_near_plane_displaces_no_visible_lamp": [
             "g3_bytes",
@@ -942,6 +1114,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -955,11 +1136,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_rank::seeded_cone_blind_rank_is_refused": [
             "g3_bytes",
@@ -968,11 +1159,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_reference::every_three_event_sequence_matches_the_whole_grid": [
             "g3_bytes",
@@ -981,6 +1182,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -995,6 +1205,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1008,6 +1227,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1021,11 +1249,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_revision::a_quarter_turn_outer_angle_is_legal": [
             "g3_bytes",
@@ -1034,11 +1272,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_revision::a_reused_view_has_no_old_light": [
             "g3_bytes",
@@ -1047,6 +1295,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1056,6 +1313,10 @@
           "cluster_revision::negative_and_nonfinite_ranges_remain_refused": [
             "g3_bytes",
             "g3_check",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1068,6 +1329,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1081,11 +1351,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_revision::the_light_point_has_no_incident_direction": [
             "g3_bytes",
@@ -1094,11 +1374,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "cluster_slack::a_fragment_within_the_tolerance_of_a_range_end_loses_a_second_order_fraction": [
             "g3_bytes",
@@ -1107,6 +1397,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1122,6 +1421,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1135,6 +1443,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1148,6 +1465,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1161,11 +1487,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::local_motion_refits_no_sun_and_camera_motion_refits_only_its_passes": [
             "g3_bytes",
@@ -1177,6 +1513,15 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
@@ -1184,6 +1529,7 @@
             "g3_shadows_new",
             "g3_solid_new",
             "g3_splits",
+            "g3_spot_new",
             "g3_sun_new",
             "g3_sun_plan",
             "g3_sun_reads",
@@ -1197,11 +1543,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::one_light_moves_only_its_cells": [
             "g3_bytes",
@@ -1210,11 +1566,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::ranking_and_upload_work_is_bounded": [
             "g3_bytes",
@@ -1223,11 +1589,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::seeded_extra_candidates_and_allocated_ranks_are_refused": [
             "g3_bytes",
@@ -1236,11 +1612,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::seeded_grid_rebuild_is_refused": [
             "g3_bytes",
@@ -1249,11 +1635,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::seeded_instance_work_is_refused": [
             "g3_bytes",
@@ -1262,11 +1658,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::seeded_readmitting_every_light_exceeds_the_bound": [
             "g3_bytes",
@@ -1275,11 +1681,21 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ],
           "clusters::still_frames_write_nothing": [
             "g3_bytes",
@@ -1288,17 +1704,74 @@
             "g3_encode",
             "g3_grid_update",
             "g3_grid_words",
+            "g3_lamp_batch",
+            "g3_lamp_hooks",
+            "g3_lamp_list",
+            "g3_lamp_new",
+            "g3_lamp_pose",
+            "g3_lamp_sync",
+            "g3_lamp_tile",
+            "g3_lamp_visit",
+            "g3_lamp_words",
             "g3_list",
             "g3_material_new",
             "g3_material_roughness",
             "g3_override_default",
-            "g3_solid_new"
+            "g3_solid_new",
+            "g3_spot_new"
           ]
         },
         "frames": 3524,
         "selections": 403,
         "writes": 75130,
-        "bytes": 66728720
+        "bytes": 66728720,
+        "extra": {
+          "room_with_close_spot_and_zero_range_lamp": {
+            "frames": 1,
+            "selections": 0,
+            "writes": 5,
+            "bytes": 55584,
+            "ppm_sha256": "1242d62f38210de9eae5743f2d838dcb4d701558c6821d932099ce851ecf5915"
+          },
+          "cluster_measure::frame_cpu": {
+            "frames": 3006,
+            "selections": 0,
+            "writes": 27318,
+            "bytes": 22719936
+          },
+          "lamp_unit_tests": {
+            "lamps::tests::lamps_before_sockets_are_refused": [
+              "g3_lamp_hooks"
+            ],
+            "lamps::tests::ordinary_lamps_install_only_the_ordinary_table": [
+              "g3_lamp_hooks"
+            ],
+            "lamps::tests::ordinary_lamps_on_sockets_are_refused_before_installing_hooks": [
+              "g3_lamp_hooks"
+            ],
+            "lamps::tests::point_sample_includes_range_incidence_and_distance_floor": [
+              "g3_lamp_illuminance",
+              "g3_lamp_new"
+            ],
+            "lamps::tests::socket_lamps_install_only_the_socket_table": [
+              "g3_lamp_hooks"
+            ],
+            "lamps::tests::socket_lamps_require_sockets_before_installing_hooks": [
+              "g3_lamp_hooks"
+            ],
+            "lamps::tests::spot_interpolates_in_cosines_and_emits_only_forward": [
+              "g3_lamp_illuminance",
+              "g3_lamp_new",
+              "g3_spot_illuminance",
+              "g3_spot_new"
+            ],
+            "lamps::tests::spot_keeps_full_intensity_inside_the_inner_cone_at_close_range": [
+              "g3_lamp_new",
+              "g3_spot_illuminance",
+              "g3_spot_new"
+            ]
+          }
+        }
       },
       "sun_tests": 17,
       "sun_entries": {
@@ -2243,45 +2716,51 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "776c4f631ceb0c76ddf6f5ffc901d00cde7092a0075464621fdb7c7056e479e9",
+      "archive_sha256": "f3a5dfb094d2e232d4f63015eb8abc6199f10f0366edb940b635cdb23bc29651",
       "live_fits": 161,
-      "early_returns_refused": 82
+      "early_returns_refused": 93
     }
+  },
+  "base_snapshots": {
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
   },
   "group_checks": {
     "clusters": {
       "command": 0,
-      "sha256": "9000ddcedf5009c59c6821d09b8e057e5c62bfba5743c219afcb8e8f09a10eee",
+      "sha256": "755808abddf62e4476d5fb44404192d1781cdc5b164f2cf4cdece4d5ff8dc02a",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 447,
-            "residual": 223
+            "approved": 615,
+            "residual": 405
           },
           "wasm32": {
-            "approved": 447,
-            "residual": 223
+            "approved": 615,
+            "residual": 405
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 32,
+            "passed": 43,
             "failed": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
               "pilot"
             ],
-            "wasm": 32
+            "wasm": 43
           },
-          "mutations_refused": 32
+          "mutations_refused": 55
         }
       }
     },
     "sun": {
       "command": 1,
-      "sha256": "18e3f3f946151a7f2e42d67fe609a9ead72f4f8dc506fc6dea5872b21b3431ab",
+      "sha256": "fe8c6a33e14f07b3add7be25a56389c6acc96b86d8e7c58a038ac29783182af8",
       "rungs": {
         "1": {
           "native64": {
@@ -2335,7 +2814,7 @@
         "lines": 2143
       }
     },
-    "vendor_files": 263,
+    "vendor_files": 309,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
@@ -2357,6 +2836,9 @@
       "clusters/illuminance.lsrk",
       "clusters/projection.lsrk",
       "clusters/grid.lsrk",
+      "clusters/lamps.lsrk",
+      "clusters/index.lsrk",
+      "clusters/frame.lsrk",
       "sun/shadow_quality.lsrk",
       "sun/cascade.lsrk",
       "sun/templates.lsrk",

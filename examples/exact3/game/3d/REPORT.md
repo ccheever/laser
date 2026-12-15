@@ -5,15 +5,15 @@ The lead also owns the active clusters group (22 files, 3,386 lines).
 The frozen layout and 13-way assignment cover 142 files. The two
 implemented groups have 13 files and 2,963 of 37,373 physical Rust
 lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records two complete sources, six replayed tests and a partial source and example.
+seven paths. The cluster ledger records two complete sources, 16 replayed tests and a partial source and example. The effects ledger records glow track replay.
 Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 119 | 32,266 | 31 sources, 80 tests and eight examples |
+| Awaiting evidence | 109 | 31,052 | 31 sources, 70 tests and eight examples |
 | 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
 | 2 only | 1 | 254 | Glow track arithmetic and packing |
-| 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
+| 3, integrated | 31 | 5,645 | Eight complete sources (1,820) and 23 replayed test files (3,825) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -23,17 +23,17 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three initial coverage ledgers, 310 vendor checksums and frozen schema passed
+  rule, three initial coverage ledgers, 309 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
   to an absent directory produced both libraries and ran the graph.
-* Lean verified the library for native64 and wasm32. Each has 592 approved
-  sites and 265 residual checks. The three-arm differential passed 30
+* Lean verified the library for native64 and wasm32. Each has 754 approved
+  sites and 447 residual checks. The three-arm differential passed 30
   values batches over 1,189 rows and 43 sun batches over 272 rows.
-  The clusters gate added 32 batches over 319 rows. Node ran all 105
+  The clusters gate added 43 batches over 566 rows. Node ran all 116
   batches on Wasm.
-* The gate refused 21 directed values edits plus 21 sun and 32 cluster edits. The
+* The gate refused 21 directed values edits plus 21 sun and 55 cluster edits. The
   independent sweeps refused 199 of 200 values edits and 155 of 155
   sun edits. The one equivalent
   case is in mutation-survivors.tsv. No final trial timed out.
@@ -52,7 +52,7 @@ shipping code or compiler was edited.
 * The differential used a million generated inputs per reader, including
   invalid UTF-8, malformed flags, missing shader anchors and partial
   fields. A separate million-camera probe matched all inputs, including
-  15,626 near-plane refusals. All 82 lead binding bypasses failed their
+  15,626 near-plane refusals. All 93 lead binding bypasses failed their
   Rust comparisons.
 * For 8,192 three-cascade fits the median was 1.670 ms for Rust and
   2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
@@ -149,8 +149,15 @@ then-current lead bindings.
 
 ## Latest integration probes
 
-The combined receipt above predates the current lamp adapter. Its
-replacement is running. The separate callback build verified on native64
+The receipt from 712763f7c covers lamp validation, sorted updates,
+socket poses and tile work. All seven revision cases and eight lamp
+unit tests entered K, including the negative-range refusal. The two
+additional cases and the six scene helpers used in these suites now
+have integrated coverage. The optional recording path still awaits
+the gate with the frame encoder. Since this run, the provider set grew
+to 313 files including the upstream game-core changes in 2cd2451f3.
+The callback, example and glow integrations are running separately.
+The separate callback build verified on native64
 and wasm32 with 863 approved sites and 470 residual checks on each.
 It passed 232 active 3D tests and five sky tests in release, four terrain
 and four foliage cases, 39 sun and 41 cluster development cases, all
