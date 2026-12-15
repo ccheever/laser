@@ -64,7 +64,7 @@ three output bytes per input byte and three u32s per possible pair.
 General HTTP uses one byte per input byte and three words per header.
 These functions are internal kernels with caller capacity requirements.
 
-Build order is the doubles admission predicate, base 005 radix, ASCII,
+Build order is the doubles admission predicate, base 006 radix, ASCII,
 text and codec, then local files in lexical order. The full top-level
 door, schema and doubles K snapshots are vendored unchanged. The Rust
 suites own the live dependencies in integration. No local stand-in
@@ -108,7 +108,7 @@ supply the same inputs to the K-backed implementation.
 ## Physical source lines
 
 The local implementation has 866 K lines. Unchanged vendor files add
-10,177 K lines. Scaffolding is excluded from coverage.
+10,275 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|

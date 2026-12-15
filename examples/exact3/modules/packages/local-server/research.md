@@ -16,7 +16,7 @@ Address parsing and wire data use byte offsets. K performs UTF-8 validation,
 lossy recovery, Unicode trimming, SHA-1 and base64, last-wins header insertion,
 duplicate query refusal, constant-work comparison for equal-length nonces
 and response assembly. The SHA-256 constructor in Rust discards its value.
-The K handshake computes only the digest that contributes bytes. Base 005
+The K handshake computes only the digest that contributes bytes. Base 006
 supplies scalar validation, whitespace, comparison, radix and base64.
 Sorted offset rows avoid per-field allocation inside K, at the cost of
 quadratic shifts on reverse-sorted queries. No claim of timing resistance
@@ -105,9 +105,9 @@ requires the named Rust test to fail at runtime.
 
 See baseline.json for the eight alternating pairs of 800,000 Host checks
 on the same eight inputs. Every arm accepted 500,000. Median elapsed
-time per call was 150.05 ns for optimized Rust and 98.03 ns for native
-K including the generated binding. Rust peak RSS was 1,872 to 1,888 KiB
-and K measured 1,888 KiB. K lost two pairs. Large scheduling noise and
+time per call was 129.52 ns for optimized Rust and 73.07 ns for native
+K including the generated binding. Rust peak RSS was 1,872 KiB and K
+measured 1,888 KiB. K lost one pair. Large scheduling noise and
 the absence of an integrated timing control preclude a performance
 claim. Peak RSS here says little about the head buffer, ordered maps
 or worker stacks. K requests the entire head budget plus one chunk
@@ -121,7 +121,9 @@ private tests on each of the three test arms and on Wasm. A separate
 port-equality mutant failed 47 of the 283 cases. The integration overlay
 recorded 35 local-server tests with completed K calls, including two
 descriptor-limited child reruns, and three auth-session tests with calls.
-Other auth-session tests exercise independent behavior. Controls for
+The normally ignored Swift adapter case passed in a separate invocation
+of the same dependent test binary. Other auth-session tests exercise
+independent behavior. Controls for
 accepting every Host, keeping the last duplicate, resetting the read
 deadline, polling while idle and connecting to wake never enter K.
 Their good counterparts exercise the same corpus or client under K.
@@ -133,3 +135,23 @@ formats errors and holds state. Five test rows report the corresponding
 integrated inputs. No complete source row or whole-crate replacement is
 claimed. There is no stand-in for an absent Exact3 port. The live door
 boundary remains Rust. Review and platform work remain with the coordinator.
+
+## Snapshot and host limits
+
+After merging the coordinator branch, I refreshed the vendored base,
+door and schema files. Only radix and codec changed in the joined library.
+I compared the source selected by the mutation runner before and after
+the update, including the test functions. All 13 selected programs were
+byte-identical. The runner does not reach the changed hex parsers through
+this crate's percent decoder. The integrated checks and timing samples
+were run again against base 006. The final sampled faults are recorded
+in oracle/mutations.tsv. This is a sample, leaving untested faults.
+
+The shared fixed-width record support does not carry a callback, a
+borrowed Rust resource, a generic serializer or the caller's live
+ModuleDoor. The K controllers therefore pass scalar effects and slices.
+The generated ABI cannot present the original C or JNI pointer signatures.
+The driver also retains the host's locks and storage for error values.
+No shared record was duplicated to join these programs. The unmodified
+schema snapshot includes a trailing blank line in fields.lsrk. This is
+the one warning from git diff --check against the coordinator branch.
