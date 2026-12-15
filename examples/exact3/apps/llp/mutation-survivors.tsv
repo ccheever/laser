@@ -1,6 +1,5 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
-blocks.lsrk	127	reader	true	The private llp_table has a single caller, llp_blocks at line 167, which always passes reader=true from line 146. No application input can alter the flag.
 corpus.lsrk	12	<=	<	The extra iteration at i == s.len only reaches the q.len>s.len-i test, which breaks because q is not empty (line 9).
 corpus.lsrk	32	<	<=	At a == n the number ended with a dot. The inner loop does not run, so i == a and line 43 returns 0, as the loop exit does.
 corpus.lsrk	78	a>=s.len	false	Past the end llp_until returns s.len, the trimmed line is empty and matches no prefix, so the remaining header lines change nothing.

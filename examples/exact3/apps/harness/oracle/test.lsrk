@@ -589,3 +589,25 @@ fn ha_play(steps: Slice[u8],expected: u32) -> bool:
 		if nv==0: return false
 		hash=ha_vhash2(h: hash,s: view.as_slice().take(nv))
 	return hash==expected
+
+// ha_init refuses a short table and invalid UTF-8; rows refuse at exact
+// capacity and a payload that does not fit leaves the table unchanged.
+pub fn test_session_capacity() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,37]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	if ha_init(edit m: m.as_mut_slice().take_mut(29),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if ha_init(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),cwd: b"/\xff",mask: 0): return false
+	if not ha_init(edit m: m.as_mut_slice().take_mut(30),edit b: b.as_mut_slice(),cwd: b"/w",mask: 0): return false
+	if m[1]!=1 or m[24]!=1 or m[28]!=0 or m[29]!=m[0]: return false
+	if ha_push(edit m: m.as_mut_slice().take_mut(35),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"x"): return false
+	if m[1]!=1: return false
+	if not ha_push(edit m: m.as_mut_slice().take_mut(36),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"x"): return false
+	if m[1]!=2 or m[30]!=2 or m[35]!=1: return false
+	if ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice(),kind: 2,model: 0,s: b"y"): return false
+	m[1]=3
+	if ha_row(edit m: m.as_mut_slice(),kind: 2,model: 0,len: 0)!=0: return false
+	m[1]=2
+	let used=m[0]
+	if ha_push(edit m: m.as_mut_slice(),edit b: b.as_mut_slice().take_mut(used),kind: 2,model: 0,s: b"z"): return false
+	return m[0]==used and m[1]==2

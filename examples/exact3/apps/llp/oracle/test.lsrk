@@ -286,3 +286,95 @@ pub fn test_directory_cancel() -> bool:
 	for step in 2..<7:
 		if llp_directory(step:,result: 0,name: b"",cancel: true)!=9: return false
 	return llp_directory(step: 1,result: 0,name: b"",cancel: true)==10
+
+fn llp_partcase(i: u32,kind: Slice[u8],level: u32,label,body,find,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,4096]=fixed_new()
+	let n=llp_page_row(i:,kind:,level:,label:,body:,find:,edit b: b.as_mut_slice())
+	if n==0 or not llp_eq(s: b.as_slice().take(n),t: expected): return false
+	if n>1 and llp_page_row(i:,kind:,level:,label:,body:,find:,edit b: b.as_mut_slice().take_mut(n-1))!=0: return false
+	return true
+
+fn llp_refcase(index,block: u32,text,href,path,number,title,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,1024]=fixed_new()
+	let n=llp_reference(index:,block:,text:,href:,path:,number:,title:,edit b: b.as_mut_slice())
+	if n==0 or not llp_eq(s: b.as_slice().take(n),t: expected): return false
+	return llp_reference(index:,block:,text:,href:,path:,number:,title:,edit b: b.as_mut_slice().take_mut(n-1))==0
+
+pub fn test_reader_sources() -> bool:
+	if llp_reader(src: b"start")!=1 or llp_reader(src: b"page")!=2 or llp_reader(src: b"index")!=3: return false
+	if llp_reader(src: b"")!=0 or llp_reader(src: b"pages")!=0 or llp_reader(src: b"Index")!=0: return false
+	var b: FixedArray[u8,256]=fixed_new()
+	let n=llp_error(path: b"x",missing: true,edit b: b.as_mut_slice())
+	if n==0 or llp_error(path: b"x",missing: true,edit b: b.as_mut_slice().take_mut(n-1))!=0: return false
+	return llp_error(path: b"x",missing: true,edit b: b.as_mut_slice().take_mut(n))==n
+
+// Scan cache table bounds, remembered key lengths above one byte,
+// neighbours past the end, loan refusals and the request steps.
+pub fn test_reader_bounds() -> bool:
+	facets no_gc, fuel
+	if llp_locate(paths: b"\x01\x00\x00\x00a\x02\x00",key: b"b")!=0xffffffffffffffff: return false
+	if llp_locate(paths: b"\x01\x00\x00\x00a\x02\x00\x00",key: b"b")!=0xffffffffffffffff: return false
+	if llp_locate(paths: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",key: b"b")!=1: return false
+	if llp_locate(paths: b"\x01\x00\x00\x00a\x01\x00\x00\x00b",key: b"cc")!=0x600000002: return false
+	var b: FixedArray[u8,304]=fixed_new()
+	for i in 0..<4:
+		b[i]=255
+	if llp_remember(key: b"",edit b: b.as_mut_slice().take_mut(3)): return false
+	if not llp_remember(key: b"",edit b: b.as_mut_slice().take_mut(4)): return false
+	if b[0]!=0 or b[1]!=0 or b[2]!=0 or b[3]!=0: return false
+	var key: FixedArray[u8,300]=fixed_new()
+	for i in 0..<300:
+		key[i]=as_u8(i)
+	if llp_remember(key: key.as_slice(),edit b: b.as_mut_slice().take_mut(303)): return false
+	if not llp_remember(key: key.as_slice(),edit b: b.as_mut_slice()): return false
+	if b[0]!=44 or b[1]!=1 or b[2]!=0 or b[3]!=0 or b[4]!=0 or b[303]!=43: return false
+	if llp_neighbors(i: 3,count: 3)!=0xffffffffffffffff or llp_neighbors(i: 5,count: 3)!=0xffffffffffffffff: return false
+	if llp_neighbors(i: 0,count: 1)!=0xffffffffffffffff or llp_neighbors(i: 2,count: 3)!=0x1ffffffff: return false
+	if llp_request(op: 3,step: 0,file: false,has_entries: false,ok: true,cancel: false)!=2: return false
+	if llp_request(op: 5,step: 0,file: false,has_entries: false,ok: true,cancel: false)!=9: return false
+	if llp_request(op: 2,step: 1,file: false,has_entries: false,ok: true,cancel: false)!=2: return false
+	if llp_request(op: 2,step: 4,file: false,has_entries: false,ok: true,cancel: false)!=6: return false
+	if llp_request(op: 2,step: 5,file: false,has_entries: false,ok: true,cancel: false)!=5: return false
+	if llp_request(op: 2,step: 7,file: true,has_entries: false,ok: false,cancel: false)!=7: return false
+	return llp_loans()
+
+fn llp_loans() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,512]=fixed_new()
+	let r=llp_result(id: b"1",number: b"1",title: b"T",path: b"p",kind: b"k",status: b"s",depth: 2,current: true,rank: 3,edit b: b.as_mut_slice())
+	if r==0 or llp_result(id: b"1",number: b"1",title: b"T",path: b"p",kind: b"k",status: b"s",depth: 2,current: true,rank: 3,edit b: b.as_mut_slice().take_mut(r-1))!=0: return false
+	let s=llp_results(root: b"r",total: 2,shown: 1,rows: b"\x07",edit b: b.as_mut_slice())
+	if s==0 or llp_results(root: b"r",total: 2,shown: 1,rows: b"\x07",edit b: b.as_mut_slice().take_mut(s-1))!=0: return false
+	let t=llp_page(path: b"p",number: b"",title: b"T",kind: b"",status: b"",blocks: b"\x04\x00",outline: b"\x04\x00",marks: b"\x04\x00",links: b"\x04\x00",prev: b"",next: b"",hits: 0,edit b: b.as_mut_slice())
+	if t==0 or llp_page(path: b"p",number: b"",title: b"T",kind: b"",status: b"",blocks: b"\x04\x00",outline: b"\x04\x00",marks: b"\x04\x00",links: b"\x04\x00",prev: b"",next: b"",hits: 0,edit b: b.as_mut_slice().take_mut(t-1))!=0: return false
+	let u=llp_start(src: b"start",path: b"/x",edit b: b.as_mut_slice())
+	if u==0 or llp_start(src: b"start",path: b"/x",edit b: b.as_mut_slice().take_mut(u-1))!=0: return false
+	let v=llp_start(src: b"bad",path: b"/x",edit b: b.as_mut_slice())
+	return v!=0 and llp_start(src: b"bad",path: b"/x",edit b: b.as_mut_slice().take_mut(v-1))==0
+
+// Run llp_blocks on each (tag, label, body) segment and join the block
+// lists as the adapter does.
+fn llp_segcase(segs,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var widths: FixedArray[u32,64]=fixed_new()
+	rows[0]=4
+	var used: u32=1
+	var p: u32=0
+	while p<segs.len:
+		let tag=segs[p]
+		let n=segs.read_u32_le(p+1)
+		let label=segs.tail(p+5).take(n)
+		let m=segs.read_u32_le(p+5+n)
+		let body=segs.tail(p+9+n).take(m)
+		p=p+9+n+m
+		let k=llp_blocks(tag:,label:,s: body,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+		if k<2 or used+k-2>=rows.len: return false
+		for i in 0..<k-2:
+			rows[used+i]=b[1+i]
+		used+=k-2
+	rows[used]=0
+	return llp_eq(s: rows.as_slice().take(used+1),t: expected)
