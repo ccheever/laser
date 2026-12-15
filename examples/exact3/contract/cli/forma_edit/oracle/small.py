@@ -32,8 +32,8 @@ def tests(data,lit):
 	var dst: FixedArray[u8, 128]=fixed_new()
 	if cli_restore(s: {lit(b)}, put: {lit(put)}, line: {line}, remove: {remove}, count: {count}, newline: {nl}, edit dst: dst.as_mut_slice())!={len(expected)//2}: return false
 	if not dst.as_slice().eq_at(0, {lit(expected)}): return false
-	var out: FixedArray[u8, 256]=fixed_new()
-	if cli_file_diff(path: b"x", a: {lit(a)}, b: {lit(b)}, edit dst: out.as_mut_slice())!={len(diff)//2}: return false
-	return out.as_slice().eq_at(0, {lit(diff)})
+	var diffbuf: FixedArray[u8, 256]=fixed_new()
+	if cli_file_diff(path: b"x", a: {lit(a)}, b: {lit(b)}, edit dst: diffbuf.as_mut_slice())!={len(diff)//2}: return false
+	return diffbuf.as_slice().eq_at(0, {lit(diff)})
 '''
     return s

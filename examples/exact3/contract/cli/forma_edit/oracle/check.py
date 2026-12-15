@@ -67,7 +67,12 @@ def main():
 	var dst: FixedArray[u8, 9]=fixed_new()
 	return cli_string_literal(s: b"\\xff", edit dst: dst.as_mut_slice())==-2
 '''
-    import collect
+    import collect, suites
+    complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
+    if complete:
+        reference=suites.stock()
+        ev['rungs']['3'].append(dict(label='stock',**reference))
+        if reference['exit']: ev['failed_steps'].append('stock package and dependent')
     if '--reuse' not in sys.argv and 'bench' not in sys.argv:
         ev['captured_cases']=collect.collect()
         ev['capture_command']=shlex.join(collect.suite)
@@ -87,7 +92,6 @@ def main():
     if 'bench' in sys.argv:
         shutil.copy(here/'bench.rs',work)
         run(2,['rustc','--edition=2024','-Awarnings','-O','bench.rs','-L','native=.','-l','static=forma_edit'])
-        import resource
         print(run(2,['./bench']))
         # A fresh parent avoids including the compiler in the high-water mark.
         probe='import resource,subprocess;subprocess.run(["./bench"],stdout=subprocess.DEVNULL,check=True);print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
@@ -98,6 +102,12 @@ def main():
     run(2,['rustc','--edition=2024','-Awarnings','-O','small.rs','-L','native=.','-l','static=forma_edit'])
     answers,count=run(2,['./small','sweep']).rsplit('sweep ',1)
     ev['generated_cases']=int(count)
+    import op_sweep
+    run(2,op_sweep.make())
+    op_result=run(2,['./op_sweep'])
+    counts=re.fullmatch(r'(\d+) accepted, (\d+) refused\s*',op_result)
+    assert counts and int(counts[1])+int(counts[2])==1_000_000
+    ev['operation_sweep']=dict(accepted=int(counts[1]),refused=int(counts[2]),seed='684cdcf7')
     vectors=here/'small.tsv'
     if '--record' in sys.argv: vectors.write_text(answers)
     assert vectors.read_text()==answers
@@ -132,6 +142,18 @@ def main():
     if '--record' in sys.argv: vectors.write_text(state_data)
     assert vectors.read_text()==state_data
     tests+=collect.state_tests(state_data.splitlines(),lit)
+    req=(work/'requests.jsonl').read_text()
+    vectors=here/'requests.jsonl'
+    if '--record' in sys.argv: vectors.write_text(req)
+    assert vectors.read_text()==req
+    tests+=collect.request_tests(req.splitlines(),lit)
+    ev['request_vectors']=len(req.splitlines())
+    selection=(work/'selection.jsonl').read_text()
+    vectors=here/'selection.jsonl'
+    if '--record' in sys.argv: vectors.write_text(selection)
+    assert vectors.read_text()==selection
+    tests+=collect.selection_tests(selection.splitlines(),lit)
+    ev['selection_vectors']=len(selection.splitlines())
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)
@@ -148,6 +170,13 @@ def main():
         assert sorted(passed)==sorted(ev['captured_cases'])
         ev['rungs']['3'][-1]['passed']=len(passed)
         print('adapted',len(passed))
+        if complete:
+            results=suites.adapted(reference)
+            for key in ('forma','adapted'):
+                ev['rungs']['3'].append(dict(label=key,**results[key]))
+                if results[key]['exit']: ev['failed_steps'].append(key)
+            ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
+            if ev['failed_steps']:raise SystemExit(1)
 try:
     main()
 except BaseException as error:

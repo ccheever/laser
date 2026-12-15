@@ -10,3 +10,5 @@ compare.lsrk
 placements.lsrk
 state.lsrk
 diff.lsrk
+requests.lsrk
+selection.lsrk

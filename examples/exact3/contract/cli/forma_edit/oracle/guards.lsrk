@@ -22,3 +22,11 @@ pub fn test_cli_fe_invalid_placement() -> bool:
 	var places: FixedArray[u32, 4]=fixed_new()
 	places[3]=64
 	return cli_splice(text: b"", hashes: b"0000000000000000000000000000000000000000000000000000000000000000", places: places.as_slice(), edit order: order.as_mut_slice())==-4
+
+pub fn test_cli_fe_invalid_state_or_diff() -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	var attrs: FixedArray[u32, 1]=fixed_new()
+	if cli_state_edit(text: b"", names: b"", attrs: attrs.as_slice().take(0), header: 0, state: b"\xff", row: b"x", value: b"1", setting: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_state_edit(text: b"", names: b"", attrs: attrs.as_slice().take(0), header: 0, state: b"x", row: b"\xff", value: b"1", setting: true, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_file_diff(path: b"\xff", a: b"", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_file_diff(path: b"a", a: b"\xff", b: b"", edit dst: dst.as_mut_slice())==-2

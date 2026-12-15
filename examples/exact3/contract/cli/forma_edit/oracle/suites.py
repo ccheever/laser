@@ -10,7 +10,16 @@ def summary(data):
     failed=sorted(name for name,status in tests if status=='FAILED')
     targets=re.findall(r'^error: test failed, to rerun pass `(.*?)`',data,re.M)
     messages=[line.replace(str(tree),'$TREE')[:420] for line in data.splitlines() if 'overflowed its stack' in line or 'fatal runtime error' in line or 'instructions exceed' in line or 'format_slate failed' in line]
-    return dict(passed=sum(status=='ok' for _,status in tests),failed=len(failed),ignored=sum(status=='ignored' for _,status in tests),failures=failed,failed_targets=targets,output=messages)
+    dependent=[]
+    for section in data.split('     Running ')[1:]:
+        if '/exact-agent-mcp/' in section.splitlines()[0]:
+            dependent.extend(re.findall(r'^test (\S+) \.\.\. ok$',section,re.M))
+    # Keep failure excerpts, including hashes and first assertion lines.
+    lines=data.splitlines()
+    for i,line in enumerate(lines):
+        if line.startswith("thread '") and 'panicked at' in line:
+            messages.extend(x.replace(str(tree),'$TREE')[:240] for x in lines[i:i+4])
+    return dict(dependent_passes=sorted(dependent),passed=sum(status=='ok' for _,status in tests),failed=len(failed),ignored=sum(status=='ignored' for _,status in tests),failures=failed,failed_targets=targets,output=messages)
 def execute(label,args=cmd):
     print('suite',label,flush=True)
     p=work/(label+'.log')
@@ -21,8 +30,21 @@ def execute(label,args=cmd):
     if r.returncode and not report['failed_targets']:report['output'].append(data[-1400:].replace(str(work),'$WORK'))
     print(label,r.returncode,report['passed'],report['failed'],report['failed_targets'],flush=True)
     return report
+forms=['cargo','test','--offline','--locked','-p','contract','--test','it','--','forma_','--test-threads=2']
+def stock():
+    stage()
+    return execute('stock')
+def adapted(reference):
+    broad=execute('adapt_forms',forms)
+    current=execute('adapted')
+    return dict(stock=reference,adapted=current,forma=broad,
+                added_failures=sorted(set(current['failures'])-set(reference['failures'])),
+                missing_failures=sorted(set(reference['failures'])-set(current['failures'])),
+                new_forma_failures=sorted(set(broad['failures'])-set(reference['failures'])))
 if __name__=='__main__':
     import install
+    before=stock()
     install.install()
-    print(execute('adapt_forms',['cargo','test','--offline','--locked','-p','contract','--test','it','--','forma_','--test-threads=2']))
-    execute('adapted')
+    result=adapted(before)
+    (work/'integration.json').write_text(json.dumps(result,indent=2)+'\\n')
+    raise SystemExit(any(result[k]['exit'] for k in ['stock','adapted','forma']))

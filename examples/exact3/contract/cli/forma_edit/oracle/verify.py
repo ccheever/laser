@@ -27,10 +27,18 @@ def mutations(source,tests,run):
         ('compare','if p<split: left=p/9','if p>=split: left=p/9'),
         ('row','if have.len==0: return 4','if have.len==0: return 5'),
         ('diff','s: fresh, sign: 43','s: fresh, sign: 45'),
+        ('file_map','ids[mid]=p','ids[mid]=ids.at(mid)'),
+        ('pair','p: i, key: b"before", edit w:', 'p: i, key: b"after", edit w:'),
+        ('selection','if matches.len==1:', 'if matches.len==0:'),
     ]
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))
         path=work/('fault_'+label+'.lsrk')
-        path.write_text(source.replace(a,b)+'\n'+tests)
+        section={'quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param',
+                 'split':'split','state':'state','order':'row','compare':'history','row':'row',
+                 'selection':'selection','file_map':'request','pair':'request'}.get(label,'small')
+        cases=[item for item in tests.split('pub fn test_cli_fe_') if item.startswith(section+'_')]
+        assert cases,section
+        path.write_text(source.replace(a,b)+'\n'+''.join('pub fn test_cli_fe_'+item for item in cases))
         run(2,[os.environ['LASER'],'test',path.name],True)
     return len(faults)

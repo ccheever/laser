@@ -5,13 +5,13 @@ def prepare():
     stage()
     shutil.copy(here/'adapter/packet.rs',src/'fe_packet.rs')
     with (src/'main.rs').open('a') as f: f.write('\nmod fe_packet;\n')
-    with (src/'forma_history.rs').open('a') as f: f.write('\n'+(here/'adapter/history_rows.rs').read_text()+(here/'history_vectors.rs').read_text())
+    with (src/'forma_history.rs').open('a') as f: f.write('\n'+(here/'adapter/history_rows.rs').read_text()+(here/'history_vectors.rs').read_text()+(here/'request_vectors.rs').read_text())
     with (src/'forma_rows.rs').open('a') as f: f.write('\n'+(here/'row_vectors.rs').read_text())
     original=(src/'forma_contract.rs').read_text()
     pre=original[original.index('fn state_edit('):].split('\n}')[0]+'\n}\n'
     pre=pre.replace('fn state_edit(', 'fn preformat(').replace('contract_syntax::fmt::format(&joined(&all, newline)).map_err(|e| e.message)','Ok(joined(&all, newline))')
     with (src/'forma_contract.rs').open('a') as f:
-        f.write('\n'+(here/'split_vectors.rs').read_text()+pre+(here/'adapter/state_projection.rs').read_text()+(here/'state_vectors.rs').read_text())
+        f.write('\n'+(here/'split_vectors.rs').read_text()+pre+(here/'adapter/state_projection.rs').read_text()+(here/'state_vectors.rs').read_text()+(here/'adapter/declarations.rs').read_text()+(here/'selection_vectors.rs').read_text())
     with (src/'forma_param_lines.rs').open('a') as f: f.write('\n'+(here/'param_vectors.rs').read_text())
     p=src/'forma_ops.rs'
     p.write_text(p.read_text().replace('fn parse_ops(', 'fn stock_ops(')+'\n'+(here/'capture.rs').read_text()+(here/'extra.rs').read_text())
@@ -22,7 +22,7 @@ def collect():
     dest.mkdir()
     temp=work.parent.parent/'forma-fixtures'
     temp.mkdir(exist_ok=True)
-    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),FE_SPLIT=str(work/'split.jsonl'),FE_STATE=str(work/'state.jsonl'),FE_ROWS=str(work/'rows.jsonl'),FE_HISTORY=str(work/'history.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
+    env=dict(os.environ,CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(temp),FE_CAPTURE=str(dest),FE_PARAMS=str(work/'params.jsonl'),FE_SPLIT=str(work/'split.jsonl'),FE_STATE=str(work/'state.jsonl'),FE_SELECTION=str(work/'selection.jsonl'),FE_ROWS=str(work/'rows.jsonl'),FE_HISTORY=str(work/'history.jsonl'),FE_REQUESTS=str(work/'requests.jsonl'),CARGO_PROFILE_TEST_DEBUG='0')
     subprocess.run(['cargo','test','--offline','--locked','-p','contract','--bin','contract','boundary_inputs'],cwd=tree,env=env,check=True)
     with (work/'capture.log').open('w') as log:
         r=subprocess.run(suite,cwd=tree,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -119,5 +119,39 @@ def state_tests(lines,lit):
         tests+=''.join(f'\tattrs[{j}]={x}\n' for j,x in enumerate(attrs) if x)
         tests+=f'''	if cli_state_edit(text: {val(text)}, names: {val(names)}, attrs: attrs.as_slice().take({len(attrs)}), header: {header}, state: {val(state)}, row: {val(row)}, value: {val(value)}, setting: {str(setting).lower()}, edit dst: dst.as_mut_slice())!={code}: return false
 	return dst.as_slice().eq_at(0, {val(expected)})
+'''
+    return tests
+
+def request_tests(lines,lit):
+    tests=''
+    for i,line in enumerate(lines):
+        mode,s,key,expected=json.loads(line)
+        name={'seen':'seen_files','pairs':'history_pairs','files':'files_json'}.get(mode,'edit_field')
+        args=f's: {lit(bytes(s).hex())}, '
+        if key:args+=f'key: {lit(key.encode().hex())}, '
+        if name=='edit_field':args+='needed: '+str(mode=='required').lower()+', '
+        tests+=f'''pub fn test_cli_fe_request_{i}() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if cli_{name}({args}edit dst: dst.as_mut_slice())!={len(expected)}: return false
+	return dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
+'''
+    return tests
+
+def selection_tests(lines,lit):
+    tests=''
+    for i,line in enumerate(lines):
+        fields=json.loads(line)
+        s=lit(bytes(fields[0]).hex())
+        expected=fields[-1]
+        def val(v):return lit(v.encode().hex())
+        if len(fields)==3:
+            expr=f'cli_edit_files(s: {s}, path: {val(fields[1])}, edit dst: dst.as_mut_slice())'
+        else:
+            _,named,name,component,_=fields
+            expr=f'cli_file_of(s: {s}, named: {val(named or "")}, name: {val(name)}, explicit: {str(named is not None).lower()}, component: {str(component).lower()}, edit dst: dst.as_mut_slice())'
+        tests+=f'''pub fn test_cli_fe_selection_{i}() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if {expr}!={len(expected)}: return false
+	return dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
 '''
     return tests

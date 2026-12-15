@@ -19,3 +19,15 @@ pub fn pack(b:&mut Vec<u8>,v:&Value) {
     b[start]=tag;
     b[start+1..start+5].copy_from_slice(&size.to_le_bytes());
 }
+// The ABI admits duplicate keys here because the source is a slice, not a map.
+pub fn files(files:&[(String,String,String)])->Vec<u8>{
+    let mut b=vec![3,0,0,0,0];
+    for (p,_,d) in files {
+        put(&mut b,p);
+        b.push(1);
+        put(&mut b,d);
+    }
+    let n=u32::try_from(b.len()-5).unwrap();
+    b[1..5].copy_from_slice(&n.to_le_bytes());
+    b
+}
