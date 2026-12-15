@@ -39,34 +39,51 @@ def test_count(log):
 
 
 def bypass(run,libs,rust,work,env):
-    # Build the same tests with each adapter boundary disabled in isolation.
-    # Require a test failure, never a link error, timeout or unrelated crash.
+    # Intercept the generated native bindings below the adapter. A pure
+    # Rust implementation never reaches these stubs, so its tests would
+    # still pass and invalidate the control.
     import shutil
+    root=work/'native_control'
+    root.mkdir(exist_ok=True)
+    symbols=re.findall(r'@export_abi\s+fn (wm_\w+)\(',Path('codec.lsrk').read_text())
+    assert symbols
+    bindings=(work/'webmotion.rs').read_text()
+    for symbol in symbols+['wm_call']:
+        call='    let st = unsafe { laser_'+symbol+'('
+        assert bindings.count(call)==1,symbol
+        group='session' if symbol=='wm_call' else 'codec'
+        answer='Err(LaserError::Fail(1))' if group=='session' else 'Ok(Default::default())'
+        stub=('    if let Ok(skip) = std::env::var("WM_SKIP") {\n'
+              '        if skip == "'+symbol+'" || skip == "'+group+'" { return '+answer+'; }\n'
+              '    }\n')
+        bindings=bindings.replace(call,stub+call)
+    (root/'bindings.rs').write_text(bindings)
+    def build(src,name):
+        target=root/name
+        run('rustc','--test','--edition=2021',src,*libs,'-o',target,
+            env=dict(env,BINDINGS=str(root/'bindings.rs'),TESTS=str(rust/'web/motion/src/tests.rs')))
+        return target
+    target=build('oracle/adapter/lib.rs','control')
+    tests=run(target,'--test-threads=1',env=dict(env,WM_SKIP=''))
+    passed=test_count(tests)
     rejected={}
-    for name in ['session','codec']:
-        root=work/('skip_'+name)
-        folder=root/'adapter'
-        shutil.copytree('oracle/adapter',folder,dirs_exist_ok=True)
-        shutil.copyfile('oracle/programs.rs',root/'programs.rs')
-        entry=folder/'lib.rs'
-        if name=='session':
-            code=entry.read_text()
-            guard='fn call(&mut self, a: &[u64], t: &str) -> Vec<u64> {'
-            assert code.count(guard)==1
-            entry.write_text(code.replace(guard,guard+' return vec![0; 17];'))
-        else:
-            codec=folder/'codec.rs'
-            code,n=re.subn(r'(?m)^pub fn [^\n]+\{',lambda m:m[0]+' return Default::default();',codec.read_text())
-            assert n>0 and n==code.count('pub fn ')
-            codec.write_text(code)
-        target=root/'skip'
-        run('rustc','--test','--edition=2021',entry,*libs,'-o',target,
-            env=dict(env,BINDINGS=str(work/'webmotion.rs'),TESTS=str(rust/'web/motion/src/tests.rs')))
-        result=run(target,'--test-threads=1','tests::',reject=True)
-        (root/'failure.log').write_text(result)
+    for name in ['session','codec']+symbols:
+        filters=['tests::'] if name in ['session','codec'] else []
+        result=run(target,'--test-threads=1',*filters,env=dict(env,WM_SKIP=name),reject=True)
+        (root/(name+'.log')).write_text(result)
         match=re.search(r'test result: FAILED\. \d+ passed; (\d+) failed',result)
         assert match and int(match[1])>0,result[-900:]
         rejected[name]=int(match[1])
+
+    # Recreate the reviewers' substitution. The same disabled native
+    # bindings must leave every test green with the original Rust codec.
+    shutil.copytree('oracle/adapter',root/'adapter',dirs_exist_ok=True)
+    shutil.copyfile('oracle/programs.rs',root/'programs.rs')
+    shutil.copyfile(rust/'web/motion/src/codec.rs',root/'adapter/codec.rs')
+    pure=build(root/'adapter/lib.rs','rust_codec')
+    control=run(pure,'--test-threads=1',env=dict(env,WM_SKIP='codec'))
+    assert test_count(control)==passed
+    print('Rust codec is independent of disabled bindings. K failures',rejected,flush=True)
     return rejected
 
 

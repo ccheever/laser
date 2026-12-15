@@ -9,6 +9,12 @@ fn main() {
     assert_eq!(test_wm_owners().unwrap(), 0);
     #[cfg(browser_trace)]
     assert_eq!(test_wm_registration().unwrap(), 0);
+    #[cfg(browser_trace)]
+    assert_eq!(test_wm_preflight().unwrap(), 0);
+    #[cfg(browser_trace)]
+    assert_eq!(test_wm_math_limits().unwrap(), 0);
+    #[cfg(browser_trace)]
+    assert_eq!(test_wm_audit_state().unwrap(), 0);
     let mut edges = [0.; 2048];
     let mut s = vec![0; 16384];
     let mut b = vec![0; 32768];
