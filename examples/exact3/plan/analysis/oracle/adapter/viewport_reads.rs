@@ -2,8 +2,57 @@ use super::viewport::{view, Viewport, FIELDS};
 use exact_plan::{Code, HandlersId, Opcode, Plan};
 include!("read_wire.rs");
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Clone, Default)]
 pub struct Reads(Vec<u8>);
+
+// Preserve derived trait behavior at the Rust boundary. Comparing raw
+// comparison bytes would distinguish negative zero from positive zero.
+mod presentation {
+    use super::{comparison, Constant, Opcode, FIELDS};
+
+    #[derive(Debug, PartialEq)]
+    enum Read {
+        Compared(Vec<(Opcode, Constant)>),
+        Whole,
+    }
+
+    #[derive(Debug, PartialEq)]
+    pub(super) struct Reads {
+        facts: Vec<Option<Read>>,
+    }
+
+    pub(super) fn unpack(bytes: &[u8]) -> Reads {
+        let (tags, mut pairs) = bytes.split_at(bytes.len().min(FIELDS.len()));
+        let mut facts = Vec::with_capacity(tags.len());
+        for (i, &tag) in tags.iter().enumerate() {
+            facts.push(match tag {
+                0 => None,
+                1 => {
+                    let mut items = Vec::new();
+                    while pairs.first() == Some(&(i as u8)) {
+                        let c = comparison(&mut pairs);
+                        items.push((c.op, c.constant));
+                    }
+                    Some(Read::Compared(items))
+                }
+                2 => Some(Read::Whole),
+                _ => unreachable!(),
+            });
+        }
+        assert!(pairs.is_empty());
+        Reads { facts }
+    }
+}
+impl std::fmt::Debug for Reads {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        presentation::unpack(&self.0).fmt(f)
+    }
+}
+impl PartialEq for Reads {
+    fn eq(&self, other: &Self) -> bool {
+        presentation::unpack(&self.0) == presentation::unpack(&other.0)
+    }
+}
 fn holds(v: &Viewport, name: &str, op: Opcode, c: &Constant) -> bool {
     let mut b = view(*v);
     pair(&mut b, name, op, c);

@@ -15,8 +15,20 @@ pub fn refuse_analysis(s: &str) -> Result<(), &'static str> {
 pub fn production(s: &str) -> bool {
     run(1, s.as_bytes())[0] != 0
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct BuildAuthority(bool);
+impl std::fmt::Debug for BuildAuthority {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        #[derive(Debug)]
+        enum Tag {
+            Production,
+            Development,
+        }
+        f.debug_tuple("BuildAuthority")
+            .field(&[Tag::Production, Tag::Development][self.0 as usize])
+            .finish()
+    }
+}
 impl BuildAuthority {
     pub const PRODUCTION: Self = Self(false);
     #[cfg(any(test, feature = "dev-authority"))]
@@ -28,7 +40,10 @@ impl BuildAuthority {
     }
 }
 pub fn development_admitted(s: Option<&str>, a: BuildAuthority) -> bool {
-    run(2, &[&[a.0 as u8][..], s.unwrap_or_default().as_bytes()].concat())[0] != 0
+    run(
+        2,
+        &[&[a.0 as u8][..], s.unwrap_or_default().as_bytes()].concat(),
+    )[0] != 0
 }
 fn list(mut b: &[u8]) -> Vec<String> {
     let mut a = vec![];

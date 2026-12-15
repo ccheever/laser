@@ -28,6 +28,11 @@ fn main() {
         );
     }
     let r = Reads::default();
+    println!(
+        "carrier {r:?} {:?} {:?}",
+        Reads::of(&Plan::default()),
+        delivery::BuildAuthority::PRODUCTION
+    );
     let v = Viewport::default();
     println!(
         "empty {:?} {:?} {:?} {:?}",
