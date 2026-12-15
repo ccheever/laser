@@ -14,7 +14,7 @@ below uses K values throughout. There is no Rust object behind a unit.
 | LayoutSum, ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit | i64, LU_SUM_ZERO, lu_sum_from_raw, lu_sum_raw, lu_sum with subtract flag, lu_narrow | K saturates at each width |
 | LayoutPos, from_raw, raw | i64, lu_pos_from_raw, lu_pos_raw | K scalar |
 | LayoutSize {width,height}, LayoutPoint {x,y}, LayoutRect {x,y,width,height}, LayoutSides {top,right,bottom,left} | LuSize, LuPoint, LuRect, LuSides with matching i32 fields | K value records |
-| Available::{Definite(unit), MinContent, MaxContent} | LuAvailable with those variants, default MaxContent | K sum |
+| Available::{Definite(unit), MinContent, MaxContent} | LuAvailable with LuAvailability tag and raw field, default MaxContent | K tagged value |
 | Rounding::{Trunc, Floor, Ceil, NearestAway} | LU_TRUNC, LU_FLOOR, LU_CEIL, LU_NEAREST (0 through 3) | K validates modes |
 | UnitDiagnostic::{NanInput, ZeroDenominator, Saturated, FactorClamped, NeedsIntrinsicSize} | LU_NAN_INPUT, LU_EMPTY_DENOMINATOR, LU_SATURATED, LU_FACTOR_CLAMPED, LU_NEEDS_INTRINSIC | K status, zero means None |
 | mul_div, resolve_percent, percent_px, eval_calc_f64 | lu_mul_div, lu_resolve, lu_percent, lu_eval_calc | K owns intermediates and LuResult {raw,diagnostic} |
