@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/ahap.rs,420,src,untouched,0,,Interface only
+apple/tool/src/build/ahap.rs,420,src,partial,1,tape.lsrk schema.lsrk ahap.lsrk escapes.lsrk,Typed validation and diagnostics pending broader negative controls
 apple/tool/src/build/haptics.rs,541,src,partial,1,hooks.lsrk,Press hook and prefix choice
 apple/tool/tests/haptic_playback.rs,44,test,untouched,0,,Two macOS Swift probes

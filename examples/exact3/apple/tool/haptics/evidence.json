@@ -6,20 +6,51 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "checks": [
     {
-      "command": "laser build haptic.lsrk --release --lean --static-lib libhaptic.a --emit-abi abi",
-      "exit": 0,
-      "approved": 5,
-      "residual": 4
+      "command": "rustc --edition=2021 -O ./oracle/unicode.rs -o unicode",
+      "exit": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- haptic_vectors --nocapture --test-threads=1",
+      "command": "./unicode",
+      "exit": 0
+    },
+    {
+      "command": "laser build haptic.lsrk --release --lean --static-lib libhaptic.a --emit-abi abi",
       "exit": 0,
-      "vectors": 14
+      "approved": 754,
+      "residual": 532
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- haptic_vectors build::ahap::tests:: --nocapture --test-threads=1",
+      "exit": 0,
+      "vectors": 142
     },
     {
       "command": "laser test replay.lsrk",
       "exit": 0,
-      "passed": 14
+      "passed": 142
+    },
+    {
+      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0,
+      "approved": 1034,
+      "residual": 532
+    },
+    {
+      "command": "node ./oracle/wasm.js suite.wasm 142",
+      "exit": 0,
+      "passed": 142
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --message-format=json -- -L native=$WORK -l static=haptic",
+      "exit": 0
+    },
+    {
+      "command": "$TARGET/release/haptic-ref",
+      "exit": 0,
+      "generated": 1000521,
+      "accepted": 25419,
+      "refused": 975102
     }
-  ]
+  ],
+  "base": "006"
 }
