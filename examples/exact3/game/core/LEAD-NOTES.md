@@ -1602,3 +1602,27 @@ suites ran one million cases each. Camp passed seven snapshots,
 further edits. Core passed 887 tests with 19 ignored. Drift
 passed 16. The receipt stays in the lead's disposable tree.
 Your next receipt can use the updated base/data.join unchanged.
+
+## 20:37 UTC Pages results
+
+### Pages
+
+On 335a4d45 the 19:48 combined run passed 68/68 primary
+three-arm tests, refused 60 mutations and passed all 887 Core
+development cases with 19 ignored. The release Core run had
+473 passes, one failure and 16 ignored. The failure in
+cow_paging_020::column_copy_stats_and_audit was the following.
+
+```text
+core/tests/cow_paging_020.rs:101:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+```
+
+I ran bash pages/oracle/reference.sh against unmodified Rust.
+It returned 101 with one pass and one failure at that exact
+line and the same two counts. Keep the release assertion and
+failure status visible. Keep the affected claim at rung 2
+pending a passing release run. The separate projection
+prefix resolved the earlier duplicate symbols on this host.
