@@ -7,6 +7,15 @@ from pathlib import Path
 import subprocess
 
 
+def builder(oracle,work,module="joined"):
+    env=dict(os.environ,XCLI_BINDINGS=str(work/'abi'/f'{module}.rs'))
+    binary=work/'compile-table'
+    subprocess.run(['rustc','--edition=2021','-Awarnings','-O',
+                    oracle.parent/'catalog/oracle/adapter/build.rs','-L',work,
+                    '-lstatic=manual','-o',binary],env=env,check=True)
+    return binary
+
+
 def install(oracle, work, dest):
     src = dest / 'cli/src'
     impl = (src/'spec.rs').read_text()
@@ -46,12 +55,16 @@ def install(oracle, work, dest):
     for name in ['version','help','explain']:
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
-    build = dest/'cli/build.rs'
-    cargo = """fn main() {
-    println!("cargo:rustc-link-search=native={}", std::env::var("XCLI_BUILD").unwrap());
+    builder(oracle,work)
+    (dest/'cli/build.rs').write_text("""fn main() {
+    let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
+    println!("cargo:rerun-if-env-changed=XCLI_BUILD");
+    println!("cargo:rustc-link-search=native={}",root.display());
     println!("cargo:rustc-link-lib=static=manual");
-"""
-    build.write_text(build.read_text().replace('fn main() {', cargo))
+    let status=std::process::Command::new(root.join("compile-table")).status().unwrap();
+    if !status.success() { std::process::exit(status.code().unwrap_or(1)); }
+}
+""")
     for name in ['src/spec.rs', 'src/help.rs', 'src/reference.rs']:
         assert 'crate::bridge' in (dest/'cli'/name).read_text()
 

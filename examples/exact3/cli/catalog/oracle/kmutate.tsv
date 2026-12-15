@@ -143,3 +143,27 @@ catalog/explain.lsrk	189	1	state.err==1	true	refused	4	if state.err==1: return -
 catalog/explain.lsrk	190	1	==	!=	refused	4	if list==0: return -2
 catalog/explain.lsrk	195	1	entry==0	false	refused	4	if entry==0: return xcli_ce_missing(t:, b:, line:, target:, list:, edit row: tape, edit d: dst)
 catalog/explain.lsrk	203	1	dg_eq(b: XCLI_FIXTURES, a: name, v: target)	true	refused	4	if dg_eq(b: XCLI_FIXTURES, a: name, v: target):
+catalog/build.lsrk	13	1	==	!=	refused	8	if i==0 or e[i]!=14: return false
+catalog/build.lsrk	49	1	true	false	refused	5	if xcli_b_eq(e:, b:, i: field, word: b.tail(e[i+5]).take(e[i+7])): return true
+catalog/build.lsrk	83	1	true	false	refused	5	if json and strict and help: return true
+catalog/build.lsrk	124	1	or	and	refused	6	if bounded!=integer or (lo!=0 or hi!=0)!=bounded:
+catalog/build.lsrk	156	1	or	and	SURVIVED	5	if e[i]!=7 or e[i+9]>=2147483648: return false
+catalog/build.lsrk	162	1	!=	==	refused	7	if e[i]!=9: return false
+catalog/build.lsrk	198	1	!=	==	refused	7	if e[i]!=9: return false
+catalog/build.lsrk	220	1	e[i]!=5 and e[i]!=6	true	refused	5	if e[i]!=5 and e[i]!=6: return false
+catalog/build.lsrk	225	1	false	true	SURVIVED	7	else: return false
+catalog/build.lsrk	261	1	optional and (engine or e[supported+10]==0)	true	refused	6	if optional and (engine or e[supported+10]==0):
+catalog/build.lsrk	266	1	not xcli_b_options(e:, b:, global:, flags:, args:, edit d:, edit p:)	true	refused	6	if not xcli_b_options(e:, b:, global:, flags:, args:, edit d:, edit p:): return false
+catalog/build.lsrk	291	1	j==0	false	refused	5	if j==0: xcli_p_b(edit d:, edit p:, s: b": output")
+catalog/build.lsrk	338	1	and	or	refused	7	if (upper or id) and c>=97 and c<=122: c-=32
+catalog/build.lsrk	350	1	which==2	true	refused	5	if which==2:
+catalog/build.lsrk	357	1	which==4	false	refused	6	else if which==4: xcli_p_b(edit d:, edit p:, s: b"ArgSpec { name: ")
+catalog/build.lsrk	360	1	which==4	true	refused	5	if which==4:
+catalog/build.lsrk	396	1	<=	<	SURVIVED	8	return p<=d.len
+catalog/build.lsrk	419	1	target==0	true	refused	5	if target==0: xcli_p_b(edit d:, edit p:, s: b"None")
+catalog/build.lsrk	429	1	not	(removed)	refused	5	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: row, key: b"side_effects"), which: 2, edit d:, edit p:): return false
+catalog/build.lsrk	433	1	false	true	refused	8	xcli_bg_case(e:, b:, n: xcli_b_get(e:, b:, parent: row, key: b"cancellation"), id: false, edit d:, edit p:)
+catalog/build.lsrk	437	1	true	false	refused	5	if not xcli_bg_q(e:, b:, node: xcli_b_get(e:, b:, parent: row, key: b"output"), trim: true, edit d:, edit p:): return false
+catalog/build.lsrk	453	1	not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"hosts"), which: 0, edit d:, edit p:)	false	timeout	90	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"hosts"), which: 0, edit d:, edit p:): return false
+catalog/build.lsrk	457	1	false	true	SURVIVED	5	if not xcli_bg_list(e:, b:, list: xcli_b_get(e:, b:, parent: 0, key: b"refusals"), which: 1, edit d:, edit p:): return false
+catalog/build.lsrk	483	1	>	>=	refused	5	if p>dst.len: return -1

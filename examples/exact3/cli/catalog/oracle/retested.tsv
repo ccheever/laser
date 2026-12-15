@@ -20,3 +20,7 @@ catalog/explain.lsrk	104	false	true	refused	7.1
 catalog/explain.lsrk	107	<=	<	refused	4.5
 catalog/explain.lsrk	175	state.err==1	false	refused	4.0
 catalog/explain.lsrk	176	root==0	false	SURVIVED	6.1
+catalog/build.lsrk	156	or	and	refused	6.3
+catalog/build.lsrk	225	false	true	refused	5.8
+catalog/build.lsrk	396	<=	<	refused	5.4
+catalog/build.lsrk	457	false	true	SURVIVED	5.8

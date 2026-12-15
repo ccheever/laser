@@ -138,3 +138,24 @@ is a poor match for the static table in Rust. A cache of the immutable
 K table can be shared by calls if each call retains its own document
 nodes and output bytes. Do not use one shared mutable buffer. Measure
 preparation and warm calls independently before changing this boundary.
+
+## Revision and linkage
+
+[observed] The K driver and original build script produced the same
+30 table outcomes through their separate host executables. Five more
+cases compared the complete Cargo output after replacing the fixture
+directory with ROOT. The tests include no repository, a symbolic
+branch, a detached revision and both Windows stack arguments. The
+unmodified script read a minimal local HEAD fixture. The Windows cases
+used Cargo target variables on macOS. They do not test Windows paths.
+
+[observed] The first 24 automatic build mutations yielded 19 rejections,
+one timeout after 90 seconds and four survivors. Three more failed the
+expanded integer, unknown-field and exact-capacity list tests. The
+remaining change leaves the final capacity check in force. One exhausted
+buffer must never publish its partial table.
+
+[inferred] A query transcript is small for this particular build. Its
+maximum is two Git queries followed by three pairs of location and
+existence checks. The host performs each read once and replays the log.
+There is no need for persistent compiler state between builds.
