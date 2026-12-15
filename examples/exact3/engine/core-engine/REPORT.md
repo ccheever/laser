@@ -861,3 +861,19 @@ three in mirror.rs:176:35. Regenerating the external fixture gave
 279 passes, two ignored and the same three failures. See BLOCKERS.md
 and the native section in LEAD-NOTES.md. No Rust pin change was made.
 The full run beginning at 1d6071480 has started its state check.
+
+## Sampled audit at 3094322dc
+
+The full 12-file sample of 480 changes refused 474. Four survived
+and two timed out. Clock and turn each refused 40. The audit exited
+1 at the first timed-out measurement. Replaying all reports with
+the new diagnostic still exited 1 and reported both 600-second
+timeouts and every survivor signature. The two product mutations
+shared a signature because they changed different comparisons on
+the same line. The four survivors were those two, the session header
+equality, and the equivalent resources argument. Targeted coverage
+and the revisions are above. The d1a55a319 sample is underway.
+
+The repository npm run check passed 22 tests and checked 1,889
+references across 39,662 files without errors at 49a000de2 plus
+lead changes through d81bce923.
