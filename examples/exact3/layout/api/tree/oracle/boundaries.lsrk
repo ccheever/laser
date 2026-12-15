@@ -1,0 +1,141 @@
+// Validation order follows the stock reparent and admission methods.
+pub fn test_la_tree_guards() -> u32:
+	if not la_tree_count_fits(0xffffffff) or la_tree_count_fits(0x100000000): return 1
+	if not la_tree_can_recycle(0x7ffffffe) or la_tree_can_recycle(0x7fffffff): return 2
+	if la_tree_ancestor_allowed(index: 1, generation: 2, ancestor: 1, actual: 2): return 3
+	if not la_tree_ancestor_allowed(index: 1, generation: 2, ancestor: 1, actual: 3): return 4
+	if not la_tree_ancestor_allowed(index: 1, generation: 2, ancestor: 2, actual: 2): return 5
+	if not la_tree_position_allowed(index: 2, count: 2, same: false): return 6
+	if la_tree_position_allowed(index: 2, count: 2, same: true): return 7
+	if not la_tree_position_allowed(index: 1, count: 2, same: true): return 8
+	if la_tree_position_allowed(index: 0xffffffffffffffff, count: 2, same: true): return 9
+	if la_tree_position_allowed(index: 0, count: 0x100000000, same: false): return 10
+	if la_tree_position_allowed(index: 0, count: 0, same: true): return 11
+	if la_tree_refusal_request(next: false, flag: true, credit: 0)!=0: return 12
+	if la_tree_refusal_request(next: true, flag: true, credit: 0)!=3: return 13
+	if la_tree_refusal_request(next: true, flag: true, credit: 1)!=1: return 14
+	if la_tree_refusal_request(next: true, flag: false, credit: 1)!=2: return 15
+	if la_tree_project_anchor(at: 4, length: 0, index: 9)!=4: return 16
+	if la_tree_project_anchor(at: 4, length: 1, index: 9)!=9: return 17
+	if la_tree_check_request(generation: 0, unsupported: 1, nan: 1)!=1: return 18
+	if la_tree_check_request(generation: 0, unsupported: 0, nan: 1)!=2: return 19
+	if la_tree_check_request(generation: 0x80000000, unsupported: 0, nan: 1)!=1: return 20
+	return 0
+
+pub fn test_la_tree_precedence() -> u32:
+	facets fuel
+	var d: FixedArray[u32, 27]=fixed_new()
+	d[0]=LA_DISPLAY_NONE
+	d[1]=LA_WRITING_MODE_SIDEWAYS_RL
+	d[5]=5
+	d[11]=1
+	d[12]=1
+	d[18]=1
+	d[21]=1
+	d[23]=0xbf800000
+	d[25]=1
+	d[26]=0x7fc00000
+	if la_tree_project_admission(d.as_slice())!=0: return 1
+	d[0]=LA_DISPLAY_BLOCK
+	if la_tree_project_admission(d.as_slice())!=1: return 2
+	d[1]=0
+	if la_tree_project_admission(d.as_slice())!=3: return 3
+	d[18]=0
+	if la_tree_project_admission(d.as_slice())!=4: return 4
+	d[14]=1
+	if la_tree_project_admission(d.as_slice())!=5: return 5
+	d[23]=0x3f800000
+	if la_tree_project_admission(d.as_slice())!=6: return 6
+	d[26]=0x3f800000
+	if la_tree_project_admission(d.as_slice())!=11: return 7
+	d[5]=0
+	if la_tree_project_admission(d.as_slice())!=7: return 8
+	var pool: FixedArray[u8, 15]=fixed_new()
+	let short=la_tree_refusal_value(reason: 3, edit pool: pool.as_mut_slice(), start: 2)
+	if short.ok or not short.refused or pool[2]!=0: return 9
+	let full=la_tree_refusal_value(reason: 3, edit pool: pool.as_mut_slice(), start: 1)
+	if not full.ok or not full.refused or full.value.name.count!=14: return 10
+	let expected=b"text-transform"
+	for i in 0..<expected.len:
+		if pool[i+1]!=expected[i]: return 11
+	let good=la_tree_refusal_value(reason: 0, edit pool: pool.as_mut_slice(), start: 15)
+	if not good.ok or good.refused: return 12
+	let bad=la_tree_refusal_value(reason: 0, edit pool: pool.as_mut_slice(), start: 16)
+	if bad.ok: return 13
+	var s=la_box_style_default()
+	s.display=LA_DISPLAY_CONTENTS
+	s.writing=LaWriting(mode: LA_WRITING_MODE_SIDEWAYS_RL, direction: 0)
+	let t=la_tree_init_text_style()
+	var h: FixedArray[u64, 1]=fixed_new()
+	if la_box_style_layout_refusal(s:, text: b"x", t:, h: h.as_slice())!=1: return 14
+	if la_box_style_layout_refusal(s:, text: b" ", t:, h: h.as_slice())!=0: return 15
+	return 0
+
+pub fn test_la_tree_values() -> u32:
+	facets fuel
+	var data: FixedArray[u64, 24]=fixed_new()
+	var f=la_tree_init_flex_outset()
+	if f.fixed!=0 or f.by.top!=0: return 1
+	f.fixed=-5
+	let _=la_tree_write_flex_outset(edit m: data.as_mut_slice(), at: 1, v: f)
+	let back=la_tree_read_flex_outset(m: data.as_slice(), at: 1)
+	if back.fixed!=-5: return 2
+	var g=la_tree_init_grid_auto_repeat()
+	if g.fit or g.at!=0 or g.tracks.count!=0: return 3
+	g.at=7
+	g.fit=true
+	g.tracks=LaSpan(start: 10, count: 2)
+	let _=la_tree_write_grid_auto_repeat(edit m: data.as_mut_slice(), at: 6, v: g)
+	let read=la_tree_read_grid_auto_repeat(m: data.as_slice(), at: 6)
+	if not read.fit or read.at!=7 or read.tracks.start!=10 or read.tracks.count!=2: return 4
+	var calc=la_tree_init_calc_expression()
+	calc.fraction=0.25
+	let _=la_tree_write_calc_expression(edit m: data.as_mut_slice(), at: 10, v: calc)
+	let v=la_tree_fixture_calc(0)
+	if not la_length_value_is_percentage_in(v:, h: data.as_slice(), table: LaSpan(start: 10, count: 1)): return 5
+	let kw=la_length_value_intrinsic_keyword(la_tree_wire_keyword(3))
+	if not kw.present or kw.id!=2: return 6
+	if la_length_value_intrinsic_keyword(la_tree_wire_keyword(4)).present: return 7
+	let font=la_font_style_default()
+	if font.size!=16.0 or font.weight!=400 or font.features!=0: return 8
+	let align=la_grid_alignment_default()
+	if align.tag!=0 or align.align_self!=0 or align.safe or la_line_count_default()!=2: return 9
+	if not la_display_is_grid_like(LA_DISPLAY_INLINE_GRID) or la_display_is_grid_lanes(LA_DISPLAY_GRID): return 10
+	if not la_display_is_grid_like(LA_DISPLAY_GRID_LANES) or not la_display_is_grid_lanes(LA_DISPLAY_INLINE_GRID_LANES): return 11
+	if la_tree_project_flex(bits: 57, axis: 2, keyword: 0, write: false)!=3: return 12
+	if la_tree_project_flex(bits: 57, axis: 1, keyword: 0, write: false)!=2: return 13
+	var s=la_box_style_default()
+	var host=s.host
+	host.box_sizing=1
+	s.host=host
+	if la_box_style_ratio_box_sizing(s)!=1: return 14
+	s.aspect_ratio_content_box=true
+	if la_box_style_ratio_box_sizing(s)!=0: return 15
+	return 0
+
+pub fn test_la_tree_buffers() -> u32:
+	facets fuel
+	var h: FixedArray[u64, 12]=fixed_new()
+	var m: FixedArray[u64, 80]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return 1
+	let key=LaNodeKey(index: 0, generation: 7)
+	m[0]=3
+	m[1]=1
+	m[24]=7
+	m[25]=1
+	m[28]=2
+	if not la_layout_tree_mutations(m.as_slice()) or not la_layout_tree_contains(m: m.as_slice(), node: key): return 2
+	if not la_simple_tree_touch(edit m: m.as_mut_slice(), key:) or m[27]!=3: return 3
+	if la_layout_tree_style_epoch(m: m.as_slice(), node: key)!=2: return 4
+	m[6]=1
+	m[7]=0x100000000
+	if la_tree_journal(edit m: m.as_mut_slice(), edit removed: h.as_mut_slice(), key:): return 5
+	if la_tree_mutations_removed_nodes(edit m: m.as_mut_slice())!=0x100000000: return 6
+	let id=la_tree_alloc(edit h: h.as_mut_slice(), words: 2)
+	h[id]=41
+	h[id+1]=42
+	if la_tree_resize(edit h: h.as_mut_slice(), id:, count: 2, need: 2)!=id: return 7
+	if la_tree_resize(edit h: h.as_mut_slice(), id:, count: 2, need: 5)!=0 or h[id]!=41: return 8
+	let next=la_tree_resize(edit h: h.as_mut_slice(), id:, count: 2, need: 4)
+	if next==0 or next==id or h[next]!=41 or h[next+1]!=42 or h[1]!=as_u64(id): return 9
+	return 0
