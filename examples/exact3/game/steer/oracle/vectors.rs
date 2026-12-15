@@ -1,7 +1,12 @@
+use exact_game_math::floor;
+include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
     receipt::cases();
     moves();
+    for bits in [0x80000000,0x40490fda,0x40490fdb,0x40490fdc,0xc0490fdb,0x40c90fda,0x40c90fdb,0x41200000,0xc1200000] {
+        println!("f32_to_bits(st_wrap(f32_from_bits({bits})))=={}",wrap_angle(f32::from_bits(bits)).to_bits());
+    }
     blends();
     school::cases();
     std::panic::set_hook(Box::new(|_|{}));
