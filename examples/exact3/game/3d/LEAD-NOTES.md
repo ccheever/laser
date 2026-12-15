@@ -70,3 +70,9 @@ Commit 31294e094 reserved visibility after the 07:54 fetch at 49a000de2.
 There was no group directory on the shared ref. Five open groups need
 this row directly or transitively. The [visibility interface](visibility/README.md)
 keeps renderer-owned bound identifiers opaque.
+
+## Models
+
+Commit 97239f8d8 reserved models after checking the shared ref at 49a000de2.
+Four open groups depend on it. The [models interface](models/README.md)
+uses the existing look, arrival and asset records. No layouts changed.
