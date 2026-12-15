@@ -1,5 +1,15 @@
 # JavaScript API audit response
 
+## Round 3
+
+**G2. Adapter controls.** Six independent examples vary the rule, numeric argument and retirement fault. Every trace now exercises both a successful list and a refused one. Each bypass must reduce the associated K call count and change the public trace. Each altered answer must change the trace after the binding ran. This includes the message for a refused list. An input-specific substitution outside the tested paths could still escape these controls.
+
+**G3. Runtime errors.** The adapter now checks binding results, dispatcher requests, record indices and lengths, shape IDs, UTF-8 views, option children and collection counts. An invalid plan projection returns BadArguments. A failed operation during dispatcher construction or a call returns a runtime fault through the existing error channel. The instrumented check injects an invalid render length, unknown tape tag, impossible string span, missing child, excessive count, bad dispatcher action, bad record length and unknown fault. A panic or unchanged trace fails the check. Infallible methods have no error channel. They use conservative fallback values on binding failure, including Forbidden for a failed access lookup. These fallbacks are outside the Rust parity claim. Exhaustion and inputs beyond the u32 slice ABI remain unverified.
+
+**n6. Table order.** The check swaps the last two JA_SCRUB bytes in the portable replay. The existing vectors verify the order. The runtime adapter and constant projection depend on K as before. Rust const evaluation still cannot enter the K binding, so execution_mode.rs remains partial.
+
+The full check compares the base files with snapshot 007. The earlier sections below describe the preceding audit rounds.
+
 ## Round 2
 
 **G2. Result checks.** The instrumented entry example now runs independently on three traces. They use different runtime fault variants, global names, modes and numeric payloads. Each trace starts in a fresh process, so a cached prefix from the previous call cannot hide a change. The driver checks the original trace, each early return and each altered K answer separately for each input. The evidence records the calls, changed-result digests and bypasses in entry_cases. The generator and session tests still use the uninstrumented bindings. These controls sample inputs and cannot exclude a substitution confined to an untested branch.
