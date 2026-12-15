@@ -85,8 +85,8 @@ def tests(run,work,rust,modules):
     result+="\n"
     (work/"integrated.log").write_text(result)
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
-    counts,rejected=compare(work,rust,baseline,result)
-    return dict(tests_by_file=counts,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    counts,rejected,dependent=compare(work,rust,baseline,result)
+    return dict(tests_by_file=counts,dependent_calls=dependent,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 

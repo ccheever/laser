@@ -278,10 +278,10 @@ files, including the case of a successful rename followed by failed sync.
 | --- | ---: | --- |
 | Local K | 2,431 | All non-vendored product files |
 | Borrowed K | 1,587 | Trust, SHA-512 and base 001 text |
-| Driver Rust | 3,579 | Includes both delivery and trust fragments |
+| Driver Rust | 3,591 | Includes both delivery and trust fragments |
 | Driver Python | 642 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 454 | 240 Rust, 214 Python under adapter |
-| Remaining oracle and runner | 2,748 | 1,093 Rust, 1,203 K, 429 Python, 11 JavaScript and 12 shell |
+| Integration and timing helpers | 496 | 242 Rust, 254 Python under adapter |
+| Remaining oracle and runner | 3,152 | 1,097 Rust, 1,579 K, 457 Python, 11 JavaScript and 8 shell |
 | Matching original delivery lines | 2,069 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
@@ -289,9 +289,9 @@ The two matching-line estimates use exact ordered blocks from Python
 SequenceMatcher in corresponding files. They include imports, declarations,
 comments, braces and platform-specific code. They exclude the test files,
 generated bindings and newly inserted helper files. They are indicators
-of remaining Rust, not counts of executed decisions. The supplied inventory
-adds one line per file compared with splitlines. Coverage retains the
-supplied counts. Neither adapter code nor inherited Rust earns port credit.
+of remaining Rust. The supplied inventory adds one line per file compared
+with wc -l. Coverage uses the latter, 10,783 lines over 24 files. Adapter
+code and inherited Rust receive no port credit.
 
 [observed] The driver is still too thick. Rust constructs and decodes typed
 serde records, converts errors, keeps and drops file descriptors, allocates
@@ -415,9 +415,9 @@ the same signing fixture, stages a manifest and one six-byte blob,
 activates the update, launches, records first pixel, explicitly rolls
 back and prunes. Both release builds use the release profile with symbols
 retained to verify linkage. Each has one warmup, then nine pairs in
-alternating order. GNU time reports the child peak RSS. The parent
-measures launch through exit in nanoseconds, including process startup
-and the time wrapper. Compilation and the subsequent restart probe are
+alternating order. The parent collects child peak RSS using wait4
+and converts Darwin bytes to KiB. It measures launch through exit in
+nanoseconds, including process startup. Compilation and the subsequent restart probe are
 excluded. The K run here includes all remaining Rust work.
 
 | Measurement | Rust | Mixed K and Rust |

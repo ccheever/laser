@@ -34,12 +34,14 @@ def compare(work,rust,baseline,result):
     tests={n.split("::")[-1]:n for n in stock}
     out=["file\tcase\tpassed_both\tobserved_K_calls"]
     counts={}
+    delivery=set()
     for path in sorted((rust/"delivery").rglob("*.rs")):
         if "tests" not in path.parts and not path.name.endswith("_tests.rs"): continue
         file=path.relative_to(rust).as_posix()
         names=re.findall(r"#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)",path.read_text())
         assert len(names)==path.read_text().count("#[test]"),file
         stats=dict(declared=len(names),passed=0,observed=0)
+        delivery.update(names)
         for name in sorted(names):
             functions=hits.get(name,[])
             passed=name in tests
@@ -52,6 +54,10 @@ def compare(work,rust,baseline,result):
             if stats["passed"]!=stats["observed"]:
                 raise MissingCall((file,stats))
     assert sum(s["observed"] for s in counts.values())>0
+    # The only second package selected by the runner is exact-apple-delivery.
+    dependent={name:hits.get(name,[]) for name in sorted(tests.keys()-delivery)}
+    if not dependent or not all(dependent.values()):
+        raise MissingCall(("exact-apple-delivery",dependent))
     # Compare the union over cases present on this platform. Test scheduling
     # and shared workers can move observations between individual tests.
     with Path("oracle/cases.tsv").open() as reference:
@@ -73,4 +79,4 @@ def compare(work,rust,baseline,result):
             rejected.append(symbol)
     assert set(rejected)==required
     (work/"cases.tsv").write_text("\n".join(out)+"\n")
-    return counts,rejected
+    return counts,rejected,dependent
