@@ -7,6 +7,9 @@ src=here.parent
 root=src.parent
 sys.path.insert(0,str(root/'oracle'))
 import join
+from adapter.install import project,install
+from deps import prefix
+from adapter.integrate import observe,integrate
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes'
 work.mkdir(exist_ok=True,parents=True)
@@ -30,6 +33,7 @@ def prepare():
     shutil.copytree(Path(env['RUST_TREE']).resolve(),overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
     shutil.copy(here/'cases.rs',lower/'attribute_cases.rs')
+    project(lower)
 
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def harvest():
@@ -48,13 +52,16 @@ if not mode:
 parts=(src/'sources.txt').read_text().splitlines()
 body='\n'.join(join.joined(src/p) for p in parts)
 shutil.copy(root/'types.lsrk',work/'types.lsrk')
+deps=prefix(root,body,join)
 def library(body):
-    return join.import_records(join.library()+'\n'+body)
+    return join.import_records(deps+'\n'+body)
 source=library(body)
 (work/'attributes.lsrk').write_text(source)
 def build():
     run('native',laser,'build','attributes.lsrk','--release','--lean','--static-lib','libattributes.a','--emit-abi','abi',rung=1)
-    run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024','-O','abi/attributes.rs','-L','.','-l','static=attributes','-o','libcl_ffi.rlib',rung=1)
+    entries=observe(work,body)
+    run('ffi','rustc','--crate-name','cl_ffi','--crate-type=rlib','--edition=2024','-O','observed.rs','-L','.','-l','static=attributes','-o','libcl_ffi.rlib',rung=1)
+    return entries
 if mode==['bench']:
     from bench import measure
     build()
@@ -64,7 +71,7 @@ groups=collections.defaultdict(list)
 for row in vectors.read_text().splitlines():
     group,expr=row.split(' ',1)
     groups[group].append(expr)
-tests=''
+tests=(here/"tests.lsrk").read_text()
 for group,rows in groups.items():
     for i in range(0,len(rows),8):
         tests+=f'\npub fn test_cl_attributes_{group}_{i}() -> bool:\n  facets fuel\n'
@@ -78,16 +85,27 @@ assert passed==total>0 and '3-arm parity' in parity
 if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-faults=[('b"column"','b"columN"','div')]
+faults=[('b"row"','b"roW"','div'),('if not explicit: shrink=true','if not explicit: shrink=false','scroll')]
 for old,new,group in faults:
     assert old in body
     (work/'fault.lsrk').write_text(library(body.replace(old,new,1))+tests)
     failed=run('fault_'+group,laser,'test','fault.lsrk',negative=True)
     assert 'FAIL test_cl_attributes_'+group in failed,failed[-1500:]
+entries=build()
+portable=source+tests.replace('pub fn test_cl_attributes_', '@export_abi\npub fn test_cl_attributes_')
+(work/'portable.lsrk').write_text(portable)
+wasm=[laser,'build','portable.lsrk','--target=wasm32','--release','--lean']
+for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
+    wasm+=['--wasm-export','laser_'+name]
+run('wasm',*wasm)
+print(run('wasm_run','node',here/'wasm.js',str(total)))
+if mode: sys.exit(0)
+results=integrate(work,overlay,lower,run,entries,vectors.read_text())
 def digest(b): return hashlib.sha256(b).hexdigest()
 result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1).strip(),
     pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),laser_sha256=digest(Path(laser).read_bytes()),
     source_sha256=digest(source.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
-    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)))
+    rung2=dict(commands=commands[2],tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults),wasm=total),
+    rung3=dict(commands=commands[3],results=results))
 (src/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')

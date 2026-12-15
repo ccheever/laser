@@ -3,5 +3,5 @@ contract/lower/src/attrs.rs,690,src,untouched,0,,Interface only
 contract/lower/src/handlers.rs,172,src,untouched,0,,Interface only
 contract/lower/src/match_view.rs,831,src,untouched,0,,Interface only
 contract/lower/src/routes.rs,1327,src,untouched,0,,Interface only
-contract/lower/src/scroll_bounds.rs,163,src,untouched,0,,Interface only
+contract/lower/src/scroll_bounds.rs,163,src,complete,1,scroll_bounds.lsrk shared.lsrk,All predicates and diagnostic. Integration running.
 contract/lower/src/tables.rs,338,src,partial,2,tables.lsrk,Wrapper predicate only

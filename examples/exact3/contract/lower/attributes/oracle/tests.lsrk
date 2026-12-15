@@ -1,0 +1,22 @@
+fn cl_attributes_result(r: u64, dst,expected: Slice[u8], pos: u32) -> bool:
+  if r==CL_TAGS_BAD or as_u32(r)>dst.len: return false
+  if as_u32(r>>32)!=pos: return false
+  return cl_same(a:dst.take(as_u32(r)),b:expected)
+
+fn cl_attributes_scroll_case(tag,fixed,a: Slice[u8], flags: u32, lo,hi,free: Slice[u8]) -> bool:
+  facets fuel
+  var tmp: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var v=sc_flag(on:cl_scroll_bounds_stacks(tag:,fixed:,a:),mask:1)
+  for i in 0..<2:
+    v=v*2+sc_flag(on:cl_scroll_bounds_insets_bound(a:,inline:i==1),mask:1)
+    v=v*2+cl_scroll_bounds_bounded_column(tag:,a:,inherited:i==1,edit scratch:tmp.as_mut_slice())
+    for j in 0..<2:
+      v=v*2+cl_scroll_bounds_shrinking_scroll(a:,bounded:i==1,scroller:j==1,edit scratch:tmp.as_mut_slice())
+  if v!=flags: return false
+  let r=cl_scroll_bounds(a:,stacks:true,bounded:false,edit scratch:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if not cl_attributes_result(r:,dst:dst.as_slice(),expected:lo,pos:0): return false
+  let h=cl_scroll_bounds(a:,stacks:true,bounded:true,edit scratch:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if not cl_attributes_result(r:h,dst:dst.as_slice(),expected:hi,pos:0): return false
+  let f=cl_scroll_bounds(a:,stacks:false,bounded:false,edit scratch:tmp.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return cl_attributes_result(r:f,dst:dst.as_slice(),expected:free,pos:0)

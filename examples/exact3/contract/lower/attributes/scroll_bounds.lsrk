@@ -1,0 +1,144 @@
+// Compare authored CSS after Unicode trim and ASCII folding. Fixed style
+// values and the bounded-column predicate deliberately use raw spelling.
+fn cl_attributes_css(s, word: Slice[u8], fold, prefix: bool) -> bool:
+  if fold:
+    let t=cl_tags_trim(s)
+    let v=s.take(as_u32(t)).tail(as_u32(t>>32))
+    if prefix: return v.len>=word.len and sc_ci(a:v.take(word.len),b:word)
+    return sc_ci(a:v,b:word)
+  if prefix: return s.len>=word.len and s.eq_at(0,word)
+  return cl_same(a:s,b:word)
+
+fn cl_attributes_stack_word(a: Slice[u8], p: u32, direction, fold: bool) -> u32:
+  if p==CL_NONE: return 1
+  if a[p]!=1: return 0
+  let s=a.take(cl_tags_after(a:,p:)).tail(cl_tags_start(a:,p:))
+  if direction:
+    if cl_attributes_css(s:,word:b"column",fold:,prefix:true): return 2
+    return 1
+  if cl_attributes_css(s:,word:b"grid",fold:,prefix:false) or cl_attributes_css(s:,word:b"inline-grid",fold:,prefix:false): return 0
+  if cl_attributes_css(s:,word:b"flex",fold:,prefix:false) or cl_attributes_css(s:,word:b"inline-flex",fold:,prefix:false): return 2
+  return 1
+
+fn cl_attributes_cascade(fixed,a,name: Slice[u8], direction: bool) -> u32:
+  let p=cl_tags_get(a:,name:,last:true)
+  if p!=CL_NONE: return cl_attributes_stack_word(a:,p:,direction:,fold:true)
+  if direction: return cl_attributes_stack_word(a:fixed,p:cl_tags_get(a:fixed,name:b"flex_direction",last:false),direction:,fold:false)
+  return cl_attributes_stack_word(a:fixed,p:cl_tags_get(a:fixed,name:,last:false),direction:,fold:false)
+
+@export_abi
+pub fn cl_scroll_bounds_stacks(tag,fixed,a: Slice[u8]) -> bool:
+  if not cl_text(tag) or not cl_tags_valid(fixed) or not cl_tags_valid(a): return false
+  if cl_same(a:tag,b:b"canvas"): return false
+  let display=cl_attributes_cascade(fixed:,a:,name:b"display",direction:false)
+  if display!=2: return display==1
+  return cl_attributes_cascade(fixed:,a:,name:b"flex-direction",direction:true)==2
+
+fn cl_attributes_insets(a: Slice[u8], inline: bool) -> bool:
+  let p=cl_tags_get(a:,name:b"position",last:true)
+  if p==CL_NONE or cl_attributes_word(a:,p:,word:b"static") or cl_attributes_word(a:,p:,word:b"relative") or cl_attributes_word(a:,p:,word:b"sticky"): return false
+  if cl_attributes_has(a:,name:b"inset"): return true
+  let top=cl_attributes_has(a:,name:b"top") or cl_attributes_has(a:,name:b"inset-block-start")
+  if top and (cl_attributes_has(a:,name:b"bottom") or cl_attributes_has(a:,name:b"inset-block-end")): return true
+  if not inline: return false
+  if cl_attributes_has(a:,name:b"left") and cl_attributes_has(a:,name:b"right"): return true
+  return cl_attributes_has(a:,name:b"inset-inline-start") and cl_attributes_has(a:,name:b"inset-inline-end")
+
+@export_abi
+pub fn cl_scroll_bounds_insets_bound(a: Slice[u8], inline: bool) -> bool:
+  return cl_tags_valid(a) and cl_attributes_insets(a:,inline:)
+
+fn cl_attributes_dimension(a,name: Slice[u8]) -> bool:
+  let p=cl_tags_get(a:,name:,last:true)
+  if p==CL_NONE: return false
+  if a[p]!=1: return true
+  let s=a.take(cl_tags_after(a:,p:)).tail(cl_tags_start(a:,p:))
+  return not cl_attributes_css(s:,word:b"auto",fold:true,prefix:false)
+
+// Bits 0 and 1 mark bounding grow and basis. Bit 2 permits shrink.
+// Keep the last explicit shrink even across a later shorthand.
+fn cl_attributes_flex(a: Slice[u8], edit scratch: Slice[u8]) -> u32:
+  facets fuel
+  var grow=false
+  var basis=false
+  var shrink=true
+  var explicit=false
+  var p: u32=0
+  var factors: FixedArray[u64,2]=fixed_new()
+  while p<a.len:
+    let k=a[p]
+    let start=cl_tags_start(a:,p:)
+    let end=cl_tags_after(a:,p:)
+    let s=a.take(end).tail(start)
+    if cl_tags_named(a:,p:,name:b"flex"):
+      grow=true
+      basis=true
+      if not explicit: shrink=true
+      if cl_attributes_numeric(k):
+        grow=cl_attributes_number(a:,p:)>0.0
+        basis=false
+      else if k==1:
+        let r=cl_values_flex_longhands(kind:1,text:s,bits:0,edit factors:factors.as_mut_slice(),edit dst:scratch)
+        if (r>>32)==1:
+          grow=f64_from_bits(factors[0])>0.0
+          basis=cl_values_flex_basis_bounds(scratch.take(as_u32(r)))
+          if not explicit: shrink=f64_from_bits(factors[1])>0.0
+        else if (r>>32)!=3: return CL_NONE
+    else if cl_tags_named(a:,p:,name:b"flex-grow"):
+      grow=not cl_attributes_numeric(k) or cl_attributes_number(a:,p:)>0.0
+    else if cl_tags_named(a:,p:,name:b"flex-basis"):
+      basis=k!=1 or cl_values_flex_basis_bounds(s)
+    else if cl_tags_named(a:,p:,name:b"flex-shrink"):
+      explicit=true
+      shrink=not cl_attributes_numeric(k) or cl_attributes_number(a:,p:)>0.0
+    p=end
+  return sc_flag(on:grow,mask:1)|sc_flag(on:basis,mask:2)|sc_flag(on:shrink,mask:4)
+
+fn cl_attributes_shrinks(a: Slice[u8], bounded,scroller: bool, flex: u32) -> bool:
+  if not bounded or (flex&4)==0: return false
+  let p=cl_tags_get(a:,name:b"min-height",last:true)
+  if p==CL_NONE: return scroller
+  return cl_attributes_numeric(a[p]) and cl_attributes_number(a:,p:)==0.0
+
+@export_abi
+pub fn cl_scroll_bounds_shrinking_scroll(a: Slice[u8],bounded,scroller: bool,edit scratch: Slice[u8]) -> u32:
+  if not cl_tags_valid(a): return CL_NONE
+  let flex=cl_attributes_flex(a:,edit scratch:)
+  if flex==CL_NONE: return CL_NONE
+  return sc_flag(on:cl_attributes_shrinks(a:,bounded:,scroller:,flex:),mask:1)
+
+fn cl_attributes_column_word(a,name,word: Slice[u8], fallback,prefix: bool) -> bool:
+  let p=cl_tags_get(a:,name:,last:true)
+  if p==CL_NONE or a[p]!=1: return fallback
+  let s=a.take(cl_tags_after(a:,p:)).tail(cl_tags_start(a:,p:))
+  return cl_attributes_css(s:,word:,fold:false,prefix:)
+
+@export_abi
+pub fn cl_scroll_bounds_bounded_column(tag,a: Slice[u8], inherited: bool, edit scratch: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(tag) or not cl_tags_valid(a): return CL_NONE
+  let fallback=cl_same(a:tag,b:b"column") or cl_same(a:tag,b:b"button")
+  if not cl_attributes_column_word(a:,name:b"display",word:b"flex",fallback:,prefix:false): return 0
+  if not cl_attributes_column_word(a:,name:b"flex-direction",word:b"column",fallback:,prefix:true): return 0
+  var p: u32=0
+  while p<a.len:
+    if cl_tags_named(a:,p:,name:b"height") or cl_tags_named(a:,p:,name:b"max-height"):
+      if not cl_attributes_word(a:,p:,word:b"auto"): return 1
+    p=cl_tags_after(a:,p:)
+  return cl_scroll_bounds_shrinking_scroll(a:,bounded:inherited,scroller:cl_same(a:tag,b:b"scroll"),edit scratch:)
+
+@export_abi
+pub fn cl_scroll_bounds(a: Slice[u8], stacks,bounded: bool,edit scratch: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_tags_valid(a): return CL_TAGS_BAD
+  if not stacks or cl_attributes_has(a:,name:b"height") or cl_attributes_has(a:,name:b"max-height"): return 0
+  var p: u32=0
+  while p<a.len:
+    if cl_tags_named(a:,p:,name:b"overflow-y") and cl_attributes_word(a:,p:,word:b"hidden"): return 0
+    p=cl_tags_after(a:,p:)
+  let flex=cl_attributes_flex(a:,edit scratch:)
+  if flex==CL_NONE: return CL_TAGS_BAD
+  if (flex&3)!=0 or cl_attributes_insets(a:,inline:false): return 0
+  if cl_attributes_dimension(a:,name:b"aspect-ratio") and cl_attributes_dimension(a:,name:b"width"): return 0
+  if cl_attributes_shrinks(a:,bounded:,scroller:true,flex:): return 0
+  return cl_attributes_error(p:0,msg:b"lower-scroll-unbounded\x00`scroll` has no `height`, `max-height`, or `flex`, and its parent stacks it top to bottom, so it will grow with its content and never scroll",edit dst:)

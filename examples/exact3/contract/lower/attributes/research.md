@@ -8,3 +8,11 @@ The initial K samples were slower. RSS includes launcher high water and
 cannot resolve an allocation difference here. Neither predicate allocates.
 The workload isolates a name test and gives no integrated speed estimate.
 Shipping Rust remains in place.
+
+Scroll lowering reuses the sibling tags stream, kernel schema comparison
+and values flex projection. The adapter lends the input rows and scratch.
+K chooses precedence, grows no persistent state and publishes one diagnostic
+on refusal. An early run failed 10 of 16 groups on all three arms. Fixed
+StyleId names use flex_direction while authored names use flex-direction.
+The corrected 16 groups passed native, forced checks, Pilot and Wasm.
+The compiler retained 153 checks and certified 304 for this join.
