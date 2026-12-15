@@ -63,7 +63,7 @@ for target in ["native64","wasm32"]:
 build=run(laser,"build",source,"--lean","--release","--target=native64",
           "--emit-abi",work,"--static-lib",work/"libreader.a",rung=1)
 exports=("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write","base_toml_project","base_toml_render",
-         "base_toml_new","base_toml_view","base_toml_at","base_toml_insert",
+         "base_toml_balance","base_toml_new","base_toml_view","base_toml_at","base_toml_insert",
          "base_toml_remove","base_toml_extend","base_toml_retain")
 for name in exports:
     assert name+"  certify no_alloc (compiler checks passed)" in build
@@ -113,6 +113,26 @@ consumer.write_text(Path("oracle/imports.lsrk").read_text()+contracts)
 r2["imports"]=json.loads(run(laser,"test",consumer,"--json"))["passed"]
 assert r2["imports"]==2
 tests="\n"+Path("oracle/replay.lsrk").read_text()+"\n"+contracts+"\n"+vectors
+# Only the scratch FFI copy has the bypass switch. A skipped entry
+# returns an empty result and leaves all caller storage untouched.
+skip_groups={"compare":["base_toml","base_toml_sorted","base_toml_get","base_toml_diagnostic"],
+             "schema":["base_toml_project"],"render":["base_toml_render"],
+             "maps":["base_toml_"+x for x in ("new","at","view","insert","remove","extend","retain")]}
+bindings=Path(os.environ["BINDINGS"])
+ffi=bindings.read_text()
+for names in skip_groups.values():
+    for name in names:
+        start=ffi.index("pub fn "+name+"(")
+        pos=ffi.index("{",start)+1
+        result="false" if "Result<bool" in ffi[start:pos] else ("-1" if "Result<i64" in ffi[start:pos] else "0")
+        ffi=ffi[:pos]+f"""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("SKIP_K").as_deref() == Ok("{name}")) {{
+        eprintln!("skipped {name}");
+        return Ok({result});
+    }}
+"""+ffi[pos:]
+bindings.write_text(ffi)
 linked("schema")
 typed=run(bin_dir/"schema","vectors")
 assert typed==Path("oracle/projections.lsrk").read_text()
@@ -146,6 +166,16 @@ print(*r2["render"],sep="\n",flush=True)
 linked("maps")
 r2["maps"]=run(bin_dir/"maps","1000000").splitlines()
 print(*r2["maps"],sep="\n",flush=True)
+r2["bypasses"]=[]
+for program,names in skip_groups.items():
+    for name in names:
+        cmd=[bin_dir/program,"4"]
+        r2["commands"].append(f"SKIP_K={name} $BIN/{program} 4")
+        result=bounded(cmd,env=dict(os.environ,SKIP_K=name),stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT,text=True,timeout=30)
+        assert result.returncode and "skipped "+name in result.stdout and "panicked" in result.stdout,(name,result.stdout[-500:])
+        r2["bypasses"].append(name)
+        print("refused bypass",name,flush=True)
 manifest=prepare(work,crate,rust)
 log=run("cargo","test","--offline","--locked","--release","--manifest-path",manifest,
         "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
@@ -167,11 +197,12 @@ info["rung3"].update(toml_units=passed[2]-1,adapter_regressions=1,toml_doctests=
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 core="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts[:5])
 def implementation(group):
-    return core+"\n"+re.sub(r"(?m)^from .*\n","",Path(group+".lsrk").read_text())
+    prefix=implementation("render") if group=="projection" else core
+    return prefix+"\n"+re.sub(r"(?m)^from .*\n","",Path(group+".lsrk").read_text())
 r2["mutations"]=mutations(laser,work,core,tests)
 r2["project_mutations"]=mutations(laser,work,implementation("projection"),project_tests,"project")
 r2["render_mutations"]=mutations(laser,work,implementation("render"),render_tests,"render")
 r2["map_mutations"]=mutations(laser,work,implementation("map"),map_tests,"map")
 print("Fresh evidence",work/"evidence.json")
 (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
-print("TOML checks passed",len(cases),"documents,",len(r2["mutations"]),"mutations")
+print("TOML checks passed",len(cases),"documents,",sum(len(v) for k,v in r2.items() if k.endswith("mutations")),"mutations")

@@ -6,3 +6,9 @@ map-detach	e[old+1]=4294967295	e[old+1]=0
 map-path	b"path contains invalid UTF-8 characters"	b"invalid path"
 map-view	if kind!=0 and tag!=kind:	if kind!=0 and tag==kind:
 map-ordinal	for j in 0..<index: node=events[node+11]	for j in 1..<index: node=events[node+11]
+map-empty	if low>text.len or high>text.len-low	if low>=text.len or high>text.len-low
+map-blank	if tag==0 or tag>14:	if false:
+map-parent	if old!=0:	if true:
+map-inline	if events[parent]>4:	if events[parent]>=4:
+map-length	keep.len!=events[parent+8]	keep.len==events[parent+8]
+map-root	tag==1: dst[6]=0	tag==1: dst[6]=1

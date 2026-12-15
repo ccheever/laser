@@ -550,6 +550,8 @@ fn bt_turn(edit e: Slice[u32], n, side: u32) -> u32:
 	return pivot
 
 pub fn base_toml_balance(edit e: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
 	let updated=bt_raise(edit e:, n:)
 	for side in 13..<15:
 		let other=27-side

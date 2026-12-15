@@ -87,3 +87,10 @@ access, 1 for Value indexing and 2 for Table indexing. Indexing failures
 return negative lengths and write the panic message to the error buffer.
 Construct literal tables with the sorted reader, inserting dynamic
 values by handle when needed. Keep all windows and live handles valid.
+
+Schema 9 reads loop defects. Schema 10 selects the optional grow field
+and converts it to a vector of integer and string pairs. Schema 11
+retains the ownership fields and converts the resulting table to Unit.
+These two Value conversions use key paths in errors and convert
+datetimes to strings, as in Rust. Schema 12 reads the tool path
+exception map. Use render.lsrk alongside projection.lsrk.

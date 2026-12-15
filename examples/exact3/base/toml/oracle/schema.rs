@@ -71,6 +71,22 @@ fn generated(id: u32, seed: u64) -> String {
             0=>format!("x{n}=true"),1=>format!("vendor=[{{path={x}}}]"),2=>format!("generator=[{{name='a{n}'}}]"),
             3=>format!("generator=[{{name='lib',command=[{x}],outputs=[]}}]"),
             _=>format!("[[generator]]\nname='gen{n}'\ncommand=['build']\noutputs=['x']\n[[vendor]]\npath='x'")},
+        9=>match mode{
+            0=>format!("unknown{n}=true"),1=>format!("defect={x}"),2=>format!("defect=[{{id='a',class={x}}}]"),
+            3=>format!("defect=[{{unit='u',other{n}=true}}]"),
+            _=>format!("[[defect]]\nid='id{n}'\nclass='c'\nplatform='p'\nunit='u'\nseed='s'\nexpect='e'")},
+        10=>match mode{
+            0=>format!("grow={x}"),1=>format!("grow=[[{x},'r']]"),2=>format!("grow=[[1,{x}]]"),
+            3=>format!("grow=[[{n}]]"),4=>format!("grow=[[{n},'b',0]]"),5=>format!("grow=[{x}]"),
+            _=>format!("ceiling=4\ngrow=[[{n},'a'],[-5,'t{n}']]")},
+        11=>match mode{
+            0=>format!("other{n}=true"),1=>format!("check={x}"),2=>format!("check='x'\npaths=[{x}]"),
+            3=>format!("check='x'\nbudget_ms={x}"),4=>format!("check='x'\nreadings_ms=[{n}]"),
+            5=>format!("check='x'\nreadings_ms=[1,2,3,4,5,{n}]"),
+            _=>format!("check='run{n}'\nmeasured_ms={n}\nprepare='t'\npackage='app'\nplatform='ignored'\ngate=1")},
+        12=>match mode{
+            0=>format!("a{n}={{}}"),1=>format!("a{n}={{reason={x}}}"),2=>format!("a{n}.hits=[{x}]"),
+            3=>format!("a{n}.other=3"),_=>format!("[x{n}]\nreason='tool'\nhits=['src']")},
         _=>match mode{
             0=>format!("wrong{n}=false"),1=>format!("exemption=[{{path={x}}}]"),2=>format!("exemption=[{{path='x{n}',category='a'}}]"),
             3=>format!("exemption=[{{path='x{n}',category='a',line_pattern='r',reason={x}}}]"),
@@ -161,13 +177,15 @@ fn check(id: u32, s: &str) -> bool {
 
 fn cases() -> Vec<(u32, String)> {
     let mut cases = vec![];
-    for id in 0..9 {
+    for id in 0..13 {
         for i in 0..12 {
             let seed = (i << 20) + 100;
             cases.push((id, generated(id, seed)));
         }
     }
     for (id,s) in [
+        (10,"grow=[[1,2001-01-01]]"),(10,"grow=[[1,0]]"),(10,"grow=[[]]"),(10,"grow=[[true,'']]"),
+        (11,"check=1"),(11,"budget_ms=-1"),(11,"check=2001-01-01"),
         (4,"check=1.2345678901234567"), (4,"check=1e-15"),
         (4,"check='q'\nreadings_ms=[1,2,3,4]"),
         (6,"owner=[{path='x',owner='y'}]"),
@@ -212,6 +230,8 @@ fn main() {
     }
     let root = std::path::PathBuf::from(std::env::var("RUST_TREE").unwrap());
     let mut real = vec![
+        (9, root.join("defects/defects.toml")),
+        (12, root.join("loop/tables/tool-path-exceptions.toml")),
         (2, root.join("apps/ahead.toml")),
         (3, root.join("Cargo.lock")),
         (5, root.join("loop/tables/units.toml")),
@@ -232,7 +252,7 @@ fn main() {
     println!("real typed documents {} mismatch 0", real.len());
 
     let n = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
-    for id in 0..9 {
+    for id in 0..13 {
         let mut seed = 0x5159e21u64;
         let mut valid = 0;
         for _ in 0..n {

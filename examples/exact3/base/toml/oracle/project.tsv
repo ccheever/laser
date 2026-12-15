@@ -11,3 +11,6 @@ prose-schema	if schema==6 and name.len==5	if schema!=6 and name.len==5
 signed-type	op>=9 and op<=13	op>=9 and op<13
 short-row	if used>rows.len or rows.len-used<10	if false
 implicit-row	if defaults<=0: return defaults	if false: return defaults
+growth-limit	if op==17 and rows[row+4]<2	if op==17 and rows[row+4]<1
+ownership	if schema==11 and row==0 and not bp_owned	if false and row==0 and not bp_owned
+value-key	if schema==11 and n!=0:	if false:

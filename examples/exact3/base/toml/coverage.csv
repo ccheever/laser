@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toml::from_str,,api,partial,3,reader.lsrk,K document reader and nine typed projections in projection.lsrk. Rust owns other schema types and reboxing
+toml::from_str,,api,partial,3,reader.lsrk,K document reader and thirteen typed projections in projection.lsrk. Rust owns other schema types and reboxing
 toml::to_string,,api,partial,2,render.lsrk,K serializes Value and Table including refusals. Rust still supplies generic Serialize visitors for other types
 toml::toml!,,api,partial,2,reader.lsrk map.lsrk,K builds the Apple manifest literal. Rust macro expansion and evaluation of Rust expressions remain external
 toml::Table::from_str,,api,complete,3,reader.lsrk diagnostic.lsrk,K table and errors. Rust adapter reboxes owned values for integration
@@ -29,7 +29,7 @@ toml::Value::as_str,,api,complete,2,reader.lsrk map.lsrk,K sorted links and type
 toml::Value::as_table,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
 toml::Value::is_table,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
 toml::Value::is_array,,api,complete,2,reader.lsrk map.lsrk,K sorted links and typed view handles. Caller owns buffer and loans. No Rust algorithm
-toml::Value::try_into,,api,partial,2,projection.lsrk,K validates and projects nine document shapes. Rust owns standalone arbitrary Deserialize and other schemas
+toml::Value::try_into,,api,partial,2,projection.lsrk,K converts growth pairs and filtered ownership Units including errors. Rust owns arbitrary other target types
 toml::Value::from,,api,complete,2,reader.lsrk map.lsrk,K constructs strings and arrays and validates path bytes. Rust supplies OS path storage
 toml::Value::try_from,,api,complete,2,reader.lsrk map.lsrk,K constructs strings and arrays and validates path bytes. Rust supplies OS path storage
 toml::Value::get_mut,,api,complete,2,reader.lsrk map.lsrk,K named or ordinal lookup and indexing failure message. Rust raises panics at its boundary
