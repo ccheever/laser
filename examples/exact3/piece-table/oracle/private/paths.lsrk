@@ -1,0 +1,31 @@
+fn pt_query_invalid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,16]=fixed_new()
+	var p=pt_state()
+	let ignored=pt_query(edit p:, edit b: b.as_mut_slice(), v: s)
+	return p.err==2
+
+fn pt_path_full(s: Slice[u8], cap: u32) -> bool:
+	facets no_gc, fuel
+	var w=pt_writer()
+	w.framed=true
+	w.pos=2-cap
+	var dst: FixedArray[u8,2]=fixed_new()
+	let ok=pt_path(edit w:, edit dst: dst.as_mut_slice(), b: s, a: pt_span(lo: 0, hi: s.len))
+	return not ok and w.full
+
+pub fn test_pt_path_extents() -> bool:
+	facets no_gc, fuel
+	let a=pt_span(lo: 0, hi: 1)
+	if pt_path_eq(b: b"a", a:, v: b""): return false
+	if not pt_path_eq(b: b"\x03", a:, v: b"\x03"): return false
+	if not pt_path_eq(b: b"\x00", a:, v: b"\x020"): return false
+	if pt_path_eq(b: b"\x00", a:, v: b"\x02"): return false
+	if pt_path_eq(b: b"\x00", a:, v: b"\x030"): return false
+	if pt_path_eq(b: b"\x00", a:, v: b"\x021"): return false
+	if not pt_query_invalid(b"\x02") or not pt_query_invalid(b"\x02/") or not pt_query_invalid(b"\x023"): return false
+	if not pt_path_full(s: b"x", cap: 0) or not pt_path_full(s: b"\x01", cap: 0) or not pt_path_full(s: b"\x02", cap: 1): return false
+	var w=pt_writer()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if not pt_path(edit w:, edit dst: dst.as_mut_slice(), b: b"\x02", a:): return false
+	return w.pos==1 and dst[0]==2
