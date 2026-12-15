@@ -37,6 +37,16 @@ def tests(run,work,rust,modules):
     path.write_text(lib[start:lib.index("\n}",start)+2]+
         "\nfn marker(bytes:[u8;17], id:BootId)->Result<Option<Option<u64>>> {\n"+
         boot[flag:boot.index("\n    }",flag)]+"\n}\n")
+    # Exercise the actual admission adapter including refusal rendering.
+    source=Path(__file__).parent
+    evolution=(source/"evolution.rs").read_text()
+    packet=(source/"evolution_packet.rs").read_text()
+    with path.open("a") as out:
+        out.write("mod admission { use exact_delivery::{PlanFormatContract,PlanTableRequirements};\n")
+        out.write((source/"packet.rs").read_text())
+        out.write(packet[packet.index("fn contract("):])
+        out.write(evolution[evolution.index("pub fn check_plan_format_contract"):evolution.index("fn verdict(")])
+        out.write("}\n")
     probe=work/"generated"
     run("rustc","--edition=2021","-Cpanic=abort","-Copt-level=3",
         "-Ldependency="+str(work/"deps"),"-Lnative="+str(work),
@@ -46,7 +56,7 @@ def tests(run,work,rust,modules):
     counts,accepted=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
     generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
-                        "check_asset_path","marker","directory_entry","receipt_length"),counts,strict=True))
+                        "check_asset_path","marker","directory_entry","check_plan_format_contract","receipt_length"),counts,strict=True))
     accepted=dict(zip(list(generated)[1:-1],accepted,strict=True))
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),

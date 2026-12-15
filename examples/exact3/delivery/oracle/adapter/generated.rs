@@ -23,8 +23,8 @@ impl Seed {
 
 fn main() {
     let mut random = Seed(0xbf15_0ebe_dcda_7131);
-    let mut counts = [0usize; 8];
-    let mut accepted = [0usize; 6];
+    let mut counts = [0usize; 9];
+    let mut accepted = [0usize; 7];
     for i in 0..1_000_000 {
         let mut digest = [0; 32];
         for byte in &mut digest {
@@ -166,8 +166,56 @@ fn main() {
             u64::from_le_bytes(bytes[..8].try_into().unwrap()),
             "{i} {bytes:?}"
         );
-        counts[7] += 1;
+        counts[8] += 1;
     }
+    for i in 0..1_000_000 {
+        let mut mask = || {
+            let mut s = String::from(random.pick(&[
+                "",
+                "+",
+                "-",
+                "0x",
+                "",
+                "",
+                "000000000000000000000000000000000",
+            ]));
+            for _ in 0..random.next() % 38 {
+                s.push(b"0123456789ABCDEFabcdef"[random.next() % 22] as char);
+            }
+            if random.next() % 8 == 0 {
+                s.push(random.pick(&["é", "g", "_", "\n", " ", "\0"]));
+            }
+            s
+        };
+        let host = stock::PlanFormatContract {
+            format_version: 7,
+            core_digest: String::new(),
+            admitted_tables_mask: mask(),
+            optional_table_digests: Default::default(),
+        };
+        let bundle = stock::PlanTableRequirements {
+            format_version: 7,
+            core_digest: String::new(),
+            required_tables_mask: mask(),
+            optional_table_digests: Default::default(),
+        };
+        let result = admission::check_plan_format_contract(&host, &bundle);
+        assert_eq!(
+            result,
+            stock::check_plan_format_contract(&host, &bundle),
+            "{i} {host:?} {bundle:?}"
+        );
+        counts[7] += 1;
+        accepted[6] += result.is_ok() as usize;
+    }
+    use std::io::{Cursor, Seek, SeekFrom};
+    let msg = Cursor::new(Vec::<u8>::new())
+        .seek(SeekFrom::Current(-1))
+        .unwrap_err();
+    assert_eq!(
+        msg.to_string(),
+        "invalid seek to a negative or overflowing position"
+    );
     println!("{counts:?}");
     println!("{accepted:?}");
 }

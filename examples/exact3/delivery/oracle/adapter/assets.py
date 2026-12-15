@@ -22,7 +22,7 @@ def install_assets(body,here,read,write):
             SeekFrom::End(n)=>(2,n.unsigned_abs(),n<0),
         };
         delivery_k::assets::del_seek(&mut self.position,self.data.len() as u64,mode,mag,neg)
-            .unwrap().then_some(self.position[0]).ok_or_else(||io::ErrorKind::InvalidInput.into())''')
+            .unwrap().then_some(self.position[0]).ok_or_else(||io::Error::new(io::ErrorKind::InvalidInput,"invalid seek to a negative or overflowing position"))''')
     write("assets",a)
     write("lib",body(read("lib"),"fn check_asset_path(",'''
     delivery_k::assets::del_path(name.as_bytes()).unwrap().then_some(()).ok_or_else(||Error::AssetPath(name.into()))'''))
