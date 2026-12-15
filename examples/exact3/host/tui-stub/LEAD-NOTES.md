@@ -100,27 +100,32 @@ not free the rest of a source file.
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | reload.rs |
+| ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | reload.rs |
 
 ### kernel
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | kernel_override.rs |
+| ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | kernel_override.rs |
 
 ### build
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | ipc.rs, supervisor.rs, bin/exact_tui_build.rs |
+| ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | ipc.rs, supervisor.rs |
 
 ### worker
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | worker.rs |
+| ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | worker.rs |
 
 ### driver
 
 | Rust owner | Module | Operations prefix | Waiting rows |
 | --- | --- | --- | --- |
 | ArtifactBytes | artifact.lsrk | tui_artifact | dev_driver.rs, bin/exact_tui_stub.rs |
+| ReloadDiagnostic | reload_diagnostic.lsrk | tui_reload_diagnostic | dev_driver.rs |

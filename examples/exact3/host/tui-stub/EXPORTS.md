@@ -52,3 +52,4 @@ The VM or platform supplies the actual completion.
 | Module | Public record | Functions | Purpose or hook order |
 | --- | --- | --- | --- |
 | artifact.lsrk | TuiArtifact | tui_artifact_create, tui_artifact_find, tui_artifact_edit | Versioned plan and bytecode spans, presence mask and epoch |
+| reload_diagnostic.lsrk | TuiReloadDiagnosticRow | tui_reload_diagnostic_create, tui_reload_diagnostic_find, tui_reload_diagnostic_edit | TuiDiagnostic |
