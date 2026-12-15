@@ -10,10 +10,19 @@ if [[ -n ${RUST_TREE:-} ]]; then export RUST_TREE="$(realpath "$RUST_TREE")"; fi
 w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(realpath "$w")"
 echo "$TMPDIR"
-(cd ..; mapfile -t files < base/join; cat "${files[@]}") > "$w/content.lsrk"
-for owner in delivery schema world; do
-    (cd "../$owner"; mapfile -t provider < join; cat "${provider[@]}") >> "$w/content.lsrk"
-done
+(
+    cd ..
+    mapfile -t files < base/join
+    cat "${files[@]}"
+    mapfile -t data < base/data.join
+    cat "${data[@]}"
+    for owner in delivery schema world; do
+        while read -r path; do
+            if [[ $owner == delivery ]] && grep -Fxq "$owner/$path" base/data.join; then continue; fi
+            cat "$owner/$path"
+        done < "$owner/join"
+    done
+) > "$w/content.lsrk"
 mapfile -t files < join
 cat "${files[@]}" >> "$w/content.lsrk"
 cd "$TMPDIR"

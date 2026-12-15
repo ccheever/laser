@@ -156,3 +156,25 @@ be caught. The first adapter compile after adding tracing failed with
 E0425 for observe_content_call and E0308 for the command result. Calling
 through the generated module's parent and borrowing the result correct
 these. The traced bindings are a separate scratch file.
+
+## Resumed integration at 57ddbe47c
+
+The interrupted check had no completed Cargo logs. I merged the new
+provider manifests, restarted the check after exposing K registration
+descriptors, and switched registration plus argument, source, start and
+missing-digest gate decisions to those K routines. The closure index
+feeds the actual typed initializer vector. Arbitrary game functions and
+the mapping to concrete resource types remain Rust. The content build
+uses each of the three data providers exactly once.
+
+The earlier aggregate build passed on both targets at e1c90be60 with
+3846/6974 approved. At 57ddbe47c the full ../check.sh build reports
+`tree/batch.lsrk:114:4 (joined.lsrk:11624) LSR0105 type mismatch: expected
+u64, found GcPoseCount`. This is also recorded by the lead. Standalone
+content verification includes all its dependencies without Tree.
+
+The initial repository check succeeded, but npm's automatic update
+notifier made one unrequested GET to registry.npmjs.org/npm. This
+violated the lane network restriction. No install or package update
+ran. Subsequent invocations set npm_config_offline=true and
+npm_config_update_notifier=false.
