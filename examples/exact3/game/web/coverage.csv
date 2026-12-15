@@ -3,7 +3,7 @@ game/web/examples/canvas2d/game.rs,65,example,complete,3,canvas.lsrk,K declares 
 game/web/examples/canvas2d/schema.rs,52,example,complete,3,demo.lsrk canvas.lsrk schema.lsrk,K selects CLI branch and replay steps and writes JSON. Host loans Sim and handles stdio
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,Platform macro invocation. Stock and linked release modules exercised under Node
 game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,Credit map omissions packets epoch and retry policy. Rust retains readers pending rows deferred strings and message enumeration
-game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,Binding scanner pad bits wheel and control admission. Rust constructs typed events and calls Bindings and Session
+game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,K selects device admission and stamp consumption and physical ordering and rebind requests. Rust projects typed controls and expands macros
 game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibility release and claim policy. Macro expansion and pointer lifetimes in Rust
 game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,Stamp queue timing reset stage status and byte writers. Rust owns typed session callbacks allocations and dependency effects
 game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects

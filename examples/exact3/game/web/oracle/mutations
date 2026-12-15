@@ -127,3 +127,6 @@ table tables|step<=9|step<9
 namespace tables|slot==1|slot==4
 validate tables|code!=0|code==0
 payload_reason tables|+5|+4
+physical physical|return 5|return 4
+bindings physical|return 6|return 5
+device physical|return 4|return 3
