@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -76,6 +76,18 @@ env.update(SW_WORK=str(d/"work.rs"))
 row_tests=(rust/"tests/checks/rows.rs").read_text()
 (d/"random.rs").write_text(row_tests[row_tests.index("struct Random"):row_tests.index("fn slice(")])
 env.update(SW_ROWS=str(d/"random.rs"))
+
+
+model=(rust/"tests/native_parts/model.rs").read_text()
+tables=(rust/"tests/native_parts/tables.rs").read_text()
+page_reader=(rust/"src/native/parts/table.rs").read_text()
+(d/"table.rs").write_text(model[model.index("pub(super) fn key("):model.index("/// A part of `rows`")]
+    +model[model.index("pub(super) struct Random"):]
+    +tables[tables.index("#[derive(Default)]"):tables.index("fn table(")]
+    +tables[tables.index("fn parts(count:"):tables.index("#[test]\nfn a_lookup_reads")]
+    +"struct Child { key:Vec<u8> }\n"
+    +page_reader[page_reader.index("fn starting_child("):page_reader.index("/// Visits the part intervals")])
+env.update(SW_TABLE=str(d/"table.rs"))
 
 
 def run(section, *args, mutant=False, **kwargs):
@@ -174,6 +186,7 @@ def check():
         assert m["failed"]>0,m
         info["rejected"].append({"name":name,"failed":m["failed"]})
         print("Rejected",name,m["failed"],flush=True)
+    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
     verify("native64","rung1")
     build()
     verify("wasm32","wasm32")
@@ -192,7 +205,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Part planning, cutting, page codecs and search, families, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)
@@ -201,6 +214,7 @@ def check():
     info["targets"]={k:dict(passed=int(n),ignored=int(i)) for k,(n,i) in
                      zip(["store","allocations","web_host","docs"],results)}
     info["passed"]=sum(int(n) for n,_ in results)
+    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
     print("Integrated",info["targets"],flush=True)
 
 
