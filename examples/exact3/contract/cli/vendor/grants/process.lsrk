@@ -71,7 +71,7 @@ fn gr_kept(s,name: Slice[u8]) -> bool:
 		let w=gr_words(line)
 		if gr_eq(a: line.tail(w.a).take(w.b-w.a),b: b"secret.keep") and gr_eq(a: line.tail(w.c).take(w.d-w.c),b: name): return true
 		p+=n
-		if p<s.len: p+=1
+		p=gr_after_separator(at: p,end: s.len)
 	return false
 
 // Select an ordered view. 0 admitting, 1 spawns, 2 login, 3 held, 4 conflict.
@@ -87,7 +87,7 @@ pub fn gr_process(s,program: Slice[u8],mode,index: u32,edit tmp: Slice[u8],edit 
 		let start=p
 		let n=gr_find(s: s.tail(p),c: 10)
 		p+=n
-		if p<s.len: p+=1
+		p=gr_after_separator(at: p,end: s.len)
 		let line=s.tail(start).take(n)
 		if not gr_process_line(line) or gr_validate(s: line,edit tmp:)!=0: continue
 		let w=gr_words(line)
@@ -133,3 +133,17 @@ pub fn gr_process_message(s: Slice[u8],code: u32,edit dst: Slice[u8]) -> u32:
 		n=gr_put(edit dst:,p: n,s:)
 		return gr_put(edit dst:,p: n,s: b"` is both `secret.keep` and `secret.hold`; a name is kept or held")
 	return gr_NONE
+
+// Direct enum construction bypasses the line grammar, as in Rust.
+pub fn gr_target_admits(is_name: bool,target,program: Slice[u8],edit request: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(target) or not gr_utf8(program): return false
+	if is_name: return gr_starts(s: program,p: b"path:") and gr_eq(a: target,b: program.tail(5))
+	let n=gr_path(s: program,edit dst: request)
+	return n!=gr_NONE and gr_covers(a: target,b: request.take(n))
+
+// A final field needs no delimiter step, even at the largest byte index.
+fn gr_after_separator(at,end: u32) -> u32:
+	facets no_gc
+	if at<end: return at+1
+	return at

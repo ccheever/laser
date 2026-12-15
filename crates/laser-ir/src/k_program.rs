@@ -1,6 +1,8 @@
 //! @ref LLP 0034.004#native-k-modules — K-only discovery, then the common
 //! graph and typed elaborator. Source maps never enter the object identity.
-use crate::{Diagnostic, IrModule, ModuleInterface, ProgramIr, Severity, Ty};
+use crate::{
+    Diagnostic, ExportedRecord, IrModule, ModuleInterface, ProgramIr, RecordId, Severity, Ty,
+};
 use laser_syntax::{Item, Span, compact};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -254,7 +256,9 @@ pub fn k_interface(module: &IrModule) -> ModuleInterface {
 // constructible. Never admit ownership, nested nominal IDs or re-exports.
 fn plain_record(r: &crate::RecordDef) -> bool {
     use crate::ScalarTy::{I32, I64, U8, U32, U64};
-    r.is_pub
+    (r.is_pub || r.defining_mod.is_some())
+        && r.size > 0
+        && r.align > 0
         && r.layout_kind == crate::LayoutKind::Default
         && r.ownership == crate::OwnershipKind::Copy
         && !r.fields.is_empty()
@@ -263,18 +267,102 @@ fn plain_record(r: &crate::RecordDef) -> bool {
         })
 }
 
+// @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration — the
+// slots identify types in signatures, independently of which names this
+// sibling itself defines. Do not duplicate the exporting module's scope.
 pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterface {
     let mut iface = crate::extract_interface(module);
+    if native_records {
+        iface.native_slots = Some(
+            module
+                .records
+                .iter()
+                .enumerate()
+                .filter(|(i, r)| r.id.0 as usize == *i && plain_record(r))
+                .map(|(_, r)| (r.id, ExportedRecord::from_def(&module.name, r)))
+                .collect(),
+        );
+    }
     iface.records.retain(|name, _| {
-        native_records && module.records.iter().any(|r| r.name == *name && plain_record(r))
+        native_records
+            && module
+                .records
+                .iter()
+                .any(|r| r.is_pub && r.name == *name && plain_record(r))
     });
     iface.sums.clear();
     iface.consts.clear();
     iface.functions.retain(|name, f| {
         module.functions.iter().any(|def| def.is_pub && &def.name == name)
-            && excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
+            && (excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
+                || iface
+                    .native_slots
+                    .as_ref()
+                    .is_some_and(|slots| record_signature(f, slots)))
     });
     iface
+}
+
+fn record_signature(f: &crate::ExportedFn, slots: &BTreeMap<RecordId, ExportedRecord>) -> bool {
+    use laser_syntax::ParamMode;
+    let allowed = |ty| match ty {
+        Ty::Record(r) => slots.contains_key(&r),
+        Ty::Scalar(_) => true,
+        _ => false,
+    };
+    // No mutable arguments, ownership transfers, or contract ASTs
+    // referring to provider-local slots in this first trial.
+    f.requires.is_empty()
+        && f.ensures.is_empty()
+        && allowed(f.ret_ty)
+        && f.params.iter().all(|(_, mode, ty, project)| {
+            !project
+                && *mode == ParamMode::In
+                && (allowed(*ty)
+                    || matches!(
+                        ty,
+                        Ty::Slice {
+                            writable: false,
+                            ..
+                        }
+                    ))
+        })
+}
+
+// Recompute layout in the client. A stale or malformed interface must be
+// rejected before choosing a pointer or by-value passing convention.
+pub(crate) fn check_record_imports(
+    module: &mut IrModule,
+    imports: &[(ModuleInterface, Vec<String>, Span)],
+) {
+    for (iface, syms, span) in imports {
+        let Some(slots) = &iface.native_slots else {
+            continue;
+        };
+        for sym in syms {
+            let Some(rec) = iface.records.get(sym) else {
+                continue;
+            };
+            let valid = rec.name == *sym
+                && rec.defining_mod == iface.name
+                && slots.values().any(|slot| slot.same_declaration(rec))
+                && module.records.iter().any(|r| {
+                    r.name == *sym
+                        && r.defining_mod.as_ref() == Some(&iface.name)
+                        && plain_record(r)
+                        && rec.same_declaration(&ExportedRecord::from_def(&module.name, r))
+                });
+            if !valid {
+                module.diagnostics.push(Diagnostic {
+                    code: "LSR0203",
+                    severity: Severity::Error,
+                    span: *span,
+                    message: format!("inconsistent imported layout for {}.{sym}", iface.name),
+                    hint: None,
+                });
+            }
+        }
+    }
 }
 
 // @ref LLP 0041.002#import-failures — never put a nominal name or
@@ -296,8 +384,20 @@ fn excluded(ret: Ty, params: impl Iterator<Item = (Ty, bool)>) -> Option<String>
 
 // Consult source declarations only on the error path. ABI visibility
 // is independent of K visibility, even if the object is already cached.
-pub(crate) fn exclusion(module: &IrModule, name: &str) -> Option<String> {
+pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> Option<String> {
     if let Some(f) = module.functions.iter().find(|f| f.is_pub && f.name == name) {
+        if native_records {
+            let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
+            let shared = |ty| match ty {
+                Ty::Record(id) => {
+                    crate::RecordDef::resolved(&module.records, id).is_some_and(plain_record)
+                }
+                _ => false,
+            };
+            if shared(f.ret_ty) || params().any(|p| shared(p.ty)) {
+                return Some("shared records require a contract-free function with read-only inputs, plain integer records and no projections".into());
+            }
+        }
         return excluded(f.ret_ty, f.params.iter().map(|id| {
             let p = &f.locals[id.0 as usize];
             (p.ty, p.is_project)

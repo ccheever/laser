@@ -266,3 +266,93 @@ pub fn test_la_text_cache() -> bool:
 	let close=la_inline_cache_table_close(edit slot:)
 	let twice=la_inline_cache_table_close(edit slot:)
 	return not miss.present and init.present and not wrong.present and close.present and close.id==0 and not twice.present
+
+pub fn test_la_text_priority() -> bool:
+	var tree: FixedArray[u32, 11]=fixed_new()
+	var store: FixedArray[u32, 27]=fixed_new()
+	var data: FixedArray[u32, 19]=fixed_new()
+	let p=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	if p!=1: return false
+	var job=la_line_intern_of(p)
+	var budget=la_budget_new(1)
+	let ok=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if ok.status!=1 or budget.remaining!=0: return false
+	let foreign=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 1, edit budget:)
+	if foreign.status!=3: return false
+	let pending=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if pending.status!=0: return false
+	budget=la_budget_new(2)
+	let done=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job:, arena: 0x100000001, edit budget:)
+	if done.status!=4 or budget.spent!=1: return false
+	if la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 1)!=0: return false
+	if la_interned_lines_end_read(edit store: store.as_mut_slice(), p:): return false
+	if la_line_retire_step(edit store: store.as_mut_slice(), p:): return false
+	store[p+5]=0xffffffff
+	if la_interned_lines_read(tree: tree.as_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	store[p+5]=0
+	if la_interned_lines_release(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), id: 0)!=0: return false
+	tree[0]=0xffffffff
+	let q=la_line_offer(edit store: store.as_mut_slice(), data: data.as_slice(), count: 1)
+	if q!=p: return false
+	var next=la_line_intern_of(q)
+	let full=la_interned_lines_poll(edit tree: tree.as_mut_slice(), edit store: store.as_mut_slice(), edit job: next, arena: 1, edit budget:)
+	return full.status==6 and next.block==p and budget.spent==2
+
+pub fn test_la_text_hash_limits() -> bool:
+	var row: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 8]=fixed_new()
+	s[5]=1
+	if la_text_hash(op: 6, edit s: s.as_mut_slice(), data: row.as_slice())!=0: return false
+	let h=la_text_hash(op: 1, edit s: s.as_mut_slice(), data: row.as_slice())
+	if la_text_hash(op: 6, edit s: s.as_mut_slice(), data: row.as_slice())!=1: return false
+	s[2]=0xffffffff
+	s[3]=1
+	let bad=la_text_hash(op: 3, edit s: s.as_mut_slice(), data: row.as_slice())
+	if s[6]!=2 or s[5]!=1: return false
+	s[3]=0
+	let full=la_text_hash(op: 3, edit s: s.as_mut_slice(), data: row.as_slice())
+	if s[6]!=3 or s[5]!=1: return false
+	row[9]=2
+	if la_line_valid(data: row.as_slice(), count: 1): return false
+	row[9]=1
+	row[10]=2
+	if la_line_valid(data: row.as_slice(), count: 1): return false
+	row[10]=1
+	if not la_line_valid(data: row.as_slice(), count: 1): return false
+	row[18]=0xffffffff
+	return not la_line_valid(data: row.as_slice(), count: 1) and not la_line_valid(data: row.as_slice(), count: 0)
+
+// A missing odd ID in a collision chain needs the leftmost leaf of
+// the next subtree. Exact hits alone never walk that path.
+pub fn test_la_text_successor() -> bool:
+	var tree: FixedArray[u32, 160]=fixed_new()
+	for i in 0..<8:
+		let key=as_u64(i%2)
+		let p=la_line_insert(edit tree: tree.as_mut_slice(), hash: key, block: 100+i)
+		if p==0 or tree[p+1]!=i: return false
+	for i in 0..<8:
+		let found=la_line_lower(tree: tree.as_slice(), hash: 0, id: i)
+		if i==7:
+			if found!=0: return false
+		else:
+			if found==0 or tree[found+1]!=i+i%2: return false
+	let absent=la_line_lower(tree: tree.as_slice(), hash: 2, id: 0)
+	return absent==0
+
+pub fn test_la_text_index_limits() -> bool:
+	var short: FixedArray[u32, 5]=fixed_new()
+	if true:
+		let small=short.as_slice()
+		if la_line_find(tree: small.take(1), id: 0)!=0: return false
+	if la_line_insert(edit tree: short.as_mut_slice(), hash: 0, block: 1)!=0: return false
+	if short[0]!=0 or short[1]!=0 or short[2]!=0: return false
+	var tree: FixedArray[u32, 11]=fixed_new()
+	let p=la_line_node(edit tree: tree.as_mut_slice())
+	if p!=5 or la_line_node(edit tree: tree.as_mut_slice())!=0: return false
+	tree[p]=LA_LINE_LEAF
+	if not la_line_link(edit tree: tree.as_mut_slice(), root: 1, fresh: p, branch: 0, hash: 0, id: 0): return false
+	if tree[1]!=p: return false
+	if not la_line_unlink(edit tree: tree.as_mut_slice(), root: 1, leaf: p, hash: 0, id: 0): return false
+	if tree[1]!=0 or la_line_free_node(edit tree: tree.as_mut_slice(), p: 0): return false
+	if not la_line_free_node(edit tree: tree.as_mut_slice(), p:): return false
+	return la_line_node(edit tree: tree.as_mut_slice())==p

@@ -16,14 +16,14 @@
       ],
       "lean": {
         "native64": {
-          "approved": 2389,
-          "residual": 2287,
-          "functions": 402
+          "approved": 2873,
+          "residual": 2811,
+          "functions": 477
         },
         "wasm32": {
-          "approved": 2389,
-          "residual": 2287,
-          "functions": 402
+          "approved": 2873,
+          "residual": 2811,
+          "functions": 477
         },
         "spans_native": {
           "approved": 34,
@@ -31,9 +31,9 @@
           "functions": 8
         },
         "writes_native": {
-          "approved": 123,
-          "residual": 83,
-          "functions": 43
+          "approved": 130,
+          "residual": 95,
+          "functions": 50
         }
       }
     },
@@ -83,9 +83,39 @@
         "$LASER test $S/mutants208.lsrk --target=native64",
         "$LASER test $S/mutants216.lsrk --target=native64",
         "$LASER test $S/mutants224.lsrk --target=native64",
-        "$LASER test $S/mutants232.lsrk --target=native64"
+        "$LASER test $S/mutants232.lsrk --target=native64",
+        "$LASER test $S/mutants240.lsrk --target=native64",
+        "$LASER test $S/mutants248.lsrk --target=native64",
+        "$LASER test $S/mutants256.lsrk --target=native64",
+        "$LASER test $S/mutants264.lsrk --target=native64",
+        "$LASER test $S/mutants272.lsrk --target=native64",
+        "$LASER test $S/mutants280.lsrk --target=native64",
+        "$LASER test $S/mutants288.lsrk --target=native64",
+        "$LASER test $S/mutants296.lsrk --target=native64",
+        "$LASER test $S/mutants304.lsrk --target=native64",
+        "$LASER test $S/mutants312.lsrk --target=native64",
+        "$LASER test $S/mutants320.lsrk --target=native64",
+        "$LASER test $S/mutants328.lsrk --target=native64",
+        "$LASER test $S/mutants336.lsrk --target=native64"
       ],
       "by_case": {
+        "notice_body": 112,
+        "notice": 60,
+        "notice_enter": 32,
+        "view_index": 1,
+        "reap": 28,
+        "span_keys": 59,
+        "prior": 128,
+        "loaded": 32,
+        "mark_steps": 16,
+        "point_payload": 9,
+        "point": 40,
+        "point_position": 32,
+        "point_local": 12,
+        "point_source": 12,
+        "protect": 32,
+        "delta": 192,
+        "offer": 72,
         "delivery": 112,
         "committed": 16,
         "primary": 15,
@@ -149,19 +179,29 @@
         "rank": 3,
         "read": 169
       },
-      "three_arm_tests": 63,
+      "three_arm_tests": 86,
       "writes_tests": 1,
       "spans_tests": 1,
-      "wasm_tests": 62,
-      "vectors": 3995,
-      "sha256": "f7485424695dcece36db27839237d69eb00791e37cd49430bceab1e464a82bbd",
-      "mutations": 242
+      "wasm_tests": 85,
+      "vectors": 4864,
+      "sha256": "24b06951f1e362501ab5294f11a0d8c40c48a40a5ae44abc97003904db3b7fc8",
+      "mutations": 352
     },
     "3": {
       "commands": [
         "cargo test --offline --locked --no-fail-fast -p exact-collection -p exact-collection-host",
         "cargo test --offline --locked -p exact-store-file-host --features profile-reads --test collection_probe --test collection --no-fail-fast"
       ],
+      "origin_cases": {
+        "tests/origin/records.rs": 12,
+        "tests/origin/order.rs": 10,
+        "tests/origin/generated.rs": 1,
+        "tests/origin/held.rs": 2,
+        "tests/origin/set.rs": 9,
+        "tests/origin/work.rs": 2,
+        "tests/origin/mod.rs": 1,
+        "tests/origin/faults.rs": 10
+      },
       "collection": {
         "passed": 313,
         "ignored": 18

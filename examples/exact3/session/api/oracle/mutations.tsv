@@ -12,7 +12,7 @@ restore to	restored to
 bounded-retention	bounded
 there since launch	there
 excluded by the	excluded by a
-input {file}	inputs {file}
+let prefix=host_write(edit w:, edit dst:, s: b"input ")	let prefix=host_write(edit w:, edit dst:, s: b"inputs ")
 line[value.len]=10	line[value.len]=32
 if not base_accept(line)	if base_accept(line)
 handle=01 kind=01	handle=01 type=01

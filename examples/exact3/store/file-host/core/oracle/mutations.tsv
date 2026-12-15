@@ -121,3 +121,29 @@ parent_root	if at!=0 or path[0]!=47: parent=end	if at!=0 or path[0]==47: parent=
 parent_trailing	if at==path.len: break	if at==path.len: return end
 parent_spelling	parent=end	parent=at
 parent_advance	end=fh_component_end(path:, first: at)	end=at
+read_short	if n>room: return fh_core_terminal	if n>=room: return fh_core_terminal
+read_identity	if random and done==16	if random and done!=16
+read_eof	if random: return 2	if random: return 0
+read_full	if done==FH_LOAN: return 8	if done==FH_LOAN: return 0
+read_ceiling	if done>=FH_LOAN	if done>FH_LOAN+1
+read_remaining	return 16-done	return 16
+read_window	const FH_WINDOW: u64=4096	const FH_WINDOW: u64=4095
+read_open	if errno==2: return 1	if errno==2: return 4
+read_cursor	done=done+n	done=done+1
+read_status	code=outcome	code=0
+read_limit	if done+room>as_u64(bytes.len): return fh_core_next	if done+room>=as_u64(bytes.len): return fh_core_next
+read_cancel	request.index==completed	request.index!=completed
+read_dispatch	let random=request.op==FH_RANDOM	let random=request.op==FH_WHOLE
+read_validation	request.op!=FH_WHOLE	request.op==FH_WHOLE
+read_exact_history	if done+room>as_u64(bytes.len): return fh_core_terminal	if done+room>=as_u64(bytes.len): return fh_core_terminal
+lookup_disabled	if read: op=0	if not read: op=0
+lookup_hook	if (request.flags&2)!=0: op=FH_OBSERVER	if (request.flags&2)==0: op=FH_OBSERVER
+lookup_advance	if not read: op=FH_STAT	if read: op=FH_STAT
+lookup_error	code=fh_read_error(err)	code=fh_core_error(err)
+lookup_stops	if (request.flags&4)!=0: state.armed=1	if (request.flags&4)==0: state.armed=1
+lookup_payload	answer=as_u64(changed)	answer=0
+lookup_absence	if err!=0 and err!=2	if err!=0 and err==2
+lookup_exists	if err==0: answer=1	if err!=0: answer=1
+lookup_end	request.index==steps	request.index!=steps
+lookup_tag	if op==FH_OBSERVER: arg=as_u64(request.op)	if op==FH_OBSERVER: arg=0
+lookup_fail_op	let read=request.op==FH_READ_EVENT	let read=request.op==FH_LOOKUP

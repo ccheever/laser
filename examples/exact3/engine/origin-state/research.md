@@ -184,12 +184,12 @@ establish a proof of behavioral equivalence or complete bounds elimination.
 
 [The 11 raw pairs](oracle/bench.csv) alternate implementation order over
 the same 72 inputs repeated 10,000 times per sample. Both accepted 360,000
-out of 720,000 calls each time. Median wall validation took 1.548 ms in
-optimized Rust and 1.933 ms in K including the binding. The median paired
-ratio was 1.25. Both kernels use scalar temporaries. Linux VmHWM was
-2,120 KiB for the combined process including the input vector. This
-shared-host sample cannot separate process memory by implementation
-or predict throughput and peak memory of an integrated collection.
+out of 720,000 calls each time. Median wall validation took 2.301 ms in
+optimized Rust and 2.928 ms in K including the binding. The median paired
+ratio was 1.27. Both kernels use scalar temporaries. The wait4 process
+high-water mark was 24,304 KiB on Linux. That figure can include inherited
+memory before exec. It cannot separate the two implementations or predict
+throughput and peak memory of an integrated collection.
 
 A repeated run after a successful integration failed during fixture
 setup with `[Errno 17] File exists: '../../starter/3d/game'`. Python's
