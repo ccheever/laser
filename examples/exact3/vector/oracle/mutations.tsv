@@ -56,3 +56,5 @@ pack-fit	1+header.x+3*header.y	1+header.x+2*header.y
 snapshot-channel	let line=stroke and s[b]!=0	let line=stroke and s[b]==0
 row-site	actual+as_u32(s[3])!=6	actual+as_u32(s[3])!=7
 limit-tag	if kind==3: n=vector_lower_limit	if kind==4: n=vector_lower_limit
+fold-radius	f64_to_bits(f32_to_f64(radius))!=x	f64_to_bits(f32_to_f64(radius))==x
+fold-floor	s.read_u32_le(0)>=s.read_u32_le(4)	s.read_u32_le(0)>s.read_u32_le(4)

@@ -33,9 +33,9 @@ for name in [
     assert "contract::compile(" in body
     original += body.replace("contract::compile(", "capture(") + "\n"
     calls.append(name + "();")
-for name in ["source", "over_budget_conditions"]:
+for name in ["source", "over_budget_conditions", "missing_families"]:
     start = fold.index("fn " + name + "(")
-    original += fold[start:fold.index("\n}",start)+2] + "\n"
+    original += "pub " + fold[start:fold.index("\n}",start)+2] + "\n"
 original += "pub fn exercise() {\n" + "\n".join(calls) + """
     for (condition,functions,spent) in over_budget_conditions() {
         let source=source(&condition,&functions,false);

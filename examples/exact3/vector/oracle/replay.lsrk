@@ -641,3 +641,21 @@ fn vector_replay_ceiling(s,want: Slice[u8]) -> bool:
 	if kind==3: n=vector_lower_limit(kind:,count:,tag: b"polygon",edit dst: dst.as_mut_slice())
 	else: n=vector_lower_limit(kind:,count:,tag: b"path",edit dst: dst.as_mut_slice())
 	return n>0 and base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn vector_replay_floor(s,want: Slice[u8]) -> bool:
+	return (s.read_u32_le(0)>=s.read_u32_le(4))==(want[0]!=0)
+
+fn vector_replay_folded(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=0
+	var count=0
+	while i<s.len-4:
+		let accepted=s[i]
+		i+=1
+		if accepted!=0:
+			let radius=f32_from_bits(s.read_u32_le(i))
+			let x=as_u64(s.read_u32_le(i+4))|(as_u64(s.read_u32_le(i+8))<<32)
+			if f64_to_bits(f32_to_f64(radius))!=x: return false
+			i+=12
+			count+=1
+	return count>=s.read_u32_le(i) and count==want.read_u32_le(0)

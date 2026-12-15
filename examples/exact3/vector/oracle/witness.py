@@ -10,6 +10,8 @@ import subprocess
 import os
 
 families = {
+    'folded': 'fold-radius',
+    'floor': 'fold-floor',
     'ceiling': 'limit-tag',
     'witness': 'row-site',
     'snapshot': 'snapshot-channel',

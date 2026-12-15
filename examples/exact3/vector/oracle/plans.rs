@@ -138,9 +138,12 @@ fn plan(p: exact_plan::Plan) {
 }
 include!("engine.rs");
 include!("witnesses.rs");
+mod fold_cases {include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../contract/lower/tests/support/fold_cases.rs"));}
+include!("fold.rs");
 fn main() {
     engine_samples();
     witness_cases();
+    family_checks();
     wire_limits_are_refused_before_encoding_and_boundaries_round_trip();
     conditions::exercise();
     shapes::exercise();
