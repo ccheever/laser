@@ -56,15 +56,17 @@ def integration(root, work, flags, features, record, jvm=False):
     if jvm:
         env["RUST_TEST_THREADS"]="1"
         cmd.extend(["--test","jvm_regressions","--test","native_views",
-                    "--test","predictive_back","--","--ignored","jvm"])
+                    "--test","defect_pointer_occlusion","--test","predictive_back",
+                    "--","--ignored","jvm","android_pointer_occlusion"])
         record.append(" ".join(cmd))
         print("+",record[-1],flush=True)
         result=suite(tree,cmd,env,work/"jvm.log")
         log = (work/"jvm.log").read_text()
-        result["cases"] = re.findall(r"^test (\S*jvm\S*) \.\.\.",log,re.M)
+        result["cases"] = re.findall(r"^test (\S+) \.\.\.",log,re.M)
         assert len(result["cases"])==result["passed"]
         for name in ("android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
-                     "jvm_native_view_host_suite_runs","android_predictive_back_jvm_compile_and_regressions"):
+                     "jvm_native_view_host_suite_runs","android_predictive_back_jvm_compile_and_regressions",
+                     "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds"):
             assert any(case.endswith(name) for case in result["cases"]),name
         return result
     record.append(" ".join(cmd))

@@ -82,6 +82,6 @@ Only a successful call may clear or replace that cache. Dropping
 a dialog stack entry also invalidates the projection.
 
 The joined hostless tests retain the device and JVM ignore attributes.
-The separate JVM mode selects the three host suites by name. Its
+The separate JVM mode selects the four host suites by name. Its
 scratch package links the same K functions. A successful Kotlin-only
 case does not establish a Rust dependent or a K replay of Kotlin.
