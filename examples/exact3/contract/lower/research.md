@@ -1007,3 +1007,12 @@ The new trace inserts one observation after successful status conversion
 in each generated lower binding and the collection shape binding. The
 test counts are pinned to 205, 177, three and two. The probes run after
 these stock tests. The standalone group replays remain mandatory.
+
+## 513a16a27 and the class registry
+
+The first join after the merge used 284 files with 15,391 of 24,692
+check sites approved. The version with the registry used 285 with
+15,424 of 24,778 approved. Both libraries were built against the same
+shared records on 91ed8193. The native registry suite passed 2,325
+tests. The offline repository check passed 310 LLP documents and
+2,089 references in 47,010 files. Group checks are still separate.
