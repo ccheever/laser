@@ -38,7 +38,7 @@ the Rust scheduler.
 
 The six production files total 1,002 K lines. Scaffolding is separate.
 The ten adapter sources in oracle/adapter total 673 lines including the
-installer. The remaining 28 direct source files in oracle total 1,493
+installer. The remaining 28 direct source files in oracle total 1,499
 lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
@@ -54,7 +54,9 @@ Node, a C compiler and the Wasm linker.
 
 * `./check.sh` runs the full gate. It prints the location of fresh evidence
   under `$CARGO_TARGET_DIR/observe/evidence.json`. The tracked snapshot
-  is updated separately after comparing a successful run.
+  is updated separately after comparing a successful run. When the
+  lead removes the snapshot in a disposable copy under its build
+  directory, the check also creates the missing report there.
   It first builds without Rust. It links an unmodified exact-layout
   for a public probe, runs the two stock suites and instruments a
   separate scratch copy to observe private calls. It checks committed
