@@ -36,10 +36,10 @@ the lead.
    [survivor](mutation-survivors.tsv). Then refresh the joined evidence,
    handoffs and audit. This lane cannot write those artifacts.
 
-Before the inventory change, the lead's production join compiled all
-landed sources on 9d7587d8. It verified 3,089 sites and retained 1,719
+The production join after the 3b5476346 merge compiled all
+landed sources on 9d7587d8. It verified 3,275 sites and retained 1,813
 checks. Its source SHA-256 was
-`66167fdd5fff39ee12c6793ebc25d9969717305e55f0033a2d64091b2a2c867b`.
+`e09b4ae1a8a623744a28f4b1c10fdc9825d1b46f41b459cf620e7da21599f3b3`.
 That check covered static linking of K declarations. The two-module
 native test results here come from a separate Cargo overlay.
 

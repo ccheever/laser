@@ -96,7 +96,7 @@ in [mutation-survivors.tsv](mutation-survivors.tsv). After visiting 65
 nodes the stack is necessarily empty. These samples are finite and
 cannot prove full input coverage.
 
-K requires void calls in a binding. Using `let _=...` preserved the
+The first compiler rejected bare void calls. Using `let _=...` preserved the
 edit-only constructor API. The reserved word `out` could not name an
 edited parameter, so the code uses `draft`. Named parameters caught a
 parent and child reversal before execution. The grid build still joins
