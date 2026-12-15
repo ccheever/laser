@@ -60,3 +60,11 @@ The grant comparator keeps the unrestricted bit apart from all seven methods.
 
 Path mapping supplies POSIX completions explicitly to gr_map_fs, leaving
 namespace and drive mappings untouched. The replay reached 2,902 events.
+
+The first policy replay failed event 1494 on all three arms (108/109).
+FsRead and FetchMethods shared a sort rank. Correcting the enum offset
+restored the reference label order (109/109). An IPv6 zero-run mutation
+survived local classification, so four direct origin vectors now compare
+canonical spelling. The local JSON decoder supports ordered objects and
+duplicate replacement, depth limits, integer budgets and string escapes.
+Full serde_json syntax diagnostics and numeric edge cases are outstanding.

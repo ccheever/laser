@@ -199,6 +199,7 @@ fn fixtures_and_seed(){
             }
         }
     }
+    for s in ["https://[2001:0db8:0:0:0:0:0:1]","http://[::ffff:1.2.3.4]","https://münchen.de","http://127.1"] {origin(s);}
     let mut seed=3650401u32;
     for i in 0..64 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);

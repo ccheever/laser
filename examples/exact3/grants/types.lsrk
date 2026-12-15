@@ -19,3 +19,11 @@ record gr_Words:
 	c: u32
 	d: u32
 	e: u32
+
+// JSON node addresses are word offsets. Address zero is a null node.
+// Both policy and graph append into one unpublished document.
+record gr_Doc:
+	next: u32
+	used: u32
+	used_rows: u32
+	used_text: u32
