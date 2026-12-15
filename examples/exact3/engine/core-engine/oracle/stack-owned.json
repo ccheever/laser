@@ -10,8 +10,7 @@
           "laser test stack_test.lsrk",
           "repeat for each source mutation",
           "laser build stack_test.lsrk --lean --target=wasm32 --release -o stack_test.wasm",
-          "node oracle/wasm_test.js stack_test.wasm",
-          "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock then rustc ce_stack.rs"
+          "node oracle/wasm_test.js stack_test.wasm"
         ],
         "tests": 77,
         "arms": [
@@ -34,7 +33,8 @@
           "read": 112,
           "retained": 1,
           "tree": 32
-        }
+        },
+        "input": "oracle/stack.jsonl"
       }
     },
     "1": {

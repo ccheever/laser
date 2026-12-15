@@ -194,7 +194,6 @@ def replay(c, source, text, mutate=True):
     entry = c.replay('stack', source, tests, mutants() if mutate else [])
     entry.update(vectors=len(rows), kinds={kind:sum(r[0] == kind for r in rows)
                  for kind in sorted(set(r[0] for r in rows))})
-    entry['commands'].append(stock.description + ' then rustc ce_stack.rs')
 
 
 def binding_trace(c):
@@ -244,6 +243,7 @@ def test(c, source):
     assert text == Path('oracle/stack.jsonl').read_text()
     replay(c, source, text)
     results = c.report['rungs'][2]['stack']
+    results['commands'].append(stock.description + ' then rustc ce_stack.rs')
     results['stack_requests'] = 256 * 6
     results['workspace'] = room_trace(c)
     results['commands'].append('rustc -O oracle/stack_room.rs and libpaint.a then ce_stack_room')

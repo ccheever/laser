@@ -1274,3 +1274,11 @@ changes and 282 of 286 sampled changes with four equivalents.
 Each passed 41 worker tests and 248 selected engine tests with
 six ignored. The stock and adapted contract failed with E0063
 in both groups. The separate state diagnostic passed 78 cases.
+
+The separate replay of the expanded stacking suite passed 79 on
+each native arm and Wasm and rejected all 59 targeted changes.
+The focused probes read committed oracle/stack.jsonl. Their shared
+replay helper had unconditionally included the Cargo harvest in the
+command list. I moved that entry to the full test path that actually
+runs the harvest and corrected oracle/stack-owned.json to identify
+the input. The integrated checks regenerate and compare the vectors.
