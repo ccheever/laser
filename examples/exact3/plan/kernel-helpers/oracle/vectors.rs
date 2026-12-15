@@ -49,9 +49,13 @@ fn main(){
     heads::all();
     fonts::all();
     props::all();
+    wake::all();
+    theme::all();
 }
 
 mod pack;
+mod theme;
+mod wake;
 mod props;
 mod fonts;
 mod views;
@@ -359,9 +363,24 @@ fn design_cases(){
         w.tokens(&tokens(&p));
         emit("tokens",&pack::plan(&p,&[]),0,&w.0);
         emit("shape",&pack::plan(&p,&[]),0,shape(&p).as_bytes());
-        emit("structure",&p.structure(),0,structure(&p).as_bytes());
+        emit("structure",&p.encode(),0,structure(&p).as_bytes());
     }
-    for (kind,s) in [(5,"italic 400 12px/1.5 A Serif"),(5,"12rem"),(5,"bad"),(6,"  serif  ")]{
+    for (value,invalid) in [("red",0),("blue",0),("color(--foo 1 0 0)",0),("red",1),("red",2),("red",3)]{
+        let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
+        let mut a=Asm::new();
+        a.str(b.str("z")).command(b.str("alpha"),0);
+        let code=b.code(a);
+        b.action("x",&[],&[],code);
+        b.theme_entry("color","Canvas",value);
+        b.node(0,None,None,0,&[],&[],None);
+        let mut p=b.finish().unwrap();
+        p.compiler_identity=31;
+        if invalid==1{p.code.to_mut()[0]=255;}
+        if invalid==2{p.actions[0].body.offset=1;}
+        if invalid==3{p.code.to_mut()[1]=255;}
+        emit("structure",&p.encode(),0,structure(&p).as_bytes());
+    }
+    for (kind,s) in [(5,"italic 400 12px/1.5 A Serif"),(5,"12rem"),(5,"bad"),(5,"12px A\u{8}\u{301}\u{200d}B"),(6,"  serif  ")]{
         let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,1);
         let id=b.str(s);
         b.theme_entry("token","","red");

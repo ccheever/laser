@@ -174,3 +174,122 @@ pub fn set_runtime_font_style(patch:&mut StyleProps,b:&exact_plan::BindingsRow,i
     commit_written(patch,b,id);
     Ok(id)
 }
+#[derive(Default)]
+struct Tables{
+    edits:Vec<u8>,
+    owner:Vec<u8>,
+    slots:Vec<u32>,
+    tables:Vec<theme::Table>,
+}
+thread_local!{
+    static THEME_TABLE:std::cell::RefCell<Tables>=Default::default();
+    static TUPLE:std::cell::Cell<u32>=const{std::cell::Cell::new(0)};
+}
+fn plan_key(p:&Plan)->Vec<u8>{
+    [p.theme.as_ptr() as usize,p.theme.len(),p.strings.identity()].into_iter().flat_map(|x|(x as u64).to_le_bytes()).collect()
+}
+fn revise(p:&Plan,token:&[u8])->bool{
+    THEME_TABLE.with(|state|{
+        let mut state=state.borrow_mut();
+        let mut out=vec![0;state.edits.len()+token.len()+24];
+        let r=k::kh_edit_token(&pack::plan(p,&[]),&plan_key(p),&state.edits,token,&mut out).unwrap();
+        assert_ne!(r as u32,u32::MAX);
+        out.truncate(r as u32 as usize);
+        state.edits=out;
+        state.owner.clear();
+        state.tables.clear();
+        state.slots.clear();
+        r>>32!=0
+    })
+}
+pub fn edit_token(p:&Plan,name:&str,value:&str,slices:&[&str])->bool{
+    let mut w=pack::Wire::default();
+    w.blob(name.as_bytes());w.blob(value.as_bytes());w.words(&[pack::word(slices.len())]);
+    for s in slices{w.blob(s.as_bytes());}
+    revise(p,&w.0)
+}
+pub fn theme_table(p:&Plan)->theme::Table{theme_table_at(p,tuple())}
+pub fn theme_table_at(p:&Plan,tuple:u32)->theme::Table{
+    THEME_TABLE.with(|state|{
+        let mut state=state.borrow_mut();
+        let key=plan_key(p);
+        match k::kh_theme_cache(&key,&state.owner,&state.slots,tuple).unwrap(){
+            0=>{state.owner=key.clone();state.tables.clear();state.slots.clear();}
+            1=>{}
+            slot=>return state.tables[(slot-2) as usize].clone(),
+        }
+        let plan=pack::plan(p,&[]);
+        let mut entries=vec![];
+        let mut dst=vec![0;state.edits.len()+plan.len()+16];
+        for (i,row) in p.theme.iter().enumerate(){
+            let r=k::kh_theme_entry(&plan,&key,&state.edits,pack::word(i),tuple,&mut dst).unwrap();
+            let flags=r>>32;
+            if flags==0{continue}
+            let text=std::str::from_utf8(&dst[..r as u32 as usize]).unwrap();
+            let kind=theme::Kind::of(row.kind).unwrap();
+            entries.push((p.str(row.name),text.to_string(),false,kind,flags&4!=0));
+            if flags&2!=0{entries.push((p.str(row.role),text.to_string(),true,kind,flags&4!=0));}
+        }
+        let table=theme::kinded(entries.iter().map(|(n,v,r,k,b)|(*n,v.as_str(),*r,*k,*b)));
+        state.tables.push(table.clone());state.slots.push(tuple);
+        table
+    })
+}
+pub fn role_colour(s:&str)->Option<exact_kernel_style::ColorValue>{
+    use exact_kernel_style::{Color,ColorValue};
+    let mut c=[0;2];
+    match k::kh_role_colour(s.as_bytes(),&mut c).unwrap(){
+        0=>None,1=>Some(ColorValue::Fixed(Color(c[0]))),
+        2=>Some(ColorValue::LightDark(Color(c[0]),Color(c[1]))),3=>Some(ColorValue::Role(c[0] as u8)),_=>unreachable!()
+    }
+}
+pub fn role_overrides(p:&Plan)->Vec<(u8,exact_kernel_style::ColorValue)>{
+    revise(p,&[]);
+    let _scope=exact_kernel_style::style::profiled::declarations(p.profiles.iter().map(|r|(p.str(r.name),p.str(r.src),p.str(r.intent))));
+    p.theme.iter().filter_map(|row|{
+        let id=k::kh_role_id(p.str(row.role).as_bytes()).unwrap().try_into().ok()?;
+        Some((id,role_colour(p.str(row.value))?))
+    }).collect()
+}
+pub fn set_role_overrides(p:&Plan)->std::rc::Rc<exact_kernel_style::style::roles::Roles>{
+    use exact_kernel_style::style::roles;
+    let table=roles::Roles::new(role_overrides(p));roles::install(&table);table
+}
+#[derive(Debug,Default)]
+pub struct KeyframesTable{
+    rules:Vec<u8>,
+    state:std::cell::RefCell<Vec<u8>>,
+    parsed:Vec<std::cell::OnceCell<exact_motion::Keyframes>>,
+}
+pub type KeyframesLink=Option<fn(&KeyframesTable,&mut exact_motion::Animations)->Vec<String>>;
+pub fn keyframes(p:&Plan)->KeyframesTable{
+    let plan=pack::plan(p,&[]);
+    let mut rules=vec![0;p.keyframes.iter().map(|r|8+p.str(r.name).len()+p.str(r.css).len()).sum()];
+    let n=k::kh_keyframes(&plan,&mut rules).unwrap();assert_eq!(n as usize,rules.len());
+    KeyframesTable{rules,state:std::cell::RefCell::new(vec![0;p.keyframes.len()]),parsed:(0..p.keyframes.len()).map(|_|Default::default()).collect()}
+}
+impl KeyframesTable{
+    pub fn resolve(&self,row:&mut exact_motion::Animations)->Vec<String>{
+        let mut journal=vec![];
+        let mut state=self.state.borrow_mut();
+        row.0.retain_mut(|a|{
+            let mut dst=vec![0;self.rules.len()+a.name.len()+64];
+            let (mut done,mut parsed)=(u32::MAX,0);
+            loop{
+                let r=k::kh_resolve(&self.rules,a.name.as_bytes(),&mut state,done,parsed,&mut dst).unwrap();
+                assert_ne!(r,u64::MAX);
+                let id=r as u32 as usize;
+                if r>>63==1{
+                    let text=std::str::from_utf8(&dst[..((r>>32) as usize)&0x7fffffff]).unwrap();
+                    done=id as u32;
+                    parsed=match exact_motion::Keyframes::parse(text){
+                        Ok(rule)=>{self.parsed[id].set(rule).unwrap();1}
+                        Err(_)=>2,
+                    };
+                }else if r>>32==1{a.keyframes=self.parsed[id].get().unwrap().clone();return true}
+                else{journal.push(crate::text(dst,r as u32));return false}
+            }
+        });
+        journal
+    }
+}

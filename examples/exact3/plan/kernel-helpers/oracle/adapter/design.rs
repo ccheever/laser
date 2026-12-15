@@ -22,7 +22,11 @@ impl Scrub{
 }
 pub fn structure(p:&Plan)->String{
     let mut dst=vec![0;64];
-    let n=k::kh_structure(&p.structure(),&mut dst).unwrap();
+    let data=p.encode();
+    let mut tmp=vec![0;data.len()];
+    let mut q=vec![0;data.len()*2];
+    let mut n=k::kh_structure(&data,&mut q,&mut tmp,&mut dst).unwrap();
+    while n==u32::MAX{tmp.resize(tmp.len()*2,0);n=k::kh_structure(&data,&mut q,&mut tmp,&mut dst).unwrap();}
     crate::text(dst,n)
 }
 pub fn shape(p:&Plan)->String{

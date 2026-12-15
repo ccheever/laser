@@ -24,7 +24,11 @@ impl Wire {
     }
 }
 pub fn plan(p:&Plan,units:&[Code])->Vec<u8>{
-    let mut w=Wire(vec![0;20*8]);
+    tables(p,units,false)
+}
+pub fn wake(p:&Plan)->Vec<u8>{tables(p,&[],true)}
+fn tables(p:&Plan,units:&[Code],wake:bool)->Vec<u8>{
+    let mut w=Wire(vec![0;if wake{25*8}else{20*8}]);
     let offsets:Vec<_>=p.strings.iter().map(|s|w.blob(s.as_bytes())).collect();
     w.start(0,offsets.len());
     w.words(&offsets);
@@ -73,6 +77,20 @@ pub fn plan(p:&Plan,units:&[Code])->Vec<u8>{
             let name=m.family.map_or_else(||m.kind.name(),|f|p.str(p.familie(f).name));
             w.blob(name.as_bytes());
         }
+    }
+    if wake{
+        w.start(20,p.resources.len());
+        for r in &p.resources{
+            let ty=p.type_(r.ty);w.words(&[ty.kind as u32,ty.fields.start,ty.fields.len]);
+        }
+        w.start(21,p.fields.len());
+        for row in &p.fields{w.words(&[row.name.0]);}
+        w.start(22,p.actions.len());
+        for row in &p.actions{w.words(&[row.body.offset,row.body.len]);}
+        w.start(23,p.handlers.len());
+        for row in &p.handlers{w.words(&[row.action.0,row.args.start,row.args.len]);}
+        w.start(24,p.args.len());
+        for row in &p.args{w.words(&[row.expr.offset,row.expr.len]);}
     }
     w.0
 }
