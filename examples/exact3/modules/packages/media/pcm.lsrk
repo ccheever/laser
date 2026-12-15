@@ -1,0 +1,139 @@
+// Only a nonnegative integer token in range is an unsigned field.
+fn med_uint(s: Slice[u8], pos: u32, fallback: u64) -> u64:
+	facets no_gc, fuel
+	if pos>=s.len or s[pos]<48 or s[pos]>57: return fallback
+	var i=pos
+	var n: u64=0
+	while i<s.len:
+		let c=as_u32(s[i])
+		if c==125 or c==93 or c==44: break
+		if c<48 or c>57: return fallback
+		if n>1844674407370955161 or (n==1844674407370955161 and c>53): return fallback
+		n=n*%10+as_u64(c-48)
+		i+=1
+	return n
+
+fn med_get(s: Slice[u8], start: u32, key: Slice[u8], fallback: u64) -> u64:
+	facets no_gc, fuel
+	return med_uint(s:, pos: med_field(s:, start:, key:), fallback:)
+
+fn med_moof(s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if p>=s.len or s[p]!=91: return false
+	var i=p+1
+	while i<s.len and s[i]!=93:
+		if s.len-i>=6 and s.eq_at(i,b"\"moof\""): return true
+		i=med_end(s:, at: i)
+		if i>=s.len or s[i]!=44: break
+		i+=1
+	return false
+
+fn med_gap(edit dst: Slice[u8], at: u32, first, last, delivery: u64) -> u32:
+	facets no_gc, fuel
+	var n=med_put(edit dst:, at:, v: b"{\"EmitStream\":{\"stream_name\":\"pcmTap\",\"item\":{\"Gap\":{\"delivery_seq\":")
+	n=med_num(edit dst:, at: n, x: delivery)
+	n=med_put(edit dst:, at: n, v: b",\"dropped_count\":")
+	n=med_num(edit dst:, at: n, x: last-first+1)
+	n=med_put(edit dst:, at: n, v: b",\"first_lost_seq\":")
+	n=med_num(edit dst:, at: n, x: first)
+	n=med_put(edit dst:, at: n, v: b",\"last_lost_seq\":")
+	n=med_num(edit dst:, at: n, x: last)
+	return med_put(edit dst:, at: n, v: b"}}}}")
+
+// Re-project fields instead of forwarding arbitrary extra payload keys.
+// Check the full u64 range for seq by parsing twice on the sentinel.
+fn med_item(s: Slice[u8], pos: u32, delivery: u64, edit dst: Slice[u8], at: u32, comma: bool) -> u32:
+	facets no_gc, fuel
+	let chunk=med_field(s:, start: pos, key: b"chunk")
+	let bad: u64=18446744073709551615
+	let channels=med_get(s:, start: chunk, key: b"channels", fallback: bad)
+	let duration=med_get(s:, start: chunk, key: b"duration_ms", fallback: bad)
+	let peak=med_get(s:, start: chunk, key: b"peak_permille", fallback: bad)
+	let rate=med_get(s:, start: chunk, key: b"sample_rate_hz", fallback: bad)
+	let seq=med_get(s:, start: chunk, key: b"seq", fallback: bad)
+	if channels>255 or duration>4294967295 or rate>4294967295 or peak>65535: return at
+	if seq==bad and med_get(s:, start: chunk, key: b"seq", fallback: 0)!=bad: return at
+	let producer=med_get(s:, start: pos, key: b"producerSeq", fallback: 1)
+	var n=at
+	if comma: n=med_put(edit dst:, at: n, v: b",")
+	n=med_put(edit dst:, at: n, v: b"{\"EmitStream\":{\"stream_name\":\"pcmTap\",\"item\":{\"Item\":{\"delivery_seq\":")
+	n=med_num(edit dst:, at: n, x: delivery)
+	n=med_put(edit dst:, at: n, v: b",\"producer_seq\":")
+	n=med_num(edit dst:, at: n, x: producer)
+	n=med_put(edit dst:, at: n, v: b",\"value\":{\"channels\":")
+	n=med_num(edit dst:, at: n, x: channels)
+	n=med_put(edit dst:, at: n, v: b",\"duration_ms\":")
+	n=med_num(edit dst:, at: n, x: duration)
+	n=med_put(edit dst:, at: n, v: b",\"peak_permille\":")
+	n=med_num(edit dst:, at: n, x: peak)
+	n=med_put(edit dst:, at: n, v: b",\"sample_rate_hz\":")
+	n=med_num(edit dst:, at: n, x: rate)
+	n=med_put(edit dst:, at: n, v: b",\"seq\":")
+	n=med_num(edit dst:, at: n, x: seq)
+	return med_put(edit dst:, at: n, v: b"}}}}}")
+
+// Build tick effects first. The checkpoint comes before them on the wire.
+// Reserve a 20-digit hole and close it once the valid item count is known.
+fn med_tick(s: Slice[u8], ring, gap: u32, start: u64, edit dst: Slice[u8], at, hole: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	var next=start
+	if gap<s.len and s[gap]==123:
+		let first=med_get(s:, start: gap, key: b"first", fallback: 1)
+		let last=med_get(s:, start: gap, key: b"last", fallback: first)
+		n=med_gap(edit dst:, at: n, first:, last:, delivery: next)
+		next+=1
+	if ring<s.len and s[ring]==91:
+		var pos=ring+1
+		while pos<s.len and s[pos]!=93:
+			let after=med_item(s:, pos:, delivery: next, edit dst:, at: n, comma: next!=start)
+			if after!=n: next+=1
+			n=after
+			pos=med_end(s:, at: pos)
+			if pos>=s.len or s[pos]!=44: break
+			pos+=1
+	n=med_put(edit dst:, at: n, v: b"]]")
+	if n>dst.len: return 4294967295
+	let end=med_num(edit dst:, at: hole, x: next)
+	let from_pos=hole+20
+	var i=from_pos
+	while i<n:
+		dst[end+(i-from_pos)]=dst[i]
+		i+=1
+	return end+(n-from_pos)
+
+fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=med_put(edit dst:, at:, v: b"[")
+	var begin=s.len
+	var end=s.len
+	var count: u64=0
+	if ring<s.len and s[ring]==91:
+		begin=ring+1
+		end=begin
+		while end<s.len and s[end]!=93:
+			end=med_end(s:, at: end)
+			count+=1
+			if end>=s.len or s[end]!=44: break
+			end+=1
+	var lost: u64=0
+	if count>=cap:
+		lost=med_get(s:, start: begin, key: b"producerSeq", fallback: producer)
+		begin=med_end(s:, at: begin)
+		if begin<end: begin+=1
+	if begin<end:
+		let t=s.tail(begin)
+		n=med_put(edit dst:, at: n, v: t.take(end-begin))
+		n=med_put(edit dst:, at: n, v: b",")
+	n=med_put(edit dst:, at: n, v: b"{\"chunk\":")
+	n=med_put(edit dst:, at: n, v: payload)
+	n=med_put(edit dst:, at: n, v: b",\"producerSeq\":")
+	n=med_num(edit dst:, at: n, x: producer)
+	n=med_put(edit dst:, at: n, v: b"}],\"pendingGap\":")
+	if count<cap: return med_copy(edit dst:, at: n, s:, pos: gap)
+	let first=med_get(s:, start: gap, key: b"first", fallback: lost)
+	n=med_put(edit dst:, at: n, v: b"{\"first\":")
+	n=med_num(edit dst:, at: n, x: first)
+	n=med_put(edit dst:, at: n, v: b",\"last\":")
+	n=med_num(edit dst:, at: n, x: lost)
+	return med_put(edit dst:, at: n, v: b"}")

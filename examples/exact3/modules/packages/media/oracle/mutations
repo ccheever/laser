@@ -1,0 +1,11 @@
+schema	@exact/media	@exact/other
+capture2	s[8]==cap	s[8]>cap
+capture0	if now==0: s[6]=1	if now==0: s[6]=2
+capture4	audio==0 and video==0	audio==1 and video==0
+web601001	b"web"	b"weB"
+boxes3	\"moof\"	\"xxxx\"
+tick2	last-first+1	last-first+2
+filename	count: 13	count: 14
+file	size>67108864	size>=67108864
+file	attempt[0]>=32	attempt[0]>32
+edge1	if op==2: return 6	if op==2: return 5
