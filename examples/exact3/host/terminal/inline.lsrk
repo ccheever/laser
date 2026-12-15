@@ -35,3 +35,37 @@ pub fn term_inline_view(total,top,rows,overlay,layer,live,cursor: u32,edit dst: 
 	dst[2]=start
 	dst[3]=show
 	return true
+
+// Finish a live region or publish the cursor, mouse mode, and a bounded
+// position query. Bit 31 requests insertion in the outstanding FIFO.
+@export_abi
+pub fn term_inline_cursor(live,row,cx,cy,pending: u32,shown,mouse,want,finish: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if dst.len<128: return 0xffffffffffffffff
+	var target=term_sub(a: live,b: 1)
+	if shown and cy<target: target=cy
+	var n: u32=0
+	if target>row or (row>target and not finish):
+		n=term_append(edit dst:,at: n,s: b"\x1b[")
+		if target>row:
+			n=term_decimal(edit dst:,at: n,x: as_u64(target-row))
+			n=term_append(edit dst:,at: n,s: b"B")
+		else:
+			n=term_decimal(edit dst:,at: n,x: as_u64(row-target))
+			n=term_append(edit dst:,at: n,s: b"A")
+	if finish: return as_u64(term_append(edit dst:,at: n,s: b"\x0d\x0a"))
+	if shown:
+		n=term_append(edit dst:,at: n,s: b"\x1b[")
+		n=term_decimal(edit dst:,at: n,x: as_u64(cx)+1)
+		n=term_append(edit dst:,at: n,s: b"G\x1b[5 q\x1b[?25h")
+	if mouse!=want:
+		if want:
+			n=term_append(edit dst:,at: n,s: b"\x1b[?1000h\x1b[?1006h")
+		else:
+			n=term_append(edit dst:,at: n,s: b"\x1b[?1006l\x1b[?1000l")
+	var flags=as_u64(target)<<32
+	if want and pending<16:
+		n=term_append(edit dst:,at: n,s: b"\x1b[6n")
+		flags=flags|0x80000000
+	n=term_append(edit dst:,at: n,s: b"\x1b[?2026l")
+	return flags|as_u64(n)

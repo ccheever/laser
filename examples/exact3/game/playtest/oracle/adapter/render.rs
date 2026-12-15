@@ -194,7 +194,7 @@ impl Wire {
         loop {
             let n = pt::pt_render(kind, &self.0, &mut dst).unwrap();
             if n > 0 {
-                dst.truncate(n as usize);
+                dst.truncate(usize::try_from(n).unwrap());
                 return String::from_utf8(dst).unwrap();
             }
             assert!(dst.len() < self.0.len() * 12 + 1024);

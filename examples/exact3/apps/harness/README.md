@@ -6,12 +6,12 @@ Target interface at the Exact3 pin. See coverage.csv for what is implemented and
 |---|---|
 | keys::NAMES, var_for, default_dir | ha_name, ha_provider, ha_dir with host environment input |
 | keys::Keys, Default, Clone, Debug, load, has, secrets, set | ha_keys holds ordered values privately, exposes names for Debug, updates memory before write completion |
-| keys::write_line, scrub | ha_write and ha_scrub own replacement order, host performs file operations |
+| keys::write_line, scrub | ha_write and ha_redactions own replacement order. The host performs file operations |
 | INLINE_ENTRIES | HA_INLINE |
 | Block (id, kind, lang, body), markdown_to_blocks | ha_blocks owns ordered blocks |
 | Entry (id, kind, busy, title, status, model, link, image, blocks), Approval (id, tool, summary, detail), ModelChoice (id, label, provider, available) | ha_session owns transcript, pending approval, model snapshot and availability |
 | Options (config_dir, cwd), Default, offline | host supplies environment, offline path defaults and configuration to ha_init |
-| HarnessData::new, Default, Clone, push_background_notice, retired_count, entry_count, active_model, entry_models | ha_session owns queue, notices, retirement and projections. Host serializes access across clones |
+| HarnessData::new, Default, Clone, push_background_notice, retired_count, entry_count, active_model, entry_models | ha_session owns queue, notices, retirement and projections. ha_access controls lock acquisition and release across clones |
 | CallHandler::call, poll_changed | ha_session processes action sequence and clears wake state |
 | terminal_contract_path, terminal_links | host path and generated module. Cargo build and interactive main are host boundaries |
 
@@ -23,7 +23,7 @@ Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 ./check.sh bench for raw paired samples. Run ./check.sh build to build K
 without RUST_TREE. The integration gate additionally uses Cargo, rustup,
-Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
+Python 3, clang and Node.js. The generated inputs are in oracle/vectors.txt.
 
 The ha_key_io driver sequences environment and file requests and
 ha_key_error formats failed completions. ha_redactions applies the
@@ -37,8 +37,8 @@ loans, retry, locking and conversion to terminal values. ha_update, ha_has
 and ha_list own the sorted key store. ha_png emits a standalone RGB image.
 ha_complete consumes the result of a requested image or key write.
 
-The Rust reference and benchmark total 452 lines. The adapter totals 730 Rust
-lines. The shell, Python, Node and K test helpers total 453 lines. All of
+The Rust reference and benchmark total 479 lines. The adapter totals 748 Rust
+lines. The shell, Python, Node and K test helpers total 724 lines. All of
 these counts exclude generated vectors and bindings.
 
 ## Mutation replay
@@ -51,3 +51,33 @@ check also regenerates the vectors and runs three native arms.
 ```sh
 kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
 ```
+
+Original samples are kept under oracle/kmutate. To reapply the sampled
+survivors and timeouts with the expanded tests, run
+`python3 oracle/recheck.py oracle/kmutate/*.tsv`. The script requires the
+same kmutate seed and tool. A Node time limit bounds a nonterminating
+mutant separately from compilation. Read mutation-survivors.tsv where
+present for equivalent changes.
+
+For the partial library files blocks, lib, png, session, the samples use
+`--max 6`. The complete source files use the default limit of 40.
+
+## Archived checkout
+
+Set LASER_PIN or K_PIN from the compiler environment. Run `./check.sh`
+with the pinned Rust tree. The check compares freshly harvested vectors
+with oracle/vectors.txt. All generated files including evidence.json
+and vectors.txt go under `$CARGO_TARGET_DIR/app-harness-terminal/`.
+Copy those files back only after reviewing a deliberate refresh.
+The check never rewrites this checkout. `./check.sh build` needs no
+Rust tree or Cargo artifact. `./check.sh bench` measures peak child RSS
+in KiB with Python resource usage and prints paired elapsed times.
+
+The public adapters check lengths before conversion to u32. The ABI
+also checks each slice length. An out-of-range count fails explicitly
+at the adapter boundary. The standalone limits test exercises the last
+representable count and the first rejected one without allocating 4 GiB.
+The native, sanitizer, Pilot and Wasm runs use the normal compiler output.
+Afterwards oracle/trace.py adds counters to a separate copy of the
+generated C test unit and checks that every application K function ran.
+This measures function entry and does not establish full branch coverage.

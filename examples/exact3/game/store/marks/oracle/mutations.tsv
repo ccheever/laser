@@ -1,0 +1,12 @@
+backing	backing_first	if ((primary>>bit)&1)!=0: return 1	if ((primary>>bit)&1)!=0: return 2
+backing	backing_second	if ((fallback>>bit)&1)!=0: return 2	if ((fallback>>bit)&1)!=0: return 0
+backing	backing_hole	if origin==0: continue	if origin!=0: continue
+backing	backing_switch	else if selected!=origin:	else if selected==origin:
+deriveops	derive_watch	if watched or present.len!=picked.len:	if not watched or present.len!=picked.len:
+deriveops	derive_pick	return present&picked	return present|picked
+deriveops	derive_old	return force or (selected&(~existing))!=0	return force or (selected&existing)!=0
+watchops	watch_first	if key<first: continue	if key<=first: continue
+watchops	watch_end	if key>=past: break	if key>past: break
+watchops	watch_repeat	if as_u64(key)==last: continue	if as_u64(key)!=last: continue
+watchops	watch_poison	if poisoned and not ignore_poison: return 0	if poisoned and ignore_poison: return 0
+watchops	watch_empty	if not pending: return 0	if pending: return 0

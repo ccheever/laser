@@ -51,7 +51,12 @@ def run(*args, cwd=work, reject=False):
         entry['passed']=sum(map(int,re.findall(r'test result: .*? (\d+) passed',s)))
         entry['failed']=sum(map(int,re.findall(r'test result: .*? (\d+) failed',s)))
         print(s[-1200:])
-    if reject:
+    if reject=='skip':
+        failures=re.findall(r'^test (.+?) \.\.\. FAILED$',s,re.M)
+        if not proc.returncode or not failures or not entry['failed']:
+            raise RuntimeError('skipping K must fail a running test, not just compilation\n'+s[-1600:])
+        entry['failed_without_k']=failures
+    elif reject:
         entry['detected_by']=re.findall(r'FAIL (test_\w+):',s)
         if not proc.returncode or 'pilot=' not in s:
             raise RuntimeError('mutation did not fail in replay\n'+s[-1500:])
@@ -94,6 +99,13 @@ def build():
     assert report['lean_certify_ok'] and report['ok']
     evidence['lean']=dict(approved=report['lean_approved_sites'],residual=report['lean_total_sites']-report['lean_approved_sites'])
     run(laser,'build','port.lsrk','--release','--lean','--emit-abi','native')
+    # Rust toolchains also ship a wasm-ld frontend. Retain the Wasm gate
+    # on hosts without a separate LLVM linker installation.
+    if not shutil.which('wasm-ld') and shutil.which('rustc'):
+        bundled=Path(run('rustc','--print','target-libdir').strip()).parent/'bin'/'gcc-ld'
+        if (bundled/'wasm-ld').is_file():
+            env['PATH']=str(bundled)+os.pathsep+env['PATH']
+            evidence['wasm_linker']='rustc bundled wasm-ld'
     run(laser,'build','port.lsrk','--release','--lean','--target=wasm32','-o','port.wasm')
     run(cc,'-O3','-std=c11','-ffp-contract=off','-c','native/port.c','-o','port.o')
     run(ar,'rcs','libport.a','port.o')
@@ -172,6 +184,19 @@ def integrated():
     evidence['integrated']={'dependent':dep or None,'reference':control['passed'],'passed':candidate['passed']}
     if (oracle/'extra.py').exists(): exec((oracle/'extra.py').read_text(),globals())
 
+def skip_k():
+    # Alter only the disposable adapter after its positive control has passed.
+    path=crate/'src'/'lib.rs'
+    original=path.read_text()
+    call='k::fl_validate(&self.words()).unwrap()'
+    assert original.count(call)==1
+    try:
+        path.write_text(original.replace(call,'0u32'))
+        run('cargo','test','--offline','--locked','-p',package,'--test','foliage','seeded_invalid_foliage_bounds_and_counts_are_refused',cwd=game,reject='skip')
+        evidence['skip_k']={'replaced':call,'failed':evidence['commands'][-1]['failed_without_k']}
+    finally:
+        path.write_text(original)
+
 def measure():
     overlay()
     (crate/'examples').mkdir(exist_ok=True)
@@ -227,6 +252,7 @@ def main():
         replay(src)
         if mode!='k-only':
             integrated()
+            skip_k()
             if browser.exists(): run_web()
     save('evidence.json' if mode=='check' else mode+'.json',evidence)
 

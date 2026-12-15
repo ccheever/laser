@@ -108,3 +108,8 @@ pub fn test_ct_all_tied() -> bool:
 		let time=ct_time(code: code%1000,offset: s.offset,today: 0.0)
 		if prev>time: return false
 	return true
+
+pub fn test_ct_unicode_18() -> bool:
+	var b: FixedArray[u8,2]=fixed_new()
+	let n=base_case(s: b"\xea\x9f\x9d",upper: false,edit dst: b.as_mut_slice())
+	return n==2 and b[0]==201 and b[1]==183

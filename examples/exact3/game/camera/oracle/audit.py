@@ -22,7 +22,7 @@ for src in sorted(Path('.').glob('*.lsrk')):
             known.remove(key(row))
         results.append((*key(row),row['result']))
 assert not known, known
-with Path('oracle/audit.tsv').open('w') as f:
+with (Path(sys.argv[1]).parent/'audit.tsv').open('w') as f:
     print('file','line','was','became','result',sep='\t',file=f)
     for row in results:
         print(*row,sep='\t',file=f)

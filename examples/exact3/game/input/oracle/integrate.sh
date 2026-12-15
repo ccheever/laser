@@ -39,3 +39,12 @@ for mode in stock overlay; do
         "$dst" | tee "$dst.log"
     done
 done
+
+# Run both APIs in one process on identical generated inputs. Use cargo's
+# actual artifacts for the reference and its shared data/core dependencies.
+python3 "$D/oracle/artifacts.py" "$W/debug.jsonl" exact_game_core exact_game_data stock=exact_game_input > "$W/stock-args"
+opts=(--edition=2021 -O -C debug-assertions=yes -C overflow-checks=yes -L "native=$W")
+CARGO_PKG_NAME=exact-game-input rustc "${opts[@]}" @"$W/integrate-args" --crate-type rlib --crate-name exact_game_input "$OVERLAY/game/input/src/lib.rs" -o "$W/libbridge.rlib"
+rustc "${opts[@]}" @"$W/stock-args" --extern bridge="$W/libbridge.rlib" "$D/oracle/generated.rs" -o "$W/generated"
+"$W/generated" | tee "$W/generated.log"
+python3 "$D/oracle/skip.py" | tee "$W/skip.log"

@@ -142,7 +142,42 @@ pub fn efs_step(op,event,err,kind: u32) -> u32:
 	if event==15: return 5
 	return 0
 
-pub fn efs_argument(s: Slice[u8]) -> u64:
+// Consume one scalar or the maximal incomplete prefix of one scalar.
+// The next non-continuation (or out-of-range second byte) starts a new unit.
+fn efs_lossy_unit(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 0
+	let first=s[0]
+	if first<128: return 1
+	if first<194 or first>244 or s.len<2: return 257
+	let next=s[1]
+	if next<128 or next>191: return 257
+	if (first==224 and next<160) or (first==237 and next>=160): return 257
+	if (first==240 and next<144) or (first==244 and next>143): return 257
+	if first<224: return 2
+	if s.len<3 or s[2]<128 or s[2]>191: return 258
+	if first<240: return 3
+	if s.len<4 or s[3]<128 or s[3]>191: return 259
+	return 4
+
+// Return the trimmed span in the caller's decoded bytes. One replacement
+// consumes at least one source byte, so three output bytes per input suffice.
+pub fn efs_argument(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let unit=efs_lossy_unit(s.tail(i))
+		let width=unit&255
+		if unit>255:
+			n=gr_put(edit dst:,p: n,s: b"\xef\xbf\xbd")
+		else:
+			n=gr_put(edit dst:,p: n,s: s.tail(i).take(width))
+		if n==gr_NONE: return efs_MAX
+		i+=width
+	return efs_trim_span(dst.take(n))
+
+fn efs_trim_span(s: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	if not gr_utf8(s): return efs_MAX
 	let n=gr_trim(s)

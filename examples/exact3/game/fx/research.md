@@ -136,20 +136,50 @@ admission uses an unstable sort. Exact tie order for duplicate owner and
 part is unspecified and may differ. The portable insertion permutation
 is quadratic on reverse input. The history mirror copies capacity-sized
 images even on unchanged input. The logical work counters count K
-entries and visits, excluding view copies. The trail constructor assumes
-a validated lifetime, as the public interface documents.
+entries and visits, excluding view copies. The public trail constructor also accepts
+lifetimes outside the table validator's range.
+
+## Direct constructors and refusal order
+
+Two differences emerged on inputs beyond the normal table path.
+The old history layout narrowed trail lifetimes to u32. K now stores
+the high word in the trail's unused ring anchor slot. It handles
+ceil(life) through the u64 saturation boundary and refuses the inner
+addition of one on overflow. The outer tick sum still saturates.
+The 48 Rust cases compare retention and deadline after cloning,
+including NaN, infinities, subnormal life, both sides of 2^32 and
+the last f32 before 2^64. The adapter reproduces the overflow panic
+with the original message.
+
+The region writer originally required four records. Rust patches
+the last word of the third before invoking the resolver. Zero through
+two records panic before the callback. Three and four succeed. The
+five cases check callback count, publication, offset and final length
+in both the portable replay and native integration. K checks span
+arithmetic before indexing and rejects a run longer than u32::MAX.
+
+The corpus includes conflicting errors in clock, shape, spacing,
+atlas, slot count and lifetime, plus simultaneous look errors. The
+Rust refusal dictionary determines the expected diagnostic. In the
+period bound check the interval numerator q is below 2^24. If q
+exceeds the required step count there is one group. Otherwise the
+period is below twice the required steps, at most 1,843,200. Thus
+the final period cap cannot be exceeded by an otherwise valid row.
 
 ## Raw baseline
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. The division loop varied
-from 14.43 to 33.49 ms for Rust and 15.60 to 33.65 ms for K. Median
-paired K/Rust elapsed time was 1.008. For the common 2,880-slot frame the
-ranges were 1.32–12.36 ms and 2.24–26.33 ms, respectively. Median paired
-K/Rust was 10.817. Three pairs had a higher Rust time. The frame slowdown
+from 6.39 to 12.22 ms for Rust and 3.52 to 13.61 ms for K. Median
+paired K/Rust elapsed time was 1.016. For the common 2,880-slot frame the
+ranges were 1.31–10.37 ms and 2.12–11.21 ms, respectively. Median paired
+K/Rust was 4.277. Two pairs had a higher Rust time. The frame slowdown
 in this run is highly sensitive to scheduling on the shared machine.
-Combined process high water reached 2,428 KiB. It cannot attribute RSS to
-either language.
+The benchmark child reported a high water mark of 10,752 KiB through
+getrusage. The same process runs both workloads and languages. Its
+peak can include launcher overhead and cannot separate them. The
+collector takes Linux KiB directly and converts bytes on macOS.
+
 The division kernel uses no heap. The K example uses fixed scratch for
 content and reports, while Rust builds a one-row table. Native C uses
 -O3 with contraction off. Rustc uses -O and checked overflow. Timing
@@ -157,13 +187,13 @@ includes the public K call and checksum, excludes clock reporting and
 memory sampling, and was collected on a busy shared host. No shipping
 change or speedup claim follows from these measurements.
 
-## Checked result
+## Checked result on the current pin
 
-Compiler 378c10b8 verified the portable module with 1,159 Lean-approved
-sites and 482 residual sites. All 29 groups matched in optimized native, forced-check
+Compiler 2f0700f0 verified the portable module with 1,168 Lean-approved
+sites and 487 residual sites. All 32 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
 quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
-compaction, 2,128 content, 104 state transitions and 78 particle cases,
+compaction, 2,276 content, 104 state transitions and 80 particle cases,
 plus constructor, budget, limit, frame and shader checks. The complete
 WGSL text was 11,101 bytes and local was 6,826. The reading digest was
 89cfa4cc9ce34682. The original and integrated runs each passed 102 FX
@@ -174,8 +204,8 @@ All 31 files have integrated evidence. The two unchanged Rust examples
 run through the adapter. The reading_wasm host cdylib test exercises the
 Rust exports. Independent Node execution exercises the actual K Wasm.
 The standalone minify inclusion calls the runtime ABI. coverage.csv uses
-the brief's counts, including the final empty segment after each newline-
-terminated file. Generated code and scaffolding receive no line credit.
+wc -l for every pinned source. The 31 files have 5,415 newlines,
+31 fewer lines than the original inventory reported. Generated code and scaffolding receive no line credit.
 
 ## Update 2 audit
 
@@ -276,18 +306,23 @@ joins the copy, replays the committed vectors and runs native forced
 checks. For reading it also compares the digest. For owner it uses the
 generated Session, boundary vector and the limited-arena test.
 
-There were 520 edits. The initial runs logged 452 refusals and 68
-survivors. One refusal was the inner test command's 300-second timeout.
-The changed rollback guard at owner.lsrk line 18 always holds at zero,
-where pop cannot decrement the length. The outer kmutate timeout count
-is zero. Probes caught 52 more changes on recheck. The valid lifetime
-with the wrong history image length required a second recheck. Of the
-520 edits, 503 failed without timeout, one loop hung and 16 produced the
-same observable result. mutation-survivors.tsv explains each with line
-and column. oracle/sweeps contains the original reports. oracle/rechecked.tsv
-contains the latest verdict for each original survivor. The sweeps span
-the update 2 and update 3 compiler deployment. They are separate from
-the 121 controlled Wasm mutations run by every full check.
+The fresh runs on 2f0700f0 logged 502 refusals and 18 survivors over
+520 edits. The rollback change at owner.lsrk line 18 loops even when
+the arena is empty. The limited test's 20-second timeout accounts for
+one of those refusals. The outer kmutate timeout count is zero. A
+scratch launcher failed to parse after the first three reports while
+worker counts were being adjusted. Restarting it at commands.lsrk
+completed all eleven remaining reports.
+
+The history probes added after the initial sweep exercise the first
+work charge, high tick conversion, sampled source selection, an empty
+marker and an anchor at equal ticks. Rechecking all 18 survivors against
+the final probes rejected five additional edits. Of 520 edits, 506
+failed without timeout, one loop hung and 13 are equivalent on the
+defined inputs. mutation-survivors.tsv gives a reason for each with
+line and column. oracle/sweeps contains the original reports and
+oracle/rechecked.tsv contains every recheck. Every full check also
+runs the separate 121 Wasm mutations.
 
 The first all-zero control returned success from fx_stage without moving
 the cursor. The constant frame test did not terminate. The corrected
@@ -297,14 +332,20 @@ response for the other scalar entries. All four selected test binaries
 must finish and report failed tests. The control restores both generated
 modules before returning.
 
-## Final verification on 2f0700f0
+## Clean archive verification on 2f0700f0
 
-Lean approved 1,162 portable sites and left 479 residual. The full run
-passed all 29 groups on each of the three test arms and Wasm, both
-native owner probes, the unmodified examples and the 121 targeted edits.
-Reference and integrated FX each passed 102 tests. The dependent passed
-27. The generated differential matched one million cases per text entry,
-including 3,210 short output and 15,268 invalid prefix refusals. Skipping
-the 151 generated scalar and five owner bindings produced 18 failed tests
-across the four selected binaries. All four completed. The standalone
-reading example also reproduced the original digest without a Rust tree.
+On Linux x86-64, a git archive of 3c5521718 ran the full check with
+RUSTUP_TOOLCHAIN=1.100.1, FX_SERIAL=1 and the lane variables removed.
+All 119 files in the archived crate retained their SHA-256 hashes and
+modification times. The check writes evidence to the work directory.
+The source hash, compiler pin, binary hash, Rust version and counts in
+the copied evidence match the run. The standalone reading command built
+from that archive with RUST_TREE unset. Both targets returned the same
+digest. No macOS host was available for verification.
+
+Both native owner probes passed. The generated differential matched
+one million cases per text entry, including 3,210 short output and
+15,268 invalid prefix refusals. Bypassing the 154 scalar and five
+owner bindings produced 18 failed tests across all four selected
+binaries. The adapter workspace deletes the original FX src directory
+before installing the typed boundary and generated bindings.

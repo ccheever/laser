@@ -191,7 +191,13 @@ else:
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
     libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde","serde_json") for arg in
           ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
-    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(rust/"delivery/src/directory.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    directory=(rust/"delivery/src/directory.rs").read_text()
+    guard=re.search(r'if (entry\.file_name\(\) != c"\." .*?) \{',directory).group(1)
+    directory+='\npub fn accepts(name:&std::ffi::CStr)->bool { '+guard.replace("entry.file_name()","name")+' }\n'
+    (work/"directory_probe.rs").write_text(directory)
+    if sys.platform=="darwin":
+        evidence["not_run"]=["non-UTF8 directory entry disk round-trip (APFS)"]
+    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     # Only a full check creates proof data. Retain the completed module
     # run for diagnosing a failure in the later native integration.

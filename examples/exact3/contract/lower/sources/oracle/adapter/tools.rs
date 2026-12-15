@@ -21,7 +21,6 @@ impl Lowerer<'_> {
             &mut dst,
         )
         .unwrap();
-        crate::pack::reached("tools");
         if status != 0 {
             let i = dst[0] as usize;
             let c = tools[i * 6 + 5] as usize;

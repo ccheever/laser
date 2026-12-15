@@ -334,3 +334,24 @@ Two first attempts to repeat a mutation substituted the first matching
 line in place of the second. Both copies now have a boundary check and
 both corresponding changes fail. Checking only the first matching line
 can miss a guard with the same spelling in a second function.
+
+## Update 3 results
+
+The new check read both pins and the compiler hash from its environment
+and queried rustc in the reference workspace. It compared 2,981 records
+in 28 groups with the committed bytes. All 67 native three-arm checks,
+64 Wasm exports, 105 fixed mutations and 19 early-return probes passed.
+The native and Wasm joins each certified 1,706 of 2,892 sites with Lean.
+Both production artifacts matched a second build with RUST_TREE unset.
+The direct comparison now includes 44 retained index transitions,
+1,000,022 reorder inputs, 2,000,600 role queries, every Unicode scalar
+for whitespace, and one million cases per raw and base64 decoder for
+EXGL, shadow and motion. The Android EXGL reader used in the replay
+matches the checked-in 6,327-byte source. The Swift driver did not run.
+
+The retained navigation adapter passed the unchanged growth, refusal,
+split-column, modal and unbound-tab checks. The complete integration
+command still returned 101 with 180 passes, five failures and five
+ignored tests. The two Switch assertions and the painted pixel test
+also failed on stock Rust. Both iOS checks need the absent target.
+The evidence preserves all five failures and grants no integrated rung.

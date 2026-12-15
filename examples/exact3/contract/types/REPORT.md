@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead and algebra passed rung 3.** The combined library also passed
-the type, analyzer and lower suites. Eleven groups remain. Keep shipping
+**Lead, algebra and events passed rung 3.**
+The lead and algebra library passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 50 | 23,151 |
+| 0 | 37 | 21,026 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 17 | 3,572 |
+| 3 | 30 | 5,697 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -40,26 +40,28 @@ site. All tests and the reference checkout remain unchanged.
 ## Verification
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Laser
-  378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe, rustc 1.100.1 on
+  2f0700f0c59dbe568fb89bcc0548a577065dcede, rustc 1.100.1 on
   macOS arm64. evidence.json records observed versions, source
   hashes, commands, arm names and counts.
-* `./check.sh build` from outside the checkout without RUST_TREE,
+* An earlier `./check.sh build` from outside the checkout without RUST_TREE,
   EXACT3_BASE, KPORT, LANE_ROOT or pre-existing caches produced native
   archives and ABI bindings plus joined native and Wasm builds.
-  Lean approved 1,161 sites with 1,020 residual on each
-  joined target. Residual checks stay in the generated code.
+  That lead-only build approved 1,161 sites with 1,020 residual.
+  The update 3 run below adds algebra and uses the new compiler.
 * Two native consumers imported all 40 unchanged records and read
   153 fields. The 40 schema tests passed on optimized native,
-  ASan/UBSan and Pilot. The schema SHA-256 is
+  ASan/UBSan, Pilot and Node Wasm. The schema SHA-256 is
   8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a.
   A scratch-only group exercised group check isolation, source
   ordering and rejection of duplicate definitions and missing calls.
   It also rejected a duplicate claim, a wrong writer and a wrong
-  line count. All 47 vendored K files match their providers.
+  line count. The events additions also use the unchanged Plan
+  semantics source for account fields.
 * The native base 005 whitespace predicate agrees with pinned Rust
   on all 1,112,064 Unicode scalar values. Both classified 25 as whitespace.
-* `./check.sh` used a fresh target and cache with no LANE_ROOT
-  and the lane's pinned Rust copy supplied as EXACT3_BASE. Cargo
+* `./check.sh` reran the lead and algebra checks from a clean archive
+  of 37b27dca3 at 04:18 Pacific. The earlier lead-only check also ran
+  with a fresh target and cache outside the lane environment. Cargo
   supplied the reference artifact paths through its JSON messages.
   The suite replayed 1,715 Rust vectors in 232 tests per arm on
   optimized native, ASan/UBSan, Pilot and Node Wasm. All 137 directed
@@ -88,6 +90,32 @@ tests approved 2,925 and retained 764. Each of 26 suppressed exports
 changed at least one of 1,616 observations or stopped execution.
 All 78 type and two analyzer tests passed with only algebra installed.
 
+### Eleven-file events group
+
+The command trial passed 693 observations in 117 tests per arm,
+including Wasm, and rejected 27 directed mutations. The full
+[events run](events/evidence.json) in the clean root replay matched
+2,782 vectors in 470 tests per arm including Wasm. It rejected all
+57 directed changes and ten skipped exports. One million selector
+calls matched Rust. Native verification approved 943 sites with 444
+residual. Wasm with tests had 3,878 approved and 456 residual.
+All 78 type tests and both analyzer tests passed.
+
+Independent event checks refused 398 of 400 changes. Two redundant
+conditions have equivalence arguments in events/mutation-survivors.tsv.
+The last four per-file reruns refused all 160 changes.
+
+### Routes in progress
+
+The route pages module passed 230 Rust comparisons, 39 tests per
+arm including Wasm, six directed faults, two binding suppressions,
+a million generated cases and all 80 type and analyzer tests.
+With the table and guards, the next run matched 1,151 observations
+and 195 tests per arm including Wasm. It rejected 22 directed changes
+and six skipped exports. All 80 integration tests passed again.
+See routes/evidence.json and routes/research.md. The main routes
+file still needs full replacement and replay.
+
 ### Follow-up at compiler update 3
 
 * On compiler 2f0700f0, both the native and Wasm combined archives
@@ -113,6 +141,13 @@ allocations to 241,736 in 2,776. The trace excludes stack and peak
 memory. The unported passes still run in Rust. See oracle/bench-update3.txt,
 oracle/bench-joined.txt, algebra/oracle/bench-final.txt and the two
 research files for controls, raw samples and intervals. Keep Rust.
+
+The [three-group checker](oracle/bench-joined-events.txt) regressed
+68.79% (+66.08% to +86.55%) and requested 262,509 bytes in 2,836
+allocations. The events-only checker regressed 12.13%. Handler
+time increased 461.90%. See events/research.md for the paired
+samples and limits. Both joined targets approved 2,534 sites and
+retained 1,675 in this build.
 
 ## Blockers
 
@@ -216,3 +251,59 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
   1500.” Split the list cases into an included Rust file. The replay
   still checks all vectors. All six former mutation survivors named
   above failed on a targeted rerun with the strengthened tests.
+
+* The first events harness reported `FileNotFoundError` for
+  events/support.lsrk. Point it at the shared algebra byte writers.
+  The first selector mutation unexpectedly passed 32 of 32 tests.
+  A longer name isolates the empty value from the minimum input size.
+  `AssertionError: ('letter', 'x>=97 and x<=122')` matched both vendor
+  and group sources. A longer selector fixes the ambiguity.
+* The independent event mutation scans reported surviving changes at
+  geometry lines 7 and 28 and commands lines 12, 14, 32 and 155.
+  Isolated loan and request tests now reject four. The two remaining
+  equivalent changes are in events/mutation-survivors.tsv.
+* Formatting ev.rs directly reported `couldn't find file
+  oracle/adapter/command_input.rs`. The shared projection is beside
+  the adapter in scratch. Format the checked-in modules individually.
+
+* The independent message scan reported changes to floating-point
+  formatting and the position of the first period. The next directed
+  mutation passed 465 tests unexpectedly when the final argument name
+  included a period. Added leading periods, dotted identifiers, one
+  double just above one and values outside the single-precision range.
+
+* The first resource audits reported three changes at pages lines
+  23, 45 and 50, six at failure lines 16, 27, 31, 32 and 34,
+  four at account lines 16, 18 and 26 and nine at mutations lines
+  5, 9 and 17. Added tests for unsupported requests, short and odd
+  argument lists, empty sets, exact field ends, out-of-range spans,
+  collection status and write messages. The Rust cases now include
+  record, ID and unit cursors and an unpartitioned collection.
+
+* The initial routes adapter formatting reported “unexpected > after
+  inclusive range”. A space separates the range from the match arrow.
+  The first independent routes scan accepted seven changes at pages
+  lines 26, 34, 42 and 59. Added masking and parent range probes.
+  The first check_table vector build reported E0308 at table_cases.rs
+  line 37. The span constructor takes a u32 line number.
+
+* Independent route-table mutations survived at lines 4, 11, 43,
+  63, 74 and 94. Nine failed on rerun after new width and length
+  probes. Only the four-byte equivalent remained. The guard scan
+  found five changes to argument and pool length checks at lines
+  5, 14, 37 and 55. Added short-loan probes.
+* The first query harness reported E0308 on two-element option
+  patterns and E0599 on members.push. These options carry a span.
+  The members field is an optional single component.
+* The first path build reported `routes.function 186 failed Lean
+  cutpoint check` for ct_routes_expand_path. The ordinary check
+  succeeded with zero diagnostics. Split output from admission.
+* Query inputs initially reported E0308 for task and sequence
+  options and E0599 for members.push. Corrected the tuple and
+  optional component projection. The fourth route replay passed
+  1,715 observations, 291 tests per arm including Wasm, 32 directed
+  mutations and all 80 integration tests.
+* Two subsequent path builds still reported `ct_routes_expand_path`
+  cutpoint failures. Separating the declaration and route library
+  loops resolved them. The first template build reported LSR0002,
+  expected parameter name, found `out`. Renamed that parameter.

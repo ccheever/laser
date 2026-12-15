@@ -34,7 +34,7 @@ SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/numb
 
 def run(*args, env=None, cwd=None, failure=False):
     args = list(map(str, args))
-    label = ' '.join(args).replace(LASER, 'laser').replace(str(OUT), '$TMPDIR').replace(str(RUST), '$RUST_TREE')
+    label = ' '.join(args).replace(LASER, 'laser').replace(str(OUT), '$TMPDIR').replace(str(RUST), '$RUST_TREE').replace(os.environ['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR')
     COMMANDS.append(label)
     print(label, flush=True)
     result = subprocess.run(args, env={**os.environ, **(env or {})}, cwd=cwd,
@@ -49,7 +49,12 @@ def run(*args, env=None, cwd=None, failure=False):
 
 
 def join(paths):
-    return '\n'.join(re.sub('^from .*$', '', Path(p).read_text(), flags=re.M) for p in paths)
+    # Copied producers can use either K indentation convention. Normalize
+    # only leading whitespace in the disposable translation unit.
+    def module(path):
+        text=re.sub('^from .*$', '', Path(path).read_text(), flags=re.M)
+        return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),text,flags=re.M)
+    return '\n'.join(map(module,paths))
 
 
 def layout():
@@ -164,7 +169,8 @@ def wasm(path):
 
 
 def builds():
-    lib=layout()+join(SOURCES)
+    from group import production
+    lib=layout()+join(SOURCES)+'\n'+production('styles')
     path=OUT/'corpus.lsrk'
     path.write_text(lib)
     owner=layout()+join(['frames/measurements.lsrk'])
@@ -235,6 +241,8 @@ def main():
     stats['vectors']={name:dict(records=len(value.splitlines()),distinct=len(set(value.splitlines())),
                         sha256=hashlib.sha256(value).hexdigest())
                      for name,value in {'geometry':data,**recorded}.items()}
+    from harness import grammar
+    stats["generated_refused_accepted"]=grammar("corpus")
     stock_index=len(COMMANDS)
     integrated=integrate(run)
     after=len(COMMANDS)

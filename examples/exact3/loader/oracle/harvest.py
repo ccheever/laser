@@ -8,16 +8,21 @@ if logs.exists():shutil.rmtree(logs)
 logs.mkdir()
 saved={}
 def update(p,s):
-    saved[p]=p.read_bytes()
+    saved.setdefault(p,p.read_bytes())
     p.write_text(s)
 try:
     if sys.argv[1]=="integrated":
-        from runtime import instrument, functions
+        from runtime import instrument, functions, observe_sites
         declared = instrument(w.parent)
         assert declared==set().union(*functions().values())
         entries=w/"entries.log"
         entries.write_text("")
         os.environ["LOADER_ENTRIES"]=str(entries)
+        sites=w/"sites.log"
+        sites.write_text("")
+        os.environ["LOADER_SITES"]=str(sites)
+        assert observe_sites(src,update)==Path("oracle/sites.txt").read_text().splitlines()
+        update(src/"lib.rs",(src/"lib.rs").read_text()+'\n#[allow(unsafe_code)] mod probe {\n'+Path('oracle/probe.rs').read_text()+'\n}\n')
         build=w/"loader/build.rs"
         update(build,build.read_text().replace("static=","static=observed_").replace("/libloader.a","/libobserved_loader.a").replace("/liblaunch.a","/libobserved_launch.a"))
     update(src/"lib.rs",(src/"lib.rs").read_text()+"\npub mod observe {\n"+Path("oracle/observe.rs").read_text()+"\n}\n")
@@ -36,11 +41,11 @@ try:
         name="crate" if p.parent==src else "exact_loader"
         s=re.sub(r'(#\[test\](?:\s*#\[[^\]]+\])*\s*fn \w+\(\)[^{]*\{)',r'\1 '+name+'::observe::record("case");',s)
         update(p,prefix+s)
-    subprocess.run(["cargo","test","--offline","--locked","-p","exact-loader","--","--include-ignored","--test-threads=2"],cwd=w,env=dict(os.environ,LOADER_TRACE=str(logs)),check=True)
+    subprocess.run(["cargo","test","--offline","--locked","-j","1","-p","exact-loader","--","--include-ignored","--test-threads=2"],cwd=w,env=dict(os.environ,LOADER_TRACE=str(logs)),check=True)
     examples=w/"loader/examples"
     examples.mkdir(exist_ok=True)
     (examples/"refusals.rs").write_bytes(Path("oracle/refusals.rs").read_bytes())
-    answers=subprocess.check_output(["cargo","run","--offline","--locked","-p","exact-loader","--example","refusals"],cwd=w)
+    answers=subprocess.check_output(["cargo","run","--offline","--locked","-j","1","-p","exact-loader","--example","refusals"],cwd=w)
     (w/"refusals.log").write_bytes(answers)
     records={p.name:[p.read_bytes().count(b"\n")-1,hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(logs.iterdir())}
     print(len(records),"cases",sum(x[0] for x in records.values()),"events")

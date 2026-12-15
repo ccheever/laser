@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-listed.lsrk	2	1	or	and	refused	4	if v==0 or i>=w[v+2]: return 0
+listed.lsrk	2	1	or	and	refused	3	if v==0 or i>=w[v+2]: return 0
 listed.lsrk	6	1	or	and	refused	3	if a==0 or z==0: return false
-listed.lsrk	8	1	a==z	false	refused	2	if a==z: return true
+listed.lsrk	8	1	a==z	false	refused	4	if a==z: return true
 listed.lsrk	11	1	and	or	refused	3	if tag==FETCH_STR and w[a+2]<=14 and w[a+2]==w[z+2]:
 listed.lsrk	13	1	==	!=	refused	3	if tag==FETCH_OPT: return w[a+1]==0 and w[z+1]==0
-listed.lsrk	14	1	<=	<	refused	4	return tag<=FETCH_UNIT and w[a+1]==w[z+1] and w[a+2]==w[z+2]
-listed.lsrk	25	1	==	!=	refused	4	if x==0 or y==0 or w[x]!=w[y] or w[x+2]!=w[y+2]: return false
+listed.lsrk	14	1	<=	<	refused	2	return tag<=FETCH_UNIT and w[a+1]==w[z+1] and w[a+2]==w[z+2]
+listed.lsrk	25	1	==	!=	refused	2	if x==0 or y==0 or w[x]!=w[y] or w[x+2]!=w[y+2]: return false
 listed.lsrk	54	1	fetch_identical(w:, b:, a: v, z: prev, edit r:)	true	refused	4	if fetch_identical(w:, b:, a: v, z: prev, edit r:):
 listed.lsrk	59	1	==	!=	refused	3	if held==0 or w[held+2]==0: return v
-listed.lsrk	59	1	==	!=	refused	4	if held==0 or w[held+2]==0: return v
-listed.lsrk	59	1	held==0 or w[held+2]==0	false	SURVIVED	4	if held==0 or w[held+2]==0: return v
-listed.lsrk	69	1	selected==0 and old>0	false	refused	3	if selected==0 and old>0:
-listed.lsrk	72	1	==	!=	refused	3	if selected==0 and w[p+15]==0 and w[p+14]==0 and old>1:
+listed.lsrk	59	1	==	!=	refused	3	if held==0 or w[held+2]==0: return v
+listed.lsrk	59	1	held==0 or w[held+2]==0	false	SURVIVED	3	if held==0 or w[held+2]==0: return v
+listed.lsrk	69	1	selected==0 and old>0	false	refused	2	if selected==0 and old>0:
+listed.lsrk	72	1	==	!=	refused	2	if selected==0 and w[p+15]==0 and w[p+14]==0 and old>1:
 listed.lsrk	78	1	<	<=	refused	1	for j in 0..<skipped:
-listed.lsrk	92	1	old<w[held+2]	false	refused	5	if old<w[held+2]: w[p+12]=old+1
-listed.lsrk	101	1	w[w[v+1]+2*i+1]==0	false	refused	2	if w[w[v+1]+2*i+1]==0:
-listed.lsrk	110	1	dst.len<2	true	refused	4	if dst.len<2: return 0
-listed.lsrk	110	1	dst.len<2	false	refused	4	if dst.len<2: return 0
-listed.lsrk	115	1	!=	==	refused	3	if held==0 or w[v]!=FETCH_LIST or w[held]!=FETCH_LIST: return 1
-listed.lsrk	118	1	n>(dst.len-2)/4	false	refused	4	if n>(dst.len-2)/4: return 0
-listed.lsrk	118	1	>	>=	refused	4	if n>(dst.len-2)/4: return 0
-listed.lsrk	119	1	not shifted and n==m	true	refused	4	if not shifted and n==m: return fetch_places(w:, v:, edit dst:)
-listed.lsrk	119	1	==	!=	refused	3	if not shifted and n==m: return fetch_places(w:, v:, edit dst:)
+listed.lsrk	92	1	old<w[held+2]	false	refused	2	if old<w[held+2]: w[p+12]=old+1
+listed.lsrk	101	1	w[w[v+1]+2*i+1]==0	false	refused	3	if w[w[v+1]+2*i+1]==0:
+listed.lsrk	110	1	dst.len<2	true	refused	2	if dst.len<2: return 0
+listed.lsrk	110	1	dst.len<2	false	refused	3	if dst.len<2: return 0
+listed.lsrk	115	1	!=	==	refused	2	if held==0 or w[v]!=FETCH_LIST or w[held]!=FETCH_LIST: return 1
+listed.lsrk	118	1	n>(dst.len-2)/4	false	refused	2	if n>(dst.len-2)/4: return 0
+listed.lsrk	118	1	>	>=	refused	2	if n>(dst.len-2)/4: return 0
+listed.lsrk	119	1	not shifted and n==m	true	refused	2	if not shifted and n==m: return fetch_places(w:, v:, edit dst:)
+listed.lsrk	119	1	==	!=	refused	2	if not shifted and n==m: return fetch_places(w:, v:, edit dst:)
 listed.lsrk	127	1	n>m	true	refused	3	if n>m: added=n-m
-listed.lsrk	127	1	n>m	false	refused	4	if n>m: added=n-m
-listed.lsrk	128	1	>	>=	refused	4	let prepend=added>1 and m!=0 and fetch_identical(w:, b:, a: fetch_item(w:, v:, i: added), z: fetch_item(w:, v: held, i: 0), edit r:)
+listed.lsrk	127	1	n>m	false	refused	2	if n>m: added=n-m
+listed.lsrk	128	1	>	>=	refused	2	let prepend=added>1 and m!=0 and fetch_identical(w:, b:, a: fetch_item(w:, v:, i: added), z: fetch_item(w:, v: held, i: 0), edit r:)
 listed.lsrk	135	1	fetch_identical(w:, b:, a: item, z: h, edit r:)	false	refused	2	if fetch_identical(w:, b:, a: item, z: h, edit r:):
 listed.lsrk	147	1	<	<=	refused	1	for j in 0..<limit:
-listed.lsrk	148	1	fetch_identical(w:, b:, a: item, z: fetch_item(w:, v: held, i: skipped[j]), edit r:)	false	refused	3	if fetch_identical(w:, b:, a: item, z: fetch_item(w:, v: held, i: skipped[j]), edit r:):
-listed.lsrk	153	1	<	<=	SURVIVED	4	if src==FETCH_NONE and old<m:
-listed.lsrk	154	1	not	(removed)	refused	3	if not shifted and n==m:
-listed.lsrk	162	1	src==FETCH_NONE	true	refused	4	if src==FETCH_NONE:
-listed.lsrk	168	1	len>0 and dst[at-3]+dst[at-1]==src and dst[at-2]+dst[at-1]==i	false	refused	3	if len>0 and dst[at-3]+dst[at-1]==src and dst[at-2]+dst[at-1]==i:
+listed.lsrk	148	1	fetch_identical(w:, b:, a: item, z: fetch_item(w:, v: held, i: skipped[j]), edit r:)	false	refused	2	if fetch_identical(w:, b:, a: item, z: fetch_item(w:, v: held, i: skipped[j]), edit r:):
+listed.lsrk	153	1	<	<=	refused	4	if src==FETCH_NONE and old<m:
+listed.lsrk	154	1	not	(removed)	refused	4	if not shifted and n==m:
+listed.lsrk	162	1	src==FETCH_NONE	true	refused	2	if src==FETCH_NONE:
+listed.lsrk	168	1	len>0 and dst[at-3]+dst[at-1]==src and dst[at-2]+dst[at-1]==i	false	refused	2	if len>0 and dst[at-3]+dst[at-1]==src and dst[at-2]+dst[at-1]==i:
 listed.lsrk	184	1	!=	==	refused	3	if ask==0 or w[w[2]]!=FETCH_LIST or w[ask]!=FETCH_REC: return 0
-listed.lsrk	196	1	==	!=	refused	3	if resource==0:
-listed.lsrk	201	1	number>=4294967295.0	false	refused	2	if number>=4294967295.0:
-listed.lsrk	204	1	number>0.0	true	refused	4	if number>0.0: id[0]=as_u32(f64_to_i64_sat(number))
-listed.lsrk	214	1	item==0	false	refused	5	if item==0: return 0
-listed.lsrk	223	1	v==0 or w[3]==0	false	refused	6	if v==0 or w[3]==0: return FETCH_NONE
-listed.lsrk	227	1	slots==0	false	refused	3	if slots==0: return 0
+listed.lsrk	196	1	==	!=	refused	2	if resource==0:
+listed.lsrk	201	1	number>=4294967295.0	false	refused	4	if number>=4294967295.0:
+listed.lsrk	204	1	number>0.0	true	refused	2	if number>0.0: id[0]=as_u32(f64_to_i64_sat(number))
+listed.lsrk	214	1	item==0	false	refused	2	if item==0: return 0
+listed.lsrk	223	1	v==0 or w[3]==0	false	refused	2	if v==0 or w[3]==0: return FETCH_NONE
+listed.lsrk	227	1	slots==0	false	refused	2	if slots==0: return 0

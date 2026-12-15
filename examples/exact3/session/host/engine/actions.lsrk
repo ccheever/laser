@@ -120,3 +120,9 @@ pub fn se_about(edit state: Slice[u64], serial: u64) -> bool:
 pub fn se_drain(step: u32) -> u32:
 	if step>=5: return 0
 	return step+1
+
+// The Rust trait treats any other record here as caller misuse.
+// Check before touching the candidate, journal or commit closure.
+@export_abi
+pub fn se_stage_record(tag: u32) -> bool:
+	return tag==21

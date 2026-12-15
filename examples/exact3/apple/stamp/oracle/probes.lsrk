@@ -112,6 +112,8 @@ pub fn test_ast_host_manifest_limits() -> bool:
 
 @export_abi
 pub fn test_ast_lib_equality() -> bool:
+	if not ast_eq(a: b"",b: b"") or ast_eq(a: b"ab",b: b"ac"): return false
+	if not ast_eq(a: b"\x00x",b: b"\x00x") or ast_eq(a: b"",b: b"x"): return false
 	return not ast_eq(a: b"apple",b: b"app") and not ast_eq(a: b"abc",b: b"def")
 
 @export_abi
@@ -423,6 +425,8 @@ pub fn test_ast_vectors_collisions() -> bool:
 	facets fuel
 	let a=b"\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00p\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00"
 	let both=b"\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00p\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00q\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00"
+	if not ast_product_matches(sites: b"",data: both,status: 32,expected: b"two template shapes use \"x\", give the assets distinct paths"): return false
+	if not ast_product_matches(sites: b"",data: a,status: 32,expected: b"icon \"x\": invalid template viewBox"): return false
 	if not ast_bake_matches(sites: b"",data: both,status: 36,expected: b"x"): return false
 	if not ast_bake_matches(sites: b"",data: a,status: 37,expected: b"\x01\x00\x00\x00xinvalid template viewBox"): return false
 	var d: FixedArray[u8,24]=fixed_new()
@@ -442,3 +446,306 @@ pub fn test_ast_vectors_errors() -> bool:
 	let bad=b"\x01\x01\x00\x00\x00a\x02\x01\x00\x00\x00p\x05\x00\x00\x00\x00"
 	if ast_bake(sites: b"",selected: bad,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())!=38: return false
 	return ast_bake(sites: b"",selected: b"",edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ast_build_depth() -> bool:
+	facets fuel
+	var s: FixedArray[u8,259]=fixed_new()
+	s[0]=123
+	s[1]=34
+	s[2]=34
+	s[3]=58
+	for i in 4..<130: s[i]=91
+	for i in 130..<256: s[i]=93
+	s[256]=125
+	if ast_schema(s: s.as_slice().take(257),apple: true)!=0: return false
+	s[130]=91
+	s[256]=93
+	s[257]=93
+	s[258]=125
+	return ast_schema(s: s.as_slice(),apple: true)==1
+
+fn ast_impact_roundtrip(index: u64, data: Slice[u8]) -> bool:
+	facets fuel
+	var dest: FixedArray[u8,20]=fixed_new()
+	let tag=ast_impact_index(index)
+	if tag!=as_u32(index)+1 or ast_impact_decode(data)!=tag: return false
+	let n=ast_impact_encode(tag:, edit dst: dest.as_mut_slice())
+	return n==as_i64(data.len) and ast_eq(a: dest.as_slice().take(data.len),b: data)
+
+@export_abi
+pub fn test_ast_manifest_impact_wire() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,19]=fixed_new()
+	if ast_impact_index(6)!=0 or ast_impact_index(4294967296)!=0: return false
+	if ast_impact_encode(tag: 0, edit dst: dest.as_mut_slice())!=-2: return false
+	if ast_impact_encode(tag: 7, edit dst: dest.as_mut_slice())!=-2: return false
+	return ast_impact_encode(tag: 2, edit dst: dest.as_mut_slice())==-1
+
+fn ast_message_match(code: u32,path,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,180]=fixed_new()
+	let n=ast_io_message(code:,op: b"",path:,why: b"",edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+fn ast_walk_test(s,flags: u32) -> u32:
+	return ast_walk(state: s,copy: (flags&1)!=0,forbid: (flags&2)!=0,ok: (flags&4)==0,more: (flags&8)!=0,link: (flags&16)!=0,dir: (flags&32)!=0,file: (flags&64)!=0,name: b"_CodeSignature",mode: flags>>8)
+
+@export_abi
+pub fn test_ast_fs_confined_walk() -> bool:
+	facets fuel
+	if ast_walk_test(s: 0,flags: 0)!=3 or ast_walk_test(s: 0,flags: 1)!=1: return false
+	if ast_walk_test(s: 1,flags: 1)!=95 or ast_walk_test(s: 1,flags: 49)!=95: return false
+	if ast_walk_test(s: 1,flags: 33)!=2 or ast_walk_test(s: 2,flags: 1)!=3: return false
+	if ast_walk_test(s: 4,flags: 3)!=11 or ast_walk_test(s: 4,flags: 11)!=96: return false
+	if ast_walk_test(s: 4,flags: 9)!=5 or ast_walk_test(s: 4,flags: 10)!=5: return false
+	if ast_walk_test(s: 5,flags: 17)!=91 or ast_walk_test(s: 5,flags: 16)!=4: return false
+	if ast_walk_test(s: 5,flags: 0)!=4 or ast_walk_test(s: 5,flags: 32)!=6: return false
+	if ast_walk_test(s: 5,flags: 64)!=10 or ast_walk_test(s: 5,flags: 65)!=7: return false
+	if ast_walk_test(s: 6,flags: 1)!=1 or ast_walk_test(s: 6,flags: 0)!=3: return false
+	if ast_walk_test(s: 7,flags: 1)!=8 or ast_walk_test(s: 7,flags: 5)!=94: return false
+	if ast_walk_test(s: 8,flags: 257)!=265 or ast_walk_test(s: 8,flags: 261)!=9: return false
+	if ast_walk_test(s: 8,flags: 513)!=9 or ast_walk_test(s: 8,flags: 16385)!=265: return false
+	if ast_walk_test(s: 8,flags: 2049)!=265 or ast_walk_test(s: 8,flags: 1)!=9: return false
+	if ast_walk_test(s: 11,flags: 8)!=4 or ast_walk_test(s: 11,flags: 0)!=0: return false
+	for i in 1..<11:
+		if i!=8 and ast_walk_test(s: i,flags: 4)!=94: return false
+		if (i==3 or i==9 or i==10) and ast_walk_test(s: i,flags: 0)!=4: return false
+	return true
+
+fn ast_io_test(s,flags: u32) -> u64:
+	return ast_io(state: s,write: (flags&1)!=0,parent: (flags&2)!=0,ok: (flags&4)==0,link: (flags&8)!=0,file: (flags&16)!=0,exec: (flags&32)!=0)
+
+@export_abi
+pub fn test_ast_fs_confined_io() -> bool:
+	facets fuel
+	if ast_io_test(s: 0,flags: 0)!=1 or ast_io_test(s: 0,flags: 3)!=4 or ast_io_test(s: 0,flags: 1)!=5: return false
+	if ast_io_test(s: 1,flags: 8)!=91 or ast_io_test(s: 1,flags: 0)!=92 or ast_io_test(s: 1,flags: 16)!=2: return false
+	if ast_io_test(s: 2,flags: 0)!=3 or ast_io_test(s: 3,flags: 0)!=0: return false
+	if ast_io_test(s: 4,flags: 1)!=5 or ast_io_test(s: 5,flags: 5)!=6: return false
+	if ast_io_test(s: 5,flags: 9)!=93 or ast_io_test(s: 5,flags: 1)!=6 or ast_io_test(s: 6,flags: 1)!=7: return false
+	if ast_io_test(s: 7,flags: 33)!=2117418876936 or ast_io_test(s: 7,flags: 1)!=1803886264328: return false
+	if ast_io_test(s: 8,flags: 1)!=0: return false
+	for i in 1..<9:
+		if i!=5 and ast_io_test(s: i,flags: 4)!=94: return false
+	var d: FixedArray[u8,16]=fixed_new()
+	let n=ast_io_message(code: 94,op: b"op",path: b"x",why: b"bad",edit dst: d.as_mut_slice())
+	return n==11 and d.as_slice().eq_at(0,b"op \x60x\x60: bad")
+
+@export_abi
+pub fn test_ast_fs_confined_names() -> bool:
+	facets fuel
+	if ast_prefix(rel: b"",pos: 0,link: false)!=0 or ast_prefix(rel: b"/",pos: 0,link: false)!=1: return false
+	if ast_prefix(rel: b"a//./\xff",pos: 1,link: false)!=25769803781: return false
+	if ast_prefix(rel: b"a/..",pos: 1,link: true)!=2 or ast_prefix(rel: b"a/..",pos: 1,link: false)!=1: return false
+	if ast_prefix(rel: b"..x",pos: 0,link: false)!=12884901888: return false
+	var buf: FixedArray[u8,3]=fixed_new()
+	buf[0]=92
+	buf[1]=91
+	buf[2]=93
+	if not ast_slashes(edit bytes: buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"/[]"): return false
+	var ends: FixedArray[u32,6]=fixed_new()
+	var ids: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u32,5]=fixed_new()
+	ends[1]=1
+	ends[2]=3
+	ends[3]=4
+	ends[4]=5
+	ends[5]=6
+	if not ast_sort(bytes: b"\xffaaaba",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ids[0]!=2 or ids[1]!=4 or ids[2]!=1 or ids[3]!=3 or ids[4]!=0: return false
+	ends[3]=2
+	if ast_sort(bytes: b"\xffaaaba",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	ends[3]=4
+	return not ast_sort(bytes: b"a",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+
+fn ast_publish_reply(state,flags: u32) -> u32:
+	return ast_publication(state:,ok: (flags&1)==0,missing: (flags&2)!=0,directory: (flags&4)!=0,present: (flags&8)!=0,name: b"product.json",bundle: b"X.app")
+
+@export_abi
+pub fn test_ast_publication_requests() -> bool:
+	facets fuel
+	for i in 0..<17:
+		if ast_publish_reply(state: i,flags: 1)!=18: return false
+		if i<6 and ast_publish_reply(state: i,flags: 0)!=i+1: return false
+	if ast_publish_reply(state: 6,flags: 3)!=15 or ast_publish_reply(state: 6,flags: 0)!=19: return false
+	if ast_publish_reply(state: 6,flags: 4)!=7 or ast_publish_reply(state: 7,flags: 0)!=13: return false
+	for i in 7..<12:
+		if ast_publish_reply(state: i,flags: 8)!=i+1: return false
+	if ast_publish_reply(state: 10,flags: 0)!=21 or ast_publish_reply(state: 12,flags: 8)!=12: return false
+	if ast_publish_reply(state: 12,flags: 0)!=13 or ast_publish_reply(state: 13,flags: 0)!=16: return false
+	if ast_publish_reply(state: 15,flags: 0)!=17 or ast_publish_reply(state: 16,flags: 0)!=17: return false
+	if ast_publication(state: 9,ok: true,missing: false,directory: false,present: false,name: b"",bundle: b"")!=20: return false
+	return ast_publication(state: 12,ok: true,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")==22
+
+@export_abi
+pub fn test_ast_fs_confined_loans() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u32,1]=fixed_new()
+	if not ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(0)): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice().take(1),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	if ast_sort(bytes: b"",ends: ends.as_slice().take(0),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice()): return false
+	ends[0]=1
+	return not ast_sort(bytes: b"",ends: ends.as_slice(),edit ids: ids.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+
+fn ast_diagnostic(code: u32,s,extra,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=ast_refusal(code:,s:,extra:,edit dst: d.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	return ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+fn ast_product_matches(sites,data: Slice[u8],status: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var selected: FixedArray[u8,512]=fixed_new()
+	let n=ast_choose(data:,edit selected: selected.as_mut_slice())
+	if n<0 or n>512: return false
+	var order: FixedArray[u32,32]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var cmds: FixedArray[u32,512]=fixed_new()
+	var tape: FixedArray[u32,512]=fixed_new()
+	var pairs: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let r=ast_product(sites:,selected: selected.as_slice().take(as_u32(n)),edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(r)!=status: return false
+	return ast_eq(a: dst.as_slice().take(as_u32(r>>32)),b: expected)
+
+
+@export_abi
+pub fn test_ast_vectors_credit() -> bool:
+	if ast_credit(0)!=1024 or ast_credit(1)!=2 or ast_credit(2147483647)!=4294967294: return false
+	if ast_credit(2147483648)!=4294967295 or ast_credit(4294967294)!=4294967295: return false
+	return ast_credit(4294967295)==0
+
+fn ast_draw_matches(words,errors: Slice[u8],status: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=words.len/4
+	if n>512: return false
+	for i in 0..<n: tape[i]=words.read_u32_le(4*i)
+	let r=ast_drawings(records: tape.as_slice().take(n),refusals: errors,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(r)==status and ast_eq(a: dst.as_slice().take(as_u32(r>>32)),b: expected)
+
+@export_abi
+pub fn test_ast_stamp_assets() -> bool:
+	facets fuel
+	if ast_bundle(engine: b"core",vectors: false,assets: false,fonts: false)!=0: return false
+	if ast_bundle(engine: b"core",vectors: true,assets: true,fonts: false)!=5: return false
+	if ast_bundle(engine: b"interim",vectors: false,assets: false,fonts: true)!=11: return false
+	var d: FixedArray[u8,10]=fixed_new()
+	if ast_resource(path: b"x",executable: b"x",edit dst: d.as_mut_slice())!=0: return false
+	if ast_resource(path: b"y",executable: b"x",edit dst: d.as_mut_slice())!=10: return false
+	return d.as_slice().eq_at(0,b"resource:y")
+
+fn ast_reason_match(tag,scope,part: u32,key,value,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=ast_reason(tag:,scope:,part:,key:,value:,edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+@export_abi
+pub fn test_ast_classify_trim() -> bool:
+	if ast_trim(text: false,selectable: false,container: false,ancestors: b""): return false
+	if ast_trim(text: true,selectable: true,container: false,ancestors: b""): return false
+	if ast_trim(text: true,selectable: false,container: true,ancestors: b""): return false
+	if ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00\x01"): return false
+	return ast_trim(text: true,selectable: false,container: false,ancestors: b"\x00")
+
+fn ast_bake_status(selected: Slice[u8], p,n: u32, product: bool) -> u32:
+	facets fuel
+	var order: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var cmds: FixedArray[u32,16]=fixed_new()
+	var tape: FixedArray[u32,16]=fixed_new()
+	var pairs: FixedArray[u8,320]=fixed_new()
+	var dst: FixedArray[u8,320]=fixed_new()
+	if product:
+		return as_u32(ast_product(sites: b"",selected:,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice().take_mut(p),edit dst: dst.as_mut_slice().take_mut(n)))
+	return as_u32(ast_bake(sites: b"",selected:,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice().take_mut(p),edit dst: dst.as_mut_slice().take_mut(n)))
+
+@export_abi
+pub fn test_ast_vectors_loan_errors() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	let size=ast_shape_error(result: 35,edit dst: tmp.as_mut_slice())
+	if not ast_eq(a: tmp.as_slice().take(size),b: b"empty or oversized template path list"): return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x04\x00\x00\x00\x00\x04\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x05\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_choose(data: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",edit selected: tmp.as_mut_slice())!=-1: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 100,n: 0,product: false)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x07\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x04\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x00\x00\x00\x00\x03\x00\x00\x00\x00",p: 100,n: 320,product: false)!=38: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 8,n: 320,product: false)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00",p: 8,n: 320,product: true)!=23: return false
+	if ast_bake_status(selected: b"",p: 0,n: 0,product: true)!=0: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 8,n: 320,product: true)!=23: return false
+	if ast_bake_status(selected: b"\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x70\x03\x00\x00\x00\x00\x01\x01\x00\x00\x00\x78\x02\x01\x00\x00\x00\x7a\x03\x00\x00\x00\x00",p: 320,n: 8,product: true)!=23: return false
+	return true
+
+@export_abi
+pub fn test_ast_plist_option_kinds() -> bool:
+	facets fuel
+	if ast_family(b"ipad")!=2 or ast_family(b"iphone")!=1 or ast_family(b"iPhone")!=0: return false
+	if ast_options(style: b"dark",category: b"games",game: 0,local: 0,usage: true,arbitrary: true,development: true)!=62: return false
+	if ast_options(style: b"light",category: b"games",game: 1,local: 1,usage: true,arbitrary: false,development: false)!=1: return false
+	if ast_options(style: b"",category: b"games",game: 2,local: 2,usage: false,arbitrary: false,development: false)!=12: return false
+	var d: FixedArray[u8,48]=fixed_new()
+	if ast_category(s: b"game",edit dst: d.as_mut_slice())!=0: return false
+	if ast_category(s: b"fitness",edit dst: d.as_mut_slice())!=38: return false
+	if ast_category(s: b"health",edit dst: d.as_mut_slice())!=38: return false
+	if ast_category(s: b"photo",edit dst: d.as_mut_slice())!=31: return false
+	if ast_category(s: b"social",edit dst: d.as_mut_slice())!=37: return false
+	return ast_category(s: b"word-games",edit dst: d.as_mut_slice())==30 and d.as_slice().eq_at(0,b"public.app-category.word-games")
+
+@export_abi
+pub fn test_ast_host_manifest_steps() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if ast_verify_host(state: i,ok: true,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"x")!=i+1: return false
+		if ast_verify_host(state: i,ok: false,pinned: false,allow: true,ledger: true,actual: b"",expected: b"")!=8: return false
+	if ast_verify_host(state: 1,ok: true,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"y")!=9: return false
+	if ast_verify_host(state: 1,ok: true,pinned: true,allow: true,ledger: false,actual: b"x",expected: b"y")!=258: return false
+	if ast_verify_host(state: 5,ok: true,pinned: false,allow: true,ledger: true,actual: b"x",expected: b"y")!=10: return false
+	return ast_verify_host(state: 5,ok: true,pinned: true,allow: false,ledger: false,actual: b"x",expected: b"x")==7
+
+fn ast_generate_test(s,apple: Slice[u8]) -> i64:
+	facets fuel
+	var app: FixedArray[u32,320]=fixed_new()
+	var subset: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,320]=fixed_new()
+	var buf: FixedArray[u8,320]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	return ast_generate(s:,apple:,admission: b"abc",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_ast_build_generation() -> bool:
+	facets fuel
+	let s=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\",\"properties\":{\"ios\":{\"x-ios-impact\":\"scoped\",\"properties\":{}}}}}}"
+	if ast_generate_test(s:,apple: b"{}")<=0: return false
+	if ast_generate_test(s:,apple: b"{\"properties\":{\"app\":{}}}")<=0: return false
+	if ast_generate_test(s:,apple: b"{\"properties\":{\"unknown\":{}}}")!=-7: return false
+	if ast_generate_test(s:,apple: b"")!=-3: return false
+	if ast_generate_test(s: b"[]",apple: b"{}")!=-4: return false
+	if ast_generate_test(s: b"{\"properties\":{\"a\":{}}}",apple: b"{}")!=-5: return false
+	if ast_generate_test(s: b"{\"properties\":{\"a\":{\"x-ios-impact\":\"\"}}}",apple: b"{}")!=-6: return false
+	return ast_generate_test(s: b"\xff",apple: b"{}")==-2
+
+fn ast_clip_match(required: bool,manifest: Slice[u8],code: u32) -> bool:
+	facets fuel
+	var n: FixedArray[u32,1]=fixed_new()
+	n[0]=1
+	return ast_clipboard(required:,counts: n.as_slice(),manifest:)==code
+
+@export_abi
+pub fn test_ast_lib_clipboard_arity() -> bool:
+	facets fuel
+	var n: FixedArray[u32,1]=fixed_new()
+	if ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{}")!=2: return false
+	n[0]=1
+	return ast_clipboard(required: true,counts: n.as_slice(),manifest: b"{")==4

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-tags.lsrk	12	1	not jp_alpha(ch) or i>=3	false	refused	4	if not jp_alpha(ch) or i>=3: return false
-tags.lsrk	34	1	!=	==	refused	4	if left!=right: return left<right
-tags.lsrk	49	1	false	true	refused	3	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
-tags.lsrk	49	1	not	(removed)	refused	4	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
-tags.lsrk	54	1	<	<=	refused	6	if c<48 or c>57: return false
-tags.lsrk	54	1	false	true	refused	3	if c<48 or c>57: return false
-tags.lsrk	69	1	false	true	SURVIVED	3	var pending=false
-tags.lsrk	79	1	true	false	refused	6	var numbers=true
-tags.lsrk	83	1	>=	>	refused	5	let digit=c>=48 and c<=57
-tags.lsrk	84	1	not	(removed)	refused	3	if not jp_alpha(c): letters=false
-tags.lsrk	84	1	not jp_alpha(c)	false	refused	3	if not jp_alpha(c): letters=false
-tags.lsrk	86	1	not jp_alpha(c) and not digit	true	refused	4	if not jp_alpha(c) and not digit: valid=false
-tags.lsrk	86	1	not	(removed)	refused	3	if not jp_alpha(c) and not digit: valid=false
-tags.lsrk	88	1	ext!=0 or n==1	false	refused	6	if ext!=0 or n==1: return 3
-tags.lsrk	92	1	n==1 and ext!=120	false	refused	5	if n==1 and ext!=120:
-tags.lsrk	103	1	n==2	true	refused	5	if n==2:
-tags.lsrk	104	1	not jp_alpha(as_u32(tag[begin+1]))	false	refused	3	if not jp_alpha(as_u32(tag[begin+1])): return 3
-tags.lsrk	104	1	not jp_alpha(as_u32(tag[begin+1]))	true	refused	7	if not jp_alpha(as_u32(tag[begin+1])): return 3
-tags.lsrk	105	1	and	or	refused	3	collecting=word==0x6473 and not sd_seen
-tags.lsrk	108	1	collecting and word!=0x65757274	true	refused	4	if collecting and word!=0x65757274:
-tags.lsrk	109	1	sd==0	true	refused	4	if sd==0:
-tags.lsrk	115	1	==	!=	refused	5	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
-tags.lsrk	115	1	ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57	false	refused	4	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
-tags.lsrk	115	1	and	or	refused	3	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
-tags.lsrk	120	1	ext==116 and stage==4 and n<3	true	refused	4	if ext==116 and stage==4 and n<3: return 3
-tags.lsrk	120	1	==	!=	refused	5	if ext==116 and stage==4 and n<3: return 3
-tags.lsrk	120	1	ext==116 and stage==4 and n<3	false	refused	2	if ext==116 and stage==4 and n<3: return 3
-tags.lsrk	121	1	==	!=	refused	5	if ext==0 or (ext==116 and stage<4):
-tags.lsrk	121	1	==	!=	refused	3	if ext==0 or (ext==116 and stage<4):
-tags.lsrk	123	1	==	!=	refused	4	if ext==116: error=3
-tags.lsrk	124	1	==	!=	refused	5	if stage==0:
-tags.lsrk	125	1	or	and	refused	4	if n<2 or n>3 or not letters: return error
-tags.lsrk	130	1	ext==0	false	refused	4	if ext==0: loc.script=word&0xffffffdf
-tags.lsrk	133	1	and	or	refused	4	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
-tags.lsrk	139	1	<	<=	refused	4	if n<5 and not (n==4 and first>=48 and first<=57): return error
-tags.lsrk	139	1	n<5 and not (n==4 and first>=48 and first<=57)	true	refused	3	if n<5 and not (n==4 and first>=48 and first<=57): return error
-tags.lsrk	144	1	false	true	refused	4	pending=false
-tags.lsrk	154	1	base_validate(tag)!=as_u64(tag.len)	true	refused	3	if base_validate(tag)!=as_u64(tag.len): return 0
-tags.lsrk	159	1	not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `")	true	refused	3	if not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `"): return 0
-tags.lsrk	159	1	not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `")	false	refused	6	if not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `"): return 0
+tags.lsrk	12	1	not jp_alpha(ch) or i>=3	false	refused	1	if not jp_alpha(ch) or i>=3: return false
+tags.lsrk	34	1	!=	==	refused	1	if left!=right: return left<right
+tags.lsrk	49	1	false	true	refused	1	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
+tags.lsrk	49	1	not	(removed)	refused	1	if not jp_alpha(as_u32(((word>>8))&255)) or (word>>48)!=0: return false
+tags.lsrk	54	1	<	<=	refused	2	if c<48 or c>57: return false
+tags.lsrk	54	1	false	true	refused	2	if c<48 or c>57: return false
+tags.lsrk	69	1	false	true	SURVIVED	1	var pending=false
+tags.lsrk	79	1	true	false	refused	2	var numbers=true
+tags.lsrk	83	1	>=	>	refused	1	let digit=c>=48 and c<=57
+tags.lsrk	84	1	not	(removed)	refused	1	if not jp_alpha(c): letters=false
+tags.lsrk	84	1	not jp_alpha(c)	false	refused	1	if not jp_alpha(c): letters=false
+tags.lsrk	86	1	not jp_alpha(c) and not digit	true	refused	2	if not jp_alpha(c) and not digit: valid=false
+tags.lsrk	86	1	not	(removed)	refused	1	if not jp_alpha(c) and not digit: valid=false
+tags.lsrk	88	1	ext!=0 or n==1	false	refused	2	if ext!=0 or n==1: return 3
+tags.lsrk	92	1	n==1 and ext!=120	false	refused	2	if n==1 and ext!=120:
+tags.lsrk	103	1	n==2	true	refused	1	if n==2:
+tags.lsrk	104	1	not jp_alpha(as_u32(tag[begin+1]))	false	refused	1	if not jp_alpha(as_u32(tag[begin+1])): return 3
+tags.lsrk	104	1	not jp_alpha(as_u32(tag[begin+1]))	true	refused	1	if not jp_alpha(as_u32(tag[begin+1])): return 3
+tags.lsrk	105	1	and	or	refused	1	collecting=word==0x6473 and not sd_seen
+tags.lsrk	108	1	collecting and word!=0x65757274	true	refused	1	if collecting and word!=0x65757274:
+tags.lsrk	109	1	sd==0	true	refused	3	if sd==0:
+tags.lsrk	115	1	==	!=	refused	1	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
+tags.lsrk	115	1	ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57	false	refused	1	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
+tags.lsrk	115	1	and	or	refused	1	if ext==116 and n==2 and jp_alpha(first) and tag[begin+1]>=48 and tag[begin+1]<=57:
+tags.lsrk	120	1	ext==116 and stage==4 and n<3	true	refused	2	if ext==116 and stage==4 and n<3: return 3
+tags.lsrk	120	1	==	!=	refused	2	if ext==116 and stage==4 and n<3: return 3
+tags.lsrk	120	1	ext==116 and stage==4 and n<3	false	refused	1	if ext==116 and stage==4 and n<3: return 3
+tags.lsrk	121	1	==	!=	refused	1	if ext==0 or (ext==116 and stage<4):
+tags.lsrk	121	1	==	!=	refused	1	if ext==0 or (ext==116 and stage<4):
+tags.lsrk	123	1	==	!=	refused	1	if ext==116: error=3
+tags.lsrk	124	1	==	!=	refused	1	if stage==0:
+tags.lsrk	125	1	or	and	refused	1	if n<2 or n>3 or not letters: return error
+tags.lsrk	130	1	ext==0	false	refused	1	if ext==0: loc.script=word&0xffffffdf
+tags.lsrk	133	1	and	or	refused	1	if stage<3 and ((n==2 and letters) or (n==3 and numbers)):
+tags.lsrk	139	1	<	<=	refused	3	if n<5 and not (n==4 and first>=48 and first<=57): return error
+tags.lsrk	139	1	n<5 and not (n==4 and first>=48 and first<=57)	true	refused	1	if n<5 and not (n==4 and first>=48 and first<=57): return error
+tags.lsrk	144	1	false	true	refused	2	pending=false
+tags.lsrk	154	1	base_validate(tag)!=as_u64(tag.len)	true	refused	1	if base_validate(tag)!=as_u64(tag.len): return 0
+tags.lsrk	159	1	not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `")	true	refused	2	if not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `"): return 0
+tags.lsrk	159	1	not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `")	false	refused	2	if not intl_copy(edit dst:, edit w:, data: b"invalid app.json locale `"): return 0

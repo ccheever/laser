@@ -1,0 +1,83 @@
+// One six-word ticket per independent call. Hold the counter lock only
+// while updating the shared totals (lost, warmed, frame live, warm live).
+// q holds phase, warm, VkResult bits, pending destroys, loan size, limit.
+// Request 1 uses the cache, 2 omits it. Request 3 destroys the next
+// partial pipeline, 4 releases the returned handle and 5 transfers it.
+// Cache reads first ask for size (6), then bytes (7). 8 publishes the
+// oversize count with no allocation, 9 publishes the initialized prefix.
+// 0 completes the call. 10 hands the device thread a provisional result.
+// 11 is a stale or inconsistent completion.
+@export_abi
+pub fn gv_pipeline_step(edit q: Slice[u64], edit totals: Slice[u64], event: u32, code: i32, n: u64) -> u32:
+	if q.len<6 or totals.len<4: return 11
+	let phase=q[0]
+	if event==0:
+		if phase!=0: return 11
+		q[1]=n&1
+		if q[1]!=0 and (n&4)!=0:
+			q[2]=as_u64(as_u32(code))
+			if code==-4: totals[0]=1
+			totals[1]+=1
+			q[0]=12
+			return 0
+		q[0]=1
+		if (n&3)!=0: return 2
+		return 1
+	if event==1 or event==2:
+		if event==1:
+			if phase!=1: return 11
+			q[2]=as_u64(as_u32(code))
+			if code==0:
+				if q[1]!=0: totals[1]+=1
+				totals[2+as_u32(q[1])]+=1
+				q[0]=10
+				return 10
+			q[3]=n
+		else:
+			if phase!=3 or q[3]==0: return 11
+			q[3]-=1
+		if q[3]!=0:
+			q[0]=3
+			return 3
+		if q[1]!=0:
+			if as_i32(as_u32(q[2]))==-4: totals[0]=1
+			totals[1]+=1
+		q[0]=12
+		return 0
+	if event==3 or event==4:
+		if phase!=10: return 11
+		if event==4:
+			q[0]=5
+			return 5
+		q[0]=4
+		return 4
+	if event==5:
+		if phase!=4 and phase!=5: return 11
+		let slot=2+as_u32(q[1])
+		if totals[slot]==0: return 11
+		totals[slot]-=1
+		q[0]=12
+		return 0
+	if event==6:
+		if phase!=0: return 11
+		q[5]=n
+		q[0]=6
+		return 6
+	if event==7 or event==8:
+		if phase+1!=as_u64(event): return 11
+		if code!=0:
+			q[2]=as_u64(as_u32(code))
+			q[0]=12
+			return 0
+		if event==7:
+			q[4]=n
+			if n>q[5]:
+				q[0]=12
+				return 8
+			q[0]=7
+			return 7
+		if n>q[4]: return 11
+		q[4]=n
+		q[0]=12
+		return 9
+	return 11

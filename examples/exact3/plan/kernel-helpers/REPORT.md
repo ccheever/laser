@@ -1,38 +1,52 @@
 # plan-kernel-helpers
 
-The port reached integrated rung 3 on all seven source files. Five
-complete files account for 1,717 lines. Two partial files account for
-1,366 lines. No files are exclusive to rung 1 or 2. None are assigned
-rung 4. The total is 3,083 lines. There are nine inline tests and no
-separate test files.
+## Coverage
 
-Compiler 2f0700f0 approved 3,678/6,315 Lean sites with 2,637 residual.
-The 834 main comparisons, 3 audit comparisons and 6 private cases
-passed on Native, ASan/UBSan, Pilot and Wasm. All 151 deterministic
-mutations were refused. The automatic sample rejected 42 faults,
-overlapping some deterministic seeds. No automatic candidates were
-available for layout.lsrk. The earlier redundant guard is documented
-in mutation-survivors.tsv. The combined Wasm certification initially
-failed on the two-pass frame witness. Separate first and cached reads
-passed the same assertions. The repository checks passed after fixing
-the early malformed reference in the overlay script.
+All seven source files have integrated rung 3 evidence. Five complete
+files account for 1,717 lines. Two partial files account for 1,366.
+The total is 3,083 lines. No files are exclusive to rung 1 or 2, none
+are rung 4 and there are no separate Rust test files.
 
-With compiler 2f0700f0 the nine unchanged helper tests and all 21
-apple-stamp tests passed through the K library. The adapter matched
-all 837 Rust vectors, including three supplemental comparisons.
-The independent repository gate passed 22/22 caps regressions,
-issue format and 1,637 references with zero errors or unchecked items.
+## Verification
 
-The last mixed grant sample, 10,000 calls over nine paired trials, had
-medians of 54.513 ms Rust and 142.023 ms K on a loaded machine. Heap
-requests recorded through Rust's allocator were 1,860,000 and 0 bytes.
-This measurement omits stack, native storage and RSS.
+The full check passed on Linux x86-64 using K 2f0700f0 and
+rustc 1.100.1 (20ddd0171 2026-11-25). Lean approved 3,759 of 6,454 sites,
+leaving 2,695 runtime checks. The 874 Rust comparisons and 8 private
+checks passed on optimized native, ASan/UBSan, Pilot and Wasm, for
+882 cases on each. All 160 targeted mutations were refused. The
+automatic sample rejected all 42 seeded faults after adding two
+regressions. Layout constants had no candidates. The two samples overlap.
 
-Two rows remain partial. The bridge and decoration style table still
-require kernel StyleProps::set_dynamic and its typed patch and diagnostics.
-The bridge also retains the kernel's thread scopes and table handles.
-The paint subset lacks fully contextual platform, profiled, wide and
-overridden colors. Motion parsing is K with default color links. Its
-typed frame handles are Rust. Callback replay preserves order but can
-take quadratic time. K bit helpers are callable at runtime only through
-the adapter. See BLOCKERS.md and the crate's research.md for details.
+The unchanged helper and apple-stamp suites passed 9 and 21 tests
+respectively. The linked adapter matched all 874 Rust comparisons.
+All 64 skipped K calls caused differences or assertion failures.
+The seeded native comparison matched on 26,000,000 cases across
+26 entry points. The pinned Rust Debug table matched the committed
+escape transitions. The repository checks passed 22/22 budget tests,
+issue format and 1,637 references with no errors or unchecked items.
+
+## Scope of the two partial files
+
+K now controls the ordering of decoration setter requests and errors,
+map diagnostics and the paint cursor across scoped color requests.
+The shared kernel-style port lacks the runtime that writes a typed
+StyleProps patch and owns its scoped color handles. Rust still supplies
+the setter and diagnostics, scoped bindings, extended color interning
+and handle storage. The affected function spans cover at most 41/328
+lines of decorations.rs and 365/1,038 of bridge.rs. Both reduced K
+cases under repro/ passed. See BLOCKERS.md for ranges and retained
+friction notes. Nondefault Motion color links remain unverified.
+
+An early generated comparison found the wrong map diagnostic and a
+later one found profiled whitespace handling. Both have regressions.
+The raw-byte generator was corrected to insert its byte inside a JSON
+string. The external wide table reached its 4,096-entry limit. Both
+paths agreed on refusal and share that table. The other architecture
+was not tested in this lane.
+
+## Baseline
+
+Nine paired trials of 10,000 mixed grant calls produced medians of
+21.948 ms for Rust and 83.232 ms for K. The Rust allocator recorded
+1,860,000 bytes for Rust and zero for K. These figures exclude stack
+and native storage. The host was loaded.

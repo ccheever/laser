@@ -65,16 +65,25 @@ publish data. A returned refusal retains its field and numeric details.
 
 ## Running the checks
 
-Use the pinned environment. In a lane, source its lane-env.sh before
-running the script. Elsewhere set RUST_TREE to the Exact3 root and
-provide LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR.
-LASER_PIN can supply the compiler revision. Without a revision file or
-an explicit pin the script records the executable hash. The default
-scratch directory is physics-core-check under CARGO_TARGET_DIR.
-PC_SCRATCH can select another dedicated scratch directory. Use a fresh
-one when changing Rust pins. Cargo runs offline and locked. Commands
-sharing a scratch directory or this evidence directory must run in series.
+Source the pinned environment with `LASER`, `LASER_LEAN_CHECK`,
+`K_PIN` or `LASER_PIN`, `RUSTUP_TOOLCHAIN` and `EXACT3_PIN`.
+`RUST_TREE` selects the Exact3 root and defaults to `EXACT3_BASE`.
+Cargo runs offline and locked. Its JSON artifact messages supply
+the library filenames and search paths. The build reads the
+compiler commit from the environment and runs `rustc --version`.
 
+The check copies this crate into a dedicated scratch directory. Its
+path defaults to `physics-core-check` under `CARGO_TARGET_DIR`, or a
+temporary location if Cargo has no target directory. Set `PC_SCRATCH`
+to choose a dedicated external directory. The check recreates its
+workspaces there. The first line identifies the directory holding
+the fresh receipts, including `evidence.json`. The checked-in
+receipts stay unchanged. Give concurrent runs separate scratch,
+Cargo target and Laser cache directories.
+
+* `./check.sh k-only` builds native C and Wasm without a Rust tree.
+  It needs `check.sh`, `modules`, its listed K sources, and the three
+  scripts `oracle/check.py`, `oracle/stage.py` and `oracle/join.py`. No Rust source or previously generated receipt is required.
 * `./check.sh` runs the differential suite, mutation checks and integration
   with the unmodified core and selected dependent tests.
 * `./check.sh bench` measures the scratch-charge workload in alternating
@@ -95,7 +104,7 @@ even when the adapter reproduces it exactly. See
 the outcomes of both durable-save targets against stock, preserving
 their failed assertions in [evidence](evidence.json). No credential,
 network request or external runtime package is needed. The default
-command rewrites evidence with only the checks it just ran. Extended
+command produces scratch evidence for its own checks. Extended
 mode is needed to reproduce the full downstream coverage.
 
 The `modules` file lists the full K input, including the dependencies
@@ -114,19 +123,30 @@ included by path from this crate. The architecture harness separately
 instruments two 300-tick scenes in each dimension and compares every
 post-step hash.
 
-The default gate also needs `kmutate` on PATH. It tries up to 40 faults
-for every K module listed by a complete source row and up to four
-for the remaining modules. Each copy joins the K sources and runs
+The default gate needs `kmutate` on PATH. It tries up to 40 faults
+per local module with seed 1. Each copy joins the K sources and runs
 the relevant committed vectors and private tests. Unexplained
 survivors fail the check. [Equivalences](mutation-survivors.tsv)
-identify the exact file, line and substitution. The command for each file and the result
-of each fault are in [the audit](oracle/audit.json). The additional
-boundary tests also run on all native arms and Wasm. The extended
-observation pass uses a separate build of the generated Rust bindings.
-It records each successful K function once per test thread in
-[the runtime call log](oracle/observed.json). Allocation assertions
-use the original bindings. Observed calls establish execution of
-individual operations. They do not transfer ownership of their callers.
+identify the exact file, line and substitution. [The audit](oracle/audit.json)
+records the command per file and the verdict per fault. Boundary checks
+also run on all native arms and Wasm.
+
+The [decoder generator](oracle/decoder.rs) compares one million inputs
+per fixed layout, one million saved edit records and one million impact
+lists against the pinned Rust crate. It checks re-encoded values or
+projected fields, public failure reasons, offsets and reader positions.
+Floating-point arithmetic compares NaN results by class. Signed zeros,
+all other arithmetic results, masks and encoded bytes compare bit for bit.
+
+A separate build of the generated Rust bindings records successful K
+returns per test thread in [the call log](oracle/observed.json).
+Allocation assertions use the original bindings. The gate checks each
+credited test file and requires [these entry points](oracle/runtime.txt)
+to be reached. It then replays one test per observed entry, returning
+an error before the K call. The replay must log that exact bypass and
+fail. The ordinary build has no bypass hooks. The two private terminal
+clock calls have separate probe coverage. Only the filter constant and
+static registration declarations are generated ahead of time.
 
 ## Concrete calling conventions
 
@@ -146,7 +166,7 @@ The adapter is the executable specification of the Rust projections.
 | `pc_body_new`, `pc_body_shape_rows`, `pc_joint_distance` | K sets the physical defaults. K requests V and A defaults in order. The caller executes the opaque implementations. Rust retains the two const shape constructors. Primitive extents mean radius, radius and half-height, or box half-extents. Sealed shapes retain table kind and ordinal. |
 | `pc_physics_list`, `pc_register` | Lists use row IDs and resource, engine and paging flags. Rust executes list and page commands with typed builders and supplies the capability constructor. |
 | `pc_tier_boundary`, `pc_read_saved`, `pc_save` | K orders boundary actions and preflights both ID lists before writing. Rust supplies world lookups, clones, callbacks and backing storage. |
-| `pc_impacts`, `pc_contacts`, `pc_observation` | K validates, orders and merges packed events, diffs sorted keys and selects publication. Rust retains map roots, Data wrappers and resource writes. |
+| `pc_impact_read`, `pc_impacts`, `pc_contacts`, `pc_observation` | K decodes, validates, orders and merges packed events, diffs sorted keys and selects publication. Rust retains map roots, Data wrappers and resource writes. |
 | `pc_heap_advance`, `pc_cold_begin`, `pc_cold_step` | The heap cursor emits comparison and swap indices. PcCold carries remaining credit and requests low lookup, candidate lookup, seek or a final probe. The driver returns the query result and publishes one key when emit is set. Generic joint handlers and change enumeration still use Rust. |
 | `pc_convex`, `pc_query_shape`, `pc_request_finish`, `pc_request_against`, `pc_hit_order` | K computes hull sizes, features, bounds and rank. Query tags 0–5 follow the enum order. The build evaluates pc_query_filter_all once for the Rust associated constant. The host provides shape resolution, heap buffers and the bounded Vec view in the order K requests. |
 | `pc_input_request`, `pc_same_pose`, `pc_same_input`, `pc_same_collider` | K selects the root and part rows and compares all nine Indexed types. The adapter lends packed values from the world and the retained proxy. |
@@ -157,10 +177,10 @@ The adapter is the executable specification of the Rust projections.
 
 ## Scaffolding
 
-The 3,450 implementation lines exclude vendor files and scaffolding.
+The 3,487 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 950 lines. The adapter uses 461 Rust and 1,009 Python
-lines. Build, traversal and evidence scripts add 804 Python lines.
-The checks use 1,162 K lines including shape fixtures, eight lines of
-JavaScript and 13 of shell. The vector list, emitted ABI, temporary
+programs use 1,274 lines. The adapter uses 500 Rust and 1,007 Python
+lines. Build, traversal and evidence scripts add 990 Python lines.
+The checks use 1,359 K lines including shape fixtures, eight lines of
+JavaScript and 19 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

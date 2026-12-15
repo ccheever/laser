@@ -18,7 +18,15 @@ def install(root, d):
     shutil.copy(d/"linux.rs",src/"k.rs")
     with (src/"lib.rs").open("a") as f:
         f.write('\nmod k;\n')
-    (host/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native={}");println!("cargo:rustc-link-lib=static=lx");}\n'.replace('{}',str(d)))
+    (host/"build.rs").write_text("""fn main() {
+    let dir=std::path::PathBuf::from(std::env::var_os("LX_CHECK_DIR").unwrap());
+    println!("cargo:rerun-if-env-changed=LX_CHECK_DIR");
+    println!("cargo:rerun-if-changed={}",dir.join("forge").display());
+    assert!(std::process::Command::new(dir.join("forge")).status().unwrap().success());
+    println!("cargo:rustc-link-search=native={}",dir.display());
+    println!("cargo:rustc-link-lib=static=lx");
+}
+""")
     def patch(path, pairs):
         file=src/path
         text=file.read_text()
@@ -35,12 +43,20 @@ def install(root, d):
         b=text.index(end,a)
         file.write_text(text[:a]+body+text[b:])
 
+    section("answer.rs","/// The mail of one session", "/// A lock",'''#[path="mail.rs"]
+mod mail;
+pub(crate) use mail::Mailbox;
+''')
+    section("answer.rs","impl Mailbox {","/// The answer to one call","")
     patch("answer.rs",[
+        ('let message = "the function dropped its answer without giving one".to_string();','''let mut bytes=vec![0;crate::k::lx_abandoned(&mut []).unwrap() as usize];
+            crate::k::lx_abandoned(&mut bytes).unwrap();
+            let message=String::from_utf8(bytes).unwrap();'''),
         ("given: bool,", "given: [u8;1],"),
         ("given: false,", "given: [0],"),
         ("self.given = true;\n        let reply", "assert_eq!(crate::k::lx_answer(&mut self.given,false,false).unwrap(),1);\n        let reply"),
         ("self.given = true;","assert_eq!(crate::k::lx_answer(&mut self.given,true,false).unwrap(),2);"),
-        ("if !self.given {\n            let message", "if crate::k::lx_answer(&mut self.given,false,true).unwrap()==3 {\n            let message"),
+        ("if !self.given {\n            let mut bytes", "if crate::k::lx_answer(&mut self.given,false,true).unwrap()==3 {\n            let mut bytes"),
         ("if !self.given {", "if crate::k::lx_answer(&mut self.given,true,true).unwrap()==4 {"),
     ])
     section("host.rs","            let quiet =","            for arrived",'''            let busy=(!calls.is_empty(),!work.is_empty(),!commands.is_empty(),!mail.is_empty());
@@ -86,16 +102,11 @@ def install(root, d):
         ("((side as f32 - length) / 2.0).max(0.0).round()", "crate::k::lx_center(side,length).unwrap()"),
         ("(from.alpha as f32 * meta.map_or(1.0, |m| m.opacity.clamp(0.0, 1.0))).round() as u32",
          "crate::k::lx_opacity(from.alpha,meta.map_or(1.0,|m|m.opacity)).unwrap()"),
-        ("i64::from(inside.w) * i64::from(row.value.min(1_000_000)) / 1_000_000", "crate::k::lx_progress(inside.w,row.value as u32).unwrap()"),
-        ("within.x - (end + 1 - within.w).max(0) * i32::from(caret)", "crate::k::lx_caret(within.x,within.w,end,caret).unwrap()"),
         ('typed.or(published).or(held).unwrap_or("")','match crate::k::lx_field(typed.is_some(),published.is_some(),held.is_some()).unwrap(){1=>typed.unwrap(),2=>published.unwrap(),3=>held.unwrap(),_=>""}'),
     ])
     section("paint.rs","    let (ground, ink) = match disabled", "    let frame = &mut out.frame;",'''    let ground=crate::k::lx_control(disabled,false,alpha).unwrap();
     let ink=crate::k::lx_control(disabled,true,alpha).unwrap();
 ''')
-    section("paint.rs","        let spare = rect.w", "        let top = rect.y",'''        let left=crate::k::lx_left(rect.x,rect.w,font::width(line.trim_end()),scale,alignment as u32).unwrap();
-''')
-
     # Keep the Rust types that belong to the engine, platform or app.
     # The 13 words are a private K session loan. Rust never reads a slot.
     host_rs=src/"host.rs"
@@ -127,7 +138,7 @@ def install(root, d):
         let answer=Answer::to(id,self.mailbox.clone());
 ''')
     section("host.rs","        let field = self.focus.filter", "        paint_with(",'''        let focus=self.focus();
-        let indicators=crate::k::lx_indicators(&self.session,focus.is_some_and(|f|self.editable(f)),self.keys==Keys::Keyboard).unwrap();
+        let indicators=crate::k::lx_indicators(&self.session,focus.is_some_and(|f|self.editable(f)),!crate::k::lx_pad(&self.session).unwrap()).unwrap();
 ''')
     patch("host.rs",[
         ("self.focus.filter(|_| self.ring).or(field)", "focus.filter(|_|indicators&1!=0)"),
@@ -169,12 +180,6 @@ def install(root, d):
 ''')
     section("paint.rs","            let most = (content - record.height)", "            out.scrollers.push",'''            let offset=crate::k::lx_paint_offset(view.scroll.get(&id).copied().unwrap_or_default(),record.height,content).unwrap();
 ''')
-    section("paint.rs","            let (shown, colour) = match", "            let within = rect.inset",'''            let mut buffer=vec![0;value.len().max(placeholder.len())];
-            let n=crate::k::lx_display(value.as_bytes(),placeholder.as_bytes(),meta.is_some_and(|m|m.secure),&mut buffer).unwrap();
-            buffer.truncate(n as usize);
-            let shown=String::from_utf8(buffer).unwrap();
-            let colour=if value.is_empty(){faded(DISABLED_INK,alpha)}else{ink};
-''')
     patch("paint.rs",[
         ("snapshot.navigation_covered(id) || (!in_dialog && is_dialog(meta))",
          "!crate::k::lx_visible_node(snapshot.navigation_covered(id),in_dialog,is_dialog(meta)).unwrap()"),
@@ -199,3 +204,152 @@ def install(root, d):
                 meta.is_some_and(|m|m.negative_tab_index),keyed,
                 !keyed && meta.is_some_and(|m|self.keyed(m.aria_keyshortcuts.as_deref()))).unwrap()''')
     patch("host.rs",[("use crate::keys::{chord_matches, Held, Key, Keys};","use crate::keys::{Held, Key, Keys};")])
+    section("host.rs","            while self.engine.run()", "            let step=crate::k::lx_finish_pass",'''            let mut phase=0;
+            let mut idle=false;
+            let mut busy=(false,false,false,false);
+            let mut calls=Vec::<exact_engine_api::Call<Capability>>::new().into_iter();
+            let mut mail=Vec::new().into_iter();
+            let mut work=Vec::new().into_iter();
+            let mut commands=Vec::new().into_iter();
+            loop {
+                phase=crate::k::lx_turn(phase,idle,calls.len()!=0,mail.len()!=0,work.len()!=0,commands.len()!=0).unwrap();
+                match phase {
+                    0=>break,
+                    1=>idle=self.engine.run()==Verdict::Idle,
+                    2=>{
+                        let released:Vec<_>=self.engine.released_calls();
+                        calls=released.into_iter();
+                        work=self.engine.take_work().into_iter();
+                        commands=self.engine.drain_terminal_commands().into_iter();
+                        busy=(calls.len()!=0,work.len()!=0,commands.len()!=0,false);
+                    }
+                    3=>self.ask(&calls.next().unwrap()),
+                    4=>{
+                        mail=self.mailbox.take().into_iter();
+                        busy.3=mail.len()!=0;
+                    }
+                    5=>match mail.next().unwrap() {
+                        Mail::Called(call,reply)=>{
+                            if let Some(capability)=self.asked.remove(&call) {
+                                self.engine.deliver(&capability,Reply::Called(reply));
+                            }
+                        }
+                        Mail::Typed(field,text)=>{
+                            crate::k::lx_keyboard(&mut self.session,0).unwrap();
+                            if let Some(text)=text { self.type_text(field,text); }
+                        }
+                    },
+                    6=>{
+                        let item=work.next().unwrap();
+                        let reply=self.http.fetch(&item.method,&item.url,&item.body);
+                        self.engine.deliver(&item.capability,reply);
+                    }
+                    7=>{
+                        let (name,arguments)=commands.next().unwrap();
+                        self.command(&name,&arguments);
+                    }
+                    8=>self.take()?,
+                    _=>unreachable!(),
+                }
+            }
+''')
+    section("paint.rs","    let (mut texts, mut stack)", "\n}",'''    let mut stack=vec![control];
+    let mut depth=1;
+    let mut bytes=Vec::new();
+    let mut cursor=0u64;
+    loop {
+        let next=crate::k::lx_label_next(&stack,depth).unwrap();
+        if next==0 { break }
+        let id=next as u32;
+        if let Some((_,text))=snapshot.row::<Text>(id) {
+            let room=(cursor as u32).checked_add(u32::from(cursor!=0)).and_then(|n|n.checked_add(text.len().try_into().ok()?)).expect("label exceeds portable size");
+            bytes.resize(room as usize,0);
+            cursor=crate::k::lx_label_part(cursor,text.as_bytes(),&mut bytes).unwrap();
+            assert_ne!(cursor,u64::MAX);
+        }
+        let children=snapshot.item(id).map_or(&[][..],|item|&item.children[..]);
+        let room=depth.checked_add(children.len().try_into().unwrap()).expect("frontier exceeds portable size");
+        stack.resize(room as usize,0);
+        depth=crate::k::lx_label_push(&mut stack,depth,children).unwrap();
+        assert_ne!(depth,u32::MAX);
+    }
+    bytes.truncate(cursor as u32 as usize);
+    String::from_utf8(bytes).unwrap()''')
+    patch("paint.rs",[
+        ("    if actions&8!=0 {","    let mut order=Vec::new();\n    let mut below=from;\n    if actions&8!=0 {"),
+        ("let mut below = Inherited {","below = Inherited {"),
+        ("let mut order=vec![0;ranks.len()];","order.resize(ranks.len(),0);"),
+    ])
+    section("paint.rs","        for at in order {","\n}\n\nfn corners",'''    }
+    for pos in 0.. {
+        let action=crate::k::lx_walk(&order,pos,view.focus==Some(id)).unwrap();
+        match action>>32 {
+            0=>break,
+            1=>node(view,out,item.children[action as u32 as usize],below,in_dialog,native),
+            2=>out.frame.invert(rect,radii,from.clip),
+            _=>unreachable!(),
+        }
+    }''')
+    section("answer.rs","        let encoded = value.map(", "        self.fail_or(encoded,",'''        let encoded = value.map(mail::encode);
+''')
+    section("paint.rs","    let frame = &mut out.frame;", "\n}\n\n/// A field",'''    let (role,shown,empty,progress) = match kind {
+        Kind::Field=>{
+            let meta=view.companion.nodes.get(&id);
+            let value=field_value(view.snapshot,view.companion,view.typed,id);
+            let placeholder=meta.and_then(|m|m.placeholder.as_deref()).unwrap_or("");
+            let mut bytes=vec![0;value.len().max(placeholder.len())];
+            let n=crate::k::lx_display(value.as_bytes(),placeholder.as_bytes(),meta.is_some_and(|m|m.secure),&mut bytes).unwrap();
+            bytes.truncate(n as usize);
+            (1,String::from_utf8(bytes).unwrap(),value.is_empty(),None)
+        }
+        Kind::Progress=>{
+            let row=view.snapshot.row::<Authored>(id).map(|(row,_)|*row);
+            (2,String::new(),false,row.filter(|r|r.state&state::VALUED!=0).map(|r|r.value as u32))
+        }
+        _=>(0,label(view.snapshot,id),false,None),
+    };
+    let mut d=[0;9];
+    let op=crate::k::lx_face(role,&rect.values(),ink,alpha,empty,view.caret==Some(id),
+        progress.is_some(),progress.unwrap_or(0),font::width(&shown),&mut d).unwrap();
+    assert_ne!(op,u32::MAX);
+    let radii=[(d[0],d[0]);4];
+    let frame=&mut out.frame;
+    frame.fill(rect,radii,clip,ground);
+    frame.border(rect,radii,[1;4],[ink;4],clip);
+    let inside=match d[4] {
+        0 if op&1==0=>clip,
+        0=>clip.within(rect),
+        x=>clip.within(rect.inset([1,x,1,x])),
+    };
+    if op&1!=0 {frame.text(&shown,d[1],d[2],1,inside,d[3] as u32);}
+    if op&2!=0 {frame.fill(Rect{x:d[5],y:d[6],w:d[7],h:d[8]},SQUARE,inside,ink);}
+    radii''')
+    section("paint.rs","    let size = size.or(", "    let white_space",'''    let title=snapshot.row::<Heading>(id).map(|(heading,_)|heading.size);
+    let metrics=crate::k::lx_paragraph(size.is_some(),title.is_some(),size.unwrap_or_default().to_bits(),
+        title.unwrap_or_default().to_bits(),rect.w).unwrap();
+    let scale=(metrics>>32) as u32;
+''')
+    patch("paint.rs",[
+        ("let limit = rect.w.max(0) as u32 / scale;","let limit=metrics as u32;"),
+        ("const CONTROL_RADII: Radii = [(3, 3); 4];\nconst FIELD_PAD: i32 = 3;",""),
+    ])
+    section("paint.rs","        let spare = rect.w","        frame.text(line,",'''        let pos=crate::k::lx_line_position(line.as_bytes(),rect.x,rect.y,rect.w,scale,index.try_into().unwrap(),alignment as u32).unwrap();
+        let (left,top)=(pos as i32,(pos>>32) as i32);
+''')
+    section("host.rs","        let mut held: Vec<&str> = nodes.", "            if let Some(picture) = pictures(source)",'''        let held:Vec<_>=nodes.filter_map(|m|m.image_source.as_deref()).collect();
+        let mut bytes=Vec::new();
+        let mut ends=vec![0];
+        for name in &held {
+            bytes.extend_from_slice(name.as_bytes());
+            ends.push(bytes.len().try_into().unwrap());
+        }
+        let mut ids=vec![0;held.len()];
+        let n=crate::k::lx_sources(&bytes,&ends,&mut ids).unwrap();
+        assert_ne!(n,u32::MAX);
+        ids.truncate(n as usize);
+        let before=self.given.len();
+        self.given.retain(|source,_|crate::k::lx_keep_picture(&bytes,&ends,&ids,source.as_bytes()).unwrap());
+        if self.given.len()!=before {crate::k::lx_changed(&mut self.session,false).unwrap();}
+        for i in ids {
+            let source=held[i as usize];
+''')

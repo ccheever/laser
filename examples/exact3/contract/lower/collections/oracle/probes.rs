@@ -1,4 +1,30 @@
 pub fn probes(rows: &mut std::collections::BTreeSet<String>) {
+    // Evaluate the checked u32 arithmetic used by the unmodified helpers.
+    // Avoid allocating a source fixture proportional to these control counts.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let chunk = u32::MAX / 13 * 3;
+    for n in [
+        chunk - 1,
+        chunk,
+        chunk + 1,
+        chunk + 2,
+        chunk + 3,
+        u32::MAX / 3,
+        u32::MAX / 3 + 1,
+        u32::MAX - 2,
+        u32::MAX - 1,
+        u32::MAX,
+    ] {
+        let descriptor = std::panic::catch_unwind(|| within_descriptor_bound(Work::default(), n))
+            .map(u32::from)
+            .unwrap_or(5);
+        let admission = std::panic::catch_unwind(|| within_admission_bound(u32::MAX, n))
+            .map(u32::from)
+            .unwrap_or(5);
+        rows.insert(serde_json::json!(["overflow", n, descriptor, admission]).to_string());
+    }
+    std::panic::set_hook(hook);
     for n in [0, 1, 2, 3, 11] {
         rows.insert(serde_json::json!(["fixture", n, source(n)]).to_string());
     }

@@ -36,15 +36,17 @@ The paired workload builds oriented boxes. It includes adapter traffic and
 validation and excludes foliage, callback time and large imported shapes.
 
 The import preflight takes the original 64-bit counts before any vertex
-packing. The planner checks the final combined vertex and index buffers
-before publishing a suffix. Boundary probes exercise both caps with a
-nonempty prefix and test each solid's first reservation failure. The
-storage refusal is specific to the portable ABI. Native Rust could in
-principle allocate a larger imported mesh.
+packing. Single-buffer operations preserve the ABI's storage refusal.
+For larger meshes K validates runs of indices and their full vertex
+domain, checks combined sizes, and transforms borrowed chunks. Each
+chunk uses at most 65,535 vertices or indices. Finalization checks
+the header once, all vertices in order, then triangles with three
+gathered positions apiece. K returns the local error offset and the
+adapter translates it to the caller's offset. The full check also
+forces three-vertex chunks against the stock transcript. The practical
+size still depends on host memory. No 17 GiB allocation was attempted.
 
-The current kmutate scans refused 39 of 40 mesh changes, 34 of 40 solid
-changes, 30 of 40 foliage changes and 39 of 40 composition changes.
-See oracle/km.tsv and mutation-survivors.tsv for all 18 equivalent edits.
+See oracle/km.tsv and mutation-survivors.tsv for the generated scan.
 Private success sentinels do not control publication. K validates both
 emitted counts against the requested tail. The tests cover the axis and
 transport cutoffs, leaf clamping, individual storage shortages, incomplete

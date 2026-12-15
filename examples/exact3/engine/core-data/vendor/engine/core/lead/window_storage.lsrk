@@ -1,6 +1,7 @@
 fn core_window_reserve(edit words: Arena[u64], count: u32) -> bool:
 	facets no_gc, fuel
-	while words.len<count:
+	let start=words.len
+	for i in start..<count:
 		if not words.push(0): return false
 	return true
 

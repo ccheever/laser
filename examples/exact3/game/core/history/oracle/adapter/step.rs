@@ -56,4 +56,3 @@
             if self.world.store.work().fault(Fault::HashInStep) { self.hash(); }
         }
     }
-

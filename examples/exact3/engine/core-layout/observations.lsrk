@@ -6,7 +6,10 @@ pub fn cl_shift(policy: u32, bottom: i32) -> i32:
 // Local occlusion after subtracting the gap to the owner's bottom.
 @export_abi
 pub fn cl_keyboard_depth(height: i32, y: i64, box_height, units: i32) -> i32:
-	let gap=as_i64(height)-y-as_i64(box_height)
-	if units<=0 or gap>=as_i64(units): return 0
-	if gap<=0: return units
+	// Compare before subtracting an arbitrary i64 offset. Both
+	// endpoints of this interval are differences of at most three i32s.
+	let bottom=as_i64(height)-as_i64(box_height)
+	if units<=0 or y<=bottom-as_i64(units): return 0
+	if y>=bottom: return units
+	let gap=bottom-y
 	return units-as_i32(gap)
