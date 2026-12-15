@@ -608,3 +608,25 @@ The typed Rust consumer still needs a StyleTree. Its private storage can
 only be constructed through apply. The adapter reconstructs that input
 from K's answer. It retains typed property and patch values by handle.
 Root-font installation is a separate missing provider.
+
+### Counter exhaustion and compiler update
+
+After merging e8e8008207 I checked the unchanged lead instructions
+and read compiler update 7. The driver invokes laser test once per
+entry. It requires successful exit and the exact native count for
+the valid suite. For each named change it requires a failing exit,
+a parity summary and a named failing test. No multi-entry invocation
+or empty entry is involved. The update's small fixed arrays do not
+replace the arbitrary-size graph, text and resource loans.
+
+The projection initially rebound a local slice to select old frames.
+LSR1013 led to scalar offsets over the whole loan. I moved serialization
+to cli_projection_write after a repeated Lean cutpoint failure. Details
+and the attempted code are in [BLOCKERS.md](BLOCKERS.md).
+
+A serialized table cannot contain enough u32 sites to reach the final
+reserved view ID. [The exhaustion probe](oracle/site_refusal.py)
+sets the local counter to that ID just before the shared allocation in
+a scratch copy. The real allocator returns zero. The guard returns -1
+to the caller. Removing it incorrectly returns 16 bytes of success.
+Neither the shared allocator nor the pinned Rust source is modified.

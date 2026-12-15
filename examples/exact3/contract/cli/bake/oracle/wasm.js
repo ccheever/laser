@@ -14,14 +14,14 @@ function slice(bytes) {
   pos = (p + bytes.length + 7) & ~7
   return descriptor
 }
-function batchStatus(a,d,len) {
+function batchStatus(a,d,len,shortKids=false) {
   function loan(n,width){
     const ptr=slice(Buffer.alloc(n*width))
     data.setUint32(ptr+4,n,true)
     return ptr
   }
   const n=Math.floor(len/32), m=Math.floor(len/4)
-  return w.laser_cli_bake_batch(a,d,loan(8*n,4),loan(m,4),loan(2*n,8),loan(2*n,8),
+  return w.laser_cli_bake_batch(a,d,loan(8*n,4),loan(shortKids?0:m,4),loan(2*n,8),loan(2*n,8),
                                 loan(m,4),loan(n,4),loan(n,8),start)
 }
 for (const line of vectors) {
@@ -667,6 +667,20 @@ for(const input of [Buffer.alloc(0),Buffer.alloc(3),Buffer.alloc(5),words(1),wor
   pos=start+8
   const a=slice(input),d=slice(Buffer.alloc(96))
   assert.equal(batchStatus(a,d,input.length),0)
+  assert.equal(data.getBigInt64(start,true),-2n)
+}
+for(const n of [0,1,2,3,4]){
+  pos=start+8
+  const input=words(1,4,8,0,0,0,0,0,0)
+  const a=slice(input),d=slice(Buffer.alloc(n))
+  assert.equal(batchStatus(a,d,input.length),0)
+  assert.equal(data.getBigInt64(start,true),-1n)
+}
+{
+  pos=start+8
+  const input=words(1,3,8,0,0,0,0,0,1,7)
+  const a=slice(input),d=slice(Buffer.alloc(96))
+  assert.equal(batchStatus(a,d,input.length,true),0)
   assert.equal(data.getBigInt64(start,true),-2n)
 }
 treeOverflow()
