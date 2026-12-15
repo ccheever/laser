@@ -244,3 +244,13 @@ closed provider dispatch. The unresolved parts are user-defined visitors
 nested inside live producer or solver loans and the Data operations of
 registered rows and shared pages. The line ranges and diagnostics are in
 the lane's BLOCKERS.md. The examples are outside the K join.
+
+## Integrated rerun after steering
+
+The full check on the joined library recorded 60 rejected named faults.
+Every rejection named a failing K test. All 15 additional bypass probes
+failed their intended checks with the fault active. The unmodified source
+tests passed 2/2. The stock and adapter totals in the table above were
+reproduced on all 1,051 cases with identical failure operand digests.
+Both ignored wide draws passed separately. The check exited 1 with the
+dependent gate still red. No row has been promoted to rung 3.
