@@ -8,7 +8,8 @@ includes the ABI but excludes setup and cannot establish integrated parity.
 
 ## Whole schedule
 
-The vendored seam has no DataSource or canvas binding yet. The local
+The vendored seam includes canvas transport but does not bind the Rust
+DataSource and Context2d interfaces. The local
 value.lsrk and wire.lsrk provide a typed
 value transport. The host converts Value trees and invokes canvas methods.
 K validates fields, assigns all reply storage, owns error precedence and
@@ -58,6 +59,24 @@ The joined order keeps those calls private and avoids duplicate types.
 A failed attempt publishes no output. See evidence.json for Lean totals
 and benchmark samples in bench.csv. The speed data covers a single
 operation, excludes setup and uses the joint process high-water mark.
+
+## Additional checks
+
+The generated Rust oracle compares one million nested boards with
+malformed records, typed values, nonfinite numbers and time boundaries.
+It additionally checks portable distance bits at 18,001 latitudes. The
+first map run missed a malformed station, now in the vectors. A wire
+writer returning false after a successful number emission now fails a
+private test. The timeline tests exercise negative dates, exhausted
+pairs and simultaneous departures. Equivalent mutations are documented
+in mutation-survivors.tsv.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
 
 ## Results at the pin
 

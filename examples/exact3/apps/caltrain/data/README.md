@@ -26,7 +26,7 @@ The adapter includes the station constant declarations. The check rebuilds
 the original caltrain app against the adapter and executes its ten tests.
 
 The Rust reference and benchmark total 508 lines. The adapter totals 276 Rust
-lines. The shell, Python, Node and K test helpers total 292 lines. All of
+lines. The shell, Python, Node and K test helpers total 378 lines. All of
 these counts exclude generated vectors and bindings.
 
 ## Portable math
@@ -46,3 +46,10 @@ check also regenerates the vectors and runs three native arms.
 ```sh
 kmutate FILE.lsrk --root . --run 'python3 oracle/replay.py' --out "$TMPDIR/FILE.tsv"
 ```
+
+Original samples are kept under oracle/kmutate. To reapply the sampled
+survivors and timeouts with the expanded tests, run
+`python3 oracle/recheck.py oracle/kmutate/*.tsv`. The script requires the
+same kmutate seed and tool. A Node time limit bounds a nonterminating
+mutant separately from compilation. Read mutation-survivors.tsv where
+present for equivalent changes.
