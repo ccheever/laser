@@ -55,3 +55,28 @@ Its hot diagnostic path formats a nonzero number through base_display.
 The 25 terminal replays include the three inline source fixtures and
 refusals for all six tags. Changing tag, cell, number or row decisions
 failed the replay.
+
+## Picker and watch
+
+The manifest view carries object pairs and array members in order. K
+lowercases ASCII only. It checks literal targets against all components
+before share routes and accept tokens, including a dynamic ID in another
+component. The on-demand scan trades repeated traversal for no ID list.
+Route and location provide canonicalization, segments and wildcard tests.
+No lower helper for accept_tokens or media_accept was available. Both
+are local to picker.lsrk. The route loop required factoring out a segment
+comparison to pass Lean. The CLI only needs a match bit for a table with
+no value domains.
+
+The watch borrows completed lowering rows and snapshot diagnostics. K
+owns state admission, the recursive expression cases as iterative walks,
+class precedence, deduplication and callback sequencing. Image locality
+is local until the snapshot group lands. The Rust view still projects
+the syntax, flattens action bodies and obtains dependency results. The
+driver and graph supply source loads, resolution and plans. Distinct
+diagnostics are compared as complete bytes, linear per existing error.
+The view is extra work at every compile. Measuring it in the schema
+microbenchmark would misrepresent its cost.
+
+The first Wasm build missed wasm-ld-21. A scratch symlink to the pinned
+toolchain's wasm-ld permitted the build. No installation was needed.

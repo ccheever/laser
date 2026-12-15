@@ -145,7 +145,7 @@ def main():
         return bench()
     from fixtures import prepare
     from replay import replay as vectors
-    prepare(rust,oracle,work,[1,3])
+    prepare(rust,oracle,work,[1,3,4])
     compile_rs('harvest')
     data=run(2,'harvest',['./harvest'])
     for kind in sorted(set(line[0] for line in data.splitlines())):

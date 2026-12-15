@@ -9,8 +9,8 @@
         "command": "$LASER build profiles.lsrk --release --lean --emit-abi abi --static-lib libprofiles.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 354,
-        "residual": 240
+        "approved": 970,
+        "residual": 481
       }
     ],
     "2": [
@@ -55,89 +55,8 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 170,
-        "tests": 170
-      },
-      {
-        "name": "reject_orientation_box",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 59,
-        "tests": 142,
-        "refused": true
-      },
-      {
-        "name": "reject_orientation_set",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 96,
-        "tests": 142,
-        "refused": true
-      },
-      {
-        "name": "reject_terminal_tag",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 23,
-        "tests": 25,
-        "refused": true
-      },
-      {
-        "name": "reject_terminal_cell",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 11,
-        "tests": 25,
-        "refused": true
-      },
-      {
-        "name": "reject_terminal_number",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 15,
-        "tests": 25,
-        "refused": true
-      },
-      {
-        "name": "reject_terminal_attr",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 24,
-        "tests": 25,
-        "refused": true
-      },
-      {
-        "name": "reject_terminal",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 2,
-        "tests": 3,
-        "refused": true
-      },
-      {
-        "name": "reject_watch_style",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 2,
-        "tests": 3,
-        "refused": true
-      },
-      {
-        "name": "reject_watch_prop",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 2,
-        "tests": 3,
-        "refused": true
+        "passed": 272,
+        "tests": 272
       }
     ],
     "3": []
@@ -145,6 +64,9 @@
   "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": 142,
+  "vectors2": 32,
   "vectors3": 25,
+  "vectors4": 67,
+  "vectors5": 3,
   "columns": 582
 }

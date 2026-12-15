@@ -48,6 +48,8 @@ fn orient(src:&str,word:Option<&str>){
 include!("fixtures.rs");
 fn main(){
     fixtures();
+    picker_cases();
+    watches();
     for tag in ["canvas","audio","video","iframe","svg","picture","text"] {
         check(3,&format!("component A\n  view\n    {tag} width=1.25 padding=\".5CH 2lh 3px\"\n"),Manifest::default());
     }
@@ -63,5 +65,43 @@ fn main(){
             let tag=["column","dialog","column popover=\"auto\""][(seed%3)as usize];
             orient(&format!("component A\n  view\n    {tag}\n      text \"x\" orientationlock=\"{lock}\"\n    column orientationlock=\"{lock}\"\n"),Some(allowed));
         }
+    }
+}
+
+fn picker_cases(){
+    let src="component A\n  action open\n    showPicker(\"pick\")\n  view\n    input type=\"FiLe\" id=\"pick\" accept=\" IMAGE/png,video/*, .txt, ,audio/wav, */*, image/x@,video/, .PDF \"\n";
+    for handlers in [
+        serde_json::json!(null),serde_json::json!({}),
+        serde_json::json!([{},{"accept":true},{"accept":{"Text/Plain":[".TXT",2,".TXT"],"Audio/WAV":false}},{"accept":{"X/Ü":[".PDF"]}}]),
+    ]{
+        let m=Manifest{json:serde_json::json!({"file_handlers":handlers}),..Default::default()};
+        let mut names=Vec::new();
+        for name in contract::picker::handled(&m) {
+            names.extend(view::size(name.len()).to_le_bytes());
+            names.extend(name.as_bytes());
+        }
+        println!("5\t\t{}\t{}",hex(&View::manifest(&m)),hex(&names));
+        check(2,src,m);
+    }
+    check(2,&src.replace("id=\"pick\"","testId=\"pick\""),Manifest::default());
+    check(2,&src.replace("id=\"pick\"","id=variable"),Manifest::default());
+    check(2,&src.replace("FiLe","text"),Manifest::default());
+    check(2,&src.replace("showPicker(\"pick\")","showPicker(other)"),Manifest::default());
+    for action in ["/","/share","/share/?foo","/share/#a","/share/","/other","/other/","/items/123","/items/","/items/abc/def","/a/../share","/share?x=1"] {
+        let m=Manifest{json:serde_json::json!({"share_target":{"action":action}}),..Default::default()};
+        check(2,&format!("routes nav\n  tab home \"/\"\n  tab share \"/share\"\n  tab item \"/items/:id\"\n{src}"),m.clone());
+        check(2,&src.replace("id=\"pick\"",""),m);
+    }
+}
+
+fn watches(){
+    for tag in ["view","box","row","column","text","image","link","main","section","header","footer","article","aside","hr","time","progress","scroll","button","input","canvas","unknown"]{
+        check(4,&format!("component A\n  view\n    {tag}\n"),Manifest::default());
+    }
+    for a in ["hatch=on","class=\"A\"","class=(on ? Bad : 5)","surface=draw","metadata=track","overflow-x=width","overflow-x=\" auto \"","width=\"env(top)\"","width=(on ? \"calc(5)\" : 0)","width=`calc(${x})`","dataTransfer=data","draggable=true","press=on","input=on","navigate=go","box-shadow=\"env(x)\""]{
+        check(4,&format!("component A\n  view\n    column {a}\n"),Manifest::default());
+    }
+    for path in ["","/","app:/","app:/a","a/..","../foo","a/../b","a/..b","symbol:","x:y","app://a","local.jpg"]{
+        check(4,&format!("component A\n  view\n    image \"{path}\"\n"),Manifest::default());
     }
 }

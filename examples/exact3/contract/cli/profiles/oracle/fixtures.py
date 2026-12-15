@@ -33,5 +33,8 @@ def prepare(rust,oracle,work,profiles):
             snippets.append(f'check({profile},{literal},Manifest::default());')
         if name=='watch':
             snippets.append('check(4,include_str!(concat!(env!("RUST_TREE"),"/apps/caltrain/watch.contract")),Manifest::default());')
+    audit=(test.parent/'audit_regressions.rs').read_text()
+    case=audit.split('let bad_picker = ')[1].split('"#;')[0]+'"#'
+    snippets.append('check(2,'+case+',Manifest::default());')
     snippets.append('}')
     (work/'fixtures.rs').write_text('\n'.join(snippets))
