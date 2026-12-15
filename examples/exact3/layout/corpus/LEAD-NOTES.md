@@ -162,6 +162,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/readings.lsrk` for Reading, Emitted and Seeds. Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame. Use `lc_reading_add`, `lc_reading_first`, `lc_seed_default`, `lc_seed_origin` in `engine.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `engine.rs`.
 * Import `shared/paragraphs.lsrk` for Paragraph source owners. Collect text segments and source controls in append order. Source ranges are relative to the paragraph, atomic inlines reserve one unowned byte and a block boundary starts a new paragraph. Resolve a source offset to its authored node. Use `lc_paragraph_new`, `lc_paragraph_append`, `lc_paragraph_control`, `lc_paragraph_owner` in `engine.rs`, `lines.rs`.
+* Import `shared/features.lsrk` for Engine Features by node key. Use the layout provider’s opaque 64-bit key with the base table for per-node clamps and button fitting. Pass the block provider’s fitting and alignment results. K retains the alignment flag and math argument for the job. Use `lc_features_new`, `lc_feature_read`, `lc_feature_flags`, `LcFeatures` in `engine.rs`.
 
 ### equivalence
 

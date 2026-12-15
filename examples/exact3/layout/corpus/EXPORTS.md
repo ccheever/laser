@@ -191,3 +191,13 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 
 * `pub fn lc_read_style(index: u32) -> u32`
 * `pub fn lc_read_columns(boxes, text: Slice[u32], edit dst: Slice[u32]) -> bool`
+
+## Engine Features by node key
+
+[shared/features.lsrk](shared/features.lsrk) Use the layout provider’s opaque 64-bit key with the base table for per-node clamps and button fitting. Pass the block provider’s fitting and alignment results. K retains the alignment flag and math argument for the job.
+
+* `from "table.lsrk" import base_map64`
+* `pub record LcFeatures`
+* `pub fn lc_features_new(math_argument: u32) -> LcFeatures`
+* `pub fn lc_feature_read(edit state: LcFeatures, edit slots: Slice[u64], key: u64, clamp: u32, button, fits, aligned: bool) -> bool`
+* `pub fn lc_feature_flags(edit slots: Slice[u64], key: u64) -> u32`

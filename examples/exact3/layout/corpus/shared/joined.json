@@ -286,6 +286,7 @@
       "shared/controls.lsrk": "95b046bab5120b5ffe7fa52f708c08c6a156eb9dca02d198c0461acf2e1422c7",
       "shared/declarations.lsrk": "4aa88c3302ee0377e2de049ebb4c4ef27d1596073efee3576abc10e8c96827de",
       "shared/digests.lsrk": "f1ce8dbae3b74c92636c2b403e365af33d4d0c4cab7c56bd5c638599b872c476",
+      "shared/features.lsrk": "873dc504422ef24af505a1e9cdcd808ff01d4173a9e8e64e5b51142cd1c1133d",
       "shared/files.lsrk": "2eeb7cc9f65d6070561c5e7403460aabad0351fb27acbcd979b9dc1278355859",
       "shared/frames.lsrk": "e07607c448bdb20431a4efc0ce3b783060c3e922f53b57d42bad61c155de4e0c",
       "shared/hooks.lsrk": "654b88c670a25509c4c205826f151c25918c5b6f9c22fa9e8d1dcf0fda765f98",
@@ -314,7 +315,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 35,
+      "passed": 36,
       "failed": 0
     },
     "native": {
@@ -327,7 +328,7 @@
       "total": 486,
       "residual": 162
     },
-    "wasm_tests": 35
+    "wasm_tests": 36
   },
   "shared_modules": [
     "shared/properties.lsrk",
@@ -338,6 +339,7 @@
     "shared/controls.lsrk",
     "shared/declarations.lsrk",
     "shared/digests.lsrk",
+    "shared/features.lsrk",
     "shared/files.lsrk",
     "shared/frames.lsrk",
     "shared/hooks.lsrk",
@@ -351,8 +353,8 @@
     "shared/session.lsrk",
     "shared/visitors.lsrk"
   ],
-  "joined_sources": 145,
-  "sha256": "b293f088cc41249bfe710bf3c18517e0c05e6a7c24448d06388a43679fe9dbf5",
+  "joined_sources": 146,
+  "sha256": "5c259fc57a4a84a20622479a801011c1d0c46abeb6d8b3f315ece24ace42d502",
   "shared": {
     "records": [
       "LcSpan",
@@ -398,13 +400,13 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8538,
-    "total": 11288,
+    "approved": 8540,
+    "total": 11290,
     "residual": 2750
   },
   "wasm32": {
-    "approved": 8538,
-    "total": 11288,
+    "approved": 8540,
+    "total": 11290,
     "residual": 2750
   },
   "commands": [
