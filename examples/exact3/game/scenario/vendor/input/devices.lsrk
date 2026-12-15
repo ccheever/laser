@@ -1,0 +1,130 @@
+// A connection is id, kind, optional player (256 means absent), six
+// axis payloads and a counted name. Keep insertion order for equal ties.
+fn gi_conn(h: Slice[u32],id: u64) -> u32:
+	var x=h[5]
+	let end=h[6]
+	for i in x..<end:
+		if x>=end: break
+		if gi_load(h:,at: x)==id: return x
+		x+=11+h[x+10]
+	return GI_NONE
+
+@export_abi
+pub fn gi_player_of(h: Slice[u32],id: u64) -> u32:
+	let x=gi_conn(h:,id:)
+	if x==GI_NONE: return 256
+	return h[x+3]
+
+@export_abi
+pub fn gi_axis(h: Slice[u32],id: u64,axis: u32) -> u32:
+	let x=gi_conn(h:,id:)
+	if x==GI_NONE or axis>=6: return 0
+	return h[x+4+axis]
+
+fn gi_order(edit h: Slice[u32],at: u64,code: u32) -> u32:
+	let _=gi_reset(edit h:)
+	let last=gi_load(h:,at: GI_CLOCK)
+	if at<last and h[GI_FAULT]!=8: return gi_clock_error(edit h:,code:,v: at,last:)
+	if h[GI_FAULT]==9:
+		let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	return 0
+
+@export_abi
+pub fn gi_join(edit h: Slice[u32],id,at: u64,p,kind: u32,s: Slice[u8]) -> u32:
+	let status=gi_order(edit h:,at:,code: 412)
+	if status!=0: return status
+	if gi_conn(h:,id:)!=GI_NONE: return gi_clock_error(edit h:,code: 410,v: id,last: 0)
+	if kind>2 or p>256 or not gi_utf8(s): return GI_INVALID
+	if as_u64(s.len)+11>as_u64(gi_space(h)): return GI_FULL
+	let x=gi_append(edit h:,section: 5,n: s.len+11)
+	let _=gi_store(edit h:,at: GI_CLOCK,v: at)
+	let _=gi_store(edit h:,at: x,v: id)
+	h[x+2]=kind
+	h[x+3]=p
+	for i in 0..<6:
+		h[x+4+i]=0
+	h[x+10]=s.len
+	let _=gi_copy(edit h:,at: x+11,s:)
+	if p<256: h[32+p]=kind+1
+	return 0
+
+// Digital slots survive forced release with down=0. Only a physical
+// up removes the slot so repeated downs cannot reopen a latched key.
+fn gi_key(h: Slice[u32],id: u64,c: u32,s: Slice[u8]) -> u32:
+	var x=h[6]
+	let end=h[7]
+	for i in x..<end:
+		if x>=end: break
+		if h[x+3]==c and gi_load(h:,at: x)==id:
+			if c!=GI_NONE or gi_equal(h:,at: x+6,n: h[x+5],s:): return x
+		x+=6+h[x+5]
+	return GI_NONE
+
+@export_abi
+pub fn gi_down(h: Slice[u32],id: u64,c: u32,s: Slice[u8]) -> bool:
+	let x=gi_key(h:,id:,c:,s:)
+	return x!=GI_NONE and h[x+4]!=0
+
+fn gi_button(edit h: Slice[u32],id: u64,p,c: u32,s: Slice[u8],down: bool) -> unit:
+	let old=gi_key(h:,id:,c:,s:)
+	if old!=GI_NONE and not down:
+		let n=6+h[old+5]
+		let pos=old-h[6]
+		let _=gi_remove(edit h:,section: 6,pos:,n:)
+	if old==GI_NONE and down:
+		var n: u32=0
+		if c==GI_NONE: n=s.len
+		let x=gi_append(edit h:,section: 6,n: n+6)
+		let _=gi_store(edit h:,at: x,v: id)
+		h[x+2]=p
+		h[x+3]=c
+		h[x+4]=1
+		h[x+5]=n
+		if n!=0:
+			let _=gi_copy(edit h:,at: x+6,s:)
+
+fn gi_pressed(h: Slice[u32],p,c: u32) -> f32:
+	var x=h[6]
+	let end=h[7]
+	for i in x..<end:
+		if x>=end: break
+		if h[x+2]==p and h[x+3]==c and h[x+4]!=0: return 1.0
+		x+=6+h[x+5]
+	return 0.0
+
+@export_abi
+pub fn gi_prompt(h: Slice[u32],p: u32,s: Slice[u8]) -> u32:
+	if p>=256 or not gi_utf8(s): return GI_NONE
+	var mask: u32=0
+	var x=h[5]
+	let end=h[6]
+	for i in x..<end:
+		if x>=end: break
+		if h[x+3]==p: mask=mask|(as_u32(1)<<h[x+2])
+		x+=11+h[x+10]
+	var result=GI_NONE
+	var rank: u32=3
+	let n=gi_count(h)
+	for i in 0..<n:
+		let r=gi_row(i)
+		if not gi_matches(h:,r:,p:,s:): continue
+		let k=gi_kind(h[r+2])
+		var score: u32=2
+		if (mask&(as_u32(1)<<k))!=0:
+			score=1
+			if h[32+p]==k+1: score=0
+		if score<rank:
+			rank=score
+			result=r
+	return result
+
+@export_abi
+pub fn gi_label(h: Slice[u32],r: u32,edit d: Slice[u8]) -> u32:
+	var at: u32=0
+	for j in 0..<4:
+		if j>0:
+			if h[r+1]!=2: break
+			at=gi_put(edit d:,at:,s: b"/")
+		at=gi_write_name(edit d:,at:,c: h[r+2+j])
+	return at
+

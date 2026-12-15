@@ -1,25 +1,25 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/audio/examples/audio_digest.rs,14,example,untouched,0,,
-game/audio/examples/audio_digest_wasm.rs,16,example,untouched,0,,
-game/audio/src/command.rs,617,src,untouched,0,,
-game/audio/src/facts.rs,226,src,untouched,0,,
-game/audio/src/facts/tests.rs,121,test,untouched,0,,
-game/audio/src/ledger.rs,89,src,untouched,0,,
-game/audio/src/lib.rs,456,src,untouched,0,,
-game/audio/src/mixer.rs,1014,src,untouched,0,,
-game/audio/src/mixer/admit.rs,212,src,untouched,0,,
-game/audio/src/modal.rs,334,src,untouched,0,,
-game/audio/src/refusal.rs,325,src,untouched,0,,
+game/audio/examples/audio_digest.rs,14,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
+game/audio/examples/audio_digest_wasm.rs,16,example,complete,1,oracle/digest.lsrk oracle/replay.lsrk,Fixed bytes from Rust. Wasm digest pair checked
+game/audio/src/command.rs,617,src,partial,1,command.lsrk world.lsrk,Host lends storage and translates facade
+game/audio/src/facts.rs,226,src,partial,1,facts.lsrk,Host lends storage and translates facade
+game/audio/src/facts/tests.rs,121,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/src/ledger.rs,89,src,partial,1,ledger.lsrk,Host lends storage and translates facade
+game/audio/src/lib.rs,456,src,partial,1,lib.lsrk world.lsrk,Host lends storage and translates facade
+game/audio/src/mixer.rs,1014,src,partial,1,mixer.lsrk clock.lsrk,Host reserves vectors and exchanges published output
+game/audio/src/mixer/admit.rs,212,src,complete,1,admit.lsrk clock.lsrk,Admission and pending order in K
+game/audio/src/modal.rs,334,src,partial,1,modal.lsrk,Host lends storage and translates facade
+game/audio/src/refusal.rs,325,src,partial,1,refusal.lsrk,K messages and receipts plus host data bridge
 game/audio/src/reverse.rs,108,src,partial,2,reverse.lsrk,Host backs K sized storage and read allocation
-game/audio/src/sound.rs,716,src,untouched,0,,
-game/audio/src/voice.rs,640,src,untouched,0,,
-game/audio/src/wire.rs,323,src,untouched,0,,
-game/audio/tests/audio.rs,962,test,untouched,0,,
-game/audio/tests/common/mod.rs,493,test,untouched,0,,
-game/audio/tests/common/stream.rs,261,test,untouched,0,,
-game/audio/tests/edges.rs,1452,test,untouched,0,,
-game/audio/tests/edges/world_pose.rs,89,test,untouched,0,,
-game/audio/tests/heard.rs,810,test,untouched,0,,
-game/audio/tests/host.rs,336,test,untouched,0,,
-game/audio/tests/limits.rs,155,test,untouched,0,,
-game/audio/tests/work.rs,454,test,untouched,0,,
+game/audio/src/sound.rs,716,src,partial,1,sound.lsrk,Host backs name and PCM storage
+game/audio/src/voice.rs,640,src,complete,1,voice.lsrk,Per slot source state and synthesis in K
+game/audio/src/wire.rs,323,src,partial,1,wire.lsrk,Host lends row and byte buffers
+game/audio/tests/audio.rs,962,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/common/mod.rs,493,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/common/stream.rs,261,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/edges.rs,1452,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/edges/world_pose.rs,89,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/heard.rs,810,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/host.rs,336,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/limits.rs,155,test,replayed,1,,Integrated via Cargo. Full cases native only
+game/audio/tests/work.rs,454,test,replayed,1,,Integrated via Cargo. Full cases native only

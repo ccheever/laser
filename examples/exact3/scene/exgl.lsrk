@@ -1,21 +1,12 @@
 // Documents use little-endian u32 slots including the raw bits of floats.
 // A zero version followed by UTF-8 is a diagnostic. Only publish the returned
 // prefix. Negative results mean insufficient workspace or an invalid encoder input.
-fn scene_put32(edit dst: Slice[u8], i: u32, v: u32) -> unit:
-	dst[i]=as_u8(v)
-	dst[i+1]=as_u8(v>>8)
-	dst[i+2]=as_u8(v>>16)
-	dst[i+3]=as_u8(v>>24)
-
 fn scene_exgl_error(edit dst: Slice[u8], msg: Slice[u8]) -> i64:
 	if dst.len<4 or dst.len-4<msg.len: return -1
 	let _=scene_put32(edit dst:, i: 0, v: 0)
 	for j in 0..<msg.len:
 		dst[4+j]=msg[j]
 	return 4+as_i64(msg.len)
-
-fn scene_finite(bits: u32) -> bool:
-	return (bits&0x7f800000)!=0x7f800000
 
 fn scene_decode_glyph(raw: Slice[u8], i: u32, rich: bool, size: u32, edit dst: Slice[u8], p: u32) -> i64:
 	let x=raw.read_u32_le(i+2)

@@ -122,6 +122,13 @@ fn dag(p: &Plan, root: TypesId) {
     let b = plan::table(p);
     let mut memo = js::PlanShapes::new(p);
     let r = memo.shape(root);
+    for i in 0..p.types.len() {
+        if let (Ok(a), Ok(b)) = (&r, Shape::from_plan(p, TypesId(i as u32))) {
+            let mut q = root.0.to_le_bytes().to_vec();
+            put(&mut q, i);
+            save(18, &plan::table(p), &q, &[u8::from(a == &b)]);
+        }
+    }
     save(
         10,
         &b,
@@ -328,11 +335,25 @@ fn projects() {
         );
         let p = builder.plan();
         let row = &p.fetches[0];
+        dag(p, TypesId(p.types.len() as u32));
+        let mut bad = p.clone();
+        bad.types[list.0 as usize].elem = Some(list);
+        dag(&bad, list);
+        bad.types[list.0 as usize].elem = None;
+        dag(&bad, list);
+        let mut missing = p.clone();
+        missing.types[ty.0 as usize].fields.start = u32::MAX;
+        dag(&missing, ty);
+        let mut name = p.clone();
+        name.fields[p.type_(ty).fields.start as usize].name.0 = u32::MAX;
+        dag(&name, ty);
         for s in [
             r#"{"result":[{"n":1.25,"tags":["ok"],"extra":false}]}"#,
             r#"{"result":[{"n":53502.14512882624,"tags":[]}]}"#,
             r#"{"result":[{"n":1.7976931348623158e308,"tags":[]}]}"#,
             r#"{"result":[{"n":2,"tags":["unknown"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["\u0000\b\f\u001b\u007f\u00a0\u2028\u0301🚀"]}]}"#,
+            r#"{"result":[{"n":2,"tags":["012345678901234567890123456789012345678🚀cut"]}]}"#,
             r#"{"result":[{"n":2,"tags":["ok","new","ok"]}]}"#,
             r#"{"result":[{"n":"no"}]}"#,
             r#"{"errors":[{"message":"denied","extensions":{"code":"bad"}}]}"#,

@@ -34,4 +34,6 @@ run 2 python3 oracle/mutate.py "$S/replay.lsrk" oracle/mutations.tsv
 run 1 rustc -O --edition=2021 oracle/native.rs -L "$S" -l static=rd -o "$S/replay"
 run 1 "$S/replay" "$S/harvest/reader.bin"
 run 3 bash oracle/adapter/run.sh
+bash oracle/seedcheck.sh
+run 1 bash oracle/hourly.sh
 python3 oracle/evidence.py finish

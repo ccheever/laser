@@ -1,0 +1,691 @@
+// All references are indices into the named owner's tables. A pair ending
+// in First and Count denotes a contiguous range. Bits hold raw IEEE data.
+pub record KsSpan:
+	first: u32
+	count: u32
+
+pub record KsWord:
+	bits: u64
+
+pub record KsResult:
+	status: u32
+	consumed: u32
+	published: u32
+	left: u32
+	needed: u64
+
+pub record KsError:
+	domain: u32
+	tag: u32
+	row: u32
+	detail: u32
+	needed: u64
+	available: u64
+
+pub record KsRequest:
+	op: u32
+	key: u64
+	first: u32
+	count: u32
+
+pub record KsEntryRef:
+	index: u32
+	generation: u32
+
+// 01. Values in the ABI. Flags bit 0 is auto and bit 1 denotes a pair.
+pub record KsAspectRatio:
+	flags: u32
+	widthBits: u32
+	heightBits: u32
+
+pub record KsViewportLength:
+	unit: u32
+	valueBits: u32
+
+pub record KsPositionTryFallbacks:
+	first: u32
+	count: u32
+
+pub record KsBlockTactic:
+	packed: u32
+
+// 02. Props, controls and edit ranges. String keys refer to the text table.
+pub record KsText:
+	first: u32
+	count: u32
+	refs: u32
+
+pub record KsPropValue:
+	tag: u32
+	bits: u64
+	text: u32
+
+pub record KsPropEntry:
+	id: u32
+	value: u32
+
+pub record KsPropList:
+	first: u32
+	count: u32
+
+pub record KsChoice:
+	view: u32
+	value: u32
+	label: u32
+	disabled: u32
+
+pub record KsRange:
+	minBits: u64
+	maxBits: u64
+	stepBits: u64
+	hasStep: u32
+
+pub record KsProgress:
+	valueBits: u64
+	maxBits: u64
+
+pub record KsDecorationsRange:
+	start: u32
+	end: u32
+
+pub record KsSpanEdit:
+	start: u32
+	oldEnd: u32
+	newEnd: u32
+
+pub record KsDecorationSpan:
+	name: u32
+	start: u32
+	end: u32
+
+pub record KsDecorations:
+	value: u32
+	first: u32
+	count: u32
+
+pub record KsResolved:
+	provisional: u32
+	first: u32
+	count: u32
+
+// 03. Schema storage. Masks index arrays of u64 words in schema order.
+pub record KsSchemaRow:
+	id: u32
+	kind: u32
+	domain: u32
+	flags: u32
+	name: u32
+	initial: u32
+
+pub record KsRowValue:
+	tag: u32
+	payload: u32
+	bits: u64
+
+pub record KsStyleValue:
+	tag: u32
+	bits: u64
+	text: u32
+	xBits: u32
+	yBits: u32
+
+pub record KsRows:
+	first: u32
+	count: u32
+	refs: u32
+
+pub record KsStyleProps:
+	mask: u32
+	written: u32
+	ordinary: u32
+	rare: u32
+	cold: u32
+	animation: u32
+	relative: u32
+	kept: u32
+
+pub record KsInheritedStyle:
+	first: u32
+	count: u32
+
+pub record KsGrammar:
+	flags: u64
+
+// 04. Environment and local coordinates.
+pub record KsRect:
+	xBits: u32
+	yBits: u32
+	widthBits: u32
+	heightBits: u32
+
+pub record KsEnv:
+	topBits: u32
+	rightBits: u32
+	bottomBits: u32
+	leftBits: u32
+	cols: u32
+	rows: u32
+	segments: u32
+	viewportWidthBits: u32
+	viewportHeightBits: u32
+	cellBorders: u32
+	borderScale: u32
+	cellSpaces: u32
+	controlTextStyles: u32
+	buttonFonts: u32
+	screen: u32
+	regions: u32
+	titlebarArea: u32
+	rootFontSizeBits: u32
+	rootLocal: u32
+	local: u32
+
+pub record KsVec2:
+	xBits: u32
+	yBits: u32
+
+pub record KsDimension:
+	tag: u32
+	kind: u32
+	edge: u32
+	x: u32
+	y: u32
+	aBits: u32
+	bBits: u32
+	comparison: u32
+
+pub record KsLineHeight:
+	tag: u32
+	valueBits: u32
+
+pub record KsRelativeEntry:
+	row: u32
+	unit: u32
+	argument: u32
+	valueBits: u32
+
+pub record KsRelative:
+	first: u32
+	count: u32
+
+// 05. Calculation trees and the two-index interner.
+pub record KsInternEntry:
+	key: u32
+	value: u32
+	id: u64
+	refs: u32
+
+pub record KsInternIndex:
+	hash: u64
+	entry: u32
+	next: u32
+
+pub record KsCalcNode:
+	tag: u32
+	unit: u32
+	numberBits: u64
+	arg: u32
+	first: u32
+	count: u32
+
+pub record KsEnvTerm:
+	tag: u32
+	region: u32
+	edge: u32
+	variable: u32
+	x: u32
+	y: u32
+
+pub record KsComparison:
+	entry: u32
+	generation: u32
+
+pub record KsCalcEntry:
+	tag: u32
+	node: u32
+	text: u32
+	row: u32
+
+pub record KsCalcState:
+	values: u32
+	limited: u32
+	mode: u32
+	ownerRead: u32
+	comparisons: u32
+
+// 06. Corners, shapes and clips.
+pub record KsCorner:
+	tag: u32
+	exponentBits: u32
+
+pub record KsCornerShape:
+	tl: u32
+	tr: u32
+	br: u32
+	bl: u32
+
+pub record KsShapeLength:
+	tag: u32
+	valueBits: u32
+
+pub record KsShapeRadius:
+	tag: u32
+	length: u32
+
+pub record KsBasicShape:
+	tag: u32
+	first: u32
+	count: u32
+	radius: u32
+	radiusY: u32
+	x: u32
+	y: u32
+	evenodd: u32
+
+pub record KsCssShape:
+	geometry: u32
+	positionWritten: u32
+
+pub record KsClipPath:
+	tag: u32
+	url: u32
+	rule: u32
+	commands: u32
+	shape: u32
+
+// 07. Timeline and animation references.
+pub record KsOffset:
+	tag: u32
+	valueBits: u32
+
+pub record KsRangeEdge:
+	name: u32
+	offset: u32
+
+pub record KsAnimationRange:
+	start: u32
+	end: u32
+
+pub record KsTimelineName:
+	text: u32
+
+pub record KsViewTimelineInset:
+	start: u32
+	end: u32
+
+pub record KsAnonymous:
+	tag: u32
+	scroller: u32
+	axis: u32
+	inset: u32
+
+pub record KsDragTimeline:
+	name: u32
+	axis: u32
+
+pub record KsAnimationTimeline:
+	text: u32
+
+pub record KsTimelineScope:
+	tag: u32
+	names: u32
+
+// 08. Color slots, sweep state and session-scoped declarations.
+pub record KsColorValue:
+	tag: u32
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+
+pub record KsWideValue:
+	light: u32
+	dark: u32
+	text: u32
+	lightModern: u32
+	darkModern: u32
+
+pub record KsWideSlot:
+	value: u32
+	generation: u32
+	minted: u64
+
+pub record KsWideMark:
+	first: u32
+	count: u32
+
+pub record KsHolder:
+	id: u64
+	thread: u64
+	mark: u32
+
+pub record KsBatch:
+	id: u64
+	start: u64
+
+pub record KsKeep:
+	holder: u32
+
+pub record KsValues:
+	first: u32
+	count: u32
+
+pub record KsSource:
+	tag: u32
+	name: u32
+	src: u32
+	intent: u32
+
+pub record KsProfiledValue:
+	source: u32
+	first: u32
+	count: u32
+	alphaBits: u32
+	text: u32
+
+pub record KsDeclarationScope:
+	previous: u32
+	thread: u64
+
+// 09. Roles, theme, scale and font descriptors.
+pub record KsRoleEntry:
+	id: u32
+	color: u32
+
+pub record KsRoles:
+	first: u32
+	count: u32
+	kept: u32
+	generation: u64
+
+pub record KsRolesScope:
+	previous: u32
+	thread: u64
+
+pub record KsInstalled:
+	roles: u32
+	thread: u64
+
+pub record KsPlatformColor:
+	ios: u32
+	macos: u32
+	web: u32
+	fallback: u32
+	text: u32
+
+pub record KsAccentScope:
+	previous: u32
+	thread: u64
+
+pub record KsThemeEntry:
+	name: u32
+	value: u32
+	role: u32
+	kind: u32
+	varies: u32
+
+pub record KsThemeScope:
+	previous: u32
+	thread: u64
+
+pub record KsTypeParts:
+	style: u32
+	weight: u32
+	size: u32
+	leading: u32
+	family: u32
+
+// 10. Grid.
+pub record KsGridBreadth:
+	tag: u32
+	valueBits: u32
+	comparison: u32
+
+pub record KsGridTrack:
+	tag: u32
+	valueBits: u32
+	comparison: u32
+	minimum: u32
+	maximum: u32
+
+pub record KsGridRepeatCount:
+	tag: u32
+	amount: u32
+
+pub record KsGridRepeat:
+	repetitions: u32
+	tracks: u32
+	lineNames: u32
+
+pub record KsGridTrackComponent:
+	tag: u32
+	payload: u32
+
+pub record KsGridTracks:
+	components: u32
+	lineNames: u32
+	css: u32
+	finite: u32
+	valid: u32
+
+pub record KsGridLine:
+	tag: u32
+	number: i32
+	ident: u32
+
+pub record KsGridPlacement:
+	start: u32
+	end: u32
+	css: u32
+	valid: u32
+
+// 11. SVG lengths, paint and filters.
+pub record KsAttributeLength:
+	list: u32
+	first: u32
+	count: u32
+
+pub record KsSvgLength:
+	tag: u32
+	valueBits: u32
+
+pub record KsViewport:
+	env: u32
+	widthBits: u32
+	heightBits: u32
+
+pub record KsPaint:
+	tag: u32
+	color: u32
+	url: u32
+	fallback: u32
+
+pub record KsPaintFallback:
+	tag: u32
+	color: u32
+
+pub record KsPaintOrder:
+	packed: u32
+
+pub record KsMarkerRef:
+	text: u32
+
+pub record KsDashArray:
+	first: u32
+	count: u32
+
+pub record KsTransformOrigin:
+	x: u32
+	y: u32
+
+pub record KsFilterFn:
+	tag: u32
+	url: u32
+	aBits: u32
+	bBits: u32
+	cBits: u32
+	color: u32
+
+pub record KsFilterList:
+	first: u32
+	count: u32
+
+// 12. Gradient geometry and authored stops.
+pub record KsGradientLength:
+	tag: u32
+	valueBits: u32
+
+pub record KsBackgroundImage:
+	first: u32
+	count: u32
+
+pub record KsGradient:
+	repeating: u32
+	kind: u32
+	stops: u32
+	interpolation: u32
+
+pub record KsStop:
+	color: u32
+	atBits: u32
+	unit: u32
+
+pub record KsGradientKind:
+	tag: u32
+	direction: u32
+	angleBits: u32
+	circle: u32
+	size: u32
+	x: u32
+	y: u32
+
+pub record KsDirection:
+	tag: u32
+	angleBits: u32
+	right: u32
+	bottom: u32
+
+pub record KsRadialSize:
+	tag: u32
+	extent: u32
+	rx: u32
+	ry: u32
+
+pub record KsGeometry:
+	tag: u32
+	axBits: u32
+	ayBits: u32
+	bxBits: u32
+	byBits: u32
+
+// 13. Effects.
+pub record KsBackdropOp:
+	tag: u32
+	valueBits: u32
+
+pub record KsBackdropFilter:
+	first: u32
+	count: u32
+
+pub record KsBoxShadows:
+	first: u32
+	count: u32
+
+pub record KsBoxShadow:
+	color: u32
+	offset: u32
+	blurBits: u32
+	spreadBits: u32
+	inset: u32
+
+pub record KsTextShadow:
+	glyph: u32
+
+pub record KsGlyphShadow:
+	color: u32
+	offset: u32
+	blurBits: u32
+
+pub record KsRotateAxis:
+	xBits: u32
+	yBits: u32
+	zBits: u32
+
+pub record KsSymbolPalette:
+	first: u32
+	count: u32
+
+// 14. Text snapshots and line measurement.
+pub record KsTextRows:
+	first: u32
+	count: u32
+
+pub record KsParagraphRows:
+	first: u32
+	count: u32
+
+pub record KsMonospace:
+	advanceEmBits: u32
+	lineHeightEmBits: u32
+	baselineFracBits: u32
+
+pub record KsToken:
+	tag: u32
+	first: u32
+	count: u32
+	widthBits: u32
+	aboveBits: u32
+	belowBits: u32
+
+pub record KsMonoLine:
+	widthBits: u32
+	aboveBits: u32
+	belowBits: u32
+
+// 15. Wire and formatted outputs.
+pub record KsReader:
+	pos: u32
+	limit: u32
+
+pub record KsWriter:
+	pos: u32
+	limit: u32
+	needed: u64
+
+// 16. Tree snapshots.
+pub record KsStyleOp:
+	tag: u32
+	id: u32
+	kind: u32
+	prop: u32
+	value: u32
+	patch: u32
+	first: u32
+	count: u32
+
+pub record KsStyleNode:
+	id: u32
+	nodeType: u32
+	parent: u32
+	children: u32
+	props: u32
+	style: u32
+
+pub record KsStyleTree:
+	nodes: u32
+	index: u32
+	roots: u32
+	documentStyle: u32
+	iosStarts: u32
+	env: u32
+	displayScaleBits: u32
+
+pub record KsStyleNodeRef:
+	tree: u32
+	idx: u32
+	id: u32
+	nodeType: u32
+	parent: u32
+	isRoot: u32
+	props: u32
+	style: u32

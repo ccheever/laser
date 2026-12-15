@@ -1,0 +1,44 @@
+let a=hi>>	let a=lo>>	test_fx_div
+(as_u32(4294967295)-b)	(as_u32(4294967294)-b)	test_fx_draw
+low&as_u32(65535)	low&as_u32(65534)	test_fx_draw
+2146121005	2146121007	test_fx_draw
+2654435769	2654435768	test_fx_draw
+16777216.0)	16777215.0)	test_fx_draw
+<density	<=density	test_fx_density
+(slot/m)*q	(slot/m)*m	test_fx_draw
+if ended and gm_exact_track_started	if not ended and gm_exact_track_started	test_fx_draw
+c: rem<offset	c: rem>offset	test_fx_draw
+let s8=f64_to_f32(1.0)/f64_to_f32(362880.0)	let s8=f64_to_f32(1.0)/f64_to_f32(3628.0)	test_fx_motion
+39916800.0)	399.0)	test_fx_motion
+return origin+velocity	return -gravity+velocity	test_fx_motion
+return velocity*gm_exp	return gravity*gm_exp	test_fx_motion
+return life+jitter	return life-jitter	test_fx_draw
+let radius=gm_powf	let radius=gm_sqrt(x: r2)+gm_powf	test_fx_draw
+gm_cos(x: spread)	gm_sin(x: spread)	test_fx_draw
+return first+gm_u32	return first+as_u32(1)+gm_u32	test_fx_draw
+channel: as_u32(7)	channel: as_u32(6)	test_fx_draw
+)*extent	)+extent	test_fx_draw
+as_u32(127))/as_u32(255)	as_u32(1))/as_u32(255)	test_fx_draw
+colour>>as_u32(24)	colour>>as_u32(23)	test_fx_draw
+c==43 or c==45	c==43 or c==44	test_fx_compact
+return 97	return 96	test_fx_compact
+if n>src.len: return false	if n>=src.len: return false	test_fx_compact
+tag!=0 or cell<cells	tag!=0 or cell<=cells	test_fx_content
+if hz==0: return 11	if hz==0: return 1	test_fx_content
+if life<one	if life<=one	test_fx_content
+if jitter<zero	if jitter<=zero	test_fx_content
+life+jitter>maxlife	life+jitter>=maxlife	test_fx_content
+slots>16384	slots>=16384	test_fx_content
+spread>pi	spread>maxlife	test_fx_content
+e[29]>256	e[29]>=256	test_fx_content
+if e[25]==0: return 12	if e[25]==0: return 8	test_fx_content
+e[25]>cells-e[24]	e[25]>=cells-e[24]	test_fx_content
+if interval>=limit	if interval>=one	test_fx_content
+if gm_round(interval)<one	if gm_round(interval)<=one	test_fx_content
+if error<epsilon	if error<one	test_fx_content
+if difference<error	if difference>error	test_fx_content
+(steps+q-1)/q	(steps+q)/q	test_fx_content
+gm_ceil(life+jitter)	gm_floor(life+jitter)	test_fx_content
+if i==32: w=meta[6]	if i==32: w=meta[5]	test_fx_content
+gravity*(t*t*half)	gravity*(t*t*one)	test_fx_content
+if not gm_finite(fx_reach	if gm_finite(fx_reach	test_fx_content

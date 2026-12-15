@@ -86,3 +86,102 @@ only after revalidation. Eight projected Rust answers check floor consumption,
 retry epoch and installed stage. A first integrated comparison passed the
 Rust tests but failed the trace. The parent of blobs was closed before
 fsync. Keeping that handle until the clock request restored the order.
+
+## Boot
+
+[observed] Thirty-two results from signed fixtures cover the window boundary,
+a timestamp preceding first pixel, pre-pixel inference, explicit crashes,
+OS termination, backgrounding and clean exit. The activation and last boot
+ID projections also match after a second restart. The marker uses a fixed
+nine-byte stamp and the durable first-pixel clock. A K command requests the
+marker read only when the stage needs it. The adapter still owns projection
+of BootRecord and transfer of generation and owner leases.
+
+## Collection
+
+[observed] The K sweep counts every name toward a 32-entry transaction and
+checks the checkpoint under each fresh lease. Release retirement and
+temporary handling distinguish a missing pin, a busy pin and a vanished
+directory. A K directory frame requests list, child open, descent, unlink
+or empty directory removal. Rust holds the live descriptor stack and
+constructs the root and retained digest sets. The 11 Rust-derived counts
+cover batch boundaries and malformed digest names. Those counts alone do
+not establish which blobs were removed. Workspace tests and ordered
+journey comparisons cover actual contents on their inputs.
+
+## Local trust dependency
+
+[observed] The checkout lacks chain and release policy functions despite
+the planned interface. trust.lsrk supplies round-robin signature selection,
+pair deduplication, clock and span comparisons, epoch union, immutable pins,
+root and release sequencing. vendor/trust is copied unchanged, as is
+vendor/crypto/sha512.lsrk from data/crypto. The build lowers the K front end
+then prepends Laser std SHA-256 and UTF-8 in the same order used by trust.
+A unique symbol prefix avoids duplicating SHA exports across libraries.
+The scratch trust adapter replaces parsing, Ed25519 and verification
+bodies. The Rust trait remains callable for observed signature hooks.
+Rust retains the transport records, field projection, identity comparison
+and error construction. The verifier expects canonical key IDs from the
+bounded protocol. It has no independent cryptographic review.
+
+[observed] The direct vectors cover one genuine and one changed signature,
+root clock boundaries, and pinned sequences. The threshold check separately
+visits duplicate and distinct key entries. Passing a small sample does not
+prove equivalence of signature implementations on arbitrary curve points.
+
+## Session and asset boundaries
+
+[observed] Thirteen projected host results exercise size and trusted-clock
+gates, launch status and active JSON. A private test exercises the failed
+resume path. K requests rearming and decides when to abandon. Rust holds
+the optional tokens and executes the requests. Twenty-three further
+vectors use signed asset paths and reads from real installed generations.
+Transfer reservation has a bounded collision retry and a lease. Snapshots
+probe after an exact read. Staging rechecks both checkpoint handles even
+if the content was already present. The shim projects file handles in
+drop order and retains allocation of the snapshot and generation backing.
+
+## Faults
+
+[observed] All six original symbolication calls were intercepted, with
+additional missing-site, repeated-frame and digest vectors. K owns lookup,
+archive mismatch order, decimal keys, summaries and FIFO eviction. The
+adapter materializes a selected archive column, including copies of every
+location. This can cost more memory and time than the original BTreeMap
+lookups. It also holds typed queue payloads and allocates storage as K
+increases its high water mark. The K checks compare ordinals and summaries.
+Rust tests compare release IDs and exercise the separate telemetry projection.
+
+## Envelope and migration
+
+[observed] The adapter projects strings already ordered by the typed caller.
+K compares both target names, checks ABI, plan, grants, capabilities, schema
+and optional contract in order. A sorted K permutation of digest offsets
+replaces the second BTreeMap. It can require quadratic moves. K selects the
+first intact recovery that can read both versions. Both floor writes are
+sequenced by the acceptance controller. The adapter retains the Rust error
+renderers, decoded manifest, projected identity comparisons, lease slots and
+the I/O for each verification request. The 21 projected cases include a
+duplicate digest with inconsistent length.
+
+## Records and file requests
+
+[observed] The boot writer assembles the JSON from 30 fields and six
+digests. The maximum-width test supplied a 1,014-byte example. Its private
+serde definitions and fixture are collected into the standalone harness.
+That fixture exercises serde alone in the unmodified workspace test.
+The K reader controller selects length checks, snapshot rechecks, header
+checks, identity work and ownership refusal. Rust still decodes the JSON.
+A common write request controller covers file preparation, publish and
+unconditional temporary cleanup. Open generation checks the selected
+release twice across the lock handoff. The host bundle controller checks
+declared and supplied digests before taking the missing path.
+
+[observed] Moving the index operation from after the third to after the
+fourth file survived a count-only check. The initial result was
+`{"ok":true,"passed":9,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":367.667}`.
+The private check now requires the correct cursor at the index request.
+The same mutation was caught. Other earlier build errors included E0107
+from importing the delivery Result alias into the fault recorder and
+`K line 215: index a named slice` in the frame comparison. Explicit
+std::result::Result and passing a count alongside the fixed array fixed them.

@@ -1,1 +1,53 @@
 pascal_slug	value=c-32	value=c
+assemble_android_manifest	if ms_contains_permission(base:, name:): continue	if false: continue
+assemble_android_manifest	if not ms_merged(s:, first:, path: p, xml: q):	if true:
+assemble_android_manifest	unterminated <application> tag	bad tag
+assemble_android_manifest	if not ms_blank(line):	if true:
+target_impl_digest	exact-module-target-impl-v1	exact-module-target-impl-v0
+sha256_hex	let size=base_sha256(s:,	let size=base_sha256(s: b"bad",
+target_is_apple	return target<=2	return target<=4
+module_schema_default_provider	if ms_find(s:, list: choices,	if false and ms_find(s:, list: choices,
+module_schema_provider	key: ms_next(s:, p: 5), field: 0	key: ms_next(s:, p: 5), field: 1
+module_schema_slice	return ms_module_schema_provider(s:, edit dst:)	return -3
+slice_decl_adapter_sources	p:)==12 and	p:)==11 and
+target_support_refusal_for_slice	if s[yes+5]==0	if s[yes+5]==1
+slug	segments: true	segments: false
+kotlin_package	let quoted=ms_keyword(s)	let quoted=false
+view_tag	local-s	local-X
+package_short_name	s.len<=7	s.len<7
+type_string	b"enum<"	b"kind<"
+swift_type	b"Int64"	b"Int32"
+reachable_types	if k!=9: return	if k!=8: return
+reachable_types	if not shadow:	if false:
+schema_json	first-party app-local	third-party app-local
+target_schema_digest	schema_version	schema_revised
+target_schema_digest	if not ms_equal(s:, a: ms_at(s:, p: row, i: 1), b: slice): continue	if false: continue
+protocol_schema_predicates_for	b: name): dst[n]=49	b: name): dst[n]=48
+protocol_schema_validate	if ty!=2 and ty!=3:	if ty==2 or ty==3:
+evaluate_response_predicate	return a<=b	return a>=b
+evaluate_response_predicate	if left==MS_NONE or right==MS_NONE: return false	if left==MS_NONE or right==MS_NONE: return true
+evaluate_response_predicate	==(op==0)	==(op==1)
+module_schema_validate	module.schema.id	module.schema.ID
+module_schema_validate	integer min (	integer MIN (
+module_schema_validate	issue=24	issue=23
+module_schema_validate	module.schema.no-slices	module.schema.missing-slices
+module_schema_validate	unknown named type %0	unknown named type $0
+module_schema_validate	float bounds must be finite	float bounds must be positive
+effective_resources	coordinator:$0	coordinator-$0
+effective_resources	left: p, right: prev)>0	left: p, right: prev)<0
+host_support_table_generate	row+5, b: best+5)<0: best=row	row+5, b: best+5)>0: best=row
+host_support_table_generate	4-col, edit dst:	col-3, edit dst:
+host_support_table_generate	if not ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):	if ms_is(s:, p: p+5, text: MS_SLICE_PREDICATE):
+host_support_table_lookup	if equal: return row	if not equal: return row
+host_support_table_evaluate_declared_support	is a declared refusal on	is a refusal on
+host_support_table_evaluate_declared_support	refuses option $0=%1	refuses option $0=$1
+check_ota_containment	if same: change=1	if same: change=2
+check_ota_containment	if ms_same_artifact(s:, a: p, b: cand): base=p	if base==MS_NONE and ms_same_artifact(s:, a: p, b: cand): base=p
+preflight_offline	>MS_MAX_SIGNED_HEAD_BYTES:	>=MS_MAX_SIGNED_HEAD_BYTES:
+preflight_offline	or ms_flag(s:, row:, col: 2)	or false
+preflight_offline	if target==3 and not ms_flag	if target==2 and not ms_flag
+preflight_offline	if privacy+5!=surfaces	if privacy+5==surfaces
+release_check	if ms_ord(s:, p: old+5)==4:	if ms_ord(s:, p: old+5)==3:
+release_check	let i=5-k	let i=4+k
+release_check	new grant	added grant
+release_check	implementation requires a new binary	implementation changed

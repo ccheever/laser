@@ -1,0 +1,73 @@
+fn canvas_empty_path() -> canvas_Path:
+	return canvas_Path(active: false,start_x: 0.0,start_y: 0.0,x: 0.0,y: 0.0)
+
+fn canvas_path_op(edit dst: Slice[u8],pos,code: u32,m: canvas_Matrix,a: Slice[f64],edit path: canvas_Path) -> u32:
+	facets no_gc, fuel
+	var raw: FixedArray[u64,6]=fixed_new()
+	let pairs=a.len/2
+	for i in 0..<pairs:
+		let p=canvas_matrix_apply(m:,x: a[2*i],y: a[2*i+1])
+		raw[2*i]=f64_to_bits(p.x)
+		raw[2*i+1]=f64_to_bits(p.y)
+		path.x=p.x
+		path.y=p.y
+	if code==41:
+		path.active=true
+		path.start_x=path.x
+		path.start_y=path.y
+	if code==45:
+		path.x=path.start_x
+		path.y=path.start_y
+	return canvas_writer_op(edit dst:,pos:,code:,values: raw.as_slice().take(a.len))
+
+fn canvas_add_segment(edit dst: Slice[u8],pos,op: u32,m: canvas_Matrix,a: Slice[f64],edit path: canvas_Path,edit outline: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not canvas_matrix_invertible(m): return pos
+	var at=pos
+	if op==45:
+		if not path.active: return pos
+		let _=canvas_outline(edit state: outline,op: 2,args: a)
+	else if op==90:
+		let _=canvas_outline(edit state: outline,op: 4,args: a)
+		var pair: FixedArray[f64,2]=fixed_new()
+		for i in 0..<6:
+			pair[0]=a[0]
+			pair[1]=a[1]
+			if i==1 or i==2: pair[0]=pair[0]+a[2]
+			if i==2 or i==3: pair[1]=pair[1]+a[3]
+			var code=42
+			if i==0 or i==5: code=41
+			if i==4: code=45
+			at=canvas_path_op(edit dst:,pos: at,code:,m:,a: pair.as_slice().take(canvas_arity(code)),edit path:)
+			if at==0: return 0
+		return at
+	else if op==41 or op==42:
+		let _=canvas_outline(edit state: outline,op: op-41,args: a)
+		if not path.active: return canvas_path_op(edit dst:,pos: at,code: 41,m:,a:,edit path:)
+	else:
+		let _=canvas_outline(edit state: outline,op: 3,args: a.take(0))
+		if not path.active:
+			at=canvas_path_op(edit dst:,pos: at,code: 41,m:,a: a.take(2),edit path:)
+			if at==0: return 0
+	return canvas_path_op(edit dst:,pos: at,code: op,m:,a:,edit path:)
+
+// A detached path keeps user-space coordinates between paints. Each
+// paint writes a transformed copy with the Path* opcode range.
+fn canvas_paint_path(edit dst: Slice[u8],pos: u32,m: canvas_Matrix,segments: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var read=8
+	var at=pos
+	var raw: FixedArray[u64,6]=fixed_new()
+	while read<segments.len:
+		let code=segments.read_u32_le(read)
+		let n=segments.read_u32_le(read+4)
+		read+=8
+		let pairs=n/2
+		for i in 0..<pairs:
+			let p=canvas_matrix_apply(m:,x: canvas_at(s: segments,at: read),y: canvas_at(s: segments,at: read+8))
+			read+=16
+			raw[2*i]=f64_to_bits(p.x)
+			raw[2*i+1]=f64_to_bits(p.y)
+		at=canvas_writer_op(edit dst:,pos: at,code: code+39,values: raw.as_slice().take(n))
+		if at==0: return 0
+	return at

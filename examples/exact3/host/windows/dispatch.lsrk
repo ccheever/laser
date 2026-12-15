@@ -1,0 +1,28 @@
+// The previous request is the continuation. Host errors always precede
+// stale checks. A replay has no staged revision to acknowledge.
+@export_abi
+pub fn win_dispatch(prev, event, a, b, w, h, flags: u32, stale, visible, failed, leave, more: bool) -> u32:
+	if failed: return 18
+	if prev==0:
+		if event==9: return 11
+		if event==1 and a!=0 and b!=0 and (a!=w or b!=h): return 1
+		if event>=2 and event<=6: return event
+		if event==7 and not stale and visible: return 12
+	if prev==6 and leave: return 11
+	if prev==13 or prev==14:
+		if prev==14 and (flags&2)!=0: return 17
+		if more: return 14
+		return 15
+	if prev==15: return 16
+	if stale: return 13
+	return 10
+
+@export_abi
+pub fn win_coordinate(value: i32) -> f32:
+	return f64_to_f32(i32_to_f64(value))
+
+fn win_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<text.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len

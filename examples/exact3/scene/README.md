@@ -51,21 +51,79 @@ A trap discards the unpublished call and leaves its charge unknown.
 | ADMISSION_HEADERS, VECTORS_HEADERS, VECTORS_ADMISSION_HEADERS, TIER2_HEADERS, TIER2_IMAGES_HEADERS, TIER2_VECTORS_HEADERS, EXGL_SWIFT, SHADOW_SWIFT, MOTION_SWIFT, EXGL_KOTLIN, SHADOW_KOTLIN, Android reader exports | SCENE_ + constant | Build owns variant selection and emitted readers |
 | native_build::generate, vector_build::{select,headers}, codegen_layout::{Field,Layout,Layout::rust,records,rust_catalogue}, codegen_{exgl,kotlin,motion,shadow}::generate | scene_ + module + function, SceneField, SceneLayout | Build owns table parsing and output staging, host provides files |
 
+## What runs today
+
+The table above names the intended interface, including the items awaiting
+a portable owner or generated catalogue. The following are the actual
+entry points where the prototype uses a different representation.
+
+| Operation | Implemented interface and ownership |
+|---|---|
+| Apply a core change | `scene_apply` consumes a packet, an immutable held node array and a text arena. K checks and stages the next arrays. Publish both on status zero, discard both otherwise. A short loan returns 25. An unsupported side removal returns 26. |
+| Read a target | `scene_item` and `scene_resolve` read only published slots. Refusals identify cause, without Rust message formatting. |
+| Tier and affected nodes | `scene_tier` reads kind, flags, host and paint, clip and order facts. `scene_raising` emits IDs in table order, upserts before removals. |
+| Pair list rows | `scene_collect_from_revision` uses core discriminants and an optional sorted position index. One match owns each slot. K checks preorder and the 512-node limit before comparing parent and leaf sequences. |
+| Authored roles | `scene_authored` distinguishes absence, unknown role and invalid UTF-8. `scene_role_error` emits the diagnostic for an unknown role. |
+| EXGL | `scene_encode_exgl`, `scene_decode_exgl`, `scene_decode_exgl64` and vendored `base_encode64` handle versions 1 to 3. A zero document version carries diagnostic text. |
+| Shadow and motion | `scene_encode_shadow`, `scene_decode_shadow`, `scene_motion` and `scene_effect_wire` convert between flat documents, binary and Base64. A negative length of -1 means short storage. Other negative values encode an error string length as `-2 - result`. |
+| Text measurement | `scene_measure_request` owns the no_std request ticket. The platform borrows the ordered UTF-8 and font-size packet. `scene_measure_complete` releases the ticket on cancellation or publishes width, height and baseline on success. |
+| Schema projection | `scene_layout` computes field placement, extent, stride and padding. `scene_layout_record` and `scene_layout_field` check spans. `scene_vector_select` selects row handles, versions and typography suffixes. `scene_native_trait` reads the pinned command and field vocabularies. |
+
+The snapshot input has a 56-byte header followed by 20-byte node updates,
+12-byte removals, child IDs, 12-byte Text rows and UTF-8. Header order is
+session, revision, base (u64), then schema, generation, whole, roots,
+nodes, removals, children and Text counts (u32). A node update holds ID,
+generation, flags, child offset and count. The output has eight header
+words and eight words per node as listed in read.lsrk. The caller supplies
+disjoint storage and must keep the published arrays together. Only the
+core projection is supported. Geometry, kinds, rich sides and sparse
+identity maps still require the full Rust snapshot.
+
+All wire document scalars use little-endian u32 slots, including float
+bits. Text has a byte count and raw bytes. The field orders in
+oracle/exgl.rs and oracle/wire.rs document the flat formats. K validates
+input and owns the output prefix. The caller retains capacity, discards
+unpublished work after a trap and releases buffers after their last loan.
+Only the producer protocol operates on opaque content identities. The
+Rust producer still owns diffing real table sets and projected installation.
+
 ## Replay
 
-From the lane root in Bash, with the supplied environment and pinned checkouts, run
+Run from this directory with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
+LASER_CACHE_DIR and RUST_TREE set. RUST_TREE points to the pinned workspace
+containing scene/. The default compiler and Exact3 pins are recorded in
+oracle/check.py. Override them with COMPILER_PIN and EXACT3_PIN when testing
+a different revision. Use a build directory outside the Rust source tree.
 
 ```bash
-source ./lane-env.sh
-cd laser/examples/exact3/scene
-bash oracle/check.sh
-(cd ../../.. && npm run check)
+./check.sh build   # K only, also works without RUST_TREE
+./check.sh
 ```
 
-The check joins K files in the order in oracle/check.sh under scratch,
-tests the joined program, verifies both targets with Lean and runs the
-Rust and Node drivers. oracle/main.rs links generated bindings to the
-unmodified release rlib. oracle/mutate.py only edits scratch copies.
+The check regenerates fixtures under `$CARGO_TARGET_DIR/scene-check`, builds the
+stock Rust rlibs offline, joins the K sources in oracle/join.py order,
+runs the three-arm replay, verifies both targets with Lean and runs the
+native comparison, Wasm and mutations. Finally it installs forwarding
+bodies in a scratch copy of the Rust tree and runs exact-scene and
+exact-painted tests. A failing integration target makes the command exit
+nonzero. The evidence file is updated before that exit. Logs are named
+in [evidence.json](evidence.json) and live in scratch. The separate
+`./check.sh bench` path prints one table-mask workload and leaves check
+evidence alone.
+
+The adapter redirects the reorder parser, image style constructor,
+role parsing, Node key, runtime table mask uses, core tier reader and
+core collect_from_revision. Rust retains the const mask entry point
+and the callback-driven collect_indexed. Images and core have different
+kind discriminants. The core-only redirects use a separate module path
+in the scratch crate. No test source is patched for integration.
+
+The scaffold is excluded from coverage. There are 1,881 lines directly
+under oracle/ including the recorders, K replay driver and check scripts,
+113 under oracle/adapter/ and seven in check.sh. The vendored base files
+are unchanged from the revision recorded in vendor/base/SNAPSHOT.
+The original pixel tests predate the change to Rust fixture replay.
+Their ledger entry follows the grandfathering rule.
 
 ## Pixel slots
 
@@ -77,3 +135,10 @@ per slot, stack space for max(slot count, dirty count) u32 values and
 one changed cell per non-root slot. A short loan returns u32::MAX
 before writes. Keep slots stable until removal. A snapshot integration
 must map arbitrary node IDs to these slots. The oracle uses identity slots.
+
+For native router selection, retain the visits and roots while the index
+is live. Pass zeroed or reusable caller storage to scene_positions. Its
+return value is the number of visits read or u64::MAX on a short loan or
+order overflow. The caller passes the resulting immutable slots with
+the same visits to scene_present. Its low word is order and its high
+word is the presented route. Missing selections preserve both words.

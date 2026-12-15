@@ -90,8 +90,8 @@ def compare():
             sizes.append(heap[4])
             expected = encode(ref)
             assert expected == raw, (i,raw[:300],expected[:300])
-            binary.write(struct.pack("<II",len(src),len(raw))+src+raw)
-            pairs.write(json.dumps([src.decode(),raw.decode()])+"\n")
+            binary.write(struct.pack("<II",len(src),len(expected))+src+expected)
+            pairs.write(json.dumps([src.decode(),expected.decode()])+"\n")
     (S/"words.json").write_text(json.dumps(sizes))
     print(len(cases), "native differential requests passed")
     for bad in [b'{"arg":"\xff"}', b'{"op":}', b'{"x":"\\ud800"}', b'{"x":18446744073709551616}']:

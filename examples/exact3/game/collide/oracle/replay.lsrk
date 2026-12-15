@@ -2,3 +2,47 @@ fn co_cell_case(x,y: u32, bits,xy: u64) -> bool:
 	facets no_gc
 	let p=co_part_cell(x:,y:)
 	return co_part_bits(p)==bits and co_part_as_cell(p)==xy
+
+fn co_shape(i,x: u32,edit row: MutSlice[u64]) -> bool:
+	var a: FixedArray[u32,17]=fixed_new()
+	a[0]=i
+	a[1]=0x3f000000
+	if i==1: a[2]=0x3f800000
+	if i==2:
+		for k in 1..<4: a[k]=0x3f800000
+	a[7]=x
+	for k in 13..<17: a[k]=0x3f800000
+	return co_place(a: a.as_slice(),seeds: 0,edit dst: row)==0
+
+fn co_case(i,j,x,m,steps: u32,want: Slice[u8]) -> bool:
+	var a: FixedArray[u64,17]=fixed_new()
+	var b: FixedArray[u64,17]=fixed_new()
+	var v: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	if not co_shape(i:,x:,edit row: a.as_mut_slice()): return false
+	if not co_shape(i: j,x: 0,edit row: b.as_mut_slice()): return false
+	v[0]=f64_to_bits(f32_to_f64(f32_from_bits(m)))
+	let o=co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps:,op: 0,edit dst: dst.as_mut_slice())
+	if o!=as_u32(want[0]): return false
+	let status=co_pair(a: a.as_slice(),b: b.as_slice(),m: v.as_slice(),seeds: 0,steps:,op: 1,edit dst: dst.as_mut_slice())
+	if status==0: return want[1]==0
+	if want[1]!=1 or (status==2)!=(want[2]==1): return false
+	for k in 0..<8:
+		var bits=f32_to_bits(f64_to_f32(f64_from_bits(dst[k])))
+		if k<2: bits=co_outward(bits: dst[k],up: false)
+		if bits!=want.read_u32_le(3+4*k): return false
+	return (status==1)==(want[35]==1)
+
+fn co_contact_case(rows,want: Slice[u8]) -> bool:
+	var a: FixedArray[u64,15]=fixed_new()
+	for i in 0..<15: a[i]=as_u64(rows[i])
+	if co_contacts(edit rows: a.as_mut_slice(),sort: true,by_phase: false)!=0: return false
+	for i in 0..<15:
+		if a[i]!=as_u64(want[i]): return false
+	return co_contacts(edit rows: a.as_mut_slice(),sort: false,by_phase: false)==0
+
+fn co_repeat_case() -> bool:
+	var a: FixedArray[u64,6]=fixed_new()
+	a[1]=1
+	a[4]=1
+	return co_contacts(edit rows: a.as_mut_slice(),sort: true,by_phase: false)==2

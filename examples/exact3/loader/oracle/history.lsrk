@@ -1,0 +1,7 @@
+pub fn test_loader_no_partial_refusal() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64, 7]=fixed_new()
+	if loader_refuse(edit h: h.as_mut_slice(), engine: 4)!=18446744073709551615: return false
+	var q: FixedArray[u64, 6]=fixed_new()
+	if loader_enqueue(edit q: q.as_mut_slice(), kind: 1, key: 4, slot: 2, pending: h.as_slice()): return false
+	return h[6]==0 and q[0]==0

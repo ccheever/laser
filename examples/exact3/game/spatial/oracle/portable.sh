@@ -1,5 +1,5 @@
 source "$LANE_ROOT/lane-env.sh"
-cat types.lsrk shape.lsrk order.lsrk points.lsrk order_tests.lsrk roots.lsrk oracle/placement.lsrk >"$dir/portable.lsrk"
+cat types.lsrk shape.lsrk order.lsrk points.lsrk components.lsrk order_tests.lsrk roots.lsrk oracle/placement.lsrk >"$dir/portable.lsrk"
 python3 oracle/roots.py >>"$dir/portable.lsrk"
 python3 oracle/replay.py "$dir/vectors" boxes >>"$dir/portable.lsrk"
 "$LASER" build "$dir/portable.lsrk" --lean --release --target=wasm32 -o "$dir/spatial.wasm" --json >"$dir/wasm.json"
