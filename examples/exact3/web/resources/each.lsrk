@@ -1,0 +1,52 @@
+from "text.lsrk" import base_validate
+
+// Every each hook grows. Shift the suffix back to front, keeping the
+// unpublished draft inside the caller's loan throughout all five passes.
+fn web_resources_hook(edit dst: Slice[u8], n: u32, anchor, replacement: Slice[u8], refusal: i64) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var hit=n
+	while n-i>=anchor.len:
+		if dst.eq_at(i, anchor):
+			if hit!=n: return refusal
+			hit=i
+			i+=anchor.len
+		else:
+			i+=1
+	if hit==n: return refusal
+	let growth=replacement.len-anchor.len
+	if growth>dst.len-n: return -1
+	var j=n
+	while j>hit+anchor.len:
+		j-=1
+		dst[j+growth]=dst[j]
+	for k in 0..<replacement.len:
+		dst[hit+k]=replacement[k]
+	return as_i64(n+growth)
+
+const WEB_RESOURCES_EMIT: Slice[u8]=b"return emit(v,id+':'+ordinal);"
+const WEB_RESOURCES_SITE: Slice[u8]=b"return emit(v,id+':'+ordinal,site);"
+
+@export_abi
+pub fn web_resource_each_runtime(source: Slice[u8], flat, scoped: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flat>1 or scoped>1: return -3
+	if base_validate(source)!=as_u64(source.len): return -2
+	if source.len>dst.len: return -1
+	for i in 0..<source.len:
+		dst[i]=source[i]
+	var end=as_i64(source.len)
+	if flat==1:
+		end=web_resources_hook(edit dst:, n: as_u32(end), anchor: b"rows,key,emit)", replacement: b"rows,key,emit,site)", refusal: -4)
+		if end<0: return end
+		end=web_resources_hook(edit dst:, n: as_u32(end), anchor: b"key(v)", replacement: b"key(v,site)", refusal: -5)
+		if end<0: return end
+		end=web_resources_hook(edit dst:, n: as_u32(end), anchor: WEB_RESOURCES_EMIT, replacement: WEB_RESOURCES_SITE, refusal: -6)
+		if end<0: return end
+	if scoped==1:
+		end=web_resources_hook(edit dst:, n: as_u32(end), anchor: b"function each(", replacement: b"const $ids=[];function each(", refusal: -7)
+		if end<0: return end
+		if flat==1:
+			return web_resources_hook(edit dst:, n: as_u32(end), anchor: WEB_RESOURCES_SITE, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal,site);}finally{$ids.pop();}", refusal: -8)
+		return web_resources_hook(edit dst:, n: as_u32(end), anchor: WEB_RESOURCES_EMIT, replacement: b"$ids.push(id+':'+ordinal);try{return emit(v,id+':'+ordinal);}finally{$ids.pop();}", refusal: -6)
+	return end

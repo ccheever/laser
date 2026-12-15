@@ -1,0 +1,64 @@
+// One frame per active child list holds repeat, prior placement,
+// opening node, local placement and the first two nonempty child arms.
+// Defer the conflict until every arm has been checked for inner errors.
+fn ct_place_slot_index(p,h: Slice[u32],base,child: u32) -> u32:
+	if child==0: return 0
+	if h[base+4]==0: return 4
+	let kind=p[h[base+2]+2]
+	if h[base]==0 and (kind==2 or kind==3 or kind==4): return 0
+	if h[base+5]==0: return 5
+	return 0
+
+@export_abi
+pub fn ct_collections_placements(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len<8: return 0xfffffffe00000000
+	if p[0]==0: return 0
+	let table=8+as_u64(p[0])+2*as_u64(p[1])+2*as_u64(p[2])+7*as_u64(p[3])
+	if table+2*as_u64(p[4])>as_u64(p.len): return 0xfffffffe00000000
+	let end=p.len-2*p[4]
+	var pos=as_u32(table)
+	var top: u32=0
+	for tick in 0..<p.len:
+		if pos>=end: break
+		let token=p[pos]
+		if token==0:
+			if h.len-top<6: return 0xffffffffffffffff
+			var body: u32=0
+			if top!=0: body=ct_place_body(p:,a:,node: h[top-4],repeat: h[top-6],arm: p[pos+1])
+			h[top]=body
+			h[top+1]=0
+			pos=pos+2
+			top=top+6
+			continue
+		if top<6: return 0xfffffffe00000000
+		let base=top-6
+		if token==1:
+			let child=h[base+1]
+			top=base
+			if top==0: return 0
+			let slot=ct_place_slot_index(p:,h:,base: top-6,child:)
+			if slot!=0: h[top-6+slot]=child
+			pos=pos+1
+			continue
+		if token==2:
+			h[base+2]=pos
+			h[base+3]=0
+			h[base+4]=0
+			h[base+5]=0
+			if ct_place_read(p:,node: pos):
+				h[base+3]=pos
+				if h[base]!=0 and h[base]!=2:
+					let site=ct_place_site(p:,node: pos,id: p[pos+7])
+					let name=a.tail(p[pos+8]).take(p[pos+9])
+					return ct_ag_msg(code: site,fmt: b"move the window for `$a` outside the enclosing repeat so it has one live instance",a: name,b: b"",c: b"",d: b"",edit dst:)
+			pos=pos+p[pos+1]
+			continue
+		if token!=3: return 0xfffffffe00000000
+		for j in 3..<6:
+			let here=h[base+j]
+			if here==0: continue
+			if h[base+1]!=0:
+				return ct_place_conflict(p:,a:,first: h[base+1],second: here,edit dst:)
+			h[base+1]=here
+		pos=pos+1
+	return 0xfffffffe00000000

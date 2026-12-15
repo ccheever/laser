@@ -92,7 +92,7 @@ fn cv_arith(edit d: Slice[u8], edit w: cv_Writer, s: Slice[u32], a: u32) -> bool
 	let lhs=cv_get(s:, a: a, key: b"lhs")
 	let rhs=cv_get(s:, a: a, key: b"rhs")
 	let output=cv_get(s:, a: a, key: b"out")
-	let op=cv_get(s:, a: a, key: b"op")
+	let op=cv_unit_op(s:, a: cv_get(s:, a: a, key: b"op"))
 	let other=cv_get(s:, a: a, key: b"rhs_var")
 	if not cv_proven(edit d:, edit w:, s:, name: cv_get(s:, a: a, key: b"lhs_var"), pair: lhs): return false
 	if s.at(other)==5 and not cv_proven(edit d:, edit w:, s:, name: other, pair: rhs): return false

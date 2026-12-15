@@ -1,0 +1,261 @@
+// Import only the projections a consumer reads. IDs belong to one check.
+// Index 0 is live. 0xffffffff means absent. Flags use 0 and 1.
+// @ref LLP 0040.001.000#schema-only-revision — public layouts carry no authority.
+pub record CtRange:
+	start: u32
+	length: u32
+
+pub record CtText:
+	start: u32
+	length: u32
+	hash: u32
+
+// IDs in the syntax document stay in its own namespace.
+pub record CtSpan:
+	line: u32
+	col: u32
+	end_col: u32
+	source_id: u32
+	expression: u32
+
+// Ordered vectors are ranges of u32 IDs. A map ID names a range of
+// entries in key order (or declaration order for first-wins indices).
+pub record CtEntry:
+	key: u32
+	secondary: u32
+	value: u32
+	extra: u32
+
+// 0 success, 1 diagnostic, 2 capacity, 3 malformed input, 4 cancelled.
+// value is the output or diagnostic ID, absent on operational failure.
+pub record CtResult:
+	status: u32
+	value: u32
+
+pub record CtProgress:
+	status: u32
+	value: u32
+	completed: u32
+	remaining: u64
+
+// Enum=0 (first,count of string IDs), Id=1 (first entity, aux carrier
+// 0 string or 1 number), TaggedEnum=2 (first name), Number=3, String=4,
+// Bool=5, Unit=6, Option=7, List=8, BoundedList=9 (first child, aux max),
+// Record=10 (first name), Action=11 (first,count of Ty IDs, absent first
+// for wildcard), Unknown=12. Absent and empty action arguments differ.
+pub record CtTy:
+	tag: u32
+	first: u32
+	count: u32
+	aux: u32
+
+// Slot Derive Resource Mutation Action Prop Param Item Index Bound Local, 0..10.
+pub record CtRef:
+	tag: u32
+	index: u32
+
+// Resource Mutation Collection Write, 0..3. The latter two use span IDs.
+pub record CtStatusRef:
+	tag: u32
+	value: u32
+
+pub record CtBinding:
+	name: u32
+	kind: u32
+	index: u32
+	ty: u32
+
+// names indexes the binding arena. slots indexes a hash table of
+// positions plus one. A zero width requests a scan.
+pub record CtFrame:
+	names: u32
+	count: u32
+	region: u32
+	slots: u32
+	width: u32
+
+pub record CtScope:
+	frames: u32
+	action: u32
+	component: u32
+	write_ids: u32
+	action_captures: u32
+	paginated: u32
+
+pub record CtTypeError:
+	id: u32
+	message: u32
+	span: u32
+
+pub record CtSink:
+	errors: u32
+	holes: u32
+	surfaces: u32
+
+pub record CtStrings:
+	base: u32
+	tables: u32
+
+pub record CtSignature:
+	params: u32
+	result: u32
+
+pub record CtTaggedEnumVariant:
+	name: u32
+	fields: u32
+
+pub record CtCollections:
+	declarations: u32
+	writes: u32
+	owners: u32
+	results: u32
+	reads: u32
+	names: u32
+	component_spans: u32
+
+pub record CtShapeFieldIndexes:
+	by_shape: u32
+
+pub record CtRecordUpdateShapes:
+	by_span: u32
+
+pub record CtLengthReads:
+	fields: u32
+	counts: u32
+
+pub record CtShapes:
+	routes: u32
+	route_slot: u32
+	route_components: u32
+	route_param_kinds: u32
+	route_query_kinds: u32
+	route_tabs: u32
+	map: u32
+	field_indexes: u32
+	tagged_enums: u32
+	declared: u32
+	fns: u32
+	static_data: u32
+	style_attr: u32
+	strings: u32
+	actions: u32
+	shadows: u32
+	depths: u32
+	ambiguous: u32
+	sounds: u32
+	effects: u32
+	lengths: u32
+	record_updates: u32
+	expanded_comparison: u32
+	id_prints: u32
+	track_list_maxima: u32
+	collections: u32
+	refused: u32
+
+pub record CtSurfaceArguments:
+	instance: u32
+	span: u32
+	args: u32
+
+pub record CtComponentTypes:
+	name: u32
+	props: u32
+	slots: u32
+	derives: u32
+	resources: u32
+	mutations: u32
+	actions: u32
+	sources: u32
+	surfaces: u32
+
+pub record CtTypes:
+	shapes: u32
+	components: u32
+
+pub record CtChecked:
+	file: u32
+	types: u32
+	expanded: u32
+
+pub record CtExpansion:
+	owners: u32
+	curried_args: u32
+	component_params: u32
+
+pub record CtNames:
+	component: u32
+	states: u32
+	mutations: u32
+	actions: u32
+
+pub record CtBindings:
+	curried: u32
+	component_params: u32
+
+// Record Update Add Put Set, 0..4. Add and Set identify the key.
+pub record CtFields:
+	tag: u32
+	key: u32
+
+// Outcome TaggedEnum StringEnum String Unknown, 0..4.
+pub record CtMatchKind:
+	tag: u32
+	name: u32
+	is_mutation: u32
+	has_gate: u32
+	ok_ty: u32
+	values: u32
+
+pub record CtHoleInfo:
+	context: u32
+	expected: u32
+	in_scope: u32
+	candidates: u32
+
+// Any Ty ViewNode StyleValue NumericOrString ListOf OptionOf ActionFor, 0..7.
+pub record CtExpected:
+	tag: u32
+	ty: u32
+	event: u32
+	control: u32
+
+// Text Segment Query, 0..2. value is a text ID or a syntax Expr ID.
+pub record CtPathPart:
+	tag: u32
+	value: u32
+
+// Href ImageSrc MediaSrc SvgHref, 0..3.
+pub record CtUrlSink:
+	tag: u32
+
+// 0 admitted, 1 ForbiddenScheme, 2 DisallowedDataUrl, 3 SchemeRelative,
+// 4 UndeclaredScheme, 5 ControlCharacter. start/length select raw scheme
+// bytes for ASCII folding. 6 means invalid transport.
+pub record CtUrlRefusal:
+	tag: u32
+	start: u32
+	length: u32
+
+// Preserve the full bits for signed zero and interval identity.
+pub record CtInterval:
+	lo: u64
+	hi: u64
+	not_nan: u32
+
+// seq is Unknown Empty NonEmpty, 0..2.
+pub record CtVarFact:
+	num: u32
+	seq: u32
+
+pub record CtFactEnv:
+	entries: u32
+
+// The driver schedules child work before resuming a suspended expression.
+// No K loan is captured across steps.
+pub record CtWork:
+	pass_id: u32
+	node: u32
+	scope: u32
+	phase: u32
+	cursor: u32
+	scratch: u32

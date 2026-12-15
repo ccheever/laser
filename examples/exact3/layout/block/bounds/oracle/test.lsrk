@@ -1,0 +1,54 @@
+@export_abi
+pub fn lb_bounds_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.read_u32_le(0)==40: return lb_cost_call(row:,edit dst:)
+	return lb_block_frame_call(row:,edit dst:)
+
+@export_abi
+pub fn lb_bounds_contract() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8,256]=fixed_new()
+	var d: FixedArray[u32,16]=fixed_new()
+	var short: FixedArray[u32,15]=fixed_new()
+	r[4]=1
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[0]=40
+	if lb_cost_call(row: r.as_slice().take(255),edit dst: d.as_mut_slice()): return false
+	if lb_cost_call(row: r.as_slice(),edit dst: short.as_mut_slice()): return false
+	r[4]=0
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[4]=10
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[4]=2
+	r[8]=5
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[8]=0
+	r[20]=4
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[20]=0
+	r[28]=2
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[28]=1
+	// One kernel time unit brings 1,000,909 exactly to the bound.
+	r[64]=205
+	r[65]=69
+	r[66]=15
+	r[72]=1
+	if not lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	if d[4]!=1 or d[11]!=1000000 or d[13]!=909: return false
+	r[79]=255
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[72]=182
+	r[73]=177
+	r[74]=237
+	r[75]=132
+	r[76]=200
+	r[77]=24
+	r[78]=72
+	r[79]=0
+	if lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice()): return false
+	r[72]-=1
+	return lb_cost_call(row: r.as_slice(),edit dst: d.as_mut_slice())
+
+pub fn test_lb_bounds_contract() -> bool:
+	return lb_bounds_contract()

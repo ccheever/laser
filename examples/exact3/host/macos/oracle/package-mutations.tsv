@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-package.lsrk	4	1	not	(removed)	refused	4	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
-package.lsrk	4	1	==	!=	refused	4	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
-package.lsrk	4	1	==	!=	refused	3	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
-package.lsrk	14	1	reply==1	false	refused	4	if reply==1: return 1
-package.lsrk	17	1	!=	==	refused	4	if reply!=0: return 0
-package.lsrk	17	1	reply!=0	false	refused	5	if reply!=0: return 0
-package.lsrk	17	1	reply!=0	true	refused	4	if reply!=0: return 0
-package.lsrk	18	1	elapsed<timeout	false	refused	4	if elapsed<timeout: return 3
+package.lsrk	4	1	and	or	refused	2	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+package.lsrk	4	1	and	or	refused	1	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
+package.lsrk	17	1	reply!=0	true	refused	2	if reply!=0: return 0
+package.lsrk	26	1	or	and	refused	2	if not ok or previous>6: return 0
+package.lsrk	40	1	previous>=2 and previous<7	false	refused	2	if previous>=2 and previous<7: return previous+1
+package.lsrk	41	1	previous==7 and identity	true	refused	2	if previous==7 and identity: return 8
+package.lsrk	43	1	and	or	refused	2	if previous<=9 and notary: return 10
+package.lsrk	44	1	<=	<	SURVIVED	2	if previous<=10: return 11

@@ -1,0 +1,141 @@
+from "text.lsrk" import base_validate
+from "number.lsrk" import base_float
+
+// Offsets delimit instruction pairs (opcode, first argument) for each
+// derive. Flags encode owner, read refusal, capture, guarded and numeric.
+fn web_lower_dynamic(op, arg: u32) -> bool:
+	if op==33: return arg==0
+	if op==6 or (op>=8 and op<=11) or op==35: return true
+	if op>=43 and op<=47: return true
+	if op>=50 and op<=53: return true
+	return op>=56 and op<=60
+
+record WebLowerVisit:
+	id: u32
+	next: u32
+
+fn web_lower_visit(edit stack: Arena[WebLowerVisit], offsets, ops: Slice[u32], flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=flags.len
+	while stack.len>0:
+		let top=stack.len-1
+		var cursor=stack.at(top)
+		let id=cursor.id
+		var fixed=(flags[id]&1)==0
+		if fixed and cursor.next<offsets[id+1]:
+			let op=ops[cursor.next*2]
+			let arg=ops[cursor.next*2+1]
+			fixed=op<=60 and not web_lower_dynamic(op:, arg:)
+			if op==7:
+				if arg<n and dst[arg]==0:
+					if not stack.push(WebLowerVisit(id: arg, next: offsets[arg])): return -1
+					dst[arg]=1
+					continue
+				fixed=arg<n and dst[arg]==3
+			if fixed:
+				cursor.next+=1
+				stack[top]=cursor
+				continue
+		if fixed: dst[id]=3
+		else: dst[id]=2
+		stack.pop()
+	return 0
+
+// Depth-first evaluation distinguishes a cycle from a previously proved
+// constant. A suspended parent's cursor stays on its pending child.
+@export_abi
+pub fn web_lower_derive_facts(offsets, ops: Slice[u32], flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=flags.len
+	if offsets.len==0 or offsets.len-1!=n or ops.len%2!=0: return -3
+	if offsets[0]!=0 or offsets[n]!=ops.len/2: return -3
+	if dst.len<n: return -1
+	for i in 0..<n:
+		if offsets[i]>offsets[i+1]: return -3
+		dst[i]=0
+	var stack: Arena[WebLowerVisit]=arena_new(0)
+	for root in 0..<n:
+		if dst[root]!=0: continue
+		if not stack.push(WebLowerVisit(id: root, next: offsets[root])): return -1
+		dst[root]=1
+		let status=web_lower_visit(edit stack:, offsets:, ops:, flags:, edit dst:)
+		if status!=0: return status
+	for i in 0..<n:
+		let f=flags[i]
+		var value=dst[i]&1
+		if (f&2)!=0 or (f&28)==24: value=value|2
+		dst[i]=value
+	return as_i64(n)
+
+@export_abi
+pub fn web_lower_lazy_derive(lazy, cache, component, capture, strings, items, constant, boolean, alias: bool) -> bool:
+	if not lazy or not cache or component or capture: return false
+	if (strings or items) and constant: return false
+	return not (strings and boolean and alias)
+
+@export_abi
+pub fn web_lower_template_slot(js: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(js)!=as_u64(js.len): return -2
+	var p=web_lower_put(edit dst:, pos: 0, s: b"String(")
+	p=web_lower_put(edit dst:, pos: p, s: js)
+	return web_lower_put(edit dst:, pos: p, s: b")")
+
+fn web_lower_shape_part(s: Slice[u8], template: bool) -> bool:
+	facets fuel
+	if template: return true
+	for i in 0..<s.len:
+		if s[i]==35: return false
+	return true
+
+@export_abi
+pub fn web_lower_template_join(a, b: Slice[u8], left, right: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
+	if not web_lower_shape_part(s: a, template: left) or not web_lower_shape_part(s: b, template: right): return -3
+	let pos=web_lower_put(edit dst:, pos: 0, s: a)
+	return web_lower_put(edit dst:, pos:, s: b)
+
+fn web_lower_space(byte: u8) -> bool:
+	return byte==32 or byte==9 or byte==10 or byte==12 or byte==13
+
+fn web_lower_dimension(part: Slice[u8], translate: bool) -> bool:
+	facets fuel
+	if part.len<3: return false
+	let at=part.len-2
+	if not part.eq_at(at,b"px") and (translate or not part.eq_at(at,b"fr")): return false
+	if at==1 and part[0]==35: return true
+	var result: FixedArray[u64,2]=fixed_new()
+	if base_float(s: part.take(at), single: false, edit dst: result.as_mut_slice())!=0: return false
+	let bits=result[0]
+	if ((bits>>52)&2047)==2047: return false
+	return translate or f64_from_bits(bits)>=0.0
+
+@export_abi
+pub fn web_lower_numeric_shape(shape: Slice[u8], translate: bool) -> bool:
+	facets fuel
+	if base_validate(shape)!=as_u64(shape.len): return false
+	var count: u32=0
+	var i: u32=0
+	while i<shape.len:
+		if web_lower_space(shape[i]):
+			i+=1
+			continue
+		let start=i
+		while i<shape.len and not web_lower_space(shape[i]): i+=1
+		count+=1
+		if count>16 or (translate and count>2): return false
+		if not web_lower_dimension(part: shape.tail(start).take(i-start), translate:): return false
+	return count!=0
+
+@export_abi
+pub fn web_lower_checked_number(js, prop: Slice[u8], signed: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(js)!=as_u64(js.len) or base_validate(prop)!=as_u64(prop.len): return -2
+	var p=web_lower_put(edit dst:, pos: 0, s: b"((v)=>{if(!Number.isFinite(v)")
+	if not signed: p=web_lower_put(edit dst:, pos: p, s: b"||v<0")
+	p=web_lower_put(edit dst:, pos: p, s: b")throw Error('Invalid ")
+	p=web_lower_put(edit dst:, pos: p, s: prop)
+	p=web_lower_put(edit dst:, pos: p, s: b"');return v})(")
+	p=web_lower_put(edit dst:, pos: p, s: js)
+	return web_lower_put(edit dst:, pos: p, s: b")")

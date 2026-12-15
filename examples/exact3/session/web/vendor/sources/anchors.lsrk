@@ -1,0 +1,45 @@
+// Inputs are spans loaned by contract/syntax. A caller is reusable only
+// when exactly one parsed Use has the saved bytes, at the same offset.
+fn ses_src_boundary(text: Slice[u8], pos: u32) -> bool:
+	if pos>text.len: return false
+	return pos==text.len or (text[pos]&192)!=128
+
+fn ses_src_offset(text: Slice[u8], line, col: u32) -> u32:
+	if line==0 or col==0: return SES_SRC_NIL
+	let base=ses_src_line(text:,line:)
+	if col-1>text.len-base: return SES_SRC_NIL
+	return base+(col-1)
+
+@export_abi
+pub fn ses_sources_unique(text: Slice[u8], start, end: u32, uses: Slice[u32]) -> bool:
+	if start>=end or uses.len%4!=0: return false
+	if not ses_src_boundary(text:,pos: start) or not ses_src_boundary(text:,pos: end): return false
+	let needle=text.tail(start).take(end-start)
+	let n=uses.len/4
+	var match_found=false
+	for i in 0..<n:
+		let p=i*4
+		let first=ses_src_offset(text:,line: uses[p],col: uses[p+1])
+		let last=ses_src_offset(text:,line: uses[p+2],col: uses[p+3])
+		if first>=last or last>text.len or last-first!=needle.len: continue
+		if not text.eq_at(first,needle): continue
+		if match_found or first!=start: return false
+		match_found=true
+	return match_found
+
+// The provider visits elements in graph order, including unmounted
+// ones. A second matching literal invalidates the first across files.
+// 0 no match, 1 candidate, -1 ambiguous or invalid kind span.
+@export_abi
+pub fn ses_sources_anchor(text, wanted, value: Slice[u8], literal, previous: bool, line, col, tag_end, last, limit: u32, edit dst: Slice[u32]) -> i32:
+	if not literal or not ses_src_same(a: wanted,b: value): return 0
+	if previous or dst.len<3: return -1
+	let start=ses_src_offset(text:,line:,col:)
+	let kind=ses_src_offset(text:,line:,col: tag_end)
+	let end=ses_src_offset(text:,line: last,col: limit)
+	if start>kind or end==SES_SRC_NIL: return -1
+	if not ses_src_boundary(text:,pos: start) or not ses_src_boundary(text:,pos: kind): return -1
+	dst[0]=start
+	dst[1]=kind
+	dst[2]=end
+	return 1

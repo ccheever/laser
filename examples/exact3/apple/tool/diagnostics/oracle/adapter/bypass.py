@@ -1,0 +1,33 @@
+from pathlib import Path
+import os, re, shutil, subprocess, json
+from .overlay import work,tree,tool,base
+
+def check():
+    bindings=(work/"abi/diagnostics.rs").read_text()
+    entries=[]
+    def inject(m):
+        name=m[2]
+        entries.append(name)
+        return m[1]+f'''
+    if std::env::var("DIAG_DISABLED").as_deref()==Ok("{name}") {{
+        eprintln!("early return {name}");
+        return Ok(0)
+    }}'''
+    probe=re.sub(r"(pub fn (at_\w+)\([^\n]*\) -> Result<\w+, LaserError> \{)",inject,bindings)
+    assert entries and len(entries)==bindings.count("pub fn at_")
+    (work/"injected.rs").write_text(probe)
+    shutil.copyfile(base/"probe.rs",tool/"examples/diag_probe.rs")
+    env=dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"injected.rs"))
+    env.pop("EXACT_HOURLY_SWIFT_CACHE",None)
+    cmd=["cargo","build","--offline","--locked","-p","exact-apple-tool","--example","diag_probe","--message-format=json"]
+    r=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,env=env)
+    if r.returncode:
+        print(r.stdout[-3000:],r.stderr[-900:])
+        raise RuntimeError("probe failed to build")
+    exe,=[row["executable"] for row in map(json.loads,r.stdout.splitlines()) if row.get("executable")]
+    for name in [""]+entries:
+        case=subprocess.run([exe],cwd=tree,env=dict(env,DIAG_DISABLED=name),capture_output=True,text=True)
+        if not name and case.returncode: raise RuntimeError(case.stderr)
+        if name and (not case.returncode or f"early return {name}" not in case.stderr):
+            raise RuntimeError(f"adapter bypass survived: {name}\n{case.stderr[-800:]}")
+    return dict(command=" ".join(cmd),refused=entries)

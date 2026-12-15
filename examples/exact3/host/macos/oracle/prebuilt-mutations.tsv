@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-prebuilt.lsrk	4	1	<	<=	refused	5	if dst.len<64: return 64
-prebuilt.lsrk	6	1	!=	==	refused	5	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
-prebuilt.lsrk	21	1	and	or	refused	5	if eof and dst.len<64: return 3
-prebuilt.lsrk	28	1	<	<=	refused	0	for i in 0..<as_u32(total&63): block[i]=as_u8(state[11+i])
-prebuilt.lsrk	33	1	==	!=	refused	6	if used==64:
-prebuilt.lsrk	39	1	not eof	true	refused	5	if not eof:
-prebuilt.lsrk	40	1	<	<=	refused	0	for i in 0..<8: state[i]=h[i]
-prebuilt.lsrk	46	1	used>=56	true	refused	5	if used>=56:
+prebuilt.lsrk	6	1	!=	==	refused	4	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
+prebuilt.lsrk	39	1	not	(removed)	refused	4	if not eof:
+prebuilt.lsrk	39	1	not eof	false	refused	4	if not eof:
+prebuilt.lsrk	41	1	<	<=	refused	0	for i in 0..<used: state[11+i]=as_u32(block[i])
+prebuilt.lsrk	76	1	<	<=	refused	4	if as_u64(dst.len)<bound: return bound
+prebuilt.lsrk	76	1	as_u64(dst.len)<bound	false	refused	4	if as_u64(dst.len)<bound: return bound
+prebuilt.lsrk	82	1	==	!=	refused	4	if (i==0 and not deployment) or (i==2 and not store):
+prebuilt.lsrk	94	1	or	and	refused	4	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff

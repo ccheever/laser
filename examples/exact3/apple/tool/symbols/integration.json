@@ -1,0 +1,48 @@
+{
+  "identity": {
+    "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "k_sha256": "81b20c42fc89d709e2ec551050f237e64a15b0e58f1daae8ef27519251b37b19"
+  },
+  "baseline": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "exit": 101,
+    "passed": 423,
+    "failed": 1,
+    "ignored": 43,
+    "measured": 0,
+    "filtered": 1,
+    "output": "failures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 174.80s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
+  },
+  "overlay": {
+    "ledger": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 ledger::tests::",
+      "exit": 0,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 449
+    },
+    "library": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 1,
+      "output": "failures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 167.84s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`"
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "measured": 0,
+      "filtered": 0
+    }
+  },
+  "claimed": false
+}

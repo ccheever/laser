@@ -11,3 +11,5 @@ if kind==3: return sf_text	if kind==13: return sf_text
 if request==14 and	if false and
 if data==0:	if true:
 let start=data+at	let start=data
+if path.at(p)!=44 or p+1==end: return 1	if path.at(p)!=44 and p+1==end: return 1
+if (w.kind==3)==(k==1):	if (w.kind==3)!=(k==1):

@@ -196,3 +196,56 @@ pub fn sc_header(name,why: Slice[u8], refused: bool, edit meta: Slice[u32], edit
 pub fn sc_entry_tick(tag: u32, message,cue: u64) -> u64:
 	if tag==0: return message
 	return cue
+
+// Frozen display store. Cursor [used, lines_left] indexes a caller-lent
+// byte block. Reject a bad record or return the capacity required without
+// publishing a partial row. A detail is legal only after the last line.
+fn sc_field(value: Slice[u8], edit bytes: Slice[u8], edit cursor: Slice[u32]) -> bool:
+	if not base_write_le(edit dst: bytes,edit state: cursor,x: as_u64(value.len),n: 4): return false
+	return base_append(s: value,edit dst: bytes,edit state: cursor)
+
+@export_abi
+pub fn sc_begin_report(facts: Slice[u64], refused: bool, name,reason: Slice[u8], count: u32, edit store: Slice[u8], edit index: Slice[u32]) -> u32:
+	if facts.len!=7 or index.len!=2: return SC_NONE
+	if not gd_utf8(name) or not gd_utf8(reason): return SC_NONE
+	if not refused and reason.len!=0: return SC_NONE
+	if name.len>=SC_NONE-69 or reason.len>=SC_NONE-69-name.len: return SC_NONE
+	let need=69+name.len+reason.len
+	if store.len<need: return need
+	var cur: FixedArray[u32,2]=fixed_new()
+	for i in 0..<7:
+		if not base_write_le(edit dst: store,edit state: cur.as_mut_slice(),x: facts[i],n: 8): return SC_NONE
+	var tag: u64=0
+	if refused: tag=1
+	if not base_write_le(edit dst: store,edit state: cur.as_mut_slice(),x: tag,n: 1): return SC_NONE
+	if not sc_field(value: name,edit bytes: store,edit cursor: cur.as_mut_slice()): return SC_NONE
+	if not sc_field(value: reason,edit bytes: store,edit cursor: cur.as_mut_slice()): return SC_NONE
+	if not base_write_le(edit dst: store,edit state: cur.as_mut_slice(),x: as_u64(count), n: 4): return SC_NONE
+	index[0]=cur[0]
+	index[1]=count
+	return cur[0]
+
+@export_abi
+pub fn sc_publish(status: u32, position: u64, text,seen: Slice[u8], edit store: Slice[u8], edit index: Slice[u32]) -> u32:
+	if index.len!=2 or status>4: return SC_NONE
+	if (index[1]==0)!=(status==4): return SC_NONE
+	if status==4 and seen.len!=0: return SC_NONE
+	if not gd_utf8(text) or not gd_utf8(seen): return SC_NONE
+	let at=index[0]
+	var prefix: u32=17
+	if status==4: prefix=4
+	if at<69 or at>=SC_NONE-prefix: return SC_NONE
+	if text.len>=SC_NONE-at-prefix or seen.len>=SC_NONE-at-prefix-text.len: return SC_NONE
+	let need=at+prefix+text.len+seen.len
+	if store.len<need: return need
+	var cur: FixedArray[u32,2]=fixed_new()
+	cur[0]=at
+	if status!=4:
+		if not base_write_le(edit dst: store,edit state: cur.as_mut_slice(),x: as_u64(status),n: 1): return SC_NONE
+		if not base_write_le(edit dst: store,edit state: cur.as_mut_slice(),x: position,n: 8): return SC_NONE
+	if not sc_field(value: text,edit bytes: store,edit cursor: cur.as_mut_slice()): return SC_NONE
+	if status!=4:
+		if not sc_field(value: seen,edit bytes: store,edit cursor: cur.as_mut_slice()): return SC_NONE
+		index[1]=index[1]-1
+	index[0]=cur[0]
+	return cur[0]

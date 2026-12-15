@@ -9,7 +9,12 @@ import viewport_tests
 import wake_tests
 import kind_tests
 import tier_tests
+import hint_tests
+import ruling_tests
+import handle_tests
+import glyph_tests
 import transform_tests
+import conflict_tests
 import roster_tests
 import draw_tests
 import worker_tests
@@ -71,8 +76,23 @@ def checker():
         if "roster" in r:
             lines.extend(roster_tests.comparison(r))
             continue
+        if "pan_masks" in r or "gesture_styles" in r:
+            lines.extend(conflict_tests.comparison(r))
+            continue
         if "transforms" in r:
             lines.extend(transform_tests.comparison(r))
+            continue
+        if "glyph" in r:
+            lines.extend(glyph_tests.comparison(r))
+            continue
+        if "invalid_handles" in r:
+            lines.extend(handle_tests.comparison(r))
+            continue
+        if "rulings" in r:
+            lines.extend(ruling_tests.comparison(r))
+            continue
+        if "native_hints" in r and "tabs" in r:
+            lines.extend(hint_tests.comparison(r))
             continue
         if "display_rows" in r:
             lines.extend(tier_tests.comparison(r))
@@ -142,6 +162,11 @@ def checker():
                 for compile_only, answer in enumerate(answers):
                     lines.append(f"if(laser_at_selection_app_drawers_requested(nodes,{compile_only},{mode+1},"
                                  f"(LaserMutSliceU8){{path,15}},&end) || end!={int(answer)})return 1;")
+                    reply=canvas["entry"][mode][compile_only]
+                    lines.append(f"if(laser_at_selection_canvas_entry(nodes,0,{compile_only},{mode+1},"
+                                 f"(LaserMutSliceU8){{path,15}},&end) || end!={reply})return 1;")
+            assert canvas["residents"]==[[True,None],[True,"same"]]
+            lines.append("if(laser_at_selection_canvas_entry(nodes,1,0,0,(LaserMutSliceU8){path,0},&end) || end!=2)return 1;")
             for j, (index, site, name, error) in enumerate(canvas["colours"]):
                 def string(hexadecimal):
                     return '"' + "".join("\\x"+hexadecimal[a:a+2] for a in range(0,len(hexadecimal),2)) + '"'
@@ -202,11 +227,11 @@ def compile_checker():
     path.write_text(checker())
     subprocess.run(["cc","-std=c11","-I",work / "abi","-c",path,"-o",work / "expected.o"],check=True)
 
-def once():
+def once(program=None):
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         path = Path(tmp)
         link_tests.install_types(path)
-        (path / "selection.lsrk").write_text(source())
+        (path / "selection.lsrk").write_text(source() if program is None else program)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
         (path / "cache").mkdir()
@@ -215,6 +240,7 @@ def once():
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
                                 env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
+            if program is not None: raise RuntimeError("directed change failed to compile")
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
         try:

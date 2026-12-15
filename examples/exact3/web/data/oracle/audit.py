@@ -1,0 +1,24 @@
+import os,sys,csv,subprocess,shlex,json
+from pathlib import Path
+
+work=Path(os.environ['TMPDIR'])/'audit'
+work.mkdir(exist_ok=True)
+env=dict(os.environ,WEB_SHARED=str(Path('..').resolve()),TMPDIR=str(work))
+report=json.loads((work/'audit.json').read_text()) if sys.argv[1:] and (work/'audit.json').exists() else {}
+for name in sorted(Path('.').glob('*.lsrk')):
+    if sys.argv[1:] and str(name) not in sys.argv[1:]: continue
+    path=work/(name.stem+'.tsv')
+    path.unlink(missing_ok=True)
+    command=['kmutate',str(name),'--root','.','--seed','1','--max','8','--timeout','100','--run',
+             'python3 -B oracle/mutate.py '+str(name),'--out',str(path)]
+    with path.with_suffix('.log').open('w') as stream:
+        p=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT)
+    if not path.exists():
+        print(path.with_suffix('.log').read_text()[-600:],flush=True)
+        report[str(name)]={'failed':p.returncode}
+    else:
+        rows=list(csv.DictReader(path.open(),delimiter='\t'))
+        report[str(name)]=dict(command=shlex.join(command[:-1]+['$TMPDIR/audit/'+path.name]),
+            exit=p.returncode,attempts=len(rows),rows=rows)
+        print(name,len(rows),[row.get('result') for row in rows],flush=True)
+    (work/'audit.json').write_text(json.dumps(report,indent=2)+'\n')

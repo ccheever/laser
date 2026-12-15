@@ -84,3 +84,35 @@ pub fn cs_p_property_errors(components, properties: u32, edit message: Slice[u8]
   let n=cs_bytes(edit dst: message, pos: 0, src: b"a property lives in the test file beside the app")
   if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
   return CsResult(status: CS_OK, value: n)
+
+fn cs_p_valid_keys(keys: Slice[u32], size: u32) -> bool:
+  facets no_gc, fuel
+  if keys.len%2!=0: return false
+  let count=keys.len/2
+  for i in 0..<count:
+    if keys[2*i]>keys[2*i+1] or keys[2*i+1]>size: return false
+  return true
+
+// The caller lends one row per pending call, free calls first. On
+// success the value is the length of the selected edit index prefix.
+@export_abi
+pub fn cs_p_call_plans(free, host: u32, text: Slice[u8], declared, hidden, calls: Slice[u32], edit plans, edit order: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=calls.len/5
+  if calls.len%5!=0 or free>count: return invalid
+  if not cs_p_valid_keys(keys: declared, size: text.len) or not cs_p_valid_keys(keys: hidden, size: text.len): return invalid
+  for i in 0..<count:
+    let j=i*5
+    if calls[j]>calls[j+1] or calls[j+1]>text.len: return invalid
+    if calls[j+3]>calls[j+4]: return invalid
+  var p=cs_p_init(0)
+  p.free=free
+  p.methods=count-free
+  let r=cs_p_finish_calls(edit p:, text:, declared:, hidden:, calls:, host: host!=0, edit plans:, edit order:)
+  if r.status!=CS_OK: return r
+  return CsResult(status: CS_OK, value: p.edits)
+
+@export_abi
+pub fn cs_p_method_error(name: Slice[u8], plan: u32, edit dst: Slice[u8]) -> u32:
+  return cs_p_shadow_message(name:, plan:, edit dst:)

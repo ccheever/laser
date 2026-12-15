@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+delivery_fixture.lsrk	4	1	false	true	refused	4	if s.len>dst.len/2: return false
+delivery_fixture.lsrk	4	1	s.len>dst.len/2	true	refused	4	if s.len>dst.len/2: return false
+delivery_fixture.lsrk	4	1	>	>=	refused	4	if s.len>dst.len/2: return false

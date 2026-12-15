@@ -1,0 +1,37 @@
+from "types.lsrk" import WebSpan
+
+fn web_derives_put(edit dst: Slice[u8], pos: i64, text: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let start=as_u32(pos)
+	if text.len>dst.len-start: return -1
+	for i in 0..<text.len:
+		dst[start+i]=text[i]
+	return pos+as_i64(text.len)
+
+fn web_derives_span(edit dst: Slice[u8], pos: i64, text: Slice[u8], span: WebSpan) -> i64:
+	facets fuel
+	if span.start>text.len or span.count>text.len-span.start: return -3
+	return web_derives_put(edit dst:, pos:, text: text.tail(span.start).take(span.count))
+
+const WEB_DERIVES_RUNTIME: Slice[u8]=b"const deriveCache=new Map();\nfunction derived(id,key,inputs,compute){const identity=id+'|'+key,old=deriveCache.get(identity);if(old&&inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i])))return old.value;const next=compute(),value=old&&cacheEqual(old.value,next)?old.value:next;deriveCache.set(identity,{inputs,value});return value;}\n"
+const WEB_DERIVES_HEAD: Slice[u8]=b"\nfunction derived(id,key,inputs,compute){"
+const WEB_DERIVES_TAIL: Slice[u8]=b"if(old&&inputs.length===old.inputs.length&&inputs.every((v,i)=>cacheEqual(v,old.inputs[i])))return old.value;const next=compute(),value=old&&cacheEqual(old.value,next)?old.value:next;deriveCache.set(identity,{inputs,value});return value;}\n"
+
+@export_abi
+pub fn web_derive_emit(scoped, journal: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if scoped>1 or journal>1: return -3
+	if scoped==0 and journal==0:
+		return web_derives_put(edit dst:, pos: 0, text: WEB_DERIVES_RUNTIME)
+	var p: i64=0
+	if journal==1:
+		p=web_derives_put(edit dst:, pos: p, text: b"const deriveCache=cacheTrack(new Map());")
+	else:
+		p=web_derives_put(edit dst:, pos: p, text: b"const deriveCache=new Map();")
+	p=web_derives_put(edit dst:, pos: p, text: WEB_DERIVES_HEAD)
+	if scoped==1:
+		p=web_derives_put(edit dst:, pos: p, text: b"const identity=id+'|'+key;scopeUse('d',identity);const old=deriveCache.get(identity);")
+	else:
+		p=web_derives_put(edit dst:, pos: p, text: b"const identity=id+'|'+key,old=deriveCache.get(identity);")
+	return web_derives_put(edit dst:, pos: p, text: WEB_DERIVES_TAIL)

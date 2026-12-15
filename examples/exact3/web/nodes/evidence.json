@@ -1,0 +1,50 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webnodes.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libnodes.a",
+      "$LASER build $TMPDIR/webnodes.lsrk --release --lean --target=wasm32 -o $TMPDIR/nodes.wasm"
+    ],
+    "native": {
+      "approved": 86,
+      "residual": 54
+    },
+    "wasm32": {
+      "approved": 86,
+      "residual": 54
+    }
+  },
+  "source_sha256": "afd2f5f0c6b4be950ccd286c3ad3a081abf6fe055dede1a963299062e115d77e",
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/links.rs -L $TMPDIR -lstatic=nodes -o $TMPDIR/links",
+      "$TMPDIR/links vectors",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 50000000 --json"
+    ],
+    "links": 116,
+    "replay": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 189169.456
+    },
+    "refused": [
+      "token",
+      "window"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

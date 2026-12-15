@@ -1,0 +1,57 @@
+   Compiling exact-svg-parse v0.1.0 ($TMPDIR/linked/svg-parse)
+   Compiling contract-lower v0.1.0 ($TMPDIR/linked/contract/lower)
+   Compiling exact-kernel-style v0.1.0 ($TMPDIR/linked/kernel/style)
+   Compiling exact-diag v0.1.0 ($TMPDIR/linked/diag)
+   Compiling exact-session-host v0.1.0 ($TMPDIR/linked/session/host)
+   Compiling exact-svg-file v0.1.0 ($TMPDIR/linked/host/svg-file)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($TMPDIR/linked/plan/kernel-helpers)
+   Compiling exact-core-link v0.1.0 ($TMPDIR/linked/engine/core-link)
+   Compiling exact-op v0.1.0 ($TMPDIR/linked/cli/op)
+   Compiling contract v0.1.0 ($TMPDIR/linked/contract/cli)
+   Compiling exact-core-engine v0.1.0 ($TMPDIR/linked/engine/core-engine)
+   Compiling exact-style v0.1.0 ($TMPDIR/linked/engine/style)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
+ --> web/src/expr_calls.rs:4:28
+  |
+4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Sha256`
+  --> web/src/witness.rs:10:20
+   |
+10 | use sha2::{Digest, Sha256};
+   |                    ^^^^^^
+
+warning: unused import: `Digest`
+  --> web/src/witness.rs:10:12
+   |
+10 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: method `count` is never used
+  --> web/src/expr_alternatives.rs:17:8
+   |
+16 | impl Evidence {
+   | ------------- method in this implementation
+17 |     fn count(self) -> u8 {
+   |        ^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `definitions` is never used
+   --> web/src/dataset.rs:121:15
+    |
+121 | pub(super) fn definitions() -> String {
+    |               ^^^^^^^^^^^
+
+warning: function `number` is never used
+  --> web/src/turn_work.rs:17:15
+   |
+17 | pub(crate) fn number(source: &str) -> Result<String, String> {
+   |               ^^^^^^
+
+warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: `exact-static-web` (lib test) generated 5 warnings (5 duplicates)

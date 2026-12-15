@@ -27,6 +27,9 @@ fn ao_samples_view() {
             .map(|_| raw.len() as u64)
             .unwrap_or_else(|e| e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64) << 32);
         println!("AO read {} {} {}", hex(raw), word, result.is_ok());
+        if let Err(e) = result {
+            println!("AO diagnostic 7 {word} - - {}", hex(e.as_bytes()));
+        }
         if let Ok(s) = location(raw.as_ptr(), raw.len()) {
             println!(
                 "AO scheme {} {} {}",

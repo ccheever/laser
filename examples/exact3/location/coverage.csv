@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 location/src/codec.rs,455,src,complete,1,codec.lsrk tree.lsrk hooks.lsrk interface.lsrk,"Wire, web filter, opened trees, URL emission and ordered callback requests, including custom spellings."
-location/src/declared.rs,378,src,complete,1,declared.lsrk table.lsrk api.lsrk,"Checked construction, typed and legacy matching, static domains and canonicalization. Legacy fallback inherits first live route contexts. 552 matrix cases per URL operation."
+location/src/declared.rs,378,src,complete,1,declared.lsrk table.lsrk api.lsrk,"Checked construction, typed and legacy matching, static domains, canonicalization, and route-name matching. 1,000,000 unrestricted generated tables matched Rust with 0 differences."
 location/src/entity.rs,389,src,complete,2,entity.lsrk identity.lsrk,All 80 key vectors on three arms. 10000 policy conversions on native. Rust const conversions stay in the adapter.
 location/src/lib.rs,36,src,complete,1,api.lsrk interface.lsrk,Both ABI dispatchers and re-exported operations. Rust layout conversion stays in the adapter.
-location/src/model.rs,1394,src,complete,1,model.lsrk index.lsrk values.lsrk study.lsrk interface.lsrk,"Shapes, trie, static pages, typed values, identity and unit variant codec. 24 exact index traces. Prefix order and 63, 64 and 65 destinations."
+location/src/model.rs,1394,src,partial,1,model.lsrk index.lsrk values.lsrk study.lsrk interface.lsrk,"Shapes, trie, static pages, typed values, identity and unit variant codec. 24 exact index traces. Prefix order and 63, 64 and 65 destinations. Rust derives Serialize and Deserialize for Reason."
 location/src/projection.rs,166,src,complete,1,projection.lsrk values.lsrk,Full pane and pop traces at both widths including cold Back on 1916 fixtures including modal descendants and mixed parameter kinds.
 location/src/redirect.rs,221,src,complete,3,redirect.lsrk hooks.lsrk interface.lsrk,"All 82 validation and resolution vectors plus three direct rewrites on three arms. Overlap, mappings, capture filtering and static pages. Runtime callback probe and integrated suites."
 location/src/restore.rs,218,src,complete,1,restore.lsrk input.lsrk values.lsrk,"1916 writer, 1928 reserialization and 2603 restore-to-URL records. Unsorted and duplicate outlets, 64/65 destinations and 8/9 levels."

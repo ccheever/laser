@@ -1,4 +1,5 @@
 import os, json, shlex, sys, shutil, platform, subprocess, hashlib
+import re
 from pathlib import Path as P
 
 env = os.environ
@@ -28,11 +29,27 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("harvest.rs");\n')
     shutil.copyfile('oracle/harvest.rs',tree/'web/src/harvest.rs')
-    log = run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
+    with (tree/'web/src/harvest.rs').open('a') as f:
+        for form in ('FORMS','EOF_FORMS'):
+            f.write(re.search(r'(?ms)^const '+form+r':.*?^\];',(root/'web/tests/dimensions.rs').read_text())[0]+'\n')
+    with (tree/'web/src/keyframes.rs').open('a') as f:
+        f.write('\n#[cfg(test)]\ninclude!("frames.rs");\n')
+    shutil.copyfile('oracle/frames.rs',tree/'web/src/frames.rs')
+    log = run('cargo' ,'test','--offline','--locked','-p','exact-static-web','--lib',
               'harvest_styles_vectors',cwd=tree,
-              env=dict(env,STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
+              env=dict(env,STYLE_FRAMES=str(work/'frames.jsonl'),STYLE_OPTIONS=str(work/'options.jsonl'),STYLE_VECTORS=str(work/'vectors.jsonl'),STYLE_TABLE=str(work/'table.jsonl')))
+    assert '2 passed' in log
+    fixture=work/'stock-cases.json'
+    log=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib',
+            'styles_cases_for_the_browser','--','--include-ignored',cwd=tree,
+            env=dict(env,EXACT_STYLES_CASES=str(fixture)))
     assert '1 passed' in log
-    for name in ['vectors.jsonl','table.jsonl']:
+    digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    stock=P('oracle/stock-cases.sha256')
+    if mode=='harvest': stock.write_text(digest+'\n')
+    assert digest==stock.read_text().strip()
+    stage['stock_browser_sha256']=digest
+    for name in ['vectors.jsonl','table.jsonl','options.jsonl','frames.jsonl','styles.jsonl','layout.jsonl','aux.jsonl','lengths.jsonl','fonts.jsonl','controls.jsonl']:
         data = (work/name).read_bytes()
         dest = P('oracle')/name
         if mode=='harvest':
@@ -44,10 +61,12 @@ def literal(s):
     return 'b"'+''.join('\\x%02x'%x for x in s.encode())+'"'
 
 def replay():
-    lines = [P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
+    lines = [P('oracle/validation.lsrk').read_text(),P('oracle/replay.lsrk').read_text(),P('oracle/private.lsrk').read_text()]
     import struct
+    from cases import options,frames,style_cases,length_cases,projections
+    lines.extend([options(),frames(),style_cases(),length_cases(),projections()])
     rows=[]
-    for row in P('oracle/vectors.jsonl').read_text().split('\n')[:-1]:
+    for row in (P('oracle/vectors.jsonl').read_text()+P('oracle/seeds.jsonl').read_text()).split('\n')[:-1]:
         tag,s,want=json.loads(row)
         s,want=s.encode(),want.encode()
         rows.append(struct.pack('<BHH',tag,len(s),len(want))+s+want)
@@ -63,7 +82,9 @@ def stage_source():
         print(file.name,'matches snapshot',newest.name)
         shutil.copyfile(file,work/file.name)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
-    return '\n'.join(P(p+'.lsrk').read_text() for p in ['escape'])
+    from dependencies import support
+    support()
+    return '\n'.join(P(p).read_text() for p in P('order').read_text().splitlines())
 
 def verify(source):
     src=work/'webstyles.lsrk'
@@ -85,28 +106,64 @@ def test(source):
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
     print(result,flush=True)
+    run(laser,'build',path,'--lean','--release','--target=wasm32','-o',work/'replay.wasm')
+    stage['wasm_replay']=json.loads(run('node','oracle/wasm.mjs',work/'replay.wasm'))
+    assert stage['wasm_replay']['tests']==result['passed']
     if mode=='k': return
     stage['refused']=[]
-    for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('s.len>dst.len-at','s.len>=dst.len-at')]:
+    for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('b"@keyframes "','b"@keyframe "'),('kind==1 and id==111','kind==1 and id==112'),('op==5 and after==1','op==4 and after==1'),('restored[mid]==id: return -2','restored[mid]==id: return -1'),('s.len>dst.len-at','s.len>=dst.len-at')]:
         assert source.count(a)==1
         path.write_text(source.replace(a,b)+'\n'+tests)
         bad=json.loads(run(laser,'test',path,'--json',reject=True))
         assert bad['failed']>0
         stage['refused'].append(a)
 
+def save():
+    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
+def run_integration():
+    from integration import integrate
+    global stage
+    stage=evidence['rung3']=dict(commands=[])
+    passed=integrate(work,stage,run,scope=mode=='scoped')
+    stage['passed']=passed and mode!='scoped'
+    save()
+    return passed
+
+from audit import audit,sources
+if mode=='mutations':
+    audit(dict(commands=[]),work,sources())
+    sys.exit(0)
+if mode not in ('k','harvest','bench','vectors','check','integrate','scoped'):
+    sys.exit('usage: ./check.sh [k|harvest|bench|vectors|mutations|integrate|scoped]')
+
 stage=evidence['rung1']=dict(commands=[])
 evidence['rustc']=run('rustc','--version').strip()
 source=stage_source()
+evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 if mode!='harvest': verify(source)
+if mode in ('integrate','scoped'):
+    prior=json.loads(P('evidence.json').read_text())
+    for key in ('compiler_pin','rust_pin','rustc','source_sha256','host'):
+        assert prior[key]==evidence[key], 'run ./check.sh vectors before linking'
+    evidence['rung2']=prior['rung2']
+    sys.exit(0 if run_integration() else 1)
 stage=evidence['rung2']=dict(commands=[])
 from bench import compare
-if mode in ('check','bench'):
+if mode in ('check','bench','vectors'):
     stage['generated']=compare(work,mode,run)
     if mode=='bench': sys.exit(0)
+    from bench import seed_cases
+    extra=seed_cases(work,run)
+    assert extra==P('oracle/seeds.jsonl').read_bytes()
+    stage['seeds.jsonl']=dict(count=len(extra.splitlines()),sha256=hashlib.sha256(extra).hexdigest())
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
 if mode!='k': harvest()
+if mode=='harvest': sys.exit(0)
 test(source)
+if mode=='k': sys.exit(0)
+save()
 if mode=='check':
-    from audit import audit
-    audit(stage,work,['escape.lsrk'])
-    P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    audit(stage,work,sources())
+    save()
+    sys.exit(0 if run_integration() else 1)

@@ -1,0 +1,107 @@
+// Public diagnostics, vocabulary and queries. String lists use the
+// checker's offset layout. A null pointer differs from an empty string.
+@export_abi
+pub fn forma_bounded_words(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<=1024: return forma_add(edit dst:,pos: 0,s:)
+	var cut: u32=960
+	while (s[cut]&192)==128:
+		cut-=1
+	var p=forma_add(edit dst:,pos: 0,s: s.take(cut))
+	p=forma_add(edit dst:,pos: p,s: b"\xe2\x80\xa6 (")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(s.len))
+	return forma_add(edit dst:,pos: p,s: b" bytes in all)")
+
+@export_abi
+pub fn forma_diagnostic_fmt(line,col: u32,id,message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_check_count(edit dst:,pos: 0,n: as_u64(line))
+	p=forma_add(edit dst:,pos: p,s: b":")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(col))
+	p=forma_add(edit dst:,pos: p,s: b": ")
+	p=forma_add(edit dst:,pos: p,s: id)
+	p=forma_add(edit dst:,pos: p,s: b": ")
+	return forma_add(edit dst:,pos: p,s: message)
+
+@export_abi
+pub fn forma_within_bounds(s: Slice[u8]) -> bool:
+	return s.len<=FORMA_VALUE_BYTES and forma_vdepth(s)<=FORMA_VALUE_DEPTH
+
+@export_abi
+pub fn forma_over_name(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_css(op: 2,s:,x: b"a name",edit dst:)
+
+fn forma_schema_length(name: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let p=forma_write(edit dst:,pos:,v: name.len+7)
+	let q=forma_add(edit dst:,pos: p,s: b"-exact-")
+	return forma_add(edit dst:,pos: q,s: name)
+
+@export_abi
+pub fn forma_vocab_named_lengths(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	for i in 0..<forma_count(s:,field: 0):
+		let row=forma_entry(s:,field: 0,i:)
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		p=forma_schema_length(name:,edit dst:,pos: p)
+		if name.len!=0 and forma_vdigit(name[name.len-1]):
+			p=forma_write(edit dst:,pos: p,v: name.len+8)
+			p=forma_add(edit dst:,pos: p,s: b"-exact-")
+			p=forma_add(edit dst:,pos: p,s: name.take(name.len-1))
+			p=forma_add(edit dst:,pos: p,s: b"-")
+			p=forma_add(edit dst:,pos: p,s: name.tail(name.len-1))
+		if forma_count(s:,field: row+4)!=0: p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+	for j in 0..<forma_count(s:,field: 4):
+		let field=s.read_u32_le(4)+4+j*4
+		p=forma_schema_length(name: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),edit dst:,pos: p)
+	return p
+
+fn forma_spelled(line,key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if forma_key_eq(a: line,b: key,left: 1,right: 1): return true
+	var i: u32=0
+	while key.len-i>=7 and key.eq_at(i,b"-exact-"):
+		i+=7
+	return forma_key_eq(a: line,b: key.tail(i),left: 1,right: 1)
+
+@export_abi
+pub fn forma_exports_names(line,name,role: Slice[u8],present: bool) -> bool:
+	return forma_equal(a: line,b: name) or (present and (forma_spelled(line:,key: role) or forma_spelled(line:,key: name)))
+
+// Lookup packets contain only the fields needed by the query. The
+// returned index borrows a value from the original typed owner.
+@export_abi
+pub fn forma_folding_value(s,name: Slice[u8],tuple: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<forma_count(s:,field: 52):
+		let t=forma_entry(s:,field: 52,i:)
+		if not forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: name): continue
+		if tuple>=as_u64(forma_count(s:,field: t+16)): return FORMA_SHORT
+		return i
+	return FORMA_SHORT
+
+fn forma_choice(s: Slice[u8],axis: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<forma_count(s:,field: 68):
+		let pair=forma_entry(s:,field: 68,i:)
+		if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair))): continue
+		let name=s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4))
+		for j in 0..<forma_count(s:,field: axis+16):
+			let field=s.read_u32_le(axis+16)+4+4*j
+			if forma_equal(a: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),b: name): return j
+		return FORMA_SHORT
+	return 0
+
+@export_abi
+pub fn forma_folding_tuple(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 4)
+	var tuple: u64=0
+	for i in 0..<n:
+		let axis=forma_entry(s:,field: 4,i:)
+		let j=forma_choice(s:,axis:)
+		if j==FORMA_SHORT: return 0
+		tuple=tuple*%as_u64(forma_count(s:,field: axis+16))+%as_u64(j)
+	for k in 0..<forma_count(s:,field: 68):
+		let pair=forma_entry(s:,field: 68,i: k)
+		if forma_axis_id(s:,key: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)),limit: n)==FORMA_SHORT: return 0
+	return tuple+%1
