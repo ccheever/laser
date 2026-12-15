@@ -255,3 +255,40 @@ patches contain entries. None of the 60 language-region keys in the
 ICU data uses a zero region or zz. These facts delimit the equivalence
 arguments for edits to formats.lsrk and direction.lsrk. The other
 survivors and the exact changed conditions are in mutation-survivors.tsv.
+
+## Audit observations
+
+The million-case grammar runs use seed 11400714819323198485 and compare
+one result per entry and iteration. All five locale entries, twelve
+policy entries and both formatting entries matched, including refusals.
+One million additional row projections matched. The Debug escape table
+matched across 1,112,064 Unicode scalars. Each of the 19 single-call
+omission runs differed from the Rust answers or failed in the private
+fixture. Its fault switch writes a marker before returning a default
+so an unexecuted omission cannot count as detected. The 803 vectors
+ran in 145 batches including boundary tests on native, ASan/UBSan,
+Pilot and Wasm. All 21 deliberate changes produced a failing K test.
+
+For kmutate I retained the latest 40 edits per implementation file.
+After the changes I repeated the direction and strings sweeps. The
+direction rerun caught 38, formats 38, intersect 39, projection 39,
+and frames, media, live_time and strings 40 each. No timeout occurred.
+The tool exits 1 on any survivor, including the six equivalent edits
+listed in mutation-survivors.tsv. Each source line in the final logs
+was checked against the corresponding file. The 314 detections are a
+sample, and the 21 deliberate edits are a separate check.
+
+A byte comparison of the scratch installation found all 16 lower
+and 34 origin Rust test sources unchanged. The test at the end of
+formats.rs was also copied intact. Only the six assigned bodies and
+the module declaration in lib.rs changed among the original lowering
+sources. The adapter adds its projection module only in scratch.
+
+The full check passed with the same production certificate counts.
+The default lower run passed 205 tests. The dependent passed 177.
+Together the traces cover all six modules. The ignored runs passed
+all three operand limits and both origin-model tests with seed 1245
+and the 200-session generation. Checksums of all 54 archived group
+files matched after the runs. I compared the new evidence against the
+joined production bytes, compiler binary, pins, rustc --version and
+committed vectors before copying it out of scratch.
