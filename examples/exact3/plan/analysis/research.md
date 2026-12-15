@@ -17,3 +17,8 @@ prefix. No user state survives between calls. The page comparison covered
 Vendor contains unedited plan sources, num, js/value and base snapshot 002.
 The frozen Plan types contain nested records and booleans. A scratch join
 keeps one declaration and lets helpers accept records within a module.
+
+Viewport uses base_display for Rust-style lengths, checks grid capacity
+before publication and treats validation of a fold separately from a
+viewport. All 1431 cases matched on four builds. Nine mutations changed
+observable results. The output sizes assume the portable u32 limit.

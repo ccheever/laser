@@ -8,5 +8,5 @@ plan/analysis/src/row_deps.rs,183,src,untouched,0,,Interface only
 plan/analysis/src/rows.rs,38,src,untouched,0,,Interface only
 plan/analysis/src/surface_record.rs,401,src,untouched,0,,Interface only
 plan/analysis/src/tools.rs,117,src,untouched,0,,Interface only
-plan/analysis/src/viewport.rs,755,src,untouched,0,,Interface only
+plan/analysis/src/viewport.rs,755,src,complete,2,viewport.lsrk format.lsrk,Grid diagnostics and facts
 plan/analysis/src/viewport_reads.rs,568,src,untouched,0,,Interface only

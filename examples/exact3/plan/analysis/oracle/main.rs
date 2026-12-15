@@ -33,4 +33,46 @@ fn page(){
         }
     }
 }
-fn main(){page();}
+fn main(){page();viewport();}
+fn viewport(){
+    use facts::*;
+    use a::viewport::*;
+    let mut f=Cases::new("viewport");
+    let v=Viewport::default();
+    f.case(9,[],view(v));
+    f.case(9,grid(1.,2.,1,1,0.)[..16].to_vec(),view(Viewport::sized(1.,2.)));
+    for b in (0..32).chain([32,64,96,128,160,192,208,256,512,768,1024,1280,16384,16400,32768,65536,!0]).chain((0..8).map(|i|i<<11)).chain(random()){
+        let p=Preferences::from_bits(b);
+        f.case(0,b.to_le_bytes(),pref(p));f.case(1,pref(p),p.bits().to_le_bytes());
+        if b<32 && b%4!=0 {continue}
+        let a=Viewport{preferences:p,..v};
+        for k in FIELDS.iter().copied().chain(["?"]){
+            if b>65536 && b!=!0 {break}
+            f.case(2,[view(a),k.as_bytes().to_vec()].concat(),value(a.field(k)));
+        }
+        for (i,x,k) in [(11,p.contrast as u8,p.contrast.keyword()),(12,p.dark as u8,p.color_scheme()),(13,p.gamut as u8,p.gamut.keyword()),(15,p.display_mode as u8,p.display_mode.keyword()),(19,p.pointer as u8,p.pointer.keyword()),(20,p.hover as u8,p.hover.keyword()),(23,p.update as u8,p.update.keyword())]{
+            if b<=65536{f.case(6,[i,x],Value::str(k).to_bytes())}
+        }
+    }
+    for k in ["folded","open","continuous"]{f.case(7,k,Posture::from_keyword(k).map_or(!0,|x|x as u32).to_le_bytes())}
+    for b in [0u32,1,!0]{
+        let p=Posture::from_bits(b);f.case(8,b.to_le_bytes(),[p as u8]);f.case(6,[16,p as u8],Value::str(p.keyword()).to_bytes());
+    }
+    for (cols,rows) in [(2u32,1u32),(0,1),(1,0),(1,1)]{
+        let fold=Fold{cols,rows,posture:Posture::Folded};
+        f.case(5,[cols.to_le_bytes(),rows.to_le_bytes()].concat(),[fold.validate().is_ok()as u8]);
+        let a=Viewport{fold,device_pixel_ratio:Some(1.25),..v};
+        for k in FIELDS{f.case(2,[view(a),k.as_bytes().to_vec()].concat(),value(a.field(k)))}
+    }
+    for x in [f64::NAN,f64::INFINITY,0.,-1.,1.]{
+        for a in [Viewport{width:x,..v},Viewport{height:x,..v},Viewport{keyboard_height:x,..v},Viewport{device_pixel_ratio:Some(x),..v}]{
+            f.case(4,view(a),[a.validate().is_ok()as u8])
+        }
+    }
+    for (x,y,c,r,g) in [(951.,669.,1,1,40.),(951.,669.,2,1,40.),(100.,100.,2,2,0.),(100.,100.,0,1,0.),(100.,100.,1,0,0.),(100.,100.,2,1,100.),(100.,100.,2,1,-1.),(100.,100.,2,1,f64::NAN),(432.,200.,3,7,1.1)]{
+        let mut d=Vec::new();
+        match even_segments(x,y,c,r,g){Ok(a)=>{d.push(0);for z in a.into_iter().flatten(){d.extend(z.to_le_bytes())}},Err(e)=>{d.push(1);d.extend(e.as_bytes())}}
+        f.case(3,grid(x,y,c,r,g),d);
+    }
+}
+mod facts{use super::a::viewport::*;include!("adapter/facts.rs");pub(super) fn wires(){}}

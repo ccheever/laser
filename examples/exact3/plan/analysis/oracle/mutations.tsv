@@ -3,3 +3,12 @@ page	var packed: u32=18	var packed: u32=16
 page	s: b"visible|hidden"	s: b"visible|shown"
 page	s: PA_PAGE_GPU_TIERS	s: PA_PAGE_NAVIGATION_TYPES
 page	pa_flag(pa_background(bits))	pa_flag(not pa_background(bits))
+viewport	id==8 and x==7	id==8 and x==6
+viewport	pa_flag(pa_valid(s))	pa_flag(not pa_valid(s))
+viewport	rows>0	rows>1
+viewport	dx+gap	dx-gap
+viewport	b"light|dark"	b"dark|light"
+viewport	s: PA_POSTURE, key: s	s: PA_POINTER, key: s
+viewport	390.0	391.0
+viewport	pa_flag(s.read_u32_le(0)!=0)	pa_flag(s.read_u32_le(0)==0)
+viewport	as_u32(s[i])<<as_u32(PA_SHIFTS[i])	as_u32(s[i])<<0

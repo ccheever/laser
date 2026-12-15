@@ -57,6 +57,7 @@ def rust(name,libs,*extra):
     return run(2,'./'+name)
 
 modules={'page':'vendor/plan/types vendor/plan/page common page'}
+modules['viewport']='vendor/base/number common format viewport'
 def join(parts):
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in parts.split())
 
