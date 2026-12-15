@@ -44,6 +44,19 @@ The test for each requires changed output on a Rust vector. A build
 error cannot satisfy it. The native `./check.sh audit` uses the same
 committed cases and four malformed buffer descriptors.
 
+I ran all eight reviewed edits separately through the native audit.
+Each exited 1 on values. In review order the mismatch counts were
+8, 7, 4, 10, 16, 24, 3 and 2. For guards rewritten to handle NaN,
+the mutant moves the same equality boundary in the new expression.
+
+The first fresh kmutate sample also accepted two new changes. For the
+fallback comparison, 3 times 0.7 rounds below 0.3 times 7, while 0.3
+times the rounded result of 7 divided by 3 equals 0.7. The first
+one-axis solution must win on that tie. Two mid-step refresh cases
+check that the initial touching bit survives even when a fresh start
+would choose the opposite value. The respective mutations now cause
+one and two mismatches. All ten edits are permanent seeds.
+
 ## 4. Evidence loss
 
 The differential stage now writes differential.json and verified.json

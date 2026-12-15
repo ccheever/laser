@@ -92,6 +92,19 @@ fn audit_regressions(){
     r.joint=Some(EntityKey::default().to_entity());
     r.j.x=f32::NAN;
     audit_transition(3,r,pair,false);
+    // 3*0.7 rounds below 0.3*7, but 0.3*(7/3) equals 0.7.
+    // This takes the equality arm of the first single-axis fallback.
+    audit_normal(V::new(3.,1.),0.3,V::new(7.,0.7),V::ZERO,[true;2],false);
+    // Mid-step refresh must preserve the starting contact decision.
+    let (x,y,o)=(V::X,V::Y,V::ZERO);
+    let slop=PhysicsConfig::default().slop;
+    for (swept,initial) in [(true,false),(false,true)] {
+        let mut touch=initial;
+        let (gap,geom,n,t)=row::refresh_contact_axes([[y,-y],[y,-y]],[0.;2],o,x,x*slop,x,x,-y,
+            1.,0.,0.5,2,swept,false,slop,false,&mut touch,[false;2]);
+        case!("refresh",[y,-y,y,-y,o,o,x,x*slop,x,x,-y,1f32,0f32,0.5f32,true,swept,false,slop,false,initial,false,false,false,0f32],
+            [x,gap,geom,n,t,touch]);
+    }
     for count in [1,2] {
         r.count=count;
         r.coeff=Some(SoftCoeffs{bias_rate:f32::NAN,..SoftCoeffs::HARD});
