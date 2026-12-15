@@ -99,7 +99,7 @@ def state(data):
         tests+=test('state_'+str(count),lines)
         count+=1
     return tests,count
-faults['state']=[('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
+faults['state']=[('header[2]=as_u64(kept)','header[2]=as_u64(m)'),('count: count-1','count: count'),('64.0','63.0'),('and not recovering','and recovering'),('if indices[mid]<turn','if indices[mid]<=turn')]
 
 def clock_arm(data):
     tests=Path('oracle/clock_arm_tests.lsrk').read_text()

@@ -12,15 +12,22 @@ def state(code):
     code=replace(code,'next_index(','''        state_k::ce_next_index(self.forgotten,self.turns.len().try_into().unwrap()).unwrap()''')
     code=replace(code,'since(','''        let at=state_k::ce_since(self.forgotten,from,self.turns.len().try_into().unwrap()).unwrap();
         self.turns[at as usize..].to_vec()''')
-    code=replace(code,'forget(','''        let to=state_k::ce_forget(self.forgotten,before,self.turns.len().try_into().unwrap()).unwrap();
-        self.turns.drain(..(to-self.forgotten) as usize);
-        self.forgotten=to;
-        let ids:Vec<_>=self.refused.iter().map(|r|r.0).collect();
-        let cut=state_k::ce_state_lower_bound(&ids,to).unwrap();
-        self.refused.drain(..cut as usize);
+    code=replace(code,'forget(','''        let n=u32::try_from(self.turns.len()).unwrap();
+        let m=u32::try_from(self.refused.len()).unwrap();
+        let mut turns:Vec<u32>=(1..=n).collect();
+        let mut reasons:Vec<u32>=(1..=m).collect();
+        let mut ids:Vec<_>=self.refused.iter().map(|r|r.0).collect();
+        let mut dropped=vec![0;n as usize];
+        let mut released=vec![0;m as usize];
+        let mut h=[self.forgotten,n as u64,m as u64];
+        let status=state_k::ce_state_forget_log(before,&mut h,&mut turns,&mut reasons,&mut ids,&mut dropped,&mut released).unwrap();
+        assert_eq!(status,0);
+        self.turns.drain(..n as usize-h[1] as usize);
+        self.refused.drain(..m as usize-h[2] as usize);
+        self.forgotten=h[0];
         release_room(&mut self.turns);
         release_room(&mut self.refused);
-        to''')
+        self.forgotten''')
     code=replace(code,'reason(','''        let ids:Vec<_>=self.refused.iter().map(|r|r.0).collect();
         let index=state_k::ce_reason(&ids,turn).unwrap();
         Some(&self.refused[index.checked_sub(1)? as usize].1)''')
