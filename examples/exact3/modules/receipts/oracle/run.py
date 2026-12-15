@@ -1,22 +1,30 @@
 """Rebuild from the pinned sources. Only scratch copies are linked to the adapter."""
 import fcntl
-import os, platform, subprocess, sys, json, shlex, hashlib
+import os, platform, subprocess, sys, json, shlex, hashlib, tempfile
 from workspace import Path, prepare, shutil, re
 
 root = Path.cwd()
-rust=Path(os.environ["RUST_TREE"]).resolve()
-scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve().parent
+k_only=sys.argv[1:]==['k']
+if not k_only:
+    rust=Path(os.environ["RUST_TREE"]).resolve()
+target=Path(os.environ.get("CARGO_TARGET_DIR") or tempfile.mkdtemp(prefix="exact3-modules-")).resolve()
+os.environ.setdefault("LASER_CACHE_DIR",str(target/'laser-cache'))
+Path(os.environ['LASER_CACHE_DIR']).mkdir(exist_ok=True,parents=True)
+os.environ["CARGO_TARGET_DIR"]=str(target)
+scratch=target/'exact3-modules'
 scratch.mkdir(exist_ok=True, parents=True)
 lease = (scratch / 'modules.lock').open('a')
 fcntl.flock(lease, fcntl.LOCK_EX)
 d = scratch / root.name
 d.mkdir(exist_ok=True)
-tools = scratch / 'bin'
+tools = d / 'bin'
 tools.mkdir(exist_ok=True)
 # Xcode SDK arm64e.x1 stubs require Apple's linker on this machine.
 if sys.platform=='darwin':
     clang=tools/'clang'
-    compiler=shutil.which("clang")
+    search=os.pathsep.join(x for x in os.environ["PATH"].split(os.pathsep) if Path(x).resolve()!=tools)
+    compiler=shutil.which("clang",path=search)
+    assert compiler, "clang is required"
     clang.write_text(f"""#!{sys.executable}
 import os,sys
 os.execv({compiler!r},[{compiler!r}]+[a for a in sys.argv[1:] if a!='-fuse-ld=lld'])
@@ -39,11 +47,11 @@ def pin(filename, key):
             return file.read_text().strip()
     return os.environ[key]
 
-report=dict(rust_pin=pin('exact3-pin','EXACT3_PIN'),
+report=dict(
             compiler_pin=pin('compiler-pin','K_PIN'),host=platform.platform())
 commands = report['setup'] = []
 bench = sys.argv[1:] == ['bench']
-evidence = Path('evidence.json')
+evidence = d/'evidence.json'
 
 
 def run(*args,cwd=d,mutant=False):
@@ -81,14 +89,22 @@ def build():
 
 
 report['base']=(root/'vendor/base/SNAPSHOT').read_text().strip()
-report['rustc']=run('rustc','--version').strip()
-assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
 report['compiler_sha256']=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
-prepare(rust,work,run)
 from replay import joined
 body = joined()
 src = d/'port.lsrk'
 src.write_text(body)
+if k_only:
+    build()
+    run(laser,'build',src,'--target=wasm32','--lean','--release','-o','port.wasm',
+        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+    print(name, report['compiler_pin'], sha(body), 'native64 and wasm32 built', flush=True)
+    sys.exit(0)
+
+report['rust_pin']=pin('exact3-pin','EXACT3_PIN')
+report['rustc']=run('rustc','--version').strip()
+assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
+prepare(rust,work,run)
 examples = crate/'examples'
 examples.mkdir(exist_ok=True)
 if not bench:
@@ -99,7 +115,8 @@ if not bench:
         from harvest import harvest
         harvest(crate,examples)
     vectors = canonical(cargo('run','--quiet','-p',name,'--example','vectors'))
-    (oracle/'vectors.txt').write_text(vectors)
+    (d/'vectors.txt').write_text(vectors)
+    assert (oracle/'vectors.txt').read_text()==vectors, f'Rust vectors changed. Compare {d}/vectors.txt with oracle/vectors.txt'
     differential=vectors.count('pub fn test_')
     vectors+=canonical((oracle/'private.lsrk').read_text())
     count = vectors.count('pub fn test_')
@@ -135,7 +152,6 @@ if not bench:
     one['wasm_tests']=count
     print('Lean',one['native64'],'Wasm',count,'mutations',len(two['refused']),flush=True)
     assert report['compiler_pin']==pin('compiler-pin','K_PIN')
-    evidence.write_text(json.dumps(report,indent=2)+'\n')
 
 
 def integrate():
@@ -145,10 +161,13 @@ def integrate():
     source=crate/'src'
     link=crate/'build.rs'
     assert not link.exists() and not source.is_symlink()
+    info['platform_skips']=[]
+    if sys.platform!='darwin' and root.name=='notifications':
+        info['platform_skips']=['swift_tests.rs','swift_adapter_typechecks_against_generated_stub']
     info['tests']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in source.glob('*tests.rs')}
     assert all((rust/rel/'src'/p).read_bytes()==(source/p).read_bytes() for p in info['tests'])
     files=list((oracle/'adapter').glob('*.rs'))
-    info['adapter']={p.name:sha(p.read_text()) for p in files}
+    info['adapter']={p.name:sha(p.read_text()) for p in sorted(files)}
     try:
         for p in files:
             assert 'tests' not in p.name
@@ -176,6 +195,7 @@ def integrate():
         link.unlink(missing_ok=True)
     assert report['compiler_pin']==pin('compiler-pin','K_PIN')
     evidence.write_text(json.dumps(report,indent=2)+'\n')
+    print('Evidence', evidence, flush=True)
 
 
 if not bench and (oracle/'adapter/lib.rs').exists():
@@ -186,7 +206,8 @@ def measure():
     import statistics
     build()
     example=examples/'baseline.rs'
-    example.write_text('#[path="'+str(d/'port.rs')+'"] mod k;\n'+(oracle/'bench.rs').read_text()+'''
+    shutil.copyfile(d/'port.rs',examples/'bindings.rs')
+    example.write_text('#[path="bindings.rs"] mod k;\n'+(oracle/'bench.rs').read_text()+'''
 fn main(){
     use std::{hint::black_box,time::Instant};
     assert_eq!(once(true),once(false));
@@ -196,18 +217,22 @@ fn main(){
     println!("{}",t.elapsed().as_nanos());
 }''')
     cargo('rustc','--release','-p',name,'--example','baseline','--','-Lnative='+str(d),'-lstatic=port')
-    exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
+    exe=target/'release/examples/baseline'
     def sample(arm):
-        flag='-l' if sys.platform=='darwin' else '-v'
-        out=subprocess.run(['/usr/bin/time',flag,exe,arm],text=True,capture_output=True,check=True)
-        if flag=='-v':
-            return [int(out.stdout),1024*int(re.search(r'Maximum resident set size .*?:\s*(\d+)',out.stderr)[1])]
-        return [int(out.stdout),int(re.search(r'(\d+)\s+maximum resident set size',out.stderr)[1])]
+        # wait4 reports this invocation only. Darwin reports bytes and Linux KiB.
+        with subprocess.Popen([exe,arm],stdout=subprocess.PIPE,text=True) as process:
+            elapsed=process.stdout.read()
+            _,status,usage=os.wait4(process.pid,0)
+            process.returncode=os.waitstatus_to_exitcode(status)
+            if process.returncode:
+                raise subprocess.CalledProcessError(process.returncode,process.args)
+        return [int(elapsed), usage.ru_maxrss * (1 if sys.platform=='darwin' else 1024)]
     sample('k')
     sample('rust')
     pairs=[{arm:sample(arm) for arm in (['k','rust'] if i%2 else ['rust','k'])} for i in range(7)]
     result=dict(compiler_pin=report["compiler_pin"],rustc=report["rustc"],workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
                 medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
+    print('Baseline',d/'baseline.json',flush=True)
     print(json.dumps(result,indent=2))
-    (oracle/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+    (d/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
 if bench: measure()

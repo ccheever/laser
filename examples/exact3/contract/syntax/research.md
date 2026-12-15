@@ -1642,3 +1642,84 @@ in cursor/evidence.json. The twenty-fourth tree replay repeated the
 same three stock and installed CLI failures and matched 28 passes.
 Both superseded outer drivers were stopped between groups under
 disk pressure. Their results are scoped to the completed stages.
+
+## Omitting installed cursor calls
+
+The first audit ran two private parser drivers and the installed
+Cargo tests. It detected 53 of the 64 cursor bindings when each
+was replaced with a default result. Seven of the other eleven
+were never reached and four were reached without changing a checked
+result. An omitted declaration completion stalled the match probe.
+The repair probe detects the same omission with a Rust assertion.
+
+Added observations for leaf values, addresses, geometry, edit
+planning, a misplaced property, fresh option binders, platform
+keys and hints. Replaying only the three targeted drivers now
+detects every omission. On the cursor library from a8f5b5be5,
+34 changed bytes or records and 30 triggered a Rust panic. The
+undisturbed results all matched stock. The audit uses one process
+per trial and checks that the target binding was reached. It
+compares Rust and K outputs independently of the 433 K mutations.
+The script is a separate command after cursor/check.sh.
+
+## Compiler 91ed8193 at 58f3b25ee
+
+[observed] The first verification at 17:18 UTC ran during rollout
+and failed certification with 4,168/11,055. The checker executable
+was rebuilt at 17:19:45. A second invocation with the same joined
+source approved 7,005/11,055 with 4,050 residual. The imported graph
+agreed. Both forms built for native64 and wasm32. The 100/123
+record experiment passed all 100 parity tests again and built on
+both targets. The other 23 records still use bool or nested fields.
+A three-module test passed a CsSpan to a function in one file and
+returned a CsSpan across files. The caller checked the original line.
+The new expression shorthand and suffix interface is in PLAN.md.
+
+[observed] One check.sh bench run with this compiler, 900 bytes
+and 158 tokens, alternating the first Rust and K calls. Each sample
+measures 2,000 calls in microseconds on the shared Linux host while
+the corpus and joint mutation tests ran. Peak requested heap remained
+25,070 bytes in 85 allocations for Rust and 189,228 bytes in four
+allocations for the K driver. Stack usage is excluded.
+
+```csv
+workload,sample,rust_us,k_us,repeat_rust_us
+forma-starter/lex,0,23073,37086,24026
+forma-starter/lex,1,23512,37192,24610
+forma-starter/lex,2,23634,37484,24016
+forma-starter/lex,3,41508,37500,25891
+forma-starter/lex,4,27043,42403,27106
+forma-starter/lex,5,35706,41961,29231
+forma-starter/lex,6,26359,42578,26329
+forma-starter/lex,7,24320,40668,25539
+forma-starter/lex,8,26233,41815,26175
+```
+
+[observed] Median paired K/Rust was 1.59, range 0.90 to 1.67.
+On sample 3 the repeated Rust measurement dropped from 41,508
+to 25,891 microseconds. The medians for the initial Rust, K and
+repeated Rust columns were 26,233, 40,668 and 25,891 microseconds.
+These measurements cover the lexer boundary alone.
+
+## A comment at the end of an unclosed group
+
+[observed] The first generated cursor replay differed at case
+1246. The minimal source `{//}` starts a brace group. The comment
+owns its final brace. Rust reported an unbalanced tree. The K
+public query agreed but cs_measure_edit_geometry treated the last
+byte of the comment as a closing leaf. That made the exact round
+trip flag true. The raw token intervals already tell us whether the
+first and last children occupy a single byte. Lending these rows to
+the geometry call fixed the mismatch without rescanning the input.
+
+[observed] Added five Rust comparisons and a mutation that removes
+the last token width check. Regenerating trees.lsrk first failed the
+fixture comparison against the previous 117 trees. Refreshed the
+compressed Rust data. All 88 parity tests, both targeted balance
+mutations and all 122 Wasm trees and geometry reports then passed.
+The installed adapter reproduced all 64 omission failures. The
+new cursor generator passed one million cases on 91ed8193 with
+17,768,127 leaves, 1,848,342 nodes and 496,809 partial parse
+refusals. Both this generator and omissions.sh are now in the
+cursor check. The Debug comparison observes the parts of the
+partial parse that Rust prints, with no claim on opaque fields.

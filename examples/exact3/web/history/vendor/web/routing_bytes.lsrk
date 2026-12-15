@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 
 fn web_routing_valid(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -115,6 +115,7 @@ fn web_routing_patch(edit dst: Slice[u8], n: i64, key, value: Slice[u8], count: 
 pub fn web_routing_hook(s, key, value: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if not web_routing_valid(s) or not web_routing_valid(key) or not web_routing_valid(value): return -2
+	if key.len==0 and s.len==0: return web_routing_put(edit dst:, p: 0, s: value)
 	let n=web_routing_put(edit dst:, p: 0, s:)
 	return web_routing_patch(edit dst:, n:, key:, value:, count: 1)
 
@@ -124,19 +125,34 @@ fn web_routing_trim(edit dst: Slice[u8], n: i64) -> i64:
 	var p: u32=0
 	var end: u32=0
 	var leading=true
-	for i in 0..<as_u32(n):
-		let c=dst[i]
-		if c==10:
+	var i: u32=0
+	while i<as_u32(n):
+		let scalar=base_scalar(s: dst.take(as_u32(n)), at: i)
+		let x=as_u32(scalar)
+		let next=as_u32(scalar>>32)
+		if x==10:
 			p=end
 			leading=true
-			continue
-		let space=c==32 or (c>=9 and c<=13 and c!=11)
-		if leading and space: continue
-		leading=false
-		dst[p]=c
-		p+=1
-		if not space: end=p
+		else:
+			let space=base_whitespace(x)
+			if not leading or not space:
+				leading=false
+				for j in i..<next:
+					dst[p]=dst[j]
+					p+=1
+				if not space: end=p
+		i=next
 	return as_i64(end)
+
+fn web_routing_trim_end(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var end=s.len
+	while end>0:
+		var start=end-1
+		while start>0 and (s[start]&192)==128: start-=1
+		if not base_whitespace(as_u32(base_scalar(s:, at: start))): break
+		end=start
+	return end
 
 fn web_routing_bit(flags, mask: u32) -> bool:
 	return (flags&mask)!=0

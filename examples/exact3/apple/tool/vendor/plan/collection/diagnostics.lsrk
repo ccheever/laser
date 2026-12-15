@@ -1,0 +1,75 @@
+// PlanError uses the same resolved labels and word order as the
+// ordinary reader. A declaration's unknown operation has its own
+// table and field outside the plan schema.
+fn plan_collection_nested(e: PlanError, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,8]=fixed_new()
+	words[0]=as_u64(e.tag)
+	words[1]=as_u64(e.row)
+	words[2]=e.x
+	words[3]=e.y
+	words[4]=as_u64(e.field)
+	words[5]=as_u64(e.code.tag)
+	words[6]=as_u64(e.code.pc)
+	words[7]=as_u64(e.code.value)
+	if e.tag==PLAN_UNKNOWN_ENUM and e.table==PLAN_ENV_SITES_TABLE:
+		return plan_semantics_template(edit dst:, formats: PLAN_SEMANTICS_ERRORS, tag: words[0], words: words.as_slice(), a: b"collection_sites", b: b"operation", c:)
+	if not plan_semantics_template(edit dst:, formats: PLAN_SEMANTICS_ERRORS, tag: words[0], words: words.as_slice(), a:, b:, c:): return false
+	if e.tag!=PLAN_BAD_CODE: return true
+	if not plan_semantics_template(edit dst:, formats: PLAN_SEMANTICS_CODE_ERRORS, tag: words[5], words: words.as_slice(), a:, b:, c:): return false
+	return plan_writer_bytes(edit dst:, b: b" }")
+
+fn plan_collection_fix(reason: u32, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if reason==PLAN_REFUSE_COUNT: return plan_writer_bytes(edit dst:, b: b"declare exactly one collection")
+	if reason==PLAN_REFUSE_NAME: return plan_writer_bytes(edit dst:, b: b"supply a nonempty collection name within the wire limit")
+	if reason==PLAN_REFUSE_AUTHORITY: return plan_writer_bytes(edit dst:, b: b"use origin authority, or served authority with its source and no writes")
+	if reason==PLAN_REFUSE_ORDER: return plan_writer_bytes(edit dst:, b: b"use `order (field asc)` or `order (field desc)` with one required string or number field on an origin. Use ascending key on a served collection, or `order served` to keep reply order")
+	if reason==PLAN_REFUSE_PITCH: return plan_writer_bytes(edit dst:, b: b"use the list's finite positive literal estimated item height")
+	if reason==PLAN_REFUSE_SHAPE: return plan_writer_bytes(edit dst:, b: b"reference a record type in the plan")
+	if reason==PLAN_REFUSE_KEY: return plan_writer_bytes(edit dst:, b: b"reference an unrestricted string field of the collection record (a served collection's may be a number)")
+	if reason==PLAN_REFUSE_REGION: return plan_writer_bytes(edit dst:, b: b"reference a repeated region in the same arm as its parent list with virtualized=true")
+	if reason==PLAN_REFUSE_ACTION: return plan_writer_bytes(edit dst:, b: b"reference an action in the plan")
+	if reason==PLAN_REFUSE_STATEMENT: return plan_writer_bytes(edit dst:, b: b"supply a distinct write marker within the action body")
+	if reason==PLAN_REFUSE_ARGUMENT: return plan_writer_bytes(edit dst:, b: b"reference a whole argument expression in the code pool")
+	if reason==PLAN_REFUSE_RESULT: return plan_writer_bytes(edit dst:, b: b"bind a named write to a dedicated root pending and option<Failure> pair")
+	if reason==PLAN_REFUSE_STATUS: return plan_writer_bytes(edit dst:, b: b"bind collection status to dedicated root opening, current and option<Failure> slots")
+	if reason==PLAN_REFUSE_BODY_GUARD: return plan_writer_bytes(edit dst:, b: b"re-encode the collection operation with its declaration")
+	if reason==PLAN_REFUSE_TOO_LARGE: return plan_writer_bytes(edit dst:, b: b"reduce the declaration or inner plan to fit the envelope")
+	if reason==PLAN_REFUSE_NO_PORT: return plan_writer_bytes(edit dst:, b: b"select a target with a collection port")
+	if reason==PLAN_REFUSE_REPLACE_WHOLE: return plan_writer_bytes(edit dst:, b: b"replace the whole collection plan")
+	if reason==PLAN_REFUSE_SET_FIELDS: return plan_writer_bytes(edit dst:, b: b"build a set's argument as a record of the key, then one or more other fields of the row in ascending order")
+	if reason==PLAN_REFUSE_ACCOUNT_POLICY: return plan_writer_bytes(edit dst:, b: b"use `partition account keep-sealed`")
+	if reason==PLAN_REFUSE_ACCOUNT_SOURCE: return plan_writer_bytes(edit dst:, b: b"declare `resource account = exactAccount() as shape Account` in the root component")
+	if reason==PLAN_REFUSE_ACCOUNT_PROJECTION: return plan_writer_bytes(edit dst:, b: b"give `exactAccount()` a record containing only its public string fields: state, subject and error")
+	if reason==PLAN_REFUSE_SOURCE: return plan_writer_bytes(edit dst:, b: b"reference the request of a declared source that answers a list of the collection's rows")
+	return false
+
+fn plan_collection_render(e: PlanCollectionError, source, resource, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if e.tag==1: return plan_collection_nested(e: e.refusal.error, a:, b:, c:, edit dst:)
+	if e.tag!=2 and e.tag!=3: return false
+	let name=e.name
+	if name.offset>source.len or name.len>source.len-name.offset: return false
+	if not plan_writer_bytes(edit dst:, b: b"collection "): return false
+	if not plan_semantics_quote(edit dst:, s: source.tail(name.offset).take(name.len)): return false
+	if not plan_writer_bytes(edit dst:, b: b": "): return false
+	if e.tag==3: return plan_writer_bytes(edit dst:, b: b"regenerate its product links from the admitted plan")
+	let reason=e.refusal.reason
+	if reason==PLAN_REFUSE_DECLARATION:
+		if not plan_writer_bytes(edit dst:, b: b"re-encode the declaration ("): return false
+		if not plan_collection_nested(e: e.refusal.error, a:, b:, c:, edit dst:): return false
+		return dst.push(41)
+	if reason==PLAN_REFUSE_ACCOUNT_FETCH:
+		let s=e.refusal.source
+		if not plan_utf8(data: resource, offset: s.offset, len: s.len): return false
+		if not plan_writer_bytes(edit dst:, b: b"remove the HTTP source declaration for the host account source `"): return false
+		if not plan_writer_bytes(edit dst:, b: resource.tail(s.offset).take(s.len)): return false
+		return dst.push(96)
+	return plan_collection_fix(reason:, edit dst:)
+
+fn plan_collection_error_display(e: PlanCollectionError, source, resource, a, b, c: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if plan_collection_render(e:, source:, resource:, a:, b:, c:, edit dst:): return true
+	return plan_writer_rollback(edit dst:, mark:)

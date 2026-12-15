@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
@@ -31,13 +31,12 @@
   "rung2": {
     "commands": [
       "rustc --version",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/timers.rs -o $TMPDIR/libtimer_k.rlib",
       "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
       "$TMPDIR/turn",
-      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --exact timer_oracle::harvest",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- timer_generated:: timer_oracle::",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "node oracle/wasm.mjs $TMPDIR/timers.wasm",
-      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/timers.rs -o $TMPDIR/libtimer_k.rlib",
-      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- timer_generated::"
+      "node oracle/wasm.mjs $TMPDIR/timers.wasm"
     ],
     "vectors": {
       "turn": 36,
@@ -72,10 +71,10 @@
     "mutations": {
       "commands": [
         "python3 -B oracle/mutate.py for each clean control and single edit in oracle/seeds.py",
-        "TIMER_PART=writer TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate writer.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../writer.tsv",
+        "TIMER_PART=turn_work TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate turn_work.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../turn_work.tsv",
         "TIMER_PART=clock TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate clock.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../clock.tsv",
         "TIMER_PART=wall_time TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate wall_time.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../wall_time.tsv",
-        "TIMER_PART=turn_work TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate turn_work.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../turn_work.tsv"
+        "TIMER_PART=writer TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate writer.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../writer.tsv"
       ],
       "refused": [
         [
@@ -270,8 +269,25 @@
       "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test clock --test root-repeat",
       "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check",
       "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --lib",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test account_admission --test authored_data --test back_hint --test baked_arrangement --test bar --test browser_fixture",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test caltrain-home --test clock --test cold-entries --test collection --test commit-window-drawing --test control_differential",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll --test dialog_commands --test dimensions",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test draft --test duo_lab_publication --test dynamic_controls --test events --test feed --test finite_values",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag --test inherited_dials --test keyed-stack",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test list_decl --test llp1184_regressions --test llp1184_web_p1 --test llp1184_web_p2 --test mechanism_matrix --test modal_derive",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test omitted --test package_admission --test pages --test paint_edits --test pinned_modules --test products",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test refusals --test reply_mount --test request_retirement_1247 --test resource_reuse --test root --test root-assets",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test root-full --test root-markup --test root-multi --test root-repeat --test root-route --test root-static",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test root-submit --test root_height --test route_conformance --test route_requests --test routed_items --test routed_turn_differential",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test row-markup --test saves --test scope_publications --test shadow --test source_state --test sources",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test sources-requests --test sources-status --test state_inputs --test static_data_pages --test token_edits --test token_shape",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test turn --test turn-correctness --test turn-journey --test tx_split_adoption --test value_projections --test viewport",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test viewport_copies --test wprops",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --doc",
       "mkdir -p $TMPDIR/linked/target",
-      "RUST_TEST_THREADS=1 /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check"
+      "RUST_TEST_THREADS=1 /usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-web-routes-check",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/linked/Cargo.toml -p exact-static-web --test clock --test root-repeat"
     ],
     "sockets_disabled": true,
     "assigned": {
@@ -288,18 +304,63 @@
       "output": "oracle/failures/exact-web-routes-check.txt"
     },
     "exact-static-web": {
-      "passed": 451,
-      "failed": 4,
-      "ignored": 117,
+      "passed": 1033,
+      "failed": 51,
+      "ignored": 250,
       "exit": 101,
       "output": "oracle/failures/exact-static-web.txt"
     },
+    "web_integration_targets": 86,
+    "run_notes": "Executed by stage. Batches beyond modal_derive ran alongside the mechanism matrix. Each integration test target ran unchanged. The assigned pair also ran separately. Full packages used the identical native archive built before the pin refresh. The assigned targets were repeated after the refresh.",
     "initial_routes": {
       "passed": 83,
       "failed": 8,
       "ignored": 21,
       "exit": 101,
       "output": "oracle/failures/routes-before-target.txt"
+    },
+    "stock_parser_checks": {
+      "stock-browser": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "command": "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-static-web --test authored_data -- --exact every_browser_fixture_script_parses_without_a_browser",
+        "exit": 101,
+        "output": "oracle/failures/stock-browser.txt"
+      },
+      "stock-split": {
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "command": "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --manifest-path $TMPDIR/stock/Cargo.toml -p exact-web-routes-check --test routes -- --exact declared_split::declared_split_byte_record",
+        "exit": 101,
+        "output": "oracle/failures/stock-split.txt"
+      }
+    },
+    "full_package_build_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "refreshed_assigned": {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
     }
+  },
+  "pin_refresh": {
+    "prior_compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+    "libtimers.a": "6fda8b18f9afdd9f87551127d3b577365aa704877aaeac3b292a9e5ecd3f2abf",
+    "timers.wasm": "433e83108dab3ef77e9ba74a7d7864fc15aa1bf638163bfeb5fb390c4d35fbd9",
+    "bindings_equal_after_header": true,
+    "rlib_identical": false,
+    "harvested": 383,
+    "archive_comparison": "SHA-256 matched the previous build for both K artifacts. The first line of timers.rs is the generator comment.",
+    "rlib_changed_members": [
+      "lib.rmeta"
+    ],
+    "rlib_unchanged_members": 6,
+    "comparison_commands": [
+      "sha256sum libtimers.a timers.wasm",
+      "diff -u previous/timers.rs timers.rs",
+      "ar t libtimer_k.rlib",
+      "ar p libtimer_k.rlib MEMBER (per member in each archive)"
+    ]
   }
 }

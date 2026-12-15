@@ -1,0 +1,254 @@
+fn ah_view_match(dst: Slice[u32],n: u32,want: Slice[u8]) -> bool:
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+fn ah_view_reader(s,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,2048]=fixed_new()
+	var keys: FixedArray[u32,512]=fixed_new()
+	var order: FixedArray[u32,512]=fixed_new()
+	let n=ah_native_views_decode_native_views_tail(s:,edit dst:dst.as_mut_slice(),edit keys:keys.as_mut_slice(),edit order:order.as_mut_slice())
+	return ah_view_match(dst:dst.as_slice(),n:,want:)
+
+fn ah_view_paths_case(x: Slice[u32],tag: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u32,2048]=fixed_new()
+	var dirty: FixedArray[u32,4096]=fixed_new()
+	if tag==4: return ah_nv_touches(x:,edit work:work.as_mut_slice())==(want[0]!=0)
+	let n=ah_nv_paths(x:,record:tag==6,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())
+	if tag==5: return ah_view_match(dst:dirty.as_slice(),n:,want:)
+	if n!=0: return false
+	var j: u32=0
+	for i in 0..<x[9]:
+		if (work[i]&8)==0: continue
+		if j+8>want.len: return false
+		if want.read_u32_le(j)!=x[17+i*12] or want.read_u32_le(j+4)!=(work[i]>>4): return false
+		j+=8
+	return j==want.len
+
+fn ah_view_writer_case(x: Slice[u32],whole: bool,data,want: Slice[u8],edit store: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u32,2048]=fixed_new()
+	let code=ah_nv_encode(x:,data:,whole:,edit work:work.as_mut_slice(),edit dst:store)
+	if as_u32(code>>32)!=want.read_u32_le(0): return false
+	let live=want.read_u32_le(4)
+	var n: u32=0
+	for i in 0..<x[9]:
+		if (work[i]&1)==0: continue
+		if n>=live or want.read_u32_le(8+n*4)!=x[17+i*12]: return false
+		n+=1
+	let start=8+4*live
+	if live!=n or as_u32(code)!=want.len-start: return false
+	for i in 0..<as_u32(code):
+		if store[i]!=want[start+i]: return false
+	return true
+
+fn ah_views_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==1: return ah_nv_split(x)==scene_wide(b:want,i:0)
+	if tag==2: return ah_view_reader(s:x,want:)
+	if tag==3: return ah_nv_payload(present:x.read_u32_le(0)!=0,kind:x.read_u32_le(4),native:x.read_u32_le(8),size:x.read_u32_le(12))==(want[0]!=0)
+	var loan: FixedArray[u32,16384]=fixed_new()
+	var n=x.len/4
+	var start: u32=0
+	if tag>=7:
+		n=x.read_u32_le(0)
+		start=4
+	if n>16384: return false
+	for i in 0..<n: loan[i]=x.read_u32_le(start+i*4)
+	let rows=loan.as_slice().take(n)
+	if tag>=7: return ah_view_writer_case(x:rows,whole:tag==8,data:x.tail(start+n*4),want:,edit store:)
+	return ah_view_paths_case(x:rows,tag:,want:)
+
+@export_abi
+pub fn test_ah_view_boundary() -> bool:
+	facets fuel
+	if ah_jni_ExactNativeViewHost_nativeCapability()!=1: return false
+	if ah_nv_split(b"\xff")!=0xffffffffffffffff: return false
+	if ah_nv_split(b"a\x00b\x00")!=0x200000001: return false
+	if ah_nv_payload(present:false,kind:3,native:3,size:1): return false
+	if ah_nv_payload(present:true,kind:2,native:3,size:1): return false
+	return not ah_nv_payload(present:true,kind:3,native:3,size:0)
+
+@export_abi
+pub fn test_ah_view_decode_capacity() -> bool:
+	facets fuel
+	var b: FixedArray[u8,25]=fixed_new()
+	var dst: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	var key: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	scene_put32(edit dst:b.as_mut_slice(),i:0,v:AH_NATIVE_VIEW_TAIL_MAGIC)
+	b[9]=1
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:short.as_mut_slice(),edit keys:key.as_mut_slice(),edit order:order.as_mut_slice())!=AH_NV_SHORT: return false
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:key.as_mut_slice(),edit order:order.as_mut_slice())!=8: return false
+	if dst[4]!=21 or dst[5]!=0 or dst[6]!=25 or dst[7]!=0: return false
+	b[9]=0
+	if ah_native_views_decode_native_views_tail(s:b.as_slice().take(13),edit dst:dst.as_mut_slice(),edit keys:key.as_mut_slice(),edit order:order.as_mut_slice())!=3: return false
+	b[5]=1
+	return ah_native_views_decode_native_views_tail(s:b.as_slice().take(17),edit dst:dst.as_mut_slice(),edit keys:key.as_mut_slice(),edit order:order.as_mut_slice())==4
+
+@export_abi
+pub fn test_ah_nv_default_writer() -> bool:
+	facets fuel
+	var x: FixedArray[u32,30]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,28]=fixed_new()
+	var short: FixedArray[u8,27]=fixed_new()
+	x[9]=1
+	x[15]=1
+	x[17]=3
+	x[18]=1
+	x[28]=1
+	x[29]=3
+	if ah_nv_encode(x:x.as_slice(),data:b"n",whole:true,edit work:w.as_mut_slice(),edit dst:short.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_nv_encode(x:x.as_slice(),data:b"n",whole:true,edit work:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x10000001c: return false
+	if dst[21]!=110 or dst[22]!=2 or dst[26]!=123 or dst[27]!=125: return false
+	if ah_nv_encode(x:x.as_slice(),data:b"",whole:true,edit work:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_nv_encode(x:x.as_slice(),data:b"\xff",whole:false,edit work:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=0xffffffffffffffff: return false
+	x[28]=0
+	if ah_nv_encode(x:x.as_slice(),data:b"",whole:true,edit work:w.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x100000000: return false
+	x[15]=0
+	return ah_nv_encode(x:x.as_slice(),data:b"",whole:false,edit work:w.as_mut_slice(),edit dst:dst.as_mut_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_view_count_limits() -> bool:
+	facets fuel
+	var b: FixedArray[u8,37]=fixed_new()
+	var dst: FixedArray[u32,13]=fixed_new()
+	var keys: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	scene_put32(edit dst:b.as_mut_slice(),i:0,v:AH_NATIVE_VIEW_TAIL_MAGIC)
+	scene_put32(edit dst:b.as_mut_slice(),i:9,v:0xffffffff)
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:keys.as_mut_slice(),edit order:order.as_mut_slice())!=0: return false
+	scene_put32(edit dst:b.as_mut_slice(),i:9,v:2)
+	b[25]=1
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:short.as_mut_slice(),edit order:order.as_mut_slice())!=AH_NV_SHORT: return false
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:keys.as_mut_slice(),edit order:short.as_mut_slice())!=AH_NV_SHORT: return false
+	if ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:keys.as_mut_slice(),edit order:order.as_mut_slice())!=13: return false
+	b[21]=12
+	return ah_native_views_decode_native_views_tail(s:b.as_slice(),edit dst:dst.as_mut_slice(),edit keys:keys.as_mut_slice(),edit order:order.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_nv_walk_cycles() -> bool:
+	facets fuel
+	var x: FixedArray[u32,43]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	var dirty: FixedArray[u32,4]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	x[0]=23
+	x[6]=8
+	x[9]=2
+	x[10]=1
+	x[11]=1
+	x[17]=1
+	x[18]=1
+	x[20]=2
+	x[22]=8
+	x[29]=2
+	x[30]=1
+	x[32]=1
+	x[35]=1
+	x[41]=2
+	x[42]=2
+	if ah_nv_paths(x:x.as_slice(),record:false,edit work:work.as_mut_slice(),edit dirty:short.as_mut_slice())!=AH_NV_SHORT: return false
+	if ah_nv_paths(x:x.as_slice(),record:false,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())!=4: return false
+	if dirty[0]!=2 or dirty[1]!=2 or dirty[2]!=1 or dirty[3]!=2: return false
+	if ah_nv_paths(x:x.as_slice(),record:true,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())!=0: return false
+	if (work[0]>>4)!=7 or (work[1]>>4)!=5: return false
+	x[18]=0
+	x[30]=0
+	if ah_nv_paths(x:x.as_slice(),record:false,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())!=0: return false
+	x[41]=5
+	if ah_nv_load(x:x.as_slice(),edit work:work.as_mut_slice()): return false
+	x[41]=2
+	x[29]=1
+	if ah_nv_load(x:x.as_slice(),edit work:work.as_mut_slice()): return false
+	x[29]=2
+	x[26]=1
+	if ah_nv_load(x:x.as_slice(),edit work:work.as_mut_slice()): return false
+	x[26]=0
+	return not ah_nv_load(x:x.as_slice(),edit work:short.as_mut_slice())
+
+@export_abi
+pub fn test_ah_nv_retired_payload() -> bool:
+	facets fuel
+	var x: FixedArray[u32,31]=fixed_new()
+	var work: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,17]=fixed_new()
+	x[9]=1
+	x[10]=1
+	x[11]=1
+	x[17]=4
+	x[18]=1
+	x[29]=4
+	x[30]=4
+	if ah_nv_encode(x:x.as_slice(),data:b"",whole:false,edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0x100000011: return false
+	if work[0]!=4 or dst[5]!=1 or dst[9]!=4: return false
+	x[10]=0
+	if ah_nv_encode(x:x.as_slice().take(30),data:b"",whole:false,edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	x[11]=0
+	x[12]=1
+	x[29]=0
+	x[30]=7
+	if ah_nv_encode(x:x.as_slice(),data:b"",whole:false,edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	x[12]=0
+	x[15]=1
+	return ah_nv_encode(x:x.as_slice().take(30),data:b"",whole:false,edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_nv_children() -> bool:
+	facets fuel
+	var x: FixedArray[u32,44]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	if not ah_nv_load(x:x.as_slice().take(17),edit work:work.as_mut_slice()): return false
+	x[0]=23
+	x[1]=7
+	x[2]=8
+	x[3]=9
+	x[9]=2
+	x[14]=1
+	x[16]=1
+	x[17]=1
+	x[18]=1
+	x[26]=1
+	x[29]=2
+	x[30]=1
+	x[41]=1
+	x[42]=4
+	x[43]=2
+	if ah_nv_touches(x:x.as_slice(),edit work:work.as_mut_slice()): return false
+	x[36]=4
+	if not ah_nv_touches(x:x.as_slice(),edit work:work.as_mut_slice()): return false
+	x[14]=0
+	x[12]=1
+	x[41]=9
+	x[42]=99
+	return not ah_nv_touches(x:x.as_slice(),edit work:work.as_mut_slice())
+
+@export_abi
+pub fn test_ah_nv_new_paths() -> bool:
+	facets fuel
+	var x: FixedArray[u32,45]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	var dirty: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	x[0]=23
+	x[9]=2
+	x[14]=2
+	x[17]=1
+	x[18]=1
+	x[29]=2
+	x[30]=1
+	x[41]=2
+	x[42]=23
+	x[43]=1
+	x[44]=23
+	if ah_nv_paths(x:x.as_slice(),record:true,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())!=0: return false
+	if work[0]!=0 or work[1]!=0: return false
+	if ah_nv_paths(x:x.as_slice(),record:false,edit work:work.as_mut_slice(),edit dirty:dirty.as_mut_slice())!=2: return false
+	if dirty[0]!=2 or dirty[1]!=1: return false
+	return ah_nv_paths(x:x.as_slice(),record:false,edit work:work.as_mut_slice(),edit dirty:short.as_mut_slice())==AH_NV_SHORT
