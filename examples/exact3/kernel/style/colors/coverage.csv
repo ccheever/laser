@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/style/color_parse.rs,24,src,untouched,0,,Group colors
+kernel/style/src/style/profiled.rs,129,src,untouched,0,,Group colors
+kernel/style/src/style/wide.rs,217,src,untouched,0,,Group colors
+kernel/style/src/style/wide/marks.rs,197,src,untouched,0,,Group colors
+kernel/style/src/style/wide/reclaim.rs,523,src,untouched,0,,Group colors
