@@ -89,3 +89,16 @@ pub fn gc_authoring_description_check_command_extents(nodes, members, defaults: 
 			r.node=trace[count+r.depth*2]
 			visit=false
 	return r
+
+@export_abi
+pub fn gc_authoring_description_digest(encoded: Slice[u8]) -> u64:
+	return gc_content_hash(encoded)
+
+@export_abi
+pub fn gc_authoring_description_export(encoded: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<8 or encoded.len>dst.len-8: return 0
+	let digest=gc_authoring_description_digest(encoded)
+	for i in 0..<encoded.len: dst[i]=encoded[i]
+	for i in 0..<8: dst[encoded.len+i]=as_u8(digest>>(i*8))
+	return encoded.len+8

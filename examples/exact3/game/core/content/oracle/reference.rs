@@ -1,3 +1,5 @@
+mod content_initialisers;
+mod content;
 mod parts;
 mod look_rows;
 mod look_bake;
@@ -7,6 +9,8 @@ fn hex(bytes: &[u8]) -> String {
 }
 fn main() {
     commands();
+    content::harvest();
+    content_initialisers::harvest();
     std::panic::set_hook(Box::new(|_| {}));
     look_rows::harvest();
     look_bake::harvest();

@@ -43,3 +43,24 @@ first integrated command-only run failed suite registration (558 passed,
 one failed, 17 ignored) with "Bun 1.3.14 is older than the pinned Bun 1.4.5".
 The runner now prefers the installed pin. The fixture macros need
 CARGO_PKG_NAME set when invoked via rustc.
+
+## Content lifecycle
+
+[Observed] 403 passing cases, 48 rejected mutants and 105 wasm calls.
+The harness reads Blob and Supplied from scratch copies of the test
+modules, appends harvesters and supplies Cargo's package name to rustc.
+The initial reproduction of the content tests also required passing
+exact_game_store and exact_game_data to rustc for their counting allocator.
+A local replay run passed the comparisons but had no native64.json for
+the receipt. Full check.sh regenerated both Lean files successfully.
+
+K owns the append-only bytes, duplicate checks, canonicalization, ledger,
+resolved handles, stable queue and admission for the tested specialized
+plans. The directory uses 48 bytes per source. A session adds 40 bytes per
+active or pending handle. The admission test crosses tick 5 without an
+extra decode. Repeated restores reuse the starting value. K supports scalar,
+low-bit, text and blob codecs and the Blob resolver variants. Full Rust
+integration still calls arbitrary registered maker and resolver functions
+and retains the Rust world, session capture, fault hooks and Rc roots.
+The 256 MiB threshold case uses directory lengths in Pilot. The original
+Rust integration tests exercise the actual payloads.
