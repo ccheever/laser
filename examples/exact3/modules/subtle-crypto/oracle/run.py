@@ -42,9 +42,20 @@ def run(*args,cwd=d,mutant=False):
         cmd = f'(cd {where} && {cmd})'
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
-    if mutant:
-        if p.returncode and p.stdout.strip().startswith('{') and json.loads(p.stdout).get('failed',0)>0:
-            return p.stdout
+    if args[:2] == (laser, 'test'):
+        # Each invocation names one joined file. An invalidated entry or a
+        # compiler error must never count as a mutant caught by a test.
+        if p.returncode == int(mutant) and p.stdout.lstrip().startswith('{'):
+            result = json.loads(p.stdout)
+            entry, = result['entries']
+            assert result['test_report_version'] == 2 and result['entry_errors'] == 0
+            assert entry['path'] == str(args[2]) and entry['status'] == 'complete'
+            states = [case['status'] for case in entry['tests']]
+            assert states and set(states) <= {'passed', 'failed'}
+            assert states.count('passed') == result['passed']
+            assert states.count('failed') == result['failed']
+            if result['ok'] == (not mutant) and (result['failed'] > 0) == mutant:
+                return p.stdout
     elif p.returncode == 0:
         return p.stdout
     raise RuntimeError(commands[-1]+'\n'+p.stderr[-3500:]+p.stdout[-2000:])
