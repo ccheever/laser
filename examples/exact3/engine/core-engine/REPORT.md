@@ -1241,3 +1241,19 @@ Keep the early return so that refused imports never enter the writer.
 The direct audit first needed oracle/env.sh for RUST_TREE.
 Rechecking the unchanged sample with the documented equivalence
 exited zero. See oracle/audit-image-335a4d45.json.
+
+## Stacking audit on 335a4d45
+
+The first sample at 9722bc5bac exited 1 with 37 of 40 changes
+rejected and no timeouts. At line 81 widening the comparison
+merely assigns width to itself. At line 159 skipping the missing
+parent refusal can install a bogus input when the candidate has
+space. At line 174 treating every other op as a copy incorrectly
+charges unchanged operations. The two new tests exercise the
+missing parent with room for an insertion, and all four operation
+codes from zero to three. The equality case is in the equivalence
+table.
+
+At ec7fb632ae npm run check exited zero with 22 of 22 tests,
+issue format checks and 2,169 references in 328 LLP documents
+across 49,093 files. There were no unchecked references or errors.
