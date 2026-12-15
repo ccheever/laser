@@ -35,3 +35,14 @@ if (!process.argv[3] || process.argv[3] === 'patches') {
     }
   }
 }
+if (!process.argv[3] || process.argv[3] === 'tree') {
+  for (const op of [0, 1, 2, 3]) {
+    for (const [m, row] of [[24, 56], [23, 56], [24, 55], [25, 56], [24, 57]]) {
+      new Uint8Array(memory.buffer, p, 768).fill(0)
+      new Uint32Array(memory.buffer, p, 5).set([p + 24, m, p + 240, row, 0])
+      assert.equal(instance.exports.laser_la_tree_slot_guard(p, p + 8, op, p + 16),
+        m >= 24 && (!op || row === 56) ? 0 : 4)
+      assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 0)
+    }
+  }
+}

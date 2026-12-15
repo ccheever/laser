@@ -1704,3 +1704,22 @@ The first sweep accepted a false-success mutation on an interrupted
 snapshot. A new small-arena test frees one link, proves partial cloning
 fails and checks the original chain and recycled link after refusal.
 A private nonzero-link precondition is redundant for all callers.
+
+The added interrupted snapshot test passed on all arms and Wasm,
+bringing the patch consumer to 15 cases and 950/1,621 verified sites.
+The last patch sweep refused 39/40. The remaining comparison at the
+private link helper is equivalent and listed in mutation-survivors.tsv.
+
+## Tree slots, 335a4d45
+
+The public slot operations edit the tree group's existing 24-word
+header and 56-word rows. The new Rust generator uses the unmodified
+SimpleTree. Across 23 insertions and removals it records every new
+key and a bitmap for all earlier keys after each change. The K replay
+also asks the tree group's own writable check for every result. The
+first combined harness had two helpers named la_slot_guard. Renaming
+the tree helper fixed the build. The next comparison passed all 18
+tests, 822 page operations and six negative cases on the shared driver.
+Three surviving tree comparisons led to another test of the final
+free link and anonymous keys. The last sweep rejected all 40 mutations.
+The group writers still own the high-level edge and payload edits.

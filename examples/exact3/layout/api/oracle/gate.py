@@ -69,6 +69,10 @@ def main(e):
     assert trace["passed"]==stock["passed"] and trace["ignored"]==stock["ignored"]==0
     wire=generate()
     from storage.typed import check as typed_check
+    run("rustc",*rust(),API/"oracle/storage/tree.rs","-o",OUT/"tree_stock",cwd=RUST)
+    stock_keys=run(OUT/"tree_stock",capture=True)
+    assert stock_keys==Path("oracle/storage/tree.txt").read_text()
+    assert len(stock_keys.splitlines())==e["combined"]["shared"]["stock_tree"]
     e["typed_pages"]=typed_check()
     assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
     e["combined"]["commands"].extend([

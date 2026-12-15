@@ -92,3 +92,22 @@ Keep the row and link arenas together until job retirement.
 Use the transaction owner's 64-level charge schedule. Only yield after
 a parent and its counter agree. Store the number of parents still
 counted in the live row and the number left to restore in the saved row.
+
+## shared/tree.lsrk
+
+`LaTreeSlot(identity: u64, turn: u64, index: u32, generation: u32,
+grew: u32)` addresses the existing tree/job_tree.lsrk layout. The
+first 24 u64s are the header. Each slot spans 56 u64s. A key grants
+access only while its tree, turn, slot, live bit and generation agree.
+It cannot grant write access to an anonymous text node.
+
+| Function | What it transfers |
+| --- | --- |
+| `la_slot_key`, `la_slot_writable` | Bind an ordinary key to its tree and turn, then check it against the current image. |
+| `la_slot_insert` | Move a staged 56-word row into the next free slot or grow the directory. Fill the returned key, including whether the directory grew. |
+| `la_slot_take` | Detach into an empty 56-word journal row. Normal removal advances generation. For undo of an insertion supply the original returned key to restore the previous free list and generation. |
+| `la_slot_restore` | Move the journal row into the most recently freed slot, checking both generations. |
+
+The tree controls parent edges, sibling order, heap holds, leaf saves
+and ancestor updates. Reserve these before committing a slot operation.
+A failed operation leaves both row loans and all directory words alone.

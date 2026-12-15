@@ -1134,3 +1134,28 @@ For `src/job.rs` and `src/job/cold.rs` share txn's page handles and
 the job's row arena. Use `la_patch_find` from shared/patches.lsrk
 before reading rows.at(slot).fragment in patched_fragment. Zero is
 a real fragment. Fall back to the accepted observation on a miss.
+
+## Writable SimpleTree slots
+
+### tree
+
+Import LaTreeSlot and la_slot_key, la_slot_writable, la_slot_insert,
+la_slot_take and la_slot_restore from shared/tree.lsrk for `src/style.rs`
+and `src/style/undo.rs`. Keep your 24-word header and 56-word rows.
+In la_simple_tree_insert_shared stage the prepared parent and owned
+style fields in a fresh row and call la_slot_insert in place of
+popping the free head or growing the directory. Continue with the
+returned index and generation. For removal, transfer the row with
+la_slot_take after detaching edges and reserving the journal. Undoing
+insertion passes undo_insert true with the returned grew bit. A removed
+node restores with la_slot_restore once its child walk drains.
+
+### txn
+
+For `src/incremental.rs` and `src/incremental/rollback.rs` use the
+same shared/tree.lsrk imports. Keep the whole insert key, including
+grew, in TxnUndo. Perform the existing session and job checks in
+journal.lsrk, then verify the slot owner and turn against the live
+directory. Keep the 56-word saved loan through orphaning, leaf and
+ancestor work. Restore it only in reverse removal order. The shared
+functions take over the slot and free-list edits only.

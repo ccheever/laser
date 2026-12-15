@@ -30,6 +30,17 @@ def stock_test(trace):
     return "\n".join(lines+["\treturn true",""])
 
 
+def tree_test():
+    words=list(map(int,Path("oracle/storage/tree.txt").read_text().split()))
+    assert len(words)==23*4
+    lines=[Path("oracle/storage/tree_tests.lsrk").read_text(),
+           "pub fn test_la_stock_tree_keys() -> bool:",
+           f"\tvar trace: FixedArray[u32, {len(words)}]=fixed_new()"]
+    lines.extend(f"\ttrace[{i}]={w}" for i,w in enumerate(words) if w)
+    lines.append("\treturn la_tree_trace(trace.as_slice())")
+    return "\n".join(lines)+"\n"
+
+
 def check():
     folder=OUT/"shared"
     folder.mkdir(exist_ok=True)
@@ -53,10 +64,11 @@ def check():
     tests="\n".join(header+bodies)+"\n"+stock_test(trace)+Path("oracle/storage/bookmark_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/cache_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/patch_tests.lsrk").read_text()
+    tests+="\n"+tree_test()
     # Use the graph group's unmodified cache lookup without dragging the
     # whole release queue into each test mutation. The full join builds both.
     graph="\n".join(Path("graph",name+".lsrk").read_text() for name in ("lifetime","cache"))
-    reads=[]
+    reads=[Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0]]
     for name in ("LA_GRAPH_NONE","la_graph_pair","la_graph_match","LaGraphHit","la_node_cache_lookup"):
         block,=re.findall(r"^(?:fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",graph,re.M)
         reads.append(block)
@@ -81,6 +93,7 @@ def check():
         "oracle/storage/slots.rs","-o",folder/"reader",env={**os.environ,"LA_SLOT_BINDING":str(folder/"published.rs")})
     assert int(run(folder/"reader",trace,capture=True))==count>0
     result["stock_pages"]=count
+    result["stock_tree"]=len(Path("oracle/storage/tree.txt").read_text().splitlines())
     # Mutate the consumer. A skipped exchange and a forged read must
     # each break the stock replay, even with an intact page directory.
     result["bypasses_rejected"]=[]
@@ -88,6 +101,7 @@ def check():
             ("skip_exchange",r"let code=la_value_exchange\([^\n]+", "let code: u32=1","test_la_stock_slots"),
             ("replace_read",r"if not la_value_read\(slots:, words:, slot: as_u32\(token\)[^\n]+",
              "value[0]=0xffffffff","test_la_stock_slots"),
+            ("replace_generation", r"if key.index!=trace", "key.generation=0\n\t\tif key.index!=trace", "test_la_stock_tree_keys"),
             ("skip_counter", r"op: 20, node: key, edit reply: result", "op: 23, node: key, edit reply: result", "test_la_patch_counter_rollback"),
             ("replace_cache", r"let hit=la_node_cache_lookup.*", "let hit=LaGraphHit(present: true, fragment: 0, proof: 3)", "test_la_saved_cache_planes"),
             ("replace_overlay", r"dst\[i\]=cursor.child", "dst[i]=0", "test_la_saved_cold_view")]:
