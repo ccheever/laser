@@ -169,6 +169,21 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test suite.lsrk --target=native64 --json",
+      "exit": 1,
+      "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
+    },
+    {
       "command": "python3 /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/traces.py",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
@@ -179,20 +194,20 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     }
   ],
-  "source_sha256": "6789c4a2086bb926709132295fe6f52f70d2c128f4d12e27184df615730b8e67",
+  "source_sha256": "07a14ebf83fc9d5b817d95fe3dbc98892b3ac14a3bb1efa52dacf641208a44e1",
   "native64": {
-    "lean_total_sites": 275,
-    "lean_approved_sites": 186,
-    "residual": 89
+    "lean_total_sites": 308,
+    "lean_approved_sites": 194,
+    "residual": 114
   },
   "wasm32": {
-    "lean_total_sites": 275,
-    "lean_approved_sites": 186,
-    "residual": 89
+    "lean_total_sites": 308,
+    "lean_approved_sites": 194,
+    "residual": 114
   },
-  "vectors": 1121,
-  "three_arm_passed": 1121,
-  "wasm_passed": 1121,
+  "vectors": 1131,
+  "three_arm_passed": 1131,
+  "wasm_passed": 1131,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -331,6 +346,24 @@
       "if op==40: return x|y",
       "40",
       1
+    ],
+    [
+      "work=work+%1",
+      "work=work+%2",
+      "batch_test",
+      8
+    ],
+    [
+      "if tmp[b]>level",
+      "if tmp[b]<level",
+      "batch_test",
+      8
+    ],
+    [
+      "dst[3+%tmp[k]]=row",
+      "dst[3+%tmp[k]]=j",
+      "batch_test",
+      4
     ]
   ],
   "integration": {

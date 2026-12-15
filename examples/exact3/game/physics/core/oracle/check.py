@@ -34,6 +34,7 @@ body=join()
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 for arch in ["native64","wasm32"]:
     report=json.loads(run(laser,"verify","pc.lsrk","--lean","--target="+arch,"--json"))
+    assert report["ok"] and report["lean_certify_ok"],report["certification_errors"][:4]
     e[arch]={k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
     e[arch]["residual"]=report["lean_total_sites"]-report["lean_approved_sites"]
     print(arch,e[arch],flush=True)

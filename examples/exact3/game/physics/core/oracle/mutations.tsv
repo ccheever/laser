@@ -21,3 +21,6 @@ a: y, b: PC_F_ONE	a: y, b: PC_F_ZERO	46
 bound*scale+f32_from_bits(0x00800000)	bound*scale	51
 if op==30: return f32_to_bits(a+b)	if op==30: return f32_to_bits(a-b)	30
 if op==40: return x&y	if op==40: return x|y	40
+work=work+%1	work=work+%2	batch_test
+if tmp[b]>level	if tmp[b]<level	batch_test
+dst[3+%tmp[k]]=row	dst[3+%tmp[k]]=j	batch_test

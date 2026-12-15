@@ -63,3 +63,14 @@ The additional 2D Rust suite reported a pinned fixture disagreement
 in raw_worlds_continue_as_the_earlier_tree_stepped_them. Both the stock
 build and the adapter returned Invalid("reserved_body_flags") for
 resting reserved [0, 1] where the file starts with 857c737db5c9ef56.
+
+## Batches
+
+K sets scratch size, colours rows, reuses next as the fill cursor and
+counts each traversal. The adapter owns allocation of the backing vectors
+and a native-width projection of the permutation for borrowed slices.
+The native held size thus includes conversion storage. It is not an
+allocation parity claim. Recolouring the same storage twice matched
+each of 10 normal and reversed workloads including empty input. The
+seeded extra traversal stays in the test adapter. The stock 2D run
+finished with 305 passed, one failed and 119 ignored.

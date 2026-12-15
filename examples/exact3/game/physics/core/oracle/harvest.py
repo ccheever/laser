@@ -18,3 +18,11 @@ def cases(tests,s):
     lanes=(tests/"unit/lanes.rs").read_text()
     with (s/"fixtures.rs").open('a') as f:
         f.write(lanes[lanes.index("const SPECIAL"):lanes.index("/// The same value")])
+    batches=(tests/"unit/batches.rs").read_text()
+    with (s/"fixtures.rs").open('a') as f:
+        f.write('fn batches(){\n')
+        for name,n,marker in [('a_stack',6,'let b = coloured'),('recolouring',31,'let mut b = coloured'),('columns','8*n','let mut b = Batches')]:
+            part=batches.split('fn '+name,1)[1].split(marker,1)[0]
+            part=part[part.index('let rows'):]
+            f.write(('for n in [4usize,32]{' if name=='columns' else '{')+part+f'capture_rows({n},&rows);}}\n')
+        f.write('capture_rows(0,&[]);}\n')

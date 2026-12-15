@@ -16,6 +16,7 @@ fn charge(l: &Limits, used:u64, n:u64, width:u64) -> Result<u64,StepError> {
 include!(concat!(env!("S"),"/fixtures.rs"));
 fn main(){
     math_cases();
+    batches();
     lanes_cases();
     admit();
     seeded_counts_refuse_fixed_width_overflow_before_capacity_comparisons();
@@ -96,5 +97,23 @@ fn lanes_cases(){
     vector(50,&[bits(r),bits(cap),bits(held),bits(half),bits(half),bits(ZERO),bits(ONE),m].concat(),0,&bits(result));
     for (x,y) in [(0f32,f32::MIN_POSITIVE),(1.,1.00001),(1.,2.)]{
         vector(51,&[x.to_bits(),y.to_bits()],0,&[u32::from(below(x,y)).wrapping_neg()]);
+    }
+}
+fn capture_rows(n:usize,rows:&[[Option<usize>;2]]){
+    let mut b=Batches::default();
+    for reverse in [false,true]{
+        let mut input:Vec<_>=rows.iter().copied().enumerate().collect();
+        if reverse {input.reverse();}
+        let mut src=vec![];
+        for (id,ends) in &input{
+            src.push(*id as u32);
+            src.extend(ends.map(|x|x.map_or(u32::MAX,|v|v as u32)));
+        }
+        b.colour(n,input.into_iter());
+        let mut dst=vec![b.len() as u32,b.work() as u32,(b.work()>>32) as u32];
+        dst.extend(b.order().iter().map(|&v|v as u32));
+        dst.push(0);
+        for k in 0..b.len(){dst.push(dst.last().unwrap()+b.batch(k).len() as u32);}
+        println!("pc_batch_test(bodies: {n}, count: {}, rows: b\"{}\", expected: b\"{}\")",rows.len(),bytes(&src),bytes(&dst));
     }
 }

@@ -27,6 +27,7 @@ fn pc_error(code:u32)->StepError{
 }
 """)
 shutil.copy(Path(__file__).parent/"adapter/lanes.rs",src/"lanes.rs")
+shutil.copy(Path(__file__).parent/"adapter/batches.rs",src/"batches.rs")
 p=src/"admission.rs"
 from adapter.settings import overlay
 code=overlay(p.read_text())

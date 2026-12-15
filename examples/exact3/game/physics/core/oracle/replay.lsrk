@@ -25,3 +25,18 @@ fn pc_vector(op: u32, src: Slice[u8], status: u32, expected: Slice[u8]) -> bool:
 	for i in 0..<ny:
 		if ys[i]!=expected.read_u32_le(i*4): return false
 	return true
+
+fn pc_batch_test(bodies, count: u32, rows, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32, 768]=fixed_new()
+	var tmp: FixedArray[u32, 512]=fixed_new()
+	var dst: FixedArray[u32, 516]=fixed_new()
+	let words=rows.len/4
+	for j in 0..<words: src[j]=rows.read_u32_le(j*4)
+	let end=expected.len/4
+	for pass in 0..<2:
+		let code=pc_colour(bodies:, count:, rows: src.as_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if code!=0: return false
+		for i in 0..<end:
+			if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
