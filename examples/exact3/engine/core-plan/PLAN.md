@@ -13,7 +13,7 @@ integration fixtures, never alternate production bodies.
 
 [types.lsrk](types.lsrk) SHA-256
 `1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680`
-is the only definition site for shared records and sums. Changes go
+is the definition site for the original shared records and sums. Changes go
 through the lead. Use the same declaration once per graph, including
 dependency types from their original vendors. Private implementation
 details and checked constructors stay private to their group. Use
@@ -235,3 +235,25 @@ CP_BASE_DIR points to the published base directory in a checkout
 and to that frozen copy in a child runner. PAINT_SNAPSHOTS points
 to its snapshot directory. Each group remains the sole writer of
 the files it vendors.
+
+## Shared interfaces after compiler update 6
+
+The original 90 layouts in `types.lsrk` remain frozen. Each new
+shared declaration has one defining module under `shared/`.
+Import a record directly from that module. Import its operations
+from their defining sibling. Owner entry files still need joined
+executable bodies. The checks exercise ordinary cross-module calls
+as well as the owner projection. Published layouts stay fixed. Add
+a distinct record if a layout must change.
+
+`SEAMS.tsv` covers the 12 partial source files at b6a8643bd7.
+Each line counts the entire physical length of each waiting path
+once. Paths overlap between lines. Across the inventory they cover
+8,726 distinct lines. The list excludes solved interfaces and
+the census discrepancy. Rust-held adapters in complete groups
+are not new coverage claims. A published interface has tested K
+code available to consumers. Adoption requires a consumer using it.
+Neither state promotes a whole file by itself. Retain the adoption
+history with its original path weights when a row becomes complete.
+Use `NEEDS.md` for dependencies owned by another crate and
+`EXPORTS.md` for the supported K entry points.
