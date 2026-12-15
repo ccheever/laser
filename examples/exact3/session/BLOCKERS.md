@@ -204,3 +204,21 @@ provider prepended unchanged, both ok and lean_certify_ok were true.
 The real join retains the Plan claims and includes the matched base
 files once. It also brings base_unit, base_emit and BASE_JSON_HEX
 into scope for the observation reader.
+
+## Update 5 build environment
+
+During the first update 5 check, the Cargo step for ses_reference
+stopped while linking zerovec-derive. The build volume had recently
+reported less than 2 GiB free. The exact cause is unconfirmed.
+
+```text
+collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped
+error: could not compile `zerovec-derive` (lib) due to 1 previous error
+RuntimeError: cargo run --offline --locked --quiet -p exact-session --example ses_reference
+checks no new group evidence
+```
+
+The retry uses the same joined archive and the same complete group
+command after removing the failed Cargo build. The lead now runs
+the mutation cases before the Cargo comparisons to avoid overlapping
+their workers.
