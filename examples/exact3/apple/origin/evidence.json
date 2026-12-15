@@ -37,19 +37,35 @@
       "command": "$LASER test $TMPDIR/ao_tests.lsrk --json",
       "rung": 2,
       "exit": 1
+    },
+    {
+      "command": "cargo test --locked --offline --no-run --lib -p exact-apple-origin --message-format=json",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "rustc --test --edition=2021 --crate-name exact_apple_origin $TMPDIR/overlay/src/lib.rs -o $TMPDIR/suite -Lnative=$TMPDIR -lstatic=ao [Cargo artifacts]",
+      "rung": 0,
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/suite --test-threads=2",
+      "rung": 0,
+      "exit": 0
     }
   ],
   "lean": {
-    "approved": 1,
-    "residual": 0
+    "approved": 3,
+    "residual": 8
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 43,
-  "tests": 43,
+  "vectors": 58,
+  "tests": 60,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "seed_failures": 37
+  "seed_failures": 38,
+  "mixed_tests": 28
 }

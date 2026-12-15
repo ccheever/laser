@@ -28,3 +28,14 @@ The adapter risk is larger than the work saved by spelling a range test.
 Reuse os_clock from engine/origin-state, keep explicit bit conversion
 and defer any ABI proposal. The exact negative-zero answer and 37
 failures after changing addition to subtraction are useful checks.
+
+## Wall clock
+
+[observed] 28 default Rust tests passed in a scratch overlay with K
+boot, bracket and wall arithmetic. The bracket needs 32 bytes of mutable
+state plus a host loan of eight dates instead of Rust's one best date.
+The portable loop receives one completion per sample and requests retry
+only for a wide span before the eighth attempt. The host retains localtime_r,
+launch scope, secure source and SDK handles. Negative clock steps require
+the max-with-zero behavior even when a sample is NaN. This section adds
+calls on the measured boot path. End-to-end timing remains open.

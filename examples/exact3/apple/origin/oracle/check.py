@@ -53,9 +53,12 @@ def replay(rows):
         kind,*a=line.split()
         if kind=='boot':
             expr=f'ao_boot(offset: f64_from_bits({a[0]}), elapsed: f64_from_bits({a[1]}))=={a[2]}'
-        else: raise ValueError(line)
+        else:
+            import replay as generator
+            tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\t'+generator.case(kind,a)+'\n')
+            continue
         tests.append(f'pub fn test_ao_{kind}_{i}() -> bool:\n\treturn {expr}\n')
-    return '\n'.join(tests)
+    return '\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
@@ -86,7 +89,7 @@ def artifacts(tree,features):
                 paths.add(Path(path).parent)
     return libs,paths
 
-def overlay(tree,features,additions):
+def overlay(tree,features,additions,adapt=False):
     # Resolve Cargo's actual dependency filenames for each feature selection.
     libs,paths=artifacts(tree,features)
     crate=tree/'apple/origin'
@@ -96,6 +99,10 @@ def overlay(tree,features,additions):
     for name,addition in additions.items():
         with (out/'src'/name).open('a') as f: f.write('\n'+addition)
     args=['rustc','--test','--edition=2021','--crate-name','exact_apple_origin',out/'src/lib.rs','-o',work/'suite']
+    if adapt:
+        from adapter.install import install
+        install(out,work)
+        args+=['-Lnative='+str(work),'-lstatic=ao']
     for feature in features: args+=['--cfg',f'feature="{feature}"']
     for name in re.findall(r'^([\w-]+) = [\{"\d]',(crate/'Cargo.toml').read_text(),re.M):
         name=name.replace('-','_')
@@ -106,7 +113,7 @@ def overlay(tree,features,additions):
 
 def harvest(tree):
     exe=overlay(tree,[],{'clock.rs':Path('oracle/clock.rs').read_text()})
-    log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2)
+    log=run([exe,'ao_samples','--nocapture','--test-threads=1'],tree,2,env=dict(os.environ,TZ='UTC-2'))
     rows=re.findall(r'AO (.+)',log)
     assert rows
     path=Path('oracle/vectors.txt')
@@ -131,6 +138,9 @@ def main():
     suite=src+replay(rows)
     test(suite)
     report['seed_failures']=test(suite.replace('offset+elapsed','offset-elapsed'),True)
+    exe=overlay(tree,[],{},True)
+    result=run([exe,'--test-threads=2'],tree)
+    report['mixed_tests']=int(re.search(r'ok\. (\d+) passed',result).group(1))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__': main()

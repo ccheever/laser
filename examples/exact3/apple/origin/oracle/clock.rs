@@ -17,3 +17,34 @@ fn ao_samples() {
         println!("AO boot {} {} {word}", offset.to_bits(), elapsed.to_bits());
     }
 }
+
+#[test]
+fn ao_samples_wall() {
+    use std::time::Duration;
+    for readings in [
+        [0.,80.,80.,80.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],
+        [2.,3.,3.,4.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],
+        [8.,7.,1.,2.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],
+        [0.,9.,1.,5.,4.,6.,8.,10.,6.,9.,0.,3.,0.,3.,0.,5.],
+        [0.,9.,1.,9.,4.,11.,8.,14.,6.,11.,0.,4.,0.,3.,5.,7.],
+        [0.,9.,1.,9.,4.,11.,8.,14.,6.,11.,0.,4.,0.,3.,5.,6.],
+        [0., f64::NAN, 0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.],
+    ] {
+        let mut times=readings.into_iter();
+        let mut calls=0;
+        let (date,mid)=bracket_wall(&mut || times.next().unwrap(),&mut || {
+            let date=UNIX_EPOCH+Duration::from_secs(calls);
+            calls+=1;
+            date
+        });
+        print!("AO bracket {calls} {} {}",date.duration_since(UNIX_EPOCH).unwrap().as_secs(),mid.to_bits());
+        for t in readings { print!(" {}",t.to_bits()); }
+        println!();
+    }
+    for (s,ms) in [(10.,80.),(10.08,80.),(0.,0.),(1.5,1000.)] {
+        let date=UNIX_EPOCH+Duration::from_secs_f64(s);
+        let w=wall_time(date,ms).unwrap();
+        println!("AO wall {} {} {}",s.to_bits(),ms.to_bits(),w.epoch_at_zero.to_bits());
+        println!("AO zone 7200 {}",w.utc_offset.to_bits());
+    }
+}

@@ -1,0 +1,13 @@
+pub fn test_ao_open() -> bool:
+	for mode in 0..<4:
+		if ao_open(mode:, opened: true, supplied: false)!=0: return false
+	if ao_open(mode: 0, opened: false, supplied: false)!=0: return false
+	if ao_open(mode: 1, opened: false, supplied: false)!=5: return false
+	if ao_open(mode: 1, opened: false, supplied: true)!=4: return false
+	if ao_open(mode: 2, opened: false, supplied: false)!=7: return false
+	if ao_open(mode: 2, opened: false, supplied: true)!=6: return false
+	return ao_open(mode: 3, opened: false, supplied: false)==6
+
+pub fn test_ao_local() -> bool:
+	if not ao_local(9223372036854775807) or ao_local(9223372036854775808): return false
+	return ao_live(offset: 1000.0, elapsed: 4.0)==1004.0 and ao_zone(-90)==-1.5
