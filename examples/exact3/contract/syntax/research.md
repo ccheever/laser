@@ -1022,3 +1022,20 @@ refusals. The rerun rejected 21 targeted changes including the
 shift. Lean approved 1,613 of 2,702 sites on both targets with
 1,089 residual. Native integration passed 167 syntax tests and
 one dependent test. Logs are in scratch/cst-query.
+
+## Integrating public span and type operations
+
+Both cursor and lex drivers install K span projections, ordering,
+token conversion, decimal Display, TypeExpr Display and typed events.
+The adapter encodes type rows exactly as the Rust vector generator
+does. Constant constructors, the Rust Debug formatter and the
+caller's hashing algorithm remain in Rust. Keep lib.rs partial.
+
+The first adapter passed 168 integration tests while producing the
+wrong hexadecimal Debug output. A direct comparison failed with
+“stock/projections.txt installed/projections.txt differ: byte 3283,
+line 104”. The caller's x? and X? flags must reach each field. Use
+K coordinate words as input to Rust debug_struct. In scratch/lib-final
+all 168 integrations passed. All 64 coordinate pairs, 48 typed event
+selections and 110 type displays now match the unmodified crate.
+The earlier mismatch is in scratch/lib-only/hex-failed.log.
