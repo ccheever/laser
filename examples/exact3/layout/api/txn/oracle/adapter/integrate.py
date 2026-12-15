@@ -16,9 +16,25 @@ def producers(src):
     jobs=api/"jobs/oracle/adapter"
     sys.path.insert(0,str(jobs))
     from scheduler import install
+    import cold, shape
+    # Use the producers' public overlay recipe in this same workspace.
+    retire=src/"retirement.rs"
+    old=retire.read_text()
+    docs=old[old.index("    /// The owner"):old.index("    pub fn job(")]
+    retire.write_text((jobs/"retire.rs").read_text().replace("    pub fn job(",docs+"    pub fn job("))
     job=src/"job.rs"
-    merge=re.search(r"(?ms)^fn merge_revision\(.*?^}",(jobs/"writes.rs").read_text())[0]
-    job.write_text((install(job.read_text())+"\n"+merge+"\n").replace("jobs_k::ffi::","txn_k::"))
+    code=job.read_text().replace("budget.remaining.saturating_sub(1)","jobs_k::ffi::la_jobs_offer(budget.remaining).unwrap()")
+    code=install(code.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();"))
+    code=code.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
+    code=code.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
+    code=code.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
+    code=code.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
+    job.write_text(code+"\n"+(jobs/"writes.rs").read_text()+"\n"+(jobs/"stack.rs").read_text())
+    cold_path=src/"job/cold.rs"
+    cold_path.write_text(cold.install(cold_path.read_text()))
+    shape.install(src)
+    for path in (job,retire,cold_path,src/"job/shaping.rs",src/"incremental/state.rs"):
+        path.write_text(path.read_text().replace("jobs_k::","txn_k::"))
     obs=api/"observe/oracle/adapter"
     base=src/"incremental"
     body="\n".join((obs/name).read_text() for name in ["row.rs","observe.rs","summary.rs"])
