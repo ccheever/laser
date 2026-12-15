@@ -62,3 +62,17 @@ M7 failed with `Error: laser_test_vector_413` on ü. The unchanged program
 passed all 620 checks on Wasm and the three native arms. A separate
 git archive of symbols and types.lsrk passed the 620 native checks
 with RUST_TREE pointing to an absent directory.
+
+The fresh per-file sweep refused 134 of 136 seeded changes. The two
+equivalent changes are listed in mutation-survivors.tsv. The 20-byte
+decimal array fits any u64. A live symbol cannot produce the reserved
+unowned ledger key, so insertion and replacement agree for that key.
+All twelve sampled ledger faults failed, including the two allocation
+faults accepted in the earlier pass.
+
+The generated run compared 16 operations one million times each.
+All 42 directed faults and 14 adapter bypasses were rejected. Integration
+passed the 19 ledger tests, 12 additional Apple tool tests and 128
+dependent tests. The wider library still fails its Swift ceiling.
+See REPORT.md and integration.json for the original failure output and
+the separate baseline launch failure. Rung 3 remains unclaimed.

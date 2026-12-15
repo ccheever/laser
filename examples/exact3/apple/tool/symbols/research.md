@@ -180,3 +180,21 @@ and may panic at the Rust boundary. Sorted insertion can take quadratic
 time for reverse-ordered distinct keys. A large production map has not
 been benchmarked. These limits and the source ceiling prevent a shipping
 recommendation.
+
+## Integration rerun
+
+The original library passed 422 and failed two. The K overlay passed
+423 and failed one. Both runs exceeded the Swift source ceiling by
+66 lines. The unmodified library also returned the wrong launch
+refusal in the held console case. The launch test passed when repeated
+alone in each binary, and in the full K run. Its two-second deadline
+makes contention one possible cause. The failure log in integration.json
+remains the authority. The original ledger module passed all 19 tests.
+The four additional consumers passed 12 with 9 ignored. The dependent
+exact-macos passed 128 with 77 ignored.
+
+The first default check reached the evidence join before integration
+finished. It stopped with `RuntimeError: stale evidence integration.json`
+after rejecting all 42 directed faults. The separate stages must have
+the same source identity. The default check now marks summaries that
+came from a separate invocation.
