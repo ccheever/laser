@@ -39,10 +39,16 @@ r = replace(r,'pub fn owner(','''        let owners: Vec<_> = self.owners.iter()
 r = replace(r,'pub fn has_cue(', '        crate::gc::gc_schema_has_cue(&self.wire.words,kind.id).unwrap()')
 r = replace(r,'pub fn name(&self, id:', '''        let row=crate::gc::gc_schema_name(&self.wire.words,id).unwrap();
         self.wire.names.get(row as usize).copied()''')
+r = replace(r,'pub fn kinds(', (here/'kinds.rs').read_text())
+r = replace(r,'pub fn hz(', '        self.settings(true, hz as u64)')
+r = replace(r,'pub fn page_rows(', '        self.settings(false, rows as u64)')
+r = replace(r,'pub fn list(', '        self.append_registration(0, Some(list), None, None)')
+r = replace(r,'pub fn capability(', '        self.append_registration(1, list, Some(make), None)')
+r = replace(r,'pub fn capability_with_boundary(', '        self.append_registration(2, list, Some(make), Some(boundary))')
+r += (here/'registration.rs').read_text()
 r = replace(r,'pub fn saved_column(', '''        let wire=WireLists::lists(&self.lists);
-        let row=crate::gc::gc_registration_saved_column(&wire.words,id).unwrap();
-        if row==u32::MAX { return None; }
-        let slot=wire.words.chunks_exact(4).take(row as usize).filter(|r| matches!(r[0],1|2)).count();
+        let slot=crate::gc::gc_registration_saved_slot(&wire.words,id).unwrap() as usize;
+        if slot==u32::MAX as usize { return None; }
         let c=self.lists.iter().flat_map(|l|l.columns).nth(slot)?;
         Some((c,(c.kind)(64).shape()?))''')
 r = replace(r,'pub(crate) fn check_layouts(', (here/'layouts.rs').read_text())

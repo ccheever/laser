@@ -1,0 +1,5 @@
+file	line	was	became	reason
+layouts.lsrk	15	<	<=	Exactly four remaining bytes consume the field tag and leave no child. The next node check rejects the missing type or alternative length. Both paths return NONE before publishing an index.
+layouts.lsrk	30	<	<=	An array needs a child after its four length bytes. At equality the open stack fails the final check. Both paths return NONE and discard scratch.
+layouts.lsrk	33	<	<=	At exactly eight bytes only the record id fits. The following field count always fails. Both paths return NONE with unpublished scratch.
+rows.lsrk	39	r.code!=0	false	On a failed length read gd_read and gd_length both return zero. The zero-width branch cannot set a second error when n is zero. The common r.code check immediately below rejects the same reader before pushing any frame.

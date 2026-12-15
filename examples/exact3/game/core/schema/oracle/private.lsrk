@@ -261,3 +261,56 @@ pub fn test_gc_schema_collision_order() -> bool:
 	words[13]=7
 	let next=gc_schema_duplicates(rows: words.as_slice(), text: b"abcd")
 	return next.first==1 and next.second==3
+
+pub fn test_gc_schema_missing_cap() -> bool:
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	var caps: FixedArray[u32, 1]=fixed_new()
+	var scratch: FixedArray[u8, 5]=fixed_new()
+	let none=caps.as_slice()
+	let r=gc_registration_read_rows(shape: b"\x0b", caps: none.take(0), count: 1, src: b"\x01\x00\x00\x00a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	return r.code==0 and r.written==5 and scratch[4]==97
+
+pub fn test_gc_schema_append() -> bool:
+	let list=gc_registration_append(op: 0, lists: 1, makers: 4, bound: true)
+	if not list.ok or list.list!=1 or list.maker!=GC_SCHEMA_NONE or list.hook!=GC_SCHEMA_NONE: return false
+	let loose=gc_registration_append(op: 1, lists: 2, makers: 4, bound: false)
+	if not loose.ok or loose.list!=GC_SCHEMA_NONE or loose.maker!=4 or loose.hook!=GC_SCHEMA_NONE: return false
+	let tied=gc_registration_append(op: 2, lists: 2, makers: 5, bound: true)
+	if not tied.ok or tied.list!=2 or tied.maker!=5 or tied.hook!=5: return false
+	let missing=gc_registration_append(op: 0, lists: 2, makers: 0, bound: false)
+	let full=gc_registration_append(op: 1, lists: 2, makers: GC_SCHEMA_NONE, bound: true)
+	let full_hooks=gc_registration_append(op: 2, lists: 2, makers: GC_SCHEMA_NONE, bound: false)
+	let exhausted=gc_registration_append(op: 2, lists: GC_SCHEMA_NONE, makers: 0, bound: true)
+	let bad=gc_registration_append(op: 3, lists: 2, makers: 0, bound: true)
+	if missing.ok or full.ok or full_hooks.ok or exhausted.ok or bad.ok: return false
+	let hz=gc_registration_settings(hz: 0, rows: 512, change_hz: true, value: 4294967295)
+	let wide=gc_registration_settings(hz: hz.hz, rows: hz.rows, change_hz: false, value: 4294967360)
+	return hz.hz==4294967295 and hz.rows==512 and wide.hz==hz.hz and wide.rows==4294967360
+
+pub fn test_gc_schema_kinds() -> bool:
+	var words: FixedArray[u64, 32]=fixed_new()
+	words[0]=7
+	words[1]=4
+	words[4]=2
+	words[8]=5
+	words[12]=1
+	words[13]=42
+	words[16]=3
+	words[21]=5
+	words[24]=7
+	words[25]=6
+	words[28]=1
+	words[29]=22
+	let rows=words.as_slice()
+	let a=gc_schema_kinds(rows:, page_rows: 64, index: 0)
+	let b=gc_schema_kinds(rows:, page_rows: 64, index: 1)
+	let c=gc_schema_kinds(rows:, page_rows: 512, index: 2)
+	let none=gc_schema_kinds(rows:, page_rows: 512, index: 3)
+	let bad=gc_schema_kinds(rows:, page_rows: 0, index: 0)
+	if a.first!=0 or a.count!=2 or a.id!=4 or a.rows!=64: return false
+	if b.first!=2 or b.count!=0 or b.id!=5 or b.rows!=64: return false
+	if c.first!=2 or c.count!=1 or c.id!=6 or c.rows!=512: return false
+	if none.first!=GC_SCHEMA_NONE or bad.first!=GC_SCHEMA_NONE: return false
+	if gc_registration_saved_slot(rows:, id: 42)!=1: return false
+	if gc_registration_saved_slot(rows:, id: 0)!=GC_SCHEMA_NONE: return false
+	return gc_registration_saved_slot(rows:, id: 22)==2
