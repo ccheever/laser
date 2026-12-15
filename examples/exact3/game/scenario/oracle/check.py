@@ -4,16 +4,10 @@ from pathlib import Path
 
 s, target = (Path(os.environ[x]) for x in ('S','CARGO_TARGET_DIR'))
 r = Path(os.environ.get('R',s/'unused'))
-def pin():
-    if 'KPORT' in os.environ:
-        path=Path(os.environ['KPORT'])/'compiler-pin'
-        if path.exists(): return path.read_text().strip()
-    return os.environ.get('COMPILER_PIN','378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')
 laser = os.environ['LASER']
 bench = sys.argv[1:] == ['bench']
 log = []
-ev = dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-          laser=pin(), host=platform.platform(),
+ev = dict(host=platform.platform(),
           commands=log, rungs={}, passed=False)
 def run(*args, cwd=None, reject=False, env=None):
     args = list(map(str,args))
@@ -27,7 +21,23 @@ def run(*args, cwd=None, reject=False, env=None):
         raise RuntimeError(command)
     return p.stdout
 
+def commit(name, env, checkout):
+    if 'KPORT' in os.environ:
+        path=Path(os.environ['KPORT'])/(name+'-pin')
+        if path.is_file():
+            value=run('cat',path).strip()
+            log[-1]['command']='cat $KPORT/'+name+'-pin'
+            return value
+    if os.environ.get(env): return run('printenv',env).strip()
+    for parent in checkout.resolve().parents:
+        if (parent/'.git').exists():
+            return run('git','rev-parse','HEAD',cwd=parent).strip()
+    raise RuntimeError('Set '+env+' for a standalone binary or snapshot without Git metadata')
+
 def rust():
+    ev['rustc']=run('rustc','--version',cwd=r).strip()
+    ev['exact3']=commit('exact3','EXACT3_PIN',r)
+    assert ev['rustc'].startswith('rustc 1.100.1 '),ev['rustc']
     deps = ['scenario','core','data','render-core','replay','input']
     run('cargo','build','--offline','--locked','--release',*[a for d in deps for a in ('-p','exact-game-'+d)],cwd=r)
     release = target/'release'
@@ -57,6 +67,9 @@ def rust():
     return tests
 
 def main():
+    if sys.argv[1:]!=['build']:
+        ev['laser']=commit('compiler','COMPILER_PIN',Path(laser))
+        ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
     body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
                    for x in Path('modules').read_text().split())
@@ -120,7 +133,8 @@ def main():
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
                         controls=len(controls),tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
-    assert pin()==ev['laser']
+    assert commit('compiler','COMPILER_PIN',Path(laser))==ev['laser']
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==ev['compiler_sha256']
     ev['passed']=True
 try:
     main()

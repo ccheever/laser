@@ -15,12 +15,12 @@ game/scenario/src/start.rs,232,src,partial,2,start.lsrk,"K freezes tagged origin
 game/scenario/src/sweep.rs,349,src,complete,3,sweep.lsrk,"K schedules worker effects and samples, counts page deltas and ranks outcomes. Host supplies thread scope, snapshot operations and user callbacks."
 game/scenario/src/wasm.rs,132,src,complete,3,wasm.lsrk,"K owns buffer state, pin publication, allocation refusals, retries and retirement. Rust supplies backing addresses and invokes the drive API."
 game/scenario/src/why.rs,481,src,complete,3,types.lsrk why.lsrk,All classifications and owner matching. Borrowed producer and owner indices returned via adapter.
-game/scenario/tests/acceptance.rs,1482,test,replayed,3,run/types.lsrk start.lsrk,38 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/axis.rs,74,test,replayed,3,run/types.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/compositions.rs,139,test,replayed,3,run/types.lsrk start.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/content_start.rs,52,test,replayed,3,run/types.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/dense.rs,42,test,replayed,3,run/types.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/interface.rs,73,test,replayed,3,run/types.lsrk start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/oversized.rs,54,test,replayed,3,run/types.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/scratch.rs,63,test,replayed,3,run/types.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
-game/scenario/tests/wasm_drive.rs,191,test,replayed,3,run/types.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/acceptance.rs,1482,test,replayed,3,start.lsrk,38 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/axis.rs,74,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/compositions.rs,139,test,replayed,3,start.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/content_start.rs,52,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/dense.rs,42,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/interface.rs,73,test,replayed,3,start.lsrk,2 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/oversized.rs,54,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/scratch.rs,63,test,replayed,3,start.lsrk,1 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.
+game/scenario/tests/wasm_drive.rs,191,test,replayed,3,start.lsrk,6 cases returned from K through the partial overlay. Paths identify the first K return per case in evidence.json.

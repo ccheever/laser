@@ -65,6 +65,9 @@ pub fn test_sc_edges_observe() -> bool:
 	var input: FixedArray[u32,14]=fixed_new()
 	var result: FixedArray[u32,12]=fixed_new()
 	let facts=input.as_slice()
+	var small: FixedArray[u32,11]=fixed_new()
+	if sc_look(facts: facts.take(10),edit result: small.as_mut_slice())!=SC_NONE: return false
+	if sc_look(facts: facts.take(8),edit result: result.as_mut_slice())!=SC_NONE: return false
 	if sc_omitted(3)!=0 or sc_omitted(9)!=1: return false
 	if sc_look(facts: facts.take(11),edit result: result.as_mut_slice())!=SC_NONE: return false
 	return sc_look(facts:,edit result: result.as_mut_slice())==SC_NONE
@@ -109,6 +112,10 @@ pub fn test_sc_edges_shrink() -> bool:
 	st[0]=4
 	if sc_shrink(edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,hit: false,hash: 0)!=SC_NONE: return false
 	st[0]=1
+	for i in 5..<7:
+		st[i]=4
+		if sc_shrink(edit st: st.as_mut_slice(),times: time.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: 0,horizon: 1,limit: 9,hit: false,hash: 0)!=SC_NONE: return false
+		st[i]=0
 	st[1]=2
 	st[2]=2
 	st[4]=2
