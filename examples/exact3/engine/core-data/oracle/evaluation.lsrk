@@ -45,3 +45,23 @@ pub fn test_cd_parameter_bounds() -> bool:
 	if cd_parameter(index: 0, count: 0)!=CD_NONE: return false
 	if cd_parameter(index: 2, count: 2)!=CD_NONE: return false
 	return cd_parameter(index: 1, count: 2)==1
+
+pub fn test_cd_book_registry() -> bool:
+	var rows: Arena[u32]=arena_new(0)
+	var tiny: Arena[u32]=arena_new(4)
+	var slot=CdSampleSlot(linked: false, first: 0, count: 0, current: CD_NONE, projector: 0)
+	var ids: FixedArray[u32, 2]=fixed_new()
+	ids[0]=7
+	ids[1]=19
+	if cd_replace_sample(edit slot:, next: 1)!=CD_NONE: return false
+	if cd_link_sample(edit rows: tiny, edit slot:, projector: 1, initial: 5, resources: ids.as_slice()): return false
+	if tiny.len!=0 or slot.linked: return false
+	if not cd_link_sample(edit rows:, edit slot:, projector: 1, initial: 5, resources: ids.as_slice()): return false
+	if rows.at(slot.first+1)!=19 or slot.count!=2: return false
+	if cd_replace_sample(edit slot:, next: 5)!=CD_NONE: return false
+	if cd_replace_sample(edit slot:, next: 8)!=5 or slot.current!=8: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if not cd_account_seal(a: 0x0123456789abcdef, b: 1, edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"0123456789abcdef0000000000000001"): return false
+	if cd_account_cache(enabled: false, source: b"exactAccount"): return false
+	return cd_account_cache(enabled: true, source: b"exactAccount") and not cd_account_cache(enabled: true, source: b"other")

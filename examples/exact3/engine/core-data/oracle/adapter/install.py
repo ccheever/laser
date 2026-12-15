@@ -36,6 +36,12 @@ def install(src):
     p=src/"terminal_reload.rs"
     s=p.read_text()
     p.write_text(s[:s.index("/// Extract settled")]+Path("oracle/adapter/reload.rs").read_text())
+    replace("lib.rs",'format!("{:016x}{:016x}", draw(), draw())',"""{
+        let mut bytes=[0;32];
+        assert!(k::cd_account_seal(draw(),draw(),&mut bytes).unwrap());
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }""")
+    replace("book.rs",'r.source == "exactAccount"','crate::k::cd_account_cache(true,r.source.as_bytes()).unwrap()')
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
