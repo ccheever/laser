@@ -229,6 +229,8 @@ fn replay_got_packet(data: Slice[u8]) -> bool:
 				if s[0]!=row.read_u32_le(0): return false
 				op=got_web(edit s: s.as_mut_slice(), raster:, text: b"A", completed: row.read_u32_le(4))
 			if op!=4 and op!=5: return false
+			if (op==5)!=(row.read_u32_le(8)==0): return false
+			if s[3]!=cap*(1-j): return false
 			var n: u32=0
 			if op==4: n=s[0]
 			if n!=row.read_u32_le(8) or calls!=row.read_u32_le(12): return false
