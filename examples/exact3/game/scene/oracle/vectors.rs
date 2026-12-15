@@ -18,7 +18,7 @@ fn main() {
         n+=1;
     }
     emit("names", &bytes, n);
-    bundles(); probes(); headers(); index_cases();
+    bundles(); probes(); headers(); index_cases(); lantern();
 }
 fn emit(tag:&str, bytes:&[u8], n:usize) {
     print!("{tag} {n} ");
@@ -198,4 +198,54 @@ fn decoded_fields(b:&Bundle, bytes:&[u8]){
     let mut data=(bytes.len() as u32).to_le_bytes().to_vec();
     data.extend(bytes);data.extend(data::encode(&seeded));data.extend(&fields);
     emit("fields",&data,fields.len()/9);
+}
+
+include!(env!("SCENE_EXAMPLE"));
+
+fn lantern(){
+    use exact_game_core::{Game,data::Writer};
+    use exact_game_lantern_field::{authored::Authored,LanternField};
+    let (b,r,_)=example::digests();
+    assert_eq!((b,r),(0x78b1_bd51_91fe_cc18,0x2f56_275f_5773_2455));
+    let bytes=field::bundle();
+    let bundle:Bundle=data::decode(&bytes).unwrap();
+    let scenes=resolve::<Authored>(Scenes::new(bundle),&LanternField::registration()).unwrap();
+    let mut cases=vec![];
+    for (p,part) in scenes.bundle().parts.iter().enumerate(){
+        for i in 0..part.rows.len(){
+            let literal=scenes.literal(p,i);
+            let mut out=Writer::new();
+            let mut fill=vec![];
+            let mut spans=vec![];
+            scenes.assemble(p,i,&mut out,|source,w|{
+                let offset=w.as_bytes().len()-fill.len();
+                let start=w.as_bytes().len();
+                w.u32(u32::MAX);w.raw(&data::encode(&source));
+                fill.extend_from_slice(&w.as_bytes()[start..]);
+                spans.push((offset,fill.len()));
+            });
+            for n in [literal.len(),fill.len(),spans.len()]{cases.extend((n as u32).to_le_bytes());}
+            for (offset,end) in spans{
+                cases.extend((offset as u32).to_le_bytes());cases.extend((end as u32).to_le_bytes());
+            }
+            cases.extend(literal);cases.extend(fill);cases.extend(out.as_bytes());
+        }
+    }
+    let n=scenes.bundle().parts.iter().map(|p|p.rows.len()).sum();
+    let mut stream=b.to_le_bytes().to_vec();stream.extend(r.to_le_bytes());
+    stream.extend((bytes.len() as u32).to_le_bytes());stream.extend(&bytes);stream.extend(cases);
+    emit("lantern",&stream,n);
+    let mut d=vec![];let mut count=0;
+    let good=key_texts(b,["lamp","rich.1","b","a","c"]);
+    let mut inputs=vec![key_texts(b^1,["lamp"]),b"not texts".to_vec()];
+    for i in 0..=good.len(){inputs.push(good[..i].to_vec());}
+    let mut bad=good.clone();bad[16]=0xff;inputs.push(bad);
+    for v in inputs{
+        let owner=Scenes::new(scenes.bundle().clone());
+        let first=owner.name_keys(&v);
+        let second=owner.name_keys(&v);
+        d.extend((v.len() as u32).to_le_bytes());d.extend(b.to_le_bytes());
+        d.extend([first as u8,second as u8]);d.extend(v);count+=1;
+    }
+    emit("sidecars",&d,count);
 }

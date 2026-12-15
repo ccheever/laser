@@ -31,7 +31,7 @@ def digest(b):
 
 def rustc(source, output, *extra):
     args = ["rustc","--edition=2021","-O","-C","overflow-checks=yes",*libs]
-    for name in [crate,"core"]:
+    for name in [crate,"core","lantern_field","physics_kinematic"]:
         lib = "exact_game_"+name
         args.extend(["--extern",f"{lib}={native}/lib{lib}.rlib"])
     run(*args,here/"oracle"/source,"-o",out/output,*extra,cwd=game)
@@ -41,7 +41,7 @@ def results(log):
     assert counts
     return dict(zip(("passed","failed","ignored"), map(lambda x:sum(map(int,x)),zip(*counts))))
 
-build = run("cargo","build","--offline","--locked","--release","--message-format=json","-p",package,"-p","exact-game-core",cwd=game)
+build = run("cargo","build","--offline","--locked","--release","--message-format=json","-p",package,"-p","exact-game-core","-p","exact-game-lantern-field","-p","exact-game-physics-kinematic",cwd=game)
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
@@ -93,7 +93,9 @@ os.environ["LEAVES"]=str(out/"leaves.rs")
 original=game/crate/"src/refusal.rs"
 (out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
 os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")
-rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
+(out/"example.rs").write_text('#[path = '+json.dumps(str(game/crate/"examples/digest/mod.rs"))+'] mod example;\n#[path = '+json.dumps(str(game/'fixtures/lantern-field/examples/field/mod.rs'))+'] mod field;')
+os.environ["SCENE_EXAMPLE"]=str(out/"example.rs")
+rustc("vectors.rs","record")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)
 tests = source+"\n"+(here/"oracle/replay.lsrk").read_text()

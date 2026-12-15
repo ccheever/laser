@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/scene/examples/described_seed.rs,19,example,untouched,0,,Rust reference
-game/scene/examples/digest/mod.rs,92,example,untouched,0,,Rust reference
-game/scene/examples/scene_digest_wasm.rs,32,example,untouched,0,,Rust reference
+game/scene/examples/described_seed.rs,19,example,untouched,0,,Requires the reflection metadata pointer exported by the host.
+game/scene/examples/digest/mod.rs,92,example,partial,2,digest.lsrk lib.lsrk,"Bundle and resolved digests, assembled from original resolved spans. Rust owns resolution and world simulation."
+game/scene/examples/scene_digest_wasm.rs,32,example,partial,2,digest.lsrk lib.lsrk,"Bundle and resolved digests, assembled from original resolved spans. Rust owns resolution and world simulation."
 game/scene/src/bundle.rs,118,src,partial,2,bundle.lsrk,"K validates all structural bounds and decodes every field to typed cells, then writes canonical bytes from cells. Rust shape reflection and public Data integration remain."
 game/scene/src/keys.rs,221,src,partial,2,keys.lsrk,"K owns both AVL directories, remove-before-insert, counters and lookup. Rust supplies mark and query streams, revision and backing buffers."
-game/scene/src/lib.rs,352,src,partial,2,lib.lsrk,"Binary search. Assembly verified only. Rc resources, publication and typed codecs remain Rust."
+game/scene/src/lib.rs,352,src,partial,2,lib.lsrk,"K owns binary search and byte assembly. Rust owns resources, publication, codecs and callback invocation."
 game/scene/src/refusal.rs,37,src,partial,2,refusal.lsrk,"18 typed delivery signatures, ordered arguments, UTF-8 and wire output. Development formatting and delivery raising still in Rust."
 game/scene/src/resolve.rs,788,src,partial,2,resolve.lsrk,Format and rate. Node rows and table ordering used in adapter. Schema evolution and typed validation remain Rust.
 game/scene/src/spawn.rs,294,src,partial,2,spawn.lsrk,"Path grammar and identifiers. Staging, row filling and parent commit remain Rust."
