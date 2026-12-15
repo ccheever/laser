@@ -110,7 +110,7 @@ def span(v):
     return 1 if v=="None" else int(v[5:-1])
 put(src/"bin/sparse.in", str([4]+[x for r,c,h in cells for x in [int(r),span(c),span(h)]]))
 put(src/"bin/columns.in",columns)
-put(src/"bin/record.rs",join(["oracle/record.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/turn_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
+put(src/"bin/record.rs",join(["oracle/record.rs","oracle/generated.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/turn_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n// "+hashlib.sha256(production.encode()).hexdigest()+"\n")
 (src/"lib.rs").touch()  # The benchmark can share the target directory with another path copy.
 run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
@@ -119,6 +119,11 @@ exe = Path(env["CARGO_TARGET_DIR"])/"release/record"
 if bench:
     print(run(exe,"bench"),end="")
     sys.exit()
+generated=json.loads(run(exe,"generated"))
+assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_000_000
+generated["entries"]=["cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
+                      "cl_reservation_at","cl_reservation_write","cl_res_change"]
+(work/"generated.json").write_text(json.dumps(generated))
 vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 committed=(root/"oracle/vectors.txt").read_text()
@@ -184,7 +189,7 @@ result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=ru
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
             rungs={"1":dict(commands=commands["1"],lean=proof),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
-                            wasm=wasm,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
+                            wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()
