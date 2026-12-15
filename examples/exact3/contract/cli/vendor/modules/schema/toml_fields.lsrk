@@ -1,0 +1,151 @@
+// Field rules. Low byte is a loan tag, plus 128 for a list. The upper
+// byte specifies the missing-field default. Zero means required.
+fn ms_t_slot(types, defaults: Slice[u8], col: u32) -> u32:
+	if col>=types.len: return 0
+	var t=as_u32(types[col])
+	if col<defaults.len and defaults[col]!=45: t=t|(as_u32(defaults[col])<<8)
+	return t
+
+fn ms_t_rule(tag, v, col: u32) -> u32:
+	facets no_gc, fuel
+	if tag==10: return ms_t_slot(types: b"\x01\x01", defaults: b"", col:)
+	if tag==11: return ms_t_slot(types: b"\x01\x32\x03\x01", defaults: b"--fs", col:)
+	if tag==12: return ms_t_slot(types: b"\x01\x8b\x01", defaults: b"--s", col:)
+	if tag==13: return ms_t_slot(types: b"\x01\x81\x01", defaults: b"--s", col:)
+	if tag==14: return ms_t_slot(types: b"\x01\x8b\x32\x02\x81", defaults: b"----l", col:)
+	if tag==15: return ms_t_slot(types: b"\x01\x01\x67\x03\x8b\x32\x81\x8a\x81\x68\x03\x8e\x6b\xb4\x03\x03\x01", defaults: b"---fl-lllqfl0lffs", col:)
+	if tag==16: return ms_t_slot(types: b"\x01\x01\x32\x01", defaults: b"---s", col:)
+	if tag==17: return ms_t_slot(types: b"\x01\x01\x32\x33\xb4\x01", defaults: b"----ls", col:)
+	if tag==18: return ms_t_slot(types: b"\x01\x8b\x6a\x01", defaults: b"-l-s", col:)
+	if tag==19: return ms_t_slot(types: b"\x01\x32\x01", defaults: b"--s", col:)
+	if tag==20: return ms_t_slot(types: b"\x01\x01\x8b\x92\x93\xb4\x01", defaults: b"--lllls", col:)
+	if tag==21: return ms_t_slot(types: b"\x01\x01\x6d\x03\x01", defaults: b"---f0", col:)
+	if tag==22: return ms_t_slot(types: b"\x01\x81", defaults: b"", col:)
+	if tag==23: return ms_t_slot(types: b"\x65\x03\x01\x01\x01\x96\x6c", defaults: b"--000lr", col:)
+	if tag==24: return ms_t_slot(types: b"\x01\x69", defaults: b"", col:)
+	if tag==25: return ms_t_slot(types: b"\x01\x01\x01\x81\xb4\xb5\x81\x01", defaults: b"-s0lllls", col:)
+	if tag==26: return ms_t_slot(types: b"\x01\xe5\x97\xb5\x81", defaults: b"-l-ll", col:)
+	if tag==27: return ms_t_slot(types: b"\x01\x64\x01\x01\xe6\x98\x8c\x8d\x99\x9a\x8f\x90\x91\x94\x95", defaults: b"--ssllll--lllll", col:)
+	if tag==28: return ms_t_slot(types: b"\x01\x01\x36\x6e\x36\x03", defaults: b"-----f", col:)
+	if tag==50:
+		if v<2: return ms_t_slot(types: b"\x01", defaults: b"", col:)
+		if v==2: return ms_t_slot(types: b"\x01\x04\x04", defaults: b"-00", col:)
+		if v==3: return ms_t_slot(types: b"\x01\x05\x05", defaults: b"-00", col:)
+		if v<6: return ms_t_slot(types: b"\x01\x02", defaults: b"-0", col:)
+		if v==6: return ms_t_slot(types: b"\x01\x32", defaults: b"", col:)
+		if v==7: return ms_t_slot(types: b"\x01\x32\x02", defaults: b"--0", col:)
+		if v==8: return ms_t_slot(types: b"\x01\x01\x03", defaults: b"--f", col:)
+	if tag==51:
+		if v==0: return ms_t_slot(types: b"\x01\x02", defaults: b"-w", col:)
+		return ms_t_slot(types: b"\x01\x02", defaults: b"", col:)
+	if tag==52 and v!=0: return ms_t_slot(types: b"\x01\x01\x01", defaults: b"", col:)
+	if tag==53:
+		if v==0: return ms_t_slot(types: b"\x01\x01\x01\x03", defaults: b"---f", col:)
+		if v==1 or v==10 or v==13: return ms_t_slot(types: b"\x01\x01\x01", defaults: b"", col:)
+		if v==2: return ms_t_slot(types: b"\x01\x01\x81", defaults: b"", col:)
+		if v==3: return ms_t_slot(types: b"\x01\x01\x03", defaults: b"", col:)
+		if v==4: return ms_t_slot(types: b"\x01\x01\x01\x01", defaults: b"", col:)
+		if v==12: return ms_t_slot(types: b"\x01\x65\x81", defaults: b"", col:)
+	if tag==54:
+		if v==2: return ms_t_slot(types: b"\x01\x04", defaults: b"", col:)
+		if v==4: return ms_t_slot(types: b"\x01\x03", defaults: b"", col:)
+	return ms_t_slot(types: b"\x01\x01", defaults: b"", col:)
+
+fn ms_t_default(code: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if code==108: return ms_put(edit dst:, edit n:, v: b"[]")
+	if code==115: return ms_put(edit dst:, edit n:, v: b"\x22\x22")
+	if code==48: return ms_put(edit dst:, edit n:, v: b"null")
+	if code==102: return ms_put(edit dst:, edit n:, v: b"false")
+	if code==119: return ms_put(edit dst:, edit n:, v: b"16")
+	if code==113: return ms_put(edit dst:, edit n:, v: b"\x22queue\x22")
+	return ms_put(edit dst:, edit n:, v: b"\x22unattended\x22")
+
+fn ms_t_variant(text: Slice[u8], tag: u32) -> u32:
+	facets no_gc, fuel
+	var temp: FixedArray[u8,64]=fixed_new()
+	for i in 0..<14:
+		var n: u32=0
+		if not ms_case(tag:, index: i, edit dst: temp.as_mut_slice(), edit n:): return MS_NONE
+		if ms_is_text(a: temp.as_slice().take(n), b: text): return i
+	return MS_NONE
+
+fn ms_t_literal(e: Slice[u32], w: Slice[u8], p, tag: u32, edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	let k=e[p]
+	if tag==1 or tag>=100:
+		if k!=14: return 13
+		let v=w.tail(e[p+5]).take(e[p+7])
+		if tag>=100 and ms_t_variant(text: v, tag:)==MS_NONE: return 12
+		let size=base_quote(s: v, edit dst: dst.tail_mut(n))
+		if size<0: return -1
+		n+=as_u32(size)
+		return 0
+	if tag==3:
+		if k!=9: return 13
+		if e[p+8]==0:
+			if not ms_put(edit dst:, edit n:, v: b"false"): return -1
+		else:
+			if not ms_put(edit dst:, edit n:, v: b"true"): return -1
+		return 0
+	let value=ms_t_bits(e:, p:)
+	if tag==5:
+		if k!=7 and k!=8: return 13
+		var bits=value
+		if k==7: bits=f64_to_bits(i64_to_f64(as_i64(value)))
+		let size=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
+		if size<0: return -1
+		n+=as_u32(size)
+		return 0
+	if k!=7: return 13
+	if tag==2 and value>4294967295: return 13
+	let size=base_digits(bits: value, is_signed: true, edit dst: dst.tail_mut(n))
+	if size<0: return -1
+	n+=as_u32(size)
+	return 0
+
+fn ms_t_expected(tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if tag==1: return ms_put(edit dst:, edit n:, v: b"a string")
+	if tag==2: return ms_put(edit dst:, edit n:, v: b"u32")
+	if tag==3: return ms_put(edit dst:, edit n:, v: b"a boolean")
+	if tag==4: return ms_put(edit dst:, edit n:, v: b"i64")
+	if tag==5: return ms_put(edit dst:, edit n:, v: b"f64")
+	if tag>=128: return ms_put(edit dst:, edit n:, v: b"a sequence")
+	if tag==6: return ms_put(edit dst:, edit n:, v: b"unit")
+	if tag==8: return ms_put(edit dst:, edit n:, v: b"variant identifier")
+	if tag==7: return ms_put(edit dst:, edit n:, v: b"any value")
+	if tag>=100: return ms_put(edit dst:, edit n:, v: b"string or map")
+	if tag==54: return ms_put(edit dst:, edit n:, v: b"internally tagged enum PredicateTerm")
+	if tag>=10 and tag<=28:
+		if not ms_put(edit dst:, edit n:, v: b"struct "): return false
+		return ms_word(words: b"ResourceKey FieldDecl ShapeDecl EnumDecl CallbackDecl OperationDecl PublishedValueDecl StreamDecl ViewCommandDecl ViewEventDecl ViewDecl ActivationRoot SupportPredicate TargetSupport CoordinatorDecl SliceDecl ProviderDecl ModuleSchema ResponsePredicate", index: tag-10, edit dst:, edit n:)
+	return ms_put(edit dst:, edit n:, v: b"a schema field")
+
+// Serde unit variants also admit a single key with an empty payload.
+// A flattened map has already become serde Content at this point.
+fn ms_t_enum(e: Slice[u32], w: Slice[u8], p, tag: u32, flat: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	if e[p]>4:
+		if flat: return 13
+		return 51
+	let child=e[p+10]
+	if child==0 or e[child+11]!=0:
+		if flat: return 52
+		if child==0: return 53
+		return 54
+	err[0]=child
+	let name=w.tail(e[child+2]).take(e[child+4])
+	if ms_t_variant(text: name, tag:)==MS_NONE: return 50
+	let k=e[child]
+	if k>4 or e[child+10]!=0:
+		if flat:
+			err[1]=6
+			return 13
+		if k<=4: return 55
+		if k>6: return 57
+		if e[child+10]!=0: return 56
+	let size=base_quote(s: name, edit dst: dst.tail_mut(n))
+	if size<0: return -1
+	n+=as_u32(size)
+	return 0

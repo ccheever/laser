@@ -58,7 +58,12 @@ impl<'a> Emitter<'a> {
         self.block_body(body)
     }
 
-    pub(super) fn statement(&mut self, t: &[&str], has_else: bool) -> Result<bool> {
+    pub(super) fn statement(
+        &mut self,
+        t: &[&str],
+        has_else: bool,
+        contracted: bool,
+    ) -> Result<bool> {
         if !matches!(t[0], "if" | "else" | "while" | "for") {
             self.simple(t)?;
             return Ok(false);
@@ -98,7 +103,10 @@ impl<'a> Emitter<'a> {
             ["while", cond @ ..] => {
                 // Beam can lift reads ahead of a while. Put dynamic reads in
                 // the loop body, including the right side of a short circuit.
-                if has_reads(cond) {
+                // A generated break before an invariant would turn the
+                // clause into a statement. For these loops let Beam lower
+                // the entire condition, including its short circuits.
+                if !contracted && has_reads(cond) {
                     self.push("while true {");
                     for part in parts(cond, "and") {
                         if find(part, &["or"]).is_some() && find(cond, &["and"]).is_some() {
@@ -132,6 +140,9 @@ impl<'a> Emitter<'a> {
     fn block_body(&mut self, body: &[&str]) -> Result<bool> {
         if body.is_empty() {
             return Ok(true);
+        }
+        if body[0] == "invariant" {
+            return Err("place invariants at the start of an indented loop body".into());
         }
         self.simple(body)?;
         for _ in 0..=self.extra_blocks {

@@ -162,6 +162,7 @@ pub fn gr_line(data: Slice[u8], current: u64, started: bool) -> GrLine:
 			p.code=950
 			return p
 		p=gr_number(line: p, data: rest.take(n), limit: 65535)
+		if p.code!=0: return p
 		p.tag=as_u32(p.value)
 		p.body+=n+1
 	else if tag==0 or (tag==41 and rest.len!=0):

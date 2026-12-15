@@ -1,0 +1,13 @@
+[package]
+name = "caltrain-math-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+libm = "=0.2.16"
+
+[workspace]

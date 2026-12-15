@@ -25,7 +25,7 @@ for space, 4 for other I/O, 5 for denied, 6 for a malformed history and
   with that same index after the requested close. A crash discards the
   operation without cleanup.
 * Op 0 returns the status with progress in a and remaining bytes in b.
-  Op 1 requests a larger byte loan. Op 2 creates exclusively with mode
+  Op 1 requests a larger byte loan. For publication op 2 creates exclusively with mode
   0600. Op 3 closes. Op 5 reads metadata without following a link.
   Op 9 unlinks, 11 renames, 13 writes at the requested position, 17
   syncs the writer and 22 syncs the destination parent. The path pair
@@ -50,6 +50,31 @@ Use fh_parent_len(path) to obtain the raw prefix for the directory
 sync after a successful rename. A single relative leaf has an empty
 parent. An empty path or the root has no parent and returns u32::MAX.
 Keep the original path loan until the sync has finished.
+
+Use fh_metadata_step(edit state, request, completions) with command
+106 for a no-follow metadata lookup or 107 for an observed read.
+Bit 1 of the flags enables the observer. Op 19 requests a callback for
+the command in a. Bit 2 simulates ReadStops on a read callback error.
+Use the same cancellation flag and completion index as publication.
+A successful lookup returns a equal to one for present and zero for
+absent. Only ENOENT from op 5 means absent. A callback error ends the
+operation before that lookup. On an observed read failure, a contains
+the payload flags from fh_names_state. Publish the first error and
+stop messages indicated by those bits.
+
+Use fh_read_step(request, completions, bytes) for command 104 to read a
+whole file and 105 to read a 16-byte identity from the kernel source.
+The path belongs to the caller. Use the same completion and cancellation
+rules as publication. Op 2 with flags zero opens for reading. Op 12
+requests a sequential read of at most b bytes into the loan at a.
+A retry after op 1 retains the entire prefix and all completions. Op 3
+closes the descriptor even on refusal or cancellation. Return a single
+read result per completion including interruptions, short transfers and
+EOF. When op is zero and flags is zero the first a bytes are complete.
+Status 1 means missing, 2 premature EOF on an identity and 8 no room
+for another EOF probe at the u32 limit. Keep the prefix private on a
+nonzero status. The reader is intended for the small metadata files
+opened by name.
 
 Use fh_write_step(request, completions, bytes) for a single positioned
 write on a borrowed descriptor. Op 13 carries the source offset in a,

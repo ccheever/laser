@@ -8,10 +8,9 @@ a baseline only. Include job and adapter costs. No replacement claim.
 ## Fraction search
 
 Eight harvested width sequences passed native, forced ASan/UBSan and Pilot
-after a failed run exposed a missing u64 conversion. The local tracks
-dependency in track_math.lsrk uses LuWide from the lead's unit snapshot
-and reduces to the leading 32 bits plus a sticky bit before binary32
-rounding. Candidate indices are axis-local. Overlapping intrinsic searches
+after a failed run exposed a missing u64 conversion. The current join uses the
+tracks group's math.lsrk and stages.lsrk. The shared conversion rounds
+two-limb integers directly to binary32. Candidate indices are axis-local. Overlapping intrinsic searches
 must reset every visited flex flag. This slice covers definite inputs only.
 
 ## Finalization
@@ -57,9 +56,43 @@ initially reported `FAIL test_gd_sz_recent: pilot=Ok(0)` in all three
 arms because the synthetic group lacked an active minimum stage. It
 now supplies the auto-minimum flag. The other private probes cover a
 nonzero refusal slot, a stale frozen flag and exhausted arena pushes.
-An exhausted arena is tested after filling it to refusal because Pilot
-and native capacities can differ. The successful production path uses
-unbounded arenas. No system allocator fault was injected.
+Probes fill budgeted stores to refusal and also use one-byte loans
+for records too large to fit. Production uses growing arenas. No
+system allocator fault was injected.
+
+## Independent audit preparation
+
+A joint build initially reported LSR0101 on LuWide. The join now reads
+types before unit lib and core_power before percentage. The standalone
+owner consumes the published track helpers. Sizing retains its own
+per-track plan because the track draft interface caps a spread at
+4,096 entries. The original sizing code also handles longer axes.
+
+On the first updated build Cargo linked a previous native archive,
+reporting `rust-lld: error: undefined symbol: laser_host__ko8_GdSizing_0c85732a183fa353_method10`.
+The overlay gets a fresh target per run so generated owner symbols
+and bindings come from the same build. All outputs live under the
+configured target directory. The clean archive needs no Git metadata
+for the port. Tool provenance comes from the compiler checkout and
+the Rust toolchain selected for the reference run.
+
+A temporary instrumented build found that grid and block together
+reached 58 of 60 functions and methods. They missed the owner intrinsic
+method and its prefix query. The check now runs the same Rust trace
+driver against the adapter and compares all 64 rows byte for byte.
+A six-word read supplies the track state that the reference driver
+reads directly. A separate generated-session test drives each trace
+from the committed input words and checks each result.
+
+A signed slice in an owner failed with `native K build: unsupported
+owner slice or mode`. The request now returns a presence bit and writes
+the signed line as u64 bits, making i64::MIN a valid line. K rejects
+axes longer than INT32_MAX minus one before construction because the
+prefix array has one extra slot. Item counts and indices cross the
+bridge at full width and are checked before narrowing. Provider failure
+beats a missing input record. Malformed output buffers and counts fail
+before the step consumes a provider answer. Tests cover those priorities,
+discard of refused drafts and reuse after destruction.
 
 ## Portable build
 
@@ -106,3 +139,26 @@ SpaceId(0). The complete left and right tree dumps match across builds.
 Their joint SHA-256 is recorded under supplemental in evidence.json.
 This failure remains unresolved in the pin and is excluded from passing
 totals. The million-line clamp and link-map tests remain ignored.
+
+## Seeded faults
+
+The default kmutate run tried 40 changes per implementation file with
+seed 1. It used the five production files in SOURCES joined with the
+track and unit helpers, plus the separate owner join for owner.lsrk.
+The command in README reconstructs both checks. No change timed out.
+
+| File | Initially refused | New regressions | Equivalent |
+|---|---:|---:|---:|
+| axis.lsrk | 37 | 1 | 2 |
+| flex.lsrk | 37 | 2 | 1 |
+| groups.lsrk | 40 | 0 | 0 |
+| spread.lsrk | 37 | 2 | 1 |
+| step.lsrk | 36 | 4 | 0 |
+| owner.lsrk | 40 | 0 | 0 |
+
+Of 240 faults, 227 initially failed the copied check. Nine more now
+have dedicated regressions at the end of oracle/mutations.tsv. These
+exercise allocation failure propagation, candidate reuse, the empty
+freeze pass, a zero-size spread, plan length, the fit-content cap and
+the internal prepare result. Four substitutions preserve the result
+even at equality. See [the reasoning](mutation-survivors.tsv).

@@ -27,10 +27,21 @@ driver() {
     --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" "$@" -o "$here/$name"
 }
 python3 "$group/oracle/inputs.py"
+python3 -B "$group/oracle/adapter/project.py"
+export WALK_LOANS="$here/loans.rs"
+if [[ ${1:-} == bench ]]; then
+  source "$group/oracle/bench.sh"
+  exit
+fi
+driver vectors -C opt-level=0
+./vectors | sed 's/ $//' >vectors.txt
+cmp vectors.txt "$group/oracle/vectors.txt"
+python3 "$group/oracle/replay.py" >vectors.lsrk
 driver binds
 ./binds >binds.txt
 cmp binds.txt "$group/oracle/binds.txt"
 python3 "$group/oracle/binds.py" >binds.lsrk
-cat walk.lsrk binds.lsrk >cases.lsrk
+cat walk.lsrk binds.lsrk "$group/tests.lsrk" "$group/oracle/replay.lsrk" vectors.lsrk >cases.lsrk
 "$LASER" test cases.lsrk | tee parity.log
+source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"

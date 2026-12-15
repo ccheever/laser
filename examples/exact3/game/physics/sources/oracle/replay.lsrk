@@ -1,0 +1,19 @@
+fn ps_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32, 28]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let count=data.read_u32_le(at+8)
+		at=at+12
+		for i in 0..<n:
+			a[i]=data.read_u32_le(at)
+			at=at+4
+		let got=ps_bounds(op:, a: a.as_slice(), edit dst: dst.as_mut_slice())
+		if got!=count: return false
+		for j in 0..<count:
+			if dst[j]!=data.read_u32_le(at): return false
+			at=at+4
+	return at==data.len

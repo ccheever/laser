@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/lib.rs,1418,src,partial,1,../types.lsrk,M Fault and verdict data plus fault status conversion. Session and turn execution remain in Rust.
+engine/core/src/document.rs,132,src,untouched,0,,M session
+engine/core/src/stepped.rs,644,src,untouched,0,,M session
+engine/core/src/window.rs,239,src,partial,1,../types.lsrk,M window request tags. Operations remain in Rust.
+engine/core/tests/slot_identity.rs,718,test,untouched,0,,M session
+engine/core/tests/txn_refusal.rs,436,test,untouched,0,,M session
+engine/core/tests/txn_refusal/support.rs,247,test,untouched,0,,M session
+engine/core/tests/release_observation/check.rs,57,test,untouched,0,,M session

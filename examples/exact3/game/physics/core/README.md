@@ -161,6 +161,6 @@ The 3,450 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
 programs use 950 lines. The adapter uses 461 Rust and 1,009 Python
 lines. Build, traversal and evidence scripts add 804 Python lines.
-The checks use 1,157 K lines including shape fixtures, eight lines of
+The checks use 1,162 K lines including shape fixtures, eight lines of
 JavaScript and 13 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

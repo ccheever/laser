@@ -1,0 +1,699 @@
+// Shared value layouts. Owner indices are local to their loan. See PLAN.md.
+// @ref LLP 0040.001.000#what-can-cross-a-file-boundary — import only plain integer fields.
+
+pub record RcSpan:
+	first: u32
+	count: u32
+
+pub record RcProgress:
+	status: u32
+	completed: u64
+	remaining: u64
+	detail: u32
+
+pub record RcRefusal:
+	code: u32
+	first: u32
+	count: u32
+
+pub record RcArgument:
+	kind: u32
+	bits: u64
+	first: u32
+	count: u32
+
+pub record RcScope:
+	overlay: u8
+	view: u32
+
+pub record RcHandle:
+	slot: u32
+	generation: u32
+
+pub record RcRenderer:
+	identity: u64
+	session: u32
+	generation: u32
+
+pub record RcProducer:
+	renderer: u64
+	owner: u32
+	kind: u32
+	state: u32
+
+pub record RcSeat:
+	view: u32
+	epoch: u64
+	generation: u32
+
+pub record RcStamp:
+	world: u64
+	overlay: u64
+	settled: u8
+	target: u32
+
+pub record RcLookRow:
+	known: u8
+	owner: u32
+	look: u64
+	value: u32
+
+pub record RcChanges:
+	scope: u32
+	first: u32
+	count: u32
+	placed: u32
+	placed_count: u32
+	tick: u64
+	has_previous: u8
+	previous_tick: u64
+	starts_over: u8
+	restart: u32
+
+pub record RcOrderedChange:
+	row: u32
+	gone: u32
+
+pub record RcRecords:
+	producer: u32
+	scope: u32
+	epoch: u64
+
+pub record RcRegistrar:
+	producer: u32
+	epoch: u64
+
+pub record RcAdding:
+	session: u32
+	epoch: u64
+
+pub record RcPlace:
+	pose: u32
+
+pub record RcPosePair:
+	before: u32
+	now: u32
+
+pub record RcPoseRange:
+	first: u32
+	owner: u32
+	renderer: u64
+	len: u32
+	generation: u32
+
+pub record RcGeometryId:
+	index: u32
+	owner: u32
+	renderer: u64
+
+pub record RcPayloadId:
+	index: u32
+	len: u32
+	owner: u32
+	renderer: u64
+	generation: u32
+
+pub record RcBoundId:
+	index: u32
+	owner: u32
+	renderer: u64
+
+pub record RcClipId:
+	slot: u32
+	owner: u32
+	renderer: u64
+	generation: u32
+
+pub record RcPipelineId:
+	index: u32
+
+// Opaque ids index owner rows. Optional ids use explicit presence bits in flags.
+// Record flags, low to high, are payload, poses and count. Draw adds clip id, pose order and told pose.
+
+pub record RcRecord:
+	pose: u32
+	flags: u32
+	payload: u32
+	words0: u32
+	words1: u32
+	poses: u32
+	sort: u64
+	clip: u32
+	count: u32
+
+pub record RcDraw:
+	sort: u64
+	flags: u32
+	payload: u32
+	words0: u32
+	words1: u32
+	poses: u32
+	clip: u32
+	clip_id: u32
+	count: u32
+
+pub record RcOrderEntry:
+	sort: u64
+	owner: u32
+	part: u32
+	slot: u32
+
+pub record RcOwnerChange:
+	owner: u32
+	part: u32
+	scope: u32
+	removed: u8
+
+pub record RcGeometry:
+	layout: u32
+	vertices: u32
+	indices: u32
+	elements: u32
+	arrival: u32
+	reaches: u32
+
+pub record RcIndexRange:
+	first: u32
+	count: u32
+	base_vertex: i32
+
+pub record RcMirror:
+	root: u32
+	stride: u64
+	elements: u32
+	bytes: u64
+	dirty: u32
+
+pub record RcDirtyRun:
+	first: u32
+	end: u32
+
+pub record RcLayerWrite:
+	slot: u32
+	array: u32
+	layer: u32
+	mip: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	row: u32
+
+pub record RcWaiting:
+	owner: u32
+	scope: u32
+	shelf: u32
+	ready: u8
+
+pub record RcRetainedDraw:
+	owner: u32
+	record: u32
+	pair: u32
+
+pub record RcBox3:
+	lo_x: u32
+	lo_y: u32
+	lo_z: u32
+	hi_x: u32
+	hi_y: u32
+	hi_z: u32
+
+pub record RcCell:
+	axis: u32
+	first: u32
+	count: u32
+
+pub record RcPlacement:
+	code: u32
+	cell: u32
+	bounds: u32
+	settle: u8
+
+// Role Color=0 DepthOnly=1. Blend Opaque=0 Alpha=1 Add=2. Sampled Color=0 Depth=1.
+
+pub record RcRole:
+	tag: u32
+
+pub record RcBlend:
+	tag: u32
+
+pub record RcSampled:
+	tag: u32
+
+pub record RcSample:
+	binding: u32
+	texture: u32
+	kind: u32
+
+pub record RcStepPipeline:
+	color_only: u8
+	has_filter: u8
+	filter_binding: u32
+
+pub record RcStepPipelines:
+	first: u32
+	count: u32
+
+pub record RcPipeline:
+	role: u32
+	vertex: u32
+	fragment: u32
+	has_fragment: u8
+	layout: u32
+	procedural: u8
+	blend: u32
+	depth_write: u8
+	samples: u32
+	sample_count: u32
+	linear: u8
+	cull_back: u8
+	cull_front: u8
+	bias_constant: i32
+	bias_slope: u32
+	back_to_front: u8
+	lazy: u8
+
+pub record RcRegistered:
+	renderer: u64
+	owner: u32
+	name: u32
+	declarations: u32
+
+pub record RcBatch:
+	pipeline: u32
+	has_counted: u8
+	counted: u32
+	repetitions: u32
+	geometry: u32
+	has_range: u8
+	first: u32
+	count: u32
+	base_vertex: i32
+	keys_start: u64
+	keys_end: u64
+
+pub record RcCheckedBatch:
+	pipeline: u32
+	geometry: u32
+	indexed: u8
+	first: u32
+	count: u32
+	base_vertex: i32
+	spans: u32
+	span_count: u32
+	clips: u32
+	clip_count: u32
+	scope: u32
+	deferred: u8
+
+pub record RcPass:
+	view_id: u32
+	width: u32
+	height: u32
+	producer: u32
+	scope: u32
+	scheduled: u32
+	collected: u32
+
+pub record RcPlan:
+	producer: u32
+	batches: u32
+	count: u32
+
+pub record RcOrder:
+	pass_id: u32
+	matrix: u32
+	batches: u32
+	count: u32
+	moving: u8
+	drawn: u8
+
+// Names and arrays are caller table indices. Name 1=color, 2=depth. Matrix points to 16 raw words.
+// Camera View=0 Matrix=1 Screen=2. Target View=0 Depth=1 Color=2 Linear=3.
+
+pub record RcExtent:
+	width: u32
+	height: u32
+
+pub record RcTile:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record RcPassCamera:
+	tag: u32
+	matrix: u32
+
+pub record RcPassTarget:
+	tag: u32
+	name: u32
+	width: u32
+	height: u32
+
+pub record RcPostDraw:
+	pipeline: u32
+	ordinal: u32
+
+// ScheduledPass uses inline target and depth source descriptors. Pipeline zero means no effect.
+// Tag one means the ordinary effect. Step i has tag i+2. Absent payloads are zeroed.
+
+pub record RcScheduledPass:
+	name: u32
+	role: u32
+	camera: u32
+	matrix: u32
+	target: u32
+	target_name: u32
+	width: u32
+	height: u32
+	has_color: u8
+	red: u32
+	green: u32
+	blue: u32
+	alpha: u32
+	clear_depth: u8
+	color_only: u8
+	reads: u32
+	read_count: u32
+	pipeline: u32
+	ordinal: u32
+	has_depth_from: u8
+	depth_from: u32
+	depth_name: u32
+	depth_width: u32
+	depth_height: u32
+	encoded_only: u8
+	has_tile: u8
+	x: u32
+	y: u32
+	tile_width: u32
+	tile_height: u32
+	clear_only: u8
+
+pub record RcFrameAt:
+	view: u32
+	camera: u32
+	width: u32
+	height: u32
+	tick: u64
+	phase: u32
+
+pub record RcDepthTarget:
+	name: u32
+	width: u32
+	height: u32
+	tiled: u8
+
+pub record RcDepthTile:
+	target: u32
+	matrix: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record RcFitted:
+	targets: u32
+	count: u32
+	cameras: u32
+	tiles: u32
+	tile_count: u32
+
+pub record RcFramePosePair:
+	ends: u32
+
+pub record RcFrameData:
+	scope: u32
+	producer: u32
+	writer: u32
+	buffers: u32
+	rows: u32
+	fresh: u8
+	moving: u8
+	now_only: u8
+
+pub record RcFacts:
+	width: u32
+	height: u32
+	scale: u32
+	pixel: u32
+	camera: u32
+	before: u32
+
+pub record RcPixelView:
+	width: u32
+	height: u32
+	integer_scale: u8
+	bars: u32
+	snapping: u8
+
+pub record RcViewMath:
+	matrix: u32
+	width: u32
+	height: u32
+	phase: u32
+	pixel: u32
+
+pub record RcPixelMath:
+	width: u32
+	height: u32
+	x: u32
+	y: u32
+	viewport_width: u32
+	viewport_height: u32
+	camera: u32
+	snapping: u8
+
+// Text ids point to validated UTF-8 spans. Keys point to 32 bytes. FieldBlend Blend=0 Step=1.
+
+pub record RcShader:
+	name: u32
+	text: u32
+
+pub record RcShaderSnippet:
+	name: u32
+	source: u32
+	digest: u64
+	fields: u32
+	count: u32
+
+pub record RcSnippetField:
+	name: u32
+	blend: u32
+
+pub record RcFieldBlend:
+	tag: u32
+
+pub record RcSelection:
+	name: u32
+	words: u32
+	count: u32
+
+pub record RcRow:
+	key: u32
+	text: u64
+
+pub record RcTableBuilder:
+	root: u32
+	provenance: u32
+
+pub record RcShaderKeys:
+	root: u32
+	count: u32
+
+pub record RcPreparedKeys:
+	renderer: u64
+	slots: u32
+	keys: u32
+	found: u32
+	pixel: u32
+
+// Device handles index generation-checked GPU tables. Writer byte accounting is independent of command count.
+
+pub record RcWriter:
+	commands: u32
+	count: u32
+	bytes: u32
+	length: u32
+	written: u64
+
+pub record RcTargetKey:
+	tag: u32
+	id: u64
+	generation: u32
+
+pub record RcTarget:
+	texture: u32
+	view: u32
+	width: u32
+	height: u32
+
+pub record RcNamed:
+	texture: u32
+	view: u32
+	width: u32
+	height: u32
+	format: u32
+	attachment: u32
+
+pub record RcAttachment:
+	view: u32
+	depth: u32
+	format: u32
+	samples: u32
+
+pub record RcMadePipeline:
+	handle: u32
+	inputs: u32
+
+pub record RcImage:
+	binding: u32
+	width: u32
+	height: u32
+	rgba: u32
+	levels: u32
+
+pub record RcGpu:
+	generation: u32
+	root: u32
+	format: u32
+	samples: u32
+	next_id: u64
+
+pub record RcEmit:
+	writer: u32
+	producer: u32
+	view: u32
+	pipelines: u32
+	bound: u32
+
+pub record RcReported:
+	scope: u32
+	producer: u32
+	tick: u64
+	phase: u32
+	report: u32
+
+pub record RcPosed:
+	owner: u32
+	record: u32
+	payload: u32
+	pose: u32
+	endpoints: u32
+	pair: u32
+	phase: u32
+
+pub record RcPlaced:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	depth: u32
+	layer: i32
+	tint: u32
+
+pub record RcSeen:
+	owner: u32
+	producer: u32
+	overlay: u8
+	record: u32
+	placed: u32
+
+pub record RcRejected:
+	owner: u32
+	producer: u32
+	overlay: u8
+	reason: u32
+
+pub record RcCapacity:
+	producer: u32
+	code: u32
+	used: u64
+	peak: u64
+	capacity: u32
+	refused: u64
+
+pub record RcParameterReport:
+	name: u32
+	stepped: u8
+	v0: u32
+	v1: u32
+	v2: u32
+	v3: u32
+
+pub record RcEffectReport:
+	name: u32
+	parameters: u32
+	count: u32
+
+pub record RcTotals:
+	records: u64
+	draws: u64
+	passes: u64
+	bytes_uploaded: u64
+
+pub record RcLookReport:
+	tick: u64
+	phase: u32
+	width: u32
+	height: u32
+	pixel_grid: u32
+	seen: u32
+	particles: u32
+	rejected: u32
+	capacities: u32
+	effects: u32
+	totals: u32
+
+pub record RcParticlePlace:
+	depth: u32
+	tint: u32
+	tick: u64
+	phase: u8
+
+pub record RcRenderCounters:
+	geometry_scope_probes: u64
+	geometry_user_set_ops: u64
+	geometry_user_visits: u64
+	geometry_user_sets0: u64
+	geometry_user_sets1: u64
+	forget_visits: u64
+	target_visits: u64
+	drawn_pose_admissions: u64
+	arrival_work0: u64
+	arrival_work1: u64
+	arrival_work2: u64
+	bytes_uploaded: u64
+	poses_written: u64
+	pose_rows_visited: u64
+	producer_pose_visits: u64
+	producer_pose_probes: u64
+	order_keys_evaluated: u64
+	order_entries_written: u64
+	record_key_comparisons: u64
+	record_uses_counted: u64
+	pose_set_visits: u64
+	pose_set_lookups: u64
+	pose_mirror_writes: u64
+	logical_pose_writes: u64
+	free_run_steps: u64
+	records_written: u64
+	records_removed: u64
+	payloads_written: u64
+	payloads_live: u64
+	frame_bytes: u64
+	arenas_grown: u64
+	draws: u64
+	passes: u64
+	named_targets_made: u64
+	named_targets_released: u64
+	named_targets_visited: u64
+	sampling_group_comparisons0: u64
+	sampling_group_comparisons1: u64
+	layer_bytes: u64
+
+// Development only. Zero disables injection. Other tags follow faults.rs in declaration order from one.
+
+pub record RcRenderFault:
+	tag: u32
