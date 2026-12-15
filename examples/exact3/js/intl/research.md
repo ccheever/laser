@@ -476,3 +476,47 @@ mutation timed out. Among the 109 [survivor explanations](mutation-survivors.tsv
 implementation, adapter and tests. The remaining 27 document equivalent
 results for the changed operation. The sweep exits nonzero when any
 change survives. The main check separately tests the 90 targeted faults.
+
+## Archive results
+
+I exported the repository root at `af59efad9` with `git archive`
+and ran the full check and benchmark on Linux x86-64 with fresh
+target and cache directories. The K build also passed in that archive
+with the Rust tree and reference pin unset. I compared SHA-256 hashes
+and modification times of all 65 exported crate files after each step.
+They were unchanged. A second archive at `c88af707d` built both K
+targets and the Pilot driver with the Rust tree unset and passed 186
+groups plus three snapshot tests. Its crate files were also unchanged.
+I did not run on macOS arm64.
+
+The [evidence](evidence.json) records compiler commit
+`378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 290 / 248 | 597 / 280 |
+| Decimal and options | 30 | 11 | 168 / 159 | 257 / 159 |
+| Full formatter | 133 | 59 | 1,398 / 1,530 | 2,909 / 1,759 |
+
+Each of the 186 groups passed under native O3, native ASan/UBSan,
+Pilot and Node Wasm32. The suite rejected all 90 targeted changes.
+The four original catalogue tests and the collator test passed on
+both the Rust reference and the K adapter. Two native consumers agreed
+byte for byte across 4,616 public results and 8,400 calendar results.
+The formatter includes both smaller modules, so the proof counts
+overlap. Native verification covers the library and Wasm includes tests.
+
+The [raw samples](oracle/bench-audit.txt) include a Rust control.
+The first launcher gave the benchmark a 24,536 KiB high-water mark.
+Increasing the parent process allocation by 32 MiB increased the
+reported child peak by the same amount. A small C launcher now uses
+`fork`, `execv` and `wait4` to separate the benchmark from the Python
+driver. I reran `check.sh bench` in an archive of `1acca1cfa`.
+All exported crate files retained their hashes and modification times.
+
+For 20,000 paired conversions the median Rust time was 6.920 ms,
+K took 12.564 ms and the Rust control took 6.898 ms. Rust was faster
+in eight of nine pairs. Peak RSS of the entire benchmark was 2,348 KiB.
+This includes both implementations and host allocation. The measurement
+covers only this conversion workload on a shared host.
