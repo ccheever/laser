@@ -8,3 +8,4 @@ decisions.lsrk	4	<	<=	At equality with serial (second comparison) the difference
 rows.lsrk	100	and	or	Entity keys always have span zero. Equal instance spans refer to the same immutable bytes so comparing them cannot change the result.
 rows.lsrk	165	>=	>	At equality the loop range is empty and the next return also yields end.
 transaction.lsrk	172	>	>=	At zero count the expire helper copies zero words and its return is unused.
+publish.lsrk	125	<	<=	At equality the u32 value is 4294967295, exactly GC_LOOKS_NONE returned by the fallback. Larger slots still take the fallback.
