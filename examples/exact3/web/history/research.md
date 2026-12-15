@@ -67,6 +67,31 @@ the plan, action access sets or mounted view.
   adapter. Rust's escaped diagnostic spelling uses a committed range table
   regenerated over all Unicode scalars during the check.
 
+## Audit follow-up
+
+A test that only samples bare panes cannot detect an unconditional
+claim to modal presentation. The new probes start from the compiled
+declared-split fixture. They change the presence of the key, back and
+presentation bindings independently. Rust evaluates its own pane,
+placeholder, modal, modal ownership, two property ownership decisions
+and width. K receives the projected input and must reproduce all
+fourteen bytes. The initially hand-written site model is gone. The same
+fixture supplies all four combinations of persistence and owner state.
+Only an unowned persisted slot can satisfy a valid settings reference.
+
+Rust skips quoted spans before trying a token replacement. An empty
+source never enters the loop. An empty needle at an unquoted byte makes
+no progress in Rust, even after a quoted prefix. K returns -3 there.
+The fixture for this refusal runs separately from the harvested Rust
+answers. The empty and wholly quoted cases run through both languages.
+
+The generated bindings contain unsafe calls. The private Rust probe
+keeps the crate's forbid(unsafe_code) and links a separate rlib via
+Cargo's final rustc invocation. The driver reads the actual test program
+and dependency paths from Cargo's JSON output. It runs the two private
+tests from the web package directory. This also works with the pin's
+per-crate output directories.
+
 ## Evidence and limitations
 
 The control builds the original pin. A separate scratch tree adds private
