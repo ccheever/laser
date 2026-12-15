@@ -42,7 +42,7 @@ def run(level,*cmd,where=d,inp=None,out=None):
 
 for f in (root/'oracle').iterdir():
     if f.is_file():shutil.copy(f,d/f.name)
-files='json writer wide schema arith validate'.split()
+files='json writer wide schema arith farkas validate'.split()
 src=p+'.lsrk'
 (d/src).write_text('\n'.join((root/(f+'.lsrk')).read_text() for f in files))
 report['source_sha256']=hashlib.sha256((d/src).read_bytes()).hexdigest()
