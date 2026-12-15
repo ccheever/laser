@@ -967,3 +967,12 @@ the diagnostic. These two source rows remain partial at rung 3.
 They depend on Rust expression storage and style services. The
 root evidence now points to this run and the 91ed8193 foundation
 and record import checks. The group run remains separate.
+
+The separate run at c6718e522 used the same K binary with the values
+installer enabled. The 205 lower tests reached arms, box_transform,
+metric, overflow, positioned, prop, role_hint, syntax and value_edit.
+The 177 origin tests reached all of those except role_hint and
+value_edit. The three width cases, both seeded sessions and all
+nine supplemental probes also passed. See join_values for the
+per-suite calls. The values group's ledger remains authoritative
+for which portions of each file those calls cover.
