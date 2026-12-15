@@ -1,0 +1,64 @@
+// Emit the node's cold-control delta. OR the flags across a document,
+// and append the site for every unread occurrence, including duplicates.
+// Tag: other, button, select, input, textarea.
+// Type: other, checkbox, switch, date, time, range.
+pub fn web_projection_control(kind, tag, ty: u32, routed, interactive, inert, disabled, reader, bound, press, live, control: bool) -> u32:
+	let enabled=interactive and not inert and not disabled
+	let choice=kind==1
+	let text=kind==2 and (tag==3 or tag==4) and reader
+	var mask: u32=0
+	if routed and enabled and choice and not reader and bound: mask=mask|1
+	if enabled and choice and reader:
+		mask=mask|2
+		if tag==2: mask=mask|4
+		if ty==1 or ty==2: mask=mask|8
+		if ty==3 or ty==4: mask=mask|16
+		if ty==5: mask=mask|32
+	if text:
+		mask=mask|64
+		if enabled: mask=mask|128
+	let control_press=routed and choice
+	if enabled and (tag==1 or control_press) and press:
+		mask=mask|256
+		if control_press: mask=mask|512
+	if live and control and kind!=0:
+		mask=mask|1024
+		if choice: mask=mask|2048
+	return mask
+
+// Outside admission Rust reconstructs the cold owner with only routed,
+// mounted_reader, mounted and discrete. Routed lives in the plan.
+pub fn web_projection_control_cut(flags: u32, outside: bool) -> u32:
+	if outside: return flags&3136
+	return flags
+
+// 0 skip, 1 cold inline, 2 normalized inline, 3 hoisted, 4 split
+// static prefix with dynamic style, 5 dynamic style alone.
+pub fn web_projection_css_action(development, native, sheet, share_class, excluded, hoist_prefix, hoist_site, static_empty, dynamic_empty: bool) -> u32:
+	if development:
+		if static_empty: return 0
+		return 1
+	let share=(native and sheet) or share_class
+	if share and excluded and hoist_prefix:
+		if not static_empty: return 4
+		if dynamic_empty: return 0
+		if hoist_site: return 3
+		return 5
+	if static_empty: return 0
+	if share and hoist_site: return 3
+	return 2
+
+// Bound links use the rewritten target for reachability. No link
+// escapes through an inactive navigation pane even if href precedes inert.
+// Return bit 0 for the attribute, bit 1 for deferred resolution and
+// bit 2 for a region entry, or -3 on the anchor/route refusal path.
+pub fn web_projection_href(href: Slice[u8], anchor, matches, live, native, declared, defer, deferred_site, collect: bool) -> i64:
+	facets no_gc, fuel
+	if base_validate(href)!=as_u64(href.len): return -2
+	if not anchor: return -3
+	let local=web_projection_local(href)!=0
+	if local and (not matches or (not live and not native and not declared)): return -3
+	var flags: i64=1
+	if defer and deferred_site: flags=2
+	if collect and local: flags=flags|4
+	return flags

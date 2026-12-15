@@ -8,7 +8,7 @@ s=Path(sys.argv[1]).read_text()
 s=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*',lambda m:'BYTES' if m[0][0]=='b' else '',s)
 names=collections.Counter(re.findall(r'^(?:pub )?(?:fn|const|sum|record|owner) +(\w+)',s,re.M))
 duplicates=[k for k in names if names[k]>1]
-builtins=set('clz64 as_i32 as_i64 as_u32 as_u64 as_u8 as_mut_slice as_slice at eq_at fixed_new read_u32_le read_u64_le tail take'.split())
+builtins=set('clz64 as_i32 as_i64 as_u32 as_u64 as_u8 as_mut_slice as_slice at eq_at fixed_new read_u32_le read_u64_le tail take take_mut'.split())
 missing=set(re.findall(r'\b(\w+)\(',s))-set(names)-builtins
 if duplicates or missing:
     sys.exit(f'duplicate definitions {duplicates}, unknown calls {sorted(missing)}')

@@ -1,0 +1,15 @@
+result	line	was	became	occurrence	mutated
+SURVIVED	9	>	>=	#0	if i>=src.len or i>dst.len: return false
+SURVIVED	9	>	>=	#1	if i>src.len or i>=dst.len: return false
+SURVIVED	9	or	and	#0	if i>src.len and i>dst.len: return false
+SURVIVED	10	-	+	#0	if src.len+i<3 or dst.len-i<3: return false
+SURVIVED	10	-	+	#1	if src.len-i<3 or dst.len+i<3: return false
+refused 	24	80	79	#0	for j in 52..<79: dst[j]=0
+refused 	62	56	57	#0	for j in 52..<57:
+refused 	64	54	55	#0	if f32_from_bits(row[55])<=f32_from_bits(row[52]) or f32_from_bits(row[55])<=f32_from_bits(row[53]): return 4
+SURVIVED	78	8	9	#0	var road: FixedArray[u32, 9]=fixed_new()
+refused 	80	80	79	#0	for i in 0..<79:
+SURVIVED	84	>=	>	#0	if i>44 and i<52: word=road[i-44]
+SURVIVED	84	44	45	#0	if i>=45 and i<52: word=road[i-44]
+refused 	84	44	45	#1	if i>=44 and i<52: word=road[i-45]
+SURVIVED	84	52	51	#0	if i>=44 and i<51: word=road[i-44]

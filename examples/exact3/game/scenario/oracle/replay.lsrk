@@ -109,7 +109,9 @@ fn sc_check_feedback(row: Slice[u8]) -> bool:
 		if n!=i+1: return false
 		at+=10
 	var answers: FixedArray[u32,16]=fixed_new()
-	if sc_feedback(log: log.as_slice(),n: total,window:,edit answers: answers.as_mut_slice())!=events: return false
+	let all=log.as_slice()
+	for i in 0..<events:
+		if sc_feedback(event: all.tail(i*3).take(3),log: all.tail(events*3),n: total-events,window:,edit answers: answers.as_mut_slice().tail_mut(2*i))!=1: return false
 	for i in 0..<events:
 		if answers[2*i]!=as_u32(row[19+i*10]): return false
 		let explicit=row[at]!=0

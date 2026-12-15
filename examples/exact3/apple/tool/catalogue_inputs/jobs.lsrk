@@ -1,0 +1,23 @@
+// Zero is reserved for invalid input. available_parallelism is nonzero.
+@export_abi
+pub fn at_catalogue_jobs(cores: u64, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if value.len==7 and value.eq_at(0,b"default"): return cores
+	if value.len==0: return 0
+	let negative=value[0]==45
+	var start: u32=0
+	if negative or value[0]==43: start=1
+	var limit: u64=2147483647
+	if negative: limit=2147483648
+	var n: u64=0
+	for i in start..<value.len:
+		let ch=value[i]
+		if ch<48 or ch>57: return 0
+		n=n*10+as_u64(ch)-48
+		if n>limit: return 0
+	if n==0: return 0
+	if negative:
+		if n>=cores: return 1
+		return cores-n
+	if n>cores: return cores
+	return n

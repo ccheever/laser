@@ -3,6 +3,23 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("scroller","while j>=6:","while j>6:","test_lx_pointer_overflow"),
+    ("pointer","if state[5]==0: return 2","if false: return 2","test_lx_touch_empty"),
+    ('bdf_bits bdf_scan compile_font test_font', 'if bits>0x0fffffff: return 65537', 'if false: return 65537', 'font x464f4e545f415343454e5420310a4249544d41500a3166666666666666660a '),
+    ('bdf_bits bdf_scan compile_font test_font', 'if x>2147483631: return 65541', 'if false: return 65541', 'font x464f4e545f415343454e5420310a42425820312031203231343734383336333220300a4249544d41500a38300a '),
+    ('bdf_scan compile_font test_font', '    while i<line.len and lx_space(line[i]):\n      i+=1\n    let begin=i', '    while false:\n      i+=1\n    let begin=i', 'font x2020464f4e545f415343454e5420320a09464f4e545f44455343454e5420310a20454e434f44494e472036350a20445749445448203320300a2042425820322032203020300a204249544d41500a2043300a2034300a20454e44434841520a '),
+    ('bdf_scan compile_font test_font', 'if index>0xffffffff-first', 'if index>=0xffffffff-first', 'font x454e434f44494e47202d320a454e44434841520a454e434f44494e47202d310a454e44434841520a '),
+    ('bdf_scan compile_font test_font', 'if table[entry]>expected and table[entry]<actual:', 'if true:', 'font x454e434f44494e4720300a454e44434841520a454e434f44494e4720330a454e44434841520a454e434f44494e4720350a454e44434841520a '),
+    ('bdf_scan', 'count!=95 or ascent!=13', 'count!=95 and ascent!=13', 'test_lx_panel_shape'),
+    ('diagnostic compile_font test_font', 'if tag==4:', 'if tag!=4:', 'font x454e434f44494e4720780a '),
+    ('diagnostic compile_font test_font', 'if tag==7:', 'if true:', 'font x464f4e545f415343454e5420310a '),
+    ('diagnostic compile_font test_font', 'hex: true,upper: true,width: 4', 'hex: true,upper: false,width: 4', 'font x464f4e545f415343454e5420310a454e434f44494e47203137310a4242582031372031203020300a4249544d41500a383030300a '),
+    ('diagnostic compile_font test_font', 'if tag==9:', 'if false:', 'font x454e434f44494e4720300a454e44434841520a454e434f44494e4720330a454e44434841520a454e434f44494e4720350a454e44434841520a '),
+    ('diagnostic compile_font test_font', 'if tag==11: return', 'if true: return', 'font x464f4e545f415343454e5420310a42425820312031203231343734383336333120300a4249544d41500a38300a '),
+    ("cut span raster test_review","if x*y>1518500249","if x*y>=1518500249","review 26 "),
+    ("raster test_review","as_i64(r.h)-as_i64(s[14])): return false","as_i64(r.h)-as_i64(s[14])): return true","review 28 "),
+    ("picture test_review","if lx_empty(w: seen.w,h: seen.h): return true","if lx_empty(w: seen.w,h: seen.h): return false","review 29 "),
+    ("scaled_count","k*k>4294967295/as_u64(n)","k*k>=4294967295/as_u64(n)","test_lx_scaled_limit"),
     ("weight better nearest test_review","bias: f32=13.0","bias: f32=12.0","review 13 "),
     ("pixels test_review","bits>=0x4f800000","bits>=0x4f000000","review 19 "),
     ("channel blend test_review","+127","+128","review 20 "),

@@ -35,6 +35,23 @@ fn link_cases(bound: &Plan) {
     }
     let [reply, window, seek] = include!("at_link_plans.in");
     let replied = Plan::decode(&reply).unwrap();
+    // Vary one column group at a time without invalidating code ranges.
+    let mut projection=bound.clone();
+    projection.slots[0].persist=true;
+    projection.slots[0].owner=None;
+    typed_case(&projection,None);
+    let mut projection=bound.clone();
+    projection.format=Some(SlotsId(0));
+    projection.keyframes.push(exact_plan::KeyframesRow {name:StrId(0),css:StrId(0)});
+    typed_case(&projection,None);
+    let mut projection=bound.clone();
+    projection.nodes.to_mut()[0].node_type=NodeType::Canvas as u8;
+    projection.component_defs.push(exact_plan::ComponentDefsRow {name:StrId(0),arm:exact_plan::ArmsId(0),props:Default::default()});
+    typed_case(&projection,None);
+    let mut projection=replied.clone();
+    projection.resources[0].source=StrId(projection.strings.len() as u32);
+    projection.strings.push("exactSurface");
+    typed_case(&projection,None);
     for (name, p) in [("reply", replied.clone()), ("window", Plan::decode(&window).unwrap()),
                       ("row-seek", Plan::decode(&seek).unwrap())] {
         let mut units = Vec::new();

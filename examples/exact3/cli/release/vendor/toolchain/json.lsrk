@@ -1,0 +1,315 @@
+// A flat preorder tree. Zero denotes a missing field. Each node stores
+// kind, end offset, length, parent and auxiliary state, then bytes or children.
+// Object lengths count both keys and values. All strings hold decoded UTF-8.
+fn tc_kind(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a)
+
+fn tc_next(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a+1)
+
+fn tc_size(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a+2)
+
+fn tc_at(s: Slice[u32], a, i: u32) -> u32:
+	facets no_gc, fuel
+	if i>=s.at(a+2) or s.at(a)<6: return 0
+	var j=a+5
+	for k in 0..<i:
+		j=s.at(j+1)
+	return j
+
+fn tc_match(s: Slice[u32], a, pos: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>s.at(a+2) or t.len>s.at(a+2)-pos: return false
+	for i in 0..<t.len:
+		if s.at(a+5+pos+i)!=as_u32(t.at(i)): return false
+	return true
+
+fn tc_eq(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.at(a)==5 and s.at(a+2)==t.len and tc_match(s:, a:, pos: 0, t:)
+
+fn tc_find(s: Slice[u32], a: u32, t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	for i in 0..<n:
+		if tc_match(s:, a:, pos: i, t:): return i
+	return n
+
+fn tc_has(s: Slice[u32], a: u32, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return tc_find(s:, a: a, t: t)<s.at(a+2)
+
+fn tc_get(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.at(a)!=7: return 0
+	var j=a+5
+	let end=s.at(a+1)
+	while j<end:
+		let v=s.at(j+1)
+		if tc_eq(s:, a: j, t: key): return v
+		j=s.at(v+1)
+	return 0
+
+fn tc_cmp(s: Slice[u32], a, b: u32) -> u32:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	let m=s.at(b+2)
+	for i in 0..<n:
+		if i>=m: return 2
+		let l=s.at(a+5+i)
+		let r=s.at(b+5+i)
+		if l<r: return 0
+		if l>r: return 2
+	if n<m: return 0
+	return 1
+
+fn tc_same(s: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=s.at(b): return false
+	let n=s.at(a+1)-a
+	if n!=s.at(b+1)-b: return false
+	var l=a
+	var r=b
+	while l<s.at(a+1):
+		if s.at(l)!=s.at(r) or s.at(l+2)!=s.at(r+2): return false
+		if s.at(l)<6:
+			if tc_cmp(s:, a: l, b: r)!=1: return false
+			l=s.at(l+1)
+			r=s.at(r+1)
+		else:
+			l+=5
+			r+=5
+	return true
+
+fn tc_yes(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	return s.at(a)==3
+
+fn tc_num(s: Slice[u32], a: u32) -> u64:
+	facets no_gc, fuel
+	var v: u64=0
+	let n=s.at(a+2)
+	for i in 0..<n:
+		v=v*%10+%as_u64(s.at(a+5+i)-48)
+	return v
+
+fn tc_utf8(t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var need: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	for i in 0..<t.len:
+		let b=t.at(i)
+		if need!=0:
+			if b<lo or b>hi: return false
+			lo=128
+			hi=191
+			need-=1
+		else:
+			if b<128: continue
+			if b<194 or b>244: return false
+			need=1
+			if b>=224: need=2
+			if b>=240: need=3
+			if b==224: lo=160
+			if b==237: hi=159
+			if b==240: lo=144
+			if b==244: hi=143
+	return need==0
+
+fn tc_hex4(t: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if t.len-pos<4: return 65536
+	var v: u32=0
+	for i in 0..<4:
+		let b=as_u32(t.at(pos+i))
+		v=v*16
+		if b>=48 and b<=57: v+=b-48
+		else:
+			let c=b|32
+			if c<97 or c>102: return 65536
+			v+=c-87
+	return v
+
+fn tc_unescape(edit s: Slice[u32], a: u32, t: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	var j=a+5
+	while i<t.len:
+		var b=as_u32(t.at(i))
+		i+=1
+		if b==34:
+			s[a+1]=j
+			s[a+2]=j-(a+5)
+			return i
+		if b<32: return 0
+		if j>=s.len: return 1
+		if b==92:
+			if i==t.len: return 0
+			let e=t.at(i)
+			i+=1
+			if e==34: b=34
+			if e==47: b=47
+			if e==92: b=92
+			if e==98: b=8
+			if e==102: b=12
+			if e==110: b=10
+			if e==114: b=13
+			if e==116: b=9
+			if e==117:
+				var v=tc_hex4(t:, pos: i)
+				if v>65535: return 0
+				i+=4
+				if v>=55296 and v<=57343:
+					if v>56319 or t.len-i<6: return 0
+					if t.at(i)!=92 or t.at(i+1)!=117: return 0
+					let low=tc_hex4(t:, pos: i+2)
+					if low<56320 or low>57343: return 0
+					v=65536+((v-55296)*1024)+(low-56320)
+					i+=6
+				if s.len-j<4: return 1
+				if v>=65536:
+					s[j]=240|(v>>18)
+					j+=1
+					s[j]=128|((v>>12)&63)
+					j+=1
+				if v>=2048 and v<65536:
+					s[j]=224|(v>>12)
+					j+=1
+				if v>=2048:
+					s[j]=128|((v>>6)&63)
+					j+=1
+				if v>=128 and v<2048:
+					s[j]=192|(v>>6)
+					j+=1
+				b=v
+				if v>=128: b=128|(v&63)
+			if e!=34 and e!=47 and e!=92 and e!=98 and e!=102 and e!=110 and e!=114 and e!=116 and e!=117: return 0
+		s[j]=b
+		j+=1
+	return 0
+
+fn tc_lit(t: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if t.len-i<word.len: return false
+	for j in 0..<word.len:
+		if t.at(i+j)!=word.at(j): return false
+	return true
+
+fn tc_digits(t: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	while i<t.len:
+		let b=t.at(i)
+		if b<48 or b>57: break
+		i+=1
+	return i
+
+fn tc_number(t: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	if t.at(i)==45: i+=1
+	if i>=t.len: return 0
+	let end=tc_digits(t:, pos: i)
+	if end==i or (end-i>1 and t.at(i)==48): return 0
+	i=end
+	if i<t.len and t.at(i)==46:
+		i+=1
+		let f=tc_digits(t:, pos: i)
+		if f==i: return 0
+		i=f
+	if i<t.len and (t.at(i)==69 or t.at(i)==101):
+		i+=1
+		if i<t.len and (t.at(i)==43 or t.at(i)==45): i+=1
+		let e=tc_digits(t:, pos: i)
+		if e==i: return 0
+		i=e
+	return i
+
+// Return 5 on success, zero on malformed text and 1 on insufficient workspace.
+fn tc_parse(t: Slice[u8], edit s: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not tc_utf8(t): return 0
+	if s.len<10: return 1
+	for z in 0..<5:
+		s[z]=0
+	var i: u32=0
+	var a: u32=5
+	var parent: u32=0
+	var done=false
+	var comma=false
+	while i<t.len:
+		let c=t.at(i)
+		if c==32 or c==10 or c==13 or c==9:
+			i+=1
+			continue
+		let obj=s.at(parent)==7
+		let odd=(s.at(parent+2)&1)==1
+		if done and parent==0: return 0
+		if c==93 or c==125:
+			if parent==0 or comma or (obj and odd) or obj!=(c==125): return 0
+			s[parent+1]=a
+			parent=s.at(parent+3)
+			i+=1
+			done=true
+			continue
+		if done:
+			if obj and odd:
+				if c!=58: return 0
+			else:
+				if c!=44: return 0
+			comma=true
+			done=false
+			i+=1
+			continue
+		if obj and not odd and c!=34: return 0
+		if s.len-a<5: return 1
+		if parent!=0: s[parent+2]=s.at(parent+2)+1
+		s[a+3]=parent
+		s[a+4]=0
+		if obj and not odd: s[a+4]=1
+		s[a+2]=0
+		comma=false
+		if c==123 or c==91:
+			s[a]=6
+			if c==123: s[a]=7
+			parent=a
+			a+=5
+			i+=1
+			continue
+		s[a+1]=a+5
+		if c==34:
+			s[a]=5
+			i=tc_unescape(edit s:, a:, t:, start: i+1)
+			if i<2: return i
+		if c==110:
+			if not tc_lit(t:, i:, word: b"null"): return 0
+			s[a]=1
+			i+=4
+		if c==102:
+			if not tc_lit(t:, i:, word: b"false"): return 0
+			s[a]=2
+			i+=5
+		if c==116:
+			if not tc_lit(t:, i:, word: b"true"): return 0
+			s[a]=3
+			i+=4
+		if c!=34 and c!=110 and c!=102 and c!=116:
+			let end=tc_number(t:, start: i)
+			if end==0: return 0
+			s[a]=4
+			let n=end-i
+			if n>s.len-(a+5): return 1
+			s[a+2]=n
+			s[a+1]=a+5+n
+			for z in 0..<n:
+				s[a+5+z]=as_u32(t.at(i+z))
+			i=end
+		a=s.at(a+1)
+		done=true
+	if parent!=0 or not done: return 0
+	return 5

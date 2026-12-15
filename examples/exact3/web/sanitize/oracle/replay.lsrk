@@ -29,6 +29,55 @@ fn web_sanitize_try(op, num: u32, a, b, c, custom: Slice[u8], ends: Slice[u32], 
 	if as_i64(word>>32)!=status: return -99
 	return as_i64(as_u32(word))
 
+// Replay a writer or the SVG value check in parts of `size` bytes, as the
+// adapter does with parts of 2^28 bytes. Ops 0, 1 and 7 write; op 11 admits.
+fn web_sanitize_parts(op: u32, name, input: Slice[u8], size: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op==11:
+		let refused=web_admit_dynamic_svg_attr_name(attr: name, total: as_u64(name.len))
+		if refused!=0: return refused
+	var words: FixedArray[u32, 2]=fixed_new()
+	var bytes: FixedArray[u8, 88]=fixed_new()
+	var pos: u32=0
+	var n: u32=0
+	for step in 0..<input.len+1:
+		var last: u8=1
+		var end=input.len
+		if input.len-pos>size:
+			last=0
+			end=pos+size
+		let part=input.tail(pos).take(end-pos)
+		var rc: i64=0
+		if op==0: rc=web_escape_inline_script_part(raw: part, last:, edit state: words.as_mut_slice(), edit dst: dst.tail_mut(n))
+		else if op==1: rc=web_escape_inline_style_part(raw: part, last:, edit state: words.as_mut_slice(), edit dst: dst.tail_mut(n))
+		else if op==7: rc=web_wrap_fragment_href_part(source: part, last:, edit state: words.as_mut_slice(), edit dst: dst.tail_mut(n))
+		else:
+			rc=web_admit_dynamic_svg_value_part(value: part, last:, edit state: bytes.as_mut_slice())
+			if rc<0 or last==1: return rc
+			words[0]=as_u32(rc)
+			rc=0
+		if rc<0: return rc
+		n+=as_u32(rc)
+		if last==1: return as_i64(n)
+		pos+=words[0]
+	return -99
+
+// Two part sizes: the smallest a part may be, and one that moves the cuts.
+fn web_sanitize_row_parts(op: u32, a, b: Slice[u8], want, status: i64, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var whole=want
+	if op==7 and status== -10: whole= -10
+	for k in 0..<2:
+		let size=32+k*6
+		var got: i64=0
+		if op==11: got=web_sanitize_parts(op:, name: a, input: b, size:, edit dst:)
+		else: got=web_sanitize_parts(op:, name: b, input: a, size:, edit dst:)
+		if got!=whole: return false
+		if whole>=0:
+			for j in 0..<expected.len:
+				if dst[j]!=expected[j]: return false
+	return true
+
 // Header is nine little-endian u32s followed by scheme ends and five fields.
 // Return the one-based index of the first mismatch in this batch.
 @export_abi
@@ -64,6 +113,8 @@ pub fn web_sanitize_rows(rows: Slice[u8]) -> u32:
 		if rc!=want: return row
 		for j in 0..<expected.len:
 			if dst[j]!=expected[j]: return row
+		if op<=1 or op==7 or op==11:
+			if not web_sanitize_row_parts(op:, a:, b:, want:, status:, expected:, edit dst: dst.as_mut_slice().take_mut(expected.len)): return row
 		if expected.len>0:
 			let short=web_sanitize_try(op:, num:, a:, b:, c:, custom:, ends: ends.as_slice().take(count), status:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))
 			if short!= -1: return row
@@ -133,3 +184,197 @@ pub fn test_web_sanitize_replay_mismatch() -> bool:
 	if web_sanitize_rows(row.as_slice())!=0: return false
 	row[37]=98
 	return web_sanitize_rows(row.as_slice())==1
+
+// Parts: each boundary of the part API, on both sides.
+fn web_sanitize_expect(op: u32, input, expected: Slice[u8], size: u32) -> bool:
+	facets fuel
+	var d: FixedArray[u8, 512]=fixed_new()
+	let n=web_sanitize_parts(op:, name: b"", input:, size:, edit dst: d.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	for i in 0..<expected.len:
+		if d[i]!=expected[i]: return false
+	return true
+
+fn web_sanitize_admits(name, value: Slice[u8], size: u32) -> i64:
+	facets fuel
+	var d: FixedArray[u8, 1]=fixed_new()
+	return web_sanitize_parts(op: 11, name:, input: value, size:, edit dst: d.as_mut_slice())
+
+pub fn test_web_sanitize_cut() -> bool:
+	facets fuel
+	let a31=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if web_sanitize_cut(s: a31, last: 2)!= -3: return false
+	if web_sanitize_cut(s: a31, last: 1)!=31: return false
+	if web_sanitize_cut(s: a31, last: 0)!= -3: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0)!=32: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 0)!=31: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x80", last: 0)!=30: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xf0\x9f\x8e", last: 0)!=29: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", last: 0)!= -2: return false
+	if web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x41", last: 0)!= -2: return false
+	if web_sanitize_cut(s: b"\x80aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0)!= -2: return false
+	return web_sanitize_cut(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 1)== -2
+
+pub fn test_web_sanitize_script_parts() -> bool:
+	facets fuel
+	// "--" ends the first part and ">" begins the second.
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-->", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--\\u003e", size: 32): return false
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-->", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--\\u003e", size: 32): return false
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-a>", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-a>", size: 32): return false
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa--->", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa---\\u003e", size: 32): return false
+	// A line separator cut by the part boundary moves whole to the next part.
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x80\xa8b", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\u2028b", size: 32): return false
+	if not web_sanitize_expect(op: 0, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2\x80\xa9b", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\u2029b", size: 32): return false
+	var d: FixedArray[u8, 16]=fixed_new()
+	var state: FixedArray[u32, 2]=fixed_new()
+	state[1]=2
+	if web_escape_inline_script_part(raw: b">", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=6: return false
+	if state[0]!=1 or state[1]!=0 or d[5]!=101: return false
+	state[1]=1
+	if web_escape_inline_script_part(raw: b"->", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=7: return false
+	state[1]=1
+	if web_escape_inline_script_part(raw: b"a-", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=2 or state[1]!=1: return false
+	state[1]=3
+	if web_escape_inline_script_part(raw: b">", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	state[1]=0
+	if web_escape_inline_script_part(raw: b">", last: 1, edit state: state.as_mut_slice().take_mut(1), edit dst: d.as_mut_slice())!= -3: return false
+	if web_escape_inline_script_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	return web_escape_inline_script_part(raw: b">", last: 2, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())== -3
+
+pub fn test_web_sanitize_style_parts() -> bool:
+	facets fuel
+	// A '<' six bytes before the end of a part waits for its lookahead.
+	if not web_sanitize_expect(op: 1, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaa</StYle>", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaa<\\2f style>", size: 32): return false
+	if not web_sanitize_expect(op: 1, input: b"aaaaaaaaaaaaaaaaaaaaaaaaa</style>", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaa<\\2f style>", size: 32): return false
+	if not web_sanitize_expect(op: 1, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaa<!--a", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaa\\3c !--a", size: 32): return false
+	if not web_sanitize_expect(op: 1, input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa</s", expected: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaa</s", size: 32): return false
+	var d: FixedArray[u8, 64]=fixed_new()
+	var state: FixedArray[u32, 1]=fixed_new()
+	if web_escape_inline_style_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaaa</styl", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=26 or state[0]!=26: return false
+	if web_escape_inline_style_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaa</style", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=35 or state[0]!=32: return false
+	if web_escape_inline_style_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaa<!--abc", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=35 or state[0]!=32: return false
+	if web_escape_inline_style_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=31 or state[0]!=31: return false
+	if web_escape_inline_style_part(raw: b"a", last: 1, edit state: state.as_mut_slice().take_mut(0), edit dst: d.as_mut_slice())!= -3: return false
+	return web_escape_inline_style_part(raw: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())== -3
+
+pub fn test_web_sanitize_hook_parts() -> bool:
+	facets fuel
+	// A hook that starts 19 bytes before the end of a 32-byte part is in it;
+	// one that starts 18 bytes before waits for the next part.
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaafunction routeHref(xxxxxxxxxx", expected: b"aaaaaaaaaaaaafunction routeHrefBase(xxxxxxxxxxfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaaafunction routeHref(xxxxxxxxxx", expected: b"aaaaaaaaaaaaaafunction routeHrefBase(xxxxxxxxxxfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", expected: b"function routeHrefBase(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	// The kept tail starts on a scalar, not inside the two- or four-byte one across it.
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xc3\xa9bbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xc3\xa9bbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaa\xf0\x9f\x8e\xb5bbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaa\xf0\x9f\x8e\xb5bbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	var d: FixedArray[u8, 512]=fixed_new()
+	if web_sanitize_parts(op: 7, name: b"", input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(", size: 32, edit dst: d.as_mut_slice())!= -10: return false
+	if web_sanitize_parts(op: 7, name: b"", input: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHref(", size: 32, edit dst: d.as_mut_slice())!= -10: return false
+	if web_sanitize_parts(op: 7, name: b"", input: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", size: 32, edit dst: d.as_mut_slice())!= -10: return false
+	// A repeated hook in one part is reported before a short loan.
+	if web_sanitize_parts(op: 7, name: b"", input: b"aaafunction routeHref(function routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", size: 64, edit dst: d.as_mut_slice().take_mut(3))!= -10: return false
+	var state: FixedArray[u32, 2]=fixed_new()
+	state[1]=1
+	if web_wrap_fragment_href_part(source: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())<=0 or state[0]!=32: return false
+	state[1]=1
+	if web_wrap_fragment_href_part(source: b"function routeHref(aaaaaaaaaaaaaaaaaaaaaa", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!= -10: return false
+	state[1]=0
+	if web_wrap_fragment_href_part(source: b"aaafunction routeHref(aaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=35 or state[0]!=31 or state[1]!=1: return false
+	state[1]=0
+	if web_wrap_fragment_href_part(source: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaafunction routeHr", last: 0, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!=36 or state[0]!=36 or state[1]!=0: return false
+	state[1]=2
+	if web_wrap_fragment_href_part(source: b"function routeHref(", last: 1, edit state: state.as_mut_slice(), edit dst: d.as_mut_slice())!= -3: return false
+	state[1]=0
+	return web_wrap_fragment_href_part(source: b"function routeHref(", last: 1, edit state: state.as_mut_slice().take_mut(1), edit dst: d.as_mut_slice())== -3
+
+pub fn test_web_sanitize_heads() -> bool:
+	facets fuel
+	// A head stands for a value of 2^32 bytes or more and is at least 32 bytes.
+	let wide=as_u64(4294967295)+1
+	let narrow=as_u64(4294967295)
+	let a32=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	let a40=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if web_sanitize_whole(s: a32, total: 32)!=1 or web_sanitize_whole(s: a32, total: wide)!=0: return false
+	if web_sanitize_whole(s: a32, total: 31)!= -3 or web_sanitize_whole(s: a32, total: narrow)!= -3: return false
+	if web_sanitize_whole(s: a32, total: 33)!= -3: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide)!= -3: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", total: wide)!=0: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", total: wide)!= -2: return false
+	if web_sanitize_whole(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", total: 32)!= -2: return false
+	if web_admit_dynamic_svg_tag_head(tag: a32, total: wide, depth: 0)!= -4: return false
+	if web_admit_dynamic_svg_tag_head(tag: b"svgaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide, depth: 1)!= -4: return false
+	if web_admit_dynamic_svg_tag_head(tag: b"svg", total: 4, depth: 0)!= -3: return false
+	if web_admit_dynamic_svg_tag_head(tag: b"svg", total: 3, depth: 0)!=0: return false
+	var d: FixedArray[u8, 96]=fixed_new()
+	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: wide, edit dst: d.as_mut_slice())!= -8: return false
+	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: 40, edit dst: d.as_mut_slice())!=46: return false
+	if web_namespace_svg_def_id_head(sub_arena_id: 7, raw_id: a40, total: 41, edit dst: d.as_mut_slice())!= -3: return false
+	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: wide, edit dst: d.as_mut_slice())!= -8: return false
+	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: 39, edit dst: d.as_mut_slice())!= -3: return false
+	if web_svg_local_ref_head(sub_arena_id: 7, raw_id: a40, total: 40, edit dst: d.as_mut_slice())!=52: return false
+	if web_admit_dynamic_svg_attr_name(attr: a32, total: wide)!=0: return false
+	if web_admit_dynamic_svg_attr_name(attr: b"oNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", total: wide)!= -6: return false
+	if web_admit_dynamic_svg_attr_name(attr: b"href", total: 4)!= -6: return false
+	if web_admit_dynamic_svg_attr_name(attr: b"href", total: 5)!= -3: return false
+	if web_admit_dynamic_css_value_head(value: a32, total: wide)!= -9: return false
+	if web_admit_dynamic_css_value_head(value: a32, total: 32)!=0: return false
+	if web_admit_dynamic_css_value_head(value: a32, total: 31)!= -3: return false
+	if web_admit_mathml_tag_and_attr_head(tag: a32, tag_total: wide, present: 0, name: b"", name_total: 0, value: b"", value_total: 0)!= -4: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 3, present: 0, name: b"", name_total: 0, value: b"", value_total: 0)!= -3: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 1, name: a32, name_total: wide, value: b"0", value_total: 1)!= -6: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 1, name: b"dir", name_total: 4, value: b"0", value_total: 1)!= -3: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 1, name: b"dir", name_total: 3, value: a32, value_total: wide)!= -9: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 1, name: b"dir", name_total: 3, value: a32, value_total: 32)!=0: return false
+	if web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 1, name: b"dir", name_total: 3, value: b"0", value_total: 0)!= -3: return false
+	return web_admit_mathml_tag_and_attr_head(tag: b"mi", tag_total: 2, present: 0, name: b"dir", name_total: 9, value: b"0", value_total: 0)==0
+
+pub fn test_web_sanitize_value_parts() -> bool:
+	facets fuel
+	// Compacted tokens and the local reference cross 32-byte parts.
+	if web_sanitize_admits(name: b"fill", value: b"   url(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)   ", size: 32)!=0: return false
+	if web_sanitize_admits(name: b"fill", value: b"   url(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)   ", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#a) \xe2\x80\x83", size: 32)!=0: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#a)", size: 32)!=0: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#)", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaJaVa                                    Script:", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaJaVa                                    Script", size: 32)!=0: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa u r l(#a)", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xc2\x85", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaada  ta:", size: 32)!= -7: return false
+	var state: FixedArray[u8, 88]=fixed_new()
+	if web_admit_dynamic_svg_value_part(value: b"a", last: 1, edit state: state.as_mut_slice().take_mut(87))!= -3: return false
+	if web_admit_dynamic_svg_value_part(value: b"a", last: 1, edit state: state.as_mut_slice())!=0: return false
+	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xe2", last: 0, edit state: state.as_mut_slice())!=31: return false
+	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xff", last: 0, edit state: state.as_mut_slice())!= -2: return false
+	return web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", last: 0, edit state: state.as_mut_slice())== -3
+
+// Survivors of the kmutate sweep on the part API, each refused here.
+pub fn test_web_sanitize_part_edges() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 512]=fixed_new()
+	var words: FixedArray[u32, 2]=fixed_new()
+	// An empty last part still finishes: the hook writer appends the wrapper.
+	if web_wrap_fragment_href(source: b"", edit dst: d.as_mut_slice())!= -10: return false
+	words[1]=1
+	if web_wrap_fragment_href_part(source: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=164: return false
+	// It also records that it consumed nothing.
+	words[0]=5
+	words[1]=0
+	if web_escape_inline_style_part(raw: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or words[0]!=0: return false
+	words[0]=5
+	if web_escape_inline_script_part(raw: b"", last: 1, edit state: words.as_mut_slice(), edit dst: d.as_mut_slice())!=0 or words[0]!=0: return false
+	var state: FixedArray[u8, 88]=fixed_new()
+	if web_admit_dynamic_svg_value_part(value: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaurl(", last: 0, edit state: state.as_mut_slice())!=32: return false
+	if web_admit_dynamic_svg_value_part(value: b"", last: 1, edit state: state.as_mut_slice())!= -7: return false
+	// The kept tail of a hook part backs up over 0x80 and 0xBF but not over DEL.
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xe2\x80\xa8bbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xe2\x80\xa8bbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"aaaaaaaaaaaaa\xc2\xbfbbbbbbbbbbbbbbbbbfunction routeHref(c", expected: b"aaaaaaaaaaaaa\xc2\xbfbbbbbbbbbbbbbbbbbfunction routeHrefBase(cfunction routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	if not web_sanitize_expect(op: 7, input: b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7ffunction routeHref(", expected: b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7ffunction routeHrefBase(function routeHref(r){let i;if(typeof r!=='string'||/\\p{Cc}/u.test(r)||(i=r.indexOf('#'))<=0)return routeHrefBase(r);return routeHrefBase(r.slice(0,i))+r.slice(i);}", size: 32): return false
+	// The reference is the whole trimmed value, however long. Were the count
+	// of 263 bytes to wrap, it would read as the 7 bytes at 256, "url(#a)".
+	if web_sanitize_admits(name: b"fill", value: b"url(#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)x", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#x)                                                                                                                                                                                                                                                         url(#a)", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#ab) x", size: 32)!= -7: return false
+	if web_sanitize_admits(name: b"fill", value: b"url(#ab)", size: 32)!=0: return false
+	return web_sanitize_admits(name: b"fill", value: b"a:b", size: 32)==0

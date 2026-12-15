@@ -9,3 +9,7 @@ b"redone"|b"undone"
 b"yanked"|b"copied"
 b"E486: Pattern not found: "|b"Not found: "
 m[6]=255|m[6]=254
+if base_validate(text)!=as_u64(text.len): return false|if false: return false
+c==43 and s.len>1|c==43
+c==43 and s.len>1|false
+(0xffffffffffffffff-digit)/10: numeric=false|(0xffffffffffffffff-digit)/10+1: numeric=false

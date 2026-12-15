@@ -70,7 +70,7 @@ def generated():
             entries[name] = dict(cases=total, accepted=ok_n, refused=bad_n)
         else:
             entries[name] = dict(cases=total)
-    expected = {'kind', 'anchors', 'pending', 'validate', 'message', 'value', 'contact_admit', 'topic', 'select'}
+    expected = {'kind', 'anchors', 'pending', 'hash', 'validate', 'message', 'value', 'contact_admit', 'topic', 'select'}
     assert expected <= entries.keys(), expected - entries.keys()
     return entries
 
@@ -83,9 +83,13 @@ def check():
     assert Path('events.lsrk').read_text() == library()
     runs = list(harvest())
     assert len(runs) > 0
-    assert Path('native.log').read_text().strip() == f'matched {len(runs)} Rust admissions'
+    import snapshot_corpus
+    snapshots = sum(1 for _ in snapshot_corpus.records())
+    native_lines = Path('native.log').read_text().strip().splitlines()
+    assert native_lines == [f'matched {len(runs)} Rust admissions', f'matched {snapshots} Rust snapshots']
     wasm_lines = Path('wasm.log').read_text().strip().splitlines()
     assert wasm_lines[0] == f'matched {len(runs)} Rust admissions'
+    assert wasm_lines[2] == f'matched {snapshots} Rust snapshots' and snapshots > 0
     expected_vectors = len(re.findall(r'(?:VECTOR|SLOT|ANCHOR|TRIM|CAP) ', Path('topics.log').read_text()))
     assert wasm_lines[1] == f'matched {expected_vectors} Rust topic, capsule and contact vectors' and expected_vectors > 0
     vectors = json.loads(Path('replay.json').read_text())
@@ -153,7 +157,8 @@ def check():
                 'laser test pending_checks.lsrk --target=native64',
                 'laser test pending_mutants.lsrk --target=native64',
                 'laser test replay.lsrk --target=native64', 'laser test mutant.lsrk per edit'],
-                vector_sha256={f: digest(root/'oracle'/f) for f in ('vectors.lsrk', 'admissions.lsrk', 'pending_cases.lsrk')},
+                vector_sha256={f: digest(root/'oracle'/f) for f in ('vectors.lsrk', 'admissions.lsrk', 'pending_cases.lsrk', 'corpus.lsrk', 'admit_corpus.lsrk', 'pending_corpus.lsrk', 'snapshot_corpus.lsrk')},
+                kmutate_full=samples.full(),
                 generated=gen,
                 kmutate=dict(command="kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
                              source_sha256={m: digest(root/(m+'.lsrk')) for m in samples.modules},
@@ -162,8 +167,8 @@ def check():
                 total_tests=total, total_mutations=total_mutations,
                 private_harness=rust('private'), private_vectors=private,
                 private_sha256=digest('pending_checks.lsrk'),
-                native_admissions=len(runs), wasm_admissions=len(runs), wasm_vectors=expected_vectors,
-                trace_sha256=digest('trace.bin'), replay_sha256=digest('replay.lsrk'),
+                native_admissions=len(runs), wasm_admissions=len(runs), wasm_vectors=expected_vectors, snapshots=snapshots,
+                trace_sha256=digest('trace.bin'), snapshots_sha256=digest('snapshots.bin'), replay_sha256=digest('replay.lsrk'),
                 arms=['Native -O3', 'ASan/UBSan forced checks', 'Pilot'], **vectors),
             '3': dict(commands=[
                 'bash oracle/adapter/test.sh',

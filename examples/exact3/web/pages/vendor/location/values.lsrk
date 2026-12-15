@@ -1,0 +1,195 @@
+fn loc_route_of(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 0)
+
+fn loc_params(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 1)
+
+fn loc_context(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 2)
+
+fn loc_outlets(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 3)
+
+fn loc_fragment(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 4)
+
+fn loc_owner(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 5)
+
+fn loc_edge(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 6)
+
+fn loc_depth(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 7)
+
+fn loc_source(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 8)
+
+fn loc_spelling(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 9)
+
+fn loc_chain_of(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 10)
+
+fn loc_modal(a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: v, i: 11)
+
+fn loc_location(edit a: Slice[u32], row: u32, params: u32) -> u32:
+  facets no_gc, fuel
+  let v=loc_alloc(edit a: a, n: 12)
+  let _=loc_set(edit a: a, p: v, i: 0, v: row)
+  let _=loc_set(edit a: a, p: v, i: 1, v: params)
+  let _=loc_set(edit a: a, p: v, i: 3, v: loc_list(edit a: a))
+  return v
+
+fn loc_with_fragment(edit a: Slice[u32], v: u32, f: u32) -> u32:
+  facets no_gc, fuel
+  let encoded=loc_encode_fragment(edit a: a, s: f)
+  if loc_len(a: a, s: encoded)==0: return loc_set(edit a: a, p: v, i: 4, v: 0)
+  return loc_set(edit a: a, p: v, i: 4, v: encoded)
+
+fn loc_without_fragment(edit a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  return loc_set(edit a: a, p: v, i: 4, v: 0)
+
+fn loc_same_dest(a: Slice[u32], x: u32, y: u32) -> bool:
+  facets no_gc, fuel
+  if (x==0)!=(y==0) or not loc_eq(a: a, s: loc_rname(a: a, row: loc_route_of(a: a, v: x)), t: loc_rname(a: a, row: loc_route_of(a: a, v: y))): return false
+  var p=loc_head(a: a, xs: loc_params(a: a, v: x))
+  var q=loc_head(a: a, xs: loc_params(a: a, v: y))
+  while p!=0 and q!=0:
+    if loc_tag(a: a, e: p)!=loc_tag(a: a, e: q) or not loc_eq(a: a, s: loc_key(a: a, e: p), t: loc_key(a: a, e: q)) or not loc_eq(a: a, s: loc_val(a: a, e: p), t: loc_val(a: a, e: q)): return false
+    p=loc_next(a: a, e: p)
+    q=loc_next(a: a, e: q)
+  return p==0 and q==0
+
+fn loc_same_identity(edit a: Slice[u32], x: u32, y: u32) -> bool:
+  facets no_gc, fuel
+  let pending=loc_list(edit a: a)
+  let _=loc_push(edit a: a, xs: pending, k: x, v: y)
+  var e=loc_head(a: a, xs: pending)
+  while e!=0 and not loc_failed(a):
+    let left=loc_key(a: a, e: e)
+    let right=loc_val(a: a, e: e)
+    if not loc_same_dest(a: a, x: left, y: right) or not loc_same_dest(a: a, x: loc_context(a: a, v: left), y: loc_context(a: a, v: right)): return false
+    var p=loc_head(a: a, xs: loc_outlets(a: a, v: left))
+    var q=loc_head(a: a, xs: loc_outlets(a: a, v: right))
+    while p!=0 and q!=0:
+      if not loc_eq(a: a, s: loc_key(a: a, e: p), t: loc_key(a: a, e: q)): return false
+      let _=loc_push(edit a: a, xs: pending, k: loc_val(a: a, e: p), v: loc_val(a: a, e: q))
+      p=loc_next(a: a, e: p)
+      q=loc_next(a: a, e: q)
+    if p!=0 or q!=0: return false
+    e=loc_next(a: a, e: e)
+  return not loc_failed(a)
+
+fn loc_destination(edit a: Slice[u32], row: u32, params: u32) -> u32:
+  facets no_gc, fuel
+  if loc_row(a: a, name: loc_rname(a: a, row: row))==0: return loc_missing_row(edit a: a, k: loc_rname(a: a, row: row))
+  var p=loc_head(a: a, xs: params)
+  while p!=0:
+    let k=loc_key(a: a, e: p)
+    let d=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: k)
+    if d==0: return loc_refuse(edit a: a, code: 6, detail: k, fix: b"declare the parameter on this destination")
+    if loc_tag(a: a, e: p)!=loc_tag(a: a, e: d) or (loc_tag(a: a, e: p)==5 and not loc_matches(a: a, def: d, s: loc_val(a: a, e: p), strict: true)):
+      return loc_refuse(edit a: a, code: 9, detail: k, fix: b"supply the declared parameter type")
+    if not loc_matches(a: a, def: d, s: loc_val(a: a, e: p), strict: true): return loc_typed_error(edit a: a, k: k, kind: loc_tag(a: a, e: d))
+    if loc_tag(a: a, e: p)==0 and loc_captures(a: a, row: row, name: k) and not loc_path_text(a: a, s: loc_val(a: a, e: p)):
+      return loc_refuse(edit a: a, code: 9, detail: k, fix: b"use a non-empty, non-dot path segment without separators")
+    p=loc_next(a: a, e: p)
+  var d=loc_head(a: a, xs: loc_defs(a: a, row: row))
+  while d!=0:
+    if loc_required(a: a, d: d) and not loc_has(a: a, xs: params, k: loc_key(a: a, e: d)): return loc_refuse(edit a: a, code: 8, detail: loc_key(a: a, e: d), fix: b"supply the required typed parameter")
+    d=loc_next(a: a, e: d)
+  if loc_pages(a: a, row: row)!=0:
+    var part=loc_head(a: a, xs: loc_segments(a: a, row: row))
+    while part!=0:
+      if loc_cap(a: a, part: part)!=0 and not loc_has(a: a, xs: loc_pages(a: a, row: row), k: loc_val(a: a, e: loc_lookup(a: a, xs: params, k: loc_cap(a: a, part: part)))):
+        return loc_refuse(edit a: a, code: 5, detail: loc_rname(a: a, row: row), fix: b"use a declared static page")
+      part=loc_next(a: a, e: part)
+  return loc_location(edit a: a, row: row, params: params)
+
+fn loc_inherited(edit a: Slice[u32], row: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  let params=loc_list(edit a: a)
+  var p=loc_head(a: a, xs: loc_params(a: a, v: v))
+  while p!=0:
+    let d=loc_lookup(a: a, xs: loc_defs(a: a, row: row), k: loc_key(a: a, e: p))
+    if d!=0 and loc_tag(a: a, e: d)==loc_tag(a: a, e: p) and loc_matches(a: a, def: d, s: loc_val(a: a, e: p), strict: true):
+      let _=loc_put(edit a: a, xs: params, k: loc_key(a: a, e: p), v: loc_val(a: a, e: p), tag: loc_tag(a: a, e: p))
+    p=loc_next(a: a, e: p)
+  return loc_destination(edit a: a, row: row, params: params)
+
+fn loc_chain(edit a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  let row=loc_route_of(a: a, v: v)
+  var ancestor=loc_row(a: a, name: loc_parent(a: a, row: row))
+  var stack: u32=0
+  while ancestor!=0 and not loc_failed(a):
+    let item=loc_alloc(edit a: a, n: 2)
+    let _=loc_set(edit a: a, p: item, i: 0, v: stack)
+    let _=loc_set(edit a: a, p: item, i: 1, v: loc_inherited(edit a: a, row: ancestor, v: v))
+    stack=item
+    ancestor=loc_row(a: a, name: loc_parent(a: a, row: ancestor))
+  let result=loc_list(edit a: a)
+  var ctx=loc_context(a: a, v: v)
+  if ctx==0 and loc_len(a: a, s: loc_implied(a: a, row: row))!=0:
+    ctx=loc_location(edit a: a, row: loc_row(a: a, name: loc_implied(a: a, row: row)), params: loc_list(edit a: a))
+  if ctx!=0:
+    if stack!=0 and loc_eq(a: a, s: loc_rname(a: a, row: loc_route_of(a: a, v: loc_key(a: a, e: stack))), t: loc_implied(a: a, row: row)): stack=loc_next(a: a, e: stack)
+    if not loc_same_dest(a: a, x: loc_key(a: a, e: stack), y: ctx):
+      let _=loc_push(edit a: a, xs: result, k: ctx, v: 0)
+  while stack!=0:
+    let _=loc_push(edit a: a, xs: result, k: loc_key(a: a, e: stack), v: 0)
+    stack=loc_next(a: a, e: stack)
+  if not loc_same_dest(a: a, x: loc_key(a: a, e: loc_get(a: a, p: result, i: 1)), y: v):
+    let _=loc_push(edit a: a, xs: result, k: v, v: 0)
+  let _=loc_set(edit a: a, p: v, i: 10, v: result)
+  return result
+
+fn loc_validate_node(edit a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  let row=loc_route_of(a: a, v: v)
+  if loc_destination(edit a: a, row: row, params: loc_params(a: a, v: v))==0: return 0
+  let chain=loc_chain(edit a: a, v: v)
+  if loc_failed(a): return 0
+  var place=loc_edge(a: a, v: v)
+  if loc_owner(a: a, v: v)==0: place=loc_lit(edit a: a, b: b"M")
+  if not loc_has(a: a, xs: loc_places(a: a, row: row), k: place):
+    return loc_refuse(edit a: a, code: 10, detail: loc_rname(a: a, row: row), fix: b"use a declared placement for this destination")
+  let ctx=loc_context(a: a, v: v)
+  if ctx!=0:
+    let target=loc_route_of(a: a, v: ctx)
+    let name=loc_rname(a: a, row: target)
+    if loc_destination(edit a: a, row: target, params: loc_params(a: a, v: ctx))==0: return 0
+    if not loc_has(a: a, xs: loc_contexts(a: a, row: row), k: name) or not loc_has(a: a, xs: loc_places(a: a, row: target), k: loc_lit(edit a: a, b: b"C")):
+      return loc_refuse(edit a: a, code: 10, detail: name, fix: b"choose a context allowed by the destination")
+    if loc_eq(a: a, s: name, t: loc_implied(a: a, row: row)) and loc_count(a: a, xs: loc_params(a: a, v: ctx))==0:
+      return loc_refuse(edit a: a, code: 2, detail: name, fix: b"omit the implied context")
+  return v
+
+fn loc_validate(edit a: Slice[u32], nodes: u32) -> u32:
+  facets no_gc, fuel
+  var count: u32=0
+  let bound185=loc_len(a: a, s: nodes)
+  for i in 0..<bound185:
+    let v=loc_byte(a: a, s: nodes, i: i)
+    if loc_owner(a: a, v: v)!=0 and not loc_has(a: a, xs: loc_allowed(a: a, row: loc_route_of(a: a, v: loc_owner(a: a, v: v))), k: loc_edge(a: a, v: v)):
+      return loc_refuse(edit a: a, code: 10, detail: loc_edge(a: a, v: v), fix: b"declare this outlet on its owning destination")
+    count+=1
+    if loc_context(a: a, v: v)!=0: count+=1
+    if count>LOC_NODES or loc_depth(a: a, v: v)>=LOC_DEPTH: return loc_limit(edit a: a)
+    if loc_validate_node(edit a: a, v: v)==0: return 0
+  return nodes

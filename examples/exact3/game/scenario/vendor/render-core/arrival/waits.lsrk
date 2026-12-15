@@ -1,0 +1,32 @@
+// Called only for a matching scope. Shelf identity is a host Rc equality,
+// never a pointer forwarded into K. Wildcards retire a whole scope.
+@export_abi
+pub fn rc_wait_matches(owner,candidate: u32, any_owner,any_shelf,same: bool) -> bool:
+	return (any_owner or owner==candidate) and (any_shelf or same)
+
+// Bit zero retains the wait and bit one wakes its owner. The readiness
+// callback and the destruction of each cancelled Rc stay interleaved.
+@export_abi
+pub fn rc_wait_action(ready,own,last,retain: bool) -> u32:
+	if not ready: return 1
+	if own and not last: return 0
+	if retain: return 3
+	return 2
+
+// One independent queue per scope. Insert before the first callback and
+// publish in key order. A callback can enqueue waits only for a later drain.
+@export_abi
+pub fn rc_wait_drain(edit owners: Slice[u32], edit nodes: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if owners.len>nodes.len/6: return 0xffffffff
+	var tree=gd_tree(nodes.len/6)
+	var cell: FixedArray[u64,1]=fixed_new()
+	for i in 0..<owners.len:
+		tree=gd_op(tree:,edit nodes:,edit result: cell.as_mut_slice(),op: 0,key: as_u64(owners[i]),value: 0)
+		if tree.code!=0: return 0xffffffff
+	var p=gd_first(nodes:,root: tree.root)
+	let n=tree.len
+	for i in 0..<n:
+		owners[i]=as_u32(nodes[p])
+		p=gd_next(nodes:,at: p)
+	return n

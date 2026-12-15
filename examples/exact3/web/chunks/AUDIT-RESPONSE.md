@@ -102,3 +102,18 @@ as intended. The [equivalence list](mutation-survivors.tsv) includes the
 earlier sampled changes as well. A missing guard before keyword comparison
 in the lexer is equivalent because a non-identifier token cannot have
 the spelling of a declaration keyword.
+
+## Results
+
+The [clean run](evidence.json) passed all 362 checks in every execution
+arm and matched 11 million generated comparisons. It rejected 223 of 226
+sampled changes with three documented equivalences and no findings.
+
+The [full run](oracle/full-evidence.json) records the earlier row-shape
+survivor and preserves the unfiltered Cargo failures. The same production
+sources and adapter were used in both runs. Web passed 1,036 tests,
+including all seven chunk tests, failed 48 and ignored 250. Bake passed
+seven. Routes passed 84, failed seven and ignored 21. The original Rust
+controls contain all seven failing routes and 47 of the failing web names.
+The extra shadow token-edit failure is unresolved. See
+[the reruns](oracle/shadow-reruns.json) and [research.md](research.md).

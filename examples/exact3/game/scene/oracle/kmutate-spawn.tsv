@@ -1,6 +1,6 @@
 file	line	class	was	became	result	seconds	source
 spawn.lsrk	13	1	false	true	SURVIVED	1	var number=false
-spawn.lsrk	16	1	b==46 or b==47	false	refused	1	if b==46 or b==47:
+spawn.lsrk	16	1	b==46 or b==47	false	refused	2	if b==46 or b==47:
 spawn.lsrk	17	1	==	!=	refused	1	if n==0: return false
 spawn.lsrk	17	1	false	true	refused	1	if n==0: return false
 spawn.lsrk	17	1	n==0	false	refused	1	if n==0: return false

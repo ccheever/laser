@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "passed": true,
   "rungs": {
@@ -29,12 +29,12 @@
           "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
         ],
         "native64": {
-          "approved": 466,
-          "residual": 378
+          "approved": 1039,
+          "residual": 629
         },
         "wasm32": {
-          "approved": 466,
-          "residual": 378
+          "approved": 1039,
+          "residual": 629
         }
       }
     },
@@ -72,7 +72,9 @@
           "rustc engine/oracle/usage.rs with stock predicates then K",
           "rustc engine/oracle/dispatch.rs with stock run then K in eight configurations",
           "rustc engine/oracle/query.rs with stock sync then K in four products",
+          "rustc engine/oracle/configure.rs with stock and adapted settings with and without canvas",
           "rustc engine/oracle/selection.rs with stock product and projection then adapter",
+          "rustc engine/oracle/image.rs with stock and adapted plan and saved answers",
           "rustc engine/oracle/resources.rs with stock open methods and resource predicate then adapter",
           "rustc engine/oracle/turn.rs with stock methods then adapter in eight configurations",
           "rustc engine/oracle/clock.rs with pinned drive then adapter and liblifecycle.a",
@@ -87,7 +89,7 @@
           "cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json --target-dir $CARGO_TARGET_DIR/core-engine/stock",
           "rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts"
         ],
-        "tests": 54,
+        "tests": 61,
         "arms": [
           "Native -O3",
           "forced ASan/UBSan",
@@ -155,6 +157,17 @@
           "resolve result",
           "declaration result",
           "missing development table",
+          "button preference",
+          "forward preference",
+          "root preference",
+          "root before open",
+          "root open effect",
+          "back guards",
+          "canvas selection",
+          "invalid preference",
+          "metric range",
+          "metric fallback",
+          "metric position",
           "host column",
           "checked routes",
           "viewport error",
@@ -162,6 +175,27 @@
           "tabs error",
           "launch detail",
           "short detail",
+          "typed value refusal",
+          "typed value size",
+          "typed value copy",
+          "account capacity",
+          "account header",
+          "entry counter",
+          "key extent",
+          "entry extent",
+          "full prefix",
+          "image extent",
+          "modified extent",
+          "wire bound",
+          "entry lower bound",
+          "exact entry loan",
+          "short entry loan",
+          "validator absent",
+          "validator trim",
+          "validator size",
+          "name prefix",
+          "value prefix",
+          "secret header",
           "empty image fast path",
           "empty resource table",
           "resource length",
@@ -291,13 +325,23 @@
           "scheduled",
           "commit refusal"
         ],
-        "wasm_tests": 54,
+        "wasm_tests": 61,
         "public_observations": 551,
         "usage_traces": 1600,
         "dispatches": 110592,
         "queries": 2560,
         "lifecycle_requests": 32,
-        "selection_traces": 13,
+        "settings_traces": 1280,
+        "selection_traces": 173,
+        "saved_images": {
+          "seed": "ce1a9e31",
+          "cases": 1000369,
+          "accepted": 101961,
+          "refused": 898408,
+          "encoded": 101982,
+          "value_cases": 1000000,
+          "value_seed": "a2ea15b0"
+        },
         "resource_traces": 960,
         "journal_traces": 256,
         "clock_traces": 338,
@@ -325,7 +369,7 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "commands": [
     "rustc --version",
     "read compiler-pin and exact3-pin",

@@ -24,3 +24,8 @@ if floating and base_float|if false and base_float
 return doc_fail(code: 27,p: i+7)|return doc_fail(code: 27,p: i+6)
 failure=doc_fail(code: 8,p: as_u32(valid)+1)|failure=doc_fail(code: 8,p: as_u32(valid))
 s[first]==48|s[first]==49
+high<56320|high<56319
+obj!=first|false
+index[a+1]<index[b+1]|index[a+1]>index[b+1]
+if j==DOC_BAD: return 0x400000000|if false: return 0x400000000
+if high>=56320 and high<=57343|if high>56320 and high<=57343

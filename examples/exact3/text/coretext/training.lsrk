@@ -1,0 +1,26 @@
+
+// Emit character and script observations in source order. Packed ranges
+// are the validated output of ct_fallback. A script number is one based.
+@export_abi
+pub fn ct_lessons(text: Slice[u8], ranges: Slice[u64], requested: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if ranges.len%2!=0: return 0xffffffff
+	var n: u32=0
+	for i in 0..<ranges.len/2:
+		let face=ranges[i*2+1]
+		if face==requested: continue
+		let span=ranges[i*2]
+		var pos=as_u32(span>>32)
+		let end=as_u32(span)
+		if pos>end or end>text.len: return 0xffffffff
+		while pos<end:
+			let cp=base_scalar(s: text,at: pos)
+			let x=as_u32(cp)
+			pos=as_u32(cp>>32)
+			if x==0xffffffff or pos>end: return 0xffffffff
+			if (ct_char(x)&2)==0: continue
+			if dst.len-n<2: return 0xffffffff
+			dst[n]=(as_u64(ct_script(x))<<32)|as_u64(x)
+			dst[n+1]=face
+			n=n+2
+	return n

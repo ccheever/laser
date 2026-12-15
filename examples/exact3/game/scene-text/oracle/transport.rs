@@ -120,11 +120,15 @@ pub fn generate() {
             path.push(alphabet[random(&mut seed) % if i % 2 == 0 { 16 } else { 20 }] as char);
         }
         inline(&path, false);
+        replies(i, &format!("{}{}", ["", "\0", "λ", "\"", "\\", "\r\n", "🙂"][i % 7], path), false);
         total += 1;
     }
     println!("{total}");
 }
 pub fn record() {
+    for (i, text) in ["", "a", "\0", "\\", "a\n\r", "\t", "λ", "\"", "🙂", "xyz", "\u{9f}", "\u{10ffff}"].iter().enumerate() {
+        replies(i, text, true);
+    }
     for path in [
         "",
         "bytes",
@@ -359,5 +363,62 @@ fn inline(path: &str, save: bool) {
     }
     if save {
         output(data)
+    }
+}
+
+// Use the pinned resident formatters, including Diagnostic's stock Display.
+fn replies(i: usize, text: &str, save: bool) {
+    let pos = Pos {
+        line: if i % 2 == 0 { u32::MAX } else { u32::try_from(i).unwrap() },
+        col: if i % 3 == 0 { 0 } else { 42 },
+    };
+    let d = Diagnostic {
+        file: text.into(),
+        pos,
+        fault: Fault {
+            id: "K-syntax", message: text.into(), at: "f.λ".into(),
+            expected: String::new(), nearest: None, fix: "fix".into(),
+        },
+    };
+    let ds = vec![d; i % 3];
+    let mut pool = vec![];
+    let mut rows = vec![];
+    for item in &ds {
+        let rendered = item.to_string();
+        for field in [&item.file, item.fault.id, &item.fault.at, &item.fault.message, &rendered] {
+            pool.extend_from_slice(field.as_bytes());
+            rows.push(u32::try_from(pool.len()).unwrap());
+        }
+        rows.extend([item.pos.line, item.pos.col]);
+    }
+    let mut dst = [0; 2048];
+    let want = crate::replies::diagnostics(&ds);
+    let n = k::st_diagnostics(&pool, &rows, &mut dst).unwrap();
+    assert_eq!(n, i64::try_from(want.len()).unwrap(), "{i}: {text:?}");
+    assert_eq!(&dst[..want.len()], want.as_bytes(), "{i}: {text:?}");
+    if save {
+        let mut data = vec![10, u8::try_from(rows.len()).unwrap()];
+        for word in rows { data.extend(word.to_le_bytes()); }
+        field(&mut data, &pool);
+        field(&mut data, want.as_bytes());
+        output(data);
+    }
+    let digest = u64::try_from(i).unwrap().wrapping_mul(0x9e3779b97f4a7c15);
+    let description = !digest;
+    let values = format!("[{}]", q(text));
+    let mut bytes = text.as_bytes().to_vec();
+    if i != 0 { bytes.extend([0, 255]); }
+    let want = crate::replies::baked(&bytes, digest, description, &values).unwrap();
+    let n = k::st_baked_fields(&bytes, digest, description, values.as_bytes(), &mut dst).unwrap();
+    assert_eq!(n, i64::try_from(want.len()).unwrap(), "{i}: {text:?}");
+    assert_eq!(&dst[..want.len()], want.as_bytes(), "{i}: {text:?}");
+    if save {
+        let mut data = vec![11];
+        data.extend(digest.to_le_bytes());
+        data.extend(description.to_le_bytes());
+        field(&mut data, &bytes);
+        field(&mut data, values.as_bytes());
+        field(&mut data, want.as_bytes());
+        output(data);
     }
 }

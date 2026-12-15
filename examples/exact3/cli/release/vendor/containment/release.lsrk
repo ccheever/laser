@@ -1,0 +1,85 @@
+fn ms_grant_debug(s: Slice[u8], grant: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let a=ms_at(s:, p: grant, i: 1)
+	let tag=ms_variant(s:, p: grant)
+	if tag==0: return ms_fmt(s:, fmt: b"Capability { name: %0 }", a:, b: 0, c: 0, d: 0, edit dst:, edit n:)
+	if tag==1:
+		if not ms_put(edit dst:, edit n:, v: b"PathPrefix"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"UrlOrigin"): return false
+	return ms_fmt(s:, fmt: b" { capability: %0, arg: %1 }", a:, b: ms_next(s:, p: a), c: 0, d: 0, edit dst:, edit n:)
+
+fn ms_changed_key(s: Slice[u8], old, new: u32) -> u32:
+	facets no_gc, fuel
+	var p=new+5
+	let end=ms_next(s:, p: new)
+	while p<end:
+		if ms_find(s:, list: old, key: p, field: MS_NONE)==MS_NONE: return p
+		p=ms_next(s:, p:)
+	return MS_NONE
+
+fn ms_check_impl(s: Slice[u8], old, new, keys: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	var p=keys+5
+	let end=ms_next(s:, p: keys)
+	while p<end:
+		let pkg=p+5
+		let pair=ms_find(s:, list: new, key: pkg, field: 0)
+		if pair==MS_NONE:
+			if not ms_fmt(s:, fmt: b"no implementation for $0", a: pkg, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+		if ms_find(s:, list: old, key: pair, field: MS_NONE)==MS_NONE:
+			if not ms_fmt(s:, fmt: b"changed $0 implementation requires a new binary", a: pkg, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+		p=ms_next(s:, p:)
+	return 0
+
+@export_abi
+pub fn ms_release_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let old: u32=5
+	let new=ms_next(s:, p: old)
+	if ms_ord(s:, p: old+5)==4: return ms_error(edit dst:, prefix: b"web providers require a new immutable publication", why: b"")
+	let base=ms_next(s:, p: old+5)
+	let cand=ms_next(s:, p: new+5)
+	let id=ms_next(s:, p: base+5)
+	var n: u32=0
+	if not ms_fmt(s:, fmt: b"$0: ", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	if not ms_equal(s:, a: old+5, b: new+5):
+		if not ms_put(edit dst:, edit n:, v: b"target changed"): return -1
+		return -3-as_i64(n)
+	if not ms_same_artifact(s:, a: base, b: cand):
+		if not ms_reason(s:, entry: 0, change: 3, edit dst:, edit n:): return -1
+		return -3-as_i64(n)
+	let entries=ms_at(s:, p: cand, i: 2)
+	let linked=ms_at(s:, p: base, i: 2)
+	let end=ms_next(s:, p: entries)
+	var p=entries+5
+	while p<end:
+		let change=ms_entry_change(s:, entries: linked, entry: p)
+		if change!=0:
+			if not ms_reason(s:, entry: p, change:, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+		p=ms_next(s:, p:)
+	let grant=ms_changed_key(s:, old: ms_next(s:, p: base), new: ms_next(s:, p: cand))
+	if grant!=MS_NONE:
+		if not ms_put(edit dst:, edit n:, v: b"new grant "): return -1
+		if not ms_grant_debug(s:, grant:, edit dst:, edit n:): return -1
+		if not ms_put(edit dst:, edit n:, v: b" requires a new binary"): return -1
+		return -3-as_i64(n)
+	for k in 0..<2:
+		let i=5-k
+		let changed=ms_changed_key(s:, old: ms_at(s:, p: old, i:), new: ms_at(s:, p: new, i:))
+		if changed!=MS_NONE:
+			if i==5:
+				if not ms_put(edit dst:, edit n:, v: b"changed protocol handler for "): return -1
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"changed Swift dependency "): return -1
+			if not ms_fmt(s:, fmt: b"$0 requires a new binary", a: changed+5, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+			return -3-as_i64(n)
+	let a=ms_at(s:, p: old, i: 3)
+	let b=ms_at(s:, p: new, i: 3)
+	let result=ms_check_impl(s:, old: a, new: b, keys: entries, edit dst:, edit n:)
+	if result!=0: return result
+	return ms_check_impl(s:, old: a, new: b, keys: b, edit dst:, edit n:)

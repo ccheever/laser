@@ -26,6 +26,9 @@ pub fn record(op: u32, args: &[u32], fields: &[&str], answer: &str) {
         hex(&raw),
         hex(answer)
     );
-    let mut f = std::fs::OpenOptions::new().append(true).open(file).unwrap();
+    static TRACE: std::sync::OnceLock<std::sync::Mutex<std::fs::File>> = std::sync::OnceLock::new();
+    let mut f = TRACE.get_or_init(|| std::sync::Mutex::new(
+        std::fs::OpenOptions::new().append(true).open(file).unwrap()
+    )).lock().unwrap();
     f.write_all(line.as_bytes()).unwrap();
 }

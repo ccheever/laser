@@ -51,6 +51,55 @@ pub fn vectors() {
             println!("runtime\t0\t{}\t\t0\t{}",hex(drawings.carrier.as_bytes()),hex(runtime(&drawings).as_bytes()));
         }
     }
+    // Reach the original early return before path resolution.
+    std::fs::write(&entry, "component App:\n  view:\n    canvas surface=d(1)\n").unwrap();
+    let (plan, map) = contract::compile_path_mapped_with_omissions(&entry, false).unwrap();
+    for row in [
+        serde_json::json!({"wasm":"a.wasm","args":[],"memory_pages":1}),
+        serde_json::json!({"args":null}),
+        serde_json::json!({"memory_pages":1}),
+    ] {
+        let flags =
+            u32::from(row.get("args").is_some()) | (u32::from(row["wasm"].is_string()) << 1);
+        let manifest = serde_json::json!({"d":row});
+        let err = Drawings::read(
+            Some(&manifest),
+            &plan,
+            &map,
+            &app,
+            &mut BTreeMap::new(),
+            &mut BTreeMap::new(),
+            Transport::Worker,
+            &mut |_| panic!("unexpected resolution"),
+        )
+        .err()
+        .unwrap();
+        println!("request\t1\t64\t\t{flags}\t{}", hex(err.as_bytes()));
+    }
+    for (app, file) in [
+        ("/app", "/app/draw/a.wasm"),
+        ("/app", "/app"),
+        ("/app", "/app-x/a.wasm"),
+        ("/app/x", "/app"),
+        ("/app", "/other/app"),
+        ("app", "/app"),
+        ("", "a"),
+        ("./app", "app/file"),
+        ("/app/", "/app//./file"),
+    ] {
+        let root = Path::new(app);
+        let target = Path::new(file);
+        let status = if target.strip_prefix(root).is_ok() {
+            2
+        } else {
+            0
+        };
+        println!(
+            "path\t0\t{}\t{}\t{status}\t",
+            hex(&wire::components(root)),
+            hex(&wire::components(target))
+        );
+    }
     for url in ["", "</script>-->\u{2028}\u{2029}\nλ\\\""] {
         let drawings = Drawings {
             carrier: url.into(),
@@ -63,7 +112,10 @@ pub fn vectors() {
         );
     }
     for (site, index, expr, children) in [
-        (0, 1, vec![], "[]"),
+        (0u64, 1, vec![], "[]"),
+        (u32::MAX as u64, 0, vec![], "[]"),
+        (1u64 << 32, 0, vec![], "[]"),
+        (u64::MAX, 1, vec!["x"], "[]"),
         (19, 0, vec!["x", "λ(3)", "4"], "mount(x)"),
     ] {
         let mut input = vec![];

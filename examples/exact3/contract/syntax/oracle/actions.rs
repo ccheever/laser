@@ -25,6 +25,7 @@ fn main() {
     while !input.is_empty() {
         let n = word(&mut input);
         let depth = word(&mut input);
+        let origin = word(&mut input);
         let src = take(&mut input, n as usize);
         let mut tokens = [0; 4096];
         let mut text = [0; 2048];
@@ -33,7 +34,7 @@ fn main() {
             src,
             1,
             1,
-            87,
+            origin,
             0,
             &mut [0; 4096],
             &mut tokens,
@@ -57,7 +58,8 @@ fn main() {
         let mut events = [0; 1024];
         let mut msg = [0; 2048];
         let mut maps = [0; 1024];
-        let r = cs_p_action_line(
+        let parse = if origin == 87 { cs_p_action_line } else { cs_p_action };
+        let r = parse(
             &tokens,
             &text,
             &[],
@@ -93,6 +95,6 @@ fn main() {
         compare(&mut input, &maps[..size[21] * 4]);
         seen += 1;
     }
-    assert_eq!(seen, 115);
+    assert_eq!(seen, 293);
     println!("{seen} native statement traces matched");
 }

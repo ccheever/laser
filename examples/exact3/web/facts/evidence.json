@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "failures": [],
@@ -10,14 +10,14 @@
       "$LASER verify $TMPDIR/webfacts.lsrk --lean --target=wasm32 --json",
       "$LASER build $TMPDIR/webfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/webfacts.wasm"
     ],
-    "sha256": "6a37201d645b0f45c666d8cfa0dcaf1148d0b96ace633b6bc041f0ce46bd9a9a",
+    "sha256": "6c658c9047b555d7f05e1990ef134fcf29a038d8bdcdac0bbe84f9b4fbf5bf84",
     "native64": {
-      "approved": 1883,
-      "residual": 967
+      "approved": 2187,
+      "residual": 1197
     },
     "wasm32": {
-      "approved": 1883,
-      "residual": 967
+      "approved": 2187,
+      "residual": 1197
     }
   },
   "rung2": {
@@ -35,7 +35,32 @@
       "$TMPDIR/compare 100 branch",
       "$LASER test $TMPDIR/testfacts.lsrk --json",
       "$LASER build $TMPDIR/testfacts.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm 171",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm 464",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
+      "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
       "$LASER test $TMPDIR/seeded.lsrk --json",
@@ -72,8 +97,8 @@
       "compared": 1035294,
       "short": 64706
     },
-    "vectors": 158,
-    "sha256": "a2c63f219888c4ea9d67598ec01bbb8f43eede3d4c93f57350b2031de8149324",
+    "vectors": 451,
+    "sha256": "3e175e69732696679378319389ac8c76a425a43860637e2c316700aac93aac56",
     "generated": {
       "seed": "7acc98b144ca29d1",
       "marked": 1064250,
@@ -85,13 +110,13 @@
       "guard",
       "branch"
     ],
-    "passed": 171,
+    "passed": 464,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm_calls": 171,
+    "wasm_calls": 464,
     "refused": [
       "arm polarity",
       "guard spelling",
@@ -122,8 +147,190 @@
       "hint projection",
       "hint key order",
       "hint route arm",
-      "hint written"
-    ]
+      "hint written",
+      "nav router",
+      "nav anchor",
+      "nav href",
+      "nav navigate",
+      "nav body",
+      "address carries",
+      "address property",
+      "address last name",
+      "address secret",
+      "address replace",
+      "address unique",
+      "address digits",
+      "address message",
+      "payload container arm",
+      "payload param offset",
+      "payload keyboard detail",
+      "payload on control",
+      "payload select type",
+      "payload scroll window",
+      "payload credential carried",
+      "payload option owner",
+      "payload shown text",
+      "payload range props",
+      "payload seed receivers",
+      "payload href owner param"
+    ],
+    "scopes": {
+      "arm polarity": "all",
+      "guard spelling": "all",
+      "alias chase": "all",
+      "selected only": "all",
+      "Boolean check": "all",
+      "return suffix": "all",
+      "reuse": "all",
+      "room": "all",
+      "guard body": "all",
+      "timer order": "all",
+      "style demand": "all",
+      "live path": "all",
+      "route map": "all",
+      "map hash": "all",
+      "component exclusion": "all",
+      "child identity": "all",
+      "runtime carrier": "all",
+      "nested check": "all",
+      "path separator": "all",
+      "visit exclusion": "all",
+      "script escape": "all",
+      "optional write": "all",
+      "finite helper": "all",
+      "hint threshold": [
+        "hints"
+      ],
+      "hint list kind": [
+        "hints"
+      ],
+      "hint clip": [
+        "hints"
+      ],
+      "hint projection": [
+        "hints"
+      ],
+      "hint key order": [
+        "hints"
+      ],
+      "hint route arm": [
+        "hints"
+      ],
+      "hint written": [
+        "hints"
+      ],
+      "nav router": [
+        "navigation"
+      ],
+      "nav anchor": [
+        "navigation"
+      ],
+      "nav href": [
+        "navigation"
+      ],
+      "nav navigate": [
+        "navigation"
+      ],
+      "nav body": [
+        "navigation"
+      ],
+      "address carries": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address property": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address last name": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address secret": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address replace": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address unique": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address digits": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "address message": [
+        "carries",
+        "findings",
+        "properties",
+        "urls"
+      ],
+      "payload container arm": [
+        "credential",
+        "payloads"
+      ],
+      "payload param offset": [
+        "credential",
+        "payloads"
+      ],
+      "payload keyboard detail": [
+        "credential",
+        "payloads"
+      ],
+      "payload on control": [
+        "credential",
+        "payloads"
+      ],
+      "payload select type": [
+        "credential",
+        "payloads"
+      ],
+      "payload scroll window": [
+        "credential",
+        "payloads"
+      ],
+      "payload credential carried": [
+        "credential",
+        "payloads"
+      ],
+      "payload option owner": [
+        "credential",
+        "payloads"
+      ],
+      "payload shown text": [
+        "credential",
+        "payloads"
+      ],
+      "payload range props": [
+        "credential",
+        "payloads"
+      ],
+      "payload seed receivers": [
+        "credential",
+        "payloads"
+      ],
+      "payload href owner param": [
+        "credential",
+        "payloads"
+      ]
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

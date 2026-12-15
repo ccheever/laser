@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 513a16a27
+## Coverage by highest rung at 7ed7c602af
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -24,6 +24,29 @@ one coverage row per path, including the lead's engine subdirectory.
 The root coverage.csv contains the four paint paths. Partial counts
 include lines still implemented in Rust. Twelve group directories
 remain absent.
+
+## Integration at 457d0cb715 on 335a4d45
+
+The joined run with the repaired fields bridge, plan codecs and
+K stacking workspace completed. The root evidence.json records
+this frozen revision. Both production builds passed with 10,801
+Lean approvals and 6,793 residual checks apiece. The seven
+lead suites passed 262 tests per native arm and Wasm, rejecting 148
+targeted changes. All eight landed groups participated in the adapter.
+It matched 551 engine observations and passed 41 worker tests and
+90 library tests with four ignored. The table-address regression passed.
+
+Stock and adapted contract builds still exited 101 on E0063. The
+separate scratch diagnostic with the regenerated external fixture
+passed 327 tests with six ignored. The joined check exited 1.
+The individual checks run separately under the full command.
+
+## Earlier integrations
+
+The joined run at 247617322 on 91ed8193 passed 259 tests per native
+arm and Wasm, rejected 143 targeted changes and built with 10,701
+approvals and 6,757 residual checks per target. The original contract
+blocked rung 3. That run predates the plan codec change.
 
 The merge at f871cbfb9 updated native without changing aggregate
 coverage. The common schema now provides SC_SHORT without a native
@@ -1110,3 +1133,212 @@ targeted changes were rejected. See engine/oracle/value-comparison.json.
 The full engine check for this revision has 228 lifecycle changes
 in addition to four initial-value changes. The bc72548b7 combined
 run predates these value codec changes.
+
+
+The full bc72548b7 run repeated state on 91ed8193. It passed
+321 K tests per native arm and Wasm, rejecting 28 targeted changes.
+Worker passed 41. The engine library passed 89 with four ignored,
+other unmodified suites passed 159 with two ignored, and the
+regenerated contract passed 78. The group exited 1 after the
+stock and adapted contract both failed with E0063.
+
+## Integration at 7ed7c602af
+
+The fields, native and viewport updates leave the aggregate at
+31 files on rung 2. The 130-input joined production source matches
+the running 6cb195ec9 snapshot byte for byte. That build with the
+plan codecs passed both targets with 10,797 Lean approvals and
+6,772 residual checks each. The viewport oracle changed. Its new
+checks require a separate run. See LEAD-NOTES.md for the two
+group decisions and outstanding downstream vendor refreshes.
+
+Windows at bc72548b7 passed 144 tests per native arm and Wasm,
+38 targeted changes and 282 of 286 sampled changes with four
+documented equivalents. The worker passed 41 and the selected
+engine suites passed 248 with six ignored. The stock and adapted
+contracts failed with E0063. The group exited 1.
+
+## Staging correction and compiler 335a4d4504
+
+The bc72548b7 full check exposed a missing scratch reference in
+native/oracle/audit.py. It exited 1 on
+`FileNotFoundError: [Errno 2] No such file or directory: '../../../location/store.lsrk'`.
+The lead now stages location alongside base, route and kernel/schema
+at both levels. Running native's inventory again through both copies
+passed five paths, four base files, thirteen dependencies and four
+Unicode tables. No native group edit was needed.
+
+The compiler changed at 19:45 UTC while the earlier checks were
+still running. I stopped the 01ef04130 standalone engine check
+during lifecycle mutations (exit 143). The three-arm 61-test result
+preceded the change. There is no full mutation count from this run.
+The lead now checks the pin and binary before each mutation so a
+compiler change stops stale runs earlier.
+
+The fields run under bc72548b7 reported 310 tests per arm and
+Wasm with 39 targeted changes rejected. Worker passed 41, library
+passed 89 with four ignored, and other engine suites passed 159 with
+two ignored. The group exited 1 after the stock and adapted contract
+failed with E0063. These group counts describe the earlier build.
+
+The 43c1538ec engine check exited 1 at the final mutation guard on
+`RuntimeError: compiler pin changed during check from 91ed8193ec878057442a32463ff2c33e4a7b57be to 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`.
+It supplies no complete mutation count. The new whole check started
+at 55533a27d6 and the engine check at c391f1fedd. The merge at
+b6a8643bd7 changed no core-engine sources. Two older base files
+remain in group directories. See LEAD-NOTES.md.
+
+The joined run at 6cb195ec9 exited 1 at the final pin check
+with the same 91ed8193 to 335a4d45 change. Its results cannot be
+used as single-compiler evidence.
+
+## Stacking workspace after 46dfc41a66
+
+The first approach failed with LSR0107 on Arena[u32].as_mut_slice.
+See BLOCKERS.md. The new path uses the mutable child loan instead.
+The first combined tree test passed 77 native cases but the Wasm
+build failed with `Lean cutpoint check failed` in ce_test_tree
+(1,175 of 1,541 sites certified). I split the replay comparisons
+into ce_test_slots and ce_test_ranks, keeping all assertions.
+
+The revised probe passed all 77 tests on each native arm and Wasm,
+rejecting all five new targeted changes. The paint archive and
+Wasm build each have 693 approvals and 428 residual checks at
+335a4d45. See oracle/stack-owned.json. The earlier full run is
+testing the group checks. A separate join covers ce_stack_export.
+
+## Disk exhaustion on the earlier join at 46dfc41a66
+
+The 335a4d45 run before the stacking change exited 1 at the
+ce_absent_read mutation (46 of 54). The compiler reported
+`fatal error: error in backend: IO failure on output stream: No space left on device`.
+This is a failed check. The mutation does not count as rejected.
+I compressed binaries from completed scratch runs and queued a
+Cargo cleanup restricted to this lane's exact-core-engine development
+artifacts after the current group releases its lock. The new
+de92c86e5a join includes ce_absent_read and the five new mutations.
+
+Cargo removed 7.2 GiB of development outputs while holding the group
+lock. Rerunning the exact mutation failed four value tests on all
+three arms, leaving 72 of 76 passing. The original run remains failed.
+The older bc72548b7 full check exited 1 before viewport after the pin
+guard reported the same change to 335a4d45. It supplies no aggregate
+pass. The new de92c86e5a graph built on both targets with 10,801
+approvals and 6,793 residual checks each.
+
+## Record loans at 335a4d45
+
+All 68 imported rows and 323 fields passed on each native arm and
+Wasm. The provider appends the value into the caller's typed K arena
+through a sibling edit parameter. Both targets approved all 74 sites.
+The result is in oracle/record-loans.json. This expands the import
+probe after de92c86e5a and leaves the production graph unchanged.
+
+## Saved-value audit on 335a4d45
+
+The 40-change sample on engine/image.lsrk rejected 39 with no
+timeouts. It exited 1 on line 89 for
+`plan_value_tag(v)==255` changed to `false`. This is an equivalent
+change, now recorded in mutation-survivors.tsv. The plan importer
+returns tag 255 on refusal. The writer treats this as a scalar
+and rejects it before any byte write. Both paths return CD_NONE.
+Keep the early return so that refused imports never enter the writer.
+The direct audit first needed oracle/env.sh for RUST_TREE.
+Rechecking the unchanged sample with the documented equivalence
+exited zero. See oracle/audit-image-335a4d45.json.
+
+## Stacking audit on 335a4d45
+
+The first sample at 9722bc5bac exited 1 with 37 of 40 changes
+rejected and no timeouts. At line 81 widening the comparison
+merely assigns width to itself. At line 159 skipping the missing
+parent refusal can install a bogus input when the candidate has
+space. At line 174 treating every other op as a copy incorrectly
+charges unchanged operations. The two new tests exercise the
+missing parent with room for an insertion, and all four operation
+codes from zero to three. The equality case is in the equivalence
+table.
+
+At ec7fb632ae npm run check exited zero with 22 of 22 tests,
+issue format checks and 2,169 references in 328 LLP documents
+across 49,093 files. There were no unchecked references or errors.
+
+The repeat at 9bf2fec0da rejected both missing behaviors. It
+exited zero with 39 of 40 sampled changes rejected, one documented
+tie assignment and no timeouts. See oracle/audit-stacking-335a4d45.json.
+
+The 335a4d45 full run at 55533a27d6 repeated state and windows.
+State passed 321 tests per arm and Wasm and rejected 28 targeted
+changes. Windows passed 144 per arm and Wasm, rejected 38 targeted
+changes and 282 of 286 sampled changes with four equivalents.
+Each passed 41 worker tests and 248 selected engine tests with
+six ignored. The stock and adapted contract failed with E0063
+in both groups. The separate state diagnostic passed 78 cases.
+
+The separate replay of the expanded stacking suite passed 79 on
+each native arm and Wasm and rejected all 59 targeted changes.
+The focused probes read committed oracle/stack.jsonl. Their shared
+replay helper had unconditionally included the Cargo harvest in the
+command list. I moved that entry to the full test path that actually
+runs the harvest and corrected oracle/stack-owned.json to identify
+the input. The integrated checks regenerate and compare the vectors.
+
+## Engine result at c391f1fedd on 335a4d45
+
+The complete engine check exited zero. All four initial-value and
+61 lifecycle tests passed per native arm and Wasm, rejecting four
+and 228 targeted changes respectively. The initial-value builds each
+had 145 approvals and 51 residual checks. Lifecycle had 1,039 and
+629. The image comparison matched 101,961 accepted and 898,408
+refused inputs with 101,982 encodings and one million additional
+typed values. The engine sources are unchanged. See engine/evidence.json.
+
+Fields passed 310 per arm and Wasm, rejecting 39 targeted changes,
+plus 41 worker, 89 library with four ignored, and 159 other engine
+tests with two ignored. The stock and adapted contract failed with
+E0063. The group exited 1. The native inventory now passes in the
+full check and the suite proceeded to its sample.
+
+## Joined result at 457d0cb715
+
+The joined run with the two extra stacking tests and 68 imported
+arena checks completed on 335a4d45. It passed 262 tests on each
+native arm and Wasm, rejected 148 targeted changes, and matched
+551 engine observations. The joined production K still matches
+the assembled source byte for byte. Worker passed 41. The engine
+library passed 90 with four ignored. E0063 blocked the stock and
+adapted contract. The diagnostic passed 327 with six ignored.
+The join exited 1. See evidence.json.
+
+The individual native check now completes after the staging fix.
+It passed 33 spec and 147 native tests per arm and Wasm, 44 combined
+and 13 effects tests on the three native arms, and 58 of 60 sampled
+changes with two documented equivalents. Worker passed 41, library
+passed 82 and native views passed 14. The stock native oracle
+passed 12 and failed three at mirror.rs:176:35. The adapted
+diagnostic passed 279, failed three and ignored two. The contract
+also hit E0063. The group exited 1. See BLOCKERS.md.
+
+## Snapshot and viewport on 335a4d45
+
+Snapshot passed 169 tests per native arm and Wasm, rejected 38
+targeted changes, and passed seven exact-style tests, 94 engine
+library tests with four ignored and 160 other tests with two ignored.
+The integrated check exited 1 after the stock and adapted contract
+failed with E0063.
+
+Viewport passed 144 tests per arm and Wasm and rejected 16 changes.
+It passed 79 layout tests, 41 worker tests and 248 other engine
+tests with six ignored. The stock and adapted contract failed
+with E0063. The viewport script exits zero for its verified rung 2
+and reports passed=false for the entire check.
+
+The aggregate at 55533a27d6 recorded viewport as passed based
+only on the exit status. The corrected group_result now requires
+fresh readable evidence with rung results and honors an explicit
+failure from the group or a rung. Rechecking the six captured
+reports retained the original JSON and exit codes, changed only
+the viewport verdict and yielded six blocked groups. Eight synthetic
+controls covered missing and invalid evidence, process errors, true
+success and explicit failure. This reporting change does not alter
+the production build or the overall failure.

@@ -1,0 +1,66 @@
+// Mode 0 selects from the signature, 1 requires a KTX2, 2 prepares
+// the plain RGBA pyramid for several encoders, 3 requests Z1 from a PNG.
+// State 0..4 contains PNG loans, 5 and 6 the side and pyramid size,
+// 7 the output size, 8 the actual encoding and 9 the message length.
+@export_abi
+pub fn ab_picture_bake(src: Slice[u8], mode,enc,seed: u32, srgb: bool, edit state: Slice[u32], edit idat: Slice[u8], edit raw: Slice[u8], edit pixels: Slice[u8], edit scratch: Slice[u8], edit chain: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u8]) -> u32:
+	if state.len<10 or msg.len<160 or enc>3 or mode>3: return 255
+	if mode==1 or (mode==0 and src.eq_at(0,AB_KTX2_MAGIC)):
+		var header: FixedArray[u32,2]=fixed_new()
+		let code=ab_ingest_ktx2(src:, srgb:, edit info:header.as_mut_slice(), edit dst:)
+		if code!=0 and code!=254: return 100+code
+		state[7]=header[1]
+		state[8]=header[0]
+		if mode!=1 and header[0]!=enc: return 2
+		return code
+	let error=ab_size(src:, seed:, edit size:state, edit msg:)
+	if error!=0:
+		state[9]=error
+		return 1
+	let size=ab_picture_class(width:state[0], height:state[1])
+	if size==0:
+		state[9]=ab_text(edit dst:msg, pos:0, s:b"picture exceeds the largest size class")
+		return 1
+	let decoded=ab_png_decode(src:, seed:, edit info:state, edit idat:, edit raw:, edit dst:pixels, edit msg:)
+	if decoded==256 or decoded==257: return decoded
+	if decoded!=0:
+		state[9]=decoded
+		return 1
+	state[5]=size
+	state[6]=as_u32(ga_chain_bytes(enc:0, side:size))
+	state[7]=0
+	if mode!=2: state[7]=16+as_u32(ga_chain_bytes(enc:, side:size))
+	var colour: u32=0
+	if srgb: colour=1
+	if mode==0 and enc==0:
+		state[6]=0
+		if scratch.len<size*size or dst.len<state[7]: return 254
+		let direct=ab_rgba_chain(src:pixels.take(state[4]), width:state[0], height:state[1], srgb:, edit scratch:, edit dst:dst.tail_mut(16))
+		if direct+16!=state[7]: return 4
+		let _=ga_mip_header(enc:0, cls:ga_class(size), srgb:colour, edit dst:)
+		return 0
+	if scratch.len<size*size or chain.len<state[6] or dst.len<state[7]: return 254
+	let bytes=ab_rgba_chain(src:pixels.take(state[4]), width:state[0], height:state[1], srgb:, edit scratch:, edit dst:chain)
+	if bytes!=state[6]: return 4
+	if mode==2: return 0
+	if mode==3:
+		if enc!=1: return 255
+		if not ab_z1_chain(chain:chain.take(bytes), size:, colour:, edit dst:): return 7
+		return 0
+	let wrote=ab_encode_chain(src:chain.take(bytes), size:, srgb:colour, enc:, edit dst:)
+	if wrote<0: return as_u32(2-wrote)
+	return 0
+
+fn ab_z1_chain(chain: Slice[u8], size,colour: u32, edit dst: Slice[u8]) -> bool:
+	var start: u32=0
+	var at: u32=16
+	let levels=ga_levels(size)
+	for i in 0..<levels:
+		let side=size>>i
+		let len=side*side*4
+		let n=ab_encode_image_4x4(rgba:chain.tail(start).take(len), width:side, height:side, edit dst:dst.tail_mut(at))
+		start+=len
+		at+=as_u32(n)
+	if as_u64(at)!=16+ga_chain_bytes(enc:1, side:size): return false
+	let _=ga_mip_header(enc:1, cls:ga_class(size), srgb:colour, edit dst:)
+	return true

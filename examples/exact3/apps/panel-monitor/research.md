@@ -12,9 +12,11 @@ The original Unix interface test and six monitor tests use real sockets and file
 
 K owns file order and fallback, field layout, ring state and graph publication. A 243-word ring holds two readings per slot and three state words. Dirty bits permit independent redraws. The host supplies storage and holds Unix, thread and display objects. K issues requests through panel_build, panel_main, panel_post and panel_host. Snapshot 006 supplies text, numeric parsing and digits. The local panel_rounded implements fixed precision zero with ties to even. The Linux and Contract reference units are vendored, while their live platform APIs still come from Rust.
 
-The original join needed import lines removed and public records made local in scratch. A skipped panel_config changed the key table without changing the plan. The control now observes both. The [two remaining mutations](mutation-survivors.tsv) are equivalent by integer narrowing and saturating conversion. No live Wayland loop ran. The CLI frame comparison reads the live root. A Linux host with changing proc readings could produce a different image between invocations. The separate paired frame workload uses a static fixture.
+The original join needed import lines removed and public records made local in scratch. A skipped panel_config changed the key table without changing the plan. The control now observes both. The [two remaining mutations](mutation-survivors.tsv) are equivalent by integer narrowing and saturating conversion. No live Wayland loop ran. The CLI comparison uses a stable machine fixture for pixel equality and additionally runs against the live root. On Linux, live readings can change between processes. The paired frame workload also uses a static fixture.
 
-[Evidence](evidence.json) records compiler `91ed8193ec878057442a32463ff2c33e4a7b57be` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 71 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 7 tests. The check rejected 20 skipped adapter entries and 39 deliberate K faults. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
+[Evidence](evidence.json) records compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` and `rustc 1.100.1 (20ddd0171 2026-11-25)`. All 86 replay cases passed under native optimization, sanitizers, Pilot and Wasm. The original suite and adapter each passed 7 tests. The application build approved 425 of 738 Lean sites and retained 313 runtime checks.
+
+The full check rejected 20 skipped entries, one selective Rust substitution and 45 deliberate K faults. The [audit response](AUDIT-RESPONSE.md) explains how the checks distinguish a correct answer from a completed K invocation on the observed paths. [Additional mutations](oracle/kmutate.tsv) use the default sample of up to 40 faults per implementation file. The sample establishes no guarantee about untested changes. No real downstream suite exists for rung 3.
 
 ## Paired measurements
 
@@ -22,12 +24,12 @@ The original join needed import lines removed and public records made local in s
 
 | Workload | Rust ns/call | K ns/call | Paired change | Median interval | Control noise | Rust calls / bytes | K calls / bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| encoded | 7,625.6 | 536.0 | -93.1% | -94.2% to -92.5% | 13.5% | 423 / 2,200 | 1 / 960 |
-| direct | 487.2 | 534.6 | +10.0% | +9.0% to +10.4% | 1.3% | 1 / 960 | 1 / 960 |
-| frame | 11,808,875.0 | 10,514,250.0 | -2.1% | -19.5% to +11.6% | 16.8% | 10,082 / 1,799,034 | 10,080 / 1,802,486 |
+| encoded | 7,306.9 | 536.0 | -92.8% | -93.6% to -92.4% | 7.3% | 423 / 2,200 | 1 / 960 |
+| direct | 484.7 | 483.8 | -2.9% | -8.3% to +10.7% | 3.9% | 1 / 960 | 1 / 960 |
+| frame | 9,592,708.0 | 10,149,166.0 | +0.4% | -8.9% to +6.7% | 13.7% | 10,082 / 1,799,034 | 10,080 / 1,802,486 |
 
 Times are marginal medians. Change is the median of the 39 within-pair percentage changes, with negative values favoring K. The interval uses the 13th and 27th ordered changes, about 97.6% coverage for independent continuous samples. Control noise is the median absolute percentage difference between the Rust timing and its repeat. Shared-machine contention and correlated samples limit the interval's interpretation.
 
-Encoded compares returning a String with the shipping per-byte formatting implementation. Direct uses a Rust byte loop with the same output capacity and UTF-8 checks. K beats the shipping encoder but trails the direct loop. Frame includes plan decode, fixture reads, application boot, rendering and PPM serialization through the same Linux host. The full pixel buffers must match before timing. The paired frame interval crosses zero. Retain Rust. A future profile should separate frame construction, file reads and graph allocation.
+Encoded compares returning a String with the shipping per-byte formatting implementation. Direct uses a Rust byte loop with the same output capacity and UTF-8 checks. K cuts median time by 92.8% against the shipping encoder. The interval against the allocation-matched loop includes both a speedup and a regression. Frame includes plan decode, fixture reads, application boot, rendering and PPM serialization through the same Linux host. The full pixel buffers must match before timing. Frame time is unresolved and K requests 3,452 more bytes per call. Retain Rust. A future profile should separate frame construction, file reads and graph allocation.
 
 The old before.txt records an earlier development experiment. Its samples are excluded from this comparison.

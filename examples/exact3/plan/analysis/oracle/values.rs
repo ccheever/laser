@@ -71,6 +71,7 @@ pub fn sample() -> Plan {
 }
 pub fn harvest() {
     let mut f = Cases::new("values");
+    f.case(8, [], (canvas::MAX_BYTES as u64).to_le_bytes());
     f.case(7, [], (a::TIMER_FIRE_LIMIT as u32).to_le_bytes());
     for x in a::orientation::WORDS
         .into_iter()

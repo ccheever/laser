@@ -69,8 +69,11 @@ pub fn test_web_images_job_limits() -> u32:
 	if web_assets_begin(epoch: 7, handle: 2, name: b"other/a", edit job: job.as_mut_slice())!=2: return 20
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/\xff", edit job: job.as_mut_slice())!=2: return 21
 	if web_assets_begin(epoch: 11, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 22
+	if web_images_trial(edit job: job.as_mut_slice().take_mut(11), stamp:, prior: stamp, flags: 0, status: 0)!=2: return 25
+	if job[0]!=8589934593 or job[2]!=1: return 26
 	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967296, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 23
 	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967295, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=3: return 24
+	if job[2]!=2 or job[5]!=0: return 27
 	return 0
 
 pub fn test_web_images_failure() -> u32:
@@ -610,4 +613,49 @@ pub fn test_web_images_link() -> u32:
 	if web_images_link_reply(edit job: state.as_mut_slice(), serial:, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 20
 	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=0: return 21
 	if web_images_link_reply(edit job: state.as_mut_slice(), serial: serial+1, epoch: 2, handle: 1, status: 0, current: raw.as_slice(), edit msg: bytes.as_mut_slice())!=2: return 22
+	return 0
+
+pub fn test_web_images_window() -> u32:
+	let frame=b"\xff\xc0\x00\x07\x08\x00\x22\x00\x0c"
+	let dims=(as_u64(12)<<32)|34
+	if web_img_dims_window(s: frame, first: false, more: false)!=dims: return 1
+	if web_img_dims_window(s: frame, first: true, more: false)!=0: return 2
+	if web_img_dims_window(s: frame, first: false, more: true)!=0: return 3
+	if web_img_dims_window(s: b"\xff\xd8\xff\xc0\x00\x07\x08\x00\x22\x00\x0c", first: true, more: false)!=dims: return 4
+	if web_img_dims_window(s: b"GIF89a\x0c\x00\x22\x00", first: true, more: false)!=dims: return 5
+	let split=b"\xff\xd8\xff\xff\xe1\x00\x03\x00"
+	for i in 3..<8:
+		if web_images_jpeg(s: split.take(i), start: 2, more: false)!=0: return 6
+		var carry: u64=3
+		if i==3: carry=2
+		if web_images_jpeg(s: split.take(i), start: 2, more: true)!=carry: return 7
+	if web_images_jpeg(s: split, start: 2, more: true)!=8: return 8
+	if web_images_jpeg(s: split, start: 2, more: false)!=0: return 9
+	if web_images_literal(b"assets/") or not web_images_literal(b"assets/x"): return 10
+	if web_images_literal(b"assets/#x") or web_images_literal(b"assets/x/"): return 11
+	// A lone opener must stop before reading the tag name. An unsupported
+	// RIFF chunk can still contain an explicit, valid SVG opening tag.
+	if web_img_dims_decode(b"<")!=0 or web_img_dims_decode(b"<s")!=0: return 12
+	if web_img_dims_decode(b"RIFF1234WEBPjunk<svg width=5 height=6>")!=((as_u64(5)<<32)|6): return 13
+	if web_img_dims_decode(b"RIFF1234WEBPjunk<svg width=0 height=6>")!=0: return 14
+	return 0
+
+pub fn test_web_images_large_read() -> u32:
+	var job: FixedArray[u64,12]=fixed_new()
+	var raw: FixedArray[u64,6]=fixed_new()
+	let stamp=raw.as_slice()
+	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 1
+	for i in 0..<2:
+		if web_images_trial(edit job: job.as_mut_slice(), stamp:, prior: stamp, flags: 0, status: 0)!=3: return 2
+	let serial=job[0]
+	let size: u64=4294967296
+	if web_assets_advance(serial:, epoch: 7, handle: 2, status: 0, bytes: size, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=3: return 3
+	if job[5]!=size: return 4
+	if web_assets_advance(serial: serial+1, epoch: 7, handle: 2, status: 0, bytes: size+1, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 5
+	if web_assets_advance(serial: serial+1, epoch: 7, handle: 2, status: 0, bytes: size, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=0: return 6
+	var totals: FixedArray[u64,2]=fixed_new()
+	if web_assets_commit(emit: true, edit totals: totals.as_mut_slice(), job: job.as_slice())!=1 or totals[1]!=size: return 7
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_assets_finish(name: b"assets/a", old: b"", dims: 0, edit dst: dst.as_mut_slice().take_mut(63), edit facts: totals.as_mut_slice())!=-1: return 8
+	if web_assets_finish(name: b"assets/a", old: b"", dims: 0, edit dst: dst.as_mut_slice(), edit facts: totals.as_mut_slice().take_mut(1))!=-1: return 9
 	return 0
