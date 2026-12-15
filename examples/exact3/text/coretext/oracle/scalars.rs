@@ -4,9 +4,12 @@ use laser_ct::ffi::*;
 mod certify;
 mod fonts;
 mod shaper;
+mod typesetter;
 use fonts::Fonts;
 use std::fs;
 fn main() {
+    fonts::record_fonts();
+    typesetter::record_styles();
     shaper::cache_trace();
     let mut ranges = Vec::new();
     let mut last = None;

@@ -222,3 +222,57 @@ pub fn test_ct_batch_retry() -> bool:
 	if ct_batch(text: b"one two two three four", key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if ct_word_batch(hits: 1, misses: 3, count: 8191, unseen: 1, doubled: false, self_safe: true): return false
 	return ct_word_batch(hits: 1, misses: 3, count: 8190, unseen: 1, doubled: false, self_safe: true)
+
+fn ct_compare_styles(v: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u32,22]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		let n=as_u32(v[p])
+		for i in 0..<n: row[i]=as_u32(v[p+2+i])
+		if ct_wrap(rows: row.as_slice().take(n))!=as_u32(v[p+1]): return false
+		p=p+2+n
+	return p==v.len
+
+fn ct_compare_units(v: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<v.len:
+		let px=f64_from_bits(ct_read_bits(v:, p:))
+		if as_u32(ct_unit_px(px:, mode: as_u32(v[p+8])))!=v.read_u32_le(p+9): return false
+		p=p+13
+	return p==v.len
+
+fn ct_compare_fonts(v: Slice[u8]) -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	var p: u32=0
+	while p<v.len:
+		let plan=ct_face_plan(base: v.read_u32_le(p), weight: v.read_u16_le(p+4))
+		let slot=as_u32(v[p+6])
+		if (plan>>24)!=1 or (plan&65535)!=slot: return false
+		let n=ct_generic(slot:, which: 0, edit dst: name.as_mut_slice())
+		if n!=as_u32(v[p+7]) or not v.eq_at(p+8,name.as_slice().take(n)): return false
+		p=p+8+n
+	return p==v.len
+
+pub fn test_ct_band_retry() -> bool:
+	facets fuel
+	var a: FixedArray[i32,4]=fixed_new()
+	if ct_band(edit state: a.as_mut_slice(), event: 0, height: 0, fits: false, available: 0.0, width: 5.0)!=0 or a[1]!=1: return false
+	if ct_band(edit state: a.as_mut_slice(), event: 1, height: 7, fits: false, available: 4.0, width: 5.0)!=1: return false
+	if ct_band(edit state: a.as_mut_slice(), event: 1, height: 7, fits: false, available: 5.0, width: 5.0)!=0 or a[3]!=7: return false
+	for i in 0..<4096:
+		if ct_band(edit state: a.as_mut_slice(), event: 2, height: 0, fits: false, available: 0.0, width: 5.0)!=0: return false
+	if a[0]!=28672 or ct_band(edit state: a.as_mut_slice(), event: 2, height: 0, fits: false, available: 0.0, width: 5.0)!=3: return false
+	return ct_band(edit state: a.as_mut_slice(), event: 1, height: 5, fits: true, available: 1.0, width: 5.0)==2 and a[0]==28677
+
+pub fn test_ct_name_retry() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	if ct_candidate(name: b"A B", bold: true, italic: true, attempt: 4, edit dst: buf.as_mut_slice())!=13: return false
+	if not buf.as_slice().eq_at(0,b"AB-BoldItalic"): return false
+	if ct_candidate(name: b"AB", bold: false, italic: false, attempt: 1, edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if ct_resource(source: b"././//a")!=6: return false
+	if ct_family(name: b"Helv", ps: b"Helvetica", system: b"sys"): return false
+	return ct_family(name: b"Avenir Next", ps: b"AvenirNext-Bold", system: b"sys")

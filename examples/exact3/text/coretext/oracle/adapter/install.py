@@ -98,3 +98,98 @@ swap(w,"""if slice.is_empty()
             || slice.len() > MAX_CACHED_WORD_BYTES
             || slice.as_bytes().contains(&b' ')
         {""","if !k::ct_word_ok(slice.as_bytes()).unwrap() {",2)
+def fonts(a,b,body): replace('fonts.rs',a,b,body)
+fonts('        let want_w =', '        let source = best.source.clone();','''
+        let rows:Vec<_>=specs.iter().flat_map(|f|[u32::from(f.weight),u32::from(f.weight_max),u32::from(f.italic)]).collect();
+        let best=specs.get(k::ct_best(&rows,weight.into(),italic).unwrap() as usize)?;
+''')
+fonts('            let rel = source.trim_start_matches','            let full = res.join(rel);','''
+            let rel=&source[k::ct_resource(source.as_bytes()).unwrap() as usize..];
+''')
+fonts('        let compact: String','    pub(crate) fn resolve_font(','''
+        let mut candidate=vec![0;name.len()+16];
+        for i in 0.. {
+            let n=k::ct_candidate(name.as_bytes(),bold,italic,i,&mut candidate).unwrap();
+            if n==u32::MAX {break;}
+            if let Some(id)=self.named(std::str::from_utf8(&candidate[..n as usize]).unwrap()){return Some(id);}
+        }
+        let font=CtFont::named(&CfString::of(name),16.)?;
+        let ps=font.postscript_name();
+        if !k::ct_family(name.as_bytes(),ps.as_bytes(),self.faces[0].name.as_bytes()).unwrap(){return None;}
+        if let Some(i)=self.faces.iter().position(|f|f.name==ps){return Some(FontId(i as u32));}
+        Some(self.push(ps,font))
+    }
+''')
+fonts('        let bold = weight >= 600;', '            let key = (stack, italic, bold);','''
+        let plan=k::ct_face_plan(base.0,weight.into()).unwrap();
+        let bold=plan&65536!=0;
+        let italic=plan&131072!=0;
+        if plan>>24==2 {
+            let stack=plan as u16;
+''')
+fonts('        if let Some((family, italic)) = base.generic_spec()','        if base.0 == 0 && bold {','''
+        if plan>>24==1 {
+            let slot=plan as u16 as usize;
+            if let Some(idx)=self.generic_faces[slot]{return FontId(idx).at_size(size);}
+            let mut name=[0;64];
+            let mut i=0;
+            let id=loop {
+                let n=k::ct_generic(slot as u32,i,&mut name).unwrap();
+                if n==0{break if bold{self.resolve_font(FontId(0),size,weight).0}else{0};}
+                if let Some(id)=self.named(std::str::from_utf8(&name[..n as usize]).unwrap()){break id.0;}
+                i+=1;
+            };
+            self.generic_faces[slot]=Some(id);
+            return FontId(id).at_size(size);
+        }
+''')
+fonts('        text.bytes().all(|b| {','    pub(crate) fn intern(','''
+        k::ct_covers(&mask,text.as_bytes()).unwrap()
+    }
+''')
+fonts('        let [ascent, descent, leading, x_height]', '        self.metrics_cache.insert', '''
+        let values=self.font(id).metrics().map(f64::to_bits);
+        let mut bits=[0;7];
+        assert!(k::ct_metrics(&values,&mut bits).unwrap());
+        let [ascent,descent,line_gap,x_height,alphabetic_baseline,ideographic_baseline,hanging_baseline]=bits.map(f32::from_bits);
+        let metrics=FontMetrics{ascent,descent,line_gap,x_height,alphabetic_baseline,ideographic_baseline,hanging_baseline};
+''')
+def types(a,b,body):replace('typesetter.rs',a,b,body)
+types('fn unit(px:', 'fn whole(',read('wrap.rs'))
+types('        let indent = if self.start', '        let range = CFRange {','''
+        let units:Vec<_>=utf16.units.iter().copied().map(u32::from).collect();
+        let length=units.len() as CFIndex;
+        let (typesetter,from)=(&self.typesetter,self.start);
+        let mut v=[0;4];
+        let start=k::ct_begin(&units,from as u32,self.collapses,rtl,left,available,self.indent,
+             ask.unwrap_or_default(),ask.is_some(),&mut v).unwrap() as CFIndex;
+        let [indent,width,offset,ask]=v.map(f64::from_bits);
+        let count=match wrap{
+            Wrap::Word=>typesetter.suggest_line_break(start,ask,offset),
+            Wrap::Cluster=>typesetter.suggest_cluster_break(start,ask,offset),
+            Wrap::Never=>0,
+        };
+        let end=k::ct_break(&units,start as u32,count as i64,*wrap==Wrap::Never).unwrap();
+        let hard=flow.cells[flow.index(utf16.byte(end as CFIndex-1))].is_forced_break();
+        let end=k::ct_tail(&units,end,limit.unwrap_or(length) as u32,
+            *wrap==Wrap::Never || self.trailing==Trailing::Keep,hard).unwrap() as CFIndex;
+''')
+types('        let ink = advance - space;', '        // The first byte of the removed','''
+        let mode=match self.trailing{Trailing::Keep=>2,Trailing::Hang=>1,Trailing::Remove=>0};
+        assert!(k::ct_space(advance,space,width,mode,last,&mut v).unwrap());
+        let [ink,mut used,trailing,retained]=v.map(f64::from_bits);
+''')
+types('        let over = ink + hyphen_advance', '        let Text {\n            flow,\n            utf16,\n            metrics,','''
+        let Text {flow,utf16,..}=&self.text;
+        let trim=flow.byte(cells.end-spaces);
+        let values:Vec<_>=runs.iter().flat_map(|r|r.indices.iter().zip(&r.advances))
+            .flat_map(|(&i,a)|[utf16.byte(i) as u64,i as u64,a.width.to_bits()]).collect();
+        let next=k::ct_retry(ink,hyphen_advance,width,ask,tries.into(),(end-start) as u32,
+            self.text.wrap==Wrap::Never,trim as u64,&values).unwrap();
+        if next>0.{return self.line(left,available,Some(next),tries+1,limit);}
+        let fits=next<0.;
+''')
+types('        let free = (width - used', '        // Core Text places the white','''
+        let origin=k::ct_origin(left,indent,width,used,retained,self.align as u32,rtl).unwrap();
+''')
+types('        let mut probe = unit(strut', '        Ok(Some(line))',read('bands.rs'))

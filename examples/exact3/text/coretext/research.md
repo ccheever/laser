@@ -76,3 +76,18 @@ linear. A K arena owner could improve the interface, but the generated
 Rust bindings cannot pass an arena across calls. The native trace checks
 8213 operations against the unmodified WordCache including a full clear.
 The portable vector checks the first 16, plus refusal and retry tests.
+
+## Font selection and line breaking
+
+[observed] K selects weighted ranges, expands compact and styled names,
+checks normalized family matches and emits generic candidates. Forty
+requests observed the generic cache slot and resolved PostScript name.
+They reached the installed first candidate where one exists. Fallback
+candidates are weaker evidence. Rust retains the catalogue and handles.
+
+[observed] The reference wrap function yielded 380 answers covering all
+360 primary combinations plus mixed-style and secondary refusals. Unit
+conversion includes non-finite values and rounding boundaries. K also
+takes line starts, Core Text suggestions, advances and exclusion results
+and returns requests and decisions. Paragraph preparation, discretionary
+hyphenation, tab overflow and glyph placement still run in Rust.
