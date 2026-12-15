@@ -44,23 +44,26 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     hits={row['thread'].split('::')[-1]:row['entered'].split() for row in traces
           if row['package']=='exact-game-native'}
     calls=set(packages['exact-game-native']['entries'])
+    scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())
+           for r in csv.DictReader(Path('oracle/scope.tsv').open(),delimiter='\t')}
+    assert set(scope)=={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}
+    for package,stats in packages.items():
+        assert set(stats['entries']) & set.union(*scope.values()),package
     for row in rows:
         if row['status']=='replayed':
             path=root/row['rust_path']
             source=path.read_text()
             cases=re.findall(r'#\[test\]\s*(?:#\[cfg\(debug_assertions\)\]\s*)?fn (\w+)',source)
             assert cases and len(cases)==source.count('#[test]'),path
-            if path.name=='default_store.rs':
-                # Parent tests spawn the named child with absolute and
-                # invalid roots. Only the child executes the K function.
-                assert 'gn_default_store' in hits['default_store_child']
-            else:
-                assert all(hits.get(name) for name in cases),(path,set(cases)-hits.keys())
+            for name in cases:
+                isolated=e['rung3'].get('isolated_cases',{}).get(path.name+'/'+name,{})
+                assert hits.get(name) or (isolated.get('passed')==1 and isolated.get('entries')),(path,name)
         if row['rung']=='3' and row['kind']!='test':
             candidates=set()
             for file in row['k_paths'].split():
                 candidates.update(re.findall(r'pub fn (gn_\w+)\(', Path(file).read_text()))
-            assert calls & candidates,row
+            required=scope[row['rust_path']]
+            assert required and required<=candidates and required<=calls,(row,required-calls)
 print('Inventory, vendor sources, proof and test counts agree.')
 for key,n in sorted(Counter((row['kind'],row['status'],row['rung']) for row in rows).items()):
     print(*key,n)
