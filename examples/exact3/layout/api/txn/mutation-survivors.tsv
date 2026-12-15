@@ -8,3 +8,4 @@ products.lsrk	118	not root.present	false	The private default root uses fresh met
 products.lsrk	139	status!=0 or result[0]!=stored	false	No edit intervenes between lookup and remove. Table removal returns the same page slot, or zero on a miss. Three result words, four links and an empty undo stack satisfy all removal guards.
 products.lsrk	184	and	or	For a single childless root with an empty base, successful diff always emits exactly one matching insert. Zero credit yields with zero ops. On that path both the finished flag and the matching-insert conjunction are false.
 products.lsrk	198	true	false	The fresh flag affects only the offset and exclusions in la_leaf_install. This product takes only result.size and both axes are independent of those two fields.
+undo.lsrk	80	>	>=	At equality live + 64 equals held. Both branches request append through that same index.

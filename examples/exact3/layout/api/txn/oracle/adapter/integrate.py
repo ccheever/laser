@@ -128,9 +128,78 @@ def overlay():
     s=span(s,"        while budget.charge(1)", "        self.state.txn.ancestor_undo =", """
         if self.txn_effects(budget,false,walk) {return Some(replayed);}
 """)
-    s=s.replace("tree.children(parent).len() + added >= 128","txn_k::la_txn_wide(tree.children(parent).len().try_into().unwrap(),added!=0).unwrap()")
+    s=method(s,"undo_record",body="self.txn_restore(item,walk)")
+    s=method(s,"restore_patched",body="self.txn_patch()")
+    s=method(s,"wide_order_undo",body="Self::txn_order(tree,item)")
+    s=s.replace("if !self.state.txn.active {", "if txn_k::la_txn_end_enter(self.state.txn.active,true,false).unwrap()==0 {",1)
+    s=span(s,"        if !self.state.txn.active {","        let mut suspended =", """
+        let prior=match self.state.txn.ending {Some(TxnEnd::Rollback(n))=>Some(n),_=>None};
+        let replayed=match txn_k::la_txn_end_enter(self.state.txn.active,false,prior.is_some()).unwrap() {
+            0=>return Some(0),
+            3=>prior.unwrap(),
+            2=>{
+                self.cancel();
+                self.state.txn.retired.clear();
+                self.retire_isolated();
+                let n=self.state.txn.undo.len();
+                self.state.txn.ending=Some(TxnEnd::Rollback(n));
+                n
+            }
+            _=>unreachable!()
+        };
+""")
+    s=method(s,"restore_epoch_if_live",body="""
+        let mut value=[0];
+        if txn_k::la_txn_restore_epoch(self.tree.contains(key),epoch.0,&mut value).unwrap() {
+            self.tree.set_epoch(key,Epoch(value[0]));
+        }
+""")
+    s=span(s,"        self.state.txn.ancestor_undo =", "        None\n    }", """
+        self.state.txn.ancestor_undo=match txn_k::la_txn_suspend(suspended.is_some(),local.pending()).unwrap() {
+            0=>None,1=>suspended,2=>Some(Box::new(local)),_=>unreachable!()
+        };
+""")
+    s=method(s,"drain_turn_releases",body="""
+        let mut op=0;
+        let mut pending=false;
+        loop {
+            let request=txn_k::la_txn_close_request(op,pending,self.tree.removed.is_some()).unwrap();
+            op=request as u32;
+            match op {
+                1=>self.state.txn.reclaim_marks(&self.state.arena),
+                2=>pending=self.drain_releases((request>>32) as usize)!=0,
+                3=>self.tree.removed.as_mut().unwrap().clear(),
+                4=>return true,
+                5=>return false,
+                _=>unreachable!()
+            }
+        }
+""")
+    s=method(s,"finish_end",body="self.clear_txn();")
+    s=method(s,"restore_observation",body="""
+        let current=match txn_k::la_txn_replace(old.is_some(),false).unwrap() {
+            1=>self.state.caches.cache_for(&self.state.arena,key).observed.replace(old.unwrap()),
+            2=>self.state.caches.take_observation(&key),
+            _=>unreachable!()
+        };
+        if txn_k::la_txn_replace(false,current.is_some()).unwrap()&4!=0 {
+            current.unwrap().release_all(&self.state.arena);
+        }
+""")
+    s=method(s,"restore_root",body="""
+        let current=match txn_k::la_txn_replace(old.is_some(),false).unwrap() {
+            1=>self.state.accepted_roots.insert(key,old.unwrap()),
+            2=>self.state.accepted_roots.remove(&key),
+            _=>unreachable!()
+        };
+        if txn_k::la_txn_replace(false,current.is_some()).unwrap()&4!=0 {
+            let (space,_,id)=current.unwrap();
+            self.state.arena.release_space(space);
+            self.state.arena.release(id);
+        }
+""")
     assert s.endswith(tests)
-    path.write_text(s[:-len(tests)]+(folder/"end.rs").read_text()+"\n"+tests)
+    path.write_text(s[:-len(tests)]+(folder/"end.rs").read_text()+"\n"+(folder/"undo.rs").read_text()+"\n"+tests)
     for f in (RUST/"layout/api/tests").rglob("*rs"):
         assert f.read_bytes()==(work/f.relative_to(RUST)).read_bytes()
     return work

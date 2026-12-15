@@ -65,7 +65,7 @@ jobs_exports=(API/"jobs/oracle/adapter/exports.lsrk").read_text()
 code="\n".join([joined(paths),style.probes(),jobs_exports])
 import products
 from root_cases import root_cases
-test_sources=["oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
+test_sources=["oracle/undo.lsrk","oracle/product_guards.lsrk","oracle/common.lsrk","oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
               "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk","oracle/snapshot.lsrk"]
 replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
 from audit_source import inspect_sources
