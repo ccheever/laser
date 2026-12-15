@@ -18,6 +18,89 @@ fn main() {
     let empty = tempfile::tempdir().unwrap();
     assert!(exact_engine_carrier::built_drawing(empty.path()).is_err());
     wire();
+    // The build-failure tail, artifact filter and generated main, each
+    // computed with the expression in src/build.rs.
+    for (i, said) in ["", "abc", "a\r", "a\r\nb\r\n", "\n", "x\n\n", "a\rb\r\nc"].into_iter().enumerate() {
+        let tail: Vec<&str> = said.lines().rev().take(20).collect();
+        let tail: Vec<&str> = tail.into_iter().rev().collect();
+        let text = format!("the data crate did not build:\n{}", tail.join("\n"));
+        println!(
+            "pub fn test_ec_stderr_tail_{i}() -> bool:\n\treturn ec_stderr_test(s: {}, expected: {})",
+            lit(said.as_bytes()),
+            lit(text.as_bytes())
+        );
+    }
+    for (i, line) in [
+        r#"{"reason":"build-script-executed","target":{"name":"exact-carrier"},"executable":"/x"}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"other"},"executable":"/x"}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"exact-carrier"},"executable":null}"#,
+        r#"{"reason":"compiler-artifact","target":{"name":"exact-carrier"},"executable":"/a\u00e9\n"}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let found = serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .filter(|artifact| {
+                artifact["reason"] == "compiler-artifact"
+                    && artifact["target"]["name"] == "exact-carrier"
+            })
+            .and_then(|artifact| artifact["executable"].as_str().map(String::from));
+        println!(
+            "pub fn test_ec_artifact_filter_{i}() -> bool:\n\treturn ec_artifact_test(s: {}, found: {}, expected: {})",
+            lit(line.as_bytes()),
+            found.is_some(),
+            lit(found.unwrap_or_default().as_bytes())
+        );
+    }
+    for (i, (drawing, source)) in [(false, "Data"), (true, "Data::new()")].into_iter().enumerate() {
+        let serve = if drawing { "serve_drawing" } else { "serve" };
+        let text = format!("fn main() {{\n    exact_engine_carrier::{serve}(app_data::{source});\n}}\n");
+        println!(
+            "pub fn test_ec_main_source_{i}() -> bool:\n\treturn ec_main_test(drawing: {drawing}, source: {}, expected: {})",
+            lit(source.as_bytes()),
+            lit(text.as_bytes())
+        );
+    }
+    // Reply classification recorded from serde: 0 refused, 2 success,
+    // 3..5 failure kinds, 6 a foreign Reply variant.
+    for (i, line) in [
+        r#"{"key":1}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"Nope","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"BadArguments","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":{"kind":"UnknownSource","message":"m"}}}}"#,
+        r#"{"key":1,"reply":{"Called":{"Err":["Nope","m"]}}}"#,
+        r#"[1,{"Called":{"Err":["Unavailable","m"]}}]"#,
+        r#"{"key":1,"reply":"Called"}"#,
+        r#"{"key":1,"reply":0}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (tag, text, data) = match serde_json::from_str::<exact_engine_carrier::Answered>(line) {
+            Err(_) => (0, String::new(), vec![]),
+            Ok(a) => match a.reply {
+                Reply::Called(Ok(d)) => (2, String::new(), d),
+                Reply::Called(Err(e)) => (
+                    match e.kind {
+                        CallFailureKind::UnknownSource => 3,
+                        CallFailureKind::BadArguments => 4,
+                        CallFailureKind::Unavailable => 5,
+                    },
+                    e.message,
+                    vec![],
+                ),
+                _ => (6, String::new(), vec![]),
+            },
+        };
+        let key = if tag == 0 { 0 } else { 1 };
+        println!(
+            "pub fn test_ec_reply_kind_{i}() -> bool:\n\treturn ec_check(line: {}, reply: true, key: {key}, tag: {tag}, text: {}, data: {})",
+            lit(line.as_bytes()),
+            lit(text.as_bytes()),
+            lit(&data)
+        );
+    }
     for depth in [126, 127, 128, 256] {
         let extra = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
         let call = format!(r#"{{"key":1,"source":"s","args":[],"extra":{extra}}}"#);
@@ -38,6 +121,61 @@ fn main() {
         "// 120 expanded patches SHA256 {:x}",
         Sha256::digest(expanded.as_bytes())
     );
+    // Patch text as toml 1.2.3 writes it: key and string encodings,
+    // path joining and the refusals the adapter names.
+    for (i, manifest) in [
+        r#"[patch.crates-io]
+"x" = { path = "p" }
+"a b" = { path = "/abs" }
+'a"b' = { path = "" }
+"a'b\"" = { version = "1" }
+"t\tb" = { path = "q" }
+"\u0001" = { path = "q" }
+"" = { path = "q" }
+"雪" = { path = "q" }"#,
+        r#"[patch.crates-io]
+s1 = "plain"
+s2 = "with space: /x.y-z_0"
+s3 = 'a\b'
+s4 = '''a\b'c'''
+s5 = "line\nbreak"
+s6 = 'q"'
+s7 = "q\"'"
+s8 = "\u0001\u007f\u001f"
+s9 = "t\tb"
+t1 = '''a\b
+c'''
+t2 = "''' \\"
+t3 = "\"\"\"x"
+t4 = "x\"\"\"\n\b\f\r"
+n = 1
+b = true
+f = 1.5"#,
+        r#"[patch.crates-io.p]
+path = 'a\b'
+[patch.crates-io.q]
+path = "line\nx"
+[patch.crates-io.r]
+path = "雪/x y"
+[patch.crates-io.s]
+path = "q'\""
+git = 'u'"#,
+        "[patch.crates-io]\nx={path=1}",
+        "patch.crates-io=1",
+        "[patch.crates-io]\n[patch.crates-io]",
+        "[patch.crates-io]\nx={version='1',path='lib'}\ny={git='repo'}\n[profile]\n",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (text, error) = match exact_engine_carrier::patches(manifest, std::path::Path::new("/t")) {
+            Ok(text) => (text, "0"),
+            Err(e) if e == "Cargo patch paths must be strings" => (String::new(), "STYLE_BAD-1"),
+            Err(e) if e == "Cargo requires a table for crates.io patches" => (String::new(), "STYLE_BAD-2"),
+            Err(_) => (String::new(), "STYLE_BAD"),
+        };
+        println!("pub fn test_ec_patch_text_{i}() -> bool:\n\treturn ec_cargo_test(s: {}, mode: 2, expected: {}, error: {error})",lit(manifest.as_bytes()),lit(text.as_bytes()));
+    }
     for (i, (name, result)) in [
         ("echo", 1),
         ("error", 4),
@@ -102,6 +240,8 @@ fn wire() {
         vec![2, 1, 0, 0, 0, 255, 0],
         vec![2, 0, 0, 0, 0],
         vec![6, 0, 0, 0, 0, 3],
+        vec![1],
+        vec![6, 1, 0, 0, 0, 1],
     ]
     .into_iter()
     .enumerate()

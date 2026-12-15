@@ -36,6 +36,10 @@ pub fn test_ec_decode_error_17() -> bool:
 	return ec_render(s: b"\x02\x00\x00\x00\x00", expected: b"\x22\x22")
 pub fn test_ec_decode_error_18() -> bool:
 	return ec_render(s: b"\x06\x00\x00\x00\x00\x03", expected: b"(not a value: TrailingBytes(1))")
+pub fn test_ec_decode_error_19() -> bool:
+	return ec_render(s: b"\x01", expected: b"(not a value: Truncated { needed: 1, available: 0 })")
+pub fn test_ec_decode_error_20() -> bool:
+	return ec_render(s: b"\x06\x01\x00\x00\x00\x01", expected: b"(not a value: Truncated { needed: 1, available: 0 })")
 pub fn test_ec_args_0() -> bool:
 	return ec_render(s: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08@", expected: b"[3]")
 pub fn test_ec_args_1() -> bool:
@@ -108,6 +112,48 @@ pub fn test_ec_digest() -> bool:
 	if not ec_hash(op: 1, s: b"\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
 	if not ec_hash(op: 2, s: b"", edit state: st.as_mut_slice(), edit tail: buf.as_mut_slice(), edit digest: dst.as_mut_slice()): return false
 	return base_compare(a: dst.as_slice(), b: b"\xec\x87\xc5\xda\xa9\x9a]\x5c\xf2\xd7(\x07,\xa9q\xbc4\xb6\xcf9\x5c\xfc\xa1[\xad\xf4\x98T\xa9\xc5z,")==0
+pub fn test_ec_stderr_tail_0() -> bool:
+	return ec_stderr_test(s: b"", expected: b"the data crate did not build:\x0a")
+pub fn test_ec_stderr_tail_1() -> bool:
+	return ec_stderr_test(s: b"abc", expected: b"the data crate did not build:\x0aabc")
+pub fn test_ec_stderr_tail_2() -> bool:
+	return ec_stderr_test(s: b"a\x0d", expected: b"the data crate did not build:\x0aa\x0d")
+pub fn test_ec_stderr_tail_3() -> bool:
+	return ec_stderr_test(s: b"a\x0d\x0ab\x0d\x0a", expected: b"the data crate did not build:\x0aa\x0ab")
+pub fn test_ec_stderr_tail_4() -> bool:
+	return ec_stderr_test(s: b"\x0a", expected: b"the data crate did not build:\x0a")
+pub fn test_ec_stderr_tail_5() -> bool:
+	return ec_stderr_test(s: b"x\x0a\x0a", expected: b"the data crate did not build:\x0ax\x0a")
+pub fn test_ec_stderr_tail_6() -> bool:
+	return ec_stderr_test(s: b"a\x0db\x0d\x0ac", expected: b"the data crate did not build:\x0aa\x0db\x0ac")
+pub fn test_ec_artifact_filter_0() -> bool:
+	return ec_artifact_test(s: b"{\x22reason\x22:\x22build-script-executed\x22,\x22target\x22:{\x22name\x22:\x22exact-carrier\x22},\x22executable\x22:\x22/x\x22}", found: false, expected: b"")
+pub fn test_ec_artifact_filter_1() -> bool:
+	return ec_artifact_test(s: b"{\x22reason\x22:\x22compiler-artifact\x22,\x22target\x22:{\x22name\x22:\x22other\x22},\x22executable\x22:\x22/x\x22}", found: false, expected: b"")
+pub fn test_ec_artifact_filter_2() -> bool:
+	return ec_artifact_test(s: b"{\x22reason\x22:\x22compiler-artifact\x22,\x22target\x22:{\x22name\x22:\x22exact-carrier\x22},\x22executable\x22:null}", found: false, expected: b"")
+pub fn test_ec_artifact_filter_3() -> bool:
+	return ec_artifact_test(s: b"{\x22reason\x22:\x22compiler-artifact\x22,\x22target\x22:{\x22name\x22:\x22exact-carrier\x22},\x22executable\x22:\x22/a\x5cu00e9\x5cn\x22}", found: true, expected: b"/a\xc3\xa9\x0a")
+pub fn test_ec_main_source_0() -> bool:
+	return ec_main_test(drawing: false, source: b"Data", expected: b"fn main() {\x0a    exact_engine_carrier::serve(app_data::Data);\x0a}\x0a")
+pub fn test_ec_main_source_1() -> bool:
+	return ec_main_test(drawing: true, source: b"Data::new()", expected: b"fn main() {\x0a    exact_engine_carrier::serve_drawing(app_data::Data::new());\x0a}\x0a")
+pub fn test_ec_reply_kind_0() -> bool:
+	return ec_check(line: b"{\x22key\x22:1}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_1() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22Nope\x22,\x22message\x22:\x22m\x22}}}}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_2() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22BadArguments\x22,\x22message\x22:\x22m\x22}}}}", reply: true, key: 1, tag: 4, text: b"m", data: b"")
+pub fn test_ec_reply_kind_3() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:{\x22kind\x22:\x22UnknownSource\x22,\x22message\x22:\x22m\x22}}}}", reply: true, key: 1, tag: 3, text: b"m", data: b"")
+pub fn test_ec_reply_kind_4() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Err\x22:[\x22Nope\x22,\x22m\x22]}}}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_5() -> bool:
+	return ec_check(line: b"[1,{\x22Called\x22:{\x22Err\x22:[\x22Unavailable\x22,\x22m\x22]}}]", reply: true, key: 1, tag: 5, text: b"m", data: b"")
+pub fn test_ec_reply_kind_6() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:\x22Called\x22}", reply: true, key: 0, tag: 0, text: b"", data: b"")
+pub fn test_ec_reply_kind_7() -> bool:
+	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:0}", reply: true, key: 0, tag: 0, text: b"", data: b"")
 pub fn test_ec_asked_126() -> bool:
 	return ec_check(line: b"{\x22key\x22:1,\x22source\x22:\x22s\x22,\x22args\x22:[],\x22extra\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", reply: false, key: 1, tag: 1, text: b"s", data: b"")
 pub fn test_ec_answered_126() -> bool:
@@ -125,6 +171,20 @@ pub fn test_ec_asked_256() -> bool:
 pub fn test_ec_answered_256() -> bool:
 	return ec_check(line: b"{\x22key\x22:1,\x22reply\x22:{\x22Called\x22:{\x22Ok\x22:[]}},\x22extra\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", reply: true, key: 1, tag: 2, text: b"", data: b"")
 // 120 expanded patches SHA256 6ff68acfa7187121e157eaa51bded1fe6573afe78a49d8927ee771628a8ea6a8
+pub fn test_ec_patch_text_0() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0a\x22x\x22 = { path = \x22p\x22 }\x0a\x22a b\x22 = { path = \x22/abs\x22 }\x0a'a\x22b' = { path = \x22\x22 }\x0a\x22a'b\x5c\x22\x22 = { version = \x221\x22 }\x0a\x22t\x5ctb\x22 = { path = \x22q\x22 }\x0a\x22\x5cu0001\x22 = { path = \x22q\x22 }\x0a\x22\x22 = { path = \x22q\x22 }\x0a\x22\xe9\x9b\xaa\x22 = { path = \x22q\x22 }", mode: 2, expected: b"[patch.crates-io.\x22\x22]\x0apath = \x22/t/q\x22\x0a\x0a[patch.crates-io.\x22\x5cu0001\x22]\x0apath = \x22/t/q\x22\x0a\x0a[patch.crates-io.\x22a b\x22]\x0apath = \x22/abs\x22\x0a\x0a[patch.crates-io.'a\x22b']\x0apath = \x22/t/\x22\x0a\x0a[patch.crates-io.\x22a'b\x5c\x22\x22]\x0aversion = \x221\x22\x0a\x0a[patch.crates-io.\x22t\x5ctb\x22]\x0apath = \x22/t/q\x22\x0a\x0a[patch.crates-io.x]\x0apath = \x22/t/p\x22\x0a\x0a[patch.crates-io.\x22\xe9\x9b\xaa\x22]\x0apath = \x22/t/q\x22\x0a", error: 0)
+pub fn test_ec_patch_text_1() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0as1 = \x22plain\x22\x0as2 = \x22with space: /x.y-z_0\x22\x0as3 = 'a\x5cb'\x0as4 = '''a\x5cb'c'''\x0as5 = \x22line\x5cnbreak\x22\x0as6 = 'q\x22'\x0as7 = \x22q\x5c\x22'\x22\x0as8 = \x22\x5cu0001\x5cu007f\x5cu001f\x22\x0as9 = \x22t\x5ctb\x22\x0at1 = '''a\x5cb\x0ac'''\x0at2 = \x22''' \x5c\x5c\x22\x0at3 = \x22\x5c\x22\x5c\x22\x5c\x22x\x22\x0at4 = \x22x\x5c\x22\x5c\x22\x5c\x22\x5cn\x5cb\x5cf\x5cr\x22\x0an = 1\x0ab = true\x0af = 1.5", mode: 2, expected: b"[patch.crates-io]\x0ab = true\x0af = 1.5\x0an = 1\x0as1 = \x22plain\x22\x0as2 = \x22with space: /x.y-z_0\x22\x0as3 = 'a\x5cb'\x0as4 = '''a\x5cb'c'''\x0as5 = \x22\x22\x22\x0aline\x0abreak\x22\x22\x22\x0as6 = 'q\x22'\x0as7 = \x22\x22\x22q\x22'\x22\x22\x22\x0as8 = \x22\x5cu0001\x5cu007F\x5cu001F\x22\x0as9 = \x22t\x5ctb\x22\x0at1 = '''\x0aa\x5cb\x0ac'''\x0at2 = \x22''' \x5c\x5c\x22\x0at3 = '\x22\x22\x22x'\x0at4 = \x22\x22\x22\x0ax\x22\x22\x5c\x22\x0a\x5cb\x5cf\x5cr\x22\x22\x22\x0a", error: 0)
+pub fn test_ec_patch_text_2() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io.p]\x0apath = 'a\x5cb'\x0a[patch.crates-io.q]\x0apath = \x22line\x5cnx\x22\x0a[patch.crates-io.r]\x0apath = \x22\xe9\x9b\xaa/x y\x22\x0a[patch.crates-io.s]\x0apath = \x22q'\x5c\x22\x22\x0agit = 'u'", mode: 2, expected: b"[patch.crates-io.p]\x0apath = '/t/a\x5cb'\x0a\x0a[patch.crates-io.q]\x0apath = \x22\x22\x22\x0a/t/line\x0ax\x22\x22\x22\x0a\x0a[patch.crates-io.r]\x0apath = \x22/t/\xe9\x9b\xaa/x y\x22\x0a\x0a[patch.crates-io.s]\x0agit = \x22u\x22\x0apath = \x22\x22\x22/t/q'\x22\x22\x22\x22\x0a", error: 0)
+pub fn test_ec_patch_text_3() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={path=1}", mode: 2, expected: b"", error: STYLE_BAD-1)
+pub fn test_ec_patch_text_4() -> bool:
+	return ec_cargo_test(s: b"patch.crates-io=1", mode: 2, expected: b"", error: STYLE_BAD-2)
+pub fn test_ec_patch_text_5() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0a[patch.crates-io]", mode: 2, expected: b"", error: STYLE_BAD)
+pub fn test_ec_patch_text_6() -> bool:
+	return ec_cargo_test(s: b"[patch.crates-io]\x0ax={version='1',path='lib'}\x0ay={git='repo'}\x0a[profile]\x0a", mode: 2, expected: b"[patch.crates-io.x]\x0apath = \x22/t/lib\x22\x0aversion = \x221\x22\x0a\x0a[patch.crates-io.y]\x0agit = \x22repo\x22\x0a", error: 0)
 pub fn test_ec_answer_0() -> bool:
 	return ec_answer(list: true, completion: 1)==0
 pub fn test_ec_answer_1() -> bool:
