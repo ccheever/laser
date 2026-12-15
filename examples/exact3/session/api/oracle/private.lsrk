@@ -119,3 +119,25 @@ pub fn test_sa_precedence() -> bool:
 	if sa_send(value: b"[", edit line: dst.as_mut_slice().take_mut(1))!=-1: return false
 	if sa_wire(kind: 40, s: b"[]", edit dst: dst.as_mut_slice())!=-2: return false
 	return sa_wire(kind: 41, s: b"{}\x00", edit dst: dst.as_mut_slice().take_mut(0))==-2
+
+pub fn test_sa_final_write() -> bool:
+	if sa_write(total: 4, previous: 3, status: 1, count: 0)!=3: return false
+	if sa_write(total: 4, previous: 4, status: 1, count: 0)!=0x300000004: return false
+	if sa_write(total: 4, previous: 4, status: 0, count: 0)!=0x300000004: return false
+	return sa_write(total: 4, previous: 5, status: 0, count: 0)==0x300000005
+
+pub fn test_sa_line_boundaries() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if sa_frame_length(0)!=0 or sa_frame_length(1)!=1: return false
+	if sa_frame_length(16777215)!=1 or sa_frame_length(16777216)!=1: return false
+	if sa_frame_length(16777217)!=-1: return false
+	if sa_send(value: b"[1,\n2]", edit line: dst.as_mut_slice())!=-2: return false
+	return sa_send(value: b"[1, 2]", edit line: dst.as_mut_slice())==7
+
+pub fn test_sa_last_frame() -> bool:
+	var stack: FixedArray[u32, 387]=fixed_new()
+	if not sa_save(edit stack: stack.as_mut_slice().take_mut(384), depth: 381, obj: 2, id: 1, cursor: 9): return false
+	if stack[381]!=2 or stack[382]!=1 or stack[383]!=9: return false
+	if sa_save(edit stack: stack.as_mut_slice(), depth: 384, obj: 1, id: 2, cursor: 3): return false
+	if stack[384]!=0 or stack[385]!=0 or stack[386]!=0: return false
+	return not sa_save(edit stack: stack.as_mut_slice().take_mut(383), depth: 381, obj: 0, id: 0, cursor: 0)
