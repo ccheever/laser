@@ -49,7 +49,7 @@ layout turns still use Rust. See the two group READMEs.
 | Session portable subset | Node passed | 87 launch and modal cases |
 | Native session adapter | 2,117/2,117 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 10/10 | All ten landed groups and the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 1,707 references in 271 LLP documents |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 1,731 references in 271 LLP documents |
 
 Lean certified 615/1,229 sites on the index trace, 1,344/2,037 on the
 session trace and 4,800/9,524 on the joined helpers. Focused replay evidence is separate from the
