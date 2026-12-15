@@ -331,7 +331,7 @@ impl Lowerer<'_> {
                     asm.str(self.b.str(schema.as_ref().unwrap()));
                 }
                 7 => {
-                    asm.list(index as u32);
+                    asm.list(u32::try_from(index).unwrap());
                 }
                 8 => {
                     let a = selected.as_ref().unwrap();

@@ -223,7 +223,7 @@ fn run(
             }
             _ => unreachable!(),
         };
-        exprs.insert(at as u32, value);
+        exprs.insert(u32::try_from(at).unwrap(), value);
     }
     visit_mut(nodes, &mut 0, &mut |i, node| {
         if let Node::Element { attrs, span, .. } = node {

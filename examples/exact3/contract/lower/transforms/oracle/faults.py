@@ -63,6 +63,10 @@ edits = [
     ('cl_tx_list_has','if n==CL_NONE:', 'if false:', 'names'),
     ('cl_tx_axes','b==41 and depth>0', 'b==41 and depth>=0', 'vertical'),
     ('cl_a11y_merge_mark_merged_view','dst.len<2 or frames.len<tree.len/2', 'false', 'shortframe'),
+    ('cl_native_check_command','tag.len<json.len or fields.len%2!=0','tag.len<json.len and fields.len%2!=0','command_space'),
+    ('cl_native_check_command','fields.len%2!=0 or nodes.len%3!=0','fields.len%2!=0 and nodes.len%3!=0','command_space'),
+    ('cl_native_check_command','nodes.len%3!=0 or attrs.len%2!=0','nodes.len%3!=0 and attrs.len%2!=0','command_space'),
+    ('cl_tx_what','r<=218','r<218','optical'),
 ]
 
 # Two edits intentionally allow checked u32 arithmetic to overflow.

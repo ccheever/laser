@@ -24,14 +24,22 @@ fn commands(v:&mut String) {
         r#"{"viewCommand":{"tag":"a-b"},"other":1e309}"#,
         r#"{"viewCommand":{"tag":"a-b"},"other":"\udc00"}"#,
     ]);
+    let invalid=cases.len();
+    cases.extend([
+        r#"{"viewCommand":{"tag":"a-\u+062"}}"#,
+        r#"{"viewCommand":{"tag":"a-b"},"other":"\u+000"}"#,
+        r#"{"viewCommand":{"tag":"a-b"},"other":"\u0000"}"#,
+        "{}",valid,
+    ]);
     for (i,json) in cases.into_iter().enumerate(){
         let mut b=PlanBuilder::new(exact_kernel_style::SCHEMA_DIGEST,0);
         let source=b.source("send",&[],TypesId(0));
         if i!=0{b.module(source,("iface","pkg"),"",true,false,"","",json);}
         let target=if i==1{s("")}else if i==2{Expr::Ident("id".into(),span)}else{s("here")};
-        let args=if i==3{vec![]}else{vec![Expr::Call("go".into(),vec![Expr::NamedArg("target".into(),Box::new(target),span)],span)]};
+        let args=if i==3 || i>=invalid+3{vec![]}else{vec![Expr::Call("go".into(),vec![Expr::NamedArg("target".into(),Box::new(target),span)],span)]};
         let n=Node::Element{tag:if i==4{"x-y".into()}else{"a-b".into()},positional:vec![],attrs:vec![Attr{name:"id".into(),value:s("here"),span,written:true}],children:vec![],instance:1,span};
         let view=match i{
+            _ if i>=invalid+3=>vec![],
             5=>vec![n.clone(),n],6=>vec![],
             7=>vec![Node::Each{tag:1,var:"x".into(),index:None,list:s("list"),key:s("key"),body:vec![n],span}],
             _=>vec![n],

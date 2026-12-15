@@ -27,7 +27,7 @@ fn generated_transforms(){
     for i in 0..1_000_000 {
         let mut bytes=match next(4){0=>b"a-".to_vec(),1=>b"x-xx".to_vec(),_=>vec![]};
         for _ in 0..next(20) {bytes.push(alphabet[next(alphabet.len())]);}
-        if i%4==0{bytes.push((i/4) as u8);}
+        if i%4==0{bytes.push(u8::try_from((i/4)%256).unwrap());}
         let expected=std::str::from_utf8(&bytes).is_ok_and(reference::is_module_tag);
         assert_eq!(cl_is_module_tag(&bytes).unwrap(),expected,"tag {i} {bytes:?}");
         let a=names[next(names.len())];
@@ -119,11 +119,18 @@ fn direct_transforms() {
 
 #[test]
 fn adapter_boundaries() {
+    let max = u32::MAX as usize;
+    for (offset, len) in [(0,0), (0,max-4), (0,max-3), (max-4,0), (max-4,1),
+                          (max,0), (max+1,0), (0,max+1), (usize::MAX,usize::MAX)] {
+        let expected = (offset as u128 + len as u128 + 4 <= u128::from(u32::MAX))
+            .then(|| (u32::try_from(offset).unwrap(), u32::try_from(len).unwrap()));
+        assert_eq!(crate::projection::entry_size(offset,len),expected);
+    }
     let styles = ["plain", "café", "café"];
     let mut pool = vec![];
     let ids: Vec<_> = styles.iter().map(|s| crate::projection::add(&mut pool,s.as_bytes())).collect();
     for name in ["plain","café","cafe"] {
-        let index = styles.iter().position(|&s|s==name).map_or(u32::MAX,|i|i as u32);
+        let index = styles.iter().position(|&s|s==name).map_or(u32::MAX,|i|u32::try_from(i).unwrap());
         assert_eq!(cl_swipe_rows_inputs(&pool,&ids,name.as_bytes(),2).unwrap(),index);
     }
     for decl in ["string", "number", "enum<red|blue>"] {
@@ -166,7 +173,7 @@ fn generated_chrome(i: usize, bits: usize, span: Span) {
     let id=|name:&str| Expr::Ident(name.into(),span);
     let mut attrs=vec![];
     for j in 0..bits%4+1 {
-        let v=bits.rotate_right((j*7) as u32);
+        let v=bits.rotate_right(u32::try_from(j*7).unwrap());
         let value=match v%7 {
             0=>Expr::None(span),
             1=>id("d"),

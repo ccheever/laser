@@ -176,6 +176,9 @@ pub fn test_cl_transforms_command_space_0() -> bool:
   var dst: FixedArray[u8,80]=fixed_new()
   if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice().tail_mut(1), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice().tail_mut(1), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: w.as_slice(), nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: w.as_slice(), attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: w.as_slice(), declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_native_check_command(data: b"", json: b"{}", fields: empty, nodes: empty, attrs: empty, declared: true, call: true, edit scratch: scratch.as_mut_slice(), edit tag: tag.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE
 
 pub fn test_cl_transforms_visit_0() -> bool:
@@ -288,3 +291,7 @@ pub fn test_cl_transforms_shortframe_0() -> bool:
   let attrs=tree.take(0)
   if cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice().tail_mut(1), edit dst: d.as_mut_slice())!=2: return false
   return cl_a11y_merge_mark_merged_view(data:, tree:, attrs:, edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())==0 and d[2]==21
+
+pub fn test_cl_transforms_optical_0() -> bool:
+  facets no_gc, fuel
+  return cl_tx_what(name: b"font-optical-sizing")==2

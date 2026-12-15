@@ -52,7 +52,7 @@ fn tree_cases(v:&mut String) {
                 }
             }
         }
-        counts[2]=err.len() as u32;
+        counts[2]=u32::try_from(err.len()).unwrap();
         let msg=err.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
         writeln!(v,"a11y\t{}\t{}\t{}\t{needs}\t{}\t{msg}",hex(&t.data),words(&t.rows),words(&t.attrs),words(&counts)).unwrap();
     }
@@ -64,7 +64,7 @@ fn tree_cases(v:&mut String) {
             let template=var("value");
             let templates=[("Title".to_owned(),Some(template.clone()))].into();
             let resolved=contract_syntax::inline::subst_values(&template,&[("value".to_owned(),value.clone())].into());
-            t.rows[3*12+10]=t.exprs.len() as u32;
+            t.rows[3*12+10]=u32::try_from(t.exprs.len()).unwrap();
             if let Expr::Str(text,_)=&resolved{t.rows[3*12+11]=add(&mut t.data,text.as_bytes());}
             let r=a11y_merge::lower_a11y_merge_with_templates(&mut view,Some(&templates));
             writeln!(details,"{view:?} {r:?}").unwrap();
@@ -123,7 +123,7 @@ fn tree_cases(v:&mut String) {
                 }
             }
         }
-        counts[5]=err.len() as u32;
+        counts[5]=u32::try_from(err.len()).unwrap();
         let msg=err.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
         writeln!(v,"chrome\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{msg}",hex(&t.data),words(&t.rows),words(&t.attrs),words(&decls),words(&rt),file.routes.is_some(),words(&counts)).unwrap();
     }
@@ -135,7 +135,7 @@ fn tree_cases(v:&mut String) {
         let view=vec![el("row",attrs.clone(),vec![a()])];
         let t=tx_tree::Tree::from(&view,span);
         let kept=swipe_rows::stray(&attrs);
-        let indices=kept.as_ref().map(|xs|xs.iter().map(|a|attrs.iter().position(|b|a==b).unwrap() as u32).collect::<Vec<_>>()).unwrap_or_default();
+        let indices=kept.as_ref().map(|xs|xs.iter().map(|a|u32::try_from(attrs.iter().position(|b|a==b).unwrap()).unwrap()).collect::<Vec<_>>()).unwrap_or_default();
         let cells=swipe_rows::cells(&view);
         let warning=swipe_rows::unplaced(&view,&[]);
         let expanded=swipe_rows::expand_row_deletes(&[el("list",vec![],view.clone())],&[]);
@@ -143,7 +143,7 @@ fn tree_cases(v:&mut String) {
         let mut sizes=vec![];
         if let Some(nodes)=cells{
             for n in Node::walk(&nodes){
-                if let Node::Element{attrs,..}=n{sizes.push(attrs.len() as u32);}
+                if let Node::Element{attrs,..}=n{sizes.push(u32::try_from(attrs.len()).unwrap());}
             }
         }
         let msg=warning.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
@@ -167,7 +167,7 @@ fn tree_cases(v:&mut String) {
         let node=el(if i==8{"row"}else{"scroll"},attrs,children);
         let mut t=tx_tree::Tree::from(std::slice::from_ref(&node),span);
         for (j,e) in t.exprs.iter().enumerate(){
-            t.attrs[j*4+3]=t.exprs.iter().position(|v|e==v).unwrap() as u32;
+            t.attrs[j*4+3]=u32::try_from(t.exprs.iter().position(|v|e==v).unwrap()).unwrap();
         }
         let styled=swipe_rows::grouped(&node,&|n,swiped|{
             let mut copy=n.clone();

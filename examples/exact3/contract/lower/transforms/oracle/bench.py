@@ -18,7 +18,8 @@ def bench():
         if not line.startswith('{'): continue
         obj=json.loads(line)
         if obj.get('reason')=='compiler-artifact':
-            libs.extend(Path(p) for p in obj['filenames'] if p.endswith('.rlib'))
+            # Proc macros also supply dynamic libraries on the host.
+            libs.extend(Path(p) for p in obj['filenames'])
     lower,=[p for p in libs if p.name=='libcontract_lower.rlib']
     deps=sorted({p.parent for p in libs})
     run(['rustc','--crate-name','ffi','--crate-type=rlib','-O','abi/transforms.rs','--edition=2024',

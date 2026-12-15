@@ -39,7 +39,7 @@ def harvest():
     (src/'lowerer.rs').write_text(ctor+'\n}')
     attrs=(src/'native.rs').read_text().split('#[cfg(test)]')[1].split('fn the_admission')[0]
     names=re.findall(r'for name in \[(.*?)\]',attrs,re.S)
-    values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"'})
+    values=sorted(set(re.findall(r'"[^"]+"',''.join(names)))|{'"data-"','"gesture"','"hatch"','"unknown"','"focus"','"keydown"','"font-optical-sizing"'})
     (src/'attr_inputs.rs').write_text('['+','.join(values)+']')
     tests = (src/'native.rs').read_text().split('fn the_admission_is_lowercase_pcen')[1]
     (src/'inputs.rs').write_text('['+','.join(re.findall(r'"[^"]*"',tests))+']')
