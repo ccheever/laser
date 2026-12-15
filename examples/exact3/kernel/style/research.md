@@ -1169,3 +1169,18 @@ and distinguished all 244 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 5,439 approved and 2,445 residual
 sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+### Wire and row JSON
+
+[observed] The benchmark including wire on compiler 335a4d45
+matched all position-try outputs. The median paired time
+change over nine pairs of 140,000 calls was -26.15%. Median
+peak resident bytes were 2,342,912 for stock and 2,277,376
+for the integrated build. Concurrent work on the shared
+host limits the interpretation of these timings.
+
+See [the findings](wire/research.md) for the difference between
+structural acceptance and evaluator validation, the new
+intrinsic size and keyframe probes and the treatment of floating
+point numbers in row JSON. The unchanged codec path remains
+available to the schema digest in the private workspace.

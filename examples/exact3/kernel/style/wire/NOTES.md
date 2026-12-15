@@ -1,0 +1,77 @@
+# Wire calling convention
+
+## For the lead
+
+The original codec source is an input to the schema digest.
+Keep it byte-identical in the integration workspace. The
+module declaration selects k_codec.rs with the original
+tests attached. The storage generator still targets the
+ordinary Reader and Writer API. The shared types file is
+unchanged. The motion provider selects intact declarations
+from the vendored animation, transition, property and easing
+files.
+
+## Cursor and output
+
+The absolute byte cursor can exceed 4 GiB. ks_wire_take takes
+u64 positions and request counts and returns the next offset
+or all ones on shortfall. A Rust byte slice cannot end at the
+sentinel. ks_wire_pad takes the absolute position and returns
+the number of bytes to the next eight-byte boundary.
+
+For ks_wire_decode pass the unconsumed prefix of a single
+field. Supply seven u64 output words. Word zero counts bytes
+to commit even on a refusal. Word one gives a missing width
+or a refused string length. Word two is a tag. The remaining
+four words hold fields in wire order. A string supplies its
+payload offset and byte count. A moving color supplies three
+unsigned 16-bit lanes and alpha. The optional absent color
+tag is 256. The caller passes the actual style bit, auto
+policy and live segment link state for dimensions.
+
+| Operation | Payload |
+|---|---|
+| 0 through 3 | One, two, four or eight bytes |
+| 4 through 6 | Line height, dimension or auto integer |
+| 7 and 8 | Two binary32 values or four mask words |
+| 9 | UTF-8 after a four-byte length |
+| 10 and 11 | Color or optional color |
+
+A zero result succeeds. Errors 1 through 10 mean truncation,
+string too long, invalid UTF-8, invalid line height, auto not
+admitted, unknown dimension, nonfinite, invalid comparison,
+bad auto integer and bad color. Result 11 requests the
+comparison reader at the returned offset. Result 12 indicates
+a bad ABI call. Strings are limited to 2^24 bytes by the wire
+format. Even an optional textual color takes at most six
+header bytes beyond that. A successful text prefix still
+needs a parser for its particular platform or color syntax.
+
+ks_wire_encode receives the same operation, tag and four
+projected words. For operation 9 use the first word for the
+string length. It emits the prefix. Append the original text
+afterwards. Append any comparison tree or tagged textual
+color after its header in the same way. Zero bytes means the
+output was short or the ABI was invalid.
+
+## Motion
+
+ks_wire_sequence takes mode 0 for transitions, 1 for animations
+and 2 for a single timing function. Errors 13 through 18 mean
+bad animation, too many transitions, unknown transition
+property, unknown easing, unknown step position and too many
+linear stops. The second word carries any byte in the error.
+An accepted sequence has passed structural checks only. The
+integrated reader checks the exact end offset after projecting
+typed values. The evaluator still validates them in Rust.
+
+## Row text
+
+ks_wire_json uses the dimension tags for dimensions. Tags 29
+through 31 are normal, numeric and length line heights. Tags
+32 through 38 represent a binary64 number, vector, fixed
+color, color pair, borrowed text, transition and grid. Supply
+names for viewport and segment units and the region prefix.
+Provide an already rendered CSS string for comparison trees
+and other borrowed text. The returned count includes quotes
+and escapes. Retry with the full reported size on short output.
