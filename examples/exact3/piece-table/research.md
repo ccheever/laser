@@ -28,7 +28,7 @@ more than retaining a Rust map.
 
 With compiler 378c10b8 and Rust 1.100.1 both target verifications
 approved 793 of 1,467 sites with 674 residual. The Wasm replay approved
-1,028 of 1,704. All 126 Rust vectors and 18 K tests passed on optimized
+1,030 of 1,706. All 126 Rust vectors and 18 K tests passed on optimized
 native, ASan/UBSan, Pilot and Wasm. All 19 named mutations caused an
 assertion failure. Additional optimized calls matched 5,000 source counts,
 1,000 classifications, 419 maps or exact errors, three single rows,
