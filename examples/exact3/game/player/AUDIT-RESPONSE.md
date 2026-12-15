@@ -1,0 +1,28 @@
+# Player audit response
+
+## 6. Missing freestanding Wasm symbol
+
+Clang 18 lowered aggregate copies to `memmove` on the reviewer's Linux host. The player, joined Audio and replay builds now pass `--wasm-shim oracle/wasm.c` on every host. This defines the overlapping copy in the module, with volatile accesses to prevent recursive lowering. It has no player logic. Use the flags in `oracle/check.py` when invoking the compiler directly.
+
+On macOS arm64, `./check.sh build` without the Rust source environment built both production modules. The full check also built and executed the Wasm replay. After both commands with the same target directory, run this extra test.
+
+```sh
+S="$CARGO_TARGET_DIR/exact3/player"
+node oracle/memmove.mjs "$S/port.wasm" "$S/joined_audio.wasm" "$S/suite.wasm"
+```
+
+Each module had zero imports and passed 18,785 cases comparing overlapping moves in either direction, self-copies, zero lengths and return addresses with the JavaScript reference. Linux x86-64 was unavailable here.
+
+## 7. Channel order and ring progression
+
+`audit_stereo_channels` checks every left and right sample bit including negative zero and a trailing canary. `audit_pop_cursor` drains a three-slot ring and checks its head, count, status, wrap and empty pop. The full check reverses both assignments and increments the head by two in separate builds. Both faults fail. The three equivalent changes among 120 sampled changes are explained in `mutation-survivors.tsv`.
+
+## 8. Missing or ignored stretch result
+
+`oracle/adapter/calls.json` identifies the K entries required by each original case. Only calls that returned through the generated binding count. The original suite does not directly exercise the public stretch wrapper. A separate Rust control calls that API with the regenerated Rust fixture inputs. Its ordinary run must see `ply_stretch` and return every expected value. A second run changes only that K return by one and must fail the same assertion. Skipping the call fails the positive trace. Returning the Rust answer despite the call fails the negative control. Separate scratch runs confirmed exit 1 for both adapter faults. The control is excluded from the 32 original cases and the 17 dependent cases.
+
+## Generated inputs and remaining ownership
+
+The full check runs `oracle/generated.rs`. Each of the four comparisons runs one million inputs. Batch decoding checks canonical bytes and structured failures. Realtime admission checks status, queue length and drops. Both sound bank readers compare canonical bytes or the public refusal text. The corpus includes every tag byte, malformed UTF-8, truncated records and lengths around the 64 KiB packet limit. Counts are in `evidence.json`.
+
+The text and nested Audio number tables now match base 006. The older directory name inside Audio follows the vendored path. Every full and standalone build checks the actual bytes. The source rows remain partial for Rust synchronization, scheduler calls, typed state, output error formatting and size conversions. See `coverage.csv` for the split.

@@ -37,7 +37,7 @@ fn plan_codec_string(text: Slice[u8], s: PlanText, edit dst: Arena[u8]) -> bool:
 	if s.offset>text.len or s.len>text.len-s.offset: return false
 	return plan_writer_string(edit dst:, s: text.tail(s.offset).take(s.len))
 
-fn plan_codec_prefix(h: PlanHeader, text: Slice[u8], populated: PlanMask, edit dst: Arena[u8]) -> bool:
+fn plan_codec_prefix(h: PlanHeader, text, present: Slice[u8], populated: PlanMask, edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
 	if not plan_writer_bytes(edit dst:, b: PLAN_MAGIC): return false
 	if not plan_writer_u32(edit dst:, v: PLAN_FORMAT_VERSION): return false
@@ -48,21 +48,21 @@ fn plan_codec_prefix(h: PlanHeader, text: Slice[u8], populated: PlanMask, edit d
 	let key=h.snapshot_entry
 	let surface=h.surface
 	var mask: u8=0
-	if h.router!=PLAN_NONE: mask=mask|1
-	if h.locale!=PLAN_NONE: mask=mask|2
-	if h.format!=PLAN_NONE: mask=mask|4
+	if plan_codec_some(id: h.router, index: 0, present:): mask=mask|1
+	if plan_codec_some(id: h.locale, index: 1, present:): mask=mask|2
+	if plan_codec_some(id: h.format, index: 2, present:): mask=mask|4
 	if key.len!=0: mask=mask|8
 	if surface.len!=0: mask=mask|16
-	if h.snapshot_refresh!=PLAN_NONE: mask=mask|32
+	if plan_codec_some(id: h.snapshot_refresh, index: 3, present:): mask=mask|32
 	if not plan_mask_empty(ext): mask=mask|PLAN_HEADER_EXT_FEATURES
 	if h.compiler_identity!=0: mask=mask|PLAN_HEADER_COMPILER_IDENTITY
 	if not dst.push(mask): return false
-	if h.router!=PLAN_NONE and not plan_writer_u32(edit dst:, v: h.router): return false
-	if h.locale!=PLAN_NONE and not plan_writer_u32(edit dst:, v: h.locale): return false
-	if h.format!=PLAN_NONE and not plan_writer_u32(edit dst:, v: h.format): return false
+	if plan_codec_some(id: h.router, index: 0, present:) and not plan_writer_u32(edit dst:, v: h.router): return false
+	if plan_codec_some(id: h.locale, index: 1, present:) and not plan_writer_u32(edit dst:, v: h.locale): return false
+	if plan_codec_some(id: h.format, index: 2, present:) and not plan_writer_u32(edit dst:, v: h.format): return false
 	if key.len!=0 and not plan_codec_string(text:, s: key, edit dst:): return false
 	if surface.len!=0 and not plan_codec_string(text:, s: surface, edit dst:): return false
-	if h.snapshot_refresh!=PLAN_NONE and not plan_writer_u32(edit dst:, v: h.snapshot_refresh): return false
+	if plan_codec_some(id: h.snapshot_refresh, index: 3, present:) and not plan_writer_u32(edit dst:, v: h.snapshot_refresh): return false
 	if not plan_mask_empty(ext):
 		if not plan_writer_u64(edit dst:, v: ext.low): return false
 		if not plan_writer_u64(edit dst:, v: ext.high): return false
@@ -88,7 +88,7 @@ fn plan_codec_write_rows(tables: Arena[PlanTable], cells: Arena[u64], data: Slic
 	for id in 0..<PLAN_TABLE_COUNT:
 		let t=tables.at(id)
 		if t.rows==0: continue
-		if t.rows>PLAN_MAX_TABLE_ROWS: return false
+		if not structure and t.rows>PLAN_MAX_TABLE_ROWS: return false
 		if not plan_writer_u32(edit dst:, v: (id<<24)|t.rows): return false
 	for id in 0..<PLAN_TABLE_COUNT:
 		let t=tables.at(id)
@@ -114,11 +114,11 @@ fn plan_codec_write_rows(tables: Arena[PlanTable], cells: Arena[u64], data: Slic
 
 // In structure mode code patches and ranks are computed together. A
 // partial pooled scan leaves no patches and retains the original order.
-fn plan_codec_write(h: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], structure: bool, order, ranks, patches: Arena[u32], edit dst: Arena[u8]) -> bool:
+fn plan_codec_write(h: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, present: Slice[u8], structure: bool, order, ranks, patches: Arena[u32], edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
 	if tables.len!=PLAN_TABLE_COUNT: return false
 	let populated=plan_populated_tables_mask(tables)
-	if not plan_codec_prefix(h:, text:, populated:, edit dst:): return false
+	if not plan_codec_prefix(h:, text:, present:, populated:, edit dst:): return false
 	var count=spans.len
 	if structure: count=order.len
 	var mask: u8=0
@@ -149,7 +149,11 @@ fn plan_codec_write(h: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], 
 
 fn plan_encode(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
+	return plan_encode_options(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst:, present: b"")
+
+fn plan_encode_options(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], edit dst: Arena[u8], present: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	let mark=dst.len
 	var empty: Arena[u32]=arena_new(0)
-	if plan_codec_write(h: header, tables:, cells:, data:, spans:, text:, bytes:, code:, structure: false, order: empty, ranks: empty, patches: empty, edit dst:): return true
+	if plan_codec_write(h: header, tables:, cells:, data:, spans:, text:, bytes:, code:, present:, structure: false, order: empty, ranks: empty, patches: empty, edit dst:): return true
 	return plan_writer_rollback(edit dst:, mark:)

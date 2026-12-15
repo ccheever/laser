@@ -68,6 +68,12 @@ fn la_lines_hash_finish(state: LaLinesHash) -> u64:
 fn la_line_end(data: Slice[u32], at: u32) -> u32:
 	return at+LA_LINE_HEADER+data[at+16]*10+data[at+17]*6+data[at+18]*8
 
+// Report misuse separately from a resumable partial hash.
+fn la_lines_hash_refusal(state: LaLinesHash, glyphs: u32, part: bool) -> u32:
+	if state.glyphs>glyphs: return 2
+	if part and state.lines==0xffffffff: return 3
+	return 0
+
 fn la_lines_hash_add_glyphs(edit state: LaLinesHash, data: Slice[u32], at: u32, edit left: u32) -> bool:
 	facets fuel
 	let n=data[at+16]
@@ -90,6 +96,7 @@ fn la_lines_hash_add_glyphs(edit state: LaLinesHash, data: Slice[u32], at: u32, 
 
 fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, edit left: u32) -> bool:
 	facets fuel
+	if state.lines==0xffffffff: return false
 	if not la_lines_hash_add_glyphs(edit state:, data:, at:, edit left:): return false
 	let glyphs=data[at+16]
 	let ranges=data[at+17]
@@ -133,7 +140,7 @@ fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, ed
 		state.rest=part+1
 		left=left-1
 	state.hash=h
-	if state.rest!=stop: return false
+	if state.rest<stop: return false
 	state=LaLinesHash(hash: h, lines: state.lines+1, glyphs: 0, rest: 0)
 	return true
 

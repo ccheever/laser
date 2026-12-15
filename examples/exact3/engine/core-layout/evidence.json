@@ -1,20 +1,19 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler": {
-    "environment": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-    "sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-    "deployment_note": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"
+    "environment": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "8aa7c0869299f06887782e5c01c45b2d929b520f670e87654d121508997273a4",
+  "k_sha256": "a4d6e6e38e3e0c9a4fb18dde118fd683f09a84f7826c34d20d8003c17b4333ac",
   "rungs": {
     "1": {
       "commands": [
         "laser check undeclared.lsrk (expect LSR0102)",
-        "git rev-parse --verify 378c10b8^{commit}",
         "rustc --version",
+        "python3 repro/check.py",
         "laser verify cl.lsrk --target=native64 --lean",
         "laser verify cl.lsrk --target=wasm32 --lean",
         "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
@@ -22,23 +21,32 @@
       ],
       "lean": {
         "native64": {
-          "approved": 291,
-          "residual": 276
+          "approved": 337,
+          "residual": 376
         },
         "wasm32": {
-          "approved": 291,
-          "residual": 276
+          "approved": 337,
+          "residual": 376
         }
-      }
+      },
+      "dependencies": [
+        "check jobs.lsrk: OK (10575.38 ms, 0 diags, 1516/8036 checks deleted)",
+        "11 typed job calls check with the published layout join",
+        "check terminal.lsrk: FAILED (1.77 ms, 1 diags, 0/0 checks deleted)",
+        "  [LSR0102] Error line 915:2 (19532..19608): unknown K function `core_layout_driver_flush_sync`",
+        "    hint: Declare the function or import it from its defining module."
+      ]
     },
     "2": {
       "commands": {
         "cargo rustc --offline --locked --release -p exact-core-layout --bin record -- --extern cl_abi=$work/abi/libcl_abi.rlib": 1,
+        "$CARGO_TARGET_DIR/release/record generated": 1,
         "$CARGO_TARGET_DIR/release/record": 1,
+        "python3 oracle/integrate.py bridge": 1,
         "laser test replay.lsrk --target=native64 --json": 1,
-        "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o replay.wasm": 1,
+        "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm": 1,
         "node ./oracle/wasm.cjs replay.wasm": 1,
-        "laser test bad.lsrk --target=native64 --json": 220
+        "laser test bad.lsrk --target=native64 --json": 239
       },
       "vectors": {
         "1": 34,
@@ -47,9 +55,9 @@
         "4": 35,
         "5": 24,
         "6": 10,
-        "7": 32,
-        "8": 75,
-        "9": 10,
+        "7": 37,
+        "8": 132,
+        "9": 11,
         "10": 5,
         "11": 18,
         "12": 8,
@@ -63,12 +71,14 @@
         "20": 48,
         "21": 160,
         "22": 6,
+        "25": 6,
         "23": 8,
         "24": 60
       },
+      "native_rows": 743,
       "tests": {
         "ok": true,
-        "passed": 702,
+        "passed": 779,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -76,8 +86,99 @@
           "pilot"
         ]
       },
-      "wasm": 702,
-      "replay_sha256": "6917e154b5367346940d6e21a1985235c700c63aa958af72128145b80fd6dfda",
+      "wasm": 779,
+      "generated": {
+        "seed": "d05f134c27a89eb1",
+        "per_entry": 1000000,
+        "extra_invalid": 716928,
+        "index_operations": 1000000,
+        "index_bytes": 1572864,
+        "tables": 4096,
+        "entries": [
+          "cl_compare_edit",
+          "cl_edit_poll",
+          "cl_copy_edit",
+          "cl_option_labels",
+          "cl_reservation_at",
+          "cl_reservation_write",
+          "cl_res_change"
+        ]
+      },
+      "adapter": {
+        "compared": 743,
+        "entries": [
+          "cl_columns_install",
+          "cl_columns_query",
+          "cl_copy_edit",
+          "cl_delta_frame",
+          "cl_drain_undo",
+          "cl_edit_poll",
+          "cl_eval_font_ops",
+          "cl_face_font_id",
+          "cl_form_group",
+          "cl_hist_words",
+          "cl_keyboard_depth",
+          "cl_leaf_sizing",
+          "cl_measured",
+          "cl_natural_final",
+          "cl_option_labels",
+          "cl_orphans",
+          "cl_overflow",
+          "cl_place",
+          "cl_quantize_terminal_style",
+          "cl_res_change",
+          "cl_res_find",
+          "cl_res_index",
+          "cl_root_meta",
+          "cl_scroll_bounds",
+          "cl_select_measure",
+          "cl_select_refresh",
+          "cl_shift",
+          "cl_summary",
+          "cl_terminal_kind",
+          "cl_text_work",
+          "cl_undo_cursor",
+          "cl_undo_settle",
+          "cl_undo_transfer"
+        ],
+        "skipped": {
+          "cl_columns_install": -6,
+          "cl_columns_query": -6,
+          "cl_copy_edit": -6,
+          "cl_delta_frame": -6,
+          "cl_drain_undo": -6,
+          "cl_edit_poll": -6,
+          "cl_eval_font_ops": -6,
+          "cl_face_font_id": -6,
+          "cl_form_group": -6,
+          "cl_hist_words": -6,
+          "cl_keyboard_depth": -6,
+          "cl_leaf_sizing": -6,
+          "cl_measured": -6,
+          "cl_natural_final": -6,
+          "cl_option_labels": -6,
+          "cl_orphans": -6,
+          "cl_overflow": -6,
+          "cl_place": -6,
+          "cl_quantize_terminal_style": -6,
+          "cl_res_change": -6,
+          "cl_res_find": -6,
+          "cl_res_index": -6,
+          "cl_resolve_tracks": -6,
+          "cl_root_meta": -6,
+          "cl_scroll_bounds": -6,
+          "cl_select_measure": -6,
+          "cl_select_refresh": -6,
+          "cl_shift": -6,
+          "cl_summary": -6,
+          "cl_terminal_kind": -6,
+          "cl_text_work": -6,
+          "cl_undo_cursor": -6,
+          "cl_undo_settle": -6,
+          "cl_undo_transfer": -6
+        }
+      },
+      "replay_sha256": "331f0fa25f7fb29f50c98240b70bb0989582ca403a6e13d813effddfe4912e0f",
       "rejected_mutations": [
         "rem",
         "fit",
@@ -298,69 +399,91 @@
         "edit caption",
         "edit final copy",
         "edit stale",
-        "edit loop"
+        "edit loop",
+        "audit M2 signed zero",
+        "audit M11 font cap",
+        "basis right tie",
+        "basis IEEE",
+        "audit M9 triangular",
+        "empty grid",
+        "audit M12 width",
+        "audit M14 absent",
+        "audit M13 huge",
+        "indexed bit",
+        "indexed leaf",
+        "indexed compare",
+        "indexed snapshot",
+        "indexed capacity",
+        "indexed free",
+        "indexed sibling",
+        "indexed generation",
+        "unknown font tag",
+        "oversized unary operand"
       ],
       "kmutate": {
         "commands": [
-          "MAX_FAULTS=12 ./oracle/audit.sh convert.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh flush.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh inline.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh leaf.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh convert.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh flush.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh inline.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh leaf.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh math.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh modal.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh observations.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh state.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh table.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh math.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh modal.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh observations.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh state.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh table.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh templates.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh terminal.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh terminal.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh text_edit.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh undo.lsrk",
-          "MAX_FAULTS=12 ./oracle/audit.sh unmount.lsrk",
+          "MAX_FAULTS=40 ./oracle/audit.sh unmount.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh leaf/reservation.lsrk",
           "MAX_FAULTS=40 ./oracle/audit.sh leaf/select.lsrk"
         ],
         "counts": {
           "convert.lsrk": {
-            "refused": 12
+            "refused": 40
           },
           "flush.lsrk": {
-            "refused": 12
+            "refused": 35,
+            "SURVIVED": 3
           },
           "inline.lsrk": {
-            "refused": 12
+            "refused": 40
           },
           "leaf.lsrk": {
-            "refused": 12
+            "refused": 40
           },
           "lib.lsrk": {
             "refused": 30,
             "SURVIVED": 1
           },
           "math.lsrk": {
-            "refused": 12
-          },
-          "modal.lsrk": {
-            "refused": 10,
+            "refused": 38,
             "SURVIVED": 2
           },
+          "modal.lsrk": {
+            "refused": 36,
+            "SURVIVED": 4
+          },
           "observations.lsrk": {
-            "refused": 9,
+            "refused": 19,
             "SURVIVED": 3
           },
           "state.lsrk": {
-            "refused": 11,
+            "refused": 29,
             "SURVIVED": 1
           },
           "table.lsrk": {
-            "SURVIVED": 5,
-            "refused": 7
+            "refused": 37,
+            "SURVIVED": 3
           },
           "templates.lsrk": {
             "refused": 40
           },
           "terminal.lsrk": {
-            "refused": 12
+            "refused": 36,
+            "SURVIVED": 4
           },
           "text_edit.lsrk": {
             "refused": 39,
@@ -374,14 +497,13 @@
             "SURVIVED": 2
           },
           "leaf/reservation.lsrk": {
-            "refused": 38,
-            "SURVIVED": 2
+            "refused": 40
           },
           "leaf/select.lsrk": {
             "refused": 40
           }
         },
-        "equivalent": 17
+        "equivalent": 24
       }
     },
     "3": {

@@ -47,32 +47,64 @@ fn ce_windows_string(src: Slice[u8], edit words: Slice[u64], edit c: CeWindowsCu
 	if c.error==0 and src.len-c.pos<4: c.error=CE_WINDOWS_TRUNCATED
 	return ce_windows_read(src:, edit words:, edit c:, size: 0)
 
-// Params is an ordered map. Replacing a key leaves the original position,
-// and subsequent records overwrite the uncommitted duplicate pair.
-fn ce_windows_param(src: Slice[u8], edit words: Slice[u64], edit c: CeWindowsCursor, start: u32) -> bool:
+// Sort pairs by (key bytes, original byte offset). Offsets increase even
+// for empty keys. The final member of each run is the last encoded value.
+fn ce_windows_key_cmp(src: Slice[u8], x, y: u64) -> i32:
 	facets no_gc, fuel
-	let key=ce_windows_string(src:, edit words:, edit c:)
-	let value=ce_windows_string(src:, edit words:, edit c:)
-	if c.error!=0: return false
-	let end=c.used-2
-	var p=end
-	while p>start:
-		let prev=words[p-2]
-		let cmp=base_compare(a: src.tail(as_u32(prev)).take(as_u32(prev>>32)), b: src.tail(as_u32(key)).take(as_u32(key>>32)))
-		if cmp<0: break
-		if cmp==0:
-			words[p-1]=value
-			c.used-=2
-			return true
-		p-=2
-	var q=end
-	while q>p:
-		words[q]=words[q-2]
-		words[q+1]=words[q-1]
-		q-=2
-	words[p]=key
-	words[p+1]=value
-	return true
+	return base_compare(a: src.tail(as_u32(x)).take(as_u32(x>>32)), b: src.tail(as_u32(y)).take(as_u32(y>>32)))
+
+fn ce_windows_less(src: Slice[u8], x, y: u64) -> bool:
+	facets no_gc, fuel
+	let cmp=ce_windows_key_cmp(src:, x:, y:)
+	return cmp<0 or (cmp==0 and as_u32(x)<as_u32(y))
+
+fn ce_windows_sift(src: Slice[u8], edit words: Slice[u64], start, root, end: u32) -> u32:
+	facets no_gc, fuel
+	var i=root
+	let key=words[start+2*i]
+	let value=words[start+2*i+1]
+	while i<end/2:
+		var child=2*i+1
+		let l=start+2*child
+		if child+1<end and ce_windows_less(src:, x: words[l], y: words[l+2]): child+=1
+		let p=start+2*child
+		if not ce_windows_less(src:, x: key, y: words[p]): break
+		words[start+2*i]=words[p]
+		words[start+2*i+1]=words[p+1]
+		i=child
+	words[start+2*i]=key
+	words[start+2*i+1]=value
+	return i
+
+fn ce_windows_params(src: Slice[u8], edit words: Slice[u64], start, count: u32) -> u32:
+	facets no_gc, fuel
+	var root=count/2
+	while root>0:
+		root-=1
+		let landed=ce_windows_sift(src:, edit words:, start:, root:, end: count)
+	var end=count
+	while end>1:
+		end-=1
+		let p=start+2*end
+		let key=words[p]
+		let value=words[p+1]
+		words[p]=words[start]
+		words[p+1]=words[start+1]
+		words[start]=key
+		words[start+1]=value
+		let landed=ce_windows_sift(src:, edit words:, start:, root: 0, end:)
+	var write_at=start
+	for i in 0..<count:
+		let p=start+2*i
+		let key=words[p]
+		let value=words[p+1]
+		if write_at>start and ce_windows_key_cmp(src:, x: words[write_at-2], y: key)==0:
+			words[write_at-1]=value
+		else:
+			words[write_at]=key
+			words[write_at+1]=value
+			write_at+=2
+	return write_at
 
 // High word is an error code. Only a zero high word publishes a count.
 @export_abi
@@ -98,8 +130,11 @@ pub fn ce_nav_snapshot_decode(src: Slice[u8], edit words: Slice[u64]) -> u64:
 			if c.error!=0: break
 			let start=c.used
 			for k in 0..<params:
-				if not ce_windows_param(src:, edit words:, edit c:, start:): break
-			if c.error!=0: return as_u64(c.error)<<32
+				let key=ce_windows_string(src:, edit words:, edit c:)
+				let value=ce_windows_string(src:, edit words:, edit c:)
+				if c.error!=0: break
+			if c.error!=0: break
+			c.used=ce_windows_params(src:, edit words:, start:, count: params)
 			words[start-1]=as_u64((c.used-start)/2)
 		if c.error!=0: break
 	if c.error!=0: return as_u64(c.error)<<32
@@ -175,3 +210,8 @@ pub fn ce_nav_snapshot_encode(words: Slice[u64], text: Slice[u8], edit dst: Slic
 	if c.error!=0: return as_u64(c.error)<<32
 	if c.used!=words.len: return 8589934592
 	return as_u64(c.pos)
+
+fn ce_windows_equal(src: Slice[u8], offset: u32, needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offset>src.len or needle.len>src.len-offset: return false
+	return base_compare(a: src.tail(offset).take(needle.len), b: needle)==0

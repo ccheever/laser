@@ -1,0 +1,152 @@
+fn pt_space_byte(x: u8) -> bool:
+	facets no_gc, fuel
+	return x==32 or x==9 or x==13
+
+fn pt_syntax(s: Slice[u8], p: PtState, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let ok192=pt_put(edit w:, edit dst:, v: b"pieces.toml#piece[")
+	var line: u32=1
+	var start: u32=0
+	var row: u32=0
+	let stop=p.at
+	let marks=p.width
+	var step0: u32=0
+	while step0<stop:
+		if s[step0]==10:
+			line+=1
+			start=step0+1
+		if pt_at(s:, i: step0, v: b"[[piece]]"): row=step0
+		step0+=1
+	var found=false
+	while row<s.len:
+		if row>=p.at and pt_at(s:, i: row, v: b"[[piece]]"): break
+		while row<s.len and pt_space_byte(s[row]):
+			row+=1
+		if pt_at(s:, i: row, v: b"path"):
+			row+=4
+			while row<s.len and pt_space_byte(s[row]):
+				row+=1
+			if row<s.len and s[row]==61:
+				row+=1
+				while row<s.len and (pt_space_byte(s[row]) or s[row]==39 or s[row]==34):
+					row+=1
+				let first=row
+				while row<s.len and s[row]!=10:
+					row+=1
+				while row>first and (pt_space_byte(s[row-1]) or s[row-1]==39 or s[row-1]==34):
+					row=row-1
+				let ok1029=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: first, hi: row))
+				found=true
+				break
+		while row<s.len and s[row]!=10:
+			row+=1
+		if row<s.len: row+=1
+	if not found:
+		let ok1207=pt_put(edit w:, edit dst:, v: b"unknown")
+	let ok1251=pt_put(edit w:, edit dst:, v: b"]: TOML parse error at line ")
+	let ok1315=pt_number(edit w:, edit dst:, high: 0, low: as_u64(line))
+	let ok1374=pt_put(edit w:, edit dst:, v: b", column ")
+	let ok1419=pt_number(edit w:, edit dst:, high: 0, low: as_u64(p.at-start)+1)
+	let ok1486=pt_put(edit w:, edit dst:, v: b"\n ")
+	var width: u32=1
+	var num=line
+	while num>=10:
+		num=num/10
+		width+=1
+		let ok1597=pt_put(edit w:, edit dst:, v: b" ")
+	let ok1635=pt_put(edit w:, edit dst:, v: b" |\n")
+	let ok1675=pt_number(edit w:, edit dst:, high: 0, low: as_u64(line))
+	let ok1734=pt_put(edit w:, edit dst:, v: b" | ")
+	var end=start
+	while end<s.len and s[end]!=10 and s[end]!=13:
+		end+=1
+	let ok1845=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: start, hi: end))
+	let ok1913=pt_put(edit w:, edit dst:, v: b"\n")
+	var step1: u32=0
+	while step1<width:
+		let ok1989=pt_put(edit w:, edit dst:, v: b" ")
+		step1+=1
+	let ok2038=pt_put(edit w:, edit dst:, v: b" | ")
+	var step2: u32=start
+	while step2<stop:
+		let ok2118=pt_put(edit w:, edit dst:, v: b" ")
+		step2+=1
+	var step3: u32=0
+	while step3<marks:
+		let ok2205=pt_put(edit w:, edit dst:, v: b"^")
+		step3+=1
+	if p.err==3:
+		let ok2268=pt_put(edit w:, edit dst:, v: b"\nduplicate key")
+	else if p.err==7:
+		let array=pt_put(edit w:, edit dst:, v: b"\nunclosed array, expected \x60]\x60")
+	else if p.err==5:
+		let leading=pt_put(edit w:, edit dst:, v: b"\nunexpected leading zero, expected nothing")
+	else if p.err==6:
+		let prefix=pt_put(edit w:, edit dst:, v: b"\ninvalid type: integer \x60")
+		let integer=pt_write(edit w:, edit dst:, b: s, a: pt_span(lo: stop, hi: stop+marks))
+		let suffix=pt_put(edit w:, edit dst:, v: b"\x60 as i128, expected any valid TOML value")
+	else if p.err==4:
+		let ok2339=pt_put(edit w:, edit dst:, v: b"\nu64 value was too large")
+	else:
+		let ok2408=pt_put(edit w:, edit dst:, v: b"\nstring values must be quoted, expected literal string")
+	let ok2500=pt_put(edit w:, edit dst:, v: b"\n; repair the row before merging")
+	return false
+
+fn pt_validate(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
+	if root==0:
+		if p.err!=1:
+			let ok2829=pt_syntax(s:, p:, edit w:, edit dst:)
+		return 0
+	if not pt_rows(edit t:, b:, root:, edit w:, edit dst:): return 0
+	return root
+
+fn pt_ceiling(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], s: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
+	if root==0: return false
+	let err=pt_row(edit t:, b:, n: root)
+	if err==1:
+		let ok3253=pt_put(edit w:, edit dst:, v: b"state a nonnegative base and distinct [integer, reason] growths")
+	if err==2:
+		let ok3365=pt_put(edit w:, edit dst:, v: b"ceiling sum must fit a nonnegative count")
+	if err==0 and t[root+8]!=~as_u64(0):
+		let ok3480=pt_number(edit w:, edit dst:, high: 0, low: t[root+10])
+	return err==0
+
+fn pt_ceilings(t: Slice[u64], b: Slice[u8], root: u32, checked: bool, edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=as_u32(t[root+7])
+	while n!=0:
+		if t[n+8]!=~as_u64(0) and (not checked or t[n+11]!=0):
+			let ok3787=pt_path(edit w:, edit dst:, b:, a: t[n+7])
+			let ok3834=pt_put(edit w:, edit dst:, v: b"\x00")
+			let ok3876=pt_number(edit w:, edit dst:, high: 0, low: t[n+10])
+			let ok3932=pt_put(edit w:, edit dst:, v: b"\x00")
+		n=pt_next(t:, n:)
+	return true
+
+@export_abi
+pub fn pt_run(op: u32, before, after, message, retired, files: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not pt_init(edit t:) or op>4: return ~0
+	var p=pt_state()
+	var w=pt_writer()
+	var good=false
+	if op==0:
+		good=pt_ceiling(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
+	else if op==4:
+		good=pt_revision(edit p:, edit t:, edit b:, edit events:, edit raw:, before:, after:, message:, retired:, files:, edit w:, edit dst:)
+	else:
+		let new=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
+		good=new!=0
+		if good and op==2:
+			w.framed=true
+			good=pt_ceilings(t:, b:, root: new, checked: false, edit w:, edit dst:)
+		if good and op==3:
+			let old=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, edit w:, edit dst:)
+			good=old!=0 and pt_transition(t:, b:, old:, new:, edit w:, edit dst:)
+	if p.err==1 or w.full: return ~0
+	if good: return as_u64(w.pos)
+	return as_u64(w.pos)+4294967296

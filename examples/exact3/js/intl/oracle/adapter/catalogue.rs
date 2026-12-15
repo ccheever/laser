@@ -141,6 +141,13 @@ fn status(
     if n <= -4294967296 {
         let id = u32::try_from((-4294967296 - n) & 0xffffffff).unwrap();
         let missing = n <= -8589934592;
+        let mut canonical = vec![0; tag.len()];
+        let tag = if category == 0 {
+            let len = intl_locale(tag.as_bytes(), false, &mut canonical).unwrap() >> 32;
+            std::str::from_utf8(&canonical[..usize::try_from(len).unwrap()]).unwrap()
+        } else {
+            tag
+        };
         let notation = (opts >> 2) & 3;
         let name = match category {
             1 => "DateTimeFormatter",
@@ -154,8 +161,10 @@ fn status(
                 } else {
                     "CompactCurrencyFormatter"
                 };
+                let mut code = code.to_vec();
+                base_ascii(&mut code, true).unwrap();
                 return Err(marker_error(
-                    &format!("{which}({tag}, {})", String::from_utf8_lossy(code)),
+                    &format!("{which}({tag}, {})", String::from_utf8_lossy(&code)),
                     id,
                     missing,
                 ));
@@ -202,6 +211,7 @@ impl IntlCatalogue {
                     rc == 4,
                 ))
             }
+            6 => return Err("load IanaParser from icu.postcard: ICU4X data error (marker: DataMarkerId { hash: [116, 100, 109, 104, 196, 146, 220, 221] }): Missing checksum".into()),
             2 | 5 => {
                 return Err(marker_error(
                     "load CaseMapper from icu.postcard",

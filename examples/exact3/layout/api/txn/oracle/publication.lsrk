@@ -1,6 +1,6 @@
 pub fn test_la_txn_review_flow() -> bool:
 	var c: FixedArray[u32, 2]=fixed_new()
-	if la_txn_review_poll(edit state: c.as_mut_slice(), retiring: true, roots: 1, dirty: 0, queued: 0, failed: false)!=257: return false
+	if la_txn_review_poll(edit state: c.as_mut_slice(), retiring: true, roots: 1, dirty: 0, queued: 0, failed: false)!=4353: return false
 	if la_txn_review_poll(edit state: c.as_mut_slice(), retiring: false, roots: 1, dirty: 0, queued: 0, failed: false)!=2: return false
 	if la_txn_review_poll(edit state: c.as_mut_slice(), retiring: false, roots: 1, dirty: 0, queued: 0, failed: false)!=259 or c[1]!=1: return false
 	if la_txn_review_poll(edit state: c.as_mut_slice(), retiring: false, roots: 1, dirty: 33, queued: 0, failed: false)!=4: return false
@@ -46,14 +46,14 @@ pub fn test_la_txn_review_answers() -> bool:
 	var tiny: FixedArray[u64, 13]=fixed_new()
 	if la_txn_review_begin(edit state: tiny.as_mut_slice(), questions: 1, root: false)!=0: return false
 	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 0, root: false)!=4: return false
-	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 7, root: false)!=4: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 7, root: false)!=1: return false
 	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 6, root: false)!=1: return false
 	for i in 0..<6:
 		let kind=i%3
 		let op=la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind:, box_answer: kind!=2, old: 17, fresh: 8+i, serial: as_u64(i+1), equal: true, children: false, inside: false, refusal: 0)
 		if i<5 and op!=1: return false
 		if i==5 and op!=2: return false
-		if r[8+i]!=la_graph_pair(hi: kind, lo: i): return false
+		if r[8]!=la_graph_pair(hi: kind, lo: 8+i): return false
 	if r[1]!=6 or r[3]!=1 or r[4]!=17 or r[5]!=11 or r[6]!=4: return false
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 0, box_answer: true, old: 0, fresh: 0, serial: 0, equal: true, children: false, inside: false, refusal: 0)!=0: return false
 	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 1, root: true)!=1: return false
@@ -79,7 +79,7 @@ pub fn test_la_txn_review_guards() -> bool:
 	if la_txn_review_answer(edit state: short_row.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 1, fresh: 1, serial: 1, equal: true, children: false, inside: false, refusal: 0)!=0: return false
 	let _=la_txn_review_begin(edit state: r.as_mut_slice(), questions: 1, root: false)
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 3, box_answer: true, old: 1, fresh: 1, serial: 1, equal: true, children: false, inside: false, refusal: 0)!=0: return false
-	r[0]=7
+	r[0]=0
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 1, fresh: 1, serial: 1, equal: true, children: false, inside: false, refusal: 0)!=0: return false
 	r[0]=1
 	r[1]=1
@@ -102,7 +102,7 @@ pub fn test_la_txn_review_independent_guards() -> bool:
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 0, fresh: 1, serial: 4, equal: false, children: false, inside: false, refusal: 6)!=5 or r[8]!=42: return false
 	r[2]=1
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 3, box_answer: false, old: 0, fresh: 1, serial: 4, equal: false, children: false, inside: false, refusal: 0)!=0: return false
-	r[0]=7
+	r[0]=0
 	return la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: false, old: 0, fresh: 1, serial: 4, equal: false, children: false, inside: false, refusal: 0)==0
 
 pub fn test_la_txn_unbounded_questions() -> bool:
@@ -114,3 +114,49 @@ pub fn test_la_txn_unbounded_questions() -> bool:
 		if i<256 and op!=1: return false
 		if i==256 and op!=3: return false
 	return r[1]==257
+
+pub fn test_la_txn_review_stream() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 14]=fixed_new()
+	r[9]=4
+	r[10]=5
+	r[11]=6
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 4294967297, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 1, fresh: 2, serial: 0, equal: true, children: true, inside: false, refusal: 0)!=1: return false
+	if r[9]!=5 or r[10]!=5 or r[11]!=6: return false
+	r[1]=4294967296
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 1, fresh: 2, serial: 0, equal: true, children: true, inside: false, refusal: 0)!=3: return false
+	if r[9]!=5 or r[10]!=5 or r[11]!=7 or r[1]!=4294967297: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: true)!=4: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 1, root: true)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: true, kind: 0, box_answer: true, old: 1, fresh: 2, serial: 0, equal: true, children: true, inside: false, refusal: 0)!=2: return false
+	if r[9]!=6 or r[10]!=6 or r[11]!=7: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 7, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 2, box_answer: false, old: 0, fresh: 0, serial: 0, equal: true, children: false, inside: false, refusal: 0)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 2, box_answer: false, old: 0, fresh: 0, serial: 0, equal: false, children: false, inside: false, refusal: 9)!=5: return false
+	return r[1]==1 and r[12]==9 and r[2]==6 and r[9]==7 and r[11]==7
+
+pub fn test_la_txn_review_escalate() -> bool:
+	if la_txn_escalate(observed: true, observed_live: true, tree_live: true)!=0x05040301: return false
+	if la_txn_escalate(observed: true, observed_live: false, tree_live: true)!=0: return false
+	if la_txn_escalate(observed: false, observed_live: true, tree_live: true)!=0x05040302: return false
+	return la_txn_escalate(observed: false, observed_live: true, tree_live: false)==0
+
+pub fn test_la_txn_review_mismatched_kind() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 14]=fixed_new()
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 2, box_answer: true, old: 0, fresh: 9, serial: 1, equal: false, children: false, inside: false, refusal: 0)!=4: return false
+	if r[9]!=1 or r[1]!=0 or r[7]!=0: return false
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 0, fresh: 9, serial: 1, equal: true, children: false, inside: false, refusal: 0)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 0, box_answer: false, old: 0, fresh: 0, serial: 0, equal: false, children: false, inside: false, refusal: 0)!=4: return false
+	return r[9]==2 and r[1]==1 and r[11]==0
+
+pub fn test_la_txn_review_layout_then_measure() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 14]=fixed_new()
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 2, root: false)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 0, box_answer: true, old: 7, fresh: 8, serial: 9, equal: true, children: false, inside: false, refusal: 0)!=1: return false
+	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: true, old: 4, fresh: 4, serial: 0, equal: true, children: false, inside: false, refusal: 0)!=LA_TXN_DIFF: return false
+	return r[3]==1 and r[4]==7 and r[5]==8 and r[6]==9

@@ -344,6 +344,9 @@ pub fn efs_line_error(action,family: u32,path,line,file: Slice[u8],protected: bo
 		else:
 			j=gr_put(edit dst:,p: j,s: b" is a link this user could have made")
 		return gr_put(edit dst:,p: j,s: b", not followed to a grant line; grant the directory it points to")
+	if protected:
+		let end=gr_put(edit dst:,p: 0,s: file)
+		return gr_put(edit dst:,p: end,s: b" is a file, not a directory")
 	var p=gr_put(edit dst:,p: 0,s: b"denied: ")
 	p=gr_put(edit dst:,p:,s: path)
 	p=gr_put(edit dst:,p:,s: b": the line `")

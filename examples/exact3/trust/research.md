@@ -32,3 +32,11 @@ Rust ns   Rust RSS bytes   K ns       K RSS bytes   checksum
 ```
 
 K took about 24 times as long here. The K call reuses a packed request and preallocated outputs. Rust materializes its owned outcome on each iteration. RSS covers the whole process including both implementations. This sample neither isolates allocation costs nor establishes production parity. Leave shipping Rust in place.
+
+## Post-audit and compiler 2f0700f0
+
+After the two audit rounds and Update 3 (`2f0700f0`), the crate closed all audit findings: K matches Rust on all seven hand-built state probes (`VerifiedRoot.root` edits, empty `root_bytes`, arbitrary epoch ID lists/labels, and `total_sig_checks` overflow), guards all five security-relevant mutants plus bit-255 of `S` and all 253 scalar bits, adds parted 4 GiB support (`trust_sha256_part/last`, `trust_ed25519_part/last`, `trust_path_part`, and oversize clamping in `parse`), and runs unedited via POSIX `sh` from a clean copy with only `$KPORT/env.sh`.
+
+On compiler `2f0700f0` and Rust `1.100.1`: 1,353 replayed vector operations (124 distinct verifier calls), 920/920 three-arm tests, 918 Wasm tests, LEAN 1063/1489 native64 and 1997/2429 wasm32, 1,001,620 origin comparisons, 4,645 `ring` edge comparisons, 1,000,000 generated Ed25519 comparisons (61,538 accepted, 938,462 rejected, 0 mismatches), 1,620 parser comparisons, 205 direct/trait comparisons (516 ordered verifier requests), parted `2^32+77` byte SHA-256 and Ed25519 matching Rust, 52/52 mutations refused in `oracle/mutate.sh`, 6 `exact-trust` + 109 `exact-delivery` tests (1 upstream ignore), 143 public state comparisons (2 panics with equal messages), `2^32+77` byte public checks (`valid_origin_url`, `sha256_bytes`/`sha256_hex`, `RingEd25519Verifier::verify`, `parse_root`), and 1,000,000 generated metadata sets. Seeding skip-K faults into `RingEd25519Verifier::verify`, `valid_origin_url`, and `sha256_bytes` in the adapter caused `oracle/integrate.sh` to fail on all three (R9).
+
+The single `check.sh bench` smoke row on `2f0700f0` was `4682541 2605056 117572625 2605056 38272` (Rust 4.68 ms, K 117.57 ms, peak RSS 2,605,056 B each, checksum 38272).

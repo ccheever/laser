@@ -130,3 +130,25 @@ The Cargo artifact list now comes from the running build. The launcher
 uses the host clang and only drops the lld option on Darwin. The check
 writes evidence to the target directory. The host was Darwin arm64.
 Linux x86-64 was not available for an independent run.
+
+## Independent audit and compiler update 3
+
+The Linux audit stopped with `undefined symbol: memmove` on Clang 18.
+The bulk-memory build passed the no-import Wasm replay on Darwin. A
+Linux host is still needed to confirm the original toolchain. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and [evidence.json](evidence.json)
+for the clean run and generated refusal counts.
+
+The new seed 2 sample covered eleven implementation and dependency files.
+Two files declare types only. Of 27 edits, 21 failed immediately. Four
+more failed when replayed individually with the new tests for positive
+PCM clipping, an empty refill, the two-limb carry and large-angle
+reduction. The initial synthetic carry input used the wrong cut. A
+direct calculation of the wrapping limb products gives shift 7 and
+high remainder 0x1603. Both execution modes and Pilot now agree.
+
+The other two edits leave the observed state and return value unchanged.
+The ledger explains the fixed owned-buffer assertion and the redundant
+retries on a deterministic corrupt block. A separate regression checks
+the failed block and the refused PCM loan. The sampling count is separate
+from the 17 deliberate changes in the main check.

@@ -1,0 +1,32 @@
+from pathlib import Path
+import re, shutil
+
+def replace(text, name, body):
+    match=re.search(r'^( *)[^\n]*?\bfn '+name+r'\b[^\{]*\{',text,re.M)
+    assert match,name
+    indent=match[1]
+    end=text.index('\n'+indent+'}',match.end())
+    lines=''.join('\n'+indent+'    '+line for line in body.strip().splitlines())
+    return text[:match.end()]+lines+text[end:]
+
+def install(tree,root):
+    dst=root/'apple/inputs'
+    src=tree/'apple/inputs'
+    for part in ['inputs','transport']:
+        shutil.copytree(tree/'apple'/part,root/'apple'/part,dirs_exist_ok=True)
+    shutil.copyfile(root/'abi/inputs.rs',dst/'bindings.rs')
+    with (dst/'lib.rs').open('a') as lib:
+        lib.write('\nmod bindings;\nuse bindings::ffi as k;\n')
+    for path in sorted(Path('oracle/adapter').glob('*.inc')):
+        for fragment in path.read_text().split('// @')[1:]:
+            name,body=fragment.split('\n',1)
+            target=dst/('entries.rs' if name=='arm' else path.stem+'.rs')
+            target.write_text(replace(target.read_text(),name,body))
+    mac=dst/'worker_mac.rs'
+    fields='    ready: Option<u64>,\n    waiting: Option<u64>,'
+    assert mac.read_text().count(fields)==1
+    mac.write_text(mac.read_text().replace(fields,'    words: [u64; 4],'))
+    for path in src.rglob('*.rs'):
+        if 'test' in str(path.relative_to(src)):
+            assert path.read_bytes()==(dst/path.relative_to(src)).read_bytes()
+    return dst

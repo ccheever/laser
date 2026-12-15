@@ -39,7 +39,7 @@ return verdict!=2 and verdict!=7	return verdict!=2 and verdict==7	dispatch
 if not current: return 38	if current: return 38	dispatch
 if clock: return not held	if clock: return held	dispatch
 q[1]+=refusal	q[1]+=0	queue
-q[i]=q[i+3]	q[i]=q[i+2]	queue
+q[2]=as_u64((head+1)%cap)	q[2]=as_u64(head)	queue
 if rows[2*middle]<key:	if rows[2*middle]>key:	publication
 if verdict==0 and writes.len	if verdict==1 and writes.len	publication
 return previous+turns	return previous+1	publication
@@ -70,3 +70,34 @@ if policy!=0: return false	if policy==0: return false	bindings
 if report[3]==0: mask=1	if report[3]==0: mask=2	report_sides
 rows[i+2]=mid	rows[i+2]=start	report_retry
 m[51]=MODEL_SEAL	m[51]=0	session_0_0
+app>=10 or policy>1:	app>10 or policy>1:	audit_config
+base_validate(transition)!=as_u64(transition.len)	false	audit_utf8
+base_validate(lacks)!=as_u64(lacks.len)	false	audit_utf8
+value>65535: return false	value>65536: return false	names
+if base_validate(text)!=as_u64(text.len): return -1.0	if false: return -1.0	names
+(text[i]&192)!=128	(text[i]&192)!=64	audit_scalars
+app>=10 or dst.len<32	app>10 or dst.len<32	frontier
+clock[2]!=due	clock[2]!=serial	arm
+if action==0: return ee_set(edit m:, key: 0, value: m[33]+%1)	if action==0: return ee_set(edit m:, key: 0, value: m[33]+1)	audit_wrap
+base_validate(app)!=as_u64(app.len)	false	audit_utf8
+base_validate(detail)!=as_u64(detail.len)	false	audit_utf8
+x>=-9223372036854775808.0	x>-9223372036854775808.0	slots_
+op==6 or cmd[2]>=3	op==6 or cmd[2]>3	gate_
+(text[i]&192)!=128	(text[i]&192)!=192	audit_scalars
+inputs[inputs.len-1]!=0	inputs[inputs.len-1]==0	audit_key
+if rows.len==0: return false\n\tif policy	if false: return false\n\tif policy	audit_end
+if clock.len<4: return false\n\tif verdict	if false: return false\n\tif verdict	audit_activity
+if clock.len<4: return false\n\tif clock	if false: return false\n\tif clock	audit_timer
+scratch[at+2]=start	scratch[at+2]=0	audit_restore
+m[6]=m[0]-start	m[6]=0	audit_error
+if op==6 or op==7:\n\t\tif senders	if op!=6 or op==7:\n\t\tif senders	dispatch_visibility
+if name.len<2 or name[0]!=112	if name.len<2 and name[0]!=112	directory_invalid
+if rows[i]>bytes.len or rows[i+1]>bytes.len-rows[i]	if rows[i]>bytes.len and rows[i+1]>bytes.len-rows[i]	directory_invalid
+if events.len/13<2	if events.len/13<=2	decode_boundaries
+if code==5:\n\t\tlet token	if false:\n\t\tlet token	decode_boundaries
+s.len>scratch.len-64	s.len>=scratch.len-64	decode_boundaries
+if run>1:\n\t\tlet ordered=ee_order	if run>2:\n\t\tlet ordered=ee_order	publication
+if run>1:\n\t\tlet offset	if run>2:\n\t\tlet offset	directory_runs
+obs.len-at<7	obs.len-at<=7	frontier_loans
+obs.len-at<17	obs.len-at<=17	frontier_loans
+if i+1<preview.len or op==1:	if i+1<=preview.len or op==1:	report_preview

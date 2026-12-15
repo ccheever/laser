@@ -55,7 +55,7 @@ taking the original. Animated records and pictures copy every matching slot.
 The portable ABI passes slot numbers across the allocation boundary. Family and
 record descriptors are triples sharing a byte store. This can add copies
 relative to Rust. The dependency search and metric deduplication can take
-quadratic time. Base snapshot 002 supplies the fact permutation.
+quadratic time. Base snapshot 006 supplies the fact permutation.
 
 ## Silent results and verification
 
@@ -157,7 +157,7 @@ the adapter reproduce the panic without indexing outside a loan.
 ## Derive expansions and dependencies
 
 There are no external Rust libraries to replace. Vendor paths record the
-sources used from game/core, game/data, game/math, gpu/device and base 002.
+sources used from game/core, game/data, game/math, gpu/device and base 006.
 The GPU dependency supplies capability bit positions. The data dependency
 supplies hash, UTF-8 and shape traversal. Named imports on this pin cannot
 move the float records, return a cross-module record or transfer an owner.
@@ -183,7 +183,7 @@ as it uses core's registration object to accept the ordered K requests.
 The core registry helper comes from `game/core/schema/registry.lsrk`.
 It consumes four-word rows. This replaced the missing-registry stand-in.
 The unchanged data codec and text snapshots correspond to `5d29ef6f` and
-`2c09ebf9` respectively. The base text and ordering files are from 002.
+`2c09ebf9` respectively. The base text and ordering files are from 006.
 No dependency types file was forked. Local helpers such as `ga_order`
 and `ga_insert` implement the digest ordering that used a Rust tree.
 A bounded scan implements palette lookup. No external package is required

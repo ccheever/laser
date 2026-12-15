@@ -2,7 +2,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     {
       "command": "$LASER verify p3.lsrk --lean --target=native64 --json",
@@ -14,14 +14,6 @@
     },
     {
       "command": "$LASER build p3.lsrk --release --lean --emit-abi abi",
-      "exit": 0
-    },
-    {
-      "command": "rustc -vV",
-      "exit": 0
-    },
-    {
-      "command": "rustc --print sysroot",
       "exit": 0
     },
     {

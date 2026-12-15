@@ -176,6 +176,13 @@ def integration(abi):
         assert 'gd_update_step' in (abi/'updates.rs').read_text()
         assert (dst/'layout/grid/src/lanes/incremental.rs').read_bytes()==Path('lane_updates/oracle/adapter/incremental.rs').read_bytes()
         info['bypassed'].append('layout/grid/src/lanes/incremental.rs')
+    if (abi/'patch.rs').exists():
+        assert 'gd_patch_step' in (abi/'patch.rs').read_text()
+        for name,helper in [('patch','inputs'),('patch_env','env_inputs')]:
+            actual=dst/('layout/grid/src/simple_inline/'+name+'.rs')
+            files=[Path('patch/oracle/adapter/'+name+'.rs'),Path('patch/oracle/'+helper+'.rs')]
+            assert actual.read_text()=='\n'.join(p.read_text() for p in files)
+            info['bypassed'].append('layout/grid/src/simple_inline/'+name+'.rs')
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
         # Keep generated crate fingerprints specific to this adapter assembly.
@@ -192,6 +199,10 @@ def integration(abi):
                 cases=re.findall(r'#\[test\]\nfn (\w+)\(',(rust/'layout/grid/tests/grid_lanes.rs').read_text())
                 assert len(cases)==8 and all('test '+name+' ... ok' in log for name in cases)
                 info['lanes_cases']=cases
+            if (abi/'patch.rs').exists():
+                cases=re.findall(r'#\[test\]\nfn (\w+)\(',(rust/'layout/grid/tests/grid_solver/incremental_patch.rs').read_text())
+                assert len(cases)==4 and all('test incremental_patch::'+name+' ... ok' in log for name in cases)
+                info['patch_cases']=cases
             assert log.count("test repeated_lines::")==2
             assert log.count("test fractional_tracks::")==2
             assert log.count("test empty_baseline::")==3
@@ -242,7 +253,7 @@ def main():
         from bench import joined_benchmark
         os.environ["GRID_STAGE"]=str(abi)
         groups.provider_libraries(run,laser,work,abi)
-        for group in ("geometry","place","lanes","support","lane_updates"):
+        for group in ("geometry","place","lanes","support","lane_updates","patch"):
             run("bash",group+"/check.sh","build")
         if sys.argv[1:]==["handoffs"]:
             import handoffs

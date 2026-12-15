@@ -51,7 +51,7 @@ def load():
 
 
 def size(rows):
-    return 32 + 11 * max([1] + [r[14] for r in rows if len(r)==30])
+    return 54 + 11 * max([1] + [r[14] for r in rows if len(r)==30])
 
 
 def portable(traces):
@@ -117,7 +117,7 @@ def chunks(sequence, maximum=700):
         n=len(queue)
         header=r[13:29]+[int(n!=0),n,0,n]+sequence[0][2:4]+[taken]+active+[0]
         assert len(header)==32
-        snapshot=header[:]
+        snapshot=header+[0]*22
         for k,entry in enumerate(queue,1):
             snapshot.extend([k+1 if k<n else 0]+entry)
     yield snapshot, sequence[start:]

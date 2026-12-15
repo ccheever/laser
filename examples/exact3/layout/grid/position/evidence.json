@@ -1,0 +1,101 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/position.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libposition.a --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "$WORK/harvest",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER build $WORK/portable.lsrk --target=wasm32 --lean --release -o $WORK/position.wasm",
+    "node position/oracle/wasm.js $WORK/position.wasm",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json",
+    "$LASER test $WORK/portable.lsrk --json"
+  ],
+  "rung3": "See ../evidence.json for the combined overlay",
+  "rung1": {
+    "approved": 829,
+    "residual": 239,
+    "source_sha256": "d9ac85ad2f18105e304d5a4cf571ec4a8f0d290b458ca70bdc68f404940642ff"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "harvest": {
+    "cases": [
+      "registered_grid_reads_item_placement_and_container_style",
+      "static_grid_forwards_descendants_at_the_placed_item_offset",
+      "positioned_grid_uses_its_padding_box_and_rtl_static_rectangle",
+      "grid_transfers_its_definite_width_through_aspect_ratio",
+      "grid_transfers_item_block_minimum_into_intrinsic_inline_tracks",
+      "grid_stretch_preserves_item_minimum_and_maximum",
+      "distributed_grid_content_alignment_starts_on_overflow",
+      "grid_auto_repeat_reserves_fill_tracks_and_collapses_fit_gutters",
+      "grid_repeat_and_position_work_stays_within_the_charged_track_bound",
+      "grid_style_edit_matches_a_fresh_solve_and_refusal_preserves_the_old_fragment",
+      "empty_grid_sizes_its_tracks_and_gaps",
+      "sized_tracks_fit_limits_and_stretch",
+      "fractional_tracks_partially_fill_and_freeze_minimums",
+      "spanning_contribution_and_intrinsic_min_max",
+      "fit_content_cap_redistributes_span_growth",
+      "dense_placement_fills_earlier_holes_and_column_flow_transposes",
+      "definite_axes_take_their_placement_phases",
+      "area_bases_item_alignment_and_replaced_items",
+      "checkpointed_100_by_20_grid_matches_unlimited",
+      "checkpointed_dense_grid_matches_unlimited_and_charges_probes",
+      "changing_one_cells_text_reuses_the_other_cell_fragments",
+      "cyclic_percentage_tracks_resolve_after_intrinsic_container_sizing",
+      "baseline_alignment_preserves_ascent_and_descent_in_auto_rows",
+      "intrinsic_track_keywords_use_distinct_child_contributions",
+      "replaced_items_keep_their_ratio_under_explicit_stretch",
+      "enormous_implicit_grid_refuses_before_reserving_tracks",
+      "non_finite_fractional_tracks_refuse_before_layout",
+      "invalid_track_refuses_at_resolution",
+      "content_growth_does_not_publish_a_definite_ratio_height",
+      "completing_inline_tracks_does_not_restore_an_ignored_height",
+      "an_absolute_grid_margin_absorbs_free_space_before_alignment",
+      "a_vertical_grid_is_refused_at_dispatch",
+      "an_auto_grid_inline_size_takes_the_transferred_block_minimum",
+      "an_interior_auto_fit_hole_retains_one_gutter",
+      "percentage_auto_repeat_counts_against_a_definite_maximum",
+      "an_empty_auto_fit_track_is_validated_before_collapse",
+      "absolute_grid_lines_define_the_inset_and_percentage_basis",
+      "grid_alignment_quantizes_the_shared_gap_before_repeating_it",
+      "grid_center_truncates_an_odd_negative_half_to_the_layout_unit",
+      "a_block_min_content_offer_keeps_flexible_rows_at_their_bases"
+    ],
+    "calls": 36,
+    "extra": 512,
+    "distinct": 526,
+    "kinds": {
+      "1": 526
+    }
+  },
+  "rung2": {
+    "vectors": 526,
+    "tests": 27,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 526,
+    "rejected": [
+      "1\t2..<6\t2..<5",
+      "1\taxis==1 or free>=0\taxis==0 or free>=0",
+      "1\ta[p+5]!=GD_POS_AUTO: return free\ta[p+5]!=GD_POS_AUTO: return 0",
+      "1\ta[p+9]!=0 and free<0\ta[p+9]==0 and free<0",
+      "1\talign==LA_ALIGN_SELF_CENTER: return free/2\talign==LA_ALIGN_SELF_CENTER: return free",
+      "1\thigh,b: extent\thigh,b: 0",
+      "1\ta[p+3]==GD_POS_AUTO: return as_i32(a[p+6])\ta[p+3]==GD_POS_AUTO: return 0"
+    ],
+    "vector_sha256": "fb83b80e3274ec2b0f4f6bc35a325627558d63c5f83f2b24c4693268a1e2e9f2"
+  }
+}

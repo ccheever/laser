@@ -101,7 +101,7 @@ return id<count and	return id<=count and	test_fx_limits
 if kinds[i]==2	if kinds[i]==1	test_fx_limits
 if kind!=2:	if kind!=1:	test_fx_shaders
 s: sampling, start: c, end: d	s: sampling, start: c, end: e	test_fx_shaders
-shorten: true, edit dst:	shorten: false, edit dst:	test_fx_shaders
+let local=kind==2	let local=false	test_fx_shaders
 hash=hash^as_u64(result[5])	hash=hash^as_u64(result[6])	test_fx_reading
 e[10]=f32_to_bits(f64_to_f32(2.5))	e[10]=f32_to_bits(f64_to_f32(2.4))	test_fx_reading
 if not valid: return 8	if not valid: return 9	test_fx_content
@@ -119,3 +119,7 @@ if not gm_finite(fx_f(e: e, i: 21)): return 27	if not gm_finite(fx_f(e: e, i: 21
 if not gm_finite(fx_f(e: e, i: 22)): return 28	if not gm_finite(fx_f(e: e, i: 22)): return 31	test_fx_content
 if not gm_finite(fx_f(e: e, i: i)): return 29	if not gm_finite(fx_f(e: e, i: i)): return 31	test_fx_content
 if not gm_finite(fx_f(e: e, i: i)): return 30	if not gm_finite(fx_f(e: e, i: i)): return 31	test_fx_content
+fx_finite::for i in 3..<6:	for i in 3..<5:	test_fx_content
+let half: f32=0.5	let half: f32=0.25	test_fx_rounding
+for i in 11..<14:	for i in 11..<13:	test_fx_content
+let saved=order[lo+1]	let saved=order[lo+2]	test_fx_mixed_ties

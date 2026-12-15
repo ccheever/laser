@@ -1,6 +1,7 @@
 use port_canvas::ffi;
 fn spacing(v: &str) -> Option<Spacing> {
-    let mut out = [0; 64];
+    // JS spelling needs at most 32 bytes plus the complete unit suffix.
+    let mut out = vec![0; v.len().checked_add(32).expect("spacing length")];
     let mut coeff = [0.; 2];
     let n = ffi::canvas_spacing(v.as_bytes(), &mut coeff, &mut out).unwrap();
     (n > 0).then(|| Spacing {

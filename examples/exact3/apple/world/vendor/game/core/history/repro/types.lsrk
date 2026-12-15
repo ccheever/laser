@@ -1,0 +1,4 @@
+// A description points at provider-owned, type-specific shape metadata.
+// A handle can be copied without cloning the provider's nested value.
+fn copy_metadata[T](value: T) -> T:
+	return value.clone()

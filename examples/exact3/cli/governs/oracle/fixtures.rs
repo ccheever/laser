@@ -112,6 +112,7 @@ pub fn harvest() {
     {
         println!("{}", json!([22, tag, word]));
     }
+    println!("{}", json!(["trace", {"files": {}, "ops": [[22, 0], [22, 1]]}, Status::Fails.word()]));
 
     for (cwd, arg) in [
         ("/r/repo", "kernel/src/"),
@@ -132,14 +133,20 @@ pub fn harvest() {
     }
     {
         let mut f = Fixture::new(&[
-            (".gitignore", "build/\n/cli/*.tmp\n"),
+            (".gitignore", "build/\n/cli/*.tmp\n*.bak\nbad?\nskipme\n"),
             ("cli/.config", "a tracked dot-file\n"),
             ("cli/a.rs", ""),
             ("cli/new.rs", ""),
             ("cli/x.tmp", ""),
+            ("cli/a.bak", ""),
+            ("skipme", ""),
             ("build/out.rs", ""),
         ]);
         f.listing("cli");
+        f.listing("");
+        for rel in ["cli/a.rs", "cli", "missing"] {
+            f.emit(8, json!(rel), json!(tree::Kind::of(&f.dir, rel).word()));
+        }
         for args in [
             &["init", "-q"][..],
             &["add", ".gitignore", "cli/.config", "cli/a.rs"],
@@ -207,8 +214,8 @@ pub fn harvest() {
     }
     {
         let f = Fixture::new(include!(concat!(
-            env!("LANE_ROOT"),
-            "/scratch/discovery_inputs.rs"
+            env!("WORK_DIR"),
+            "/discovery_inputs.rs"
         )));
         f.targets();
     }
@@ -217,6 +224,21 @@ pub fn harvest() {
             ("src/lib.rs","fn f<'a>(x: &'a str) { let c = '}'; let r = r#\"}\"#; }\n#[path = \"x/y.rs\"] mod named;"),
             ("src/x/y.rs","#[test] fn r#await() {}"),("tests/it.rs","#[test] fn ignored_harness() {}")]);
         f.targets();
+    }
+    {
+        let f = Fixture::new(&[
+            ("Cargo.toml", "[package]\nname='uni'\n"),
+            (
+                "src/lib.rs",
+                "/* outer /* inner */ outer */\n#[test] fn caf\u{e9}_\u{0662}\u{00a7}() { let _ = b'x'; }\n#[test] \u{00a7} fn blocked() {}\n#[test] fn r#b() { let _ = r#b\"x\"; }\nmod inner { #[test] fn inside() {} }\n#[test] pub(crate) fn after_mod() {}\n",
+            ),
+        ]);
+        f.targets();
+    }
+    {
+        let f = Fixture::new(&[]);
+        let err = discover::targets(&f.dir).unwrap_err().replace(&format!("{}/", f.dir.display()), "");
+        f.emit(12, json!(""), json!(err));
     }
     {
         let f=Fixture::new(&[("Cargo.toml","[workspace]\nmembers=['p']\n"),("p/Cargo.toml","[package]\nname='p'\n"),("p/src/lib.rs","#[test]\nfn acceptance() {}\nmod trial {#[test] fn comparison() {}}\nmod layout_equality {#[test] #[ignore] fn slow() {}}"),("p/src/main.rs","fn main() {}"),("p/tests/it.rs","#[test] fn name() {}")]);
@@ -234,10 +256,16 @@ pub fn harvest() {
             "{}",
             json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,cmd]]},ws.resolve_piece(cmd).err()])
         );
+        let nested = "cargo test --manifest-path p/Cargo.toml";
+        ws.resolve_piece(nested).unwrap();
+        println!(
+            "{}",
+            json!(["trace",{"files":f.files,"ops":[[15,""],[105,cmd],[105,nested],[105,cmd]]},ws.resolve_piece(cmd).err()])
+        );
         let mut commands = vec!["cargo test -p p".to_string()];
         let checks = include_str!(concat!(
-            env!("LANE_ROOT"),
-            "/rust/cli/governs/src/checks.rs"
+            env!("RUST_TREE"),
+            "/cli/governs/src/checks.rs"
         ));
         for line in checks
             .lines()
@@ -265,6 +293,7 @@ pub fn harvest() {
                 "cargo test -p p && cargo test -p q",
                 "cargo test --manifest-path p/Cargo.toml",
                 "cargo test -p p -- --list",
+                "cargo test -p p ; true",
             ]
             .map(String::from),
         );
@@ -283,7 +312,7 @@ pub fn harvest() {
     }
     for id in ["malformed", "no-record", "ungoverned", "unknown-llp"] {
         let root =
-            Path::new(env!("LANE_ROOT")).join(format!("rust/diag/fixtures/governs.{id}/input"));
+            Path::new(env!("RUST_TREE")).join(format!("diag/fixtures/governs.{id}/input"));
         let mut f = Fixture::new(&[]);
         let mut pending = vec![root.clone()];
         while let Some(dir) = pending.pop() {
@@ -311,8 +340,10 @@ pub fn harvest() {
     {
         let f=Fixture::new(&[("llp/1000-x.rfc.md","# LLP 1000: First\n**Type:** RFC\n**Status:** Draft\n**Governs:** `src/`\n## Properties\n| Id | Statement | Check | Status |\n|---|---|---|---|\n| `1000/a` | Measure | `cargo test -p x one` | fails |\n| `1000/b` | Long | `cargo test -p x two` | holds |\n| `1000/c` | Wait | `cargo test -p x three` | unmeasured |\n| `1000/d` | Read | `cargo test -p x four` | holds |\n"),
         ("llp/2000-x.rfc.md","# LLP 2000: Second\n**Type:** RFC\n**Status:** Stub\n**Governs:** `src/lib.rs`\n"),
-        ("src/lib.rs","é LLP 1000 §2, 2000 D1 and 9000. LLP 1000 §2. LLP 9000."),
-        ("copied/a.toml","[[copy]]\npath='src'\nfrom='x'\noracle='o'\ncheck='cargo test -p x one'\ngate=true\n"),
+        ("src/lib.rs","é LLP 1000 §2, 2000 D1 and 9000. LLP 1000 §2. LLP 9000. LLP 1000 and foo."),
+        ("copied/note.txt","ignored"),
+        ("copied/a.toml","# leading comment\n[[copy]]\npath='src'\nfrom='x'\noracle='o'\ncheck='cargo test -p x one'\ngate=true\nratio=1.5\n"),
+        ("copied/b.toml","copy = 'not-a-seq'\n"),
         ("copied/z.toml","[[copy]]\npath='other'\n"),
         ("owners.toml","[[group.owner]]\npath='src/'\nname='a'\n[[group.owner]]\npaths=['src/lib.rs']\nname='b'\n")]);
         f.copies();

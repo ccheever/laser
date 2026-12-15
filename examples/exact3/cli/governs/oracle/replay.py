@@ -9,7 +9,7 @@ def lit(x):
 def replay(rows):
     traces=json.loads((Path(os.environ["TMPDIR"])/"traces.json").read_text())
     assert len(traces)==len(rows)
-    test="""
+    test=r"""
 fn gv_replay(trace: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var t: FixedArray[u64,16384]=fixed_new()
@@ -37,12 +37,13 @@ pub fn test_gv_refusal() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u32,2]=fixed_new()
 	if gv_scan(s: b"LLP 0001", edit dst: dst.as_mut_slice())!=4294967295: return false
-	if gv_scan(s: b"\\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if gv_scan(s: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
 	var t: FixedArray[u64,64]=fixed_new()
 	var b: FixedArray[u8,32]=fixed_new()
 	var outbuf: FixedArray[u8,16]=fixed_new()
 	let stale=gv_step(command: 0, rc: 0, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: outbuf.as_mut_slice())
 	return stale==18446744073709551614
+
 """
     for j,(op,x,y) in enumerate(rows):
         if op=='scan':continue

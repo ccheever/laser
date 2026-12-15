@@ -54,3 +54,33 @@ pub fn wg_acquire(got: u32, lost: bool) -> u32:
 	if got==5: return 3
 	if lost: return 4
 	return 5
+
+// Acquire before input or for presentation. Loss is checked before
+// input even for an offscreen target. A held texture is consumed once.
+@export_abi
+pub fn wg_window_image(wait: bool, lost, attached, held: bool) -> u32:
+	if wait and lost: return 1
+	if not attached: return 0
+	if not held: return 2
+	if wait: return 0
+	return 3
+
+// Transfer starts with release and configuration for every window.
+// The first failure returns immediately without moving any ownership.
+// Cursor = how many were prepared, how many were moved, selected index.
+@export_abi
+pub fn wg_handoff(edit cursor: Slice[u32], count: u32, failed: bool) -> u32:
+	if failed: return 3
+	if cursor[0]<count:
+		cursor[2]=cursor[0]
+		cursor[0]=cursor[0]+1
+		return 1
+	if cursor[1]<count:
+		cursor[2]=cursor[1]
+		cursor[1]=cursor[1]+1
+		return 2
+	return 0
+
+@export_abi
+pub fn wg_preference(installed: bool) -> bool:
+	return not installed

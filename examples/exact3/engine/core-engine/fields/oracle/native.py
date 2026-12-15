@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import check
-from adapter import run,scene
+from adapter import run,scene,probes
 
 
 def main():
@@ -19,7 +19,7 @@ def main():
                    '--message-format=json',cwd=check.rust)
     scene.declarations(map(json.loads,data.splitlines()),check.scratch)
     root=run.overlay(check.rust,check.scratch,check.abi)
-    cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--lib']
+    cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--lib','--','--show-output']
     log=check.scratch/'native-engine.log'
     check.commands.append(' '.join(cmd))
     with log.open('w') as f:
@@ -29,6 +29,11 @@ def main():
     counts=re.search(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     if counts:
         evidence.update(zip(('passed','failed','ignored'),map(int,counts.groups())))
+    if not result.returncode:
+        evidence['adapters']=probes.coverage(root,check.src)
+        evidence['runtime']=probes.check(text,root,native=True)
+        evidence['probe_passed']=text.count('fields_adapter_probe ... ok')
+        evidence['passed']-=evidence['probe_passed']
     if result.returncode:
         at=text.find('error[')
         evidence['failure']=(text[at:at+2400] if at>=0 else text[-2400:]).replace(str(check.scratch),'$TMPDIR')

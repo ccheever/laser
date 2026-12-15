@@ -15,6 +15,9 @@ pub fn test_cr_selected_records() -> bool:
   let _=rtPair(a: entry, k: name, v: name, edit h: h.as_mut_slice())
   let stack=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
   let _=rtAdd(a: stack, v: entry, edit h: h.as_mut_slice())
+  if cr_over(stack:, before: 4, order: 3, edit h: h.as_mut_slice())!=0: return false
+  if cr_over(stack:, before: 4, order: 4, edit h: h.as_mut_slice())==0: return false
+  if cr_over(stack:, before: 4, order: 5, edit h: h.as_mut_slice())!=0: return false
   let row=rtNew(kind: RT_MAP, edit h: h.as_mut_slice())
   let _=rtPair(a: row, k: name, v: stack, edit h: h.as_mut_slice())
   let tabs=rtNew(kind: RT_LIST, edit h: h.as_mut_slice())
