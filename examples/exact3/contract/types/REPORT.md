@@ -120,8 +120,9 @@ a million generated cases and all 80 type and analyzer tests.
 With the table and guards, the next run matched 1,151 observations
 and 195 tests per arm including Wasm. It rejected 22 directed changes
 and six skipped exports. All 80 integration tests passed again.
-See routes/evidence.json and routes/research.md. The main routes
-file still needs full replacement and replay.
+The next replay passed 1,715 observations and 291 tests per arm.
+See routes/evidence.json and routes/research.md. The scratch overlay
+now replaces all three route files. Full declaration replay is in progress.
 
 ### Follow-up at compiler update 3
 
@@ -155,6 +156,12 @@ allocations. The events-only checker regressed 12.13%. Handler
 time increased 461.90%. See events/research.md for the paired
 samples and limits. Both joined targets approved 2,534 sites and
 retained 1,675 in this build.
+
+The [four-group checker](oracle/bench-joined-routes.txt) regressed
+73.68% (+56.23% to +79.36%), with 263,561 bytes in 2,842 requests.
+The route-only checker with 16 declarations took 267.69% longer.
+Path expansion took 203 times as long as Rust and requested 287,421
+bytes per four calls against 1,006. See routes/research.md.
 
 ## Blockers
 
@@ -305,12 +312,30 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
 * The first path build reported `routes.function 186 failed Lean
   cutpoint check` for ct_routes_expand_path. The ordinary check
   succeeded with zero diagnostics. Split output from admission.
-* Query inputs initially reported E0308 for task and sequence
-  options and E0599 for members.push. Corrected the tuple and
-  optional component projection. The fourth route replay passed
+* The fourth route replay passed
   1,715 observations, 291 tests per arm including Wasm, 32 directed
   mutations and all 80 integration tests.
 * Two subsequent path builds still reported `ct_routes_expand_path`
   cutpoint failures. Separating the declaration and route library
   loops resolved them. The first template build reported LSR0002,
   expected parameter name, found `out`. Renamed that parameter.
+* The declaration proof returned LEAN_CUTPOINT_FAIL on
+  ct_routes_redirect, ct_routes_declarations and ct_routes_declare.
+  Splitting out overlap and publication succeeded. The first overlay
+  then reported `error: missing documentation for a module` at
+  lib.rs:62. Added the routes module comment and both suites passed.
+  The combined graph reported `cyclic module dependency at
+  routes/graph.lsrk`. Moving enum validation to graph.lsrk fixed it.
+* The path benchmark initially stopped on `left: 4, right: 2`.
+  The Rust path contains two separate slash pieces, a literal and
+  a segment. The corrected benchmark checks four in both arms.
+* Subsequent mutation scans found three surviving query changes
+  at lines 19 and 25, five call changes at lines 5, 8, 18 and 32,
+  eight path changes at lines 26, 55, 86, 90, 94, 154 and 163,
+  one template change at line 112 and six table changes at lines
+  63, 75, 80 and 100. Added cases for sorted names, path and query
+  collisions, mismatched literals, invalid domain lengths, malformed
+  UTF-8 and small input and output buffers. Policy changes at 37,
+  65, 83 and 101 prompted escape boundary tests. The first test
+  build reported LSR0010 on `result>>32!=15`. Parenthesizing the
+  shift fixed it. All new private tests passed on Node Wasm.

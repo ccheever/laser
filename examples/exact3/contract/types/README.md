@@ -150,6 +150,8 @@ and src/records.rs.
 See [algebra](algebra/README.md) for type resolution, compatibility,
 enum, ID and list rules. See [events](events/README.md) for handler
 signatures, command checks, status queries and record publication.
+See [routes](routes/README.md) for registration, redirects, guards,
+queries, path expansion and page sources.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 

@@ -345,6 +345,17 @@ laser check printed zero diagnostics and laser verify --lean reported
 was the entire function. Separate the emission pass at ct_routes_finish.
 An indication of the specific unproved edge would help localize this.
 
+The final path split also separated declaration and library loops.
+The declaration check reported LEAN_CUTPOINT_FAIL on redirects
+and publication. Splitting out ct_routes_overlap and ct_routes_publish
+resolved it. The four-group build now verifies on both targets.
+
+### Reserved parameter name
+
+A parameter written as `out: Slice[u8]` produced LSR0002, expected
+parameter name, found `out`. I used `dst: Slice[u8]`. A diagnostic
+naming the reserved word and its role would explain the correction.
+
 ## Group integration
 
 The lead is working through the following groups in dependency

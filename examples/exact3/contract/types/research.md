@@ -833,3 +833,14 @@ after the exponent sign. The older nested text copies in num,
 engine/stdlib and route are outside the current joined graph. A
 scratch copy with one additional newline failed digest verification.
 The next clean root replay regenerates checks with these inputs.
+
+## Four groups with routes
+
+The [joined checker](oracle/bench-joined-routes.txt) took 73.68%
+longer (95% interval +56.23% to +79.36%). The control changed
+−0.53% (−4.66% to +3.19%). Each call requested 263,561 bytes in
+2,842 allocations against 166,300 in 1,732. The action fixture
+contains no routes. The [route study](routes/research.md) adds
+a sixteen-route file and exposes the cost of rebuilding route
+storage around each lookup. Both joined targets approved 4,083
+sites and retained 2,643 runtime checks. Keep Rust.

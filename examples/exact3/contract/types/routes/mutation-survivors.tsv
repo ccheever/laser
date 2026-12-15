@@ -1,2 +1,3 @@
 file	line	was	became	reason
-table.lsrk	100	<	<=	At four bytes only the site index fits. All rtCheck errors have nonempty messages, so len>dst.len-4 already rejects that size. A successful validation returns before this condition.
+table.lsrk	113	<	<=	At four bytes only the site index fits. All rtCheck errors have nonempty messages, so len>dst.len-4 already rejects that size. A successful validation returns before this condition.
+policy.lsrk	101	prefix==0xffffffffffffffff	false	ct_ag_put rejects the sentinel position 0xffffffff against every shorter destination. At maximum length the nonempty suffix cannot fit there either. The subsequent capacity check returns the same retry code and no bytes are published.
