@@ -1,13 +1,16 @@
 // Capacity refusal and retry cannot be expressed by the Rust Vec API.
 pub fn test_ee_queue() -> bool:
-	var q: FixedArray[u64, 8]=fixed_new()
+	var q: FixedArray[u64, 9]=fixed_new()
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 3, action: 0, refusal: 1): return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 4, action: 65535, refusal: 0): return false
 	if ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
-	if q[0]!=2 or q[1]!=1 or q[2]!=3: return false
+	if q[0]!=2 or q[1]!=1 or q[3]!=3: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 2, owner: 0, action: 0, refusal: 0): return false
-	if q[0]!=1 or q[1]!=0 or q[2]!=4 or q[3]!=65535 or q[4]!=0: return false
+	if q[0]!=1 or q[1]!=0 or q[2]!=1 or q[6]!=4 or q[7]!=65535 or q[8]!=0: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 1, owner: 5, action: 1, refusal: 1): return false
+	var grown: FixedArray[u64, 15]=fixed_new()
+	if not ee_grow_queue(q: q.as_slice(), edit dst: grown.as_mut_slice()): return false
+	if grown[0]!=2 or grown[2]!=0 or grown[3]!=4 or grown[4]!=65535 or grown[6]!=5 or grown[7]!=1: return false
 	if not ee_queue(edit q: q.as_mut_slice(), op: 0, owner: 0, action: 0, refusal: 0): return false
 	return q[0]==0 and q[1]==0
 

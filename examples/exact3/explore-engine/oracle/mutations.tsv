@@ -39,7 +39,7 @@ return verdict!=2 and verdict!=7	return verdict!=2 and verdict==7	dispatch
 if not current: return 38	if current: return 38	dispatch
 if clock: return not held	if clock: return held	dispatch
 q[1]+=refusal	q[1]+=0	queue
-q[i]=q[i+3]	q[i]=q[i+2]	queue
+q[2]=as_u64((head+1)%cap)	q[2]=as_u64(head)	queue
 if rows[2*middle]<key:	if rows[2*middle]>key:	publication
 if verdict==0 and writes.len	if verdict==1 and writes.len	publication
 return previous+turns	return previous+1	publication
