@@ -1,0 +1,33 @@
+// Stable status codes let native callers materialize Rust errors without
+// moving the decision or the wording to the adapter.
+fn gh_reason(edit dst: Slice[u8], prefix, suffix: Slice[u8]) -> u32:
+	facets no_gc
+	if prefix.len>dst.len or suffix.len>dst.len-prefix.len: return 0
+	let first=gh_copy(edit b: dst, pos: 0, src: prefix)
+	let last=gh_copy(edit b: dst, pos: prefix.len, src: suffix)
+	return prefix.len+suffix.len
+
+@export_abi
+pub fn gh_refusal(code: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	if code==1: return gh_reason(edit dst:, prefix: b"", suffix: b"tick failed; retire the world")
+	if code==2: return gh_reason(edit dst:, prefix: b"", suffix: b"input queue full; retry after a tick")
+	if code==3: return gh_reason(edit dst:, prefix: b"", suffix: b"input queue full; discard the stale physical sample")
+	if code==4: return gh_reason(edit dst:, prefix: b"", suffix: b"post bytes full; shorten or retry after a tick")
+	if code==5: return gh_reason(edit dst:, prefix: b"", suffix: b"invalid pending input; set the envelope aside")
+	if code==6: return gh_reason(edit dst:, prefix: b"", suffix: b"supply whole RGBA8 or BGRA8 unorm pixels")
+	if code==7: return gh_reason(edit dst:, prefix: b"", suffix: b"supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets")
+	if code==8: return gh_reason(edit dst:, prefix: b"", suffix: b"supply a finite render scale factor in (0.0, 1.0]")
+	if code==9 and gh_utf8(s: name): return gh_reason(edit dst:, prefix: name, suffix: b" exceeds the record bound; shorten its value")
+	if code==10: return gh_reason(edit dst:, prefix: b"", suffix: b"record sequence exhausted; remount")
+	return 0
+
+@export_abi
+pub fn gh_haptic(kind: u8, intensity, sharpness: f32) -> GhWorldHaptic:
+	facets no_gc
+	return GhWorldHaptic(kind:, intensity:, sharpness:)
+
+@export_abi
+pub fn gh_failed_counts() -> GhCounts:
+	facets no_gc
+	return GhCounts(admitted: 0, clamped: 0)

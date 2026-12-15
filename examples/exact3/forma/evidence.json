@@ -1,0 +1,65 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "d53c3d3b0e85edf8843147b86bb6a0f71bdbce8bd85b10433028f354efe03124",
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/forma/abi --static-lib $LANE_ROOT/scratch/forma/abi/libforma.a --json"
+    ],
+    "native64": {
+      "approved": 8,
+      "residual": 0,
+      "functions": 4
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cd $LANE_ROOT/scratch/forma/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release -p exact-forma --example name",
+      "$LASER test $LANE_ROOT/scratch/forma/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/initial_digit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/empty_segment.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/dotted.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/forma/hyphens.lsrk --json"
+    ],
+    "vectors": {
+      "names": 716
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1,
+    "refused": [
+      "initial_digit",
+      "empty_segment",
+      "dotted",
+      "hyphens"
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/forma/forma.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/forma/forma.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/forma.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/forma/replay.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/forma/replay.wasm --json",
+      "node $LANE_ROOT/laser/examples/exact3/forma/oracle/wasm.mjs $LANE_ROOT/scratch/forma/replay.wasm"
+    ],
+    "wasm32": {
+      "approved": 8,
+      "residual": 0,
+      "functions": 4
+    },
+    "forma_bytes": 1480,
+    "replay_bytes": 14277,
+    "tests": [
+      "laser_test_forma_names"
+    ]
+  },
+  "rung3": {
+    "suites": {}
+  }
+}

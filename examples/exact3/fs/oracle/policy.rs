@@ -231,3 +231,67 @@ pub fn cases() {
         test(&format!("permit_{i}"),&format!("var buf: FixedArray[u8,64]=fixed_new()\n\treturn efs_permit(rows: {},s: {},edit tmp: buf.as_mut_slice())=={m}",bytes(&rows),bytes(path.as_bytes())));
     }
 }
+
+pub fn direct() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input");
+    for i in [8, 9, 17, 18] {
+        let error = fs::perform(None, OPS[i], &path, None, None).unwrap_err();
+        let msg = bytes(error.to_string().as_bytes());
+        let code = status(error) + 100;
+        test(&format!("direct_{i}"),&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_perform_message(op: {i},parent: true,edit dst: buf.as_mut_slice())\n\treturn efs_perform(op: {i},has: false,locks: false,leaf: true,parent: true)=={code} and gr_eq(a: buf.as_slice().take(n),b: {msg})"));
+    }
+    let table = LockTable::new();
+    for i in 0..15 {
+        let FsResult::Text(id) = fs::perform(Some(&table), OPS[17], &path, None, None).unwrap()
+        else {
+            panic!()
+        };
+        test(&format!("handle_{i}"),&format!("var buf: FixedArray[u8,20]=fixed_new()\n\tlet n=efs_handle(id: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",i+1,bytes(id.as_bytes())));
+        table.unlock(&id).unwrap();
+    }
+    for (i, key) in ["1234", "bad"].iter().enumerate() {
+        let text = table.unlock(key).unwrap_err();
+        test(&format!("unlockmsg_{i}"),&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_unlock_error(reason: {i},id: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(key.as_bytes()),bytes(text.as_bytes())));
+    }
+    use DocumentErrorKind::*;
+    for (i, kind) in [
+        NotFound,
+        PermissionDenied,
+        InvalidPath,
+        Unsupported,
+        IsDirectory,
+        NotDirectory,
+        DirectoryNotEmpty,
+        AlreadyExists,
+        ResultLimit,
+        Io,
+    ]
+    .iter()
+    .enumerate()
+    {
+        let text = DocumentError::new(*kind).to_string();
+        test(&format!("displaydoc_{i}"),&format!("var buf: FixedArray[u8,48]=fixed_new()\n\tlet n=efs_document_display(kind: {i},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(text.as_bytes())));
+    }
+    let g = GrantSet::parse("fs.read doc:/1\nfs.write doc:/1").unwrap();
+    let root = Arc::new(std::fs::File::open(dir.path()).unwrap());
+    let docs =
+        move |_: &str, _| DocumentLease::directory(root.clone(), "input".into(), Arc::new(()));
+    for i in 10..=18 {
+        let value = run_document(&g, Some(&docs), OPS[i], "doc:/1/entry", None);
+        let text = match value {
+            Ok(FsResult::Text(s)) if i == 10 => {
+                let relative = std::path::Path::new(&s)
+                    .strip_prefix(dir.path())
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                test("located",&format!("var buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_located(dev: 1,ino: 3,held_dev: 1,held_ino: 3,base: b\"/\",relative: b\"input\",edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {})",bytes(format!("/{relative}").as_bytes())));
+                22
+            }
+            Err(FsError::Io(e)) if e == "document EIO: doc:/1/entry" => 109,
+            other => panic!("{i}: {other:?}"),
+        };
+        test(&format!("doc_action_{i}"),&format!("return efs_document(op: {i},target: 1,path: b\"doc:/1/entry\",relative: b\"input\",name: b\"\")=={text}"));
+    }
+}

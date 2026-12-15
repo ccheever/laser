@@ -109,4 +109,7 @@ fn main() {
     fractions();
     equal();
     scaled();
+    println!("// blob");
+    blobs();
+    fallback();
 }

@@ -71,11 +71,6 @@ fn sv_claim(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display
 		let wrote69=sv_put(edit d:, edit w:, t: b"]}")
 	return true
 
-record sv_Counts:
-	held: u32
-	failed: u32
-	unknown: u32
-
 fn sv_exit_ok(counts: sv_Counts) -> bool:
 	facets no_gc, fuel
 	return counts.failed==0 and counts.unknown==0

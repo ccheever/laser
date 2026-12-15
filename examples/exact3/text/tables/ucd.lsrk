@@ -194,7 +194,10 @@ fn tt_value(prop: u32, s: Slice[u8], pos, end: u32, aliases: Slice[u8], dict: Sl
 		let p=tt_space(s:, pos: semi+1, end:)
 		return tt_resolve(s:, pos: p, end: tt_word(s:, pos: p, end:), aliases:, dict:, n:)
 	if prop<=6: return tt_resolve(s:, pos:, end: stop, aliases:, dict:, n:)
-	if prop==7: return pos
+	if prop==7:
+		// An empty list clears any explicit range back to the singleton.
+		if pos==end: return 0
+		return pos
 	if prop==8:
 		if tt_field(s:, pos:, end:, text: b"Extended_Pictographic"): return 1
 		return TT_SKIP
@@ -237,7 +240,11 @@ fn tt_rows(prop: u32, s, aliases: Slice[u8], dict: Slice[u32], n: u32, defaults:
 		if dot<last:
 			if not tt_starts(s:, pos: dot, end: last, text: b".."): return false
 			hi=tt_hex(s:, pos: dot+2, end: last)
-		if hi>=values.len or lo>hi or (prop>=12 and lo!=hi): return false
+		if hi>=values.len or lo>hi+1: return false
+		if prop>=12 and lo!=hi: return false
+		// Rust paints [lo, hi+1) and resolves names only on scalars.
+		if lo==hi+1: continue
+		if prop<=6 and lo>=0xd800 and hi<=0xdfff: continue
 		let pos=tt_space(s:, pos: semi+1, end:)
 		let value=tt_value(prop:, s:, pos:, end:, aliases:, dict:, n:)
 		if value==TT_SKIP: continue
@@ -300,6 +307,9 @@ fn tt_mismatch(prop, cp, actual, expected: u32, s, aliases: Slice[u8], dict: Sli
 	else if actual==expected: return 0
 	return prop
 
+fn tt_has_defaults(prop: u32) -> bool:
+	return prop<=11 and prop!=7
+
 // The test driver lends UTF-8 files and one reusable dense column.
 // Report the first differing scalar or a distinct fixture error.
 @export_abi
@@ -315,7 +325,7 @@ fn tt_roundtrip(prop: u32, s, aliases: Slice[u8], edit values: Slice[u32]) -> u3
 	let fallback=tt_default(prop)
 	for i in 0..<values.len:
 		values[i]=fallback
-	if prop<=11 and prop!=7:
+	if tt_has_defaults(prop):
 		if not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: true, edit values:): return 0x110004
 	if not tt_rows(prop:, s:, aliases:, dict:, n:, defaults: false, edit values:): return 0x110005
 	var checked: u32=0

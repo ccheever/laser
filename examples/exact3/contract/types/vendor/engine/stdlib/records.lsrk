@@ -1,0 +1,13 @@
+record StdlibDate:
+	year: i64
+	month: i64
+	day: i64
+
+record StdlibTrim:
+	start: u32
+	end: u32
+	status: u32
+
+record StdlibCount:
+	value: u64
+	status: u32

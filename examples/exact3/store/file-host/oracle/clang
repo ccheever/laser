@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""The Apple SDK here includes TAPI architectures unsupported by lld 21."""
+import os
+import sys
+
+os.execv("/usr/bin/clang", ["clang"] + [
+    "-fuse-ld=/usr/bin/ld" if arg == "-fuse-ld=lld" else arg for arg in sys.argv[1:]
+])

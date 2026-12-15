@@ -1,0 +1,75 @@
+"""Replay the independent audit's UCD input shapes against the pinned Rust test and K."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+work = Path(os.environ["TMPDIR"])
+here = Path(__file__).resolve().parent
+base = work / "reconstructed"
+
+
+def cases():
+    def amended(file, text):
+        return {file: (base / (file + ".txt")).read_bytes() + text}
+
+    width = (base / "EastAsianWidth.txt").read_bytes()
+    yield "empty-extensions", amended("ScriptExtensions", b"0041 ; # no names\n"), 0
+    yield "surrogate-no-alias", amended("LineBreak", b"D800..DFFF ; SG # surrogates\n"), 0
+    yield "empty-inclusive", amended("EastAsianWidth", b"0042..0041 ; Na # range\n"), 0
+    yield "control", {}, 0
+    wide = b"3250..A48C ; W # range"
+    assert wide in width
+    yield "narrow-width", {"EastAsianWidth": width.replace(
+        wide, b"3250..33FF ; W\n# @missing: 3400..4DBF; W\n4DC0..A48C ; W")}, 0
+    yield "alternate-alias", {"EastAsianWidth": width.replace(
+        wide, b"# @missing: 3250..A48C; altW")}, 0
+    yield "format", {"EastAsianWidth": width.replace(
+        wide, "3250..a48c;W # 界\n".encode()).rstrip().replace(b"\n", b"\r\n")}, 0
+    yield "version-12", {"EastAsianWidth": b"\n" * 11 + width}, 0
+    yield "version-13", {"EastAsianWidth": b"\n" * 12 + width}, 0x110002
+    yield "outside", amended("EastAsianWidth", b"110000 ; Na\n"), 0x110005
+    yield "surrogate-alias", {**amended("LineBreak", b"D800..DFFF ; SG\n"),
+                              **amended("PropertyValueAliases", b"lb ; SG ; Surrogate\n")}, 0
+    yield "mirror-range", amended("BidiMirroring", b"0041..0042 ; 0043\n"), 0x110005
+    yield "bad-kind", amended("BidiBrackets", b"0041 ; 0042 ; x\n"), 0x110005
+    yield "bad-utf8", amended("LineBreak", b"#\xff\n"), 0x110008
+    yield "empty-file", {"LineBreak": b""}, 0x110002
+    yield "padded-InCB", amended("DerivedCoreProperties",
+                                 b"# @missing: 0000..10FFFF  ; InCB ; None\n"), 0
+
+
+def check(cmd, env, log):
+    run = subprocess.run(cmd, cwd=work, env=env, text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    log.write_text(run.stdout)
+    return run.returncode, run.stdout
+
+
+failures = []
+for name, edits, status in cases():
+    with tempfile.TemporaryDirectory(dir=work) as directory:
+        shutil.copytree(base, directory, dirs_exist_ok=True)
+        for file, content in edits.items():
+            (Path(directory) / (file + ".txt")).write_bytes(content)
+        env = dict(os.environ, EXACT_UCD_DIR=directory)
+        rust = ["cargo", "test", "--manifest-path", "reference/Cargo.toml", "--offline",
+                "--locked", "--release", "-p", "exact-text-tables", "--test", "ucd_roundtrip",
+                "unicode_full", "--", "--ignored"]
+        rc, output = check(rust, env, work / f"{name}.rust.log")
+        ok = (rc == 0 and "1 passed" in output) if not status else (
+            rc == 101 and "unicode_full_table_roundtrip ... FAILED" in output)
+        if not ok:
+            failures.append((name, "Rust", output[-400:]))
+        for arm, cmd in [("native", ["./read-ucd"]), ("wasm", ["node", here / "ucd.mjs"])]:
+            rc, output = check(cmd, env, work / f"{name}.{arm}.log")
+            ok = (rc == 0 and "matched 13 properties" in output) if not status else (
+                rc != 0 and (f"returned {status:#x}" if arm == "native" else f"actual: {status},") in output)
+            if not ok:
+                failures.append((name, arm, output[-400:]))
+        print("UCD variant", name, "expected", hex(status), flush=True)
+for failure in failures:
+    print(failure)
+assert not failures
+print("All UCD variants agreed")
