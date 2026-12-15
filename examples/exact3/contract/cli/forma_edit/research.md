@@ -212,7 +212,7 @@ for an infallible API.
 On 3214567e the standalone check used 25 production files in
 sources.txt and 16 compiled modules. Lean approved 1,620 of 2,515
 production sites. The remaining 895 guards execute at runtime. The
-group's 392 tests and the design provider's 64 tests each ran in all
+group's 393 tests and the design provider's 64 tests each ran in all
 four configurations. Each laser test invocation names one nonempty
 source. The harness checks the total returned by the native run and
 the generated Wasm driver count independently.

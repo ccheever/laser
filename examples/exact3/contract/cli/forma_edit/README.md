@@ -113,5 +113,28 @@ The shared module list lives in oracle/shared.txt. The scratch library calls the
 local fe-abi crate. The original library keeps its unsafe-code prohibition.
 The comparison checks every binding with a skipped call and also replaces
 the return value of each shared adapter call after it executes. See
-oracle/runtime.py. The sampled mutation ledger uses the compiler pin,
-seed, sample size and each production file's SHA-256 to reuse results.
+oracle/runtime.py. The sampled mutation ledger records the compiler pin
+for each file. The incremental sweep reuses unchanged sources at the
+same seed and sample size. Pass changed test targets explicitly with
+./check.sh audit FILE.lsrk when their K source has stayed the same.
+
+## Source counts
+
+Only the first row is group implementation code. The other rows are
+scaffolding or dependencies. Counts exclude vectors, generated bindings
+and build output.
+
+| Source | Lines |
+|---|---:|
+| Production K in sources.txt | 2,281 |
+| Rust adapters | 1,168 |
+| Other Rust oracle code | 875 |
+| Python harness | 1,474 |
+| K guards and tests | 590 |
+| Node harness | 8 |
+| Shell entry | 39 |
+| Provider probes | 47 |
+| Vendored base | 563 |
+| Vendored syntax | 1,590 |
+| Vendored forma | 3,906 |
+| Vendored lower | 1,856 |
