@@ -398,3 +398,14 @@ and all 17 injected early returns failed their result probes. The five
 typed fold observations matched Rust. Only shared.rs has a whole-file
 runtime replacement. The remaining driver, storage and typed Look
 obligations are unchanged.
+
+## Independent review and Update 4
+
+See [the finding-by-finding response](AUDIT-RESPONSE.md). The seven
+source samples in [seed13](oracle/mutations/seed13/) used the commands
+above with `--seed 13`. The current compiler reran the retained edits
+from both samples. No production answer was contradicted by the review.
+The old tracked root duplicates have been removed. The compiler change
+occurred after the review and during sampling. A first aggregate run
+stopped with `AssertionError: ('delivery', '2f0700f0c59dbe568fb89bcc0548a577065dcede')`.
+The group path and count validation is independent of that check.
