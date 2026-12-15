@@ -1,0 +1,91 @@
+fn audit_slide_step(state: KinSlide, answer: GMV3) -> KinSlide:
+	return kin_slide(state:, plane: gm_v3_zero(), answer:, distance: 0.0, room: 0.0, least: 0.01, cosine: 0.5, found: false, step: false, loose: false, unrest: false, no_slide: true)
+
+fn audit_slide() -> bool:
+	let z=gm_v3_zero()
+	let motion=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	let rest=kin_slide_new(start: z, motion: z, plane: z, across: true)
+	if audit_slide_step(state: rest, answer: z).action!=0: return false
+	let start=kin_slide_new(start: z, motion:, plane: z, across: true)
+	let cast=audit_slide_step(state: start, answer: z)
+	let moved=audit_slide_step(state: cast, answer: z)
+	let done=audit_slide_step(state: moved, answer: motion)
+	if moved.stage!=5 or done.action!=0 or done.iteration!=1: return false
+	var block=cast
+	block.stage=3
+	block.action=3
+	block.normal=motion
+	let hit=audit_slide_step(state: block, answer: z)
+	if hit.action!=0 or hit.hit!=1: return false
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	if not kin_walk_each(keys: keys.as_slice(), edit order: order.as_mut_slice(), given: true): return false
+	return order.at(0)==0 and order.at(1)==1
+
+fn audit_update() -> bool:
+	let drop=kin_update(seeds: 0, sourced: false, seen: true, fresh: false, since: true, indexed: true, saved: 2, count: 2)
+	let keep=kin_update(seeds: 0, sourced: true, seen: true, fresh: false, since: true, indexed: true, saved: 2, count: 2)
+	let none=kin_update(seeds: 0, sourced: false, seen: false, fresh: false, since: true, indexed: true, saved: 2, count: 2)
+	return drop.reset==1 and keep.reset==0 and none.reset==0
+
+fn audit_sampling() -> bool:
+	let x=f32_from_bits(0x7f7fffff)
+	let y=f32_from_bits(0x7e000000)
+	let a=gm_exact_lerp(a: -x, b: y, t: 0.5)
+	let b=gm_exact_lerp(a: x, b: -y, t: 0.5)
+	if (f32_to_bits(a)&0x7f800000)==0x7f800000 or (f32_to_bits(b)&0x7f800000)==0x7f800000: return false
+	if not gm_exact_track_started(tick_lo: 2, tick_hi: 3, start_lo: 2, start_hi: 3): return false
+	if f32_to_bits(gm_exact_track_ease(curve: 4, t: 0.5))!=0: return false
+	if gm_exact_track_colour(value: 0, goal: 0xffffffff, fraction: 0.5, curve: 4)!=0: return false
+	return kin_bench_setup(i: 63999).action==1 and kin_bench_setup(i: 64000).action==2
+
+fn audit_checkpoint() -> bool:
+	let old=kin_checkpoint(since: 5, bodies: 9, seeds: 0, updated: true, walked: true, pairs: true, seen: true)
+	let now=kin_checkpoint(since: 7, bodies: 11, seeds: 0, updated: true, walked: true, pairs: false, seen: false)
+	let restore=kin_rewind(now:, saved: old)
+	if restore.since!=5 or restore.bodies!=9 or restore.pairs!=1 or restore.seen!=2: return false
+	let w=kin_bump(w: kin_reset_work(), counter: 2, delta: 7)
+	if w.looked!=0 or w.pairs!=7 or w.published!=0: return false
+	let probe=kin_direction(motion: gm_v3_zero())
+	if f32_to_bits(probe.direction.x)!=0 or f32_to_bits(probe.direction.y)!=0: return false
+	return kin_deeper(depth: 1.0, other: 1.0, entity: 3, second: 3)==0
+
+fn audit_plane() -> bool:
+	let c=kin_character_new(radius: 0.5, height: 2.0)
+	let flat=kin_character_in_plane(c:, normal: GMV3(x: 0.0, y: 0.0, z: 1.0))
+	if kin_refusal(c: flat, motion: gm_v3_zero(), present: true, parent: false, transform: true)!=0: return false
+	var args: FixedArray[u64, 12]=fixed_new()
+	var raw: FixedArray[u32, 12]=fixed_new()
+	let ignored=kin_reason(code: 320, a: 1, b: 2, raw: raw.as_slice(), touches: 0, planar: false, seed: true, edit args: args.as_mut_slice())
+	if ignored.count!=0: return false
+	let short=kin_reason(code: 320, a: 1, b: 2, raw: raw.as_slice().take(11), touches: 0, planar: false, seed: false, edit args: args.as_mut_slice())
+	if short.count!=0: return false
+	let invalid=kin_reason(code: 319, a: 1, b: 2, raw: raw.as_slice(), touches: 0, planar: false, seed: false, edit args: args.as_mut_slice())
+	return invalid.count==0
+
+fn audit_pair_scratch() -> bool:
+	if kin_limit(saved: 2, delta: 1, most: 3, early: false)!=0: return false
+	if kin_limit(saved: 2, delta: 2, most: 3, early: true)!=0: return false
+	var pairs: FixedArray[u64, 4]=fixed_new()
+	pairs[0]=3
+	pairs[1]=5
+	pairs[2]=1
+	pairs[3]=5
+	if kin_rank(owners: pairs.as_slice(), owner: 3, by_owner: false)!=1: return false
+	if kin_tested(edit pairs: pairs.as_mut_slice())!=2: return false
+	return pairs.at(0)==1 and pairs.at(1)==5 and pairs.at(2)==3 and pairs.at(3)==5
+
+fn audit_walk_limits() -> bool:
+	let z=gm_v3_zero()
+	let p=GMV3(x: 4.0, y: 5.0, z: 6.0)
+	let start=kin_walk_new(start: p, position: p, motion: z)
+	let ground=kin_walk(s: start, answer: z, plane: z, found: false, walkable: false, base: 0.0, snap: 0.0)
+	if not gm_v3_eq(a: ground.position, b: p): return false
+	var c=kin_character_new(radius: 1.0, height: 3.0)
+	c.step=0.5
+	c.skin=0.125
+	var s=kin_step_new(p:, forward: p, plane: z, base: 0.0, height: 1.0, any: false)
+	s.stage=6
+	s.foot=0.625
+	let accepted=kin_step(s:, answer: z, c:, distance: 0.25, room: 0.25, point: 0.625, found: true, any: false, unrest: false)
+	return accepted.action==2

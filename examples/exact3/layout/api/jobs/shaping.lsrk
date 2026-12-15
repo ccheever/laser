@@ -70,7 +70,7 @@ fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issu
 	let cap=(data.len-3)/9
 	let bucket=la_job_bucket(ticket:, cap:)
 	var link=bucket
-	while true:
+	for probe in 0..<cap:
 		let p=as_u32(data[link])
 		if p==0: break
 		let old=la_job_ticket_from(data:, p:)
@@ -83,7 +83,7 @@ fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issu
 			data[2]=data[2]-1
 			return (p-3)/9+1
 		link=p+1
-	if not issue: return 0
+	if not issue or data[link]!=0: return 0
 	var pos=as_u32(data[1])
 	if pos==0:
 		let used=as_u32(data[0])

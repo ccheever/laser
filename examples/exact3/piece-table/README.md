@@ -17,13 +17,18 @@ The table maps public items to their implementation. See coverage.csv for implem
 
 The public calls are `pt_counted`, `pt_lines` and `pt_run`. The last takes
 one operation (0 ceiling, 1 validate, 2 ceilings, 3 transition, 4 revision),
-borrowed byte strings and three exclusive slices for nodes, pooled text and
-output. K checks UTF-8, suballocates the first two slices and owns their cursors
+borrowed byte strings and five exclusive slices for nodes, pooled text,
+TOML events, decoded bytes and output. K checks UTF-8, suballocates the first two slices and owns their cursors
 for the call. It uses 16 u64 words per node and u32 byte offsets. The host
 owns backing storage, chooses capacities, discards scratch after the call and
 publishes only the returned prefix. All ones requests a retry with more space.
 Otherwise the low 32 bits give the length and bit 32 marks a diagnostic.
 A trap discards unpublished work with unknown charge. See LLP 0041.
+
+Reserve 13 u32 words per TOML event. A conservative bound is 13 times
+the larger document length plus 26 words. Decoded bytes need space for
+the larger document. The second parse reuses both buffers after K copies
+keys and string values into the persistent pool.
 
 Limits are sorted NUL-terminated path and decimal pairs. Operation 4 accepts
 NUL-separated retired paths and queries, and emits failures, checked limits
@@ -35,21 +40,35 @@ K parses text itself. See research.md for remaining TOML differences.
 
 ## Reproduction
 
-Run in this directory on the lane Mac. The scripts put generated vectors,
-joined K, compiler bindings and disposable Rust workspaces in scratch.
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
+and `RUST_TREE` to the pinned tools, private build directories and Exact3
+checkout. Set `LASER_COMMIT` when the compiler is outside a Git tree
+and no `KPORT/compiler-pin` is available. Use Rust 1.100.1 and an offline
+Cargo cache. The full check needs Python 3, Node, LLVM and the macOS SDK
+on the measured host. Run from this directory.
 
 ```bash
-source /Users/ccheever/k-port/lanes/small-a/lane-env.sh
 bash check.sh
 bash check.sh bench
 ```
 
-The default command writes evidence.json and returns the integration exit
-code. The stock and adapted exact-governs repository checks both have three
-failures at this pin. `bash check.sh loop` reruns the additional exact-loop
-experiment after a normal build. It is a separate, long-running investigation.
-The bench command prints one paired source-count workload.
+The check rebuilds the Rust reference and compares every harvested call
+with `oracle/vectors`. It runs the joined K tests in three native arms
+and WebAssembly, verifies both targets with Lean, tests seeded faults,
+and records the integration exit status in `evidence.json`.
+`bash oracle/fault.sh` uses only local K and committed test data. To
+repeat the fault search, run the following for each implementation file.
 
-The 809 lines in check.sh and oracle's top-level files and the 154 lines
-in oracle/adapter are scaffolding. None count toward coverage. The original
-six Rust tests also have K versions from before the replay rule changed.
+```bash
+kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 25
+```
+
+The stock and adapted exact-governs repository suites have three
+failures at this pin. The check preserves their nonzero exit status.
+`bash check.sh loop` runs the additional exact-loop experiment separately.
+The benchmark measures paired source counts.
+
+The check script, top-level oracle scripts, and private tests contain
+1,098 lines of scaffolding. There are also 156 adapter lines and 126
+generated vector lines. All are excluded from coverage. The original
+six Rust tests have K equivalents from before the replay rule changed.

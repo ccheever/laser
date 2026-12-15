@@ -5,6 +5,9 @@ use exact_plan::{
     *,
 };
 
+fn word(n: impl TryInto<u32>) -> u32 {
+    n.try_into().ok().expect("bounded trace value")
+}
 fn head(seq: u64) -> Head {
     Head { seq, last_op: None }
 }
@@ -52,8 +55,8 @@ fn work(ws: Vec<OriginWork>) -> u32 {
                     op,
                     expected,
                     points,
-                } => 2 + op.counter as u32 * 100 + expected.seq as u32 * 10 + points.len() as u32,
-                OriginWork::Read { read, limit } => 3 + read as u32 * 100 + limit as u32,
+                } => 2 + word(op.counter) * 100 + word(expected.seq) * 10 + word(points.len()),
+                OriginWork::Read { read, limit } => 3 + word(read) * 100 + word(limit),
             }
     })
 }
@@ -169,9 +172,9 @@ fn trace(mode: u32, events: &[u32]) {
                 Ok(()) => {
                     let (due, line, what) = s.apply_answer_pure(answer, true);
                     status = due as u32;
-                    payload = what.len() as u32 + line.map_or(0, |x| x.len() as u32)
+                    payload = word(what.len()) + line.map_or(0, |x| word(x.len()))
                 }
-                Err(e) => status = 100 + e.len() as u32,
+                Err(e) => status = 100 + word(e.len()),
             }
         } else {
             match event {
@@ -207,7 +210,7 @@ fn trace(mode: u32, events: &[u32]) {
                     );
                     match result {
                         Ok(ws) => payload = writes(&ws),
-                        Err(e) => status = 100 + e.len() as u32,
+                        Err(e) => status = 100 + word(e.len()),
                     }
                 }
                 31 | 32 => s.concluded(event == 32),
@@ -216,7 +219,7 @@ fn trace(mode: u32, events: &[u32]) {
                     status = s
                         .finish_replay()
                         .err()
-                        .map_or(0, |x| x.capability().len() as u32)
+                        .map_or(0, |x| word(x.capability().len()))
                 }
                 _ => panic!(),
             }
@@ -227,16 +230,16 @@ fn trace(mode: u32, events: &[u32]) {
             status,
             payload,
             work(s.take_work()),
-            s.head().map_or(999, |h| h.seq as u32),
-            s.waiting() as u32,
-            s.rollbacks_owed() as u32,
-            s.unconfirmed() as u32,
-            s.unshown_refusals() as u32,
+            s.head().map_or(999, |h| word(h.seq)),
+            word(s.waiting()),
+            word(s.rollbacks_owed()),
+            word(s.unconfirmed()),
+            word(s.unshown_refusals()),
             s.has_owed() as u32,
             s.ask_is_out() as u32,
-            s.limit() as u32,
-            s.live_read().map_or(0, |r| r.0 as u32),
-            s.draws().len() as u32,
+            word(s.limit()),
+            s.live_read().map_or(0, |r| word(r.0)),
+            word(s.draws().len()),
         ];
         let count = [
             c.edits,
@@ -263,14 +266,159 @@ fn trace(mode: u32, events: &[u32]) {
             state
                 .iter()
                 .copied()
-                .chain(count.map(|n| n as u32))
+                .chain(count.map(|n| word(n)))
                 .map(|n| n.to_string())
                 .collect::<Vec<_>>()
                 .join(" ")
         );
     }
 }
+fn check_panic(want: &str, f: impl FnOnce()) {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    std::panic::set_hook(prev);
+    let err = err.expect_err("the invalid input must panic");
+    let msg = err
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| err.downcast_ref::<&str>().copied())
+        .unwrap();
+    assert!(msg.contains(want), "{msg}");
+}
+fn stamped_capture() {
+    let mut b = PlanBuilder::new(0, 0);
+    let text = b.primitive(TypeKind::String);
+    let num = b.primitive(TypeKind::Number);
+    let shape = b.record("Note", &[("id", text), ("updatedAt", num)]);
+    let argument = b.constant(&Value::Unit);
+    let action = b.action("put", &[], &[], argument);
+    let plan = b.plan();
+    let decl = Declaration {
+        name: "notes".into(),
+        shape,
+        key: FieldsId(0),
+        authority: 0,
+        order: vec![1, 0, 0, 0, 1],
+        region: RegionsId(0),
+        pitch: 48.,
+        pending: SlotsId(1),
+        current: SlotsId(2),
+        failure: SlotsId(3),
+        entities: vec![],
+        served: None,
+        sites: vec![WriteSite {
+            action,
+            statement_offset: 7,
+            operation: Operation::Put,
+            argument,
+            pending: Some(SlotsId(4)),
+            result: Some(SlotsId(5)),
+        }],
+    };
+    let mut s = OriginState::new(
+        decl,
+        SlotsId(0),
+        0,
+        Default::default(),
+        384.,
+        1,
+        Draws::Replay(Default::default()),
+    )
+    .with_projected_order(Some((1, true, &ProjectedOrderLinks::PROJECTED)));
+    let op = Op {
+        epoch: 1,
+        counter: 1,
+    };
+    for a in [
+        OriginAnswer::Committed { op, head: head(1) },
+        OriginAnswer::Refused { op, why: why() },
+        OriginAnswer::Paged {
+            head: head(0),
+            more: false,
+            rows: vec![],
+        },
+    ] {
+        check_panic("fits", || {
+            s.apply_answer_pure(a, true);
+        });
+    }
+    assert_eq!(s.declaration().name, "notes");
+    assert_eq!(s.markers(action).unwrap(), &[7]);
+    assert!(s.markers(ActionsId(999)).is_none());
+    let note = |id: &str, n: f64| Value::record(vec![Value::str(id), Value::Number(n)]);
+    for at in [0, 1, usize::MAX] {
+        check_panic("index out of bounds", || {
+            let _ = s.capture_with::<true, _>(
+                plan,
+                action,
+                10,
+                &[],
+                |_, hook| {
+                    hook(at, &[], false, &mut |_, _, _| Ok(note("a", 0.)))?;
+                    Ok(())
+                },
+                |_, fix| fix,
+            );
+        });
+    }
+    let bad = s.capture_with::<true, _>(
+        plan,
+        action,
+        10,
+        &[],
+        |_, hook| {
+            hook(0, &[], false, &mut |_, _, _| Ok(Value::Unit))?;
+            Ok(())
+        },
+        |_, fix| fix,
+    );
+    assert!(bad.is_err());
+    for a in [
+        OriginAnswer::Opened(Ok(head(0))),
+        OriginAnswer::Window {
+            read: 1,
+            rows: Ok((head(0), vec![note("a", 1.)])),
+        },
+    ] {
+        s.fits(&a).unwrap();
+        s.apply_answer_pure(a, true);
+    }
+    let writes = s.begin_publish();
+    s.conclude_publish(writes, true, true);
+    for (i, key) in ["b", "c", "d"].into_iter().enumerate() {
+        let w = s
+            .capture_with::<true, _>(
+                plan,
+                action,
+                10,
+                &vec![Value::Bool(false); 6],
+                |_, hook| {
+                    hook(0, &[], false, &mut |_, _, _| Ok(note(key, 0.)))?;
+                    Ok(())
+                },
+                |_, fix| fix,
+            )
+            .unwrap();
+        let Value::List(items) = &w.iter().find(|x| x.0 == SlotsId(0)).unwrap().1 else {
+            panic!()
+        };
+        let Value::Record(first) = &items[0] else {
+            panic!()
+        };
+        let Value::Number(stamp) = first[1] else {
+            panic!()
+        };
+        assert_eq!(stamp.to_bits(), 1f64.to_bits() + 1 + i as u64);
+        if i == 0 {
+            s.concluded(false);
+        }
+    }
+    assert_eq!(s.counts().stamp_floor_reads, 3);
+    assert_eq!(s.counts().stamped_points, 3);
+}
 pub fn all() {
+    stamped_capture();
     trace(
         0,
         &[

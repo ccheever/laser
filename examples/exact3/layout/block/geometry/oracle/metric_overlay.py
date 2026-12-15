@@ -26,6 +26,15 @@ def metrics(work, record):
     else:
         body="lb_new_metrics(s,sp,calc)"
     src=src[:start+1]+body+src[end:]
+    if not record:
+        # Both callers have been replaced. Omit the private Rust helpers
+        # as well, so there is no unused path back to their bodies.
+        for signature,closing in [("fn physical_sides(","\n}"),("fn apply_aspect_ratio(","\n    }")]:
+            first=src.index(signature)
+            pos=src.rfind("#[inline]",0,first) if "physical" in signature else src.rfind("#[cold]",0,first)
+            assert pos>=0 and first-pos<60
+            last=src.index(closing,first)+len(closing)
+            src=src[:pos]+src[last:]
     src+="\n"+(here/"adapter/sizing.rs").read_text()
     src+=(here/("metric_record.rs" if record else "adapter/metrics.rs")).read_text()
     p.write_text(src)

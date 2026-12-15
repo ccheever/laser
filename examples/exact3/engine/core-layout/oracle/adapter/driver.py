@@ -18,24 +18,14 @@ def install(source, save, substitute, digest):
 """
         text = substitute(text, "        while !self.undo.is_empty()", "        self.txn_active = false;",
                           body.replace("ACTION", action).replace("PENDING", pending))
+    text = text.replace("BTreeMap<SlotId, Rc<str>>", "leaf::reservation::Reservations")
+    text = text.replace("reservations: BTreeMap::new()", "reservations: Default::default()")
     save("lib.rs", text+f"\n// K implementation {digest}\n")
 
-    text = substitute(source("undo.rs"), "    pub(super) fn len(", "    pub(super) fn push(", """
-    fn cursor(&self, op: u32) -> (u32, usize) {
-        let mut result = [0; 3];
-        let action = cl_abi::cl_undo_cursor(self.full.len().try_into().unwrap(),
-            self.last.len().try_into().unwrap(), op, &mut result).unwrap();
-        assert!(action < 4);
-        (action, result[2] as usize)
-    }
-    pub(super) fn len(&self) -> usize { self.cursor(0).1 }
-    pub(super) fn is_empty(&self) -> bool { self.len() == 0 }
-""")
-    text = text.replace("if self.last.len() == CHUNK {", "if self.cursor(1).0 == 1 {")
-    save("undo.rs", text.replace("if self.last.is_empty() {", """
-        let action = self.cursor(2).0;
-        if action == 3 { return None; }
-        if action == 2 {"""))
+    from pathlib import Path
+    adapter=Path(__file__).parent
+    save("undo.rs", source("undo.rs").split("const CHUNK:")[0] +
+         (adapter/"undo_codec.rs").read_text() + (adapter/"undo.rs").read_text())
 
     text = substitute(source("unmount.rs"), "/// The children made roots", "/// A box out", "")
     save("unmount.rs", text.replace("for child_key in unmounting.orphans.by_ref().take(ORPHANS_A_CALL)", """
@@ -91,20 +81,5 @@ def install(source, save, substitute, digest):
     save("observations.rs", substitute(text, "            local[4] = (i64::from(units)", "\n        }",
          "            local[4] = cl_abi::cl_keyboard_depth(owner.size.height, y, h as i32, units).unwrap();"))
 
-    text = substitute(source("leaf/reservation.rs"), "        let popup = cfg!", "        if self.txn_active", """
-        let action = cl_abi::cl_reserve_action(kind as u32, cfg!(exact_select_control),
-            meta.style.content_sized_field(),
-            self.reservations.get(&id).map(|s| s.as_ref()) == reservation,
-            meta.is_caption, meta.key.is_some(), self.is_tier2_text(kind, &meta.style)).unwrap();
-        if action == 0 { return Ok(()); }
-        if action == 4 { return Err(CoreFault::StaleSlot); }
-        let key = meta.key;""")
-    save("leaf/reservation.rs", substitute(text, "        if popup ||", "        Ok(())", """
-        match action {
-            1 => (),
-            2 => self.mark_button_dirty(id),
-            3 => self.refresh_leaf(id, key.unwrap()),
-            _ => unreachable!(),
-        }"""))
-    save("leaf/select.rs", source("leaf/select.rs").replace("default.max(widest.saturating_add(40 * 64))",
-         "cl_abi::cl_select_width(default, widest).unwrap()"))
+    save("leaf/reservation.rs", Path(__file__).with_name("reservation.rs").read_text())
+    save("leaf/select.rs", Path(__file__).with_name("select.rs").read_text())

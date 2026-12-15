@@ -12,6 +12,28 @@ pub fn test_gc_delivery_value_5() -> bool:
 	return gc_delivery_value_check(shape: b"\x0b", payload: b"\x01\x00\x00\x00\xff", code: 2, at: 0, why: 4, bits: 0)
 pub fn test_gc_delivery_value_6() -> bool:
 	return gc_delivery_value_check(shape: b"\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03", payload: b"\x01\x7b\x00\x00\x00\xc8\x01\x00\x00", code: 0, at: 0, why: 0, bits: 0)
+pub fn test_gc_delivery_value_7() -> bool:
+	return gc_delivery_value_check(shape: b"\x0c\x01", payload: b"\x02\x00\x00\x00\x01", code: 2, at: 0, why: 3, bits: 0)
+pub fn test_gc_delivery_value_8() -> bool:
+	return gc_delivery_value_check(shape: b"\x0c\x03", payload: b"\x01\x00\x00\x00\x2a", code: 1, at: 5, why: 0, bits: 0)
+pub fn test_gc_delivery_value_9() -> bool:
+	return gc_delivery_value_check(shape: b"\x0d\x03\x00\x00\x00\x00", payload: b"\x02", code: 2, at: 0, why: 1, bits: 0)
+pub fn test_gc_delivery_value_10() -> bool:
+	return gc_delivery_value_check(shape: b"\x0c\x0d\x02\x00\x00\x00\x00", payload: b"\x01\x00\x00\x00\x03", code: 2, at: 4, why: 1, bits: 0)
+pub fn test_gc_delivery_value_11() -> bool:
+	return gc_delivery_value_check(shape: b"\x0e\x0c\x00", payload: b"\x01\x02\x00\x00\x00\x01\x00", code: 0, at: 0, why: 0, bits: 0)
+pub fn test_gc_delivery_value_12() -> bool:
+	return gc_delivery_value_check(shape: b"\x0b", payload: b"\x02\x00\x00\x00\xff", code: 2, at: 0, why: 2, bits: 0)
+pub fn test_gc_delivery_value_13() -> bool:
+	return gc_delivery_value_check(shape: b"\x0e\x04", payload: b"\x02\x01", code: 2, at: 0, why: 1, bits: 0)
+pub fn test_gc_delivery_value_14() -> bool:
+	return gc_delivery_value_check(shape: b"\x0d\x05\x00\x00\x00\x0d\x00\x00\x00\x00\x01", payload: b"", code: 0, at: 0, why: 0, bits: 0)
+pub fn test_gc_delivery_value_15() -> bool:
+	return gc_delivery_value_check(shape: b"\x0a", payload: b"\x11\x00\x00\x00\x00\x00\xf0\x7f", code: 0, at: 0, why: 0, bits: 9218868437227405329)
+pub fn test_gc_delivery_value_16() -> bool:
+	return gc_delivery_value_check(shape: b"\x0c\x01", payload: b"\xff\xff\xff\xff", code: 2, at: 0, why: 3, bits: 0)
+pub fn test_gc_delivery_value_17() -> bool:
+	return gc_delivery_value_check(shape: b"\x0d\x00\x00\x00\x00\x00", payload: b"\x01", code: 2, at: 0, why: 5, bits: 0)
 pub fn test_gc_delivery_restore() -> bool:
 	return gc_delivery_restore_test(msg: b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x6f\x6e\x65\x01\x00\x00\x00\x03", cue: b"\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x01\x00\x00\x00\x02\x01\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x01\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01", prior: 13639635268444453961, digest: 12248814936921293697, n: 4294967295)
 pub fn test_gc_delivery_mixed_1() -> bool:

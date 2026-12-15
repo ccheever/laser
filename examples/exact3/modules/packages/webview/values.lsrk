@@ -58,3 +58,9 @@ pub fn wv_admin_error(code: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
 	n+=size
 	if not ms_put(edit dst:,edit n:,v: b")"): return 0
 	return n
+
+// DB_FULL is reserved by the framing ABI. Check a requested loan before
+// the adapter allocates or narrows the caller's byte count.
+@export_abi
+pub fn wv_fits(bytes: u64) -> bool:
+	return bytes<as_u64(DB_FULL)

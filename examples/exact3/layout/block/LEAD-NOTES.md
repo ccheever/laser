@@ -7,14 +7,16 @@ bands code remains in bands/. All 34 original Lb records imported in a
 native sibling. Stage the original shared.lsrk next to each consumer. See
 PLAN.md for the fixed join where calls use records, for Wasm and for tests.
 
-The root check runs each landed check.sh in its group directory. An optional
+The root check runs each landed check.sh in its group directory in a
+disposable copy of the crate. Use relative files plus the tool environment. An optional
 SOURCES lists local production paths in order, one per line. Include no
 vendored or shared files in that list. Send requests under `## For the lead`
 in your group's NOTES.md. No requests were present at e1c90be60.
 
 ## Geometry
 
-After linking the La API and Lu unit, include geometry/logical.lsrk and
+Include the Lu unit, La core types, ratio and views/scroll.lsrk before
+the pure coordinate and predicate code in geometry/logical.lsrk and
 geometry/geometry.lsrk. The writing-mode helpers use a u32 mode unless
 they need the full LaWriting. lb_axis_side_indices and lb_physical_axis_sides
 return LbLogicalMargins. lb_orthogonal_child_space takes LaWriting, LaBasis,
@@ -61,3 +63,18 @@ lb_finalize_vertical_flow and lb_rebuild_vertical_overflow_and_scroll use
 read-only u32 input and an exclusive u32 output. See geometry/vertical.lsrk
 for row order and the capacity protocol. The adapter is under
 geometry/oracle/adapter/vertical.rs. Both use the published La helpers.
+
+## Intrinsic measurement and empty blocks
+
+As of ff3c572c6 no sibling block group has submitted a request. The frame
+group can use the helpers in geometry/intrinsics.lsrk and geometry/empty.lsrk.
+Pass a projection of the frame's two intrinsic sizes, left and right run
+and peak. Commit all five fields only on success. A decline from
+lb_try_answer_empty_block has attempted=false. An attempted answer spends
+credit even on a length error. Use lb_publish_empty only on success and
+transfer the returned reference to the job. See geometry/README.md.
+
+Geometry is now done at rung 3. The combined run passed all 192 block,
+161 parity, 17 columns and 66 flex cases that were enabled. The complete
+geometry source order is bands/SOURCES followed by geometry/SOURCES.
+The other eleven groups remain open in the most recent merged tree.

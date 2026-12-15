@@ -18,11 +18,21 @@ fn pack(op:u32,a:M,b:M,m:M)->M{
 fn apply(op:u32,a:F,b:F,m:M)->F{
     F(pack(op,a.bits(),b.bits(),m).map(f32::from_bits))
 }
+fn gather(f:impl Fn(usize)->u32)->M{
+    let mut words=[0;L];
+    let mut done=0;
+    loop{
+        let i=ffi::pc_lane_request(done).unwrap();
+        if i==u32::MAX{return words;}
+        words[i as usize]=f(i as usize);
+        done+=1;
+    }
+}
 pub fn each(f:impl Fn(usize)->f32)->F{
-    apply(48,F(core::array::from_fn(f)),ZERO,[0;4])
+    F(pack(48,gather(|i|f(i).to_bits()),[0;4],[0;4]).map(f32::from_bits))
 }
 pub fn mask(f:impl Fn(usize)->bool)->M{
-    pack(47,core::array::from_fn(|k|u32::from(f(k))),[0;4],[0;4])
+    pack(47,gather(|k|u32::from(f(k))),[0;4],[0;4])
 }
 pub fn and(a:M,b:M)->M{pack(40,a,b,[0;4])}
 pub fn or(a:M,b:M)->M{pack(41,a,b,[0;4])}

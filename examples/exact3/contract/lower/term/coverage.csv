@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/termination.rs,1106,src,partial,2,limit.lsrk,admission threshold only
-contract/lower/src/termination/code.rs,813,src,untouched,0,,term
-contract/lower/src/termination/coverage.rs,94,src,untouched,0,,term
+contract/lower/src/termination/code.rs,813,src,partial,1,code.lsrk calls.lsrk,bytecode and scoped evaluation awaiting replay
+contract/lower/src/termination/coverage.rs,94,src,partial,1,coverage.lsrk tables.lsrk,body counts awaiting schema check
 contract/lower/src/termination/coverage_tests.rs,56,test,untouched,0,,term
-contract/lower/src/termination/inputs.rs,100,src,untouched,0,,term
+contract/lower/src/termination/inputs.rs,100,src,partial,1,inputs.lsrk,panel and navigation walks
 contract/lower/src/termination/tests.rs,508,test,untouched,0,,term
-contract/lower/src/termination/values.rs,493,src,untouched,0,,term
+contract/lower/src/termination/values.rs,493,src,partial,1,values.lsrk graph.lsrk,graph estimates and shapes awaiting cause traversal
 contract/lower/src/termination/warnings.rs,439,src,untouched,0,,term
 contract/lower/tests/llp1254_termination_remedy.rs,80,test,untouched,0,,term

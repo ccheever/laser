@@ -19,7 +19,6 @@ impl std::ops::Deref for SelectionTable {
         &self.0
     }
 }
-const INVALID: &str = "development sites: corrupt table; rebuild the development bundle";
 fn omitted_error(buf: &[u8], t: &[u32], r: u64) -> String {
     let mut bytes = vec![0; buf.len() + 256];
     let n = ffi::es_omitted_error(buf, t, r, &mut bytes).unwrap();
@@ -74,7 +73,7 @@ impl Tape {
         let mut t = vec![0; 4 * s.len() + 4];
         let n = ffi::es_parse(s, &mut buf, &mut t).unwrap();
         if n == 0 {
-            return Err(INVALID.into());
+            return Err(diagnostic(14, 0, "", &[]));
         }
         t.truncate(n as usize);
         let mut index = vec![0; n as usize / 2];
@@ -90,7 +89,7 @@ impl Tape {
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
             1..=4 => Err(omitted_error(&buf, &t, r)),
-            _ => Err(INVALID.into()),
+            _ => Err(diagnostic(14, 0, "", &[])),
         }
     }
 }
@@ -99,7 +98,7 @@ impl SelectionTable {
         let mut catalogue = vec![0; bytes.len()];
         let p = ffi::es_install(bytes, &mut catalogue).unwrap() as usize;
         let (locations, payload) = match p {
-            0 => return Err(INVALID.into()),
+            0 => return Err(diagnostic(14, 0, "", &[])),
             1 => (bytes, b"{}".as_slice()),
             _ => (&catalogue[..p + 28], &bytes[p..bytes.len() - 32]),
         };
@@ -121,7 +120,7 @@ impl SelectionTable {
         let mut dst = vec![0; t.t.len() / 4];
         match ffi::es_program(&t.buf, &t.t, &mut dst).unwrap() {
             u32::MAX => Ok(None),
-            4294967294 => Err("invalid selection program bytes".into()),
+            4294967294 => Err(diagnostic(15, 0, "", &[])),
             n => Plan::decode(&dst[..n as usize])
                 .map(Some)
                 .map_err(|e| e.to_string()),

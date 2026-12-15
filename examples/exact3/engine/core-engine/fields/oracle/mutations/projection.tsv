@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+projection.lsrk	7	1	!=	==	refused	7	if hosts.len!=held.len or live.len!=resolved.len: return -2
+projection.lsrk	23	1	dst.len<lines.len	false	refused	8	if dst.len<lines.len: return -1
+projection.lsrk	54	1	!=	==	refused	7	else if buf[i]!=48:
+projection.lsrk	80	1	>=	>	refused	8	if at>=dst.len: return -1
+projection.lsrk	83	1	>=	>	refused	8	if at>=dst.len: return -1

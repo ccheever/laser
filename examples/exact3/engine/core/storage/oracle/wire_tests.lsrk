@@ -170,3 +170,13 @@ pub fn test_core_wire_descriptor_limits() -> bool:
 	if core_codec_prefix(desc:, fields:)!=0: return false
 	desc.fields=CoreSpan(offset: 0, count: 65536)
 	return core_codec_prefix(desc:, fields:)==0
+
+// The field count occupies a u16 in the wire header. Every id here
+// stays distinct so the upper bound is tested with a valid descriptor.
+pub fn test_core_wire_count_limit() -> bool:
+	facets no_gc, fuel
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	for i in 0..<65535:
+		if not fields.push(CoreFieldDesc(id: i, wire_kind: CoreWireKind.Null, offset: 0, max_len: 0)): return false
+	let desc=CoreTypeDesc(tag: 0, version: 0, fields: CoreSpan(offset: 0, count: 65535))
+	return core_codec_prefix(desc:, fields:)==786432

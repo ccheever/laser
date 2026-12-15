@@ -1,0 +1,67 @@
+// Check interleaved reads and appends at the exact sizes in items.rs.
+// The queue events use the same extra empty probe as the Rust iterator.
+#[allow(dead_code, unused_imports)]
+mod binding {
+    include!(concat!(env!("TMPDIR"), "/store/store.rs"));
+}
+use binding::host::Session;
+
+fn session() -> Session {
+    let mut s = Session::new(1).unwrap();
+    s.create(0).unwrap();
+    s
+}
+
+fn main() {
+    for n in [0, 1, 2048, 2049, 8192, 65536] {
+        let mut s = session();
+        assert!(s.attach(0, 17).unwrap());
+        let mut row = [0;7];
+        for i in 0..n {
+            assert_eq!(s.count(0).unwrap(), i as i64);
+            assert!(s.insert(0, &[6,0,i,i+1,0,0,0,0], n).unwrap());
+            assert!(s.items(0, i, &mut row).unwrap());
+            assert_eq!(row, [6,0,i,i+1,i,i+1,0]);
+            assert_eq!(s.offset(0, i+1).unwrap(), i as i64+1);
+        }
+        let mut text = vec![0;n as usize];
+        assert!(s.text(0, 0, &mut text).unwrap());
+        assert!(text.iter().all(|&b| b==9));
+        assert!(!s.text(0,n,&mut [0]).unwrap());
+        assert!(!s.items(0,n,&mut row).unwrap());
+        let mut fifo = [0;2];
+        assert_eq!(s.release(0,18,13,&mut fifo).unwrap(),-1);
+        let pages=n.div_ceil(256);
+        if pages>8 {
+            fifo[0]=1;
+            assert_eq!(s.release(0,17,13,&mut fifo).unwrap(),0);
+            assert_eq!(s.length(0).unwrap(), n as i64);
+            fifo[0]=0;
+        }
+        let status=s.release(0,17,13,&mut fifo).unwrap();
+        assert_eq!(status,if pages>8 {2} else {1});
+        assert_eq!(s.release(0,17,13,&mut fifo).unwrap(),-1);
+        assert!(!s.items(0,0,&mut row).unwrap());
+        assert!(!s.attach(0,9).unwrap());
+        if pages>8 {
+            for i in 0..pages {assert_eq!(s.drain_step(0,&mut fifo).unwrap(), i as i64);}
+            assert_eq!(s.drain_step(0,&mut fifo).unwrap(), -2);
+        }
+        assert_eq!(s.drain_step(0,&mut fifo).unwrap(), -1);
+        assert_eq!(fifo[0] as u32,0);
+    }
+    let mut s=session();
+    assert!(!s.append(0,b"xyz",0,0,2,false).unwrap());
+    assert_eq!(s.count(0).unwrap(),0);
+    assert!(s.append(0,"\u{2068}\u{202e}".as_bytes(),7,0,6,true).unwrap());
+    let mut control=[0;7];
+    assert!(s.items(0,1,&mut control).unwrap());
+    assert_eq!(control,[8,0x202e,3,6,7,7,0]);
+    assert!(!s.append(0,b"x",0,0,7,true).unwrap());
+    assert_eq!(s.count(0).unwrap(),-1);
+    assert!(!s.text(0,0,&mut []).unwrap());
+    let mut s=session();
+    assert_eq!(s.release(0,u32::MAX,0,&mut []).unwrap(),1);
+    assert_eq!(s.count(0).unwrap(),-1);
+    println!("6");
+}

@@ -26,4 +26,44 @@ pub fn test_la_lengths_short_buffers() -> bool:
 	if code!=LU_INVALID_BUFFER or target[0]!=17: return false
 	if la_size_keyword_name(keyword: 1, edit dst: name.as_mut_slice())!=0: return false
 	let v=la_resolve_length(value: la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 0), basis: LaOptionalUnit(present: false, raw: 0), table:, rows: empty.as_slice())
-	return not v.ok and v.diagnostic==LU_NAN_INPUT
+	return not v.ok and v.diagnostic==LA_LENGTHS_BAD_ID
+
+pub fn test_la_lengths_count_limits() -> bool:
+	if not la_percentage_counts_fit(fraction: 2147483647, trailing: 2147483647): return false
+	if la_percentage_counts_fit(fraction: 2147483648, trailing: 0): return false
+	return not la_percentage_counts_fit(fraction: 0, trailing: 2147483648)
+
+pub fn test_la_lengths_bad_id() -> bool:
+	var words: FixedArray[u32, 14]=fixed_new()
+	let table=LaCalcTable(count: 1, compare: false)
+	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 1)
+	let basis=LaOptionalUnit(present: true, raw: 44)
+	let r=la_resolve_length(value: v, basis:, table:, rows: words.as_slice())
+	if r.ok or r.diagnostic!=8: return false
+	let short=la_resolve_length(value: v, basis:, table: LaCalcTable(count: 2, compare: false), rows: words.as_slice().take(7))
+	if short.ok or short.diagnostic!=8: return false
+	let upper=la_calc_table_upper_bound(rows: words.as_slice(), id: 2, largest: 10.0)
+	return upper.diagnostic==8
+
+pub fn test_la_lengths_program_limits() -> bool:
+	var words: FixedArray[u32, 24]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 1, compare: false)
+	rows[0]=42
+	if la_calc_validate(words.as_slice().take(0)).error!=1: return false
+	if la_calc_validate(words.as_slice().take(9)).error!=1: return false
+	if la_calc_validate(words.as_slice().take(16)).error!=1: return false
+	words[0]=1
+	let wrong=la_calc_table_insert_length(edit table:, edit rows: rows.as_mut_slice(), program: words.as_slice().take(8))
+	if wrong.error!=2: return false
+	let full=la_calc_table_insert_value(edit table:, edit rows: rows.as_mut_slice(), program: words.as_slice().take(8))
+	if full.error!=3: return false
+	words[0]=257
+	if la_calc_validate(words.as_slice().take(16)).error!=1: return false
+	words[0]=265
+	if la_calc_validate(words.as_slice().take(16)).error!=1: return false
+	words[0]=261
+	if la_calc_validate(words.as_slice().take(16)).error!=1: return false
+	words[0]=514
+	let bad=la_calc_table_insert_length(edit table:, edit rows: rows.as_mut_slice(), program: words.as_slice().take(16))
+	return bad.error==1 and rows[0]==42 and table.count==1 and not table.compare

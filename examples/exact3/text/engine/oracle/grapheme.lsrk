@@ -31,6 +31,7 @@ fn test_te_grapheme_refusal() -> bool:
 	var buf: FixedArray[u32, 2]=fixed_new()
 	let dst: MutSlice[u32]=buf.as_mut_slice()
 	dst[0]=77
+	if te_grapheme_boundaries(text: b"\x80", edit dst:)!=-1: return false
 	if te_grapheme_boundaries(text: b"x\xf4\x90\x80\x80", edit dst:)!=-1: return false
 	if dst[0]!=77: return false
 	if te_grapheme_boundaries(text: b"ab", edit dst:)!=-2: return false

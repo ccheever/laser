@@ -1,6 +1,13 @@
 // Extra differential calls on both Rust and the scratch adapter.
 use exact_plan::{asm::Asm, builder::PlanBuilder, *};
 fn main() {
+    for e in error_cases() {
+        println!("{e} | {e:?}");
+    }
+    let mut icons = PlanBuilder::new(0, 0);
+    icons.icon("coffee", "cup", "0 0 1 1", "M0 0", "svg");
+    let path = icons.plan().icons[0].path;
+    println!("{path:?} {}", icons.plan().str(path.raw_for_icon()));
     let mut b = PlanBuilder::new(0, 0);
     let ty = b.primitive(TypeKind::String);
     let s = b.str("exact:event:open");
@@ -149,4 +156,14 @@ fn main() {
         println!("{:?}", q.route_static_pages(&q.routes[route.0 as usize]));
     }
     println!("{:?}", q.strings);
+    q.data = std::borrow::Cow::Owned(b"12345".to_vec());
+    q.resources[0].initial = Bytes { offset: 0, len: 3 };
+    q.resources[0].placeholder_value = Bytes { offset: 1, len: 3 };
+    q.routes[0].pages_args = Bytes { offset: 0, len: 3 };
+    let clean = q.without_compiled_values();
+    println!("{:?}", (&clean.data, &clean.resources, &clean.routes));
+    for s in [ResourceSource::Runner, ResourceSource::CredentialedFetch] {
+        q.clear_account_initials(&[s]);
+        println!("{:?}", (&q.data, &q.resources, &q.routes));
+    }
 }

@@ -11,10 +11,10 @@ impl Grid {
         })
     }
 }
-fn settle(since: &mut u64, writes: &mut Vec<[i32; 2]>, version: u64) {
-    let done = k::rg_settle(*since, writes.len() as u64, version).unwrap();
-    writes.drain(..done as usize);
-    *since = k::rg_version(*since, done).unwrap();
+fn settle(since: &mut u64, writes: &mut Vec<[i32; 2]>, through: u64) {
+    let done = k::rg_settle(*since, count(writes.len()), through).unwrap();
+    writes.drain(..index(done));
+    *since = version(*since, done);
 }
 impl Heights {
     pub fn read(
@@ -81,7 +81,7 @@ impl Heights {
         action != 0
     }
     pub fn version(&self) -> u64 {
-        k::rg_version(self.since, self.pending() as u64).unwrap()
+        version(self.since, count(self.pending()))
     }
     pub fn pending(&self) -> usize {
         self.written.len()
@@ -118,9 +118,12 @@ fn chunks(last: Option<&Layer>, now: &Layer, request: u32) -> Chunks {
             &mut b,
         )
         .unwrap();
+        if n == 65 {
+            panic!("attempt to add with overflow")
+        }
         result.count = b[65];
         result.delta = b[0];
-        result.keys.extend_from_slice(&b[1..=n as usize]);
+        result.keys.extend_from_slice(&b[1..=index(n)]);
     };
     match request {
         0 | 2 => now.chunk_map().iter().for_each(|(c, _)| visit(*c)),
@@ -137,7 +140,7 @@ impl TileEdits {
         }
     }
     pub fn revision(&self) -> u64 {
-        k::rg_version(self.since, self.pending() as u64).unwrap()
+        version(self.since, count(self.pending()))
     }
     pub fn pending(&self) -> usize {
         self.cells.len()
@@ -171,7 +174,7 @@ impl TileWatch {
         let mut b = [0; 3];
         let request = k::rg_observe(proof.into(), f.bits(), &a, &mut b).unwrap();
         let changes = chunks(self.last.as_ref(), l, request);
-        a[5] = changes.keys.len() as u64;
+        a[5] = count(changes.keys.len());
         a[6] = changes.delta;
         a[8] = changes.count;
         let status = k::rg_observe(if proof { 2 } else { 3 }, f.bits(), &a, &mut b).unwrap();
@@ -185,6 +188,9 @@ impl TileWatch {
         f: Faults,
     ) -> Result<(), SourceError> {
         let (action, b, keys) = self.check(l, e, f, false);
+        if action == 7 {
+            panic!("attempt to add with overflow")
+        }
         self.compared = b[0];
         self.tallied = b[1];
         if action == 4 {
