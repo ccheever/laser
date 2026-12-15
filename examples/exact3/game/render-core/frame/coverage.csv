@@ -1,0 +1,19 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/render-core/src/frame.rs,852,src,untouched,0,,Pending differential
+game/render-core/src/frame/plan.rs,280,src,untouched,0,,Pending differential
+game/render-core/src/frame/report.rs,305,src,untouched,0,,Pending differential
+game/render-core/src/lib.rs,140,src,untouched,0,,Pending differential
+game/render-core/src/report.rs,252,src,untouched,0,,Pending differential
+game/render-core/tests/arena.rs,141,test,untouched,0,,Pending differential
+game/render-core/tests/common/mod.rs,419,test,untouched,0,,Pending differential
+game/render-core/tests/common/motion.rs,47,test,untouched,0,,Pending differential
+game/render-core/tests/common/yard.rs,387,test,untouched,0,,Pending differential
+game/render-core/tests/defects.rs,775,test,untouched,0,,Pending differential
+game/render-core/tests/hostless.rs,636,test,untouched,0,,Pending differential
+game/render-core/tests/measure.rs,192,test,untouched,0,,Pending differential
+game/render-core/tests/mesh.rs,273,test,untouched,0,,Pending differential
+game/render-core/tests/round2_mesh.rs,217,test,untouched,0,,Pending differential
+game/render-core/tests/steady_alloc.rs,497,test,untouched,0,,Pending differential
+game/render-core/tests/steady_alloc_all.rs,106,test,untouched,0,,Pending differential
+game/render-core/tests/suite.rs,132,test,untouched,0,,Pending differential
+game/render-core/tests/suite/registered.rs,19,test,untouched,0,,Pending differential
