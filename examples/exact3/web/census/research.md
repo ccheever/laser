@@ -1,55 +1,108 @@
-# Web accounting experiment
+# Web census and admission
 
-[Observed] The private Census type cannot be reached from an external
-integration test. A sibling test in a scratch copy links the crate and
-can read the original method and the real feed plan without widening
-the public API. The crate sources and upstream tests in RUST_TREE stay
-unchanged. The test module only adds a vector writer.
+## What ran
 
-[Observed] The isolated one_handler workload in [baseline](baseline.json)
-uses the original Rust method compiled with rustc -O and the generated
-K binding over release code. One million calls per process include
-construction of the owned Rust error string on both paths. The sample
-includes the ABI and allocation, but excludes process startup from
-elapsed time. Peak RSS covers the entire process. The K path was slower
-on this shared machine. The small RSS differences do not establish an
-allocation advantage. No shipping or parity inference follows.
+[Observed] Rust 1.100.1 at the Exact3 pin compiled the unmodified method
+bodies in a scratch tree. A child test of census reads the private
+expected set. The scratch build adds that test and the link search path.
+Source in RUST_TREE and the crate's existing tests stay unchanged.
+A second tree replaces selected bodies for the integration run. See
+[evidence](evidence.json) for pins, commands, counts and results.
 
-[Observed] clang on this host initially reported "posix_spawn failed:
-No such file or directory" during wasm32 linking. check.sh exposes the
-pinned rust-lld under the name clang expects in scratch space.
+[Observed] The original crate supplied 237 answers. These include a
+compiled feed plan, the four omission keys from the census tests,
+handler undercounts, conflicting classes, duplicate entries, binding
+settlement, refusal order, reserved dataset words and account errors.
+The 69 full-index comparisons observe all three sets after each of
+23 transitions. They cover a document change, cache replay into only
+one destination, empty and non-ASCII keys and repeated classes. The
+fixture includes class sets larger than the two-class mixed exception.
+Index outputs retain the first occurrence in bytewise key and class order.
 
-[Observed] The second slice compared Rust settlement messages, publication
-masks and per-binding build marks on the feed fixture and hand-built streams.
-The sorted arena merges duplicate keys. Distinct class sets collapse to
-single, mixed markup/script, or conflicting, plus an independent build bit.
-This suffices for checking, but cannot reproduce an arbitrary class list for
-the publication JSON. Rust retains that map. There is no state sharing
-between attempts in the K implementation. Inserting a key in reverse order
-moves a suffix, so a reverse-ordered publication can take quadratic time.
+[Observed] With 28 additional private-state and malformed-input cases,
+all 265 passed on native-o3, ASan/UBSan, Pilot and Wasm. The separate
+native Rust run also compared one million generated dataset names with
+projection::props::data_name and one million destination masks with
+Census::record. Every 256th iteration also rejected invalid UTF-8.
+These runs exercise classification. They give no distributional
+evidence about complete app publications, timeouts, retries or caches.
+The ownership and hatch placement helpers in sites.lsrk have K boundary
+tests only.
 
-[Observed] The initial adapter passed 29 filtered library tests with three
-ignored, observing all seven K entry points. This is a development check.
-The integrated rung still needs the crate and a real dependent. The first
-mutation sweep found an unexercised propagation of negative output lengths.
-A short write followed by another append must preserve the refusal.
+[Observed] The final Lean runs approved 250 of 377 sites on each target.
+The remaining 127 sites retain checks, including offsets derived from
+row lengths, indexes into caller slices and arithmetic in the ordered
+tables. The full index added 29 approved and 25 residual sites to
+the 198/97 accounting and admission build. The site and replacement
+helpers added another 23 approved and five residual sites. The actual
+Wasm tests ran under Node. The local clang first failed with
+`posix_spawn failed: No such file or directory` because wasm-ld was
+absent. Exposing the active toolchain's rust-lld as wasm-ld in scratch
+fixed linking. The compiler itself stayed unchanged.
 
-[Observed] The integrated branch supplies records/names.lsrk. Staging adds
-its exact private dg_utf helper from the records vendor tree and imports
-base_validate. The records path code selects the relative file boundaries
-for session diagnostics. facts/baked_arms.lsrk supplies the guard extraction
-phase only. The adapter still takes selected plan and expression facts
-from Rust. The local dataset word check covers contract/lower dataset
-spelling, host reservations, paint exceptions and the web projector's
-reserved attributes. The tables are committed with the code. They are
-never created by the build. Base snapshot 006 supplies validation, byte
-comparison, search and decimal output. The group imports WebSpan from
-the lead's unmodified types.lsrk and uses a private join for the other
-rows. K consumes optional handles or byte offsets instead of retaining
-references to the producer's tables.
+## State and dependencies
 
-[Observed] Joining the admission, refusal and accounting modules verified
-198 sites and left 97 checks on both targets. The checks cover runtime
-ranges, scalar arithmetic and storage indexing. A second filtered Rust
-run observed 20 K entries and again passed 29 tests with three ignored.
-The new refusal ordinal table is separately exercised, outside that run.
+[Observed] Snapshot 006 of base supplies byte comparison, UTF-8 validation,
+search and decimal parsing and rendering. WebSpan imports directly
+from the lead's types.lsrk. Private records and helpers share a unit in
+the order file. The standalone build stages records/names.lsrk with its
+private dg_utf helper from the same group's vendored diagnostic text.
+The path API supplies relative path offsets. The available facts
+baked_arms implementation extracts guards. It does not yet supply
+baked_site, route inclusion or the active expression walk required by
+the publisher. The adapter gets those facts from the reference.
+
+[Observed] The local data.lsrk implements the portion of contract/lower
+dataset spelling, paint exceptions and projection host reservations
+needed for authored_data. All word tables are in the source. There is
+no Rust-to-K generation at build time. Full auth, compiler sessions,
+JSON, source identities, snapshots and plan evaluation are open
+dependencies. See [integration notes](NOTES.md) for the requested row.
+
+[Observed] A sorted arena built per call settles each required item,
+compressing the observed classes to missing, single, markup/script pair
+or conflict and retaining a build bit. The independent full index returns
+all classes. The refusal table implements both replacing admission and
+first-wins insertion, with distinct keys for command sites. A caller
+can discard a failed call and retry from immutable bytes. Inserting a
+reverse-ordered key moves a suffix, so this approach takes quadratic
+time in the worst case. Rebuilding tables also repeats work the Rust
+publisher does once. Cross-document execution still uses Rust maps.
+Projection directly clears handlers. Activation cache and region
+transactions mutate the maps. Other groups must emit deltas before K
+can be the sole publication owner.
+
+## Audit and limitations
+
+[Observed] The explicit mutation gate first builds and runs an unchanged
+Wasm control, then requires an assertion failure on each of 33 changed
+programs. The larger kmutate audit exercised all candidates on common
+and census, and sampled the other files. The audit uses the actual
+private functions and a reduced import closure to keep each link small.
+The three-arm differential and released Wasm runs use the full imports.
+The first sweep used the smaller accounting corpus. Later sweeps used
+the expanded corpus available at the time. Initial survivors included
+propagation of short writes, the exact handler prefix, the wrong mixed
+pair in either order, malformed UTF-8, a hint at offset zero and a
+zero command distinct from absent. The boundary tests and targeted
+rechecks preserve those fixes. [Equivalent edits](mutation-survivors.tsv)
+are documented individually. A sampled sweep cannot rule out other
+misses.
+
+[Observed] The alternating [baseline](baseline.json) compares a million
+one_handler calls per process, including construction of the owned error
+on both sides. The unchanged Rust method was compiled with rustc -O.
+The other arm used the generated binding and a release K archive.
+Median elapsed time was 6.20 ms for Rust and 15.91 ms for K. Both
+median process peaks were 2,164 KiB. Startup is excluded from elapsed
+time and included in RSS. The ABI, allocation and shared host load
+matter at this scale. This result measures only one small method.
+
+[Observed] The eight implementation sweeps attempted 433 of 1,499
+possible faults in the inspected source snapshots. They refused 407
+initially. Seventeen of the 26 survivors required new tests. Twenty
+targeted changes, including alternate positions for repeated operators,
+then failed their comparisons. The last two exposed the importance of
+a duplicate binding whose first owner is node zero, and a malformed
+intermediate offset even when the last offset consumes the entire table.
+The other nine edits are equivalent under the documented output contract.

@@ -299,6 +299,11 @@ pub fn test_web_census_first_node() -> bool:
 	if web_census_owner(id: 3,ids: ids.as_slice(),ends: ends.as_slice())!=3: return false
 	if web_census_owner(id: 0x100000004,ids: ids.as_slice(),ends: ends.as_slice())!= -1: return false
 	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice().take(3))!= -3: return false
+	ends[0]=1
+	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice())!=0: return false
+	ends[1]=0
+	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice())!= -3: return false
+	ends[1]=2
 	ends[3]=5
 	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice())!= -3: return false
 	ends[3]=1

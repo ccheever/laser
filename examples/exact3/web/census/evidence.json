@@ -181,6 +181,12 @@
         "possible": 192,
         "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/entries.lsrk.tsv"
       },
+      "sites.lsrk": {
+        "refused": 14,
+        "SURVIVED": 2,
+        "possible": 141,
+        "command": "kmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/sites.lsrk.tsv"
+      },
       "common.lsrk": {
         "possible": 20,
         "refused": 17,
@@ -196,6 +202,14 @@
     },
     "sweep_scope": "Initial sweeps used the vectors at each development stage. Rechecks cover changed behavior and alternate operator positions. See mutation-survivors.tsv for the nine equivalent edits.",
     "rechecked": [
+      [
+        "end<start or end>ids.len",
+        "false"
+      ],
+      [
+        "if found<0 and as_u64",
+        "if found<=0 and as_u64"
+      ],
       [
         "if a.command and not b.command:",
         "if false:"
