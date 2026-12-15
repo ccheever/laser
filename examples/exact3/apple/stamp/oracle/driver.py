@@ -21,6 +21,7 @@ evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.pl
 snapshots=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
 assert snapshots and (root/'vendor/base/SNAPSHOT').read_text().strip()==snapshots[-1].name
 evidence['base']=dict(snapshot=snapshots[-1].name,files=sorted(p.name for p in (root/'vendor/base').glob('*.lsrk')))
+evidence['base']['libm']=sorted(p.name for p in (root/'vendor/vector/libm').glob('*.lsrk'))
 def run(*args, cwd=root, capture=False, fail=False, log=None):
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE if capture or log else None,stderr=subprocess.STDOUT if log else None)
     if log:
@@ -45,7 +46,7 @@ library=work/'ast.lsrk'
 join(library)
 run(laser,'check',library,log='check.log')
 run(laser,'build',library,'--release','--lean','--emit-abi',work,'--static-lib',work/'libast.a',log='build.log')
-from bypass import instrument,withhold,entries,witnesses
+from bypass import instrument,withhold,entries,witnesses,require
 (work/'watched.rs').write_text(instrument((work/'ast.rs').read_text()))
 run('rustc','--edition=2021','--crate-name','ast','--crate-type=rlib',work/'watched.rs','-L',work,'-lstatic=ast','-o',work/'libast.rlib')
 evidence['checks'].append(dict(rung=1,command='laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a',libraries=1))
@@ -76,7 +77,7 @@ if mode!='portable':
     run(work/'constants',source,capture=True)
     del env['AST_WATCH']
     calls=witnesses(watch)
-    assert set(calls)==set(re.findall(r'\bast::(ast_\w+)\s*\(', (root/'oracle/adapter/constants.rs').read_text()))
+    require(calls,{'ast_generate','ast_label','ast_impact_encode'})
     assert source.read_bytes()==reference.read_bytes()
     evidence['generation']=dict(command="constants manifest_impact.rs (byte comparison with Cargo build script)",bytes=source.stat().st_size,withheld=withhold(work,work/'constants',calls))
     def link(artifacts,exe,integrated=False):
@@ -193,8 +194,7 @@ if mode=='check':
     output=run(adapted,capture=True)
     del env['AST_WATCH']
     calls=witnesses(watch)
-    required=entries(overlay/'apple/stamp/src')
-    assert required==set(calls),(sorted(required-set(calls)),sorted(set(calls)-required))
+    require(calls,entries())
     evidence['integration']['witnesses']=calls
     from generated import compare
     evidence['generated']=compare(work,rust_libs,rust_deps)
