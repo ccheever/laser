@@ -4,10 +4,24 @@ Experimental port for Apple devices. [PLAN.md](PLAN.md) specifies the
 ownership transfers and [GROUPS.tsv](GROUPS.tsv) lists the single writer
 for each Rust file. The contract below includes debug, macOS and snapshot
 APIs. A name is planned until its file has evidence in the owning group's
-coverage table. [Lead coverage](coverage.csv) covers reports. The lead's second group
-has its own [native coverage](native/coverage.csv) and
-[request conventions](native/README.md). Other groups publish their
-own tables as they land. The full device is still experimental.
+coverage table. The [reports table](coverage.csv) is at the crate root. Each other group
+has a separate table. The native adapter loads a single K library, while
+Rust still owns much of the device graph and the Apple object lifetimes.
+These are the operations that currently run in K.
+
+| Group and coverage | Implemented work | Remaining owner |
+|---|---|---|
+| [reports](coverage.csv) | Feedback, calibration, sampling, counters, memory request order | Host clocks, SDK callbacks and device table iterators |
+| [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
+| [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
+| [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
+| [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
+| [surfaces](surfaces/coverage.csv) | Session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
+| [resources](resources/coverage.csv) | Key mixing, pipeline issue and drain, indirect pool and reservations | Rust maps, descriptors, staging, buffers and clamp encoder |
+| [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
+| [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
+| [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
+| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry and park requests | Rust thread, bindings, registration and recovery |
 
 ## Public interface
 
@@ -90,7 +104,7 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 44 vendored
+stay unchanged. The script checks the file inventory and the 45 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 
@@ -104,7 +118,7 @@ separate two-module test round-trips the fields of every shared record.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 006 integral provider.
+  base 006 integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
@@ -112,12 +126,32 @@ separate two-module test round-trips the fields of every shared record.
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
   fail when the corresponding calls are bypassed. Other hosts explicitly
-  skip the Apple-only steps. Metal has no wasm target.
+  skip the Apple-only steps. Metal itself requires an Apple device.
+  The portable K graph also builds for wasm32. Node runs its joined entry
+  and checks the workgroup products against the Rust observations.
 * `./check.sh bench` prints raw paired optimized conversion samples and
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
-The root test harness has 1,067 lines of Rust, including the benchmark, and 427
-lines of handwritten Rust adapters. A further 731 Python lines, 258 K replay
-lines and 22 shell lines drive the checks. These totals exclude generated
-bindings and vector data. None count toward the port.
+## Scaffolding
+
+Physical lines in each oracle and its check script are shown below.
+The Rust adapter column counts files under oracle/adapter. Python
+includes overlay source substitutions and shared drivers. The root also
+has the Node wasm32 probe. K here means oracle helpers and replay tests.
+Generated bindings, saved vectors and production modules are excluded.
+None of this scaffolding counts toward coverage.
+
+| Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
+|---|---:|---:|---:|---:|---:|---:|
+| reports | 1067 | 427 | 901 | 258 | 22 | 33 |
+| archive | 241 | 102 | 37 | 37 | 17 | 0 |
+| validation | 303 | 39 | 49 | 38 | 17 | 0 |
+| native | 1232 | 457 | 411 | 133 | 18 | 0 |
+| pacing | 155 | 41 | 78 | 19 | 17 | 0 |
+| surfaces | 234 | 23 | 69 | 16 | 17 | 0 |
+| resources | 329 | 93 | 80 | 55 | 17 | 0 |
+| passes | 138 | 22 | 74 | 29 | 17 | 0 |
+| transfers | 134 | 82 | 45 | 28 | 17 | 0 |
+| queue | 309 | 150 | 43 | 21 | 17 | 0 |
+| executor | 301 | 69 | 77 | 18 | 17 | 0 |
