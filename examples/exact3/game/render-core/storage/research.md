@@ -263,8 +263,8 @@ include machine load. They do not measure the isolated speedup.
 [observed] The final pass moved scope packing, inverse packing, copy
 loan selection, rotation queries and single-to-run dispatch into K.
 This adds boundary calls, especially when comparing owner keys.
-The Rust comparison uses the original view packing and a compact
-hash table for scoped rows, retaining exact equality. The shipping
+The Rust comparison uses the original view packing and a Rust
+KeyMap of buckets for scoped rows, retaining exact equality. The shipping
 arm uses the original ordered directory. Scope round trips include
 16 cases covering world, zero, maximum and malformed packed values.
 

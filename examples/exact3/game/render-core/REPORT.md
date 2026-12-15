@@ -27,33 +27,33 @@ The adapter supplies backing storage up to the u32 slice limit.
 
 ## Latest joined run
 
-The integration on ff3c572c6 with changes through ed6fe0275 used
-compiler 378c10b8 and Rust 1.100.1. Lean approved 719/796 sites on
+The integration on 95645d51d with changes through 7144722de used
+compiler 378c10b8 and Rust 1.100.1. Lean approved 779/856 sites on
 both targets. All 77 residuals are checked at runtime inside unchanged
 game-data functions. The original suites passed 500 render-core and
 236 exact-game-2d tests with eight and two ignored respectively. One
 selected post test passed. Metal produced visible output for all
 three baseline and both pose endpoint cases. See
-oracle/adapter/owner-integration.json for this overlay run.
+oracle/adapter/routing-integration.json for this overlay run.
 
 The 33 storage cases plus seven schedule cases cover eight test files.
 K selects order traversal and rekey neighbours, and owns all three
 pose indexes. Order still uses physical Rust owner vectors and their
-moves. Poses still relies on outer routing, callback transport and
+moves. Poses still retains taken owners, callback transport and
 borrowed payloads. Both files remain partial. No coverage is claimed
 for the surrounding applications or groups.
 
-The last complete combined evidence before this overlay has 34
-storage tests, 120 targeted storage mutations, ten schedule tests,
-54 targeted schedule mutations and a 633/633 joined verification.
-The latest storage replay passed 41/41 on all three test arms and
-Wasm. The separate 600-fault kmutate audit refused 538 and left 62
+The last complete combined evidence before this overlay has 41
+storage tests, 139 targeted storage mutations, ten schedule tests,
+54 targeted schedule mutations and a 719/796 joined verification.
+The latest storage replay passed 46/46 on all three test arms and
+Wasm. The separate 680-fault kmutate audit refused 612 and left 68
 explained survivors. No generated change in owners.lsrk survived.
 
-The integrated list beat shipping Rust by 21.30% but trailed the
-batched implementation by 62.97%. Settlement cost 226.11% more
-than shipping. Owner churn cost 30.42% more. The hostless frame
-regressed 44.34%. The control and both Rust comparisons, memory
+The integrated list beat shipping Rust by 20.99% but trailed the
+batched implementation by 60.61%. Settlement cost 236.16% more
+than shipping. Owner churn cost 18.36% more. The hostless frame
+regressed 28.50%. The control and both Rust comparisons, memory
 and uncertainty are in research.md and storage/research.md.
 Keep shipping Rust.
 
@@ -86,7 +86,7 @@ Keep shipping Rust.
 
 * The eleven other groups have exclusive assignments. Outstanding rows
   await values, keys, spatial, assets, records, producer, device,
-  arrival, sync, passes and frame. Coverage identifies each pending
+  arrival, sync, passes and frame. The inventory identifies each pending
   path. Rejoin them in PLAN.md order. Replace RC_SCREEN_DEPTH when
   values supplies the view constant. No other temporary dependency
   implementation is used.
@@ -198,3 +198,24 @@ rerun after fixes. Absolute scratch prefixes are omitted.
   refused retry. The revised old-id and comparison assertions caught
   both changes on rerun. See mutation-survivors.tsv for the remaining
   equivalent mutations and their preconditions.
+
+* On the first sparse mutation run, sparse_raw produced
+  `[LSR0105] type mismatch: expected u64, found u32`. An explicit
+  u64 zero caused a valid failing test. The sparse_missing change
+  passed 43/43 until the reference included an absent erase while
+  a different page was live. All twelve targeted mutations then
+  failed a replay. The 46-test run includes scope and route cases.
+* The first storage profile hit `AssertionError` on the compact
+  Rust control. It called rc_mirror_new and rc_mirror_prepare once
+  each. The corrected control calls neither. All twenty profile
+  processes returned matching digests within each workload.
+* The initial sparse loop produced `storage.function 124 failed
+  Lean cutpoint check`. Saving the range limit as a local and
+  spelling edit on each loan fixed it. Chaining a tail and a
+  prefix left a residual until an explicit length guard was added.
+* The loan checker rejected a mutable view in a reassignable local
+  with LSR1013 and a second borrow of the parent with LSR1003.
+  The final edit uses one let-bound page for both data and count.
+  An early tail reproducer returned `index a named slice`. Binding
+  the final loan reproduced the proof issue at 3/4. The named
+  and guarded version passed 4/4.
