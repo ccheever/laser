@@ -41,3 +41,7 @@
 [observed] The HMAC implementation and the Ed25519 implementation have separate SHA-512 finalization paths. A message at the HMAC boundary did not test the vendor hash. A 32-byte prefix and 80-byte message now reach that line in the vendor code. For PSS, an arbitrary damaged signature usually fails several checks. A masked padding bit flip in an otherwise valid block isolates the zero-padding test.
 
 [observed] The generated comparisons use a fixed seed to vary payloads, key and signature lengths, algorithm selections, tag bytes and DER fields. The reported counts include malformed input refusals. A valid signature verification costs much more than rejecting an invalid length. The SEC1 transcript and valid-answer vectors remain separate checks. Of 397 seeded edits, ten initially survived. Four had equivalent control flow and the other six are now refused by tests for the vendored Unicode routines.
+
+[observed] On compiler 91ed8193 the clean archive passed 130 reference and 30 supplemental cases on each native arm, Pilot and Wasm. Lean approved 794 sites and retained checks at 419 per target. The full run refused 35 fixed edits, matched 10,000,000 generated comparisons and rejected all 16 Rust bypasses. The adapter passed 6 crate, 10 registry and 4 supplemental tests.
+
+[observed] Seven release pairs for 10,000 AES-GCM seals gave median Rust and K times of 2.151 and 11.891 ms. Median peak RSS was 2,080,768 and 2,064,384 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.

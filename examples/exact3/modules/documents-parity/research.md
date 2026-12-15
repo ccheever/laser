@@ -35,3 +35,7 @@
 [observed] Generated case 17 exposed the error cursor following U+DBFF and a backslash followed by n. The grammar comparison now exercises this case along with control bytes, invalid UTF-8, ignored nested values, all four identity variants and typed checksum failures. The full check compares one million public Rust file opens with the in-memory K-backed parser. It also compares policy codes, SAF results, stream bytes and headers. This leaves untested combinations of syntax and schema errors, especially which error Serde raises first.
 
 [observed] Of 310 seeded edits, 37 initially survived. The added tests distinguish stale index slots, last-wins duplicates, one-byte-short loans, truncated syntax, invalid field types and boundary Unicode scalars. The remaining edits have local equivalence explanations.
+
+[observed] On compiler 91ed8193 the clean archive passed 88 reference and 21 supplemental cases on each native arm, Pilot and Wasm. Lean approved 953 sites and retained checks at 483 per target. The full run refused 31 fixed edits, matched 4,000,000 generated comparisons and rejected all 10 Rust bypasses. The adapter passed 2 crate, 10 registry and 2 supplemental tests.
+
+[observed] Seven release pairs for 200,000 SAF checks gave median Rust and K times of 6.905 and 100.326 ms. Median peak RSS was 1,966,080 and 1,966,080 bytes respectively. These measurements replace the earlier baseline on a shared macOS arm64 host.
