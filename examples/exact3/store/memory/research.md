@@ -30,16 +30,16 @@ or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 5 K tests with
+[observed] [Evidence](evidence.json) records 9 K tests with
 468 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 468 debug and
-468 release commands. Tests rejected 23 source mutations.
+468 release commands. Tests rejected 24 source mutations.
 The Rust adapter runs passed 34 tests with 3 ignored.
 These counts include dependent tests.
 
-On compiler dc92ac9b Lean approved 321/669 sites on
-each target, leaving 348 checked. The joined module includes the
+On compiler 378c10b8 Lean approved 390/797 sites on
+each target, leaving 407 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 Update 1 supports public integer record declarations. The functions
 here exchange records by value and some records have boolean fields.
@@ -47,7 +47,7 @@ The update removes no join or duplicated type. See the LSR0203 probe
 in lane BLOCKERS.md. Shared declarations live in types.lsrk. The base
 directory at the merge had no numbered snapshot for vendoring.
 
-## One bench run
+## One bench run before round 2
 
 50 replays of a small registry with shared handles, commits and nested reads.
 Three alternating pairs follow one warmup. Each process runs the same
