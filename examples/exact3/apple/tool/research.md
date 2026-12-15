@@ -437,3 +437,14 @@ from +16.69% to +17.48%, with a median of +16.75%. The paired Rust
 control median was −0.006%. All four host allocation columns were
 zero. The host allocator cannot count internal C allocations.
 See benchmark-update6.json for the two executable digests.
+
+## Platform application inputs
+
+The controls reference takes the literal date contract from date_picker.rs
+and compiles it alongside that test's Hello control and the apple-gestures
+app selected by gestures.rs. The event lists have 2, 0 and 18 entries.
+Only apple-gestures selects a gesture commit. The original 240 rows are
+byte-identical after the three additions. The app fixture source is
+copied into the disposable Cargo examples for both the reference and
+adapter checks. These checks do not execute the standalone Swift
+calendar arithmetic, XCTest operations or the simulator text harness.

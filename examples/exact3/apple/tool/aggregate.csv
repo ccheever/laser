@@ -138,14 +138,14 @@ apple/tool/tests/compile_products.rs,359,test,untouched,0,,core pending
 apple/tool/tests/core_decoupling.rs,146,test,untouched,0,,Cargo graph and schema inputs
 apple/tool/tests/coretext_measure_parity.rs,412,test,untouched,0,,appearance pending
 apple/tool/tests/counted_loader.rs,154,test,untouched,0,,core pending
-apple/tool/tests/date_picker.rs,80,test,untouched,0,,Both tests pass in the overlay. The timezone case runs standalone Swift with no K entry.
+apple/tool/tests/date_picker.rs,80,test,untouched,0,,Both application handler lists ran through K. Both original tests pass in the overlay. The timezone case runs standalone Swift with no K entry.
 apple/tool/tests/delivery_simulator.rs,870,test,untouched,0,,distribution pending
 apple/tool/tests/dialog_access.rs,188,test,untouched,0,,dialogs pending
 apple/tool/tests/dialog_popover_anchor.rs,653,test,untouched,0,,dialogs pending
 apple/tool/tests/fields.rs,269,test,untouched,0,,fields pending
 apple/tool/tests/fields/completed.rs,1140,test,untouched,0,,fields pending
 apple/tool/tests/fields/xctest.rs,43,test,untouched,0,,fields pending
-apple/tool/tests/gestures.rs,114,test,untouched,0,,Ignored iOS Simulator XCTest requires a live device lease and runs external build jobs.
+apple/tool/tests/gestures.rs,114,test,untouched,0,,K matched the 18-handler application input. The ignored XCTest also requires a live simulator lease and UIKit interactions.
 apple/tool/tests/haptic_playback.rs,44,test,untouched,0,,Two macOS Swift probes
 apple/tool/tests/hourly/mod.rs,4,test,untouched,0,,catalogue pending
 apple/tool/tests/hourly_prebuild.rs,74,test,untouched,0,,catalogue pending

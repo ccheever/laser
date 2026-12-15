@@ -591,3 +591,13 @@ not found”. Taking just the static name table from the linked copy fixed
 the probe. The original Rust still uses its complete catalogue. All 106
 runtime bypasses were refused and all five linked filters passed 158 tests.
 The structural check separately rejected 84 restored Rust bodies.
+
+The application input extension matched 243 controls rows and 130
+materialized plan comparisons on all three native arms and Wasm.
+Hello and the date input have no gesture commit. The gesture app selects
+one from 18 handlers. See app_inputs in evidence.json. These three
+additional inputs do not extend the scope of the earlier mutation or
+linked runs. The platform tests retain their previous status.
+
+At 37f0442c4 the repository check passed 22 tests, issue format and all
+2,172 references across 328 LLP documents, with no unchecked entries.
