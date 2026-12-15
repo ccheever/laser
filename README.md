@@ -1,17 +1,34 @@
 <a id="fire"></a>
 
-# Laser
+# Laser K
+
+[confirmed] Charlie Cheever selected **Laser K** for new development on
+2026-12-14. Write K in `.lsrk` files. The compiler also accepts Beam
+in `.lsr` files. Start with [K syntax](#experimental-k-input) and the
+[porting study](llp/0041-before-parallel-ports.research.md).
+The [Exact3 framework](examples/exact3/README.md) and
+[game](examples/game/README.md) examples are experimental overlays.
+Rust remains in production.
+
+Use explicit integer widths. The compiler rejects source `usize` in
+both front ends after a cross-target mismatch. See the
+[portable count example](examples/counts/README.md) for checked
+conversions at a host boundary.
 
 Laser takes its name from both the focused beam of light and the sailing
 dinghy. The tools use sailing vocabulary (`laser`, **Pilot**, **Sunfish**,
-**Chandler**); source files use `.lsr`. The [naming decision](llp/0000.001-language-name.decision.md)
+**Chandler**). The [naming decision](llp/0000.001-language-name.decision.md)
 records the rename from Fire and the tool names.
 
-**Status (2026-12-11): Laser v2 clean-slate restart.** Laser v0 was archived at
+## Background and design goals
+
+On 2026-12-11 Laser v2 restarted from scratch. Laser v0 was archived at
 git tag `archive/v0-2026-12-11` and cleared from the working tree (its LLPs stay
 in `llp/` as historical evidence). Laser v2 is specified in
 [LLP 0011](llp/0011-laser-v2-ibex3-systems-partner.rfc.md) after a two-pass
 blind multi-family panel review.
+
+These are design goals. See the linked studies for measured results.
 
 Laser v2 is an **agent-native, cheaply verifiable systems language built to pair
 with `ibex3`** — replacing Rust as the native lower half of our stack (`exact3`,
@@ -48,7 +65,9 @@ TypeScript/JavaScript, GC application logic, npm packages, and OTA modules:
 | **Sunfish** | Machine-wide deduplicated, bounded-LRU content-addressed build and proof cache |
 | **Chandler** | Future discovery, docs, and audits |
 
-## Experimental K input
+<a id="experimental-k-input"></a>
+
+## Writing K
 
 [confirmed] Charlie Cheever, 2026-12-14. **Laser K should be faster
 to author and faster to compile than Rust.** These are first-class

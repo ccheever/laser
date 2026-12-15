@@ -6,100 +6,11 @@ use std::collections::BTreeMap;
 
 use laser_syntax::{BinOp, Expr, ParamMode, Pattern, Span, UnaryOp};
 
-use crate::elaborate::{Elaborator, FnElab};
+use crate::elaborate::FnElab;
 use crate::ir::*;
 use crate::types::*;
 
-impl<'a> Elaborator<'a> {
-    /// Evaluate a compile-time `const` initializer (`LLP 0015.000 §1`): strictly scalar literals,
-    /// unary/binary ops over prior `const`s, and immutable ROM byte-string literals!
-    pub(crate) fn eval_const_expr(&mut self, expr: &Expr, expected_ty: Ty) -> Option<ConstVal> {
-        match expr {
-            Expr::ByteStr(bs, _) => Some(ConstVal::RomBytes(bs.clone())),
-            Expr::Bool(b, _) => Some(ConstVal::Bool(*b)),
-            Expr::Byte(b, _) => Some(ConstVal::Byte(*b)),
-            Expr::Int(n, _) => Some(ConstVal::Int(mask_const_int(*n, expected_ty))),
-            Expr::Paren(inner, _) => self.eval_const_expr(inner, expected_ty),
-            Expr::Ident(name, _) => {
-                if let Some((_, _, val, _)) = self.const_by_name.get(name) {
-                    self.used_imports.insert(name.clone());
-                    Some(val.clone())
-                } else {
-                    None
-                }
-            }
-            Expr::Unary { op, expr: inner, .. } => {
-                let v = self.eval_const_expr(inner, expected_ty)?;
-                match (op, v) {
-                    (UnaryOp::Not, ConstVal::Bool(b)) => Some(ConstVal::Bool(!b)),
-                    (UnaryOp::Neg, ConstVal::Int(n)) => Some(ConstVal::Int(mask_const_int(-n, expected_ty))),
-                    (UnaryOp::BitNot, ConstVal::Int(n)) => Some(ConstVal::Int(mask_const_int(!n, expected_ty))),
-                    (UnaryOp::BitNot, ConstVal::Byte(b)) => Some(ConstVal::Byte(!b)),
-                    _ => None,
-                }
-            }
-            Expr::Binary { op, lhs, rhs, span } => {
-                if *op == BinOp::Shr
-                    && matches!(expected_ty, Ty::Scalar(ScalarTy::I32 | ScalarTy::I64))
-                {
-                    self.err(
-                        "LSR0117",
-                        *span,
-                        "`>>` is unsigned logical right shift and is forbidden on signed integers (`i32`/`i64`)",
-                        Some("Use `shr_arith(x, sh)` for signed arithmetic right shift, or `as_u32(x) >> sh` / `as_u64(x) >> sh` for logical shift.".into()),
-                    );
-                    return None;
-                }
-                let lv = self.eval_const_expr(lhs, expected_ty)?;
-                let rv = self.eval_const_expr(rhs, expected_ty)?;
-                match (lv, rv) {
-                    (ConstVal::Int(a), ConstVal::Int(b)) => {
-                        let res = match op {
-                            BinOp::Add | BinOp::WrapAdd => a.wrapping_add(b),
-                            BinOp::Sub | BinOp::WrapSub => a.wrapping_sub(b),
-                            BinOp::Mul | BinOp::WrapMul => a.wrapping_mul(b),
-                            BinOp::Div if b != 0 => a / b,
-                            BinOp::Rem if b != 0 => a % b,
-                            BinOp::BitAnd => a & b,
-                            BinOp::BitOr => a | b,
-                            BinOp::BitXor => a ^ b,
-                            BinOp::Shl => a << (b as u32 & 63),
-                            BinOp::Shr => ((a as u64) >> (b as u32 & 63)) as i128,
-                            _ => return None,
-                        };
-                        Some(ConstVal::Int(mask_const_int(res, expected_ty)))
-                    }
-                    (ConstVal::Bool(a), ConstVal::Bool(b)) => match op {
-                        BinOp::And => Some(ConstVal::Bool(a && b)),
-                        BinOp::Or => Some(ConstVal::Bool(a || b)),
-                        _ => None,
-                    },
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
-    }
-}
-
-fn mask_const_int(n: i128, ty: Ty) -> i128 {
-    match ty {
-        Ty::Scalar(ScalarTy::U8) => (n as u8) as i128,
-        Ty::Scalar(ScalarTy::U32) => (n as u32) as i128,
-        Ty::Scalar(ScalarTy::I32) => (n as i32) as i128,
-        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (n as u64) as i128,
-        Ty::Scalar(ScalarTy::I64) => (n as i64) as i128,
-        _ => n,
-    }
-}
-
-fn magnitude(expr: &Expr) -> Option<i128> {
-    match expr {
-        Expr::Int(n, _) => Some(*n),
-        Expr::Paren(inner, _) => magnitude(inner),
-        _ => None,
-    }
-}
+use crate::constants::magnitude;
 
 // Only a literal, optionally negated or complemented, can be lowered
 // after its peer. A named constant already has an integer type.
@@ -292,13 +203,13 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     // Grok Pass 2 #2) so Tier-1 Octagons see the exact same singleton point as raw literals!
                     self.elab.used_imports.insert(name.clone());
                     match cval {
-                        ConstVal::Int(n) => {
-                            let ty = match expected {
-                                Some(t) if t.is_int() && cty == Ty::Hole => t,
-                                _ => cty,
-                            };
-                            PureExpr::Int(n, ty, *sp)
+                        ConstVal::Int(n) => PureExpr::Int(n, cty, *sp),
+                        ConstVal::F32(_) | ConstVal::F64(_) if self.in_contract => {
+                            self.elab.err("LSR0114", *sp, "floating constants are unsupported in contracts", None);
+                            PureExpr::Hole { expected: cty, span: *sp }
                         }
+                        ConstVal::F32(bits) => PureExpr::Float(f64::from(f32::from_bits(bits)), cty, *sp),
+                        ConstVal::F64(bits) => PureExpr::Float(f64::from_bits(bits), cty, *sp),
                         ConstVal::Bool(b) => PureExpr::Bool(b, *sp),
                         ConstVal::Byte(b) => PureExpr::Byte(b, *sp),
                         ConstVal::RomBytes(bs) => {
@@ -312,6 +223,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             }
                         }
                     }
+                } else if let Some(&ty) = self.elab.invalid_constants.get(name) {
+                    PureExpr::Hole { expected: ty, span: *sp }
                 } else {
                     self.elab.err("LSR0102", *sp, format!("unknown identifier `{name}`"), None);
                     PureExpr::Hole {
@@ -504,6 +417,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
     }
 
     pub(crate) fn lower_contract_expr(&mut self, expr: &Expr, allow_result: bool) -> PureExpr {
+        // Contract builtins also lower arguments via ordinary expressions.
+        let previous = std::mem::replace(&mut self.in_contract, true);
+        let result = self.contract_expr(expr, allow_result);
+        self.in_contract = previous;
+        result
+    }
+
+    fn contract_expr(&mut self, expr: &Expr, allow_result: bool) -> PureExpr {
         match expr {
             Expr::Ident(name, sp) if allow_result && name == "result" => {
                 PureExpr::ResultVal(self.ret_ty, *sp)
@@ -520,6 +441,9 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     let v = *b;
                     self.elab.used_imports.insert(name.clone());
                     PureExpr::Bool(v, *sp)
+                } else if matches!(self.elab.const_by_name.get(name),
+                    Some((_, _, ConstVal::F32(_) | ConstVal::F64(_), _))) {
+                    self.lower_expr_to_pure(expr, None, &mut Vec::new())
                 } else {
                     // Quantified `forall` index var or `when` pattern binding: carry symbol bytes
                     // so the BMS linter can check arithmetic on quantified variables cleanly.

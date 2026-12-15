@@ -1,0 +1,14 @@
+// @ref LLP 0041.003#width-mismatch — keep counts independent of the machine.
+// Count bytes before narrowing to the width of a particular consumer.
+@export_abi
+fn byte_count(prefix, payload: u64) -> u64:
+	facets no_gc
+	certify no_alloc
+	return prefix+payload
+
+@export_abi
+fn length32(bytes: u64) -> u32:
+	facets no_gc
+	certify no_alloc
+	requires bytes<=4294967295
+	return as_u32(bytes)

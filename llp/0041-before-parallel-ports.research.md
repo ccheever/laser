@@ -1,0 +1,265 @@
+# LLP 0041 — What to fix before parallel Exact3 ports
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Language, Compiler, Verification, Exact3, Interop
+**Author:** Codex
+**Date:** 2026-12-14
+**Related:** LLP 0034, LLP 0035, LLP 0036, LLP 0037, LLP 0038, LLP 0039, LLP 0040
+
+## Decision
+
+[confirmed] On December 14, 2026 Charlie Cheever asked for a synthesis
+of the porting work and reviewed, tested changes to K before the next
+coordinated effort. Faster authoring, faster builds, native speed and
+verifiability all matter. Shipping a replacement still requires evidence
+of at least parity with optimized Rust on each primary workload.
+
+[inferred] An unchecked assumption can silently change an answer
+in every port. Fix the [cross-target width mismatch](0041.003-portable-width.rfc.md)
+alongside the integer checks. This priority reflects risk.
+No tuned Rust comparison in the shared box, Drift and music examples
+below establishes replacement parity across all primary workloads. Start
+with [constant evaluation](0041.000-constant-checks.rfc.md).
+Then try [typed floating constants](0041.001-floating-constants.rfc.md)
+and [import diagnostics](0041.002-sibling-diagnostics.rfc.md).
+Each has a small reproducer, a narrow compiler boundary and a way to
+disprove its value. Leave the host in place while work is experimental.
+Do not call entire Rust modules ported on the strength of their kernels.
+
+## What the ports taught us
+
+[observed] [The inventory](0040-exact3-port.research.md#scope) at
+d446a92f8d spans 7,269 Rust files, 2,773,725 physical lines and 308
+nearest manifest directories. Five files are outside those directories.
+A syntax walk found 100,542 bodies, including 24,840 plain tests.
+Only 920 matched a conservative simple scalar signature filter.
+The filter misses useful code. It also illustrates why counting
+translated leaf functions cannot measure replacement progress.
+
+[observed] [Fragment release](0035-exact3-release-port.research.md)
+had to reserve the queue entry before retiring the last reference.
+Reacquiring before drain, releasing a child during a callback and
+canceling work all mattered. [Flex](0040-exact3-port.research.md#flex-distribution)
+added a second constraint. Previously attempted work consumes
+credits even if a later item fails. Reading an edited cursor after
+a native trap disagreed with Pilot. The revised batch reports ordinary
+rejections and overflow as values, reads progress on ordinary return
+and discards unpublished storage on failure. An unexpected trap still
+loses the exact charge.
+
+[inferred] Write down who can publish, who can drop, which step spends
+a credit, and which results survive refusal before splitting a subsystem.
+A narrow borrowed view works for synchronous work. Keep owners and
+generation checks with the caller across a yield. An owned arena of
+destructible children, a persistent borrowed pointer or a zero-copy
+script view across suspension requires separate lifetime evidence.
+The [resource model](0034.001-resource-effects.rfc.md) and
+[script boundary](0034.002-typed-ibex-modules.rfc.md) are relevant
+to Ibex3 and Expose as well as Exact3.
+
+[observed] [Graphemes](0036-exact3-graphemes.research.md) and
+[writer ergonomics](0037-writing-k.research.md) exposed different
+empty results, a terminator even for empty text, and refusal following
+partial writes. [Verification trials](0039-verifying-k.research.md#results-on-2026-12-13)
+found incorrect final cells and queue changes through direct tests.
+The isolated stricter mode rejected seven additional cases.
+A checked bound does not prove which values were written or whether
+a scheduler will observe the right contents. The [mutable contents
+study](0039.005-proving-mutable-contents.research.md) keeps those
+questions separate.
+
+[inferred] Keep Lean and forced-check runs, direct value oracles,
+misuse tests, refusal and cancellation traces, and real host comparisons.
+Check count, order, offsets, old data, references and errors, including
+retries after failure. A reviewed proof of portable K cannot certify
+native instructions, host resource accounting or ABI layout.
+This matters especially for the low-level OS target.
+
+[observed] [Shared box runs](0038-exact3-line-breaking.research.md#shared-box-runs)
+cut the nested case by 11% versus shipping Rust in the longer repeat.
+No comparison against tuned Rust cleared in either run. Small budgets
+limited batching. The more recent [framework studies](0040-exact3-port.research.md)
+found similar reversals in layout units, CSS parsing, grid masks, motion
+and spring. Packing data or replacing a search often helps both
+languages. Copying a row or issuing one call per item can dominate.
+A caller-visible change to progress or error order invalidates a win.
+
+[observed] In the [game](0040.001-game-workspace.research.md) the
+repeated integrated Drift measurements regressed about 24% and 30%
+even with faster standalone trigonometry. The frozen streaming music
+experiment cut scheduler time by 58.52% against shipping Rust and
+measured +13.74% against improved Rust with an interval spanning zero.
+The 96 Wasm audio blocks matched. Android and x86 execution cannot be
+inferred from those checks. The [decimal port](0040-exact3-port.research.md#decimal-input)
+exchanged long-input heap activity for larger stack frames. The stock
+long-input time fell, yet the Rust standard parser was much faster.
+The original Rust package also optimizes Wasm footprint.
+
+[inferred] Compare the equivalent algorithm in both languages, including
+allocation, code size, stack, charge and integrated tail cost. Keep
+assembly inspection, explicit layout and specialized library algorithms
+available. Neither a general optimizer project nor a new multiply-high
+intrinsic follows from these comparisons. The reciprocal ladder is one
+credible demand for constant tables. First measure a generated helper
+and the exact same arithmetic in Rust. More vector operations need an
+actual shared hot loop and matching exceptional inputs.
+
+## Authoring evidence
+
+[observed] In the pre-music K example snapshot 157 declarations begin
+with const. The [geometry](../examples/game/geometry.lsrk) and
+[turn](../examples/game/turn.lsrk) files together have 30 local let
+bindings annotated with a floating type and a numeric initializer.
+These are text counts. A typed local is often the best home for a
+single-use number. A named scale, limit or coefficient used by several
+functions should not need repeated local declarations.
+
+[observed] The pre-change K CLI accepted constants written as a u8
+literal 256, a bool initialized by 7, a u32 initialized by −1 and a
+checked maximum u32 plus one. The old evaluator in elaborate_expr.rs
+masked every intermediate. A u32 constant shift used a six-bit count
+mask while Pilot and C use five. The same compiler rejected
+`const SCALE: f32=0.01` with LSR0114. See the single-return probes
+in Laser-Exact3.ANQppM/language/{probe.sh,before}.
+
+[observed] The [sibling module experiment](0040.001.000-native-record-imports.rfc.md)
+tried to share GameSip. A public function inaccessible to K because
+of its record signature was reported as missing. The scalar facade
+was sufficient for the experiment. Importing a record by matching its
+name to a local definition would lose nominal identity.
+
+[inferred] Stable private helpers, explicit statuses and accurate
+feedback make parallel work cheaper to correct. Preserve the existing
+scalar and slice module surface for now. A new record ABI, generalized
+ownership syntax, implicit row copy elision, broader claims about
+verification and mandatory strict mode each need evidence outside
+this study. Several callers construct wide records by hand. Try ordinary
+constructors and measure materialization before designing field
+projection syntax. A small change here must protect the
+[subsecond incremental goal](0034-k-systems-architecture.research.md).
+Test one-module edits and dependent builds separately. No existing
+sample establishes a full Exact3 build time or a human productivity
+advantage over Rust.
+
+[observed] A second count found 11 zeroes, eight ones, three halves
+and three twos among those 30 local bindings. Their names do not
+justify a language change by themselves. A text scan of the Rust pin
+found 471 one-line floating constants. Of these, 322 had a simple
+decimal initializer. Excluding the four spellings above, 150 had at
+least two other occurrences of their name in the same file, across
+101 files. A name occurrence is not necessarily a use. See
+Laser-Exact3.ANQppM/language/{stock.py,float.json}, including
+FIELD in game/fixtures/greybox/src/lib.rs and CELL in
+game/trials/compare/src/forest/grove.rs. The case for a trial rests on
+those domain parameters and the direct port failure. Neither count
+establishes authoring throughput.
+
+[observed] The native pre-change probes in language/before.values
+returned zero for u8 256, maximum u32 plus one and the width shift.
+A boolean initialized by 7 returned true and u32 −1 yielded all ones.
+All returned success. No overflow site reached the verifier for the
+constant addition. No previous published performance result has been
+attributed to this bug.
+
+## Parallel handoff
+
+[inferred] Pin one source snapshot and compiler. Partition by ownership
+of state and publication, with one writer per shared interface.
+A useful handoff includes an invocable adapter, the remaining Rust
+responsibilities, the reference case that would catch the worst
+mistake, and the measured cost. A scheduler and a codec can proceed
+independently when the buffer lifetime, charge and failure convention
+are explicit. Reconcile revisions before adding any results together.
+Keep progress on implementation distinct from production adoption.
+
+## Cross-target follow-up
+
+[observed] A review of the usize assumption led to an executed
+[width counterexample](0041.003-portable-width.rfc.md). This takes
+priority alongside the integer check. The former constant-only
+restriction would leave dynamic calls open to disagreement.
+
+[inferred] Adapt existing differential examples for each subsystem. For instance the flex test must
+compare each return, remaining charges, reference balance, previous
+publication and retry. An unexpected trap aborts that unpublished
+job. Exact work on that failed call is unknown, so do not resume
+or claim accounting parity. A streaming decoder instead compares
+samples, errors, queue state and clock advances. Neither oracle can
+substitute for the other. Preserve paired timings against tuned Rust
+at both boundaries and publish the outstanding cases with each port.
+
+## Review and decisions
+
+[confirmed] On 2026-12-14 Charlie Cheever selected Laser K for new
+work and requested publication to GitHub. The port trials remain
+experimental. This decision selects the language direction.
+
+[observed] Each round used the same packet independently for Astra
+6.3, Fable through Claude CLI and Neon through OpenRouter. The records
+include the input digests. The last round included the new width RFC
+after the earlier reviews challenged the constant-only approach.
+
+| Scope | Astra 6.3 | Fable | Neon |
+|---|---|---|---|
+| Research and first three proposals | [Review](reviews/0041-language142.astra.md) | [Review](reviews/0041-language142.fable.md) | [Review](reviews/0041-language142.neon.md) |
+| Revised rules and evidence | [Review](reviews/0041-language143.astra.md) | [Review](reviews/0041-language143.fable.md) | [Review](reviews/0041-language143.neon.md) |
+| All four, including native widths | [Review](reviews/0041-language144.astra.md) | [Review](reviews/0041-language144.fable.md) | [Review](reviews/0041-language144.neon.md) |
+
+[inferred] These are author decisions after testing. The RFCs remain Draft.
+
+| Change | Decision and evidence |
+|---|---|
+| [Integer constants](0041.000-constant-checks.rfc.md) | Keep. Correct silent truncation and require explicit wrapping. All 157 existing declarations replayed unchanged. |
+| [Floating constants](0041.001-floating-constants.rfc.md) | Revise and keep finite named literals with a rounding check. The same bits on two targets and fewer edit sites justify the limited feature. |
+| [Import errors](0041.002-sibling-diagnostics.rfc.md) | Keep. Identify the failing argument or result of a visible function. Private names still appear absent. |
+| [Width choice](0041.003-portable-width.rfc.md) | Keep explicit widths. Withdraw the constants-only workaround. The [checked adapter](../examples/counts/README.md) handles native sizes today. |
+
+[inferred] Neon favored postponing named floats. Astra and Fable
+raised conditions on spelling, rounding and use. Reading the original
+decimal, rejecting disagreement and testing repeated domain parameters
+addresses the observed problem within existing syntax. The trial has
+no evidence of a general productivity win. The panel also challenged
+the costs of crossing the boundary. Prioritize complete calls with
+real ownership and compare to improved Rust before expanding the ABI.
+
+## Build cost
+
+[observed] A release executable with twelve sibling imports had twelve
+paired measurements per case after a warmup, with shuffled order and
+checked output. Both compilers rebuilt the executable. The edit changed
+one provider's constant. Times include the native link. The ranges are
+the third through tenth ordered pairwise changes, with negative values
+favoring the revised compiler. See Laser-Exact3.ANQppM/language/modules.py.
+
+| Case | Before ms, median | Revised ms, median | Paired median change | Range |
+|---|---:|---:|---:|---:|
+| Empty cache | 438.10 | 440.24 | +0.8% | −1.3% to +5.5% |
+| Warm | 292.03 | 281.39 | −3.7% | −7.6% to +3.8% |
+| One edit | 294.22 | 277.34 | −3.6% | −10.0% to +0.8% |
+
+[observed] This compared the package of changes before a final duplicate
+diagnostic cleanup. All three ranges include zero. A small local build
+cannot establish the Exact3 incremental goal or a comparison with Rust.
+
+## Starting point for the next coordinator
+
+[observed] The final compiler suite passed 292 tests, with seven
+ignored. The [combined framework overlay](../examples/exact3/README.md)
+on Exact3 `d446a92f8d1c2ada8818030356a47d1a8decef19` passed 1,075
+checks with 38 ignored. The additional unit_throughout audit failed
+with the same five findings as stock Rust. The [game checkpoint](../examples/game/README.md)
+is separate. A fresh native spatial replay matched 300,000 transformed
+boxes and 100,000 mixed queries, including the signed-zero cases.
+The game release layout assertion still fails in both builds. Sixteen
+game Rust files have partial experiments, one has an adapter and 2,069
+are untouched. No whole Rust crate has been replaced.
+
+[inferred] Pin the K commit and the Exact3 revision above. Reproduce
+one integrated comparison before splitting new work. Assign complete
+ownership boundaries. Keep the placement extension separate until
+failure accounting is resolved. Refresh spring and column costs after
+their revisions. Start game profiling with the grid and predicate calls.
+Keep the Rust path available until every primary comparison clears
+parity, including uncertainty and memory cost. Further experimental
+ports can proceed after correctness, ownership and baseline measurements.

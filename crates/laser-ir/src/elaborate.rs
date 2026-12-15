@@ -68,7 +68,8 @@ pub(crate) struct FnSigInfo {
 pub(crate) struct Elaborator<'a> {
     pub(crate) k_imports: bool,
     pub(crate) module_name: &'a str,
-    src: &'a str,
+    pub(crate) src: &'a str,
+    pub(crate) invalid_constants: BTreeMap<String, Ty>,
     diags: &'a mut Vec<Diagnostic>,
     pub(crate) consts: Vec<ConstDef>,
     pub(crate) const_by_name: BTreeMap<String, (String, Ty, ConstVal, bool)>,
@@ -93,6 +94,7 @@ impl<'a> Elaborator<'a> {
             module_name,
             src,
             diags,
+            invalid_constants: BTreeMap::new(),
             consts: Vec::new(),
             const_by_name: BTreeMap::new(),
             imported_roms: Vec::new(),
@@ -410,27 +412,31 @@ impl<'a> Elaborator<'a> {
                     self.externs.push((e.name.clone(), fs));
                 }
                 Item::Const(c) => {
+                    let prior_errors = self.diags.len();
                     let ty = self.resolve_type(&c.ty, ParamMode::In);
-                    if let Some(val) = self.eval_const_expr(&c.value, ty) {
-                        self.const_by_name.insert(
-                            c.name.clone(),
-                            (self.module_name.to_string(), ty, val.clone(), false),
-                        );
-                        self.consts.push(ConstDef {
-                            name: c.name.clone(),
-                            is_pub: c.is_pub,
-                            ty,
-                            value: val,
-                            span: c.span,
-                        });
-                    } else {
-                        self.err(
-                            "LSR0114",
-                            c.span,
-                            format!("const `{}` initializer is not a valid constant expression", c.name),
-                            Some("Use scalar literals, arithmetic/bitwise ops over prior consts, or a byte-string literal `b\"...\"`.".into()),
-                        );
+                    if ty == Ty::Hole {
+                        if self.diags.len() == prior_errors {
+                            self.err("LSR0114", c.span, "constant requires a resolved type", None);
+                        }
+                        self.invalid_constants.insert(c.name.clone(), ty);
+                        continue;
                     }
+                    let val = match self.eval_const_expr(&c.value, ty) {
+                        Ok(value) => value,
+                        Err(failure) => {
+                            self.invalid_constants.insert(c.name.clone(), ty);
+                            self.err(failure.code, failure.span,
+                                format!("invalid constant {}. {}", c.name, failure.reason), None);
+                            continue;
+                        }
+                    };
+                    self.const_by_name.insert(
+                        c.name.clone(),
+                        (self.module_name.to_string(), ty, val.clone(), false),
+                    );
+                    self.consts.push(ConstDef {
+                        name: c.name.clone(), is_pub: c.is_pub, ty, value: val, span: c.span,
+                    });
                 }
                 Item::Fn(f) => {
                     let id = FnId(self.fn_sigs.len() as u32);
@@ -552,7 +558,17 @@ impl<'a> Elaborator<'a> {
                 "u32" => Ty::Scalar(ScalarTy::U32),
                 "i64" => Ty::Scalar(ScalarTy::I64),
                 "u64" => Ty::Scalar(ScalarTy::U64),
-                "usize" => Ty::Scalar(ScalarTy::Usize),
+                // @ref LLP 0041.003#width-mismatch — a target cannot
+                // silently store a narrower value than Pilot verified.
+                "usize" => {
+                    // The signature and body passes both resolve parameters.
+                    let message = "usize has no portable width in Laser";
+                    if !self.diags.iter().any(|d| d.span == *span && d.message == message) {
+                        self.err("LSR0105", *span, message,
+                            Some("Choose u32 or u64 and check conversions at the host boundary."));
+                    }
+                    Ty::Hole
+                }
                 "f32" => Ty::Scalar(ScalarTy::F32),
                 "f64" => Ty::Scalar(ScalarTy::F64),
                 "StrSlice" => Ty::Slice {
@@ -768,6 +784,7 @@ impl<'a> Elaborator<'a> {
             scopes: vec![BTreeMap::new()],
             ret_ty,
             tmp_counter: 0,
+            in_contract: false,
         };
 
         let mut param_ids = Vec::new();
@@ -854,5 +871,6 @@ pub(crate) struct FnElab<'a, 'b> {
     pub(crate) scopes: Vec<BTreeMap<String, LocalId>>,
     pub(crate) ret_ty: Ty,
     pub(crate) tmp_counter: u32,
+    pub(crate) in_contract: bool,
 }
 

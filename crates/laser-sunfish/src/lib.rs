@@ -296,6 +296,13 @@ impl SunfishCache {
         for c in &module.consts {
             if c.is_pub {
                 match &c.value {
+                    // @ref LLP 0041.001#trial-rules — preserve both zero signs.
+                    ConstVal::F32(bits) => {
+                        let _ = writeln!(s, "const:{}:f32={bits:08x}", c.name);
+                    }
+                    ConstVal::F64(bits) => {
+                        let _ = writeln!(s, "const:{}:f64={bits:016x}", c.name);
+                    }
                     ConstVal::Int(n) => {
                         let _ = writeln!(s, "const:{}:{:?}:i={n}", c.name, c.ty);
                     }
@@ -356,6 +363,12 @@ impl SunfishCache {
         }
         for c in &module.consts {
             match &c.value {
+                ConstVal::F32(bits) => {
+                    let _ = writeln!(s, "c:{}:pub={}:f32={bits:08x}", c.name, c.is_pub);
+                }
+                ConstVal::F64(bits) => {
+                    let _ = writeln!(s, "c:{}:pub={}:f64={bits:016x}", c.name, c.is_pub);
+                }
                 ConstVal::RomBytes(bs) => {
                     let h = blake3_hex(bs);
                     let _ = writeln!(s, "rom:{}:pub={}:len={}:h={h}", c.name, c.is_pub, bs.len());
@@ -1241,4 +1254,31 @@ int main(void) {
         );
         let _ = fs::remove_dir_all(&cache_dir);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn floating_constant_hashes_preserve_sign_width_and_visibility() {
+    // @ref LLP 0041.001#trial-rules — identical private interfaces
+    // must remain reusable across a private constant edit.
+    let digest = |decl: &str| {
+        let m = laser_ir::elaborate_source("measure", decl);
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        (
+            SunfishCache::compute_lsri_bytes(&m),
+            SunfishCache::compute_normalized_ir_hash(&m, &[]),
+        )
+    };
+    let zero = digest("pub const A: f32 = 0.0");
+    let neg = digest("pub const A: f32 = -0.0");
+    let wide = digest("pub const A: f64 = 0.0");
+    assert_ne!(zero.0, neg.0);
+    assert_ne!(zero.1, neg.1);
+    assert_ne!(zero.0, wide.0);
+    assert_ne!(zero.1, wide.1);
+    assert_eq!(zero, digest("pub const A: f32 = 0.00"));
+    let p = digest("const A: f64 = 0.0");
+    let n = digest("const A: f64 = -0.0");
+    assert_eq!(p.0, n.0);
+    assert_ne!(p.1, n.1);
 }

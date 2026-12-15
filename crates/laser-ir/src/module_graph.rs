@@ -428,7 +428,7 @@ pub(crate) fn elaborate_sources(
     // immutable dependency interfaces. Keep DFS order for diagnostics,
     // cycles and object publication regardless of the shape of each wave.
     let mut interfaces = BTreeMap::<String, ModuleInterface>::new();
-    let mut results = Vec::with_capacity(topo.len());
+    let mut results: Vec<(usize, IrModule, Vec<String>, Vec<Diagnostic>)> = Vec::with_capacity(topo.len());
     let parallel = k && diags.is_empty() && workers > 1 && topo.len() >= 8;
     let groups = dependency_groups(&topo, &parsed_deps, parallel);
     for group in groups {
@@ -436,6 +436,8 @@ pub(crate) fn elaborate_sources(
             let name = &topo[index];
             let (ir, dep_names, global) = elaborate_one(
                 name, &sources[name], &parsed_deps, &interfaces, k,
+                |dep, sym| results.iter().find(|(_, m, ..)| m.name == dep)
+                    .and_then(|(_, m, ..)| crate::k_program::exclusion(m, sym)),
             );
             let iface = if k { crate::k_program::k_interface(&ir) } else { extract_interface(&ir) };
             (index, ir, dep_names, iface, global)
@@ -479,6 +481,7 @@ fn elaborate_one(
     parsed_deps: &Dependencies,
     interfaces: &BTreeMap<String, ModuleInterface>,
     k: bool,
+    exclusion: impl Fn(&str, &str) -> Option<String>,
 ) -> (IrModule, Vec<String>, Vec<Diagnostic>) {
     let mut imported_ifaces: Vec<(ModuleInterface, Vec<String>, Span)> = Vec::new();
     let mut dep_names = Vec::new();
@@ -488,12 +491,28 @@ fn elaborate_one(
             if let Some(iface) = interfaces.get(dep) {
                 dep_names.push(dep.clone());
                 // Verify every explicitly listed symbol is actually exported by `dep`!
+                let mut admitted = Vec::new();
                 for sym in syms {
                     let exists = iface.consts.contains_key(sym)
                         || iface.records.contains_key(sym)
                         || iface.sums.contains_key(sym)
                         || iface.functions.contains_key(sym);
+                    if exists || !k {
+                        admitted.push(sym.clone());
+                    }
                     if !exists {
+                        // @ref LLP 0041.002#import-failures — rejected names
+                        // are never admitted, so cannot also be unused.
+                        if let Some(why) = k.then(|| exclusion(dep, sym)).flatten() {
+                            import_errors.push(Diagnostic {
+                                code: "LSR0203",
+                                severity: Severity::Error,
+                                span: *sp,
+                                message: format!("public symbol {dep}.{sym} cannot be imported into K because {why}"),
+                                hint: Some("Keep the call in its defining module or expose a scalar result with scalar or slice arguments.".into()),
+                            });
+                            continue;
+                        }
                         import_errors.push(Diagnostic {
                             code: "LSR0203",
                             severity: Severity::Error,
@@ -507,7 +526,7 @@ fn elaborate_one(
                         });
                     }
                 }
-                imported_ifaces.push((iface.clone(), syms.clone(), *sp));
+                imported_ifaces.push((iface.clone(), admitted, *sp));
             }
         }
     }

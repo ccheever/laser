@@ -1171,3 +1171,6 @@ fn bad_mut_from_let() -> u32 {
         );
     }
 }
+
+#[cfg(test)]
+mod constant_tests;

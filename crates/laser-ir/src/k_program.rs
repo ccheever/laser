@@ -236,11 +236,43 @@ fn restrict_interface(iface: &mut ModuleInterface, module: &IrModule) {
             .functions
             .iter()
             .any(|def| def.is_pub && &def.name == name)
-            && matches!(f.ret_ty, Ty::Scalar(_))
-            && f.params.iter().all(|(_, _, ty, project)| {
-                !project && matches!(ty, Ty::Scalar(_) | Ty::Slice { .. })
-            })
+            && excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()
     });
+}
+
+// @ref LLP 0041.002#import-failures — never put a nominal name or
+// signature into the error. The export filter uses this same predicate.
+fn excluded(ret: Ty, params: impl Iterator<Item = (Ty, bool)>) -> Option<String> {
+    if !matches!(ret, Ty::Scalar(_)) {
+        return Some("its result is not scalar".into());
+    }
+    for (index, (ty, project)) in params.enumerate() {
+        if project {
+            return Some(format!("argument {} is projected", index + 1));
+        }
+        if !matches!(ty, Ty::Scalar(_) | Ty::Slice { .. }) {
+            return Some(format!("argument {} is neither a scalar nor a slice", index + 1));
+        }
+    }
+    None
+}
+
+// Consult source declarations only on the error path. ABI visibility
+// is independent of K visibility, even if the object is already cached.
+pub(crate) fn exclusion(module: &IrModule, name: &str) -> Option<String> {
+    if let Some(f) = module.functions.iter().find(|f| f.is_pub && f.name == name) {
+        return excluded(f.ret_ty, f.params.iter().map(|id| {
+            let p = &f.locals[id.0 as usize];
+            (p.ty, p.is_project)
+        }));
+    }
+    if module.sums.iter().any(|s| s.is_pub && s.name == name)
+        || module.records.iter().any(|r| r.is_pub && r.name == name)
+        || module.consts.iter().any(|c| c.is_pub && c.name == name)
+    {
+        return Some("only functions can be imported".into());
+    }
+    None
 }
 
 fn check_names(program: &mut ProgramIr, linkage: Linkage) {
@@ -315,6 +347,20 @@ mod tests {
         let graph = compare(&dir).unwrap();
         assert_eq!(graph.modules.len(), 68);
         assert!(!graph.has_errors(), "{:?}", graph.diagnostics);
+        write(
+            "provider17",
+            "record Hidden:\n\tfield: u32\npub fn get17(x: Hidden) -> u32:\n\treturn x.field\n",
+        );
+        let restricted = compare(&root).unwrap();
+        let middle = restricted.modules.iter().find(|m| m.name == "middle17").unwrap();
+        assert!(middle.diagnostics.iter().any(|d| {
+            d.code == "LSR0203" && d.message.contains("argument 1")
+        }));
+        assert!(!middle.diagnostics.iter().any(|d| d.code == "LSR0202"));
+        write(
+            "provider17",
+            "from \"shared.lsrk\" import seed\npub fn get17(x: u32) -> u32:\n\treturn seed(x)^17\n",
+        );
         write("unused", "broken source\n");
         assert_eq!(compare(&root).unwrap().modules.len(), 68);
         assert!(compare(&dir).unwrap_err().contains("unused.lsrk"));
@@ -350,4 +396,71 @@ mod tests {
         );
         fs::remove_dir_all(dir).unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn restricted_diagnostics_only_describe_public_functions() {
+    // @ref LLP 0041.002#import-failures — use the same graph for each
+    // visibility edit. A private ABI entry is not a K-public declaration.
+    let dir = std::env::temp_dir().join(format!("laser-k-restrict-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let entry = dir.join("entry.lsrk");
+    fs::write(
+        &entry,
+        "from \"provider.lsrk\" import ok, see\npub fn main() -> u32:\n\treturn ok(1)\n",
+    )
+    .unwrap();
+    let check = |decl: &str| {
+        let text = format!("pub fn ok(x: u32) -> u32:\n\treturn x\n{decl}");
+        fs::write(dir.join("provider.lsrk"), text).unwrap();
+        let p = load(&entry, 1).unwrap();
+        let m = p.modules.iter().find(|m| m.name == "entry").unwrap();
+        assert_eq!(m.diagnostics.len(), 1, "{:?}", m.diagnostics);
+        let d = m.diagnostics[0].clone();
+        assert_eq!(d.code, "LSR0203");
+        assert_eq!(p.k_sources["entry"].origin(d.span).unwrap().line, 1);
+        assert!(!format!("{d:?}").contains("Private"));
+        d
+    };
+    let absent = check("");
+    let private = "fn see(x: u32) -> u32:\n\treturn x\n";
+    assert_eq!(format!("{absent:?}"), format!("{:?}", check(private)));
+    assert_eq!(
+        format!("{absent:?}"),
+        format!("{:?}", check(&format!("@export_abi\n{private}")))
+    );
+    let result = "record Private:\n\tx: u32\npub fn see(x: Private) -> Private:\n\treturn x\n";
+    assert!(check(result).message.contains("result is not scalar"));
+    let param = "record Private:\n\tx: u32\npub fn see(x: u32, q: Private) -> u32:\n\treturn q.x\n";
+    assert!(check(param).message.contains("argument 2"));
+    assert_eq!(
+        format!("{absent:?}"),
+        format!("{:?}", check(&param.replace("pub fn see", "fn see")))
+    );
+    assert!(check(param).message.contains("argument 2"));
+    assert_eq!(
+        excluded(Ty::Scalar(crate::ScalarTy::Unit), std::iter::empty()),
+        None
+    );
+    assert!(
+        excluded(
+            Ty::Scalar(crate::ScalarTy::U32),
+            [(Ty::Scalar(crate::ScalarTy::U32), true)].into_iter()
+        )
+        .unwrap()
+        .contains("projected")
+    );
+    assert!(
+        excluded(
+            Ty::Slice {
+                elem: crate::ScalarTy::U8,
+                writable: false
+            },
+            std::iter::empty()
+        )
+        .unwrap()
+        .contains("result")
+    );
+    fs::remove_dir_all(dir).unwrap();
 }

@@ -532,6 +532,8 @@ pub struct IrIntArm {
 /// immediates; ROM byte slices emit a single module-scope `const uint8_t[]` symbol!
 #[derive(Clone, Debug)]
 pub enum ConstVal {
+    F32(u32),
+    F64(u64),
     Int(i128),
     Bool(bool),
     Byte(u8),

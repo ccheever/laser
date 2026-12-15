@@ -1211,5 +1211,5 @@ when a combined build returns the expected result via Rust.
 
 [inferred] Keep all three as partial experiments. Preserve the cheaper
 Rust controls for remeasurement. No production replacement follows from
-these trials. The following cross-port study
+these trials. The [cross-port study](0041-before-parallel-ports.research.md)
 collects language changes prompted by the combined evidence.
