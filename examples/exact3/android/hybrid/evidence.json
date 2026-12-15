@@ -83,6 +83,8 @@
     "colours/material.lsrk",
     "colours/dynamic_colours.lsrk",
     "colours/scopes.lsrk",
+    "vendor/base/order.lsrk",
+    "shared/nodes_api.lsrk",
     "media/vendor/base/libm/cube.lsrk",
     "media/vendor/base/libm/fused.lsrk",
     "media/vendor/base/libm/integral.lsrk",
@@ -157,12 +159,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3545,
-      "residual": 2703
+      "approved": 3574,
+      "residual": 2724
     },
     "wasm32": {
-      "approved": 3545,
-      "residual": 2703
+      "approved": 3574,
+      "residual": 2724
     }
   },
   "differential": {
@@ -748,6 +750,49 @@
           "wasm32"
         ]
       }
+    },
+    "seams": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "tests": 7,
+      "wasm": 7,
+      "lean": {
+        "native": {
+          "approved": 203,
+          "residual": 82
+        },
+        "wasm32": {
+          "approved": 203,
+          "residual": 82
+        }
+      },
+      "native": {
+        "comparisons": 1000000,
+        "short": 25322,
+        "clears": 7875,
+        "growths": 13
+      },
+      "mechanical": {
+        "nodes.lsrk": {
+          "tried": 145,
+          "refused": 137,
+          "equivalent": 8
+        },
+        "nodes_api.lsrk": {
+          "tried": 53,
+          "refused": 53,
+          "equivalent": 0
+        }
+      },
+      "fresh": false,
+      "commands": [
+        "$LASER test cases.lsrk",
+        "$LASER build cases.lsrk --release --lean --static-lib libsets.a --emit-abi abi",
+        "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+        "node $ROOT/shared/oracle/tests.js",
+        "rustc --edition=2021 -O $ROOT/shared/oracle/compare.rs -L . -l static=sets -o compare",
+        "./compare"
+      ]
     }
   }
 }

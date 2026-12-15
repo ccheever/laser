@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-BTreeSet<u32> node membership	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/transforms.rs,android/hybrid/src/vectors.rs,android/hybrid/src/video.rs	6184	published
+BTreeSet<u32> node membership	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/transforms.rs,android/hybrid/src/vectors.rs,android/hybrid/src/video.rs	6184	adopted
 Session delta_buf	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	5085	open
 Session error	payload	android/hybrid/src/deadlines.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/window.rs	3859	open
 Session prev_gesture_styles	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs	3859	open

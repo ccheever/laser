@@ -828,3 +828,20 @@ The remaining edits relax preconditions outside that domain.
 The media check passed 61 capture and 61 adapter tests, 386 fixed
 vectors, 15 three-arm tests, 12 bypasses and 14 directed edits.
 The shared storage change preserves the four million media comparisons.
+
+### Combined verification after node membership
+
+The combined run passed all 14 groups. Each joined target had
+3,574 sites approved and 2,724 residual. All 178 hostless cases
+passed with 12 ignored, plus 12 passed and one ignored under
+the alternate tab policy. The 15 lead and navigation bypasses
+and 193 group bypasses failed their paired Rust tests. The
+group totals were 156 three-arm tests, 6,881 vectors replayed
+through wasm32, 32 million primary native comparisons and 224
+directed changes. The unchanged mechanical reports account
+for 2,022 refused edits out of 2,053. The shared harness adds
+seven tests, one million comparisons and 190 of 198 rejected edits.
+Two of the ten source files in the membership inventory moved to
+complete, video.rs with 165 lines and vectors.rs with 308.
+They remain at rung 2. Totals across the 74 paths are eight
+complete, six replayed, 42 partial and 18 untouched.
