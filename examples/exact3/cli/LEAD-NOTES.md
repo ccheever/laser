@@ -101,8 +101,12 @@ translation calls. See `admission/context.lsrk` for the joined consumer.
 The consumer in admission/context.lsrk removes the context dependency from `cli/src/ops/check_admit.rs`
 (426) and `cli/src/ops/check.rs` (417). The consumer passed
 264 whole-plan cases and eight skip or replacement checks. See the
-focused results in admission/context-comparison.json. The group still
-owns callback collection in check.rs.
+focused results in admission/context-comparison.json. The joined check and
+consumer sweep free check_admit.rs (426) at rung 2. The source keeps
+the borrowed Rust signatures for caller compatibility. The group still
+owns callback collection in check.rs (417). The two Sites and guidance
+entries in SEAMS.tsv preserve the original dependency list. Their
+remaining Rust producer is check.rs.
 
 ## release
 

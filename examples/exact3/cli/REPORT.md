@@ -12,7 +12,7 @@ join at the last local integration check.
 |---|---:|---:|---|
 | 0 | 34 | 12,556 | 16 source files and 18 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 29 | 6,160 | Eleven complete sources, twelve partial sources and six replayed test files |
+| 2 | 29 | 6,160 | Twelve complete sources, eleven partial sources and six replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -28,6 +28,23 @@ All three hosts.rs tests run against the K parser and table generator.
 The parser replay includes the five synthetic and three real commands.
 Session dispatch remains Rust. All ten tests in fix.rs and the single
 fix_scenario.rs case passed through the K file and input controllers.
+
+## Shared module results
+
+Four adopted admission interfaces cover three files totaling 1,999
+distinct lines. One source, cli/src/ops/check_admit.rs (426 lines),
+is complete at rung 2. The host retains only caller arguments,
+provider conversions and requested calls for this source. The two
+remaining consumers, check.rs (417) and release.rs (1,156), still
+own work in Rust. SEAMS.tsv keeps the original waiting paths and
+line counts so overlapping interfaces cannot inflate the total.
+The external CompileSession request is still in NEEDS.md.
+
+The consumer sweep progressed from 29 to 38 to 39 refusals in 40
+mutations. The extra pure clipboard lookup is equivalent. See
+admission/research.md for the independent reruns of stalled Node
+processes and mutation-survivors.tsv for the equivalence argument.
+Neither partial caller gets file credit for this change.
 
 ## Checks
 
@@ -90,7 +107,7 @@ The 14:42 Pacific combined check included the admission consumer.
 With RUST_TREE unset, 6,097 tests passed on each arm, plus 46,465
 Wasm calls, 13 layout tests and seven shared admission tests. Both
 joined targets approved 6,499 sites and kept 3,749 runtime checks.
-The 15:00 rerun added the boundary probes. It passed 6,100 tests
+The 15:00 and 15:09 reruns included the boundary probes. It passed 6,100 tests
 per arm and 46,466 Wasm calls with the same layout and Lean counts.
 The admission component passed 3,285 tests and 18,560 Wasm calls.
 See k-only.json. The full Rust comparison runs separately.

@@ -14,3 +14,4 @@ admission/admit.lsrk	23	>	>=	The single selected cp_lists_repair literal is at m
 admission/admit.lsrk	109	<	<=	The enclosing condition requires unequal byte starts. Equality cannot reach this return.
 admission/overlays.lsrk	21	top!=1	false	A complete scalar sets phase 1 at depth zero. Another pull then returns EOF or trailing input. Parse failures latch in state[7]. Neither can yield the array opener required on the next line.
 admission/overlays.lsrk	38	or	and	Two recognized strings with a repeated key leave one offset zero. A successful root has whitespace, an object or an array at byte zero. Unquoting there fails and returns zero with no published packet.
+admission/context.lsrk	63	ctx.route==6	true	An unconditional pure clipboard lookup on valid provider rows changes no output. xcli_context_call uses its result only for route 6 where the guard is already true. Keep the guard to avoid the extra scan.

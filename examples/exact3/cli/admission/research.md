@@ -471,3 +471,21 @@ used the reserved name out. Renaming the local to rows allowed the build.
 The next sample rejected 38 changes. The remaining malformed input guard
 used two disjunctions. Adding a short plan with a valid site list and
 a valid plan with no result space tests the other disjunction.
+
+The final automatic sample rejected 39 of 40 variants. The surviving
+unconditional clipboard scan has no observable result for named,
+module and send routes. Only the clipboard route reads that predicate.
+The scan is pure on valid provider rows. The guard avoids wasted work.
+See [the sweep](context-mutations.tsv) and the shared survivor ledger.
+
+The Node process for m16 stalled. A direct replay of the identical
+Wasm file with SHA-256 7540852ad8a6b520b81d32ee4adec148fcdb41a2983341d3daf6722f4867db48
+failed its assertion before the stalled child was stopped.
+
+The Node process for m20 stalled. A direct replay of the identical
+Wasm file with SHA-256 f48f918c7db41f88071617f4cad7f7a3182ece52728abe8e655dac4aa8d618bf
+failed its assertion before the stalled child was stopped.
+
+The Node process for m38 stalled. A direct replay of the identical
+Wasm file with SHA-256 5f9f51e2a552dfaff9dbd0a5061f0cc311c6e7347792f431b04673eaaab9d1a9
+failed its assertion before the stalled child was stopped.
