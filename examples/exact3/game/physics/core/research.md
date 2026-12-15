@@ -627,3 +627,32 @@ on each side. The medians excluding the first round were 848,125 ns
 for Rust and 1,166,500 ns through K. The benchmark child used 1,998,848
 bytes peak RSS. The machine was shared during the run. The measurements cover
 only the scratch-charge loop. See [rounds](oracle/bench.txt).
+
+### Final paired runs on 335a4d45
+
+The [evidence](evidence.json) was generated from archives of
+ede540b861a61dd3607b77fdf7bc21198364ae64. Each retained 51,378 entries
+with identical before and after inventories. The ordinary gate passed.
+On native64 and wasm32 the Lean checker approved 1,087 of 1,706 sites.
+The 619 residual checks stay live. The full inventory resolves the
+single decimal import from the preceding public fields declarations.
+Both the raw inventory hash and the resolved source hash are recorded.
+
+Both runs agreed on the 2,599 vectors, 35 million reader cases, 1,200
+step hashes, 120 targeted mutation verdicts and 286 individually
+rejected bypasses. The [sampled audit](oracle/audit.json) rejected
+934 of 951 edits across 26 modules. All 17 surviving edits have
+documented equivalences. None timed out. The ordinary gate also ran
+25 private boundary tests and three full-inventory tests on native and
+Wasm. The dependency tree consists of 280 game and four base files.
+
+The full [tier](oracle/extended.json) and [kept](oracle/drawn.json)
+runs returned matching failures. The combined extended gate preserves
+exit 101. The 2D default results were 305 passed, one failed and 119
+ignored. The 3D results were 459 passed, two failed and 165 ignored.
+The kept scenes had 24 passes and two failures in 2D and 25 passes
+and one failure in 3D. The extra query and layout cases, prescribed
+families, recorders, supplemental tests and solver negative controls
+all matched. Each tier passed seven release allocation cases. This
+run took 2.08 s for Rust and 26.74 s for the adapter in 2D, and 9.67 s
+and 153.63 s respectively in 3D. The adapter is slower on this workload.

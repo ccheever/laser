@@ -122,3 +122,15 @@ for reverse insertion of distinct phase names. The host reads clocks
 and formats the output. The other ten partial rows still name their
 typed Rust dependencies, including the Owed derive and live solver
 operations. No multi-gigabyte allocation was used to test the width limit.
+
+## Final verification
+
+The ordinary check and detached K-only build passed at 335a4d45.
+The two archived runs agreed on all 286 faulted runtime paths. The
+sampled audit rejected 934 edits, with the other 17 accounted for
+in the equivalence table. All 13 new and 107 prior targeted faults
+were rejected. The extended check retained exit 101 for three
+[default failures](oracle/extended.json) and three [kept-scene
+failures](oracle/drawn.json). The unmodified reference and adapter
+agreed on every test outcome and failure assertion. The latest
+[timings and counts](research.md) include the slower adapter runs.

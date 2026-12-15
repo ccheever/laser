@@ -129,7 +129,7 @@ Before staging, the check compares each base file with the latest published
 snapshot. Detached copies verify the same files against the committed SHA-256
 lock. The default run also compares upper and lower mappings for every
 Unicode scalar against Rust. The runtime join selects IEEE min/max ties on
-AArch64 and second-operand ties on x86-64. The full unmodified manifest uses
+AArch64 and second-operand ties on x86-64. The full inventory uses
 the x86-64 default. Use the join for the target host. The
 [edge comparisons](oracle/edges.rs) exercise a million requests and 20,000
 batch sequences, including reuse and duplicate indices. The
@@ -207,7 +207,7 @@ See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 The 3,515 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
 programs use 1,761 lines. The adapter uses 505 Rust and 1,007 Python
-lines. Build, traversal and evidence scripts add 1,086 Python lines.
+lines. Build, traversal and evidence scripts add 1,092 Python lines.
 The checks use 1,504 K lines including shape fixtures, eight lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

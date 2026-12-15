@@ -1,5 +1,5 @@
 {
-  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
@@ -36,6 +36,131 @@
       "command": "cargo test --offline --locked -p exact-game-physics-core",
       "exit": 0,
       "cwd": "$RUST_TREE/game"
+    },
+    {
+      "command": "$LASER build text.lsrk --release --lean --target=native64 --emit-abi textabi",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "clang -O3 -ffp-contract=off -std=c11 -c textabi/text.c -o text.o",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "rustc --edition=2021 -O $CRATE/oracle/unicode.rs -Clink-arg=text.o -o unicode",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$S/unicode",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes $CRATE/oracle/edges.rs -o $S/edges -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/100a30c001581d04/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/debug/libexact_game_physics_core.rlib -Clink-arg=$S/pc.o",
+      "exit": 0,
+      "cwd": "$RUST_TREE/game"
+    },
+    {
+      "command": "$S/edges",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 1,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
     },
     {
       "command": "rustc --edition=2021 -O -Coverflow-checks=yes $CRATE/oracle/decoder.rs -o $S/decoder -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/100a30c001581d04/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/debug/libexact_game_physics_core.rlib -Clink-arg=$S/pc.o",
@@ -618,20 +743,108 @@
       "cwd": "$S"
     }
   ],
-  "source_sha256": "2ec201c0e8dd7d925c53813bc560322b8b7fd42340e7e97a7de4661ecd16aa78",
+  "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
   "native64": {
-    "lean_total_sites": 1704,
+    "lean_total_sites": 1706,
     "lean_approved_sites": 1087,
-    "residual": 617
+    "residual": 619
   },
   "wasm32": {
-    "lean_total_sites": 1704,
+    "lean_total_sites": 1706,
     "lean_approved_sites": 1087,
-    "residual": 617
+    "residual": 619
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "stock_core_passed": 37,
+  "base_snapshot": "006",
+  "case_mappings": 2224128,
+  "edges": {
+    "batch_sequences": 20000,
+    "panics": 14510,
+    "requests": 1000000,
+    "accepted": 344306
+  },
+  "audit_regressions": [
+    {
+      "name": "M1",
+      "file": "math.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "M3b",
+      "file": "query/request.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "M4b",
+      "file": "profile.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "M5",
+      "file": "query/geometry.lsrk",
+      "ieee": null,
+      "first_failure": "trap"
+    },
+    {
+      "name": "M6",
+      "file": "query/request.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "X6",
+      "file": "tier_inputs.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "X11",
+      "file": "query/request.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "X12",
+      "file": "query/geometry.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "levels",
+      "file": "batches.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "order",
+      "file": "batches.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "overfill",
+      "file": "batches.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "bounds",
+      "file": "query/request.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "bias",
+      "file": "math.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    }
+  ],
   "decoder": {
     "seed": 15111065706836454659,
     "outcomes": {
@@ -2373,9 +2586,9 @@
         "--",
         "--test-threads=1"
       ],
-      "threads": 3,
+      "threads": 11,
       "totals": [
-        3,
+        11,
         0,
         0
       ],
@@ -2394,7 +2607,7 @@
       "$S/observe/libpc_bridge.rlib"
     ],
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
-    "bypasses": 171
+    "bypasses": 286
   },
   "boundary_checks": {
     "commands": [
@@ -2428,12 +2641,15 @@
       "ok": true,
       "passed": 25,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 4141.164
+      "failures": [],
+      "elapsed_ms": 4125.374
     },
     "wasm": 25,
     "tests": [
@@ -2494,15 +2710,19 @@
       "ok": true,
       "passed": 3,
       "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 5788.672
+      "failures": [],
+      "elapsed_ms": 5574.086
     },
     "wasm": 3,
-    "sha256": "cdeb5d6cabf80675c840b226c20d18c5b6d33b89065a5c25125dc01cc9a0305a"
+    "sha256": "135ff1dd2aef591d8ddf091f5f175b31714f7c82a18b9a78dee8f5b501fd4588",
+    "flattened_sha256": "41306f0c6f5e8ed928bb907334bb211e36e7955e46c1af5f823f9fe8674f9399"
   },
   "kmutate": {
     "command": [
@@ -2512,8 +2732,8 @@
     "log": "oracle/audit.json",
     "files": 26,
     "seeded": 951,
-    "refused": 932,
-    "equivalent": 19
+    "refused": 934,
+    "equivalent": 17
   },
   "full_suites": {
     "2d": {
@@ -3432,7 +3652,7 @@
     }
   },
   "supplement": {
-    "source_sha256": "2ec201c0e8dd7d925c53813bc560322b8b7fd42340e7e97a7de4661ecd16aa78",
+    "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
     "SWEEP_CASES": "0,1,2,3",
     "2d": {
       "command": [
@@ -3878,7 +4098,7 @@
     }
   },
   "fixtures": {
-    "source_sha256": "2ec201c0e8dd7d925c53813bc560322b8b7fd42340e7e97a7de4661ecd16aa78",
+    "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
     "2d": {
       "prescribed": {
