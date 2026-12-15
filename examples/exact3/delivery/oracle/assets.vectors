@@ -12,6 +12,13 @@ del_path(b"a\x00b")==false
 del_path(b"a\xc2\x85")==false
 del_path(b"a\x7f")==false
 del_path(b"ok/\xe7\x8c\xab")==true
+del_expect_name(pid: 0,attempt: 0,seconds: 0,nanos: 0,expected: b"0-0-0")
+del_expect_name(pid: 123,attempt: 63,seconds: 0,nanos: 7,expected: b"123-7-63")
+del_expect_name(pid: 8,attempt: 1,seconds: 1,nanos: 0,expected: b"8-1000000000-1")
+del_expect_name(pid: 9,attempt: 20,seconds: 123,nanos: 999999999,expected: b"9-123999999999-20")
+del_expect_name(pid: 4294967295,attempt: 63,seconds: 18446744073709551615,nanos: 3,expected: b"4294967295-18446744073709551615000000003-63")
+del_expect_asset(present: true)==7
+del_expect_asset(present: false)==8
 del_expect_cursor(start: 0,mode: 0,distance: 0,negative: false,ok: true,end: 3,expected: b"abc")
 del_expect_cursor(start: 1,mode: 1,distance: 2,negative: true,ok: false,end: 4,expected: b"bcd")
 del_expect_cursor(start: 2,mode: 1,distance: 1,negative: true,ok: true,end: 4,expected: b"bcd")

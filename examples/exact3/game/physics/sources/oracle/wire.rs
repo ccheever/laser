@@ -22,7 +22,11 @@ fn motion(m: Motion, planar: bool) -> [u32; 22] {
     let (tag, a, b) = match m {
         Motion::Fixed => (0, Pose::IDENTITY, Pose::IDENTITY),
         Motion::Advance { previous, current } => (1, previous, current),
-        Motion::Jump { previous, current } => (if previous.is_some() {2} else {3}, previous.unwrap_or(Pose::IDENTITY), current),
+        Motion::Jump { previous, current } => (
+            if previous.is_some() { 2 } else { 3 },
+            previous.unwrap_or(Pose::IDENTITY),
+            current,
+        ),
     };
     let mut words = [0; 22];
     words[..2].copy_from_slice(&[tag, planar as u32]);

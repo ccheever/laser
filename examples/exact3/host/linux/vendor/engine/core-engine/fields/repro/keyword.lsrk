@@ -1,0 +1,3 @@
+@export_abi
+pub fn ce_separator_role(box: bool) -> bool:
+	return box

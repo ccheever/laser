@@ -1,0 +1,85 @@
+// Merge sees branch minima before descent. On a tie advance only
+// the higher node until both cursors reach the same height. A shared
+// node then skips the entire remaining subtree, including after a split.
+@export_abi
+pub fn gc_pages_merge(left, right: Slice[u64], x, y: Slice[u32], shared: bool, order: u32) -> u32:
+	let i=x[0]
+	let j=y[0]
+	if i==0:
+		if j==0: return 0
+		return 2
+	if j==0: return 1
+	let a=x[2*i-1]
+	let b=y[2*j-1]
+	if shared and a==b: return 4
+	if order==0: return 5
+	if order==1: return 1
+	if order==3: return 2
+	if left[a+1]>right[b+1]: return 1
+	if left[a+1]<right[b+1]: return 2
+	return 3
+
+@export_abi
+pub fn gc_pages_same(left, right: Slice[u64], a, b: u64, shared: bool) -> bool:
+	if not shared: return false
+	let x=gc_pages_root(p: left, h: a)
+	let y=gc_pages_root(p: right, h: b)
+	return x!=0 and y!=0 and left[x+3]==right[y+3]
+
+// The hash walk owns its cursor, cache writes and wrapping sums.
+// Only request an encoded row hash for a key on a cold leaf.
+// Each stack frame is (node, next entry, accumulated child hashes).
+@export_abi
+pub fn gc_pages_hash(edit p: Slice[u64], h: u64, edit stack: Slice[u64], cached, resume: bool, value: u64) -> GcPagesRead:
+	facets fuel
+	let a=gc_pages_root(p:, h:)
+	if a==0 or stack.len<52 or p[a+4]!=0: return GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+	if not resume:
+		stack[0]=1
+		stack[1]=p[a+3]
+		stack[2]=0
+		stack[3]=0
+	else:
+		let top=3*as_u32(stack[0])
+		stack[top]=stack[top]+%value
+	var visits: u32=0
+	while stack[0]>0:
+		let top=3*as_u32(stack[0])
+		let node=as_u32(stack[top-2])
+		let at=as_u32(stack[top-1])
+		if cached and p[node+3]!=0:
+			stack[top]=p[node+4]
+		else:
+			if p[node+1]==0 and at==0: visits=visits+1
+			if at<as_u32(p[node+2]):
+				stack[top-1]=as_u64(at+1)
+				if p[node+1]==0: return gc_pages_read(p:, node:, at:, visits:)
+				if stack.len>52: stack[52]=stack[52]+1
+				stack[top+1]=p[node+7+2*at]
+				stack[top+2]=0
+				stack[top+3]=0
+				stack[0]=stack[0]+1
+				continue
+			p[node+4]=stack[top]
+			p[node+3]=1
+		stack[0]=stack[0]-1
+		if top==3: return GcPagesRead(key: stack[top], slot: 0, kind: 0, visits:)
+		stack[top-3]=stack[top-3]+%stack[top]
+	return GcPagesRead(key: 0, slot: 0, kind: 3, visits: 0)
+
+// Generic ABI payload bindings. A free typed cell contains the next
+// one-based link. A new root inherits the list, but never a fault.
+@export_abi
+pub fn gc_pages_ticket(p: Slice[u64], h: u64) -> u32:
+	let a=gc_pages_root(p:, h:)
+	if a==0: return 4294967295
+	if p[a+6]==0: return as_u32(p[a+2])
+	return as_u32(p[a+6]-1)
+
+@export_abi
+pub fn gc_pages_bind(edit p: Slice[u64], h: u64, removed: bool, id, link: u32) -> u32:
+	let a=gc_pages_root(p:, h:)
+	let prev=as_u32(p[a+6])
+	if removed: p[a+6]=as_u64(id)+1
+	else: p[a+6]=as_u64(link)
+	return prev

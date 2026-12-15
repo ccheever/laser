@@ -28,3 +28,17 @@ reserve-size	if reason!=0: return reason	if true: return reason
 rollover	if (s[1]&4)!=0: batch[1]	if false: batch[1]
 shader-short	source.len>dst.len	false
 shader-exact	source.len>dst.len	source.len>=dst.len
+world-w	w<=zero	w<zero
+behind	if w<=zero: return 1	if w<=zero: return 0
+midpoint	if corner==8: return	if false: return
+corner	((corner>>axis)&1)!=0	((corner>>axis)&1)==0
+eye-y	p.x+f32_from_bits(m[4+r])	p.x-f32_from_bits(m[4+r])
+eye-z	p.y+f32_from_bits(m[8+r])	p.y-f32_from_bits(m[8+r])
+eye-offset	p.z+f32_from_bits(m[12+r])	p.z-f32_from_bits(m[12+r])
+prior-claim	if at==keep: return true	if false: return true
+release-pass	if pass==0 or early:	if true:
+late-failure	else if pass==1:	else if false:
+early-failure	else if pass==1:	else if true:
+transfer	if pass==0 or at==GMSH_NONE	if pass!=0 or at==GMSH_NONE
+leaving-model	rows[at+1]!=model	rows[at+1]==model
+leaving-part	rows[at+2]!=part	rows[at+2]==part

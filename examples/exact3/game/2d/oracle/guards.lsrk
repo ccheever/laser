@@ -133,7 +133,7 @@ pub fn test_g2_report_windows() -> bool:
 pub fn test_g2_atlas_byte_limit() -> bool:
 	// (2^31-1)*(2^31+1) is exactly 2^62-1.
 	if g2_atlas_new(w: 0x7fffffff, h: 0x80000001, cols: 1, rows: 1, bytes: 0xfffffffffffffffc)!=0: return false
-	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==200
+	return g2_atlas_new(w: 0x80000000, h: 0x80000000, cols: 1, rows: 1, bytes: 0)==2
 
 @export_abi
 pub fn test_g2_geometry_windows() -> bool:

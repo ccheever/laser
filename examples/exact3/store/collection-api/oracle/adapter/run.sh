@@ -1,6 +1,4 @@
-source "$LANE_ROOT/lane-env.sh"
 set -eu
-export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
 python3 oracle/adapter/build.py
 cd "$S/integrated"
 export CARGO_TARGET_DIR="$S/adapter-target"

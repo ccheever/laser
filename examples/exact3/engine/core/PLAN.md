@@ -49,7 +49,7 @@ may use a sentinel outside the allocator's legal slot range.
 ### Native record imports
 
 For a standalone native group with scalar or slice calls and only flat
-data, generate a sibling module from the single frozen source.
+data, generate a sibling module from the single shared source.
 
 ```sh
 python3 "$CORE/oracle/imports.py" --schema "$OUT/fields.lsrk"
@@ -61,8 +61,9 @@ needing those records. The projection preserves names, field order
 and widths. Never republish a private invariant in the group API.
 Build this native graph without an explicit target. The aggregate
 join removes those schema imports and uses `types.lsrk` once. The
-import trial in `oracle/imports.py` checks all 80 declarations and
-two independent users of the 29 accepted ones. Nested and tagged
+import trial in `oracle/imports.py` checks every declaration and
+two independent users of the flat records. The fonts join brings the
+schema to 84 records, of which 32 use only fixed-width integers. Nested and tagged
 values, record-valued calls and explicit target builds still need
 the full join.
 
@@ -151,7 +152,8 @@ owns lib.rs. Keep each joined input under 1,501 lines.
 
 ## Frozen join contract
 
-The common file is **types.lsrk**, frozen with 80 records and 27 sums.
+The common file is **types.lsrk**. The first 80 records and 27 sums
+retain their original layout. The lead appends new shared definitions.
 Its spellings, field order, status numbers and tag order govern the join.
 Each writer joins this same file once. Keep implementation-private rows
 in their group. No group duplicates or edits a shared type. Cross-owner

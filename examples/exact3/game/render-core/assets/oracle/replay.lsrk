@@ -1,0 +1,143 @@
+fn rc_case_sampler(v: Slice[u8]) -> bool:
+	return rc_sampler(kind: v.read_u32_le(0),binding: v.read_u32_le(4),filter: v.read_u32_le(8),address: v.read_u32_le(12),mipmap: v.read_u32_le(16),clamp: v.read_u32_le(20))==v.read_u64_le(24)
+
+fn rc_case_layout(v: Slice[u8]) -> bool:
+	let width=rc_attribute(v.read_u32_le(0))
+	if width!=as_u64(v.read_u32_le(4)): return false
+	return rc_vertex_count(stride: width,bytes: as_u64(v.read_u32_le(8)))==as_u64(v.read_u32_le(12))
+
+fn rc_case_shape(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=v.read_u32_le(0)
+	let n=v.read_u32_le(4)
+	let first=v.read_u32_le(8)
+	let m=v.read_u32_le(12)
+	var original: FixedArray[u32,5]=fixed_new()
+	var values: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u8,20]=fixed_new()
+	var wide: FixedArray[u8,20]=fixed_new()
+	if n>5 or m>2: return false
+	for i in 0..<n: original[i]=v.read_u32_le(16+i*4)
+	for i in 0..<m: values[i]=v.read_u32_le(16+(n+i)*4)
+	let result=v.tail(16+(n+m)*4)
+	let width=as_u32(rc_index_plan(values: original.as_slice().take(n),count:,width: 2,first: 0,elements: n))
+	if width!=result.read_u32_le(0) or rc_index_size(n:,width:)!=as_u64(result.read_u32_le(4)): return false
+	if not rc_geometry_write(old: b"",values: original.as_slice().take(n),width:,offset: 0,edit dst: data.as_mut_slice()): return false
+	let code=rc_index_plan(values: values.as_slice().take(m),count:,width:,first:,elements: n)
+	let status=as_u32(code)
+	let ok=status==0 or status==2 or status==4
+	if ok!=(result.read_u32_le(8)!=0): return false
+	var stride=width
+	var written: u32=0
+	if ok and m!=0:
+		stride=status
+		if stride!=width:
+			if not rc_geometry_write(old: data.as_slice().take(n*2),values: values.as_slice().take(m),width: stride,offset: first,edit dst: wide.as_mut_slice()): return false
+			written=n*4
+			for j in 0..<20: data[j]=wide[j]
+		else:
+			let span=rc_index_dirty(first:,n: m,width:)
+			written=(as_u32(span)-as_u32(span>>32))*width
+			if not rc_geometry_write(old: b"",values: values.as_slice().take(m),width:,offset: first,edit dst: data.as_mut_slice()): return false
+	if written!=result.read_u32_le(12) or stride!=result.read_u32_le(16): return false
+	let bytes=result.read_u32_le(20)
+	if rc_index_size(n:,width: stride)!=as_u64(bytes): return false
+	let reach=rc_geometry_reach(data: data.as_slice().take(stride*n),first: 0,n:,width: stride)
+	if as_u32(reach>>32)!=result.read_u32_le(24) or as_u32(reach)!=result.read_u32_le(28): return false
+	for i in 0..<bytes:
+		if data[i]!=result[32+i]: return false
+	return true
+
+fn rc_case_layer(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let fmt=v.read_u32_le(0)
+	let w=RcLayerWrite(slot: 0,array: 0,layer: v.read_u32_le(12),mip: v.read_u32_le(16),x: v.read_u32_le(20),y: v.read_u32_le(24),width: v.read_u32_le(28),height: v.read_u32_le(32),row: v.read_u32_le(36))
+	let bound=v.read_u32_le(40)
+	let whole=v.read_u32_le(52)!=0
+	let ok=rc_layer_accept(w:,fmt:,cols: v.read_u32_le(4),rows: v.read_u32_le(8),layers: 2,levels: 3,bound:,bytes: as_u64(v.read_u32_le(44)))
+	if ok!=(v.read_u32_le(56)!=0): return false
+	if rc_layer_widest(fmt:,bound:,whole:)!=v.read_u32_le(60): return false
+	if rc_layer_bound(fmt:,cols: w.width,bound:)!=(v.read_u32_le(64)!=0): return false
+	if not ok: return true
+	var ds: FixedArray[u32,8]=fixed_new()
+	if not rc_layer_plan(w:,fmt:,room: v.read_u32_le(48),whole:,edit plan: ds.as_mut_slice()): return false
+	for i in 0..<8:
+		if ds[i]!=v.read_u32_le(68+4*i): return false
+	return true
+
+pub fn test_rc_asset_guard() -> bool:
+	facets no_gc, fuel
+	var indices: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	indices[0]=2
+	indices[1]=7
+	if rc_index_plan(values: indices.as_slice(),count: 7,width: 2,first: 0,elements: 2)!=0x700000001: return false
+	if rc_index_plan(values: indices.as_slice(),count: 8,width: 0,first: 0,elements: 2)!=5: return false
+	if rc_index_plan(values: indices.as_slice(),count: 8,width: 2,first: 0,elements: 1)!=3: return false
+	if rc_attribute(6)!=0 or rc_vertex_count(stride: 0,bytes: 3)!=0: return false
+	if rc_geometry_reach(data: b"",first: 7,n: 0,width: 0)!=0x700000006: return false
+	if rc_geometry_reach(data: b"",first: 0,n: 0,width: 0)!=0: return false
+	if rc_geometry_reach(data: b"",first: 3,n: 4,width: 0)!=0x300000006: return false
+	if rc_geometry_reach(data: b"",first: 0,n: 1,width: 2)!=0xffffffffffffffff: return false
+	if rc_geometry_reach(data: b"",first: 0,n: 0,width: 1)!=0xffffffffffffffff: return false
+	if rc_geometry_write(old: b"",values: indices.as_slice(),width: 3,offset: 0,edit dst: dst.as_mut_slice()): return false
+	if rc_geometry_write(old: b"",values: indices.as_slice(),width: 4,offset: 1,edit dst: dst.as_mut_slice()): return false
+	if rc_geometry_write(old: b"abcd",values: indices.as_slice(),width: 2,offset: 0,edit dst: dst.as_mut_slice()): return false
+	if rc_geometry_write(old: b"ab",values: indices.as_slice(),width: 2,offset: 5,edit dst: dst.as_mut_slice()): return false
+	if rc_geometry_write(old: b"abc",values: indices.as_slice(),width: 4,offset: 0,edit dst: dst.as_mut_slice()): return false
+	if rc_geometry_write(old: b"abcdef",values: indices.as_slice(),width: 4,offset: 0,edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().read_u64_le(0)==0
+
+fn rc_case_pixels(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let fmt=v.read_u32_le(0)
+	let b=v.read_u32_le(4)
+	let cols=v.read_u32_le(8)
+	let at=v.read_u32_le(12)
+	let first=v.read_u32_le(16)!=0
+	let len=v.read_u32_le(20)
+	let size=v.read_u32_le(24)
+	let bytes=v.read_u32_le(28)
+	let retained=32+((len+3)&0xfffffffc)
+	let uploaded=retained+size
+	var pixels: FixedArray[u8,272]=fixed_new()
+	var frame: FixedArray[u8,144]=fixed_new()
+	for i in 0..<272: pixels[i]=123
+	var w=RcLayerWrite(slot: 0,array: 0,layer: 1,mip: 1,x: b,y: b,width: cols-b,height: cols-b,row: 0)
+	if not rc_layers_write(w:,fmt:,cols:,mip_base: 16,n: 3,upload: false,first: false,src: v.tail(32).take(len),edit dst: pixels.as_mut_slice()): return false
+	for i in 0..<size:
+		if pixels[i]!=v[retained+i]: return false
+	w.row=at
+	if not rc_layers_write(w:,fmt:,cols:,mip_base: 16,n: 3-at,upload: true,first:,src: pixels.as_slice().take(size),edit dst: frame.as_mut_slice()): return false
+	for i in 0..<bytes:
+		if frame[i]!=v[uploaded+i]: return false
+	return true
+
+pub fn test_rc_asset_limits() -> bool:
+	facets no_gc, fuel
+	var w=RcLayerWrite(slot: 0,array: 0,layer: 0,mip: 0,x: 0,y: 0,width: 4,height: 1,row: 0)
+	var small: FixedArray[u32,7]=fixed_new()
+	var plan: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	if rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: small.as_mut_slice()): return false
+	if rc_layer_accept(w:,fmt: 10,cols: 4,rows: 4,layers: 1,levels: 1,bound: 32,bytes: 16): return false
+	if rc_layers_write(w:,fmt: 5,cols: 4,mip_base: 0,n: 2,upload: true,first: false,src: b"abcdefgh",edit dst: dst.as_mut_slice()): return false
+	if rc_layers_write(w:,fmt: 5,cols: 4,mip_base: 0,n: 1,upload: true,first: false,src: b"abc",edit dst: dst.as_mut_slice()): return false
+	if rc_layers_write(w:,fmt: 5,cols: 4,mip_base: 0,n: 1,upload: false,first: false,src: b"abc",edit dst: dst.as_mut_slice()): return false
+	if rc_layers_write(w:,fmt: 5,cols: 4,mip_base: 13,n: 1,upload: false,first: false,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+	if rc_layers_write(w:,fmt: 0,cols: 0xffffffff,mip_base: 0,n: 1,upload: true,first: false,src: b"abcdefghijklmnop",edit dst: dst.as_mut_slice()): return false
+	w.y=1
+	if rc_layers_write(w:,fmt: 5,cols: 4,mip_base: 0xfffffffc,n: 1,upload: true,first: false,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+	if dst.as_slice().read_u64_le(0)!=0: return false
+	w.y=0
+	if not rc_layers_write(w:,fmt: 5,cols: 0xffffffff,mip_base: 0,n: 1,upload: true,first: false,src: b"abcd",edit dst: dst.as_mut_slice()): return false
+	w.row=1
+	if not rc_layer_plan(w:,fmt: 10,room: 16,whole: false,edit plan: plan.as_mut_slice()): return false
+	if plan[3]!=1 or plan[4]!=0 or plan[7]!=1: return false
+	w.row=2
+	if rc_layer_plan(w:,fmt: 10,room: 16,whole: false,edit plan: plan.as_mut_slice()): return false
+	w.width=0
+	w.row=0
+	if rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice()): return false
+	w.width=0xffffffff
+	return not rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice())

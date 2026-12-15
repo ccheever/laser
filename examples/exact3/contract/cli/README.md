@@ -61,7 +61,11 @@ the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [evidence.json](evidence.json). Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
 [Survivors](mutation-survivors.tsv) require an equivalence explanation.
-An unexpected survivor fails the command. The original
+An unexpected survivor fails the command. The native driver also
+tests five early returns injected only into scratch adapter copies.
+The unmodified adapter control must match Rust and each early return
+must produce the corresponding mismatch. Cargo artifact paths come
+from its JSON build messages. The original
 suite has failures, so expect a nonzero exit. The second command
 prints nine paired samples for the 604-byte quoted line. Run it even
 after a failed integration. Logs stay under
@@ -78,8 +82,8 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-Scaffolding excluded from coverage totals 1,011 lines under oracle/
-(478 Rust, 383 Python, 96 K, 54 JavaScript), 174 more under
+Scaffolding excluded from coverage totals 1,098 lines under oracle/
+(531 Rust, 417 Python, 96 K, 54 JavaScript), 174 more under
 oracle/adapter/ (109 Rust and 65 Python) and 10 in check.sh. Data,
 vendored sources and generated bindings are separate. See
 [research.md](research.md) for limitations, timing and allocation counts.

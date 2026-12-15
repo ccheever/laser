@@ -1,0 +1,259 @@
+// Each vector in an axis has one component per contact point.
+pub fn p2_axis(a, b: GMV2, mass, ia, ib: f32) -> P2Axis:
+	let u=gm_v2_scale(a:, k: ia)
+	let v=gm_v2_scale(a: b, k: ib)
+	let diag=GMV2(x: mass+a.x*u.x+b.x*v.x, y: mass+a.y*u.y+b.y*v.y)
+	return P2Axis(a:, b:, diag:, off: mass+a.x*u.y+b.x*v.y)
+
+pub fn p2_speed(axis: P2Axis, a, b: P2BodyVel, n: GMV2) -> GMV2:
+	let dv=gm_v2_dot(a: gm_v2_sub(a: b.v, b: a.v), b: n)
+	return GMV2(x: dv+axis.b.x*b.spin-axis.a.x*a.spin, y: dv+axis.b.y*b.spin-axis.a.y*a.spin)
+
+pub fn p2_product(axis: P2Axis, j: GMV2) -> GMV2:
+	return GMV2(x: axis.diag.x*j.x+j.y*axis.off, y: axis.diag.y*j.y+j.x*axis.off)
+
+fn p2_positive(x: f32) -> f32:
+	let zero: f32=0.0
+	if x>=zero: return x
+	return zero
+
+fn p2_floor(x: f32, joint: bool) -> f32:
+	if joint: return x
+	return p2_positive(x)
+
+pub fn p2_normal(diag: GMV2, xy: f32, rhs, old: GMV2, first, second, joint: bool) -> GMV2:
+	let zero: f32=0.0
+	let eps: f32=0.000001
+	let xx=diag.x
+	let yy=diag.y
+	let det=xx*yy-xy*xy
+	if first and second and det>eps*xx*yy:
+		let x=(yy*rhs.x-xy*rhs.y)/det
+		let y=(xx*rhs.y-xy*rhs.x)/det
+		if x>=zero and y>=zero: return GMV2(x:, y:)
+		let u=p2_positive(rhs.x/xx)
+		let v=p2_positive(rhs.y/yy)
+		if xy*u>=rhs.y: return GMV2(x: u, y: zero)
+		if xy*v>=rhs.x: return GMV2(x: zero, y: v)
+		return gm_v2_zero()
+	var x=old.x
+	var y=old.y
+	if first and xx!=zero: x=p2_floor(x: (rhs.x-xy*old.y)/xx, joint:)
+	if second and yy!=zero: y=p2_floor(x: (rhs.y-xy*x)/yy, joint:)
+	return GMV2(x:, y:)
+
+pub fn p2_capture(vn, gap: f32, swept_rest: bool, h, threshold, approach: f32, responded: bool) -> P2Capture:
+	let zero: f32=0.0
+	let inf=f32_from_bits(0x7f800000)
+	let closing=swept_rest and gap>zero and vn < -threshold
+	var rate=approach
+	var hit=responded
+	if gap>zero and vn<zero and rate==inf:
+		rate=zero
+		hit=false
+	if gap<=p2_positive(-vn*h) and rate!=inf and vn<rate: rate=vn
+	return P2Capture(closing:, approach: rate, responded: hit, bounce: rate < -threshold)
+
+fn p2_pair(a, b: P2BodyVel) -> P2Pair:
+	return P2Pair(a: P2Velocity(v: a.v, spin: a.spin), b: P2Velocity(v: b.v, spin: b.spin))
+
+fn p2_kick(b: P2BodyVel, p: GMV2, torque, sign: f32) -> P2Velocity:
+	let v=p2_add_scaled(a: b.v, b: p, h: sign*b.mass)
+	return P2Velocity(v:, spin: b.spin+sign*b.inertia*torque)
+
+pub fn p2_bounce(pa, pb: GMV2, a, b: P2BodyVel, n, arm: GMV2, diag, rest, approach, gap: f32) -> P2Bounce:
+	let one: f32=1.0
+	let zero: f32=0.0
+	let scale=pc_det_max(a: pc_det_max(a: gm_v2_length(pa), b: gm_v2_length(pb)), b: one)
+	var next=scale
+	if gm_finite(scale): next=f32_from_bits(f32_to_bits(scale)+1)
+	if gap>next-scale: return P2Bounce(accepted: false, pair: p2_pair(a:, b:))
+	var pair=p2_pair(a:, b:)
+	if diag>zero:
+		let v=gm_v2_dot(a: gm_v2_sub(a: b.v, b: a.v), b: n)+arm.y*b.spin-arm.x*a.spin
+		let j=p2_positive((-rest*approach-v)/diag)
+		let p=gm_v2_scale(a: n, k: j)
+		pair=P2Pair(a: p2_kick(b: a, p:, torque: arm.x*j, sign: -one), b: p2_kick(b:, p:, torque: arm.y*j, sign: one))
+	return P2Bounce(accepted: true, pair:)
+
+fn p2_axis_from_points(ra, rb, za, zb, dir: GMV2, mass, ia, ib: f32) -> P2Axis:
+	let a=GMV2(x: p2_cross(a: ra, b: dir), y: p2_cross(a: rb, b: dir))
+	let b=GMV2(x: p2_cross(a: za, b: dir), y: p2_cross(a: zb, b: dir))
+	return p2_axis(a:, b:, mass:, ia:, ib:)
+
+pub fn p2_refresh(x0, x1, y0, y1, radii, pa, rota, pb, rotb, normal: GMV2, mass, ia, ib: f32, two, swept, thin: bool, slop: f32, start, touching, closing0, closing1, joint: bool, rest: f32) -> P2Refresh:
+	let zero: f32=0.0
+	var a0=p2_rotate(r: rota, v: x0)
+	var a1=p2_rotate(r: rota, v: x1)
+	var b0=p2_rotate(r: rotb, v: y0)
+	var b1=p2_rotate(r: rotb, v: y1)
+	if not joint and (radii.x!=zero or radii.y!=zero):
+		let u=gm_v2_scale(a: normal, k: radii.x)
+		let v=gm_v2_scale(a: normal, k: radii.y)
+		a0=gm_v2_add(a: a0, b: u)
+		a1=gm_v2_add(a: a1, b: u)
+		b0=gm_v2_sub(a: b0, b: v)
+		b1=gm_v2_sub(a: b1, b: v)
+	let delta=gm_v2_sub(a: pb, b: pa)
+	let d0=gm_v2_add(a: delta, b: gm_v2_sub(a: b0, b: a0))
+	let d1=gm_v2_add(a: delta, b: gm_v2_sub(a: b1, b: a1))
+	var n=normal
+	if joint:
+		if gm_v2_eq(a: d0, b: gm_v2_zero()): n=gm_v2_x()
+		else: n=gm_v2_unit(d0)
+	var geom=GMV2(x: gm_v2_dot(a: d0, b: n), y: gm_v2_dot(a: d1, b: n))
+	if joint: geom=gm_v2_sub(a: geom, b: gm_v2_splat(rest))
+	var near=touching
+	if start and not joint: near=swept and (geom.x<=slop or (two and geom.y<=slop))
+	var gap=geom
+	if not joint and (near or thin):
+		var s=slop
+		if thin and not near: s=f32_from_bits(0x34000000)
+		if not closing0 and gap.x>zero and gap.x<=s: gap.x=zero
+		if not closing1 and gap.y>zero and gap.y<=s: gap.y=zero
+	let axis=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: n, mass:, ia:, ib:)
+	let tangent=p2_axis_from_points(ra: a0, rb: a1, za: b0, zb: b1, dir: pc_tangent_2d(n), mass:, ia:, ib:)
+	return P2Refresh(n:, gap:, geom:, normal: axis, tangent:, touching: near)
+
+pub fn p2_apply(a, b: P2BodyVel, n, na, nb, ta, tb, j, t: GMV2) -> P2Pair:
+	let one: f32=1.0
+	let p=p2_add_scaled(a: gm_v2_scale(a: n, k: j.x+j.y), b: pc_tangent_2d(n), h: t.x+t.y)
+	let u=gm_v2_dot(a: na, b: j)+gm_v2_dot(a: ta, b: t)
+	let v=gm_v2_dot(a: nb, b: j)+gm_v2_dot(a: tb, b: t)
+	return P2Pair(a: p2_kick(b: a, p:, torque: u, sign: -one), b: p2_kick(b:, p:, torque: v, sign: one))
+
+fn p2_scales(r: P2Row, c: P2Config, gap, held, speed: f32) -> P2Scales:
+	let zero: f32=0.0
+	let one: f32=1.0
+	if c.relax: return P2Scales(mass: one, decay: zero, bias: zero)
+	if not r.joint and gap>zero: return P2Scales(mass: one, decay: zero, bias: gap/c.h)
+	let s=r.coeff
+	var bias=zero
+	if r.joint:
+		var rate=s.bias_rate
+		if rate<=zero: rate=one/c.h
+		bias=pc_clamp_ordered(x: gap*rate, low: -c.cap, high: c.cap)
+	else:
+		var d=gap+r.depth
+		if d>zero: d=zero
+		bias=pc_contact_bias(raw: s.bias_rate*d, cap: c.cap, held:, mass: s.mass_scale, decay: s.impulse_scale, speed:, rest: c.threshold, swept: r.swept)
+	return P2Scales(mass: s.mass_scale, decay: s.impulse_scale, bias:)
+
+fn p2_single(k, old, v: f32, s: P2Scales, joint: bool) -> f32:
+	let zero: f32=0.0
+	if k==zero: return old
+	return p2_floor(x: old+(((-s.mass*(v+s.bias))/k)-(s.decay*old)), joint:)
+
+fn p2_friction(gap, k, v, old, limit: f32, joint: bool) -> f32:
+	let zero: f32=0.0
+	if joint or gap>zero or k<=zero: return old
+	return pc_clamp_ordered(x: old-v/k, low: -limit, high: limit)
+
+pub fn p2_solve(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
+	return p2_kernel(r:, c:, old:, a:, b:, reassociate: false)
+
+fn p2_kernel(r: P2Row, c: P2Config, old: P2Impulses, a, b: P2BodyVel, reassociate: bool) -> P2Solved:
+	let zero: f32=0.0
+	if r.joint and c.relax and r.coeff.bias_rate>zero: return P2Solved(impulses: old, pair: p2_pair(a:, b:))
+	let vn=p2_speed(axis: r.normal, a:, b:, n: r.n)
+	let open=r.joint or (not c.relax and not r.swept)
+	let first=open or r.gap.x<=zero
+	let second=r.two and (open or r.gap.y<=zero)
+	let diag=r.normal.diag
+	var seed=gm_v2_mul(a: diag, b: old.j)
+	if first and second: seed=p2_product(axis: r.normal, j: old.j)
+	let x=p2_scales(r:, c:, gap: r.gap.x, held: seed.x, speed: vn.x)
+	let y=p2_scales(r:, c:, gap: r.gap.y, held: seed.y, speed: vn.y)
+	var j=old.j
+	if first!=second:
+		if first: j.x=p2_single(k: diag.x, old: old.j.x, v: vn.x, s: x, joint: r.joint)
+		else: j.y=p2_single(k: diag.y, old: old.j.y, v: vn.y, s: y, joint: r.joint)
+	else:
+		let rhs=GMV2(x: p2_rhs(seed: seed.x, v: vn.x, s: x, reassociate:), y: p2_rhs(seed: seed.y, v: vn.y, s: y, reassociate:))
+		j=p2_normal(diag:, xy: r.normal.off, rhs:, old: old.j, first:, second:, joint: r.joint)
+	if gm_v2_eq(a: j, b: gm_v2_zero()) and gm_v2_eq(a: old.j, b: gm_v2_zero()) and gm_v2_eq(a: old.t, b: gm_v2_zero()):
+		return P2Solved(impulses: old, pair: p2_pair(a:, b:))
+	let dj=gm_v2_sub(a: j, b: old.j)
+	let wf0=gm_v2_dot(a: r.normal.a, b: dj)*a.inertia
+	let wf1=gm_v2_dot(a: r.normal.b, b: dj)*b.inertia
+	let t=r.tangent
+	let base=p2_speed(axis: t, a:, b:, n: pc_tangent_2d(r.n))
+	let vt=p2_add_scaled(a: p2_add_scaled(a: base, b: t.a, h: wf0), b: t.b, h: wf1)
+	var limit=gm_v2_scale(a: j, k: r.mu)
+	if r.two and not r.joint and r.gap.x<=c.slop and r.gap.y<=c.slop:
+		if r.gap.x<=zero and r.gap.y>zero: limit.x=limit.x+p2_positive(limit.y-gm_abs(old.t.y))
+		if r.gap.y<=zero and r.gap.x>zero: limit.y=limit.y+p2_positive(limit.x-gm_abs(old.t.x))
+	var u=p2_friction(gap: r.gap.x, k: t.diag.x, v: vt.x, old: old.t.x, limit: limit.x, joint: r.joint)
+	let v=p2_friction(gap: r.gap.y, k: t.diag.y, v: vt.y+t.off*(u-old.t.x), old: old.t.y, limit: limit.y, joint: r.joint)
+	if v!=old.t.y and r.two and gm_abs(v)==limit.y:
+		u=p2_friction(gap: r.gap.x, k: t.diag.x, v: vt.x+t.off*(v-old.t.y), old: old.t.x, limit: limit.x, joint: r.joint)
+	let jt=GMV2(x: u, y: v)
+	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: t.a, tb: t.b, j: dj, t: gm_v2_sub(a: jt, b: old.t))
+	let impulses=P2Impulses(j:, t: jt, first: old.first or dj.x>zero, second: old.second or dj.y>zero)
+	return P2Solved(impulses:, pair:)
+
+pub fn p2_width(count: u32, joint: bool) -> u64:
+	if joint: return as_u64(count)
+	return as_u64(count)*2
+
+pub fn p2_bears_load(swept, joint: bool, count: u32, j, gap: GMV2, depth: f32) -> bool:
+	let zero: f32=0.0
+	if not swept or joint: return false
+	return (count>0 and j.x>zero and gap.x<=depth) or (count>1 and j.y>zero and gap.y<=depth)
+
+pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel) -> P2Solved:
+	let zero: f32=0.0
+	var j=old.j
+	var t=old.t
+	if not r.joint:
+		if r.gap.x>zero:
+			t.x=t.x*zero
+			if r.swept: j.x=j.x*zero
+		if r.gap.y>zero:
+			t.y=t.y*zero
+			if r.swept: j.y=j.y*zero
+	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j:, t:)
+	return P2Solved(impulses: P2Impulses(j:, t:, first: old.first, second: old.second), pair:)
+
+pub fn p2_record_contact(axis: P2Axis, n, geom: GMV2, count: u32, swept: bool, restitution, h, threshold: f32, a, b: P2BodyVel, old: P2History) -> P2History:
+	let zero: f32=0.0
+	let vn=p2_zero(p2_speed(axis:, a:, b:, n:))
+	let rest=swept and restitution>zero
+	var gap=old.gap
+	var rate=old.rate
+	var history=old
+	if count>0:
+		let x=p2_capture(vn: vn.x, gap: pc_norm_zero(geom.x), swept_rest: rest, h:, threshold:, approach: rate.x, responded: old.first)
+		history.close0=x.closing
+		history.first=x.responded
+		rate.x=x.approach
+		if x.closing: gap.x=geom.x
+	if count>1:
+		let y=p2_capture(vn: vn.y, gap: pc_norm_zero(geom.y), swept_rest: rest, h:, threshold:, approach: rate.y, responded: old.second)
+		history.close1=y.closing
+		history.second=y.responded
+		rate.y=y.approach
+		if y.closing: gap.y=geom.y
+	history.gap=gap
+	history.rate=rate
+	return history
+
+pub fn p2_response(axis: P2Axis, n, geom: GMV2, count: u32, joint: bool, restitution, threshold: f32, pa, pb: GMV2, a, b: P2BodyVel, old: P2History) -> P2Response:
+	var pair=p2_pair(a:, b:)
+	var rate=old.rate
+	let inf=f32_from_bits(0x7f800000)
+	if not joint and count>0 and old.first and rate.x < -threshold:
+		let arm=GMV2(x: pc_norm_zero(axis.a.x), y: pc_norm_zero(axis.b.x))
+		let x=p2_bounce(pa:, pb:, a:, b:, n:, arm:, diag: pc_norm_zero(axis.diag.x), rest: restitution, approach: rate.x, gap: pc_norm_zero(geom.x))
+		if x.accepted:
+			rate.x=inf
+			pair=x.pair
+	if not joint and count>1 and old.second and rate.y < -threshold:
+		let va=P2BodyVel(v: pair.a.v, spin: pair.a.spin, mass: a.mass, inertia: a.inertia)
+		let vb=P2BodyVel(v: pair.b.v, spin: pair.b.spin, mass: b.mass, inertia: b.inertia)
+		let arm=GMV2(x: pc_norm_zero(axis.a.y), y: pc_norm_zero(axis.b.y))
+		let y=p2_bounce(pa:, pb:, a: va, b: vb, n:, arm:, diag: pc_norm_zero(axis.diag.y), rest: restitution, approach: rate.y, gap: pc_norm_zero(geom.y))
+		if y.accepted:
+			rate.y=inf
+			pair=y.pair
+	return P2Response(pair:, rate:)

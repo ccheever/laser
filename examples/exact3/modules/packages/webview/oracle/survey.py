@@ -16,7 +16,7 @@ def key(row):
 
 
 def summarize(directory):
-    expected = {key(r) for r in rows(Path('mutation-survivors.tsv')) if r['reason']}
+    expected = {key(r) for r in rows(Path('mutation-survivors.tsv')) if r['reason'] and r['source'] == 'kmutate'}
     summary = {}
     observed = set()
     for src in sorted(Path('.').glob('*.lsrk')):
@@ -45,7 +45,7 @@ if __name__ == '__main__':
         table = d / src.with_suffix('.tsv')
         table.unlink(missing_ok=True)
         p = subprocess.run(['kmutate', src, '--root', Path.cwd(), '--run', replay,
-                            '--jobs', '2', '--seed', '1', '--max', '40', '--out', table])
+                            '--jobs', '4', '--seed', '1', '--max', '40', '--out', table])
         if not table.exists():
             raise RuntimeError(f'no report for {src} (status {p.returncode})')
     summarize(d)

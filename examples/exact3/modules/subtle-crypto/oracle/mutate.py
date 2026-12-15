@@ -32,7 +32,7 @@ def suites(program):
         table[name] = program[match.start():matches[i+1].start() if i+1 < len(matches) else None]
         if name.startswith('test_'):
             group = re.sub(r'[\d_].*', '', name.removeprefix('test_sc_'))
-            for family in ('open seal aad bad check', 'seed edsign edverify rng', 'psign pverify scalar', 'display hkdferror', 'mac verify hkdf pb empty'):
+            for family in ('open seal aad bad check counter split high', 'seed edsign edverify rng', 'psign pverify scalar compact', 'display hkdferror', 'mac verify hkdf pb empty macpad window'):
                 if group in family.split():
                     group = family
                     break

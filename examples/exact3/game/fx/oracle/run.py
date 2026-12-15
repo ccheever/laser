@@ -3,25 +3,24 @@ from pathlib import Path
 root=Path.cwd()
 work=Path(os.environ['TMPDIR'])
 target=Path(os.environ['CARGO_TARGET_DIR'])
-game=Path(os.environ['RUST_TREE'])/'game'
+game=Path(os.environ['RUST_TREE'])/'game' if os.environ.get('RUST_TREE') else None
 laser=os.environ['LASER']
-pin=Path(os.environ.get('KPORT','.' ))/'compiler-pin'
-report=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=pin.read_text().strip() if pin.exists() else '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe',
+report=dict(rust_pin=os.environ.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+    compiler_pin=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform())
 def run(*args,cwd=work,reject=False,binary=False,record=None):
     cmd=shlex.join(list(map(str,args)))
     for x,y in [(laser,'$LASER'),(root,'$FX'),(work,'$TMPDIR'),(target,'$CARGO_TARGET_DIR'),(game,'$RUST_TREE/game')]:
-        cmd=cmd.replace(str(x),y)
+        if x is not None: cmd=cmd.replace(str(x),y)
     if '--target=wasm32' in args:
-        args=(*args,'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
-        cmd+=' --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576'
+        args=(*args,'--wasm-ld-arg','-zstack-size=1048576')
+        cmd+=' --wasm-ld-arg -zstack-size=1048576'
     print(cmd[:140],flush=True,file=sys.stderr)
     (section if record is None else record).setdefault('commands',[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if '--owner' in args and p.returncode==0:
         note=(p.stdout+p.stderr).decode()
-        section['owner_build']=note.replace(str(work),'$TMPDIR').strip()
+        section['limited_build' if 'limited.lsrk' in args else 'owner_build']=note.replace(str(work),'$TMPDIR').strip()
     if bool(p.returncode)!=reject:
         (work/"failure.log").write_bytes(p.stderr+p.stdout)
         print(p.stderr.decode()[-4000:],p.stdout[:2000].decode(errors='replace'))
@@ -30,9 +29,9 @@ def run(*args,cwd=work,reject=False,binary=False,record=None):
 def literal(data):
     return 'b"'+''.join('\\x%02x'%i for i in data)+'"'
 def compile_rs(name,*extra):
-    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-L',f'dependency={target}/release/deps',
-        *[a for p in sorted(target.glob('release/build/*/*/out')) for a in ('-L',f'dependency={p}')],
-        *[a for n in ('fx','math','core') for a in ('--extern',f'exact_game_{n}={target}/release/libexact_game_{n}.rlib')],
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',
+        *[a for p in sorted(deps) for a in ('-L',f'dependency={p}')],
+        *[a for n in ('fx','math','core') for a in ('--extern',f'exact_game_{n}={libs[n]}')],
         root/f'oracle/{name}.rs',*extra,'-o',work/name,cwd=game)
 section=report['rung1']={}
 order=Path('order').read_text().splitlines()
@@ -71,6 +70,9 @@ if sys.argv[1:]==['reading']:
     assert output.splitlines()[0]=='digest '+wasm.splitlines()[0]
     print(output,end='')
     sys.exit()
+from owner import probe
+probe(run,root,work,laser)
+section['owner_probes']=2
 if sys.argv[1:]==['integration']:
     from integrate import integrated
     section=report['rung3']={}
@@ -82,31 +84,48 @@ h=hashlib.sha256()
 for path in sorted((game/'fx').rglob('*.rs')):
     h.update(str(path.relative_to(game)).encode()+b'\0'+path.read_bytes())
 report['reference_fx_sha256']=h.hexdigest()
-if not sys.argv[1:]:
+if not sys.argv[1:] and not os.getenv('FX_SERIAL'):
     from integrate import integrated
     from concurrent.futures import ThreadPoolExecutor
     from functools import partial
     pool=ThreadPoolExecutor(max_workers=1)
     r3=report['rung3']={}
     future=pool.submit(integrated,partial(run,record=r3),root,game,work,r3)
-run('cargo','build','--offline','--locked','--release','-p','exact-game-fx','-p','exact-game-core','-p','exact-game-math',cwd=game)
+messages=run('cargo','build','--message-format=json','--offline','--locked','--release','-p','exact-game-fx','-p','exact-game-core','-p','exact-game-math',cwd=game)
+deps=set()
+libs={}
+for msg in map(json.loads,messages.splitlines()):
+    if msg['reason']!='compiler-artifact': continue
+    for filename in msg['filenames']:
+        path=Path(filename)
+        if path.suffix in ('.rlib','.so','.dylib'): deps.add(path.parent)
+        if path.suffix=='.rlib' and msg['target']['name'].startswith('exact_game_'):
+            libs[msg['target']['name'][11:]]=path
 common=(game/'fx/tests/common/mod.rs').read_text().split('pub fn validate_shader')[0]
 (work/'common.rs').write_text(common.split('\n',1)[1].replace('../',str(game/'fx/tests')+'/'))
 if sys.argv[1:]==['bench']:
     run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
     compile_rs('bench','-C',f'link-arg={work}/fx.o')
-    print(run('./bench'),end='')
+    print(run('python3',root/'oracle/paired.py'),end='')
     sys.exit()
 (work/'corpus.rs').write_text(f'#[path="{game}/fx/tests/corpus/mod.rs"] mod corpus;')
 compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
 tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
-for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('particle',380),('boundary',704),('admission',436)]:
+for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('wide',28),('regions',16),('particle',380),('boundary',704),('admission',436)]:
     v=(work/(name+'.bin')).read_bytes()
     tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
-    if width: assert len(v)%width==0
-    section[name]=len(v)//width if width else 8
+    if width:
+        assert len(v)%width==0
+        section[name]=len(v)//width
+    else:
+        pos=count=0
+        while pos<len(v):
+            pos+=259+v[pos]
+            count+=1
+        assert pos==len(v) and count
+        section[name]=count
     section.setdefault('vector_sha256',{})[name]=hashlib.sha256(v).hexdigest()
 tests+=Path('oracle/replay.lsrk').read_text()+Path('oracle/content.lsrk').read_text()+Path('oracle/state.lsrk').read_text()+Path('oracle/boundary.lsrk').read_text()
 for name in ['definition','full','local','vertex','picture']:
@@ -145,6 +164,13 @@ print('validated',names,values,flush=True)
 if sys.argv[1:]==['dev']: sys.exit()
 from mutate import run_all
 run_all(run,laser,root,work,src+tests,section)
-future.result()
-pool.shutdown()
-Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if os.getenv('FX_SERIAL'):
+    from integrate import integrated
+    section=report['rung3']={}
+    integrated(run,root,game,work,section)
+else:
+    future.result()
+    pool.shutdown()
+assert report['compiler_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+(work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+print('Evidence written to',work/'evidence.json')

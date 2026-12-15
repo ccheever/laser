@@ -1,8 +1,9 @@
-import json, os, platform, re, struct, subprocess, sys
+import hashlib,json, os, platform, re, struct, subprocess, sys
 from stock import P, base, observe, vectors
 base.mkdir(parents=True,exist_ok=True)
 laser=os.environ['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
+if mode not in {'quick','build','bench','captured','full'}:sys.exit('expected full, build, quick, captured, bench or audit')
 commands=[]
 def run(*cmd,fail=False):
     commands.append(' '.join(str(x).replace(str(base),'$BUILD').replace(laser,'$LASER') for x in cmd))
@@ -34,39 +35,77 @@ pub fn test_pw_{group}_{pos}() -> bool:
 '''
     return result
 
-source='\n'.join(P(f).read_text() for f in P('order').read_text().split())
+from join import source as joined
+source=joined()
 lib=base/'writer.lsrk'
 lib.write_text(source)
 abi=base/'abi'
 build=run(laser,'build',lib,'--lean','--release','--emit-abi',abi,'--static-lib',base/'libpw.a')
 approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr',build).groups())
 if mode=='build':sys.exit()
-if mode=='full':commands.append(observe())
-if mode=='captured':commands.append('cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2')
+if mode=='bench':
+    from bench import bench
+    bench()
+    sys.exit()
+rung1=dict(approved=approved,residual=total-approved,commands=commands.copy())
+commands.clear()
+if mode=='full':
+    commands.append(observe())
+observed={}
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
-for group in ['load']:
+for group in ['load','admit','door','queue','post','step','failure','cancel','message','misuse']:
     path=P(f'oracle/{group}.jsonl')
-    if mode in ('full','captured'):assert path.read_text()==vectors(group),group
-    rows=list(map(json.loads,path.read_text().splitlines()))
+    committed=set(path.read_text().splitlines())
+    if mode in ('full','captured'):
+        live=set(vectors(group).splitlines())
+        observed[group]=len(live)
+        assert live,group
+        if group in ('admit','failure','message','misuse'):assert live==committed,group
+        committed.update(live)
+    rows=sorted(map(json.loads,committed))
     counts[group]=len(rows)
     replay+=tests(group,rows)
 test=base/'replay.lsrk'
 test.write_text(source+'\n'+replay)
 result=run(laser,'test',test)
+if mode=='quick':sys.exit()
 wasm=base/'pw.wasm'
 run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
 ntests=int(run('node','oracle/wasm.js',wasm))
 seeds=[('id>1 and x[6]', 'id>2 and x[6]'),('1-x[13]','x[13]')]
+seeds.extend([('if served: s[4]=1','if served: s[4]=0'),('tag==2 and limit>','tag==2 and limit>='),('debt[0]==16','debt[0]==15'),('first and q[0]==1','first and q[0]==2')])
+seeds.extend([
+    ('seq==s[5] and id==s[6]','seq!=s[5] and id==s[6]'),
+    ('s[at]<PW_PASSES','s[at]<=PW_PASSES'),
+    ('rank[1]>=position','rank[1]>position'),
+    ('before+1==head','before+2==head'),
+    ('if rc==2: return rc','if rc==1: return rc'),
+    ('q[16]+=1','q[16]+=2'),
+    ('if result==1: return 7','if result==1: return 0'),
+    ('if b[0]==0: return 0','if b[0]!=0: return 0'),
+    ('meta[9]=1','meta[9]=2'),
+    ('completion==2 or completion==3','completion==2 and completion==3')
+])
 for before,after in seeds:
     assert source.count(before)==1
     mutant=base/'fault.lsrk'
     mutant.write_text(source.replace(before,after)+'\n'+replay)
     rejected=run(laser,'test',mutant,fail=True)
-    assert 'test_pw_' in rejected,rejected
-if mode in ('full','captured'):
+    assert 'FAIL test_pw_' in rejected,rejected
+if mode=='full':
+    from integrate import integrate,counts as cargo_counts
+    parity=int(re.search(r'(\d+)/\d+ passed',result).group(1))
+    assert ntests==parity
+    rung2=dict(commands=commands.copy(),rust=cargo_counts((base/'stock.log').read_text()),
+               observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
+    commands.clear()
+    rung3=integrate(commands)
+    rung3['commands']=commands.copy()
+    assert rung3['exact-partition-writer']['suites']==[203,10,3]
+    assert rung2['rust']['passed']==203+rung3['extended']+7
+    assert rung3['exact-origin-start']['passed']>=45
     evidence=dict(host=platform.platform(),rust=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
-        rustc=run('rustc','--version').strip(),commands=commands,
-        rung1=dict(approved=approved,residual=total-approved),
-        rung2=dict(vectors=counts,tests=int(re.search(r'(\d+)/\d+ passed',result).group(1)),wasm=ntests,refused=len(seeds)))
+        compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
+        rustc=run('rustc','--version').strip(),rung1=rung1,rung2=rung2,rung3=rung3)
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

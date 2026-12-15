@@ -1,0 +1,9 @@
+pub fn ea_overlapping(edit a: Slice[u8], edit b: Slice[u8]) -> u32:
+	facets no_gc
+	a[0]=1
+	b[0]=2
+	return as_u32(a[0])
+
+pub fn ea_post(edit value: Slice[u8]) -> u32:
+	facets no_gc
+	return ea_overlapping(edit a: value, edit b: value)

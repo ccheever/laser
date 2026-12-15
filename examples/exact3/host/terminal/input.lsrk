@@ -1,0 +1,45 @@
+// The input and result are UTF-8. A caller supplies room for the original
+// bytes. Filtering and CRLF folding can only shrink them.
+@export_abi
+pub fn term_input_paste(text: Slice[u8],multi: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>dst.len or base_validate(text)!=as_u64(text.len): return 0xffffffff
+	var i: u32=0
+	var n: u32=0
+	while i<text.len:
+		let s=base_scalar(s: text,at: i)
+		let cp=as_u32(s)
+		let start=i
+		i=as_u32(s>>32)
+		if cp==13 or cp==10:
+			if cp==13 and i<text.len and text[i]==10: i+=1
+			dst[n]=32
+			if multi: dst[n]=10
+			n+=1
+		else:
+			if not base_control(cp):
+				for j in start..<i:
+					dst[n]=text[j]
+					n+=1
+	return n
+
+@export_abi
+pub fn term_input_focus(ids: Slice[u32],allowed: Slice[u8],has: bool,current: u32,back: bool) -> u32:
+	facets fuel
+	if allowed.len!=ids.len: return 0xffffffff
+	var i: u32=0
+	if has:
+		for j in 0..<ids.len:
+			if ids[j]==current:
+				i=j
+				if not back: i+=1
+				break
+	for k in 0..<ids.len:
+		if back:
+			if i==0: i=ids.len
+			i=i-1
+		else:
+			if i==ids.len: i=0
+		if allowed[i]!=0: return i+1
+		if not back: i+=1
+	return 0

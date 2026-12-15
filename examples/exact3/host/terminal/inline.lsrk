@@ -1,0 +1,37 @@
+fn term_sub(a,b: u32) -> u32:
+	if a<b: return 0
+	return a-b
+
+// Retire only a contiguous settled prefix, and exclude already published
+// children. Flags are bit 0 for busy, bit 1 for already printed.
+@export_abi
+pub fn term_inline_prefix(flags: Slice[u8]) -> u64:
+	facets fuel
+	var lead: u32=0
+	var settled=flags.len
+	for i in 0..<flags.len:
+		if lead==i and (flags[i]&2)!=0: lead+=1
+		if settled==flags.len and (flags[i]&1)!=0: settled=i
+	return (as_u64(lead)<<32)|as_u64(settled)
+
+@export_abi
+pub fn term_inline_view(total,top,rows,overlay,layer,live,cursor: u32,edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	let lost=term_sub(a: live,b: rows)
+	var up=term_sub(a: cursor,b: lost)
+	if up>=rows: up=term_sub(a: rows,b: 1)
+	var extra=term_sub(a: rows,b: 2)
+	if overlay<extra: extra=overlay
+	var room=term_sub(a: rows,b: 1+extra)
+	if room==0: room=1
+	let remaining=term_sub(a: total,b: top)
+	var show=room
+	if as_u64(remaining)+as_u64(layer)<as_u64(room): show=remaining+layer
+	if show==0: show=1
+	var start=term_sub(a: total,b: term_sub(a: show,b: layer))
+	if start<top: start=top
+	dst[0]=up
+	dst[1]=extra
+	dst[2]=start
+	dst[3]=show
+	return true

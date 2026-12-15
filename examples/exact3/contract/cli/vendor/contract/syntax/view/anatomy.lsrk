@@ -1,0 +1,36 @@
+// A row is (part name token, first group token, exclusive group end).
+// Every group owns its original name and span through the same token ID.
+fn cs_p_parts_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let section=cs_p_next(edit p:, tokens:)
+  let line=cs_view_line(edit p:, tokens:, text:)
+  if line.status!=CS_OK: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+  var count: u32=0
+  if cs_view_indent(edit p:, tokens:):
+    while cs_p_block_more(edit p:, tokens:):
+      let name=cs_p_field_name(edit p:, tokens:)
+      if name.status!=CS_OK: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return cs_view_expected(p:, tokens:, text:, word: b":", edit f:, edit dst:)
+      let first=p.pos
+      while cs_p_peek_kind(p:, tokens:)==CS_T_IDENT:
+        let group=cs_p_ident(edit p:, tokens:, text:)
+        if group.status!=CS_OK: return cs_view_bad_name(p:, tokens:, text:, edit f:, edit dst:)
+      if p.pos==first:
+        var n=cs_bytes(edit dst:, pos: 0, src: b"part `")
+        n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+        n=cs_bytes(edit dst:, pos: n, src: b"` names the row groups it takes (`")
+        n=cs_p_print_atom(t: cs_token_at(tokens:, idx: name.value), text:, edit dst:, pos: n)
+        n=cs_bytes(edit dst:, pos: n, src: b": paint space`)")
+        return cs_view_error(edit f:, status: CS_VIEW_GROUPS, id: p.pos, size: n)
+      let end=cs_p_newline(edit p:, tokens:)
+      if end.status!=CS_OK: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+      if count>=rows.len/3: return CsResult(status: CS_TOKEN_FULL, value: 0)
+      rows[3*count]=name.value
+      rows[3*count+1]=first
+      rows[3*count+2]=end.value
+      count+=1
+  if count==0:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"`a `parts` section` needs a non-empty indented body")
+    return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: start, size: n)
+  return cs_view_duplicate(tokens:, text:, what: CS_PART, rows:, stride: 3, count:, edit f:, edit dst:)

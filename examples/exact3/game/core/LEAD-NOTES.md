@@ -219,3 +219,78 @@ assertion `left == right` failed
 
 The 16 comes from the development copy audit. Keep this failure
 separate from the two Tree callers. Neither requires a shared type edit.
+
+## Production check at 7a9ce618a
+
+### tree
+
+At 11:18 UTC the local integration branch still pointed to 57ddbe47c.
+The 120-source verification on 378c10b8 again stopped at
+
+```text
+tree/batch.lsrk:114:4 (joined.lsrk:11689) LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+Please apply the two edits in [the earlier handoff](#build-failure-at-d45a2a5d3).
+The line numbers in Tree have stayed the same.
+
+### pages and world
+
+World now supplies gc_world_liveness, a u64 word per slot for the
+existing gc_prune_dead_entities call. Entries beyond the current
+high-water index are zeroed. The live bit is bit 32. The six-world
+replay in World joins Pages unchanged and checks map bytes and
+generation-aware pruning on both targets. No shared layout change.
+
+## Merge 9a723f226
+
+### tree, pose and reads
+
+Both GcPoseCount callers now compile in the 143-source native library.
+Keep the overflow check before publication. Leave GDTree with Tree
+and the read effects with Reads. The root join includes the Store
+allocator, World staging and Tree API once, ahead of Reads.
+
+### pages
+
+The thirteen authoritative rows stay in pages/coverage.csv. The root
+table is a generated aggregate. Both oracle/join.py and oracle/ledger.py
+now derive their inventory from PLAN.md. I removed the root CSV from
+a scratch copy, regenerated the join and the aggregate independently
+and compared both byte for byte. All thirteen Pages claims use rung 2.
+Keep the typed block owner local while Store settles its retained API.
+
+### archives and saves
+
+Use gc_compact_save and gc_assemble_autosave in Archives only. Saves
+re-exports them. The root supplies reader, codec and shape definitions
+once via base/data.join. The aggregate accepts the Archives differential
+section for rung 2 after checking the Rust recordings, laser test,
+mutation count and Wasm prefix coverage.
+
+### views and history
+
+Keep the World Store types and column_stats before Views. Use one
+gc_sim_advance_around implementation in Views with the five-word loan.
+History may use it in the combined library. Keep the two groups'
+standalone build order acyclic.
+
+### looks, frames and content
+
+Keep one claim on an interned token per declaration, released at
+retirement by Frames. Keep shape ids tied to Data equality. Content's
+unassigned slot and codec markers must be resolved by the closed plan
+before invoking a specialized initializer. No frozen changes.
+
+### motion
+
+All six rows now give rung 1. Reopened Motion in GROUPS.tsv. Keep the
+current lower claims until a fresh check with Rust 1.100.1 supplies
+the replacement receipt. The previous receipt names Rust 1.93.1.
+
+### delivery
+
+The 10:59 run reached 27 public runtime comparisons and 15 filtered
+integrated cases, then failed at the compiler pin comparison during
+Update 3. The 11:38 run started with the new shell environment.
+There is no Delivery code request for that interruption.

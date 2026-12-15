@@ -4,8 +4,8 @@ use exact_plan::*;
 use wire::pack;
 pub fn code(p: &mut Plan, s: &[u8]) -> Code {
     let c = Code {
-        offset: p.code.len() as u32,
-        len: s.len() as u32,
+        offset: u32::try_from(p.code.len()).unwrap(),
+        len: u32::try_from(s.len()).unwrap(),
     };
     p.code.to_mut().extend(s);
     c
@@ -52,7 +52,7 @@ fn trace(r: RowDependencies) -> Vec<u8> {
             Input::Clock => (6, 0),
         };
         b.push(tag);
-        b.extend((x as u32).to_le_bytes())
+        b.extend(u32::try_from(x).unwrap().to_le_bytes())
     }
     b
 }
@@ -79,13 +79,16 @@ pub fn harvest() {
         for r in [None, Some(SlotsId(3)), Some(SlotsId(7))] {
             p.router = r;
             f.case(
-                0,
+                4,
                 pack(&p, 0),
                 [a::press_writes_router_at(&p, NodesId(0)).map_or(2, u8::from)],
             );
             f.case(0, pack(&p, !0), [a::press_writes_router(&p) as u8]);
         }
     }
+    p.writes[0].slot = SlotsId(u32::MAX);
+    p.router = None;
+    f.case(0, pack(&p, !0), [a::press_writes_router(&p) as u8]);
     p.tools.push(ToolsRow {
         name: StrId(0),
         consequence: StrId(0),
@@ -110,6 +113,26 @@ pub fn harvest() {
         p.actions[0].body = code(&mut p, &body);
         f.case(1, pack(&p, 0), [a::tools::sends(&p, 0) as u8]);
     }
+    for body in [
+        vec![7, 1, 0, 0, 0, 40],
+        vec![7, 0, 0, 0, 0, 39],
+        vec![7, 0, 0, 0, 0, 40, 40],
+    ] {
+        p.actions[0].body = code(&mut p, &body);
+        f.case(1, pack(&p, 0), [a::tools::sends(&p, 0) as u8]);
+    }
+    p.derives[0].unsettled = false;
+    p.actions[0].body = code(&mut p, &[7, 0, 0, 0, 0, 40]);
+    f.case(1, pack(&p, 0), [a::tools::sends(&p, 0) as u8]);
+    p.derives[0].unsettled = true;
+    for id in 0..64 {
+        let c = code(&mut p, &[7, id, 0, 0, 0, 40]);
+        p.derives.push(derive(c, true));
+        if id >= 62 {
+            p.actions[0].body = c;
+            f.case(1, pack(&p, 0), [a::tools::sends(&p, 0) as u8]);
+        }
+    }
     let mut p = Plan::default();
     p.arms.push(ArmsRow {
         region: RegionsId(0),
@@ -133,6 +156,8 @@ pub fn harvest() {
         &[14, 2, 0, 0, 0, 40],
         &[33, 15, 40],
         &[6, 1, 0, 0, 0, 40],
+        &[33, 14, 40],
+        &[6, 15, 0, 0, 0, 40],
         &[255],
     ] {
         p.regions[0].subject = code(&mut p, c);
@@ -174,6 +199,25 @@ pub fn harvest() {
         name: StrId(0),
         expr: arg,
     });
+    p.regions[1].kind = RegionKind::When;
+    p.nodes.to_mut().push(NodesRow {
+        bindings: BindingsRange { start: 1, len: 1 },
+        ..node(None)
+    });
+    let expr = code(&mut p, &[6, 99, 0, 0, 0, 40]);
+    p.bindings.to_mut().push(BindingsRow {
+        expr,
+        kind: BindingKind::Prop,
+        id: 0,
+        written: false,
+    });
+    for op in [44, 51, 52] {
+        let b = [op, 5, 0, 0, 0, op, 6, 0, 0, 0, 40];
+        p.bindings.to_mut()[0].expr = code(&mut p, &b);
+        f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
+    }
+    p.regions[1].kind = RegionKind::Match;
+    f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
     for x in random().take(16).chain([0, 1, 63, 255]) {
         let mut b = vec![33, 0, 10, x as u8, 0, 11, 1, 0];
         for op in [43, 45, 50, 53, 8, 44, 51, 52, 6] {
