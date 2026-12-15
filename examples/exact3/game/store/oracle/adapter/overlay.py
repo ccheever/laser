@@ -27,15 +27,16 @@ def body(text, method, code):
 def stats(s):
     s = counters(s, replace)
     s = body(s, 'occupancy', '''
-        f32::from_bits(crate::k::gs_column_stats_occupancy(
-            self.live_rows.try_into().unwrap(), self.allocated_pages.try_into().unwrap(),
-            self.page_rows.try_into().unwrap()).unwrap())''')
+        let bits = crate::k::gs_stats_occupancy(self.live_rows as u64, self.allocated_pages as u64,
+            self.page_rows as u64, usize::MAX as u64).unwrap();
+        assert!(bits != u32::MAX, "attempt to multiply with overflow");
+        f32::from_bits(bits)''')
     s = body(s, 'copy_amplification', '''
         f32::from_bits(crate::k::gs_column_stats_copy_amplification(
             self.rows_written, self.row_bytes as u64, self.bytes_copied).unwrap())''')
     return body(s, 'projected_64_row_bytes', '''
-        let r = crate::k::gs_column_stats_projected_64_row_bytes(
-            self.page_rows.try_into().unwrap(), self.pages_copied,
+        let r = crate::k::gs_stats_projected(
+            self.page_rows as u64, self.pages_copied,
             self.copied_subpages_64, self.row_bytes as u64).unwrap();
         (r.present != 0).then_some(r.value)''')
 

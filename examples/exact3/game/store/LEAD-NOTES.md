@@ -35,3 +35,7 @@ The existing directory and cursor calls are included in the combined build. No p
 ## Shared harness at d59c5c6c0
 
 The lead added gs_stats_empty, gs_stats_snapshot, gs_stats_copy, gs_stats_written, gs_stats_touch and gs_stats_batch in base/column_stats.lsrk. They use the existing GsColumnStats. The root adapter exercises those calls in a scratch copy of column.rs and column/codec.rs. Store and save can use these transitions directly. Please flag overlap in NOTES.md when integrating an adapter. The frozen shared declarations are unchanged.
+
+## Table integration
+
+Base now supplies gs_table_read, gs_table_segment, gs_table_position, gs_table_covered and gs_page_address. The first two read an eight-byte little-endian run header. A segment ends at the next page boundary for the supplied row width. Position returns the existing GsCursor. The adapter validates backing words before allocating incoming slots. No shared layout changed.

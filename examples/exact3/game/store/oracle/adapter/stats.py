@@ -2,6 +2,20 @@
 
 
 def counters(s, replace):
+    s = s.replace('#[derive(Clone, Copy, Debug, PartialEq, Eq)]', '#[derive(Clone, Copy, Debug)]')
+    s += '''
+impl PartialEq for ColumnStats {
+    fn eq(&self, other: &Self) -> bool {
+        let fields = |s: &Self| [s.id, s.class as u64, s.row_bytes as u64, s.page_rows as u64,
+            s.live_rows as u64, s.allocated_pages as u64, s.page_slots as u64,
+            s.pages_copied, s.bytes_copied, s.rows_written, s.copied_subpages_64];
+        crate::k::gs_stats_equal(&fields(self), &fields(other),
+            self.name.as_bytes(), other.name.as_bytes()).unwrap()
+    }
+}
+
+impl Eq for ColumnStats {}
+'''
     return replace(s, '#[derive(Default)]', '/// Per-column occupancy', '''
 pub(crate) struct ColumnCounters(pub(crate) Cell<crate::k::GsColumnStats>);
 

@@ -16,18 +16,19 @@ CASES = {
     'base/work': ('counter fault walk', 'base/work base/reduce'),
     'base/present_work': ('present present_tags', 'base/present_work'),
     'base/component': ('identity entity list', 'base/component'),
-    'base/column_stats': ('stats charges', 'base/column_stats base/page/layout'),
+    'base/column_stats': ('stats charges wide equalstats', 'base/column_stats base/page/layout'),
+    'base/page/decode': ('address windows', 'base/page/table base/page/decode'),
     'base/page/layout': ('layout generations', 'base/page/layout base/page/table'),
     'base/page/table': ('page_bits table marker generations', 'base/page/layout base/page/table'),
     'holds/refusal': ('advice', 'holds/refusal'),
-    'store/allocator': ('alloc', 'store/allocator'),
+    'store/allocator': ('alloc', 'store/allocator save/staged'),
     'marks/words': ('marks visible', 'marks/words'),
-    'paged/cursor': ('cursor', 'paged/cursor'),
-    'paged/directory': ('paged', 'paged/directory'),
+    'paged/cursor': ('cursor', 'paged/cursor paged/directory'),
+    'paged/directory': ('cursor paged', 'paged/cursor paged/directory'),
     'query/dense': ('dense', 'query/dense query/mask'),
     'query/mask': ('query permute', 'query/dense query/mask'),
-    'save/staged': ('columns', 'save/staged save/column_codec'),
-    'save/column_codec': ('columns roots', 'save/staged save/column_codec'),
+    'save/staged': ('alloc', 'store/allocator save/staged'),
+    'save/column_codec': ('columns roots', 'save/column_codec'),
 }
 
 
@@ -38,10 +39,10 @@ def portable(source):
     assert required <= entries.keys()
     sources = [Path(s+'.lsrk') for s in paths.split()]
     assert Path(source+'.lsrk') in sources
-    if required.intersection(('charges', 'entity', 'advice', 'columns', 'roots', 'paged')):
+    if required.intersection(('charges', 'entity', 'advice', 'columns', 'roots', 'paged', 'cursor')):
         sources = [Path('vendor/data')/(s+'.lsrk') for s in ('text','digest','codec','refusal')] + sources
     parts = [run.join(['types.lsrk', *sources])]
-    for name in ('base/replay', 'page/table', 'life/replay', 'query/replay',
+    for name in ('base/replay', 'page/table', 'page/decode', 'life/replay', 'query/replay',
                  'holds/advice', 'save/replay', 'paged/replay'):
         text = Path('oracle', name+'.lsrk').read_text()
         functions = re.split(r'(?=^fn )', text, flags=re.M)
@@ -57,6 +58,9 @@ def portable(source):
 
 
 def native(src, dest):
+    assert src in {'base/page/slab', 'base/page/bounded', 'base/page/owner',
+                   'base/ties', 'base/counters', 'base/bounded', 'base/owner',
+                   'holds/stack', 'holds/bounded', 'holds/owner'}, src
     from owners import assemble
     from bounded import bounded
     group = 'ties'
