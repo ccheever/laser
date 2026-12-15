@@ -76,7 +76,7 @@ native libraries. Append oracle/replay.lsrk and generated tests only to
 the standalone join. Run the scalar Wasm build on requests.lsrk alone.
 
 The implementation has 1,295 K lines outside the lead and vendored code.
-The harness outside oracle/adapter has 2,198 source lines, including 140
+The harness outside oracle/adapter has 2,201 source lines, including 140
 lines of wire encoding shared with the adapter. The adapter has 653
 lines including the Wasm decoder and interpreter. These counts exclude
 the generated bindings, reproducers, check.sh and captured data.
