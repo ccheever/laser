@@ -67,3 +67,12 @@ adapter has 361 Rust lines. Observers, boundaries and the seeded
 generator add 178 Rust lines. Setup and scratch-package substitutions
 use 170 Python lines and the launcher uses ten shell lines. The
 common driver and generated bindings are separate.
+
+The 91ed8193 run captured 14,363 observations and replayed 2,579
+distinct inputs in 16 cases on all three builds and in the Wasm
+trace. The seeded comparison passed a million strings including
+27,040 empty and 785,574 containing a zero byte, plus a million
+colour words. The adapter refused all 19 early returns. The tests
+rejected all 20 directed changes and 129 of 130 sampled edits.
+The remaining comparison follows an early return on equality.
+See [evidence.json](evidence.json) and the [sample review](mutation-survivors.tsv).
