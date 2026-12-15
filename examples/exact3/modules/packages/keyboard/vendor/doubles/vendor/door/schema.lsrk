@@ -1,0 +1,112 @@
+// The schema K module resolves slice exclusions at row construction.
+// Option predicates are checked against the live session on each query.
+fn door_support(r: Arena[DoorRow], pkg,provider,slice,target,options: u64) -> u32:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let row=r.at(i)
+		if row.t!=83 or row.a!=pkg or row.b!=provider or row.c!=slice or row.d!=target: continue
+		if row.e==0: return i
+		for j in 1..<r.len:
+			let pred=r.at(j)
+			if pred.t!=90 or pred.a!=as_u64(i): continue
+			if options==0: continue
+			let option=door_find(r:,t: 73,a: options,b: pred.b)
+			if option==0: continue
+			let v=r.at(option)
+			let value=v.d
+			if door_find(r:,t: 115,a: as_u64(j),b: value)==0: return j
+		return i
+	return 0
+
+fn door_supported(r: Arena[DoorRow], index: u32) -> bool:
+	facets no_gc
+	if index==0: return false
+	let v=r.at(index)
+	return v.t==83 and v.e!=0
+
+// 84 is a tentative link. A failed bind publishes none of its slices.
+fn door_bind(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let session=r.at(1)
+	var status: u64=0
+	if door_first(r:,t: 85,a: x[0])!=0: status=1
+	if status==0 and x[2]==2:
+		for i in 1..<r.len:
+			let candidate=r.at(i)
+			if candidate.t!=84: continue
+			let p=door_support(r:,pkg: x[0],provider: x[1],slice: candidate.b,target: session.c,options: 0)
+			if not door_supported(r:,index: p):
+				r[0]=candidate
+				status=2
+				if p==0: status=3
+				break
+	for i in 1..<r.len:
+		let v=r.at(i)
+		if v.t==84:
+			if status==0: r[i].t=116
+			else: r[i].t=0
+	if status==0:
+		let binding=door_put(edit r:,v: door_input(t: 85,x:))
+	return status
+
+// 87 holds a capability or a successful scope match (cap, kind, value).
+// 88 requirements (owner, cap, kind, arg) use the original declaration
+// order. A non-string or absent path fails before scope comparison.
+fn door_grant(r: Arena[DoorRow], spec: DoorRow, args: u64) -> u64:
+	facets no_gc, fuel
+	var value: u64=0
+	if spec.c!=0:
+		if args==0: return 1
+		let at=door_find(r:,t: 73,a: args,b: spec.d)
+		if at==0: return 1
+		let arg=r.at(at)
+		if arg.c!=5: return 1
+		value=arg.d
+	for i in 1..<r.len:
+		let grant=r.at(i)
+		if grant.t==87 and grant.a==spec.b and grant.b==spec.c and grant.c==value: return 0
+	return 2
+
+fn door_require(edit r: Arena[DoorRow], parent,args: u64) -> u64:
+	facets no_gc, fuel
+	for i in 1..<r.len:
+		let spec=r.at(i)
+		if spec.t!=88 or spec.a!=parent: continue
+		let status=door_grant(r:,spec:,args:)
+		if status!=0:
+			r[0]=spec
+			return status
+	return 0
+
+fn door_availability(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let session=r.at(1)
+	let p=door_first(r:,t: 85,a: x[0])
+	if p==0: return 0
+	let binding=r.at(p)
+	let found=door_support(r:,pkg: x[0],provider: binding.b,slice: x[1],target: session.c,options: x[2])
+	let link=door_find(r:,t: 116,a: x[0],b: x[1])
+	let slice=door_find(r:,t: 89,a: x[0],b: x[1])
+	var granted=false
+	if slice!=0: granted=door_require(edit r:,parent: as_u64(slice),args: 0)==0
+	r[0]=DoorRow(t: 0,a: as_u64(found),b: door_bit(link!=0),c: door_bit(granted),d: binding.d,e: binding.e,f: door_bit(binding.c==0 and x[3]!=0),g: binding.b,h: 0)
+	return 1
+
+fn door_reserve(edit r: Arena[DoorRow], operation: u32, req,parent,has_parent: u64) -> u64:
+	facets no_gc, fuel
+	let op=r.at(operation)
+	let session=r.at(1)
+	let clear=door_clear(edit r:,t: 61)
+	let candidate=DoorRow(t: 60,a: has_parent,b: session.a,c: req,d: op.b,e: (op.d>>3)&1,f: 0,g: (op.d>>4)&1,h: parent)
+	let p=door_put(edit r:,v: candidate)
+	let end=r.len
+	for i in 1..<end:
+		let edge=r.at(i)
+		if edge.a!=as_u64(operation): continue
+		if edge.t==94:
+			var resource=door_row(t: 56,a: as_u64(p),b: edge.b)
+			resource.c=as_u64(door_resource(edit r:,key: edge.b))
+			let saved=door_put(edit r:,v: resource)
+		if edge.t==95:
+			let allowed=door_put(edit r:,v: door_row(t: 57,a: as_u64(p),b: edge.b))
+	return door_lease_admit(edit r:,p:)
