@@ -145,7 +145,7 @@ fn rg_narrow(a: RgDy) -> u64:
 	if a.sign==0: return 0
 	if a.sign==2 or a.hi!=0 or a.lo>=16777216 or a.e< -149 or a.e+rg_width(a)>128: return RG_MAX
 	let scale=f64_from_bits(as_u64(a.e+1023)<<52)
-	return rg_bits(i64_to_f64(as_i64(a.lo)*as_i64(a.sign))*scale)
+	return rg_bits(i64_to_f64(as_i64(a.lo)*%as_i64(a.sign))*scale)
 
 fn rg_step(a,b: u64) -> RgDy:
 	facets fuel
@@ -176,3 +176,25 @@ pub fn rg_exact(op: u32, a,b: u64) -> u64:
 pub fn rg_compare(a: Slice[u64]) -> u32:
 	facets fuel
 	return rg_less(a: rg_step(a: a[0],b: a[1]),b: rg_step(a: a[2],b: a[3]),c: rg_step(a: a[4],b: a[5]),d: rg_step(a: a[6],b: a[7]))
+
+@export_abi
+pub fn rg_dyadic(op: u32,a,b: Slice[u64],edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let x=RgDy(hi: a[0],lo: a[1],e: as_i32(a[2]),sign: as_i32(a[3]))
+	let y=RgDy(hi: b[0],lo: b[1],e: as_i32(b[2]),sign: as_i32(b[3]))
+	var v=x
+	if op==0: v=rg_of(a[0])
+	if op==1: v=rg_minus(a: x,b: y)
+	if op==2: v=rg_times(a: x,b: y)
+	if op==3: v=rg_over(a: x,b: y)
+	if op==4:
+		dst[0]=as_u64(rg_order(a: x,b: y)+1)
+		return true
+	if op==5:
+		dst[0]=rg_narrow(x)
+		return dst[0]!=RG_MAX
+	dst[0]=v.hi
+	dst[1]=v.lo
+	dst[2]=as_u64(v.e)
+	dst[3]=as_u64(v.sign)
+	return v.sign!=2
