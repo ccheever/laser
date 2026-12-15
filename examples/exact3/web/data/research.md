@@ -114,7 +114,7 @@ e9c94f4f, where the fixture expects 2cdb808e. The other failure requires
 rolldown/parseAst. The local TypeScript alias test fails in both builds
 for missing bin/esbuild. No snapshots or tool versions were changed.
 
-A monolithic cargo test began compiling over 90 binaries, each of the
+A monolithic cargo test began compiling 86 integration binaries, each of the
 first three measuring 161 to 175 MiB. The older adapter run was stopped
 during that compile. The clean runner now stages four targets at a time.
 Running the original and linked trees against one Cargo target also

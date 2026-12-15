@@ -1159,7 +1159,11 @@
       "rustc --edition=2021 -O --crate-type=rlib --crate-name web_data_adapter -L native=$TMPDIR -l static=webdata $TMPDIR/webdata.rs -o $TMPDIR/libweb_data_adapter.rlib",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- app_data::",
       "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test caltrain-home -- home_data::",
-      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data"
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-web-bake",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::baked_guard_browser_publications app_data::tests::publication::app_data_trial_control app_data::tests::publication::app_data_browser_publications",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --test authored_data -- --ignored publish_browser_fixtures",
+      "python3 -B $WEB/oracle/offline.py cargo test --locked --offline --no-fail-fast -p exact-static-web --lib -- --ignored app_data::tests::publication::rust_app_data_ app_data::tests::publication::seeded_rust_app_data_"
     ],
     "internet_sockets_disabled": true,
     "complete": false,
@@ -1182,6 +1186,30 @@
       "failed": 2,
       "ignored": 1,
       "output": "oracle/failures/authored-data.txt"
+    },
+    "exact-web-bake": {
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0
+    },
+    "browser-fixtures": {
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    "authored-fixtures": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "rust-fixtures": {
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
     }
   },
   "reference": {
