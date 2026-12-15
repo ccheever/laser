@@ -32,4 +32,5 @@ scratch and retry capacity refusal (-1) with fresh space. Invalid UTF-8
 (-2) and malformed requests (-3) publish nothing. No borrow survives.
 The stock crate and its tests stay unchanged in the reference tree.
 
-Scaffolding at interface checkpoint is zero lines.
+At the first slice the Rust harness has 44 lines and the bridge has 22 lines.
+Only the declaration writer has evidence. See research.md for the timing rule.
