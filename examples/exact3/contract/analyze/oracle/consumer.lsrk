@@ -1,0 +1,16 @@
+from "analysis.lsrk" import CaAnalysis, ca_analyze_wrapper, ca_wrapper_messages
+
+@export_abi
+pub fn consume(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], edit info: Slice[u32], compact: u32) -> u32:
+  facets no_gc, fuel
+  let r=ca_analyze_wrapper(checked: x, edit work: w, edit diagnostics: d)
+  info[0]=r.bytes
+  if compact!=0:
+    info[1]=ca_wrapper_messages(result: r, edit diagnostics: d)
+  return r.status
+
+@export_abi
+pub fn compact_fixture(status, size: u32, edit d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let r=CaAnalysis(status: status, bytes: size)
+  return ca_wrapper_messages(result: r, edit diagnostics: d)
