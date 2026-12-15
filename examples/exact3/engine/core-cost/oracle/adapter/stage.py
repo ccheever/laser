@@ -189,3 +189,5 @@ lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut name
 }
 '''
 save('lib',lib.replace('        for row in triples','        assert_ne!(n,u32::MAX);\n        for row in triples'))
+# The coordinate classifier is private to classes. Keep only the public enum.
+save('classes/grid', read('classes/grid').split('/// The ledgers')[0])
