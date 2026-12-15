@@ -14,3 +14,16 @@ space.lsrk	67	1	n>0	true	col_space_key with kind 2 and a local sixteen-byte dest
 spans.lsrk	47	1	first+1==end and lower==a.lo and upper==a.hi	false	The single overlapping record already has both retained offsets. The remaining code borrows its existing prefix, skips all saves, shifts the tail onto itself, pops nothing and writes the same three offsets back.
 job.lsrk	210	1	<	<=	A well-formed two-word index is empty. col_job_slot returns 2, so the loop never runs and the lookup returns zero either way.
 window_change.lsrk	63	1	<	<=	For row < old the retained loop inserted that row exactly once. Repeated references were rejected during matching. Each earlier move removed only its own row and reinstated it. The target therefore occurs at an index strictly less than n, where both loops stop.
+window_run.lsrk	185	1	<	<=	counts[0] already holds before. The extra assignment at equality writes the same value.
+window_run.lsrk	187	1	<	<=	counts[1] already holds after. The extra assignment at equality writes the same value.
+window_run.lsrk	200	1	>	>=	The extra assignment n=available occurs only when n is already available.
+tickets.lsrk	104	1	false	true	The sampled edit changes forward to true. The query flag is false, so col_ticket_cuts ignores forward and compares interval overlap. Changing query itself is rejected by the crossing-interval test.
+positions.lsrk	12	1	n==0	false	A successful record key starts with the source tag 83. Stripping trailing bytes equal to 255 can never remove that tag. A failed key already returned at line 9.
+positions.lsrk	154	1	order==0	false	A zero order result latches the heap error. The next col_in_values has to reject the length or fail its first ca_vec reservation, so primary is zero. No output is published.
+positions.lsrk	297	1	blob==0	false	A zero ca_bytes result has set h[1]. The next ca_pair returns zero under that same error without modifying the heap. The v==0 branch then returns false with no component emitted.
+window_change.lsrk	65	1	>=	>	The requested row was matched uniquely and retained before this search. Every prior move reinserts its own row. The search stops at that row with index strictly below n.
+window_run.lsrk	150	1	>	>=	At n equal to the cap, both paths return 256.
+window_run.lsrk	22	1	>	>=	On a length tie, if either side equals its saved size the other does too. Updating both saved sizes is then a no-op. The separate total-length comparison on this line fails the new trim-order test when mutated.
+point_apply.lsrk	70	1	>	>=	At 4294967295 fields, two words per field exceed the u32 slice length. The following extent check therefore returns CA_LENGTH either way.
+coverage.lsrk	157	1	<	<=	Two words are just the count and log extent. A valid table of that size has no eight-word slots. Both bounds equal two and no slot is returned.
+coverage.lsrk	205	1	<	<=	An identifier table with a single word has room only for its zero count. Searching the empty list returns zero for every identifier.

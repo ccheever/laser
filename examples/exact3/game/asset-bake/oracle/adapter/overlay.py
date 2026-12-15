@@ -129,3 +129,9 @@ replace('disk.rs','    for row in bytes.chunks_exact(24)', '    memo\n}',"""
         }
     }
 """)
+replace('layout.rs','/// The rectangles a picture', '/// A picture to place:',(here/'sheet.rs').read_text())
+replace('layout.rs','use exact_game_asset::record::{self,','Rect, Sampling};','use exact_game_asset::record::{')
+replace('facts.rs','impl FitContract {', '/// Bakes raw glTF/GLB',(here/'model_facts.rs').read_text())
+replace('facts.rs','/// Deterministically scales', 'pub fn wav_facts','')
+replace('facts.rs','use exact_game_asset::animation::AnimatedModel;', '/// Geometric and structural', '#[cfg(test)]\nuse exact_game_asset::{animation::AnimatedModel,model::HEADER};')
+replace('disk.rs','fn walk(', '/// The memo:',(here/'walk.rs').read_text())

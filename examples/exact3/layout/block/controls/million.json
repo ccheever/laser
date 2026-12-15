@@ -1,0 +1,33 @@
+{
+  "profile": "test with opt-level 3 and debug assertions",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "combined": "ba28736a27fdf5292d7ee33441b86741948e2ef2f9e0189b830b61113620b7f9",
+  "results": {
+    "reference": {
+      "suite": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "calls": {}
+      },
+      "output": "(65915, 219.916083ms, LayoutUnit(1025000000)); again at another width: (66053, 221.338583ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 226.537667ms, height LayoutUnit(3075)"
+    },
+    "parity": {
+      "suite": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "calls": {}
+      },
+      "output": "(65915, 225.3425ms, LayoutUnit(1025000000)); again at another width: (66053, 234.866083ms, LayoutUnit(1025000000)); clamped: 132090 polls, slowest 245.528834ms, height LayoutUnit(3075)"
+    }
+  },
+  "commands": [
+    "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/b5818da7bca9c518",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test features a_million_clamped_lines -- --nocapture --test-threads=1 --ignored)",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/b5818da7bca9c518/liblb_native.rlib -L dependency=$TMPDIR/owner/b5818da7bca9c518\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/b5818da7bca9c518/liblb_native.rlib -L dependency=$TMPDIR/owner/b5818da7bca9c518\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test features a_million_clamped_lines -- --nocapture --test-threads=1 --ignored)"
+  ]
+}

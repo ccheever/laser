@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/condition.rs,182,src,partial,1,condition.lsrk,Presentation only
+session/src/condition_tests.rs,69,test,untouched,0,,Oracle pending
+session/src/observed.rs,167,src,untouched,0,,Interface only
+session/src/observed_tests.rs,153,test,untouched,0,,Oracle pending
+session/tests/wait_conditions.rs,238,test,untouched,0,,Includes ignored browser and simulator cases

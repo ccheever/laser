@@ -1,0 +1,9 @@
+sum Axis:
+	X
+	Y
+record Position:
+	axis: Axis
+	value: u32
+@export_abi
+pub fn pos(p: Position) -> u32:
+	return p.value

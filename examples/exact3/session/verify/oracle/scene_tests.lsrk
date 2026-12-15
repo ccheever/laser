@@ -1,0 +1,79 @@
+fn vfy_says(kind: u32, expected: Slice[u8]) -> bool:
+  var text: FixedArray[u8, 192]=fixed_new()
+  let n=vfy_message(kind:, node: 12, modal: 9, url: b"/a", top: b"/b", edit dst: text.as_mut_slice().take_mut(expected.len))
+  return n==as_u64(expected.len) and text.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_vfy_scene_words() -> bool:
+  if not vfy_says(kind: 0, expected: b"hostless input eligibility and focus structure only (monospace measurer; visual pixel occlusion requires rendered-pixel or painted ID-pass oracle)"): return false
+  if not vfy_says(kind: 1, expected: b"modal focus escape: focused node 12 lies outside active modal 9"): return false
+  if not vfy_says(kind: 2, expected: b"focused node 12 inside modal is inert"): return false
+  if not vfy_says(kind: 4, expected: b"Back focus restoration targeted missing/unmounted node 12"): return false
+  if not vfy_says(kind: 8, expected: b"Back focus restoration targeted inert node 12"): return false
+  if not vfy_says(kind: 16, expected: b"covered route `/a` (node 12) remains interactive under opaque full-screen route `/b`"): return false
+  if not vfy_says(kind: 128, expected: b""): return false
+  var dst: FixedArray[u8, 1]=fixed_new()
+  return vfy_message(kind: 1, node: 12, modal: 9, url: b"", top: b"", edit dst: dst.as_mut_slice())==63 and dst[0]==0
+
+@export_abi
+pub fn test_vfy_focus_scope() -> bool:
+  if not vfy_passed(0) or vfy_passed(1): return false
+  if vfy_ancestor(candidate: VFY_ABSENT, ancestor: VFY_ABSENT, distance: 1)!=0: return false
+  if vfy_ancestor(candidate: 1, ancestor: 1, distance: 4096)!=1: return false
+  if vfy_ancestor(candidate: 1, ancestor: 2, distance: 4096)!=0: return false
+  if vfy_ancestor(candidate: 1, ancestor: 2, distance: 4095)!=2: return false
+  if vfy_modal(top: 7, id: 3, dialog: true, alert: false, inert: false)!=3: return false
+  if vfy_modal(top: 7, id: 3, dialog: false, alert: true, inert: false)!=3: return false
+  if vfy_modal(top: 7, id: 3, dialog: true, alert: false, inert: true)!=7: return false
+  if vfy_modal(top: 7, id: 3, dialog: false, alert: false, inert: false)!=7: return false
+  if vfy_focus(top: 3, active: 9, restored: 1, inside: false, inert: true, mounted: false, blocked: true)!=7: return false
+  if vfy_focus(top: 3, active: 9, restored: 1, inside: true, inert: false, mounted: true, blocked: true)!=8: return false
+  if vfy_focus(top: 3, active: VFY_ABSENT, restored: 1, inside: false, inert: true, mounted: true, blocked: false)!=0: return false
+  if vfy_focus(top: VFY_ABSENT, active: 9, restored: VFY_ABSENT, inside: false, inert: true, mounted: false, blocked: true)!=0: return false
+  if vfy_focus(top: 3, active: 9, restored: VFY_ABSENT, inside: false, inert: false, mounted: false, blocked: false)!=1: return false
+  if vfy_cover(entries: 1, top: b"/a", opaque: b"/a")!=0: return false
+  if vfy_cover(entries: 0, top: b"/a", opaque: b"/a")!=0: return false
+  if vfy_cover(entries: 2, top: b"/a", opaque: b"/b")!=0: return false
+  if vfy_cover(entries: 2, top: b"/a", opaque: b"/a")!=1: return false
+  if vfy_interactive(covered: false, inert: true) or vfy_interactive(covered: true, inert: false): return false
+  return vfy_interactive(covered: false, inert: false)
+
+fn vfy_point(edit s: Slice[u64], op: u32, hit: u64, descendant: bool) -> u32:
+  return vfy_pointer(edit job: s, op:, flags: 0, item: true, takes: true, inert: false, covered: false, frame: true, x: 1.0, y: 2.0, w: 8.0, h: 4.0, hit:, descendant:)
+
+@export_abi
+pub fn test_vfy_points() -> bool:
+  var s: FixedArray[u64, 9]=fixed_new()
+  if vfy_point(edit s: s.as_mut_slice().take_mut(8), op: 0, hit: 0, descendant: false)!=0: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 2, hit: 0, descendant: false)!=0: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 0, hit: 0, descendant: false)!=1: return false
+  if s[0]!=1 or s[2]!=0x40a00000 or s[3]!=0x40800000: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: VFY_ABSENT, descendant: true)!=1: return false
+  if s[2]!=0x40400000 or s[3]!=0x40400000: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 9, descendant: false)!=1: return false
+  if s[2]!=0x40e00000 or s[3]!=0x40400000: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 8, descendant: false)!=1: return false
+  if s[2]!=0x40400000 or s[3]!=0x40a00000: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 7, descendant: false)!=1: return false
+  if s[2]!=0x40e00000 or s[3]!=0x40a00000: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 6, descendant: false)!=2: return false
+  if s[4]!=VFY_ABSENT or s[5]!=9 or s[6]!=8 or s[7]!=7 or s[8]!=6: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 0, descendant: false)!=0: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 0, hit: 0, descendant: false)!=1: return false
+  if vfy_point(edit s: s.as_mut_slice(), op: 1, hit: 3, descendant: true)!=3: return false
+  return s[0]==2 and s[1]==0
+
+@export_abi
+pub fn test_vfy_eligibility() -> bool:
+  var job: FixedArray[u64, 9]=fixed_new()
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 16, item: true, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: false, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: false, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: true, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: true, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: false, frame: false, x: 0.0, y: 0.0, w: 1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 0.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: 0.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: -1.0, h: 1.0, hit: 0, descendant: false)!=3: return false
+  if vfy_pointer(edit job: job.as_mut_slice(), op: 0, flags: 0, item: true, takes: true, inert: false, covered: false, frame: true, x: 0.0, y: 0.0, w: 1.0, h: -1.0, hit: 0, descendant: false)!=3: return false
+  return job[0]==0

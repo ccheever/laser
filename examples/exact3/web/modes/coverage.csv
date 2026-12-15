@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/mode.rs,498,src,untouched,0,,Interface only
+web/src/mode_census_tests.rs,202,test,untouched,0,,Census and viewport
+web/src/window_mode.rs,252,src,partial,1,bytes.lsrk,Attribute writer only. Private body extracted for initial vectors
+web/tests/mode-pins/ink.rs,566,test,untouched,0,,Ink publications
+web/tests/mode-pins/repairs.rs,240,test,untouched,0,,Repair publications
+web/tests/mode-pins/window.rs,713,test,untouched,0,,Window publications
+web/tests/mode_pins.rs,1463,test,untouched,0,,Pin fixtures

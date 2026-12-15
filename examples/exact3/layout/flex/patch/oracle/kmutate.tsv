@@ -1,0 +1,281 @@
+file	line	was	became	result
+patch/rules.lsrk	6	and	or	refused
+patch/rules.lsrk	6	>=	>	refused
+patch/rules.lsrk	9	!=	==	refused
+patch/rules.lsrk	9	!=	==	refused
+patch/rules.lsrk	9	false	true	refused
+patch/rules.lsrk	10	or	and	refused
+patch/rules.lsrk	10	d[4]==0 or d[5]!=0 or d[6]!=0 or d[7]!=d[8]	false	refused
+patch/rules.lsrk	10	!=	==	refused
+patch/rules.lsrk	10	d[4]==0 or d[5]!=0 or d[6]!=0 or d[7]!=d[8]	true	refused
+patch/rules.lsrk	11	or	and	refused
+patch/rules.lsrk	21	>	>=	refused
+patch/rules.lsrk	21	y<0 or y+fx_resume_raw(d:, at: 31)>fx_resume_raw(d:, at: 33)	false	refused
+patch/rules.lsrk	22	and	or	refused
+patch/rules.lsrk	25	or	and	refused
+patch/rules.lsrk	25	!=	==	refused
+patch/rules.lsrk	26	!=	==	refused
+patch/rules.lsrk	26	!=	==	refused
+patch/rules.lsrk	34	or	and	refused
+patch/rules.lsrk	43	==	!=	refused
+patch/rules.lsrk	44	and	or	refused
+patch/rules.lsrk	45	==	!=	refused
+patch/rules.lsrk	45	a==1 and d[7]==0 and d[11]==d[13] and d[9]==d[12] and d[10]==FX_OPT_NONE	true	refused
+patch/rules.lsrk	45	==	!=	refused
+patch/rules.lsrk	48	a==0 and (flags&16)!=0 and not ratio and d[14]==FX_OPT_NONE	false	refused
+patch/rules.lsrk	48	==	!=	refused
+patch/rules.lsrk	53	==	!=	refused
+patch/rules.lsrk	63	==	!=	refused
+patch/rules.lsrk	63	d[1]==0 and d[2]!=0	true	refused
+patch/rules.lsrk	64	==	!=	refused
+patch/rules.lsrk	67	d[4]==1	true	refused
+patch/rules.lsrk	77	d[6]==0	false	refused
+patch/rules.lsrk	77	==	!=	refused
+patch/rules.lsrk	81	d[6]!=1	true	refused
+patch/rules.lsrk	83	!=	==	refused
+patch/rules.lsrk	94	op==2	true	refused
+patch/rules.lsrk	94	op==2	false	refused
+patch/rules.lsrk	94	==	!=	refused
+patch/rules.lsrk	95	==	!=	refused
+patch/rules.lsrk	96	fx_p_parent(d)	false	refused
+patch/rules.lsrk	102	==	!=	refused
+patch/minimum.lsrk	6	and	or	refused
+patch/minimum.lsrk	7	<	<=	refused
+patch/minimum.lsrk	9	!=	==	refused
+patch/minimum.lsrk	10	d[12]==0	false	refused
+patch/minimum.lsrk	10	d[12]==0	true	refused
+patch/minimum.lsrk	11	leaf	false	refused
+patch/minimum.lsrk	11	leaf	true	refused
+patch/minimum.lsrk	22	leaf	true	refused
+patch/minimum.lsrk	23	!=	==	refused
+patch/minimum.lsrk	24	!=	==	refused
+patch/minimum.lsrk	26	leaf	false	refused
+patch/minimum.lsrk	26	leaf	true	refused
+patch/minimum.lsrk	28	v>as_i32(d[1])	true	refused
+patch/minimum.lsrk	42	d[64]!=LA_LENGTH_VALUE_AUTO	false	refused
+patch/minimum.lsrk	44	and	or	refused
+patch/minimum.lsrk	48	d[100]==0	true	refused
+patch/minimum.lsrk	49	d[101]!=0	false	refused
+patch/minimum.lsrk	49	!=	==	refused
+patch/minimum.lsrk	55	==	!=	refused
+patch/minimum.lsrk	55	and	or	refused
+patch/minimum.lsrk	55	d[3]==LA_DISPLAY_BLOCK or (d[3]==LA_DISPLAY_FLEX and d[4]==LA_FLEX_DIRECTION_COLUMN)	false	refused
+patch/minimum.lsrk	55	d[3]==LA_DISPLAY_BLOCK or (d[3]==LA_DISPLAY_FLEX and d[4]==LA_FLEX_DIRECTION_COLUMN)	true	refused
+patch/minimum.lsrk	55	==	!=	refused
+patch/minimum.lsrk	60	and	or	refused
+patch/minimum.lsrk	60	>=	>	refused
+patch/minimum.lsrk	66	==	!=	refused
+patch/minimum.lsrk	66	phase==2 or phase==4	true	refused
+patch/minimum.lsrk	67	==	!=	refused
+patch/minimum.lsrk	67	child[19]==0	false	refused
+patch/minimum.lsrk	74	child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE	true	refused
+patch/minimum.lsrk	74	!=	==	refused
+patch/minimum.lsrk	74	child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE	false	refused
+patch/minimum.lsrk	74	!=	==	refused
+patch/minimum.lsrk	75	<	<=	refused
+patch/minimum.lsrk	78	false	true	refused
+patch/minimum.lsrk	84	not v.ok	true	refused
+patch/minimum.lsrk	84	not	(removed)	refused
+patch/minimum.lsrk	85	or	and	refused
+patch/minimum.lsrk	85	side==1 or side==3	true	refused
+patch/minimum.lsrk	91	q[2]==d[100]	false	refused
+patch/header.lsrk	13	==	!=	refused
+patch/header.lsrk	14	false	true	refused
+patch/header.lsrk	16	false	true	refused
+patch/header.lsrk	16	!=	==	refused
+patch/header.lsrk	16	!=	==	refused
+patch/header.lsrk	17	false	true	refused
+patch/header.lsrk	17	!=	==	refused
+patch/header.lsrk	36	(d[93]&1)==0	true	refused
+patch/header.lsrk	39	not min.ok	true	refused
+patch/header.lsrk	40	min.value.present	true	refused
+patch/header.lsrk	41	!=	==	refused
+patch/header.lsrk	49	false	true	refused
+patch/header.lsrk	51	==	!=	refused
+patch/header.lsrk	60	false	true	refused
+patch/header.lsrk	60	==	!=	refused
+patch/header.lsrk	60	and	or	refused
+patch/header.lsrk	67	!=	==	refused
+patch/header.lsrk	67	d[101]!=d[109] or d[102]!=d[110] or d[105]!=d[113]	true	refused
+patch/header.lsrk	67	!=	==	refused
+patch/header.lsrk	70	or	and	refused
+patch/header.lsrk	71	!=	==	refused
+patch/header.lsrk	71	!=	==	refused
+patch/header.lsrk	71	d[122]!=q[14] or d[124]!=LA_HEIGHT_PROOF_MEASURED	false	refused
+patch/header.lsrk	73	d[106+j]!=d[125+j]	true	refused
+patch/header.lsrk	73	d[106+j]!=d[125+j]	false	refused
+patch/header.lsrk	74	d[128]!=0 or d[129]!=0 or d[130]!=0 or d[131]!=d[122] or d[132]!=d[123]	false	refused
+patch/header.lsrk	74	or	and	refused
+patch/header.lsrk	74	!=	==	refused
+patch/header.lsrk	81	!=	==	refused
+patch/header.lsrk	83	!=	==	refused
+patch/header.lsrk	92	q[0]==0	true	refused
+patch/header.lsrk	94	not fx_p_metrics(d:, edit q:)	true	refused
+patch/header.lsrk	94	not	(removed)	refused
+patch/header.lsrk	95	not fx_p_same_root(d:, q:)	false	refused
+patch/header.lsrk	100	==	!=	refused
+patch/header.lsrk	104	q[1]<d[105]	true	refused
+patch/header.lsrk	104	<	<=	refused
+patch/header.lsrk	108	!=	==	refused
+patch/header.lsrk	109	and	or	refused
+patch/header.lsrk	109	==	!=	refused
+patch/line.lsrk	19	!=	==	refused
+patch/line.lsrk	19	c[100]!=LA_POSITION_STATIC or c[101]!=0 or c[102]!=LA_FLOAT_SIDE_NONE	true	refused
+patch/line.lsrk	19	!=	==	refused
+patch/line.lsrk	19	or	and	refused
+patch/line.lsrk	20	c[0]!=LA_WRITING_MODE_HORIZONTAL_TB or c[1]!=LA_DIRECTION_LTR	true	refused
+patch/line.lsrk	20	or	and	refused
+patch/line.lsrk	21	!=	==	refused
+patch/line.lsrk	21	false	true	refused
+patch/line.lsrk	21	c[103]!=0 or c[6]!=0 or c[76]!=0	true	refused
+patch/line.lsrk	25	!=	==	refused
+patch/line.lsrk	25	!=	==	refused
+patch/line.lsrk	25	or	and	refused
+patch/line.lsrk	25	or	and	refused
+patch/line.lsrk	26	==	!=	refused
+patch/line.lsrk	26	or	and	refused
+patch/line.lsrk	30	==	!=	refused
+patch/line.lsrk	31	false	true	refused
+patch/line.lsrk	41	pad.diagnostic!=0	false	refused
+patch/line.lsrk	41	false	true	SURVIVED
+patch/line.lsrk	44	vertical	false	refused
+patch/line.lsrk	44	vertical	true	refused
+patch/line.lsrk	47	not	(removed)	refused
+patch/line.lsrk	50	<	<=	refused
+patch/line.lsrk	80	!=	==	refused
+patch/line.lsrk	80	and	or	refused
+patch/line.lsrk	80	==	!=	refused
+patch/line.lsrk	80	!=	==	refused
+patch/line.lsrk	80	and	or	refused
+patch/line.lsrk	90	!=	==	refused
+patch/line.lsrk	90	==	!=	refused
+patch/line.lsrk	90	q[14]!=0 and d[1]==0 and (c[108]!=0 or c[64]==0 or q[k+13]!=0)	true	refused
+patch/line.lsrk	90	!=	==	refused
+patch/line.lsrk	90	or	and	refused
+patch/line.lsrk	90	and	or	refused
+patch/line.lsrk	93	q[1]==0	false	refused
+patch/line.lsrk	96	q[k+7]!=0	false	refused
+patch/line.lsrk	98	q[1]+1==d[0]	false	refused
+patch/line.lsrk	98	==	!=	refused
+patch/line.lsrk	98	q[1]+1==d[0]	true	refused
+patch/line.lsrk	101	q[k+9]!=0	true	refused
+patch/column.lsrk	2	<	<=	refused
+patch/column.lsrk	3	d[26+j]==i	false	refused
+patch/column.lsrk	8	!=	==	refused
+patch/column.lsrk	9	not gap.ok	true	refused
+patch/column.lsrk	15	true	false	refused
+patch/column.lsrk	19	not	(removed)	refused
+patch/column.lsrk	20	c[108]!=0 or (c[60]!=0 and not fx_s_zero(d: c, i: 60))	false	refused
+patch/column.lsrk	20	!=	==	refused
+patch/column.lsrk	20	c[108]!=0 or (c[60]!=0 and not fx_s_zero(d: c, i: 60))	true	refused
+patch/column.lsrk	21	and	or	refused
+patch/column.lsrk	23	margin.diagnostic!=0	true	refused
+patch/column.lsrk	23	!=	==	refused
+patch/column.lsrk	29	(c[119]&1)==0	true	refused
+patch/column.lsrk	29	(c[119]&1)==0	false	refused
+patch/column.lsrk	34	==	!=	refused
+patch/column.lsrk	34	c[64]==0	true	refused
+patch/column.lsrk	38	false	true	refused
+patch/column.lsrk	39	not	(removed)	refused
+patch/column.lsrk	40	c[68]!=0	false	refused
+patch/column.lsrk	40	!=	==	refused
+patch/column.lsrk	41	true	false	refused
+patch/column.lsrk	42	not	(removed)	refused
+patch/column.lsrk	42	not	(removed)	refused
+patch/column.lsrk	50	i==q[12]	true	refused
+patch/column.lsrk	50	==	!=	refused
+patch/column.lsrk	59	q[5]!=0	false	refused
+patch/column.lsrk	70	!=	==	refused
+patch/column.lsrk	70	i!=0	false	refused
+patch/column.lsrk	73	true	false	refused
+patch/column.lsrk	74	not	(removed)	refused
+patch/column.lsrk	76	i==q[11]	false	refused
+patch/column.lsrk	76	==	!=	refused
+patch/column.lsrk	80	<	<=	refused
+patch/column.lsrk	81	fx_p_changed(d:, i: i+1)	true	refused
+patch/column.lsrk	87	true	false	refused
+patch/column.lsrk	88	not mt.ok	true	refused
+patch/column.lsrk	93	as_i32(q[6])<as_i32(d[17])	true	refused
+patch/column.lsrk	93	<	<=	refused
+patch/column.lsrk	94	not fx_p_fits(r: fx_s_rect(q.tail(46)), x: as_i32(c[132]), y: as_i32(y), w: as_i32(d[2]), h: as_i32(q[6]))	false	refused
+patch/column.lsrk	94	not	(removed)	refused
+patch/row.lsrk	3	or	and	refused
+patch/row.lsrk	7	==	!=	refused
+patch/row.lsrk	12	not fx_p_dirty(c) or not fx_p_container(c) or fx_p_auto_margin(c)	false	refused
+patch/row.lsrk	13	or	and	refused
+patch/row.lsrk	13	false	true	refused
+patch/row.lsrk	13	!=	==	refused
+patch/row.lsrk	13	!=	==	refused
+patch/row.lsrk	19	false	true	refused
+patch/row.lsrk	19	not	(removed)	refused
+patch/row.lsrk	19	<	<=	refused
+patch/row.lsrk	22	==	!=	refused
+patch/row.lsrk	22	==	!=	refused
+patch/row.lsrk	41	>=	>	refused
+patch/row.lsrk	44	end==d[0]	false	refused
+patch/row.lsrk	45	as_i32(d[fx_p_row(end)+132])<=as_i32(d[fx_p_row(end-1)+132])	false	refused
+patch/row.lsrk	45	<=	<	refused
+patch/row.lsrk	47	end-start>32	true	refused
+patch/row.lsrk	52	==	!=	refused
+patch/row.lsrk	52	(c[68]==5 and c[69]==LA_SIZE_KEYWORD_STRETCH) or fx_p_auto_margin(c) or not fx_p_align(c)	false	refused
+patch/row.lsrk	54	m.diagnostic!=0	false	refused
+patch/row.lsrk	54	false	true	refused
+patch/row.lsrk	61	==	!=	refused
+patch/row.lsrk	64	==	!=	refused
+patch/row.lsrk	64	j==0	true	refused
+patch/row.lsrk	69	j+1==d[0]	false	refused
+patch/row.lsrk	69	==	!=	refused
+patch/row.lsrk	72	!=	==	refused
+patch/row.lsrk	88	false	true	refused
+patch/row.lsrk	98	natural	false	refused
+patch/row.lsrk	98	natural	true	refused
+patch/row.lsrk	113	j==q[12]	false	refused
+patch/row.lsrk	130	true	false	refused
+patch/row.lsrk	144	fx_p_stretch(d:, c: d.tail(fx_p_row(d[26]))) and q[36]!=q[45]	true	refused
+patch/row.lsrk	151	false	true	refused
+patch/row.lsrk	152	not fx_p_fits(r: fx_s_rect(q.tail(k+3)), x: as_i32(c[132]), y: as_i32(c[133]), w: as_i32(d[2]), h: as_i32(q[6]))	true	refused
+patch/row.lsrk	159	==	!=	refused
+patch/row.lsrk	159	j==q[12] or q[5]==0	false	refused
+patch/row.lsrk	163	j==d[26]	true	refused
+patch/row.lsrk	171	not	(removed)	refused
+patch/row.lsrk	171	!=	==	refused
+patch/transaction.lsrk	7	q[fx_p_slot(slot)]!=0	true	refused
+patch/transaction.lsrk	7	!=	==	refused
+patch/transaction.lsrk	8	!=	==	refused
+patch/transaction.lsrk	8	slot!=0	false	refused
+patch/transaction.lsrk	9	d[1]==0	false	refused
+patch/transaction.lsrk	9	d[1]==0	true	refused
+patch/transaction.lsrk	23	phase==0	false	refused
+patch/transaction.lsrk	24	<	<=	refused
+patch/transaction.lsrk	25	d[1]==1	true	refused
+patch/transaction.lsrk	28	==	!=	refused
+patch/transaction.lsrk	29	phase==4	false	refused
+patch/transaction.lsrk	29	==	!=	refused
+patch/transaction.lsrk	30	not	(removed)	refused
+patch/transaction.lsrk	30	not fx_p_row_bounds(d:, rows:, edit q:)	true	refused
+patch/transaction.lsrk	30	not fx_p_row_bounds(d:, rows:, edit q:)	false	refused
+patch/transaction.lsrk	31	false	true	refused
+patch/transaction.lsrk	34	phase==7	false	refused
+patch/transaction.lsrk	38	==	!=	refused
+patch/transaction.lsrk	39	==	!=	refused
+patch/transaction.lsrk	40	phase==10	false	refused
+patch/transaction.lsrk	41	phase==11	false	refused
+patch/transaction.lsrk	41	phase==11	true	refused
+patch/transaction.lsrk	42	phase==12	false	refused
+patch/transaction.lsrk	44	false	true	refused
+patch/transaction.lsrk	46	true	false	refused
+patch/transaction.lsrk	51	and	or	refused
+patch/transaction.lsrk	51	>=	>	refused
+patch/transaction.lsrk	51	>=	>	refused
+patch/transaction.lsrk	54	cmd==2	true	refused
+patch/transaction.lsrk	55	>	>=	refused
+patch/transaction.lsrk	55	v[0]==0 or as_i32(v[1])>as_i32(q[42])	true	refused
+patch/transaction.lsrk	55	or	and	refused
+patch/transaction.lsrk	56	or	and	refused
+patch/transaction.lsrk	56	==	!=	refused
+patch/transaction.lsrk	57	v[0]!=1	true	refused
+patch/transaction.lsrk	57	!=	==	refused
+patch/transaction.lsrk	64	<	<=	refused
+patch/transaction.lsrk	65	q[2]<13	true	refused
+patch/transaction.lsrk	66	not fx_p_advance(d:, rows: d.tail(fx_p_row(d[0])), edit q:)	false	refused
+patch/transaction.lsrk	67	q[2]>=13	false	refused

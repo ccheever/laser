@@ -1,0 +1,79 @@
+fn cli_m_mark(d: Slice[u64]) -> u32:
+	return as_u32(d[2])
+
+fn cli_m_finish(edit d: Slice[u64], start: u32) -> u32:
+	return cli_m_string(edit d:, at: start, n: cli_m_mark(d:)-start)
+
+fn cli_m_put(edit d: Slice[u64], edit b: Slice[u8], word: Slice[u8]) -> unit:
+	facets fuel
+	let p=cli_m_mark(d:)
+	if word.len>b.len-p:
+		d[3]=2
+		return
+	for i in 0..<word.len:
+		b[p+i]=word[i]
+	d[2]+=as_u64(word.len)
+
+fn cli_m_text(edit d: Slice[u64], edit b: Slice[u8], word: Slice[u8]) -> u32:
+	let start=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word:)
+	return cli_m_finish(edit d:, start:)
+
+fn cli_m_copy(edit d: Slice[u64], edit b: Slice[u8], id: u32) -> unit:
+	facets fuel
+	let p=cli_m_mark(d:)
+	let start=cli_m_at(d:, id:)
+	let n=cli_m_len(d:, id:)
+	if n>b.len-p:
+		d[3]=2
+		return
+	for i in 0..<n:
+		b[p+i]=b[start+i]
+	d[2]+=as_u64(n)
+
+fn cli_m_is(d: Slice[u64], b: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+	return id!=CLI_M_NONE and cli_m_len(d:, id:)==word.len and b.eq_at(cli_m_at(d:, id:),word)
+
+fn cli_m_number(edit d: Slice[u64], edit b: Slice[u8], x: u32) -> unit:
+	let end=cs_append_number(edit dst: b, pos: cli_m_mark(d:), num: x)
+	if end==CLI_M_NONE: d[3]=2
+	else: d[2]=as_u64(end)
+
+fn cli_m_debug(edit d: Slice[u64], edit b: Slice[u8], id: u32) -> unit:
+	facets fuel
+	cli_m_put(edit d:, edit b:, word: b"\x22")
+	var p=cli_m_at(d:, id:)
+	let stop=p+cli_m_len(d:, id:)
+	while p<stop:
+		let ch=base_scalar(s: b, at: p)
+		let end=cs_debug_char(cp: as_u32(ch), at: cli_m_mark(d:), edit dst: b)
+		if end==CLI_M_NONE:
+			d[3]=2
+			return
+		d[2]=as_u64(end)
+		p=as_u32(ch>>32)
+	cli_m_put(edit d:, edit b:, word: b"\x22")
+
+fn cli_m_find(d: Slice[u64], b: Slice[u8], items, name: u32, reverse: bool) -> u32:
+	facets fuel
+	let n=cli_m_len(d:, id: items)
+	for i in 0..<n:
+		var j=i
+		if reverse: j=n-1-i
+		let item=cli_m_get(d:, id: items, i: j)
+		if cli_m_equal(d:, b:, x: cli_m_get(d:, id: item, i: 0), y: name): return item
+	return CLI_M_NONE
+
+fn cli_m_names(edit d: Slice[u64], edit b: Slice[u8], items: u32, field: bool) -> u32:
+	facets fuel
+	let start=cli_m_mark(d:)
+	let n=cli_m_len(d:, id: items)
+	if n==0: cli_m_put(edit d:, edit b:, word: b"none")
+	for i in 0..<n:
+		if i>0: cli_m_put(edit d:, edit b:, word: b", ")
+		var name=cli_m_get(d:, id: items, i:)
+		if field: name=cli_m_get(d:, id: name, i: 0)
+		cli_m_put(edit d:, edit b:, word: b"`")
+		cli_m_copy(edit d:, edit b:, id: name)
+		cli_m_put(edit d:, edit b:, word: b"`")
+	return cli_m_finish(edit d:, start:)

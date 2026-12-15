@@ -36,6 +36,7 @@ for line in vectors.splitlines():
 tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/limits.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 import audit
 tests+=audit.replay(vectors.splitlines())
+tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/audit.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)

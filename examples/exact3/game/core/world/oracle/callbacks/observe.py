@@ -24,6 +24,18 @@ cost = observe('scratch.rs', [
                 }''')
 ])
 panic = observe('scratch_boundaries.rs', [
+    ('|_, b| b.0.push(1)', '''|_, b| {
+            let before = b.0.len();
+            b.0.push(1);
+            if std::thread::current().name().unwrap().contains("caught_callback_and_clear_panics") {
+                record(6, before as u32, b.0.len() as u32, 0, *b.0.last().unwrap());
+            }
+        }'''),
+    ('        s.step(1);\n    }\n}', '''        let before = s.counters().scratch_clears();
+        s.step(1);
+        record(7, 0, 0, 0, s.counters().scratch_clears() - before);
+    }
+}'''),
     ('        self.values.clear();', '''        record(2, self.panic_clear as u32, self.values.len() as u32, 0, 0);
         self.values.clear();'''),
     ('        let mut s = start();\n        s.edit', '''        let mut s = start();

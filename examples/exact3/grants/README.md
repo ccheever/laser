@@ -21,8 +21,7 @@ recorded answers against the original locked crate. It joins the K files
 in `order`, builds and verifies the library with Lean, checks native and
 Wasm results, runs the mutation checks and tests the Rust adapter. A
 successful run writes `$CARGO_TARGET_DIR/grants-check/evidence.json`.
-The [committed snapshot](evidence.json) includes the final test-only
-rerun described in [research.md](research.md#mutation-reruns-after-the-independent-audit).
+The [committed snapshot](evidence.json) records a clean run of the complete check.
 Logs, generated bindings, compiled objects and staged workspaces stay under
 `$CARGO_TARGET_DIR/grants-check`. Cargo runs offline with the reference toolchain.
 On the provisioned Mac the script detects the older compatible SDK from
@@ -38,6 +37,25 @@ scalar in two label positions and for 1,136,367 generated labels. The K
 boundary also rejects all 2,048 surrogate encodings. The other native
 sweeps include 7,524 generated JSON diagnostics. These comparisons
 supplement the committed replay vectors and require no network access.
+
+The full run compares [one seeded driver](oracle/adapter/grammar.inc)
+compiled against both implementations. It streams one million results
+per group for origins, paths, presence, process lines, grant specs and
+JSON policies. It also compares one million byte sequences for UTF-8
+validation and SHA-256. A mismatch reports the case and input.
+
+[Adapter checks](oracle/adapter/ownership.py) compare all nine staged
+source files with their [reviewed hashes and K call lists](oracle/adapter/delegation.json).
+When the bridge changes, review those differences before updating the
+manifest. The checker substitutes each original Rust module and requires
+its rejection. It then omits each required K call in turn using test-only
+bindings. The unmodified unit test executable must pass first. Each
+injected failure must identify the omitted entry and its error code.
+All non-test builds use the original generated bindings.
+
+The vendored text file matches `base/snapshot/006`. Every mode checks
+its published hash and compares it with the latest sibling snapshot
+when available. A standalone export needs only this directory.
 
 `./check.sh replay` runs the native test arms against recorded vectors
 only. `./check.sh bench` runs the paired SHA-256 workload once. Neither
@@ -72,7 +90,7 @@ done < order
 
 [Run totals](oracle/mutation-runs.tsv) and [replay outcomes](oracle/mutation-replay.tsv)
 identify the source and test revisions. The [remaining changes](mutation-survivors.tsv)
-have individual equivalence arguments. The 105 curated mutations in the
+have individual equivalence arguments. The 108 curated mutations in the
 full gate separately require the same nonzero vector ID on all three arms.
 
 ## Interface and ownership

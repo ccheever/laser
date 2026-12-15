@@ -461,6 +461,29 @@
       ]
     },
     {
+      "command": "$LASER test mutant51.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant52.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_scene0",
+        "test_fl_scene1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant53.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_fl_shader_wide_sum"
+      ]
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-foliage --no-fail-fast -p exact-game-storm",
       "exit": 0,
       "cases": [
@@ -473,6 +496,15 @@
         "tests::seeded_road_camera_fails_to_centre_each_landmark_on_replay"
       ],
       "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test port_baked",
+      "exit": 0,
+      "cases": [
+        "baked_registration"
+      ],
+      "passed": 1,
       "failed": 0
     },
     {
@@ -489,23 +521,72 @@
       ],
       "passed": 7,
       "failed": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test port_baked",
+      "exit": 0,
+      "cases": [
+        "baked_registration"
+      ],
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-foliage --quiet --example port_inputs",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-foliage --test foliage seeded_invalid_foliage_bounds_and_counts_are_refused",
+      "exit": 101,
+      "cases": [],
+      "passed": 0,
+      "failed": 1,
+      "failed_without_k": [
+        "seeded_invalid_foliage_bounds_and_counts_are_refused"
+      ]
     }
   ],
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
   "k_sha256": "065cb885f8de07383ce6768fa8ccea097658b6d0609be3e9ba099df1d79c22ac",
   "lean": {
     "approved": 94,
     "residual": 48
   },
-  "vectors_sha256": "f0839c1a4be655b16b2d7d82f16db7be37355eb6cda1b492f07efd660d1ba14f",
-  "three_arm_tests": 38,
-  "refused_mutations": 51,
+  "vectors_sha256": "3b0762f60e2684ddbfc82fe50c1e1784c45b2b7c66102187d4c52966121e6c77",
+  "three_arm_tests": 39,
+  "refused_mutations": 54,
+  "baked_registration": {
+    "rust": [
+      "baked_registration"
+    ],
+    "k": [
+      "baked_registration"
+    ]
+  },
   "integrated": {
     "dependent": "exact-game-storm",
     "reference": 7,
     "passed": 7
+  },
+  "byte_inputs": {
+    "fl_shader": {
+      "total": 1000000,
+      "accepted": 12263,
+      "refused": 987737
+    },
+    "fl_source": {
+      "total": 1000000,
+      "accepted": 96024,
+      "refused": 903976
+    }
+  },
+  "skip_k": {
+    "replaced": "k::fl_validate(&self.words()).unwrap()",
+    "failed": [
+      "seeded_invalid_foliage_bounds_and_counts_are_refused"
+    ]
   }
 }

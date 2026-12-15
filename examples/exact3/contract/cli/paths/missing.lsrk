@@ -1,0 +1,47 @@
+from "root.lsrk" import cli_parent, cli_end
+from "workspace_policy.lsrk" import cli_policy_copy
+
+// Stand-in for the session group's missing_file_key. The parent
+// is canonicalized only for an absent leaf with a real filename.
+// The caller retains the original byte path and the canonical reply.
+@export_abi
+pub fn cli_missing(path, parent: Slice[u8], yes: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2 or state[0]>3: return -2
+	if as_u64(dst.len)<as_u64(path.len)+as_u64(parent.len)+1: return -1
+	let step=state[0]
+	if step==0:
+		state[0]=1
+		state[1]=cli_policy_copy(s: path, pos: 0, edit dst:)
+		return 1
+	if not yes:
+		state[0]=4
+		return 0
+	if step==2:
+		state[0]=3
+		state[1]=cli_policy_copy(s: parent, pos: 0, edit dst:)
+		return 3
+	let end=cli_end(path:, stop: path.len)
+	var first=end
+	while first>0 and path[first-1]!=47:
+		first-=1
+	let name=path.tail(first).take(end-first)
+	if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"..")):
+		state[0]=4
+		return 0
+	if step==1:
+		let stop=cli_parent(path:)
+		state[0]=2
+		if stop==0:
+			dst[0]=46
+			state[1]=1
+		else:
+			state[1]=cli_policy_copy(s: path.take(stop), pos: 0, edit dst:)
+		return 2
+	var n=cli_policy_copy(s: parent, pos: 0, edit dst:)
+	if n>0 and parent[n-1]!=47:
+		dst[n]=47
+		n+=1
+	state[1]=cli_policy_copy(s: name, pos: n, edit dst:)
+	state[0]=4
+	return 4

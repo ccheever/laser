@@ -147,6 +147,10 @@ seeds=[
 ('concat','if comma:', 'if false:',187),
 ('held','last>foreign+1', 'false',187),
 ('debug','next>=end','next>end',188),
+('first','var low: u64=0xffffffffffffffff','var low: u64=0xfffffffffffffffe',189),
+('first','id<=low','id<low',189),
+('row','not door and bg_true','bg_true',190),
+('unit','base_hex4_strict(','base_hex4(',191),
 ]
 
 def mutation_group(src,tests,start,end):

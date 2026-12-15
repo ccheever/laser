@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+world_table.lsrk	10	1	<	<=	refused	1	while i<s.len:
+world_table.lsrk	10	1	i<s.len	false	refused	1	while i<s.len:
+world_table.lsrk	13	1	==	!=	refused	1	if cp==0xffffffff: return 0x300000000
+world_table.lsrk	13	1	cp==0xffffffff	true	refused	1	if cp==0xffffffff: return 0x300000000
+world_table.lsrk	14	1	not base_whitespace(cp)	false	refused	1	if not base_whitespace(cp):
+world_table.lsrk	14	1	not	(removed)	refused	1	if not base_whitespace(cp):
+world_table.lsrk	14	1	not base_whitespace(cp)	true	refused	1	if not base_whitespace(cp):
+world_table.lsrk	15	1	first==s.len	false	refused	1	if first==s.len: first=i
+world_table.lsrk	15	1	first==s.len	true	refused	1	if first==s.len: first=i
+world_table.lsrk	15	1	==	!=	refused	1	if first==s.len: first=i
+world_table.lsrk	21	1	==	!=	refused	1	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	21	1	>=	>	refused	1	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	21	1	or	and	refused	1	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	21	1	and	or	refused	1	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	21	1	or	and	refused	1	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	21	1	<=	<	refused	3	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+world_table.lsrk	29	1	>	>=	refused	1	if first>end: return span
+world_table.lsrk	29	1	first>end	false	refused	1	if first>end: return span
+world_table.lsrk	30	1	not	(removed)	refused	1	if first==end or not at_letter(s[first]): return 0x100000000
+world_table.lsrk	30	1	first==end or not at_letter(s[first])	false	refused	1	if first==end or not at_letter(s[first]): return 0x100000000
+world_table.lsrk	30	1	first==end or not at_letter(s[first])	true	refused	1	if first==end or not at_letter(s[first]): return 0x100000000
+world_table.lsrk	30	1	==	!=	refused	1	if first==end or not at_letter(s[first]): return 0x100000000
+world_table.lsrk	30	1	or	and	refused	1	if first==end or not at_letter(s[first]): return 0x100000000
+world_table.lsrk	31	1	<	<=	refused	0	for j in first+1..<end:
+world_table.lsrk	33	1	!=	==	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	<	<=	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	>	>=	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	and	or	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	not at_letter(c) and c!=45 and (c<48 or c>57)	false	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	or	and	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	and	or	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	not	(removed)	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	33	1	not at_letter(c) and c!=45 and (c<48 or c>57)	true	refused	1	if not at_letter(c) and c!=45 and (c<48 or c>57): return 0x100000000
+world_table.lsrk	34	1	end-first<11 or not s.take(end).eq_at(first,b"exact-game-")	false	refused	1	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	34	1	end-first<11 or not s.take(end).eq_at(first,b"exact-game-")	true	refused	1	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	34	1	<	<=	refused	1	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	34	1	or	and	refused	1	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	34	1	not	(removed)	refused	1	if end-first<11 or not s.take(end).eq_at(first,b"exact-game-"): return span
+world_table.lsrk	35	1	end-first==11	true	refused	1	if end-first==11: return 0x200000000
+world_table.lsrk	35	1	end-first==11	false	refused	1	if end-first==11: return 0x200000000

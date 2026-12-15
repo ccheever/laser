@@ -28,3 +28,8 @@ def emit(ctx, folder):
     if 'mod lookup_input;' not in s:s+='\n#[path="lookup_input.rs"] mod lookup_input;\n'
     if 'mod lookup_cases;' not in s:s+='\n#[path="lookup_cases.rs"] pub(crate) mod lookup_cases;\n'
     path.write_text(s)
+    for group in ["window","register","write","place"]:
+        for kind in ("input","cases"):
+            name=group+"_"+kind
+            if f"mod {name};" not in s:s+=f'\n#[path="{name}.rs"] pub(crate) mod {name};\n'
+    path.write_text(s)

@@ -27,7 +27,9 @@ Compare arithmetic NaNs by class. No test treats a computed NaN payload as a bit
 
 The grid sample count crosses as u64 so a count above u32::MAX cannot alias a short input. The replay checks the ordered failures for zero cells, excess cells, sample count, origin, spacing, heights, X and Z coordinates and finally insufficient storage. It includes adjacent f32 values on the local range, spacing, collapse and extent boundaries.
 
-The Rust oracle has 142 lines and the Rust adapter has 111 lines including declarations and comments. The benchmark adds 13 Rust lines. The shell, Python and Node drivers use 301 lines. Handwritten K test helpers use 108 lines. All scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+The Rust oracle and auxiliary tests use 142 lines. The Rust adapter uses 111 lines. The benchmark adds 13 Rust lines. The shell, Python and Node drivers use 327 lines. Handwritten K test helpers use 149 lines. Scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+
+The Wasm build needs wasm-ld on PATH or in the active Rust toolchain’s gcc-ld directory. The full check also bypasses `hf_read` in a separate scratch test after the normal runs. A compilation error cannot satisfy that negative control. The failing test names are recorded in evidence.json under skip_k. See [the audit response](AUDIT-RESPONSE.md) for the new checks.
 
 ## Mutation audit
 

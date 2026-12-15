@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/formats.rs,176,src,complete,3,locales/formats.lsrk locales/cldr.lsrk,CLDR inheritance and default suppression checked against all 1110 records
+contract/lower/src/formats.rs,176,src,complete,3,locales/formats.lsrk locales/cldr.lsrk,CLDR inheritance and default suppression across all 1110 records with checked u32 batch loans
 contract/lower/src/frames.rs,208,src,complete,3,locales/frames.lsrk locales/unicode.lsrk locales/projection.lsrk,Source postorder and first refusal with pinned Unicode escape data
 contract/lower/src/intersect.rs,39,src,complete,3,locales/intersect.lsrk,89 CSS and 27 margin vectors plus generated syntax and overflow cases
 contract/lower/src/live_time.rs,82,src,complete,3,locales/live_time.lsrk locales/projection.lsrk,First literal and ordered refusals including nonfinite inputs
 contract/lower/src/media.rs,267,src,complete,3,locales/media.lsrk locales/projection.lsrk,K selects metadata and audio rows and forwards expression requests to the producer
-contract/lower/src/strings.rs,137,src,complete,3,locales/strings.lsrk locales/direction.lsrk locales/directions.lsrk locales/projection.lsrk,K directs slot and assembler requests and orders tables with ICU direction
+contract/lower/src/strings.rs,137,src,complete,3,locales/strings.lsrk locales/direction.lsrk locales/directions.lsrk locales/projection.lsrk,K orders tables and directs slot and assembler requests with Unicode and transform key boundary tests

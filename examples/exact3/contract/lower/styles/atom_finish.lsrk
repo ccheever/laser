@@ -1,0 +1,22 @@
+// Fields are optional padding, iconSize and gap in bits 0..2. Style
+// is absent, none or solid. Result bit 3 selects the border width.
+@export_abi
+pub fn cl_styles_atom_finish(name: Slice[u8], fields, style: u32, has_width: bool, width: u64, edit border: Slice[u64], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if fields>7 or style>2 or not cl_text(name) or border.len==0: return CL_TAGS_BAD
+  if has_width and (width&0x7ff0000000000000)==0x7ff0000000000000: return CL_TAGS_BAD
+  if style==2:
+    border[0]=0x4008000000000000
+    if has_width: border[0]=width
+    return cl_tags_failure(p: 1, size: fields+8)
+  if style==0 and has_width and f64_from_bits(width)>0.0:
+    var number: FixedArray[u8,352]=fixed_new()
+    let length=base_display(bits: width, single: false, json: false, edit dst: number.as_mut_slice())
+    if length<0: return CL_TAGS_BAD
+    var n=cl_put(edit dst: message, pos: 0, part: b"lower-atom-style\x00`atom ")
+    n=cl_put(edit dst: message, pos: n, part: name)
+    n=cl_put(edit dst: message, pos: n, part: b"` has a border width and no style: a border draws only with `border-style=\x22solid\x22` (CSS's initial `none` draws none), or write `border=\x22")
+    n=cl_put(edit dst: message, pos: n, part: number.as_slice().take(as_u32(length)))
+    n=cl_put(edit dst: message, pos: n, part: b"px solid <colour>\x22`")
+    return cl_tags_failure(p: 2, size: n)
+  return cl_tags_failure(p: 1, size: fields)
