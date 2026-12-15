@@ -13,3 +13,11 @@
 Benchmark a missing record report on an empty session.
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Use `./check.sh bench` for alternating optimized pairs with matching outputs. Report raw wall time and process peak RSS without a parity claim. A trap discards unpublished work.
+
+`wp_start` requests consumption of the session input before shelving or recording. `wp_next` emits a follow-up only after success. Returning zero ends the call with the current session result. `wp_write` checks the loan before touching the output. The compiler generates the K bindings. The Rust macro and dispatcher retain the web ABI, opaque error objects and game function pointer.
+
+## Reproduction and scaffolding
+
+Point RUST_TREE at the pinned Exact3 root and use a dedicated CARGO_TARGET_DIR. The driver replaces its scratch copy in CARGO_TARGET_DIR/ports/game. It reads the game lockfile and needs the offline registry, Rust 1.100.1, Python 3, Node, clang and llvm-ar. The release shell check also needs the wasm32-unknown-unknown Rust target and a Wasm-capable clang beside llvm-ar. The benchmark uses macOS /usr/bin/time -l. The compiler pin comes from KPORT/compiler-pin or LASER_PIN and defaults to the compiler used for this run.
+
+The Rust oracle has 115 lines and the Rust adapter has 90 lines including declarations and comments. The benchmark adds 9 Rust lines. The shell, Python and Node drivers use 224 lines. Handwritten K test helpers use 0 lines. Generated vectors, bindings, unchanged vendor files and all scaffolding are excluded from coverage.
