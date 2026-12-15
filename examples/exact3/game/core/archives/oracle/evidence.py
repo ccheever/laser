@@ -71,7 +71,7 @@ report=dict(host=platform.platform(),exact3_pin=pin('exact3-pin','EXACT3_PIN'),
         wasm=wasm.splitlines(),mutations=refusals('mutations.log'),skips=refusals('controls.log')),
     '3':dict(command='oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq',
         files=paths,packages={p:results(p+'.log') for p in ['exact-game-core','exact-game-foresight']},
-        fixtures=covered,inline_overflow=True,matched_traces=sum(records.values()),
+        bun=Path('bun.log').read_text().strip(),fixtures=covered,inline_overflow=True,matched_traces=sum(records.values()),
         integrated_harvest=results('comparison/record.log'))})
 (here/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['3'],indent=2))

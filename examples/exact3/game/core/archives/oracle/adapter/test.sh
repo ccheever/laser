@@ -1,4 +1,10 @@
 set -eu
+# The unmodified registration test runs the workspace's Bun checker.
+version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
+if [[ -x ${HOME:-}/.bun-$version/bin/bun ]]; then
+    export PATH="$HOME/.bun-$version/bin:$PATH"
+fi
+bun --version > "$out/bun.log"
 python3 "$AR_DIR/oracle/adapter/overlay.py"
 export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="-Lnative=$out"

@@ -62,10 +62,10 @@ It compares two faults per production file with oracle/audit.tsv. The
 ordinary command runs the selected behavioral mutations, the generated
 comparison, the bypass controls, and both Cargo suites. An independent
 production build needs only the K sources and compiler. The comparison
-also uses the pinned Rust tree, Cargo, Python 3 and Node.
+also uses the pinned Rust tree, Cargo, Python 3, Node and the workspace’s pinned Bun.
 
 The production manifest contains 1,259 K lines. The adapter has 1,033 Rust
-lines and 60 script lines. Other oracle sources, including vector literals,
+lines and 66 script lines. Other oracle sources, including vector literals,
 replay and measurement, occupy 1,714 lines. None of the adapter or oracle
 lines count toward port coverage. The original Rust tests remain in place.
 Their input copies supply the recording harness. In an isolated workspace

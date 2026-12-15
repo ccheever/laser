@@ -128,3 +128,9 @@ and 13.12 ms respectively. Combined peak RSS was 10,752 KiB on both runs.
 These measurements exclude capture, durable I/O and queue scheduling.
 Variation between runs and the combined process prevent a general speed
 or memory claim.
+
+[observed] The test registration program refused the host's default Bun
+1.3.14. The runner now reads packageManager in the reference tree and
+selects the installed matching Bun. The registration test passed with
+1.4.5. Both Cargo packages were restarted using the same integrated tree
+and verified static library. No test source, assertion or filter changed.
