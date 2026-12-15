@@ -2,9 +2,9 @@
 from pathlib import Path
 import os, re
 
-root = Path(os.environ["LANE_ROOT"])
-tests = root / "rust/store/collection-api/tests"
-out = root / "scratch"
+root = Path(os.environ["RUST_TREE"])
+tests = root / "store/collection-api/tests"
+out = Path(os.environ["S"])
 
 def fixtures(path, name, extra="", edits=()):
     src = (tests / path).read_text()

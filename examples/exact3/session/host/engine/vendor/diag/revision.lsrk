@@ -2,7 +2,8 @@
 pub fn dg_revision(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if dst.len<71: return 0
-	let hash=dg_sha256_digest(bytes)
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: bytes, edit dst: hash.as_mut_slice())!=32: return 0
 	let hex=b"0123456789abcdef"
 	let prefix=b"sha256:"
 	for i in 0..<7:

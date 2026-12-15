@@ -6,6 +6,16 @@ use exact_plan_analysis::{
 };
 
 fn main() {
+    let fold = exact_plan_analysis::viewport::Fold::default();
+    println!("default fold {fold:?} {:?}", fold.validate());
+    for bits in [0, 1, 128, 256, 512, 768, u32::MAX] {
+        let page = exact_plan_analysis::page::Page::from_bits(bits);
+        println!(
+            "page {bits} {} {}",
+            page.navigation_type(),
+            page.visibility_state()
+        );
+    }
     let mut p = Plan::default();
     p.strings.push("T");
     p.types.push(TypesRow {

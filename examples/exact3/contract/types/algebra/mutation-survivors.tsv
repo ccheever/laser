@@ -1,1 +1,5 @@
 file	line	was	became	reason
+escape.lsrk	7	2	3	One third, like one half, chooses a pivot in the live interval. Both updates strictly shorten that interval and preserve the same upper bound.
+ids.lsrk	127	>	>=	Only nonzero scalars reach this loop. At shift zero x >> shift is nonzero, so either guard exits before subtracting.
+tagged_enums.lsrk	7	<	<=	At equality the next conjunct requires at least two words. It fails before any row access.
+tagged_enums.lsrk	129	z[root]!=0	false	A previously visited root has an exhausted cursor. Reopening it immediately closes it without any edge visit or change to the result.

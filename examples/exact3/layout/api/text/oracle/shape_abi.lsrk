@@ -204,16 +204,21 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		let r=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: as_u32(a), capacity: as_u32(a))
 		if not r.ok: return 0
 		return as_u64(slots[2])+1
+	if op==15: return as_u64(la_text_bit(a<=0xffffffff))
+	if op==10:
+		// The adapter can lend a pair of full native allocation addresses.
+		if (a>>32)!=(b>>32): return 0
+		let empty=LaSpan(start: 0, count: 0)
+		let left=LaShapeParagraph(id: as_u32(a), text: empty, hash: 0)
+		let right=LaShapeParagraph(id: as_u32(b), text: empty, hash: 0)
+		return as_u64(la_text_bit(la_shape_paragraph_ptr_eq(a: left, b: right)))
+	if a>0xffffffff: return 0
 	let span=LaSpan(start: 0, count: as_u32(a))
 	let p=LaShapeParagraph(id: 0, text: span, hash: b)
-	if op==10:
-		let q=LaShapeParagraph(id: as_u32(a), text: span, hash: b)
-		return as_u64(la_text_bit(la_shape_paragraph_ptr_eq(a: p, b: q)))
 	if op==11: return as_u64(la_shape_paragraph_as_str(p).count)
 	if op==12: return as_u64(la_shape_paragraph_as_ref(p).count)
 	if op==13: return as_u64(la_shape_paragraph_deref(p).count)
 	if op==14: return la_shape_paragraph_hash(p)
-	if op==15: return as_u64(la_text_bit(a<=0xffffffff))
 	return 0
 
 @export_abi

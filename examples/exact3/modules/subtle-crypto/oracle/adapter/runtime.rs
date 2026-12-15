@@ -57,3 +57,32 @@ fn full_seed_traces() {
         assert!(!ed25519_verify(&key, msg, &sig));
     }
 }
+
+#[test]
+fn split_loans() {
+    let data = [42; 57];
+    let key = [9; 16];
+    let iv = [2; 12];
+    let mut sealed = aes_gcm_encrypt(&key, &iv, b"aad", &data).unwrap();
+    assert_eq!(gcm(false, &key, &iv, b"aad", &data, 16).unwrap(), sealed);
+    assert_eq!(gcm(true, &key, &iv, b"aad", &sealed, 16).unwrap(), data);
+    sealed[0] ^= 1;
+    assert!(gcm(true, &key, &iv, b"aad", &sealed, 16).is_err());
+    let actual = pbkdf2_derive_bits(HashAlg::Sha384, b"k", b"s", 1, WINDOW + 7).unwrap();
+    let mut expected = vec![0; actual.len()];
+    assert_eq!(
+        k::sc_derive(
+            true,
+            384,
+            b"k",
+            b"s",
+            b"",
+            1,
+            actual.len() as u64,
+            &mut expected
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(actual, expected);
+}

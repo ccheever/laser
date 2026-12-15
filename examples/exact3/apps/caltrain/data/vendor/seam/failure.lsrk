@@ -47,3 +47,13 @@ pub fn seam_failure_exposed_code(id: u32,reason: Slice[u8],edit dst: Slice[u8]) 
 	if not gr_utf8(reason): return SEAM_NONE
 	if reason.len!=0: return gr_put(edit dst:,p: 0,s: reason)
 	return seam_failure_name(id:,edit dst:)
+
+@export_abi
+pub fn seam_failure_new(message: Slice[u8],edit fields: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(message) or fields.len<3: return false
+	let v=seam_failure_error(SeamSpan(start: 0,end: message.len))
+	fields[0]=v.code
+	fields[1]=v.message.end
+	fields[2]=v.reason.end
+	return true

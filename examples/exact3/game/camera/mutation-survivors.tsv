@@ -1,0 +1,2 @@
+file	line	was	became	reason
+math.lsrk	199	<=	<	Equality of abs(sin(acos(dot))) with 1e-6 is unreachable for binary32 dot. Above 0.9995 the preceding condition already selects lerp. At -1 game math returns twice pio2_hi and the absolute sine is below 2e-7. The next f32 toward zero is -1+2^-24 and its sine exceeds 0.00034. All remaining interior dots through 0.9995 stay farther from either zero of sine. NaNs fail both comparisons.

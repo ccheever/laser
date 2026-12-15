@@ -80,11 +80,14 @@ fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
         spans.push(span);
         nodes.extend([
             tag,
-            edges.len() as u32,
-            (queue.len() - at) as u32,
-            text.len() as u32,
+            u32::try_from(edges.len()).expect("asset offset exceeds u32"),
+            u32::try_from(queue.len() - at).unwrap(),
+            u32::try_from(text.len()).expect("asset offset exceeds u32"),
         ]);
-        edges.extend(at as u32..queue.len() as u32);
+        edges.extend(
+            u32::try_from(at).expect("asset offset exceeds u32")
+                ..u32::try_from(queue.len()).expect("asset offset exceeds u32"),
+        );
         i += 1;
     }
     let mut rows = vec![0; 2 * i];
@@ -122,7 +125,7 @@ pub fn image_svg_paths(file: &File) -> Vec<String> {
     let mut ends = vec![];
     for row in visits.chunks_exact(7).filter(|r| r[0] == 1) {
         data.push_str(&text[row[1] as usize..row[2] as usize]);
-        ends.push(data.len() as u32);
+        ends.push(u32::try_from(data.len()).expect("asset offset exceeds u32"));
     }
     let mut ranges = vec![0; 2 * ends.len()];
     let n = k::cl_image_svg_paths(data.as_bytes(), &ends, &mut ranges).unwrap();
@@ -143,8 +146,14 @@ pub(crate) fn check(
         let row = &visits[7 * i..];
         let s = &text[row[1] as usize..row[2] as usize];
         let mut dst = vec![0; 2 * s.len() + 384];
-        let result = k::cl_assets_visit(text.as_bytes(), &visits, i as u32, &mut dst).unwrap();
-        let skip = (result >> 32) as u32;
+        let result = k::cl_assets_visit(
+            text.as_bytes(),
+            &visits,
+            u32::try_from(i).expect("asset offset exceeds u32"),
+            &mut dst,
+        )
+        .unwrap();
+        let skip = u32::try_from(result >> 32).unwrap();
         if skip != u32::MAX {
             if let Ok(bytes) = std::fs::read(root.join(&s[skip as usize..])) {
                 if !k::cl_bundled_raster(&bytes).unwrap() {
@@ -184,8 +193,8 @@ pub(crate) fn check(
                 }
             }
         }
-        if result as u32 != 0 {
-            dst.truncate(result as u32 as usize);
+        if u32::try_from(result & u64::from(u32::MAX)).unwrap() != 0 {
+            dst.truncate(u32::try_from(result & u64::from(u32::MAX)).unwrap() as usize);
             errors.push(LowerError {
                 id: "lower-asset-path",
                 message: String::from_utf8(dst).unwrap(),

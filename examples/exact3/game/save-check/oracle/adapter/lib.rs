@@ -37,20 +37,23 @@ pub fn check<G: Game>(fixtures: &[Fixture<'_>], source: Option<&Content>) -> Res
         };
         match request {
             0 => a = fixtures.len() as u64,
-            1 | 12 => match Sim::identity_of(if request == 1 {
-                fixture().save
-            } else {
-                &resaved
-            }) {
-                Ok(id) => {
-                    a = id.logic;
-                    b = id.content;
-                }
-                Err(e) => {
+            1 | 12 => {
+                let bytes = if request == 1 { fixture().save } else { &resaved };
+                let head = k::gc_saves_head(bytes).unwrap();
+                a = head.logic;
+                b = head.content;
+                if head.code != 0 {
+                    use exact_game_core::{data::DecodeError, LoadError};
                     status = 1;
-                    error = e.to_string();
+                    error = match head.code {
+                        1 => LoadError::NotASave,
+                        2 => LoadError::Version { saved: head.version },
+                        3 => LoadError::Decode(DecodeError::End { at: head.at as usize }),
+                        _ => unreachable!(),
+                    }
+                    .to_string();
                 }
-            },
+            }
             2 => {
                 let reg = registration.get_or_insert_with(G::registration);
                 let iter = ids.get_or_insert_with(|| {

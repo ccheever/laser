@@ -1,6 +1,6 @@
 {
   "command": "./check.sh audit",
-  "source_sha256": "aa2d1acbe055753697e97ddd54caba288b37caf6ae815c0316e7810fd7389f44",
+  "source_sha256": "ec3d7f07d5fd34a98c304683d778db80870e42ab84dff285a15943b85a6e9caf",
   "seed": 1,
   "modules": {
     "core/budget.lsrk": {
@@ -29,8 +29,8 @@
     },
     "core/lex.lsrk": {
       "seeded": 40,
-      "refused": 39,
-      "equivalent": 1,
+      "refused": 40,
+      "equivalent": 0,
       "timeout": 0
     },
     "core/name.lsrk": {

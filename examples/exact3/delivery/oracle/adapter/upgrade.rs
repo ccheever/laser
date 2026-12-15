@@ -27,13 +27,19 @@
                     },
                     2=>{
                         let r=root.take().unwrap();
-                        let prev=trust.timestamp_floor_keys.as_deref().unwrap_or_default().concat();
-                        let keys=r.timestamp.keys.iter().map(|k|k.key_id.as_str()).collect::<String>();
-                        let mut dst=[0;2048];
-                        let n=delivery_k::trust::del_trust_epoch(prev.as_bytes(),keys.as_bytes(),
-                            trust.timestamp_floor_keys.is_some(),true,true,trust.timestamp_seq_floor,&mut dst).unwrap();
-                        trust.timestamp_floor_keys=(n!=255).then(||dst[..n as usize*64].chunks(64)
-                            .map(|bytes|String::from_utf8(bytes.to_vec()).unwrap()).collect());
+                        let known=trust.timestamp_floor_keys.is_some();
+                        let mut keys=trust.timestamp_floor_keys.take().unwrap_or_default();
+                        keys.extend(r.timestamp.keys.into_iter().map(|k|k.key_id));
+                        let mut data=Vec::new();
+                        let mut ends=Vec::new();
+                        for key in &keys {
+                            data.extend(key.as_bytes());
+                            ends.push(data.len().try_into().unwrap());
+                        }
+                        let mut order=[0;32];
+                        let n=delivery_k::startup::del_upgrade_keys(known,&data,&ends,&mut order).unwrap();
+                        trust.timestamp_floor_keys=(n!=33).then(||order[..n as usize].iter()
+                            .map(|&i|keys[i as usize].clone()).collect());
                         trust.root_version=version;
                         trust.root_bytes.clone_from(&self.bootstrap.root_bytes);
                     },

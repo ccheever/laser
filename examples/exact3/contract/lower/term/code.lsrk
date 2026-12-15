@@ -5,6 +5,9 @@ fn cl_term_push(edit m: Slice[u64], stack: u32, v: u32) -> bool:
   let n=as_u32(m[stack+1])
   var data=as_u32(m[stack])
   if m[stack+1]==m[stack+2]:
+    if n>2147483645:
+      m[21]=2
+      return false
     let cap=n*2+4
     let dst=cl_term_alloc(edit m:, n: cap)
     if m[21]!=0: return false

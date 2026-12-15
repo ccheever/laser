@@ -1,0 +1,142 @@
+// Rust API observations that must change if a lead binding is bypassed.
+use crate::{
+    frame, literals, placeholder, records, shadows, strings, url, ComponentTypes, Ref, Scope,
+    Shapes, Sink, Ty, TypeError,
+};
+use contract_syntax::{parse, Expr, Span};
+pub fn run() {
+    let span = Span::point(8, 1);
+    let num = Expr::Number(33., span);
+    let text = |s: &str| Expr::Str(s.into(), span);
+    let sink = url::UrlSink::Href;
+    println!(
+        "{:?}",
+        url::admit_url_scheme("javascript:alert()", sink, &[])
+    );
+    println!("{:?}", url::allowed_schemes(sink, &["mine"]));
+    println!("{}", url::allowed_schemes_pattern(sink, &["mine"]));
+    println!("{}", url::runtime_safe_href_js(&["mine"]));
+    println!("{:?}", url::normalize_http_origin("https://EXAMPLE.com/a"));
+    println!(
+        "{:?}",
+        literals::literal_argument("formatDate", 1, "\"short\" | \"long\"", &text("other"))
+    );
+    println!(
+        "{:?}",
+        literals::digits_argument("formatNumber", 2, ("0", "2"), &num)
+    );
+    println!(
+        "{:?}",
+        literals::currency_code(&[num.clone(), text("currency")], span)
+    );
+    println!("{}", literals::edit_distance("abc", "xy"));
+    let mut scope = Scope::default();
+    let mut local = frame::Frame::new(
+        (0..28)
+            .map(|i| (format!("k{i}"), Ref::Param(i), Ty::String))
+            .collect(),
+        false,
+    );
+    local.push_name(("new".into(), Ref::Slot(0), Ty::Bool));
+    println!(
+        "{:?} {:?} {:?}",
+        local.find("new"),
+        local.find("k19"),
+        local.find("missing")
+    );
+    println!("{}", local.index_ready());
+    scope.push_each_of("i", Some("j"), Ty::List(Box::new(Ty::String)));
+    scope.push_some_of("opt", Ty::Option(Box::new(Ty::Number)));
+    scope.push_none();
+    scope.push_let("answer", 4, Ty::Bool);
+    for name in ["i", "j", "opt", "answer"] {
+        println!("{:?}", scope.lookup(name));
+    }
+    let mut sink = Sink::default();
+    let err = |i| TypeError {
+        id: "type-argument",
+        message: format!("err{i}"),
+        span: Span::point(i, 1),
+    };
+    sink.push(err(1));
+    println!("{:?}", sink.keep(Err(err(2))));
+    sink.keep_unit(Err(err(3)));
+    println!("{:?}", sink.errors);
+    sink.surfaces = Some(Default::default());
+    sink.surface_arguments(1, span, vec![Ty::Number]);
+    sink.surface_arguments(2, span, vec![Ty::String]);
+    let types = ComponentTypes {
+        surfaces: sink.surfaces.unwrap(),
+        ..Default::default()
+    };
+    println!(
+        "{:?} {}",
+        types.surface_arguments(2, span),
+        types == types.clone()
+    );
+    let table = strings::Strings {
+        base: "fr".into(),
+        tables: [
+            ("de".into(), Default::default()),
+            ("fr".into(), [("hi".into(), "salut".into())].into()),
+        ]
+        .into(),
+    };
+    println!(
+        "{:?} {}",
+        table.base_table(),
+        strings::is_text_call("t", &scope)
+    );
+    let mut s = Shapes::default();
+    s.strings = Some(std::sync::Arc::new(table));
+    println!(
+        "{:?}",
+        strings::check_call(&[text("unknown")], span, &scope, &s)
+    );
+    println!("{:?}", strings::set_locale_args(&[], &scope, &s, span));
+    println!("{:?}", placeholder::zero(&Ty::String, &s));
+    println!(
+        "{:?}",
+        placeholder::materialize(&Ty::Bool, &[], &s, "a", span)
+    );
+    let file=parse("type A = { a: bool, b: number }\ntype B = { a: bool, b: number }\ncomponent App\n  state v = 0\n  action sortBy(key)\n    v = key\n  view\n    text \"s\"\n").unwrap();
+    shadows::declare(&file, &mut s);
+    println!(
+        "{:?} {:?}",
+        s.shadows,
+        shadows::note("sortBy", Some("App"), &s)
+    );
+    for name in ["A", "B"] {
+        s.declared.insert(name.into());
+        s.map.insert(
+            name.into(),
+            vec![("a".into(), Ty::Bool), ("b".into(), Ty::Number)],
+        );
+    }
+    let a = Ty::Record("A".into());
+    scope.push(vec![("r".into(), Ref::Param(0), a.clone())]);
+    let x = Expr::Ident("r".into(), span);
+    println!("{:?} {:?}", s.member(&a, "b"), s.field("A", "other"));
+    println!(
+        "{} {:?}",
+        records::is_record_call("A", &s),
+        records::base(&[num.clone()])
+    );
+    println!("{:?}", records::infer_record("A", &[], span, &scope, &s));
+    println!(
+        "{:?}",
+        records::infer_record_update(
+            &x,
+            &[Expr::NamedArg("b".into(), Box::new(num), span)],
+            span,
+            &scope,
+            &s
+        )
+    );
+    println!("{:?}", s.record_update_shape(span));
+    println!("{:?}", s.record_update_shape(Span::point(15, 1)));
+    let mut e = err(5);
+    e.message = "expects `A`, given `B`".into();
+    records::nominal(&mut e, &s, &file);
+    println!("{}", e.message);
+}

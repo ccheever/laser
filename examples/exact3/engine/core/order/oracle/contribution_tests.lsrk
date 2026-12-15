@@ -1,0 +1,25 @@
+fn core_order_contributions(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tree=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	if data.len!=560: return false
+	for i in 0..<14:
+		let at=i*40
+		let h=CoreSlotId(slot: data.read_u32_le(at+8), generation: 7)
+		let children=CoreSpan(offset: data.read_u32_le(at+12), count: data.read_u32_le(at+16))
+		let r=core_order_contribution(edit tree:, edit store:, edit nodes:, edit links:, edit rows:, op: data.read_u32_le(at), index: data.read_u32_le(at+4), handle: h, children:)
+		let op=data.read_u32_le(at+24)
+		if r.status!=data.read_u32_le(at+20) or r.present!=(op!=0): return false
+		if not r.present: continue
+		let e=r.value
+		if core_splice_kind(e.kind)!=op or e.index!=data.read_u32_le(at+28): return false
+		if op==1:
+			if e.remove!=data.read_u32_le(at+32) or e.insert.count!=data.read_u32_le(at+36): return false
+			if e.insert.count!=0 and e.insert.offset!=children.offset: return false
+		else:
+			if e.count!=data.read_u32_le(at+32) or e.dest_after_removal!=data.read_u32_le(at+36): return false
+	let release=core_order_drop(edit t: tree, edit store:, edit nodes:, links:, edit rows:)
+	return store.live==0

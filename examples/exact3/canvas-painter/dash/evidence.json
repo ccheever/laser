@@ -1,6 +1,4 @@
 {
-  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -21,17 +19,17 @@
         "command": "$LASER verify dash.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "sites": 544,
-        "approved": 421,
-        "residual": 123
+        "sites": 564,
+        "approved": 438,
+        "residual": 126
       },
       {
         "command": "$LASER verify unit.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "sites": 550,
-        "approved": 425,
-        "residual": 125
+        "sites": 570,
+        "approved": 442,
+        "residual": 128
       },
       {
         "command": "$LASER build unit.lsrk --owner DashUnit --lean --release --emit-abi abi --static-lib libunit.a",
@@ -165,7 +163,17 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2024 --test -O -Cdebug-assertions=yes observer/lib.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter/aa3c2b3850f4391f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter-dash/d98e02d39e60b107/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/39bdccd8843b2dde/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/1be5765db79063cc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out --extern exact_canvas=$CARGO_TARGET_DIR/debug/libexact_canvas.rlib --extern exact_canvas_painter=$CARGO_TARGET_DIR/debug/libexact_canvas_painter.rlib --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/debug/libexact_canvas_painter_dash.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib -o observe",
+        "command": "cargo build --offline --locked -p libm@0.2.16",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
+        "command": "rustc --crate-name=dash_math --crate-type=rlib --edition=2021 abi/unit.rs -L $WORK -lstatic=unit",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --test -O -Cdebug-assertions=yes observer/lib.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter/aa3c2b3850f4391f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter-dash/d98e02d39e60b107/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/39bdccd8843b2dde/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/1be5765db79063cc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out --extern exact_canvas=$CARGO_TARGET_DIR/debug/libexact_canvas.rlib --extern exact_canvas_painter=$CARGO_TARGET_DIR/debug/libexact_canvas_painter.rlib --extern exact_canvas_painter_dash=$CARGO_TARGET_DIR/debug/libexact_canvas_painter_dash.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern libm=$CARGO_TARGET_DIR/debug/liblibm.rlib -L $WORK --extern dash_math=libdash_math.rlib -o observe",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -173,13 +181,13 @@
         "command": "./observe --test-threads=1",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 33
+        "passed": 35
       },
       {
         "command": "$LASER test subset.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 841,
+        "passed": 858,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -890,6 +898,28 @@
         "exit": 1
       },
       {
+        "command": "rustc --edition=2024 --test $WORK/stock/lib.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter/aa3c2b3850f4391f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter-dash/d98e02d39e60b107/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/39bdccd8843b2dde/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/1be5765db79063cc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out --extern exact_canvas_painter=$CARGO_TARGET_DIR/debug/libexact_canvas_painter.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib -o stock.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./stock.test",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 4
+      },
+      {
+        "command": "rustc --edition=2024 --test $WORK/adapter/lib.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/d33c8756768a8bfa/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter/aa3c2b3850f4391f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas-painter-dash/d98e02d39e60b107/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/39bdccd8843b2dde/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/1be5765db79063cc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out --extern exact_canvas_painter=$CARGO_TARGET_DIR/debug/libexact_canvas_painter.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern dash_k=libdash_k.rlib -L $WORK -o adapter.test",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./adapter.test",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 4
+      },
+      {
         "command": "$LASER build unit.lsrk --lean --release --owner DashUnit --emit-abi session0 --static-lib libsession0.a",
         "cwd": "$WORK",
         "exit": 0
@@ -1034,29 +1064,69 @@
         "cwd": "$WORK/workspace",
         "exit": 0,
         "passed": 32,
-        "cut_calls": 649
+        "cut_calls": 649,
+        "runtime_calls": {
+          "DashUnit.accept": 685,
+          "DashUnit.cut": 649,
+          "DashUnit.fixture": 42,
+          "dash_eval_piece false": 57,
+          "dash_eval_piece true": 208,
+          "dash_inspect 0": 271,
+          "dash_inspect 1": 134,
+          "dash_inspect 2": 201,
+          "dash_inspect 3": 57,
+          "dash_inspect 4": 3,
+          "dash_inspect 5": 3
+        }
       },
       {
         "command": "cargo test --offline --locked -p exact-canvas-painter -- --show-output --test-threads=2",
         "cwd": "$WORK/workspace",
         "exit": 0,
         "passed": 51,
-        "cut_calls": 3
+        "cut_calls": 3,
+        "runtime_calls": {
+          "DashUnit.accept": 3,
+          "DashUnit.cut": 3
+        }
       }
     ]
   },
   "ok": true,
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_command": "git -C $LASER_SOURCE rev-parse --verify HEAD",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "accept_vectors": 174,
   "wasm_statuses": 174,
   "owner_sequences": 1,
   "wasm_cut": {
     "command": "$LASER build dash.lsrk --target=wasm32 --release --lean -o dash.wasm",
     "exit": 1,
-    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1611:24: error: unknown type name 'LaserArena'\n 1611 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1621:40: error: unknown type name 'LaserArena'\n 1621 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:"
+    "output": "wasm32 clang failed (exit status: 1):\n<stdin>:1676:24: error: unknown type name 'LaserArena'\n 1676 | uint32_t laser_gp_push(LaserArena * l_0, gp_P l_1, uint64_t * l_2, bool *out_ret);\n      |                        ^\n<stdin>:1686:40: error: unknown type name 'LaserArena'\n 1686 | uint32_t laser_gp_clip_to_device(const LaserArena * l_0, uint32_t l_1, uint32_t l_2, const gp_T * l_3, LaserArena * l_4, uint64_t * l_5, bool l_6, bool *out_ret);\n      |                                        ^\n<stdin>:"
   },
   "cursor_guard": {
     "files": 6,
     "seeds": 1
+  },
+  "refusal_precedence": 3,
+  "math": {
+    "sqrtf": {
+      "libm_matches": 4175708,
+      "platform_differences": 0,
+      "max_ulp": 0
+    },
+    "sqrt": {
+      "libm_matches": 21,
+      "platform_differences": 0,
+      "max_ulp": 0
+    },
+    "fmodf": {
+      "libm_matches": 138,
+      "platform_differences": 0,
+      "max_ulp": 0
+    }
   },
   "frames": 1514,
   "three_arm_frames": 838,
@@ -1148,7 +1218,7 @@
     ],
     [
       "piece cursor",
-      "frame 0 trap 2 mismatch 0"
+      "frame 0 trap 0 mismatch 3"
     ],
     [
       "piece arrival",

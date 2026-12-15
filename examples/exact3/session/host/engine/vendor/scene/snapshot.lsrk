@@ -1,9 +1,6 @@
-fn scene_wide(b: Slice[u8], i: u32) -> u64:
-	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
-
-fn scene_header(b: Slice[u8], d: SceneDelta, held: Slice[u32]) -> u32:
+fn scene_header(b: Slice[u8], schema: u32, d: SceneDelta, held: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if b.read_u32_le(24)!=61: return 1
+	if b.read_u32_le(24)!=schema: return 1
 	let revision=scene_held_version(held)
 	if revision==0 and not d.whole: return 2
 	if revision!=0:
@@ -150,14 +147,13 @@ fn scene_validate_tree(b: Slice[u8], d: SceneDelta, held: Slice[u32], edit rows:
 
 // On success the two output spans become the new held pair. All failure
 // paths discard both staging spans. A short loan is retryable (25).
-@export_abi
-fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+fn scene_apply_catalogue(b: Slice[u8], schema: u32, held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if held.len<8 or held[5]>(held.len-8)/8 or rows.len<8: return 25
 	var d=SceneDelta(whole: false, roots: 0, nodes: 0, removals: 0, children: 0, texts: 0, arena: 0)
 	var err=scene_ranges(b:, edit d:)
 	if err!=0: return err
-	err=scene_header(b:, d:, held:)
+	err=scene_header(b:, schema:, d:, held:)
 	if err!=0: return err
 	err=scene_delta_rows(b:, d:)
 	if err!=0: return err
@@ -175,4 +171,27 @@ fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: S
 	rows[3]=b.read_u32_le(4)
 	rows[4]=b.read_u32_le(28)
 	rows[7]=d.roots
+	return 0
+
+@export_abi
+fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return scene_apply_catalogue(b:, schema: 61, held:, old_text:, edit rows:, edit dst:)
+
+// Native refresh rows are keyed by node. Each pair is node, flags.
+// Stage against the just-validated node set. A refusal discards both.
+@export_abi
+fn scene_refresh(nodes, updates: Slice[u32], edit flags: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if nodes.len<8 or nodes[5]>(nodes.len-8)/8 or nodes[5]>flags.len: return 25
+	if updates.len%2!=0: return 7
+	let n=updates.len/2
+	for j in 0..<n:
+		let value=updates[2*j+1]
+		if value>3: return 27
+		let at=scene_item(rows: nodes, id: updates[2*j])
+		if at==0: return 20
+		for k in 0..<j:
+			if updates[2*k]==updates[2*j]: return 9
+		flags[at/8-1]=value
 	return 0

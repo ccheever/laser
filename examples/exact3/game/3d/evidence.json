@@ -1,8 +1,12 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
+    {
+      "command": "$LASER test schema.lsrk --json",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -17,6 +21,14 @@
     },
     {
       "command": "./reference",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $CRATE/oracle/wire.rs -o wire",
+      "exit": 0
+    },
+    {
+      "command": "./wire",
       "exit": 0
     },
     {
@@ -36,41 +48,311 @@
       "exit": 0
     },
     {
+      "command": "$LASER test graph.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build graph.lsrk --release --lean --target=wasm32 -o graph.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_graph --graph",
+      "exit": 0
+    },
+    {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0
     },
     {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_full_width_cursor laser_test_g3_text laser_test_g3_shader_modes laser_test_g3_light_0 laser_test_g3_light_48 laser_test_g3_light_96 laser_test_g3_light_144 laser_test_g3_light_192 laser_test_g3_surface_0 laser_test_g3_surface_48 laser_test_g3_surface_96 laser_test_g3_surface_144 laser_test_g3_surface_192 laser_test_g3_surface_240 laser_test_g3_surface_288 laser_test_g3_surface_336 laser_test_g3_surface_384 laser_test_g3_surface_432 laser_test_g3_surface_480 laser_test_g3_wire_0 laser_test_g3_wire_48 laser_test_g3_wire_96 laser_test_g3_wire_144 laser_test_g3_wire_192 laser_test_g3_wire_240 laser_test_g3_wire_288 laser_test_g3_finishes laser_test_g3_defaults laser_test_g3_buffers laser_test_g3_names",
+      "exit": 0
+    },
+    {
       "command": "$LASER test bad.lsrk --json",
-      "exit": 1
+      "exit": 1,
+      "mutation": [
+        "dst[as_u32(n)]=10",
+        "dst[as_u32(n)]=13"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if baked: return 0",
+        "if not baked: return 0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "roughness: 0x3f000000",
+        "roughness: 0x3f000001"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "v.mask=v.mask|128",
+        "v.mask=v.mask|64"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gd_fnv1a(b\"ModelLook\")",
+        "gd_fnv1a(b\"modelLook\")"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if (over.mask&2)!=0",
+        "if (over.mask&2)==0"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "row.read_u32_le(26)",
+        "row.read_u32_le(22)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "bits<=0x3f800000",
+        "bits<0x3f800000"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "gm_v3_dot(a: v, b: v)>zero",
+        "gm_v3_dot(a: v, b: v)>=zero"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "g3_values_finite(env.base)",
+        "g3_values_nonnegative(env.base)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "(trans<<19)",
+        "(trans<<18)"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "slots[31]=m.rim",
+        "slots[31]=m.sway"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "word>>24",
+        "word>>23"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "name: b\"pattern_strength\"",
+        "name: b\"patternStrength\""
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "name: b\"ModelLook\"",
+        "name: b\"ModelLooks\""
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if v.mask>255",
+        "if v.mask>=255"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "at:, kind: 9, bits:",
+        "at:, kind: 3, bits:"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if not skip and dst.len<14",
+        "if not skip and dst.len<=14"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "status: 1, detail: r.code",
+        "status: 1, detail: 1"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "w[0]=w[0]|",
+        "w[0]=w[0]&"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
+        "if n>dst.len: return 0\n\tvar w",
+        "if n>=dst.len: return 0\n\tvar w"
+      ]
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g3_native $WORK/abi/g3.rs -Lnative=. -lstatic=g3 -o libg3_native.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern k=libg3_native.rlib constants.rs -o constants",
+      "exit": 0
+    },
+    {
+      "command": "./constants",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern k=libg3_native.rlib shaders.rs -o shaders",
+      "exit": 0
+    },
+    {
+      "command": "./shaders $RUST_TREE/game/3d/src",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-3d -p exact-game-sky -- --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked --release -p exact-game-3d --example g3_values_wire",
+      "exit": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 12,
-        "residual": 15
+        "approved": 150,
+        "residual": 48
       },
       "wasm32": {
-        "approved": 12,
-        "residual": 15
+        "approved": 150,
+        "residual": 48
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 1,
+        "passed": 30,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "wasm": 30
       },
-      "mutations_refused": 1
+      "mutations_refused": 21
+    },
+    "3": {
+      "profile": "release",
+      "packages": {
+        "exact-game-3d": {
+          "passed": 232,
+          "ignored": 31,
+          "programs": 5
+        },
+        "exact-game-sky": {
+          "passed": 5,
+          "ignored": 0,
+          "programs": 3
+        }
+      },
+      "shader_check": {
+        "shaders": 16,
+        "capacities": 96
+      },
+      "wire_cases": 325,
+      "evolved_cases": 258,
+      "passed": 237,
+      "ignored": 31,
+      "programs": 8,
+      "archive_sha256": "2409e0ebb7df43c4101b2fcdda099b17602183abc007e33e9e58443e2c9d1727"
     }
+  },
+  "handoff": {
+    "files": 142,
+    "lines": 37373,
+    "groups": 13,
+    "lead": 6,
+    "vendor_files": 218,
+    "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
+    "fields": 502,
+    "records_tested": 91,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
-    "text": 128
+    "text": 128,
+    "defaults": 1,
+    "finish": 11,
+    "light": 210,
+    "surface": 499,
+    "wire": 325,
+    "metadata": 15
+  },
+  "module_graph": {
+    "ok": true,
+    "passed": 1,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1
   }
 }

@@ -105,8 +105,9 @@ game/data and the matching GDReader declaration from delivery. Base
 already includes text and digest. Events supplies the specialized
 field readers and writers, ordered row operations, bounded distinct-name
 tables, stable merge and generation checks. There are no new shared types.
-The native record import subset cannot carry GcInputEvent or the nested
-input state. The production join and the isolated build use the same
+The original native record import subset could not carry GcInputEvent or
+the nested input state. Update 3 extends record calls across modules.
+The core plan still calls for a joined group manifest on both targets. The production join and the isolated build use the same
 source order for the common declarations.
 
 The first delivery integration needed the repository's pinned Bun.
@@ -120,25 +121,25 @@ The standalone development build links both policy choices to exercise
 them together. The release Rust API removes development-only exports.
 The core production manifest omits the development construction functions.
 Wasm execution covers admission vectors. The Rust suite runs natively.
-The structural decoder cannot replace arbitrary application Data code.
-The adapter still owns mutable Vec projections, typed object lifetimes
-and concrete diagnostic conversion. No replacement of shipping Rust
+Application Data supplies its own declaration and visits the fields.
+K checks the shape and payload structure before the game materializes
+a Rust object. The adapter supplies the live mutable Vec loans and
+concrete Rust diagnostic conversion. No replacement of shipping Rust
 is proposed.
 
 ## Observations
 
 In the [prefix run](oracle/baseline.csv) the median Rust batch took
-0.966 ms and the median K batch 1.064 ms. K took an additional
-0.086 ms per pair at the median, with a range of 0.083 to 0.115 ms.
-An earlier run on the same host measured 1.82 to 1.92 ms in K and
-1.28 to 1.63 ms in Rust. Shared load and clock variation limit the
-precision of these comparisons.
+6.378 ms and the median K batch 3.813 ms. The median paired difference
+(K minus Rust) was −2.598 ms with a range of −7.634 to 7.261 ms.
+A previous run measured 0.966 ms and 1.064 ms on this host. The
+direction and magnitude vary too much to infer a speed advantage.
 
 All ten [simulation pairs](oracle/simulation.csv) reached the same final
 hash and passed the tick assertions. The median elapsed times were
-0.906 ms in Rust and 6.421 ms through the K adapter. The median paired
-difference was 5.456 ms, ranging from 4.881 to 10.168 ms. The median
-absolute difference between the two Rust runs was 0.090 ms. The adapter
+1.373 ms in Rust and 30.851 ms through the K adapter. The median paired
+difference was 28.429 ms, ranging from 14.653 to 39.012 ms. The median
+absolute difference between the two Rust runs was 1.661 ms. The adapter
 path was slower in every pair. These runs used release builds with
 overflow checks. They measured the combined algorithm and transport.
 
@@ -157,13 +158,25 @@ would require a new measurement.
 
 ## Verification
 
-The standalone build verified 828 of 1,353 sites with Lean on each
-target. The remaining 525 checks stayed in the generated code. The
-34-source production join built for native64 and wasm32 with 1,145
-approved and 897 residual sites per target. Rebuilding the group with
-RUST_TREE unset produced the same Wasm bytes.
+On 378c10b8 and 2f0700f0 the standalone dual-policy library verified
+854 of 1,397 Lean sites on both targets. Residual checks total 543
+on each. The earlier full replay used an archive rebuilt with
+RUST_TREE unset. A separate 378c10b8 production build joined base/join,
+base/data.join and events/join in that order. Both targets verified
+818 of 1,350 sites with 532 remaining. The shared codec is a prefix
+of the vendored standalone one. Its omitted exports are unused here.
 
-The [receipt](evidence.json) separates 1,036 main tests from 63 private
+The full core build at 57ddbe47c stopped at tree/batch.lsrk:114
+with LSR0105, expected u64 and found GcPoseCount. The lead records
+the mismatch in LEAD-NOTES.md. No Tree edits were made here.
+The merge of 9a723f226 supplied the Tree fix. The new combined check
+on 2f0700f0 joined 140 sources, including Events in production mode.
+Both targets verified and built with 4,870 approved checks out of
+8,962, leaving 4,092 residual checks each. The native archive, generated
+bindings and Wasm bytes in the benchmark build match the Update 3
+standalone build exactly.
+
+The [receipt](evidence.json) separates 1,052 main tests from 63 private
 state comparisons. All three builds agreed. In addition to these tests,
 the complete admission trace passed the generated native interface and
 the freestanding Wasm instance. The 24 main mutations each compile a
@@ -206,3 +219,58 @@ its own typed value. The K reader returns matching message indices,
 including repeats, in arrival order. The Rust caller requests a typed
 read only on advancing the iterator. This separates the open game
 declaration from the closed field operations. No host address enters K.
+
+
+## Mutable projections
+
+The state machine uses owner-relative indices. A checkpoint keeps the
+pending rows and starts with empty tick state. The unsaved-press fault
+selects a separate backing vector. K chooses the press index for reads
+and writes, visits queued rows in order and returns an empty prefix on
+the queue-forget fault. Held move insertion, replacement and removal
+produce new packed frames. The original frame is immutable during a
+failed edit, including the one-byte-short case. K identifies the
+argument rows before the adapter lends their bytes to the caller.
+
+Sim::held_moves returns a mutable Vec directly. Pending::arguments
+yields mutable byte Vecs. A caller may take their allocations or grow
+them after returning from K. An index suffices for selecting a row or
+making an explicit edit. Preserving that lifetime for an unchanged
+Rust caller still relies on the original growable containers. These
+two signatures and bodies span 11 lines (0.91% of input.rs). The
+[view](repro/held_moves.lsrk) and [growth](repro/held_grow.lsrk)
+probes reproduce LSR1002 and LSR0107. Neither belongs in a library join.
+
+## Seeded audit
+
+The default kmutate seed generated 40 changes in each file behind a
+complete source row. The [run tables](oracle/mutations) include the
+line, edit, source text, time and result of each attempt. A fresh copy
+joins the core prelude, library, Rust vectors and boundary tests, then
+retains the declarations reachable from the selected tests. The full
+replay regenerates the vectors and checks their content and order.
+The mutation command runs from the copied core directory.
+
+| Module | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|
+| contacts | 40 | 0 | 0 |
+| wire | 40 | 0 | 0 |
+| state | 40 | 0 | 0 |
+| development | 40 | 0 | 0 |
+| commands | 39 | 1 | 0 |
+
+The first Update 3 invocation reported "the command does not pass on
+the unchanged copy" for contacts. The driver requested contacts_limits
+instead of contact_limits. Correcting the path restored the unchanged
+control. All five samples were relaunched in the same scratch directory.
+
+The first state sample accepted three changes. A player header can be
+compared without reading a name. The new test gives two headers different
+payloads and the same player. A primary lift can lack a stored anchor in
+a legacy save. The other test releases such a primary and repeats the
+lift. Both tests run under the normal replay too. The repeat sample
+caught all three changes. In commands, gc_events_blob always sets a
+reader error on failure. gc_events_result then returns zero length before
+consulting the changed argument. The [survivor](mutation-survivors.tsv)
+is equivalent on every path. This sampling does not cover every edit
+or the remaining partial source file.

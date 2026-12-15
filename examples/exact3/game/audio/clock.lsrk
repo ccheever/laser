@@ -119,6 +119,16 @@ pub fn ga_mixer(edit m: Slice[u64], buses, bank: Slice[u64], rate, seed: u32, pl
 		m[p+2]=ga_bits(ga_one)
 	return 0
 
+// Set once during construction. A release mixer discards the initial
+// filter probe count and leaves both instrumentation counters disabled.
+@export_abi
+pub fn ga_profile(edit m: Slice[u64], debug: bool) -> unit:
+	m[34]=0
+	if not debug:
+		m[34]=1
+		m[17]=0
+		m[18]=0
+
 @export_abi
 pub fn ga_reserve(edit m: Slice[u64], from_tick, to: u64, hz: u32, edit info: Slice[u64]) -> u32:
 	if m[3]==0: return 466

@@ -285,7 +285,7 @@ fn ga_frames_into(edit m: Slice[u64], bank: Slice[u64], s: u32, data: Slice[u8],
 		let p=base+i*2
 		bus[p]=bus[p]+f.l*last.l*shaped
 		bus[p+1]=bus[p+1]+f.r*last.r*shaped
-	m[18]=m[18]+reads
+	if m[34]==0: m[18]=m[18]+reads
 	m[s+39]=ga_bits(last.l)
 	m[s+40]=ga_bits(last.r)
 	m[s+43]=as_u64(ramp.left)

@@ -1,0 +1,48 @@
+// Exercise the same scatter list as the adapter without allocating GiB.
+fn hw_assemble_test(w: Slice[u64], at: u64, sim, settings, queue, record: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var lens: FixedArray[u64, 4]=fixed_new()
+	var offsets: FixedArray[u64, 4]=fixed_new()
+	var head: FixedArray[u8, 43]=fixed_new()
+	lens[0]=as_u64(sim.len)
+	lens[1]=as_u64(settings.len)
+	lens[2]=as_u64(queue.len)
+	lens[3]=as_u64(record.len)
+	let n=hw_write(w:, at:, lengths: lens.as_slice(), edit dst: head.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	if n==0 or n>as_u64(dst.len): return 0
+	let fixed=head.as_slice()
+	let _=gh_copy(edit b: dst, pos: 0, src: fixed.take(27))
+	for i in 0..<4:
+		let t=fixed.tail(27+4*i)
+		let _=gh_copy(edit b: dst, pos: as_u32(offsets[i])-4, src: t.take(4))
+	let _=gh_copy(edit b: dst, pos: as_u32(offsets[0]), src: sim)
+	let _=gh_copy(edit b: dst, pos: as_u32(offsets[1]), src: settings)
+	let _=gh_copy(edit b: dst, pos: as_u32(offsets[2]), src: queue)
+	let _=gh_copy(edit b: dst, pos: as_u32(offsets[3]), src: record)
+	return as_u32(n)
+
+fn hw_read_test(edit w: Slice[u64], bytes: Slice[u8], now: u64, edit span: Slice[u64], step: u32, reading: bool) -> u32:
+	let tail=bytes.tail(as_u32(span[1]))
+	let next=hw_load(edit w:, bytes: tail, total: as_u64(bytes.len), now:, edit span:, step:, reading:)
+	if step==3:
+		if next!=10: return 99
+		return hw_load(edit w:, bytes: tail, total: as_u64(bytes.len), now:, edit span:, step: next, reading:)
+	return next
+
+pub fn test_hw_large_save() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var lengths: FixedArray[u64, 4]=fixed_new()
+	var offsets: FixedArray[u64, 4]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	var head: FixedArray[u8, 43]=fixed_new()
+	lengths[0]=4294967295
+	lengths[3]=12
+	for i in 0..<6:
+		if hw_capture(edit w: w.as_mut_slice(), at: 20, done: i)!=i+1 or w[14]!=0: return false
+	if hw_capture(edit w: w.as_mut_slice(), at: 20, done: 6)!=0 or w[15]!=20: return false
+	if hw_capture(edit w: w.as_mut_slice(), at: 19, done: 0)!=7: return false
+	let n=hw_write(w: w.as_slice(), at: 20, lengths: lengths.as_slice(), edit dst: head.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	if n!=4294967350 or offsets[0]!=31 or offsets[3]!=4294967338: return false
+	let data=head.as_slice()
+	if hw_load(edit w: w.as_mut_slice(), bytes: data.take(31), total: n, now: 30, edit span: span.as_mut_slice(), step: 0, reading: false)!=1 or span[1]!=4294967326: return false
+	if hw_load(edit w: w.as_mut_slice(), bytes: data.tail(31), total: n, now: 30, edit span: span.as_mut_slice(), step: 1, reading: false)!=2 or span[1]!=4294967330: return false
+	return hw_load(edit w: w.as_mut_slice(), bytes: data.tail(35), total: 4294967333, now: 30, edit span: span.as_mut_slice(), step: 2, reading: false)==12

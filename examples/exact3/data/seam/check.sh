@@ -1,15 +1,20 @@
-#!/bin/bash
-if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-fi
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
-export TMPDIR="${CARGO_TARGET_DIR:?}/seam-check${SEAM_CHECK_SUFFIX:-}" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$TMPDIR"
-# Xcode's SDK has architectures unknown to ld64.lld 21.
-export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld
+case "${1:-}" in
+    k-only) ;;
+    ""|bench) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE}}" ;;
+    *) echo "usage: ./check.sh [k-only|bench]" >&2; exit 2 ;;
+esac
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p "${CARGO_TARGET_DIR:?}"
+export TMPDIR
+TMPDIR=$(mktemp -d "$CARGO_TARGET_DIR/seam-check.XXXXXXXX")
+echo "Working directory $TMPDIR"
+# Use the system linker for SDK stubs unsupported by ld64.lld.
+if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi
 python3 -u oracle/run.py "$@"
 if [[ $# -eq 0 ]]; then
     python3 oracle/dependents.py
+    echo "Evidence $TMPDIR/evidence.json"
 fi

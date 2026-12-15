@@ -1,5 +1,8 @@
 pub(super) fn checks() {
     use std::panic::catch_unwind;
+    for slot in 0..=u8::MAX {
+        crate::row("hudbase", &[slot.into(), ScreenHud::base_part(slot)]);
+    }
     for i in 0..9 {
         let anchor = [
             HudAnchor::TopLeft,

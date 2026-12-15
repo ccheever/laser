@@ -1,7 +1,7 @@
 """Join the transitive K dependencies of each committed replay in a kmutate copy."""
 from pathlib import Path
 import os, re, subprocess, sys
-target = sys.argv[1]
+target = "owner" if sys.argv[1] == "limited" else sys.argv[1]
 modules = Path("oracle/modules").read_text().split()
 vectors = Path("oracle/vectors.txt").read_text()
 if target=="faults": vectors += "\n"+Path("oracle/boundaries.lsrk").read_text()
@@ -39,14 +39,35 @@ code = "\n".join(v for k,v in parts.items() if k in used)
 code += "\npub fn replay_all() -> u32:\n"
 code += "".join("\tif not "+name+"(): return 0\n" for name in tests)
 code += "\treturn 12345\n"
-Path("joined.lsrk").write_text(code)
-r = subprocess.run([os.environ["LASER"],"run","joined.lsrk","--entry","replay_all"],text=True,stdout=subprocess.PIPE,check=True)
-assert r.stdout.strip()=="12345",r.stdout
+if target=="owner":
+    code=code.replace("pub fn replay_all()", "@export_abi\npub fn replay_all()")
+work = Path.cwd()
+if sys.argv[1]=="limited":
+    work = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"limited"
+    work.mkdir(exist_ok=True)
+def run(*args, **kw):
+    return subprocess.run(args,cwd=work,check=True,**kw)
 
-if target == "owner":
-    subprocess.run([os.environ["LASER"],"build","joined.lsrk","--release","--lean",
-        "--owner","JaSession","--emit-abi",".","--static-lib","libjoined.a"], check=True)
-    os.environ["K_ABI"] = str(Path("joined.rs").resolve())
-    Path("session.rs").write_text(Path("oracle/session.rs").read_text().replace("extern crate exact_js_api;", ""))
-    subprocess.run(["rustc","--edition","2021","session.rs","-L",".","-l","static=joined","-o","session"],check=True)
-    subprocess.run(["./session"],check=True)
+if target!="owner":
+    (work/"joined.lsrk").write_text(code)
+    r = run(os.environ["LASER"],"run","joined.lsrk","--entry","replay_all",text=True,stdout=subprocess.PIPE)
+    assert r.stdout.strip()=="12345",r.stdout
+else:
+    # Force the same failure paths as a refused allocator. Change only the
+    # allocation budgets, retaining any seeded change to the owner methods.
+    for case in ["session", "limited"]:
+        if case=="session" and sys.argv[1]=="limited": continue
+        if case=="limited":
+            for ty in ["u8","u32"]:
+                decl = f"Arena[{ty}]=arena_new(0)"
+                assert decl in code
+                code=code.replace(decl, f"Arena[{ty}]=arena_new(8)")
+        (work/"joined.lsrk").write_text(code)
+        run(os.environ["LASER"],"build","joined.lsrk","--release","--lean",
+            "--owner","JaSession","--emit-abi",work,"--static-lib","libjoined.a")
+        os.environ["K_ABI"] = str(work/"joined.rs")
+        test=Path(f"oracle/{case}.rs").read_text().replace("extern crate exact_js_api;", "")
+        test=test.replace("fn main() {","fn main() { assert_eq!(k::replay_all().unwrap(),12345);")
+        (work/"session.rs").write_text(test)
+        run("rustc","--edition","2021","session.rs","-L",".","-l","static=joined","-o","session")
+        run("./session")

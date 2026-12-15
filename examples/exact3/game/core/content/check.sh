@@ -29,7 +29,8 @@ mapfile -t files < join
 cat "${files[@]}" >> "$w/content.lsrk"
 cd "$TMPDIR"
 pin() {
-    if [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";
+    if [[ -n ${K_PIN:-} ]]; then echo "$K_PIN";
+    elif [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";
     elif [[ -n ${COMPILER_PIN:-} ]]; then echo "$COMPILER_PIN";
     else sha256sum "$(command -v "$LASER")" | cut -d" " -f1; fi
 }
@@ -55,6 +56,7 @@ if [[ $profile == release ]]; then
 fi
 CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/decimal.rs" -o "$TMPDIR/decimal"
 "$TMPDIR/decimal" | tee "$TMPDIR/decimal.count"
+. "$GROUP/oracle/generated.sh"
 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 ./reference > vectors
