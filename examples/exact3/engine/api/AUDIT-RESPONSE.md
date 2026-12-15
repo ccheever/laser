@@ -21,7 +21,8 @@ The same public API calls in oracle/guard.rs run against stock and the
 overlay. In both default and selected configurations the guard requires
 identical output and all eleven native entry bits from the generated C
 functions. A stock viewport replacement cannot set the seven viewport
-bits. This check runs inside Cargo without probes.py or EA_TRACE.
+bits. The stock substitution in a scratch build failed with mask
+1920 instead of 2047. This check runs inside Cargo without probes.py or EA_TRACE.
 oracle/adapter/run.sh also requires Cargo to fail with the expected
 diagnostic when ea_lookup_segment or ea_collection_kind is skipped.
 
@@ -33,6 +34,8 @@ both orientations, the count below an otherwise valid grid, recovery
 seeds A1, A2, A4, A5, A6, A9 and A14 in oracle/mutate.py. It also
 removes the depth retry. The broader sweep is recorded by file in
 mutation-results.tsv with each equivalent edit in mutation-survivors.tsv.
+The sweep rejected 1,126 of 1,160 mutations across 31 files. There were
+34 equivalent edits and zero timeouts.
 
 ## F3 — valid JSON with a short stack
 
