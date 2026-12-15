@@ -140,3 +140,50 @@ fn test_core_slot_invalid_heads() -> bool:
 	state.heads=h
 	let same=core_slots_release(edit state:, edit rows:, edit undo:, stamp:, id: ok.id, waiting: true, epoch: 3)
 	return same==CORE_STALE_SLOT and core_slots_contains(rows:, id: ok.id)
+
+fn test_core_slot_private_membership() -> bool:
+	facets no_gc, fuel
+	var m=core_slots_empty()
+	if core_slots_free(m) or core_slots_waiting(m): return false
+	m.membership=CoreMembership.Waiting
+	if core_slots_free(m) or not core_slots_waiting(m): return false
+	m.membership=CoreMembership.Free
+	if not core_slots_free(m) or core_slots_waiting(m): return false
+	// A saturated fresh range must refuse before accessing the mount stack.
+	var state=core_slots_new()
+	var h=state.heads
+	h.next=65536
+	h.released_mounts=1
+	state.heads=h
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var undo: Arena[CoreSlotUndo]=arena_new(0)
+	let stamp=core_slots_stamp(turn: 1, watermark: 0)
+	let full=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp:)
+	return full.status==CORE_ALLOCATION_REFUSED and undo.len==1 and rows.len==0
+
+fn test_core_slot_release_budget() -> bool:
+	facets no_gc, fuel
+	var state=core_slots_new()
+	var rows: Arena[CoreMeta]=arena_new(0)
+	var setup: Arena[CoreSlotUndo]=arena_new(0)
+	var undo: Arena[CoreSlotUndo]=arena_new(208)
+	let first=core_slots_stamp(turn: 1, watermark: 0)
+	let a=core_slots_allocate(edit state:, edit rows:, edit undo: setup, stamp: first)
+	if a.status!=0: return false
+	let done=core_slots_commit(edit undo: setup)
+	// Slot 1 already has a preimage. Only the mount stack needs a new one.
+	let second=core_slots_stamp(turn: 2, watermark: 0)
+	let b=core_slots_allocate(edit state:, edit rows:, edit undo:, stamp: second)
+	if b.status!=0 or undo.len!=2: return false
+	let push=core_slots_release(edit state:, edit rows:, edit undo:, stamp: second, id: b.id, waiting: false, epoch: 0)
+	if push!=CORE_ALLOCATION_REFUSED or not core_slots_contains(rows:, id: b.id): return false
+	let committed=core_slots_commit(edit undo:)
+	// On the next turn saving the stack fits, saving the released row fails.
+	let third=core_slots_stamp(turn: 3, watermark: 0)
+	let release=core_slots_release(edit state:, edit rows:, edit undo:, stamp: third, id: b.id, waiting: true, epoch: 8)
+	if release!=CORE_ALLOCATION_REFUSED or undo.len!=2: return false
+	let h=state.heads
+	if h.first!=CORE_NO_SLOT or h.last!=CORE_NO_SLOT or h.released_mounts!=0: return false
+	if not core_slots_rewind(edit state:, edit rows:, edit undo:, mark: 0): return false
+	let cell=rows.at(0)
+	return cell.released_mount==0 and core_slots_contains(rows:, id: b.id)
