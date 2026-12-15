@@ -1,0 +1,11 @@
+file	seeded	refused	wasm_timeouts	equivalent
+eligibility.lsrk	40	40	0	0
+reach.lsrk	40	39	0	1
+closed.lsrk	40	39	0	1
+dependencies.lsrk	40	39	1	0
+derives.lsrk	40	40	0	0
+binding.lsrk	40	40	0	0
+provisional.lsrk	40	40	0	0
+uses.lsrk	40	39	0	1
+precedence.lsrk	40	40	0	0
+view.lsrk	40	40	0	0

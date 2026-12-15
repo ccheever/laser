@@ -269,3 +269,12 @@ is now an ancestor of origin/port/exact3 and its crates tree agrees
 with the merge. No incoming group directories or schema requests.
 Started the nine-group root check from that merge and claimed only
 components. The published dependencies patterns and calls are done.
+
+## 10:44 Pacific
+
+Closed selection and derive dependency checkpoints are committed as
+0539a48a4 and 1db08d243. The component group is still claimed by this
+lane. Its use-site adapters detected every individual suppression.
+The eight-group root run passed algebra, events and routes, then
+started collections. The nine-group run passed algebra and started
+events. No incoming implementation has replaced this claim.

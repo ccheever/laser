@@ -47,3 +47,7 @@ def instrument(src):
 
 fn visit''')
     p.write_text(s)
+    import uses_observe
+    uses_observe.observe(src)
+    import refine_observe
+    refine_observe.observe(src)

@@ -78,3 +78,61 @@ cycle-error	it depends on itself	it refers to itself
 generic-error	its expression needs	its expression wants
 none-error	b: b"none",c: b"an	b: b"nothing",c: b"an
 list-error	b: b"[]",c: b"a	b: b"[ ]",c: b"a
+wrapper	while p[i]==0: i+=1	while p[i]==6: i+=1
+plain	p[0]==0 and (form==1 or form==2)	p[0]!=0 and (form==1 or form==2)
+binding-call	(form==1 or form==2)	(form==1 or form==4)
+binding-name	(form==1 or form==2)	(form==4 or form==2)
+binding-inject	if p[1]!=0: return ct_ag_msg(code: 2	if p[1]==0: return ct_ag_msg(code: 2
+binding-remedy	p[0]!=0 or form==3	p[0]!=0 or form==4
+binding-explanation	needs an action name	needs a handler name
+computed-child	form==1 and ref==1	form==1 and ref==2
+computed-call	form!=1 and form!=2	form!=1 and form!=3
+computed-kind	or p[3]!=11	or p[3]!=10
+computed-prop	ref==4 or ref==5	ref==4 or ref==6
+computed-action	ref==4 or ref==5	ref==3 or ref==5
+computed-result	if p[1]==0: return 0\n\t\treturn 0x100000000	if p[1]!=0: return 0\n\t\treturn 0x100000000
+computed-lookup	let at=2+2*i\n\t\t\tif ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+2	let at=2+2*i\n\t\t\tif ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+3
+router	i==0 and p[5]!=0	i!=0 and p[5]!=0
+first-state	let first=p[1]+p[2]	let first=p[1]
+dirty	p[6+i]!=0:	p[6+i]==0:
+reader	p[at]==1 and p[6+p[at+1]]!=0	p[at]==1 and p[6+p[at+1]]==0
+round-limit	if p[5]<n:	if p[5]<=n:
+pending	if h[i]!=0: pos=ct_ca_selector	if h[i]==0: pos=ct_ca_selector
+prop-lookup	count: args,width: 2	count: 0,width: 2
+use-unknown	if id==0: return 0\n\tlet result	if id!=0: return 0\n\tlet result
+use-root	row: first+4*(id-1)	row: first
+omit	p[0]==0 or p[1]==0 or p[at+3]!=0	p[0]==0 or p[1]!=0 or p[at+3]!=0
+missing	k: 3,edit dst:)\n\t\t\treturn ct_ag_result(code: 0,n: pos)	k: 2,edit dst:)\n\t\t\treturn ct_ag_result(code: 0,n: pos)
+use-action	if p[at+2]==11:	if p[at+2]==10:
+skip-action	if p[1]==0: continue\n\t\t\top=2	if p[1]!=0: continue\n\t\t\top=2
+arg-index	k: arg-1	k: arg
+unknown-name	count: props,width: 4)!=0	count: props,width: 4)==0
+first-unknown	if unknown==0: pos=ct_ca_selector	if unknown==1: pos=ct_ca_selector
+meant	and missing==1 and unknown==1	and missing==2 and unknown==1
+typo	and missing==1 and unknown==1	and missing==1 and unknown==2
+child-file	p[h]!=p[row+2]	p[h]==p[row+2]
+child-line	p[h+1]<=p[row+3]	p[h+1]<p[row+3]
+call-target	syntax-call-target	syntax-call-targets
+call-signature	type-action-signature	type-action-signatures
+call-prop	type-action-prop-shape	type-action-props-shape
+call-provide	type-action-provide-shape	type-action-provides-shape
+keep-site	p[1]==0 and pos==0	p[1]!=0 and pos==0
+consequence	needle: b"`?`",start: 0)<0	needle: b"`?`",start: 0)>=0
+independent	i>=p[2] and p[1]!=0	i>p[2] and p[1]!=0
+explanation	p[0]==2 and p[row+4]!=0	p[0]==2 and p[row+4]==0
+data-child	keep=not ct_cp_child	keep=ct_cp_child
+view-style	kind==1 or kind==3 or kind==6	kind==1 or kind==2 or kind==6
+view-section	kind==3 or kind==6 or kind==9	kind==3 or kind==5 or kind==9
+otherwise	if kind==9: n=ct_ca_selector	if kind==8: n=ct_ca_selector
+postorder	if kind==1 and not refine	if kind==2 and not refine
+view-error	not refine and failed	not refine and not failed
+view-list	tag==8 or tag==9	tag==8 or tag==10
+view-match	if tag==7: n=ct_ca_selector	if tag==8: n=ct_ca_selector
+view-let	if kind==12: n=ct_ca_selector	if kind==11: n=ct_ca_selector
+for-diagnostic	`for` needs a list	`for` requires a list
+match-diagnostic	`match` needs an option	`match` requires an option
+argument	`$a` expects `$b`	`$a` needs `$b`
+each-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`	else if refine:\n\t\t\treturn ct_ag_msg(code: 2,fmt: b"`for`
+match-refine	else if not refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`	else if refine:\n\t\t\treturn ct_ag_msg(code: 3,fmt: b"`match`
+element-refine	kind==0 and refine: n=ct_ca_selector	kind==1 and refine: n=ct_ca_selector
+view-unknown	if kind==4:\n\t\tfor i in 0..<p[4]	if kind==7:\n\t\tfor i in 0..<p[4]

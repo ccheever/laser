@@ -211,3 +211,98 @@ impl Literals{
   self.p[row+2]=self.p.len()as u32
  }
 }
+pub fn reference(r:Ref)->(u32,u32){
+ match r{
+  Ref::Slot(i)=>(0,i),Ref::Derive(i)=>(1,i),Ref::Resource(i)=>(2,i),Ref::Mutation(i)=>(3,i),
+  Ref::Action(i)=>(4,i),Ref::Prop(i)=>(5,i),Ref::Param(i)=>(6,i),Ref::Item(i)=>(7,i),
+  Ref::Index(i)=>(8,i),Ref::Bound(i)=>(9,i),Ref::Local(i)=>(10,i)
+ }
+}
+pub fn action_form<'a>(p:&mut Vec<u32>,mut value:&'a Expr)->Option<&'a str>{
+ loop{
+  match value{
+   Expr::Typed(inner,..)=>{p.push(0);value=inner},
+   Expr::Ident(key,..)=>{p.push(1);return Some(key)}
+   Expr::Call(key,..)=>{p.push(2);return Some(key)}
+   Expr::Ternary(..)=>{p.push(3);return None}
+   _=>{p.push(4);return None}
+  }
+ }
+}
+pub fn binding(value:&Expr,computed:bool,provided:bool)->Vec<u32>{
+ let mut p=vec![computed as u32,provided as u32];
+ action_form(&mut p,value);p
+}
+pub fn computed<'a>(value:&'a Expr,scope:&Scope,file:&File)->(Tape,&'a str){
+ let mut x=Tape::default();
+ x.p.extend([0,file.components.len()as u32,11,13]);
+ for c in &file.components{x.name(&c.name)}
+ let key=action_form(&mut x.p,value);
+ if let Some((r,t))=key.and_then(|key|scope.lookup(key)){
+  x.p[2]=reference(r).0;x.p[3]=tag(t)
+ }
+ (x,key.unwrap_or(""))
+}
+pub fn resolved(rows:&[(&contract_syntax::Binding,Expr)])->Tape{
+ let mut x=Tape::default();x.p.extend([1,rows.len()as u32]);
+ for (d,_)in rows{x.name(&d.name)}
+ x
+}
+pub fn provisional(c:&Component,routes:bool,scope:&Scope)->Vec<u32>{
+ let mut p=vec![0,c.props.len()as u32,c.injects.len()as u32,c.states.len()as u32,c.derives.len()as u32,routes as u32];
+ p.resize(6+c.derives.len(),0);
+ for(i,d)in c.derives.iter().enumerate(){
+  crate::component::first_free(&d.expr,&|_|false,&mut|name|{
+   if let Some((r,_))=scope.lookup(name){
+    let (kind,j)=reference(r);p.extend([kind,j,i as u32])
+   }
+   false
+  });
+ }
+ p
+}
+pub fn uses(file:&File,types:Option<&Types>,args:&[Attr],actions:bool)->Tape{
+ let mut x=Tape::default();
+ x.p.extend([types.is_some()as u32,actions as u32,file.components.len()as u32,args.len()as u32]);
+ for arg in args{x.name(&arg.name)}
+ let first=x.p.len();x.p.resize(first+4*file.components.len(),0);
+ for(i,c)in file.components.iter().enumerate(){
+  let [a,b]=x.word(&c.name);let off=x.p.len()as u32;
+  x.p[first+4*i..first+4*i+4].copy_from_slice(&[a,b,c.props.len()as u32,off]);
+  for(j,prop)in c.props.iter().enumerate(){
+   x.name(&prop.name);
+   x.p.push(types.and_then(|t|t.components.get(i)).and_then(|t|t.props.get(j)).map_or(13,tag));
+   x.p.push(file.prop_default(&c.name,&prop.name).is_some()as u32)
+  }
+ }
+ x
+}
+pub fn precedence(file:&File,mode:u32,errors:&[TypeError],fault:bool,independent:usize,explained:&[Span])->Tape{
+ let mut x=Tape::default();
+ x.p.extend([mode,fault as u32,independent as u32,file.components.len()as u32]);
+ for c in &file.components{x.p.extend([c.span.source_id,c.span.line])}
+ for e in errors{
+  x.name(if mode==0{&e.message}else{e.id});
+  x.p.extend([e.span.source_id,e.span.line,explained.contains(&e.span)as u32])
+ }
+ x
+}
+use crate::match_arms::{self,MatchKind};
+pub struct View{
+ pub p:[u32;5],
+ pub ty:Ty,
+ pub class:MatchKind,
+ pub fault:Option<TypeError>,
+ pub span:Span,
+}
+pub fn view_input(n:&Node,scope:&Scope,sh:&Shapes,refine:bool)->View{
+ let mut class=MatchKind::Unknown;
+ let mut span=n.span();
+ let result=match n{
+  Node::Each{list:e,..}|Node::Match{subject:e,..}|Node::Let{value:e,..}=>{span=e.span();infer(e,scope,sh)}
+  Node::MatchArms{subject,outcome,..}=>match_arms::classify(subject,outcome.as_deref(),scope,sh).map(|k|{class=k;Ty::Unknown}),
+  _=>Ok(Ty::Unknown)
+ };
+ let (ty,fault)=match result{Ok(t)=>(t,None),Err(e)=>(Ty::Unknown,Some(e))};
+ View{p:[kind(n),refine as u32,tag(&ty),fault.is_some()as u32,n.child_lists().count()as u32],ty,class,fault,span}
+}

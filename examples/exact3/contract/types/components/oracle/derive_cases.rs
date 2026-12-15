@@ -80,6 +80,8 @@ pub fn run(){
   c.derives=vec![bind("z",pair(var("x"),var("y")),2),bind("x",expr,3),bind("y",var("x"),4)];
   run_case(&c)
  }
+ c.derives=vec![bind("solid",lit(),3),bind("empty",Expr::Let{name:"v".into(),value:Box::new(var("solid")),body:Box::new(none(39)),span:site(40)},2)];
+ run_case(&c);
  for name in ["x","$aα","", "x\0z"]{
   c.derives=vec![bind("y",var(name),7),bind(name,lit(),8),bind(name,none(46),9)];
   run_case(&c)

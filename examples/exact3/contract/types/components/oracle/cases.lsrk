@@ -51,3 +51,43 @@ pub fn test_ct_components_dependency_scratch() -> bool:
 	if ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	if ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0xffffffffffffffff: return false
 	return ct_components_dependencies(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==8
+
+// At the hard round limit a stale changed flag cannot restart
+// settling. The preceding round must still run.
+pub fn test_ct_components_settle_limit() -> bool:
+	var p: FixedArray[u32,4]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	p[1]=2
+	p[2]=3
+	p[3]=1
+	if ct_components_settle(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x100000000: return false
+	p[2]=4
+	return ct_components_settle(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+// A scope failure invalidates any operand replies already in the
+// cache. Neither match nor let may report their stale child literal.
+pub fn test_ct_components_failed_scope() -> bool:
+	var p: FixedArray[u32,8]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	p[2]=8
+	p[4]=1
+	p[6]=8
+	for i in 4..<6:
+		p[0]=i
+		p[3]=0
+		if ct_components_literal(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+		p[3]=1
+		if ct_components_literal(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x300000000: return false
+	return true
+
+pub fn test_ct_components_pending() -> bool:
+	var p: FixedArray[u32,7]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	p[0]=1
+	p[4]=1
+	p[6]=1
+	if ct_components_provisional(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_components_provisional(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==4

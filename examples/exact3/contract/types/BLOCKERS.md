@@ -481,3 +481,12 @@ with “without exactly one project root parameter”. Returning
 `a.tail(p[at]).take(p[at+1])` is easy to inline. A diagnostic with
 the exact position of the projection annotation and a suggested
 parameter would make this straightforward to share.
+
+### Component diagnostic suffix (resolved)
+
+A conditional action hint used `var remedy=b""` followed by
+`if computed: remedy=b"; write one action"`. LSR1013 forbids
+rebinding the slice. I used `let hint=b"; write one action"` and
+a mutable length, then `let remedy=hint.take(count)`. A conditional
+expression selecting two static text slices could retain the
+same lifetime without a second variable.

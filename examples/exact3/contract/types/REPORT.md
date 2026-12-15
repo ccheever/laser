@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 10 | 8,896 |
+| 0 | 9 | 8,329 |
 | 1 | 0 | 0 |
-| 2 | 2 | 916 |
+| 2 | 3 | 1,483 |
 | 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -1021,3 +1021,23 @@ All observable selection survivors now fail on the added cases. Removing
 the early exit in an unchanged depth round adds only empty rounds.
 The first dependency sample had two workspace boundary survivors and
 one timeout. Added private scratch and result shortage checks.
+
+## Use-site checks in progress
+
+An early Wasm build rejected the reassignable remedy string with
+LSR1013. The K now uses an immutable prefix of a single diagnostic
+hint. The first 6,030-vector direct Wasm run then agreed. The 15-export
+adapter passed 1,264 observations and detected every suppression.
+Sampled derive changes exposed stale-scope, limit and propagation
+coverage gaps. The use-site samples compile their module and its
+dependencies and replay the corresponding committed operations.
+The final group check still uses the full module graph and vector file.
+
+The use-site checkpoint passed 6,228 observations, 1,044 tests per
+arm including Wasm, with 58 more directed edits rejected. Two header
+tie and leading-marker fixtures then expanded the file to 6,293
+observations. The ten implementation files have 400 sampled edits.
+396 were refused, three were equivalent and one timed out. The binding
+cases now read the derived actions in a child's view, so resolution
+actually follows their bodies. The view comparison includes both
+ordinary checks and the lenient handler pass.
