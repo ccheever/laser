@@ -49,9 +49,9 @@ Separate Boolean and numeric inputs now exercise both widths.
 
 Compiler 9d7587d8 passed the 108-source build, controls, shared imports,
 targeted selection replays and joined library checks below. The latest complete
-sweep on this compiler covered the 61-source archive. It passed 1,628
+sweep on this compiler covered the 64-source archive. It passed 1,734
 selection replays per arm, rejected all nine directed mutations and
-2,650 of 2,671 automatic mutations, and rejected 69 adapter bypasses.
+2,750 of 2,771 automatic mutations, and rejected 72 adapter bypasses.
 The other 21 mutations preserve the result. The newer targeted runs
 use separate entries in selection/evidence.json. The broader host tests were repeated on 9d7587d8. The old 59-source sweep was stopped when
 the compiler changed. No mixed run contributes to these totals.

@@ -675,3 +675,14 @@ All 34 successes and 2,163 errors matched. The 108-source archive passed
 3,525 replays per arm, all 86 bypass checks and 125 Apple tool and 13
 macOS cases. The original application and resident wrappers still dispatch
 the selection call in this run.
+
+## Full sweep through Tier 2
+
+The 64-source archive at compiler 9d7587d8 approved 2,153 Lean sites
+with 1,065 residual. The selection build passed 1,729 vectors and five
+private tests on all three native arms and Wasm. The two new files
+vectors.lsrk and tier.lsrk rejected all 53 and 47 mutations. Across
+23 files the automatic sweep rejected 2,750 of 2,771 mutations. The
+same 21 equivalent changes remained. Nine directed faults and all 72
+adapter bypasses were detected. The two library suites passed 125 and
+13 cases. This sweep predates the four-group join and the Canvas decoder.
