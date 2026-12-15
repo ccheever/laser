@@ -246,3 +246,14 @@ Requests 1 and 2 open the catalog directory and install a single
 immutable page. Requests 3 and 4 open trust and atomically replace
 its head. Codes 5 and 6 are terminal success and failure. Preserve
 the first host error. Run `./shared/pages/check.sh`.
+
+## shared/reader/xtc_reader.lsrk
+
+XtcRecordReader holds the selected source for one catalog callback.
+`xtc_reader_new()` returns the empty reader. Call
+`xtc_reader_bind(edit row, want, current)` only on an empty reader
+with a 64-byte current digest. The operation compares the entire
+requested digest, including its length. `xtc_reader_take(edit row)`
+consumes tag 1 for the pending bytes or 2 for the stored read.
+An empty reader returns 0. Other tags violate the contract. Do not
+retry a failed read with a different source. Run `./shared/reader/check.sh`.

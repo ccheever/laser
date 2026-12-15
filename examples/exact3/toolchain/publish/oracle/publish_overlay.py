@@ -22,6 +22,12 @@ def install_publish(base,replace):
     file.write_text(code+'\n'+Path(__file__).with_name('pages_driver.rs').read_text())
     file=src/'publish.rs'
     s=file.read_text()
+    i=s.index('    let current_hash = digest(current_record);')
+    j=s.index('    })?;',i)
+    s=s[:i]+'''    let current_hash = crate::xtc_publish::current_digest(current_record);
+    let rows = catalog::derive_rows(&heads, |h| {
+        crate::xtc_publish::record_of(&h.record_sha256, &current_hash, current_record, || signer.record(h))
+'''+s[j:]
     s=replace(s,'record_path','    crate::xtc_publish::record_path(&self.records,hash)')
     s=s[:s.index('fn parse_positive_canonical_u64(')]+s[s.index('fn parse_freshness('):]
     assert s.count('let bridge_now = now.max(head.signed_at);')==1

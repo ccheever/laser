@@ -1993,3 +1993,16 @@ probe now exercises the short reason buffer with a valid state first.
 Both wrong-sized states and all other assertions remain. The same
 mutation now fails at origin assertion 1. Mutations 17 through 23
 each failed at the original pinned assertion in a focused rerun.
+
+### Catalog record lookup
+
+The publisher's record_of callback now borrows a digest computed once
+in K and dispatches with a named comparison and a consumed source tag.
+One million generated inputs compared both the complete result and
+the number of signer reads against the extracted Rust closure. All
+1,282 publisher vectors were unchanged. The new harvest took the
+publisher to 20 million generated comparisons. All twelve sampled
+edits were refused. Native and Wasm probes passed, including five
+contract refusals. Joined native reported 6,321 approved checks and
+3,046 residuals. Joined Wasm replay passed. The overlapping combined
+run still had 19 million publisher cases and the origin guard failure.

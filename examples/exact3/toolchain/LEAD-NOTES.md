@@ -612,3 +612,22 @@ Keep the lock and both borrowed byte tables through the final reply.
 The publisher checks the ordered host trace, including repeated names,
 against the pinned install method in publish/oracle/check_pages.rs.
 Trust publication still precedes the catalog call.
+
+## Record callback
+
+### publish
+
+Import XtcRecordReader, xtc_reader_new, xtc_reader_bind and
+xtc_reader_take from shared/reader/xtc_reader.lsrk. In src/publish.rs
+prepare_catalog_bridge now computes the current digest once using
+xtc_publish_record_hash. The selected callback uses
+xtc_publish_record_of to request pending bytes or signer.record(h).
+The host executes the selected read and forwards the first error.
+
+### catalog
+
+In src/catalog.rs continue to call record_of only after the
+xtc_catalog_row sequence request. Pass through the error without
+another read. The shared reader supplies the known publisher body,
+while third-party callers of derive_rows can still provide a Rust
+closure. Keep the digest check before decoding a returned record.

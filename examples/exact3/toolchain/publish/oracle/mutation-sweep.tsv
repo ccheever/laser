@@ -53,3 +53,9 @@ publish/pages.lsrk	17	1	!=	==	refused	3	if count!=state[2] or i>count: return 25
 publish/pages.lsrk	17	1	or	and	refused	3	if count!=state[2] or i>count: return 255
 publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	false	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
 publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	true	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
+publish/reader.lsrk	7	1	dst.len!=64	true	refused	2	if dst.len!=64: return false
+publish/reader.lsrk	7	1	false	true	refused	2	if dst.len!=64: return false
+publish/reader.lsrk	7	1	!=	==	refused	3	if dst.len!=64: return false
+publish/reader.lsrk	7	1	dst.len!=64	false	refused	3	if dst.len!=64: return false
+publish/reader.lsrk	13	1	current.len!=64	false	refused	3	if current.len!=64: return 255
+publish/reader.lsrk	13	1	current.len!=64	true	refused	3	if current.len!=64: return 255

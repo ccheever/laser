@@ -7,6 +7,7 @@ use driver as xtc_publish;
 mod generated;
 mod check_record;
 mod check_pages;
+mod check_reader;
 use exact_toolchain::trust_publish;
 mod backup_cases;
 mod legs;
