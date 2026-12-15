@@ -7,7 +7,7 @@ fn lc_spans(flags: u32) -> bool:
 @export_abi
 fn lc_register_columns() -> u32:
 	facets no_gc
-	return 5
+	return LA_SOLVER_COLUMNS
 
 @export_abi
 fn lc_columns_factory(kind: u32) -> u32:
@@ -44,14 +44,10 @@ fn lc_union(a,b: LaLayoutRect) -> LaLayoutRect:
 
 fn lc_visible(f: LcBox, rect: LaLayoutRect, h: i32) -> LaLayoutRect:
 	facets no_gc
-	var r=rect
-	if f.clipx:
-		r.x=0
-		r.width=f.w
-	if f.clipy:
-		r.y=0
-		r.height=h
-	return r
+	// The snapshot already projects logical axes onto x and y.
+	let axes=LaIndexPair(first: lc_bit(f.clipx),second: lc_bit(f.clipy))
+	let size=LaLayoutSize(width: f.w,height: h)
+	return la_graph_overflow(size:,rect:,mode: LA_WRITING_MODE_HORIZONTAL_TB,overflow: axes)
 
 fn lc_empty_bases() -> LaBaselines:
 	facets no_gc
@@ -75,11 +71,48 @@ fn lc_charge(edit credit: Slice[u32]) -> bool:
 	credit[1]=budget.spent
 	return true
 
-@export_abi
-fn lc_column_item(flags: u32) -> u32:
+
+fn lc_bit(value: bool) -> u32:
 	facets no_gc
-	if (flags&3)==3: return 150
-	if (flags&28)==28: return 151
-	if (flags&32)!=0: return 139
-	if (flags&192)==192: return 140
+	if value: return 1
+	return 0
+
+// Initial host requests. Only an intrinsic completion moves a fitted
+// button into startup. Once the unbroken answer arrives lc_step owns it.
+fn lc_request(state: u32,intrinsic: bool) -> u32:
+	facets no_gc
+	if state==0 and intrinsic: return 2
+	return state
+
+@export_abi
+fn lc_intrinsic_request() -> u32:
+	facets no_gc
+	// bit 0 ignores preferred size, bit 1 ignores bounds.
+	return 3
+
+@export_abi
+fn lc_content_basis(definite,known: bool) -> bool:
+	facets no_gc
+	return definite and known
+
+@export_abi
+fn lc_content_width(known: bool) -> u32:
+	facets no_gc
+	if not known: return 141
+	return 0
+
+@export_abi
+fn lc_intrinsic_count(authored: u32) -> u32:
+	facets no_gc
+	if authored==0: return 1
+	return authored
+
+@export_abi
+fn lc_gap_source(kind: u32,fraction: f64) -> u32:
+	facets no_gc
+	// Normal uses the font. A comparison program needs the layout
+	// service to resolve it before it can enter the linear sum.
+	if kind==LA_LENGTH_VALUE_AUTO: return 1
+	if kind==LA_LENGTH_VALUE_KEYWORD: return 2
+	if kind==LA_LENGTH_VALUE_CALC and (f64_to_bits(fraction)&9223372036854775807)==9218868437227405312: return 3
 	return 0

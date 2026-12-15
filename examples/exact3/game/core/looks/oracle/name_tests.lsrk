@@ -1,0 +1,18 @@
+fn gc_looks_check_name(edit s: Slice[u64], edit b: Slice[u8], op: u32, key: Slice[u8], v, want, comparisons, shifted: u64) -> bool:
+	let got=gc_looks_name_op(edit s:, edit bytes: b, name: key, op:, value: v)
+	if s[2]!=comparisons or s[3]!=shifted: return false
+	if want==18446744073709551615: return got==0
+	if got!=1: return false
+	return op==1 or s[5]==want
+
+pub fn test_gc_looks_names_refusal() -> bool:
+	var a: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u8, 2]=fixed_new()
+	if gc_publish_names_reserve(n: 0xffffffff, additional: 1, rebuild: false)!=0: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"xyz", value: 3)!=2: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"\xff", value: 4)!=3: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a", value: 7)!=1: return false
+	if gc_publish_names_insert(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"b", value: 8)!=2: return false
+	if not gc_looks_seed_publication_name_work(edit s: a.as_mut_slice(), comparisons: 18446744073709551615, shifted: 0): return false
+	if gc_publish_names_remove(edit s: a.as_mut_slice(), edit bytes: b.as_mut_slice(), name: b"a")!=4: return false
+	return a[0]==1 and a[1]==1 and a[8]==7 and b[0]==97

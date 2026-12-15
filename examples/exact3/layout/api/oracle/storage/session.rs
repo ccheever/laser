@@ -68,7 +68,7 @@ fn pages(file: &mut impl Write, sequence: &[(u32, u128)]) {
     store(file, &[sequence.len() as u32]);
     for (i, &(op, number)) in sequence.iter().enumerate() {
         let key = Key(number);
-        let handle = i as u32 + 1;
+        let mut handle = i as u32 + 1;
         let mut made = false;
         let answer = match op {
             20 | 22 => table.insert(key, handle),
@@ -90,7 +90,9 @@ fn pages(file: &mut impl Write, sequence: &[(u32, u128)]) {
                 h.wrapping_mul(65599) ^ key ^ v
             })),
             30 => {
-                std::mem::take(&mut table).retire(&FragmentArena::default());
+                let arena = FragmentArena::default();
+                std::mem::take(&mut table).retire(&arena);
+                handle = arena.release_queue().drain(usize::MAX) as u32;
                 None
             }
             _ => unreachable!(),
@@ -111,6 +113,53 @@ fn pages(file: &mut impl Write, sequence: &[(u32, u128)]) {
             ],
         );
     }
+}
+// A destructor reports which payload was consumed during a single
+// charge. This small owner has no queued directory chunks.
+fn drops(file: &mut impl Write) {
+    use std::{cell::Cell, rc::Rc};
+    struct Payload(u32, Rc<Cell<u32>>);
+    impl Drop for Payload {
+        fn drop(&mut self) {
+            assert_eq!(self.1.replace(self.0), 0);
+        }
+    }
+    let log = Rc::new(Cell::new(0));
+    let arena = FragmentArena::default();
+    let mut table = Pages::default();
+    let keys = [0, 5, 255, 256, 259, 0x8000000000000001u64];
+    store(file, &[keys.len() as u32 + 1]);
+    for (i, key) in keys.into_iter().enumerate() {
+        let handle = i as u32 + 1;
+        assert!(
+            table
+                .insert(Key(key as u128), Payload(handle, log.clone()))
+                .is_none()
+        );
+        store(
+            file,
+            &[
+                20,
+                key as u32,
+                (key >> 32) as u32,
+                0,
+                0,
+                handle,
+                0,
+                0,
+                0,
+                table.len() as u32,
+            ],
+        );
+    }
+    table.retire(&arena);
+    let mut steps = 0;
+    let mut hash = 0u32;
+    while arena.release_queue().drain(1) != 0 {
+        hash = hash.wrapping_mul(65599) ^ log.replace(0);
+        steps += 1;
+    }
+    store(file, &[34, 0, 0, 0, 0, steps, 1, hash, 0, 0]);
 }
 fn main() {
     let root = std::env::args().nth(1).unwrap();
@@ -185,6 +234,15 @@ fn main() {
         (30, 0),
     ]);
     pages(&mut pages_out, &seq);
+    drops(&mut pages_out);
+    for size in [0, 1, 8, 9, 1024, 1025, 2049, 2304] {
+        let mut seq: Vec<_> = (0..size).map(|i| (20, (i as u128) << 8)).collect();
+        seq.push((30, 0));
+        pages(&mut pages_out, &seq);
+        let mut seq: Vec<_> = (0..size).map(|i| (20, (i as u128 + 1) << 96)).collect();
+        seq.push((30, 0));
+        pages(&mut pages_out, &seq);
+    }
     for _ in 0..24 {
         let mut seq = vec![];
         for i in 0..512 {

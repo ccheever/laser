@@ -16,5 +16,15 @@ Indices are u32 and portable byte totals are u64.
 
 Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
-./check.sh bench for raw paired samples.
-The Rust oracle and benchmark contain 237 lines. The adapter including constant declarations contains 276 lines. The check recompiles the original caltrain app and its tests against the K-backed library.
+./check.sh bench for raw paired samples. Run ./check.sh build to build K
+without RUST_TREE. The integration gate additionally uses Cargo, rustup,
+Python 3 and Node.js. The generated inputs are in oracle/vectors.txt.
+
+## Scaffolding
+
+The adapter includes the station constant declarations. The check rebuilds
+the original caltrain app against the adapter and executes its ten tests.
+
+The Rust reference and benchmark total 258 lines. The adapter totals 276 Rust
+lines. The shell, Python, Node and K test helpers total 168 lines. All of
+these counts exclude generated vectors and bindings.

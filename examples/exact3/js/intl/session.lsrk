@@ -9,6 +9,7 @@ fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum,
 	if category==2: return as_i64(intl_plural(data: rules, bits:))
 	let symbols=src.tail(as_u32(plan[3])).take(as_u32(plan[3]>>32))
 	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
+	if category==4 and (bits&0x7fffffffffffffff)>=0x7ff0000000000000: return -9
 	if category==4: return intl_relative(data: primary, rules:, symbols:, digits:, bits:, auto: opts>=24, edit dst:)
 	let percent=src.tail(as_u32(plan[5])).take(as_u32(plan[5]>>32))
 	let patterns=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))
@@ -27,13 +28,14 @@ fn intl_run(src: Slice[u8], category: u32, plan: Slice[u64], bits: u64, minimum,
 	return intl_number(symbols:, digits:, percent:, bits:, style:, grouping:, minimum:, maximum:, edit dst:)
 
 @export_abi
-pub fn intl_call(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit state: Slice[u64], edit keys: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn intl_call(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], bits: u64, minimum, maximum: u32, text: Slice[u8], ends: Slice[u32], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	let row=intl_ensure(src:, index:, tag:, category:, options:, code:, edit state:, edit keys:)
+	if category==1: return -4
+	let row=intl_ensure(src:, index:, tag:, category:, options:, code:, edit scratch:, edit state:, edit keys:)
 	if row<0: return row
 	let at=as_u32(row)
 	// A short destination can retry on the newly warmed cache.
-	var plan: FixedArray[u64, 11]=fixed_new()
-	for i in 0..<11:
+	var plan: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<16:
 		plan[i]=state[at+i]
 	return intl_run(src:, category:, plan: plan.as_slice(), bits:, minimum:, maximum:, text:, ends:, edit dst:)

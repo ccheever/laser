@@ -1,0 +1,92 @@
+// The original workload owns four columns. Only Hot is written after
+// setup. The others have fixed widths and a dense or sparse row set.
+fn gc_cow_matches(input: Slice[u8], pos, kind: u32, c: GcCopyColumn) -> bool:
+	var width: u64=64
+	var live=c.n
+	var allocated=c.pages
+	var slots=c.pages
+	var copies: u64=0
+	var writes: u64=0
+	var pieces: u64=0
+	if kind==0:
+		width=40
+		copies=c.copies
+		writes=c.writes
+		pieces=c.pieces
+	if kind>=2:
+		if kind==3: width=0
+		live=0
+		slots=0
+		var row: u32=7
+		while row<c.n:
+			live+=1
+			slots=row/c.rows+1
+			row+=512
+		allocated=live
+	let bytes=gs_saturating_bytes(a: copies, b: width*%as_u64(c.rows))
+	let occ=gs_column_stats_occupancy(live:, allocated:, rows: c.rows)
+	let amp=gs_column_stats_copy_amplification(writes:, width:, copied: bytes)
+	let projected=gs_column_stats_projected_64_row_bytes(rows: c.rows, pages: copies, subpages: pieces, width:)
+	var advisory: u32=0
+	var expected: u64=18446744073709551615
+	let minimum: f32=8.0
+	let sparse: f32=0.125
+	if projected.present!=0:
+		expected=projected.value
+		if f32_from_bits(amp)>=minimum and bytes>=gs_saturating_bytes(a: expected, b: 2): advisory=1
+	if allocated>=4 and live>0 and f32_from_bits(occ)<sparse and width>=16: advisory=advisory|2
+	if as_u64(input.read_u32_le(pos))!=width or input.read_u32_le(pos+4)!=live: return false
+	if input.read_u32_le(pos+8)!=allocated or input.read_u32_le(pos+12)!=slots: return false
+	if input.read_u64_le(pos+16)!=copies or input.read_u64_le(pos+24)!=bytes: return false
+	if input.read_u64_le(pos+32)!=writes or input.read_u64_le(pos+40)!=pieces: return false
+	if input.read_u32_le(pos+48)!=occ or input.read_u32_le(pos+52)!=amp: return false
+	if input.read_u64_le(pos+56)!=expected or input.read_u32_le(pos+64)!=advisory: return false
+	return true
+
+@export_abi
+pub fn gc_cow_replay(edit memory: Slice[u32], input: Slice[u8]) -> u32:
+	var at: u32=0
+	while at<input.len:
+		if input.len-at<16: return at+1
+		let n=input.read_u32_le(at)
+		let rows=input.read_u32_le(at+4)
+		let held=input.read_u32_le(at+8)==1
+		let count=input.read_u32_le(at+12)
+		var c=gc_column_new(edit memory:, n:, rows:)
+		if c.rows==0: return at+1
+		for i in 0..<n:
+			let bits=f32_to_bits(f64_to_f32(u32_to_f64(i)))
+			for j in 0..<10:
+				memory[c.pages+i*10+j]=bits
+		if held:
+			if not gc_column_checkpoint(edit c:, edit memory:): return at+1
+		at+=16
+		for event in 0..<count:
+			if input.len-at<284: return at+1
+			let action=input.read_u32_le(at)
+			if action==3:
+				if not gc_column_restore(edit c:, edit memory:): return at+1
+			if action>=2:
+				if not gc_column_reset(edit c:, edit memory:): return at+1
+			if action!=2:
+				let one: f32=1.0
+				var row: u32=7
+				while row<n:
+					let addr=gc_column_word(c:, memory:, row:, captured: false)
+					let value=f32_to_bits(f32_from_bits(memory[addr])+one)
+					if not gc_column_write(edit c:, edit memory:, row:, lane: 0, word: value): return at+1
+					row+=512
+			var hash: u64=0xcbf29ce484222325
+			for i in 0..<n:
+				let p=c.pages+(memory[i/rows]&1)*c.stride+i*10
+				hash=(hash^as_u64(i))*%0x100000001b3
+				for j in 0..<10:
+					hash=(hash^as_u64(memory[p+j]))*%0x100000001b3
+			if hash!=input.read_u64_le(at+4): return at+5
+			for kind in 0..<4:
+				let pos=at+12+kind*68
+				if not gc_cow_matches(input:, pos:, kind:, c:): return pos+1
+			at+=284
+		if held:
+			if not gc_column_release(edit c:): return at
+	return 0

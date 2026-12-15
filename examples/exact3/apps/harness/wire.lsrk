@@ -1,0 +1,56 @@
+record HaWriter:
+	pos: u32
+	failed: bool
+
+fn ha_tag(edit b: Slice[u8], edit w: HaWriter, v: u8) -> bool:
+	if w.pos>=b.len:
+		w.failed=true
+		return false
+	b[w.pos]=v
+	w.pos+=1
+	return true
+
+fn ha_raw(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not ha_tag(edit b:, edit w:, v: s[i]): return false
+	return true
+
+fn ha_dec(edit b: Slice[u8], edit w: HaWriter, n: u32) -> bool:
+	facets no_gc, fuel
+	var d: u32=1
+	while d<=n/10:
+		d=d*10
+	while d>0:
+		let _=ha_tag(edit b:, edit w:, v: as_u8(48+(n/d)%10))
+		d=d/10
+	return true
+
+fn ha_begin(edit b: Slice[u8], edit w: HaWriter) -> u32:
+	let _=ha_tag(edit b:, edit w:, v: 1)
+	let p=w.pos
+	for i in 0..<4:
+		let _=ha_tag(edit b:, edit w:, v: 0)
+	return p
+
+fn ha_end(edit b: Slice[u8], w: HaWriter, p: u32) -> bool:
+	if w.failed: return false
+	let n=w.pos-p-4
+	for i in 0..<4:
+		b[p+i]=as_u8(n>>(8*i))
+	return true
+
+fn ha_str(edit b: Slice[u8], edit w: HaWriter, s: Slice[u8]) -> bool:
+	let p=ha_begin(edit b:, edit w:)
+	let _=ha_raw(edit b:, edit w:, s:)
+	return ha_end(edit b:, w:, p:)
+
+fn ha_num(edit b: Slice[u8], edit w: HaWriter, n: f64) -> bool:
+	let _=ha_tag(edit b:, edit w:, v: 2)
+	let bits=f64_to_bits(n)
+	for i in 0..<8:
+		let _=ha_tag(edit b:, edit w:, v: as_u8(bits>>as_u64(8*i)))
+	return true
+
+fn ha_boolean(edit b: Slice[u8], edit w: HaWriter, flag: bool) -> bool:
+	if flag: return ha_tag(edit b:, edit w:, v: 6)
+	return ha_tag(edit b:, edit w:, v: 5)

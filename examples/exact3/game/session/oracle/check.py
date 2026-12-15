@@ -1,0 +1,141 @@
+"""Build K independently and compare with the pinned, unmodified workspace."""
+import json, os, platform, re, shutil, struct, subprocess, sys, tempfile
+from pathlib import Path as P
+
+env=os.environ
+laser=env["LASER"]
+target=P(env["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True,exist_ok=True)
+tmp=tempfile.TemporaryDirectory(dir=target,prefix="session_")
+w=P(tmp.name)
+env["TMPDIR"]=str(w)
+if shutil.which("llvm-ar"):
+    (w/"ar").symlink_to(shutil.which("llvm-ar"))
+    env["PATH"]=str(w)+os.pathsep+env["PATH"]
+proof=dict(exact3=env.get("EXACT3_PIN","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
+           compiler=env.get("K_PIN","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+           host=platform.platform(),commands=[])
+def run(*args,cwd=None,mutant=False,extra=None):
+    cmd=list(map(str,args))
+    desc=' '.join(cmd)
+    for path,name in [(str(w),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),
+                      (env.get('RUST_TREE','<unset>'),'$RUST_TREE'),(laser,'$LASER')]:
+        desc=desc.replace(path,name)
+    proof['commands'].append(desc)
+    p=subprocess.run(cmd,cwd=cwd,env={**env,**(extra or {})},text=True,
+                     stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if mutant:
+        if not p.returncode or 'FAIL test_gs_' not in p.stdout:
+            raise RuntimeError(desc+' mutation survived or failed to compile\n'+p.stdout)
+    elif p.returncode:
+        raise RuntimeError(desc+'\n'+p.stdout)
+    return p.stdout
+
+def join(files):
+    return '\n'.join(P(f).read_text() for f in files)
+src=join(P('join').read_text().split())
+k=w/'session.lsrk'
+k.write_text(src)
+run(laser,'verify',k,'--lean','--json')
+b=json.loads(run(laser,'build',k,'--release','--lean','--emit-abi',w/'abi',
+                 '--static-lib',w/'libsession.a','--json'))
+assert b['verification_mode']=='lean4'
+proof['rung1']=dict(functions=len(b['portable_k']['functions']),approved=b['lean_approved'],
+                    residual=b['lean_total']-b['lean_approved'],ir=b['ir_hash'])
+wasm=w/'session.wasm'
+run(laser,'build',k,'--release','--lean','--target=wasm32','-o',wasm)
+print(proof['rung1'],flush=True)
+if 'build' in sys.argv:
+    sys.exit(0)
+r=P(env['RUST_TREE']).resolve()/'game'
+rlib=w/'libsession_k.rlib'
+run('rustc','--edition=2021','--crate-name','session_k','--crate-type','rlib',
+    w/'abi/session.rs','-L',w,'-lstatic=session','-o',rlib,cwd=r)
+def compile_rust(source,output,release=False):
+    run('cargo','build','--offline','--locked','-p','exact-game-session',
+        *(['--release'] if release else []),cwd=r)
+    t=target/('release' if release else 'debug')
+    dirs=['-Ldependency='+str(x) for x in sorted((t/'build').rglob('out')) if any(x.glob('*.rlib')) or any(x.glob('*.dylib'))]+['-Ldependency='+str(t/'deps')]
+    options=['-O','-Coverflow-checks=yes','--extern',f'session_k={rlib}'] if release else ['--test']
+    if source.name in ['inputs.rs','moves.rs']:
+        run('cargo','build','--offline','--locked','-p','exact-game-core',*(['--release'] if release else []),cwd=r)
+        options+=['--extern',f'exact_game_core={t}/libexact_game_core.rlib']
+    run('rustc','--edition=2021',*options,source,*dirs,'--extern',
+        f'exact_game_session={t}/libexact_game_session.rlib','-o',output,cwd=r)
+
+if 'bench' in sys.argv:
+    compile_rust(P('oracle/bench.rs').resolve(),w/'bench',True)
+    print(run(w/'bench'),end='')
+    src_dir=r/'session/src'
+    (w/'moves.rs').write_bytes(P('oracle/moves.rs').read_bytes())
+    (w/'projected.rs').write_bytes(P('oracle/adapter/held.rs').read_bytes())
+    (w/'held.rs').write_bytes((src_dir/'held.rs').read_bytes())
+    (w/'contact.rs').write_text('fn contact('+(src_dir/'tape.rs').read_text().split('pub(crate) fn contact(')[1])
+    compile_rust(w/'moves.rs',w/'moves',True)
+    print(run(w/'moves'),end='')
+    sys.exit(0)
+
+(w/'cases.rs').write_text((r/'session/tests/clock.rs').read_text().replace('//!','//').replace('use exact_game_session::Clock;',''))
+(w/'clock.rs').write_bytes(P('oracle/clock.rs').read_bytes())
+compile_rust(w/'clock.rs',w/'clock')
+trace=w/'clock.csv'
+summary=run(w/'clock','--test-threads=1',cwd=r,extra={'TRACE':str(trace)})
+assert trace.read_bytes()==P('oracle/clock.csv').read_bytes(),'clock vector drift'
+cases=[]
+for line in trace.read_text().splitlines():
+    op,arg,n,p,seed,hz,rest,period,until=map(int,line.split(','))
+    if op==0: cases.append(bytearray())
+    cases[-1]+=struct.pack('<IQQIIBBxxII',op,arg,n,p,hz,seed,rest,period,until)
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
+tests=P('oracle/clock.lsrk').read_text()+'\n'
+for i,case in enumerate(cases):
+    tests+=f'pub fn test_gs_trace_{i}() -> bool:\n\treturn gs_replay_clock({literal(case)})\n'
+proof['rung2']=dict(clock_harness=int(re.search(r'(\d+) passed',summary)[1]),
+                    clock_rows=len(trace.read_text().splitlines()),
+                    clock_wasm=int(run('node','oracle/wasm.js',wasm,trace)),mutations=[])
+import inputs
+actual=inputs.harvest(r,w,compile_rust,run)
+if 'capture' in sys.argv:
+    print(actual,end='')
+    sys.exit(0)
+assert actual==P('oracle/inputs.txt').read_text()
+proof['rung2']['inputs']=len(actual.splitlines())
+clock_tests=tests
+input_tests=inputs.replay(actual)
+tests+=input_tests
+test=w/'replay.lsrk'
+test.write_text(src+'\n'+tests)
+result=run(laser,'test',test)
+print(result,flush=True)
+proof['rung2']['three_arm']=int(re.search(r'(\d+)/\d+ passed',result)[1])
+if 'test' in sys.argv: sys.exit(0)
+for line in P('oracle/mutations.tsv').read_text().splitlines():
+    name,old,new=line.split('\t')
+    assert src.count(old)==1,(old,src.count(old))
+    bad=w/'mutant.lsrk'
+    if old in P('clock.lsrk').read_text():
+        focused=clock_tests
+    elif old in P('work.lsrk').read_text() or old in P('deliver.lsrk').read_text():
+        focused=inputs.reader_tests(actual)
+    else:
+        focused=input_tests
+    bad.write_text(src.replace(old,new)+'\n'+focused)
+    run(laser,'test',bad,mutant=True)
+    proof['rung2']['mutations'].append(name)
+print('Rejected',proof['rung2']['mutations'],flush=True)
+if 'differential' in sys.argv:
+    print(json.dumps(proof,indent=2))
+    sys.exit(0)
+overlay=w/'overlay'
+run('python3','oracle/adapter/prepare.py',r.parent,overlay)
+flags=f'-Ldependency={w} --extern=session_k={rlib}'
+proof['rung3']={}
+for package in ['exact-game-session','exact-game-hosted']:
+    output=run('cargo','test','--offline','--locked','-p',package,cwd=overlay/'game',
+        extra=dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(w/'integrated')))
+    counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored;',output)
+    assert counts and sum(int(a) for a,_ in counts)>0
+    proof['rung3'][package]=dict(passed=sum(int(a) for a,_ in counts),ignored=sum(int(b) for _,b in counts))
+    print(package,proof['rung3'][package],flush=True)
+P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')

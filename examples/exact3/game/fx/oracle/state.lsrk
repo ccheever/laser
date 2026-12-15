@@ -1,0 +1,84 @@
+fn fx_check_birth(r: Slice[u8], ring, place: Slice[u32], tick: u64, density: u32, edit dst: Slice[u32]) -> bool:
+	for j in 0..<4:
+		let delta=(as_u32(1)<<j)-1
+		let time=fx_minus(a: tick, b: as_u64(delta))
+		let _=fx_query(h: ring, tick: time, phase: 128, density:, pose: place, edit dst: dst)
+		if dst[4]!=r.read_u32_le(64+j*8) or dst[14]!=r.read_u32_le(68+j*8): return false
+	return true
+
+fn fx_check_step(r: Slice[u8], edit ring: Slice[u32], edit trail: Slice[u32]) -> bool:
+	var place: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u32, 18]=fixed_new()
+	var rb: FixedArray[u8, 1104]=fixed_new()
+	var tb: FixedArray[u8, 288]=fixed_new()
+	place[6]=0x3f800000
+	place[7]=0x3f800000
+	place[8]=0x3f800000
+	place[9]=0x3f800000
+	let op=r.read_u32_le(0)
+	place[0]=r.read_u32_le(4)
+	let density=r.read_u32_le(8)
+	let broke=r.read_u32_le(12)!=0
+	let tick=r.read_u64_le(24)
+	let a=fx_change(edit h: ring, op:, tick:, density:, broke:, src: place.as_slice(), edit dst: dst.as_mut_slice())
+	let b=fx_change(edit h: trail, op:, tick:, density:, broke:, src: place.as_slice(), edit dst: dst.as_mut_slice())
+	if a!=(r.read_u32_le(16)!=0) or b!=(r.read_u32_le(20)!=0): return false
+	if fx_u64(h: ring, p: 4)!=r.read_u64_le(32): return false
+	if fx_u64(h: trail, p: 4)!=r.read_u64_le(40): return false
+	if fx_last_tick(trail)!=r.read_u64_le(48): return false
+	if not fx_pack(h: ring, edit dst: rb.as_mut_slice()): return false
+	if not fx_pack(h: trail, edit dst: tb.as_mut_slice()): return false
+	if fx_hash(rb.as_slice())!=r.read_u32_le(56): return false
+	let n=fx_records(trail)*48
+	let bytes=tb.as_slice()
+	if fx_hash(bytes.take(n))!=r.read_u32_le(60): return false
+	if not fx_check_birth(r:, ring: ring, place: place.as_slice(), tick:, density:, edit dst: dst.as_mut_slice()): return false
+	return true
+
+pub fn test_fx_history() -> bool:
+	let v=FX_HISTORY
+	let count=v.len/96
+	var ring: FixedArray[u32, 352]=fixed_new()
+	var trail: FixedArray[u32, 128]=fixed_new()
+	if not fx_setup(edit h: ring.as_mut_slice(), life: 6, depth: 2, points: 0, spacing: 0.0): return false
+	if not fx_setup(edit h: trail.as_mut_slice(), life: 6, depth: 2, points: 3, spacing: 1.0): return false
+	for i in 0..<count:
+		let r=v.tail(i*96)
+		if not fx_check_step(r:, edit ring: ring.as_mut_slice(), edit trail: trail.as_mut_slice()): return false
+	return count>0
+
+pub fn test_fx_particle() -> bool:
+	let v=FX_PARTICLE
+	let count=v.len/380
+	var e: FixedArray[u32, 32]=fixed_new()
+	var meta: FixedArray[u32, 7]=fixed_new()
+	var g: FixedArray[u32, 19]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let tmp=empty.as_slice()
+	let h=tmp.take(0)
+	let key=b"\x00\xff\x01"
+	var dst: FixedArray[u32, 16]=fixed_new()
+	var payload: FixedArray[u8, 96]=fixed_new()
+	for i in 0..<count:
+		let r=v.tail(i*380)
+		for j in 0..<32:
+			e[j]=r.read_u32_le(j*4)
+		for j in 0..<7:
+			meta[j]=r.read_u32_le(128+j*4)
+		for j in 0..<19:
+			g[j]=r.read_u32_le(156+j*4)
+		for j in 0..<10:
+			pose[j]=r.read_u32_le(232+j*4)
+		let status=fx_particle(e: e.as_slice(), meta: meta.as_slice(), g: g.as_slice(), a: 7, b: 3, key:, pose: pose.as_slice(), h:, dimensions: r.read_u32_le(272), slot: r.read_u32_le(276), tick: r.read_u64_le(280), phase: r.read_u32_le(288), edit dst: dst.as_mut_slice())
+		if status!=r.read_u32_le(292): return false
+		if status==1:
+			for j in 0..<16:
+				if dst[j]!=r.read_u32_le(296+j*4): return false
+		let result=fx_look(g: g.as_slice(), a: 7, b: 3, key:, edit dst: payload.as_mut_slice())
+		if result!=r.read_u32_le(360): return false
+		if result==0 and fx_hash(payload.as_slice())!=r.read_u32_le(364): return false
+		if fx_seed(g: g.as_slice(), a: 7, b: 3, key:)!=r.read_u32_le(368): return false
+		let longest=meta[5]
+		if fx_deadline(g: g.as_slice(), longest:)!=r.read_u64_le(372): return false
+	return count>0

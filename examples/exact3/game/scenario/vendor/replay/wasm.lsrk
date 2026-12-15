@@ -1,0 +1,37 @@
+// Operation results for the malformed-capsule and legacy example.
+// An empty code denotes success. Rust supplies the Sim effect.
+@export_abi
+pub fn gr_wasm_number(code: Slice[u8]) -> u32:
+	if code.len==0: return 0
+	var n: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: code.tail(1), is_signed: false, edit dst: n.as_mut_slice())!=0: return GD_NONE
+	if n[0]>4294967295: return GD_NONE
+	return as_u32(n[0])
+
+@export_abi
+pub fn gr_wasm_limit(code: Slice[u8], end: u64) -> i64:
+	if base_compare(a: code, b: b"E0957")!=0: return -1
+	return as_i64(end)
+
+@export_abi
+pub fn gr_wasm_legacy(names: bool, text_code: u32, same: bool, end, hash: u64, error: u32) -> u64:
+	if error!=0 or end!=3: return 0
+	if names:
+		if text_code!=0 or not same: return 0
+	else if text_code!=938:
+		return 0
+	return hash
+
+// Return GD_NONE to request typed text or game-specific save validation.
+// A nonzero structural failure needs no simulation.
+@export_abi
+pub fn gr_wasm_case(data: Slice[u8], size: u64, text, names: bool) -> u32:
+	if text:
+		if not names: return 938
+		if size>GR_MAX_CAPSULE_TEXT: return 959
+		return GD_NONE
+	if size>GR_MAX_CAPSULE_BYTES: return 900
+	if size!=as_u64(data.len): return GD_NONE
+	let code=gr_structure(data)
+	if code!=0: return code
+	return GD_NONE

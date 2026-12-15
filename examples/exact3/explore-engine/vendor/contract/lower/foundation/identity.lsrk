@@ -1,0 +1,10 @@
+// Plan identity uses the package version at the pinned revision.
+@export_abi
+pub fn cl_compiler_identity() -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let package=b"contract-lower 0.1.0"
+  var h: u64=0xcbf29ce484222325
+  for i in 0..<package.len:
+    h=(h^as_u64(package[i]))*%0x100000001b3
+  return h

@@ -7,17 +7,17 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 30,
-        "residual": 18
+        "approved": 121,
+        "residual": 67
       },
       "wasm32": {
-        "approved": 30,
-        "residual": 18
+        "approved": 121,
+        "residual": 67
       }
     },
     "2": {
       "vectors": {
-        "gsc_trace": 7
+        "gsc_trace": 18
       },
       "three_arm": 1,
       "wasm": 1,
@@ -25,9 +25,19 @@
         "missing",
         "report",
         "hash",
-        "target"
+        "target",
+        "empty",
+        "identity",
+        "load",
+        "source",
+        "next",
+        "plain",
+        "format",
+        "repeat",
+        "equal",
+        "reloaded"
       ],
-      "sha256": "5361e04efaf7f8c39a2f1c5560758cb9674dd68e66b12b7d0c6a9991ea8fb896"
+      "sha256": "d1d98eff858e083aeb71089592dfe718129e075c2b1e52c7a1e96e87b4aa10ec"
     },
     "3": {
       "exact-game-save-check": {
@@ -36,10 +46,10 @@
         "ignored": 1
       },
       "exact-game-belfry": {
-        "passed": 2,
+        "passed": 5,
         "failed": 1,
         "ignored": 0,
-        "error": "e { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (775988) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n"
+        "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (2212505) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/055b250f825d04fc/out/smoke-055b250f825d04fc)\n\nrunning 3 tests\ntest jump_through_one_way_platform_and_land ... ok\ntest first_tick_and_picture ... ok\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
       }
     }
   },
@@ -109,22 +119,72 @@
       "code": 1
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-save-check",
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-save-check",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-save-check",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-belfry",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-save-check",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-belfry",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-belfry",
       "code": 101
     }
   ],
-  "source_sha256": "07499b606a0d8aa59443aba2d1da9b8828a18ab4411a229647319be5c3f23de7",
+  "source_sha256": "b22cf926a1d3142722448a4b63ed1bfbb6b1c99a90c97255ae969818223f0102",
   "stock": {
     "passed": 46,
     "failed": 0,
     "ignored": 1
+  },
+  "stock_dependent": {
+    "passed": 5,
+    "failed": 1,
+    "ignored": 0,
+    "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (2052140) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/527499decc42a9c8/out/smoke-527499decc42a9c8)\n\nrunning 3 tests\ntest first_tick_and_picture ... ok\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\ntest jump_through_one_way_platform_and_land ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
   }
 }

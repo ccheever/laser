@@ -1,0 +1,14 @@
+fn la_budget_new(units: u32) -> LaBudget:
+	facets no_gc
+	return LaBudget(remaining: units, spent: 0)
+
+fn la_budget_charge(edit budget: LaBudget, units: u32) -> bool:
+	facets no_gc
+	if units>budget.remaining: return false
+	budget.remaining=budget.remaining-units
+	let spent=budget.spent+%units
+	if spent<budget.spent:
+		budget.spent=0xffffffff
+	else:
+		budget.spent=spent
+	return true

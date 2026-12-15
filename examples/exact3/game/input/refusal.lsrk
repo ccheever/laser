@@ -86,3 +86,10 @@ fn gi_overlap(edit h: Slice[u32],a,b,ch: u32) -> u32:
 	let _=gi_arg_label(edit h:,r: b,key: second)
 	return gi_fail(edit h:,code: 405)
 
+
+// Delivery alone supports the cfg seed that drops all arguments.
+// Ordinary display and Fragment's independent fault stay unchanged.
+@export_abi
+pub fn gi_delivery_args(h: Slice[u32],seed: bool) -> u32:
+	if seed: return 0
+	return gi_len(h:,section: 10)

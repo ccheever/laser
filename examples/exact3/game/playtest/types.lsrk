@@ -24,3 +24,8 @@ record PtJson:
 	used: u32
 	tag: u32
 	value: u64
+
+record PtWriter:
+	p: u32
+	n: u32
+	ok: bool

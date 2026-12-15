@@ -1,0 +1,293 @@
+file	line	was	became	result
+date.lsrk	8	doe<0	false	refused
+date.lsrk	8	doe<0	true	refused
+date.lsrk	8	<	<=	refused
+date.lsrk	17	>=	>	refused
+date.lsrk	17	mp>=10	true	refused
+date.lsrk	28	index==0	true	refused
+date.lsrk	28	index==0	false	refused
+date.lsrk	30	==	!=	refused
+date.lsrk	30	index==2	true	refused
+date.lsrk	31	index==3	false	refused
+date.lsrk	31	==	!=	refused
+date.lsrk	32	index==4	true	refused
+date.lsrk	32	index==4	false	refused
+date.lsrk	33	index==5	true	refused
+date.lsrk	33	==	!=	refused
+date.lsrk	34	index==6	true	refused
+date.lsrk	35	index==7	true	refused
+date.lsrk	35	index==7	false	refused
+date.lsrk	36	index==8	false	refused
+date.lsrk	37	==	!=	refused
+date.lsrk	37	index==9	false	refused
+date.lsrk	37	index==9	true	refused
+date.lsrk	38	==	!=	refused
+date.lsrk	38	index==10	false	refused
+date.lsrk	38	index==10	true	refused
+date.lsrk	39	==	!=	refused
+date.lsrk	39	index==11	true	SURVIVED
+date.lsrk	44	==	!=	refused
+date.lsrk	44	index==0	false	refused
+date.lsrk	46	index==2	true	refused
+date.lsrk	46	==	!=	refused
+date.lsrk	47	==	!=	refused
+date.lsrk	47	index==3	true	refused
+date.lsrk	47	index==3	false	refused
+date.lsrk	48	index==4	true	refused
+date.lsrk	49	index==5	true	refused
+date.lsrk	49	==	!=	refused
+date.lsrk	50	index==6	false	refused
+date.lsrk	50	==	!=	refused
+date.lsrk	50	index==6	true	SURVIVED
+decimal.lsrk	4	single	false	refused
+decimal.lsrk	24	<	<=	refused
+decimal.lsrk	28	<	<=	refused
+decimal.lsrk	39	top!=0	true	refused
+decimal.lsrk	45	>	>=	refused
+decimal.lsrk	53	n<m	false	refused
+decimal.lsrk	54	n>m	true	refused
+decimal.lsrk	66	i<m	true	SURVIVED
+decimal.lsrk	97	<	<=	SURVIVED
+decimal.lsrk	98	<	<=	SURVIVED
+decimal.lsrk	98	e<0	true	refused
+decimal.lsrk	107	num_compare(a:, n:, b:, m:)>=0	false	refused
+decimal.lsrk	116	or	and	refused
+decimal.lsrk	124	up	false	refused
+decimal.lsrk	147	power==1000000000	false	refused
+decimal.lsrk	151	!=	==	refused
+decimal.lsrk	159	j==1	false	SURVIVED
+decimal.lsrk	162	j==4	false	SURVIVED
+decimal.lsrk	162	j==4	true	SURVIVED
+decimal.lsrk	167	j==9	false	SURVIVED
+decimal.lsrk	168	==	!=	SURVIVED
+decimal.lsrk	183	==	!=	SURVIVED
+decimal.lsrk	185	j==27	true	SURVIVED
+decimal.lsrk	227	<	<=	SURVIVED
+decimal.lsrk	230	<=	<	SURVIVED
+decimal.lsrk	259	n!=3 and n!=8	false	refused
+decimal.lsrk	265	word==0x6e616e	true	SURVIVED
+decimal.lsrk	271	s.len==0	true	refused
+decimal.lsrk	271	==	!=	refused
+decimal.lsrk	277	or	and	refused
+decimal.lsrk	277	first==45 or first==43	true	refused
+decimal.lsrk	278	at==s.len	false	SURVIVED
+decimal.lsrk	278	at==s.len	true	refused
+decimal.lsrk	295	c<48 or c>57	true	refused
+decimal.lsrk	304	digits-lead<=19	false	refused
+decimal.lsrk	311	(as_u32(s[at])|32)!=101	false	refused
+decimal.lsrk	316	at==s.len	true	refused
+decimal.lsrk	324	k>f.max_k	false	SURVIVED
+decimal.lsrk	324	k>f.max_k	true	refused
+decimal.lsrk	328	>=	>	SURVIVED
+digits.lsrk	6	a[1]==0	false	refused
+digits.lsrk	15	i<m	true	SURVIVED
+digits.lsrk	15	<	<=	SURVIVED
+digits.lsrk	43	not	(removed)	refused
+digits.lsrk	44	mant==(as_u64(1)<<f.p)	false	SURVIVED
+digits.lsrk	51	==	!=	SURVIVED
+digits.lsrk	55	factor<0 and factor%4294967296!=0	true	refused
+digits.lsrk	55	<	<=	SURVIVED
+digits.lsrk	64	exp<0	true	refused
+digits.lsrk	71	point>=0	true	refused
+digits.lsrk	71	point>=0	false	refused
+digits.lsrk	80	and	or	refused
+digits.lsrk	101	==	!=	refused
+digits.lsrk	102	down or up	true	refused
+digits.lsrk	102	or	and	refused
+digits.lsrk	108	js and place>=15 and cmp==0	false	refused
+digits.lsrk	108	==	!=	refused
+digits.lsrk	111	==	!=	refused
+digits.lsrk	111	digits==limit	true	refused
+digits.lsrk	111	digits==limit	false	SURVIVED
+digits.lsrk	123	!=	==	refused
+digits.lsrk	124	!=	==	refused
+digits.lsrk	125	<	<=	refused
+digits.lsrk	126	a[j]!=0	false	SURVIVED
+digits.lsrk	126	!=	==	refused
+digits.lsrk	134	part!=0 and t+1<n	true	SURVIVED
+digits.lsrk	134	<	<=	SURVIVED
+digits.lsrk	134	!=	==	refused
+digits.lsrk	136	value!=0	false	SURVIVED
+digits.lsrk	136	!=	==	SURVIVED
+digits.lsrk	138	!=	==	refused
+digits.lsrk	138	and	or	refused
+digits.lsrk	156	shift==0	false	refused
+digits.lsrk	156	shift==0	true	refused
+digits.lsrk	167	<	<=	refused
+digits.lsrk	172	a[i]!=0 and i+1>top	false	SURVIVED
+digits.lsrk	174	and	or	SURVIVED
+digits.lsrk	175	<	<=	refused
+digits.lsrk	179	==	!=	refused
+digits.lsrk	179	done and rem==0	true	refused
+js.lsrk	5	not num_prefix(edit dst:, at:)	true	refused
+js.lsrk	5	not num_prefix(edit dst:, at:)	false	refused
+js.lsrk	5	not	(removed)	refused
+js.lsrk	6	5	4	refused
+js.lsrk	6	5	6	refused
+js.lsrk	6	0	1	SURVIVED
+js.lsrk	11	0	1	refused
+lib.lsrk	6	false	true	refused
+lib.lsrk	7	false	true	refused
+lib.lsrk	8	false	true	SURVIVED
+lib.lsrk	9	true	false	refused
+lib.lsrk	10	<	<=	refused
+lib.lsrk	12	>=	>	refused
+lib.lsrk	12	<=	<	refused
+lib.lsrk	12	c>=48 and c<=57	true	refused
+lib.lsrk	12	c>=48 and c<=57	false	refused
+lib.lsrk	14	sign and (c==43 or c==45)	true	refused
+lib.lsrk	17	not	(removed)	refused
+lib.lsrk	17	==	!=	refused
+lib.lsrk	17	not	(removed)	refused
+lib.lsrk	17	and	or	refused
+lib.lsrk	17	c==46 and not dot and not exponent	true	refused
+lib.lsrk	20	and	or	refused
+lib.lsrk	20	and	or	refused
+lib.lsrk	20	==	!=	refused
+lib.lsrk	20	==	!=	refused
+lib.lsrk	20	or	and	refused
+lib.lsrk	20	(c==69 or c==101) and not exponent and digit	true	refused
+lib.lsrk	20	(c==69 or c==101) and not exponent and digit	false	refused
+lib.lsrk	21	true	false	SURVIVED
+lib.lsrk	22	false	true	refused
+lib.lsrk	26	false	true	refused
+lib.lsrk	32	false	true	refused
+lib.lsrk	43	<	<=	SURVIVED
+lib.lsrk	43	scaled<0.0	true	SURVIVED
+lib.lsrk	45	==	!=	refused
+lib.lsrk	45	f64_to_f32(i64_to_f64(as_i64(points))/100.0)==percent	false	refused
+lib.lsrk	45	f64_to_f32(i64_to_f64(as_i64(points))/100.0)==percent	true	refused
+lib.lsrk	47	false	true	refused
+lib.lsrk	50	not	(removed)	refused
+lib.lsrk	50	not num_is_css_number(s)	false	refused
+lib.lsrk	53	(v.bits&f.inf)==f.inf	true	refused
+lib.lsrk	58	true	false	refused
+lib.lsrk	66	==	!=	refused
+lib.lsrk	67	s[s.len-1]!=37	false	refused
+lib.lsrk	67	s[s.len-1]!=37	true	refused
+lib.lsrk	71	ratio>0.0	true	refused
+piece.lsrk	10	>	>=	SURVIVED
+piece.lsrk	10	start>blob.len	true	refused
+piece.lsrk	10	start>blob.len	false	SURVIVED
+piece.lsrk	12	size>tail.len	true	refused
+piece.lsrk	12	>	>=	refused
+piece.lsrk	17	value>1114111 or not num_scalar_valid(as_u32(value))	false	refused
+piece.lsrk	17	>	>=	SURVIVED
+piece.lsrk	17	or	and	refused
+piece.lsrk	19	tag==2	false	refused
+piece.lsrk	21	==	!=	refused
+piece.lsrk	23	==	!=	refused
+piece.lsrk	24	tag==4	true	refused
+piece.lsrk	25	(value>>63)==0	true	refused
+piece.lsrk	25	(value>>63)==0	false	refused
+piece.lsrk	29	==	!=	refused
+piece.lsrk	34	not	(removed)	refused
+piece.lsrk	36	==	!=	refused
+piece.lsrk	44	skip	false	refused
+piece.lsrk	44	skip	true	refused
+piece.lsrk	48	<	<=	SURVIVED
+piece.lsrk	50	c==123 and after==125	true	refused
+piece.lsrk	50	c==123 and after==125	false	refused
+piece.lsrk	50	and	or	refused
+piece.lsrk	52	c==after	false	refused
+piece.lsrk	52	c==after	true	SURVIVED
+piece.lsrk	52	true	false	refused
+piece.lsrk	60	start>template.len	true	refused
+piece.lsrk	63	not num_utf8(s: rest.take(part.next-start))	true	refused
+piece.lsrk	63	not	(removed)	refused
+piece.lsrk	64	false	true	refused
+piece.lsrk	71	not	(removed)	refused
+piece.lsrk	71	not num_prefix(edit dst:, at:)	true	refused
+piece.lsrk	71	not num_prefix(edit dst:, at:)	false	refused
+piece.lsrk	72	not	(removed)	refused
+piece.lsrk	72	or	and	refused
+piece.lsrk	77	start<template.len	false	refused
+piece.lsrk	80	not part.hole	false	SURVIVED
+piece.lsrk	82	<	<=	SURVIVED
+piece.lsrk	84	==	!=	refused
+piece.lsrk	84	pos==NUM_INVALID	false	refused
+text.lsrk	18	frac==0	false	SURVIVED
+text.lsrk	37	force_dot	false	refused
+text.lsrk	42	s.len>1	false	refused
+text.lsrk	51	js	false	refused
+text.lsrk	57	d.exp<0	false	refused
+text.lsrk	58	>	>=	SURVIVED
+text.lsrk	58	places>frac	true	refused
+text.lsrk	58	places>frac	false	refused
+text.lsrk	68	places==0 and frac>0	true	refused
+text.lsrk	74	==	!=	refused
+text.lsrk	75	mag>f.inf	false	refused
+text.lsrk	76	==	!=	refused
+text.lsrk	78	(bits&f.sign)!=0	true	refused
+text.lsrk	79	==	!=	refused
+text.lsrk	80	js	false	refused
+text.lsrk	80	js	true	refused
+text.lsrk	83	mode==2	true	refused
+text.lsrk	84	mode==3	true	SURVIVED
+text.lsrk	85	mode==4 or mode==6	true	refused
+text.lsrk	85	==	!=	refused
+text.lsrk	85	mode==4 or mode==6	false	SURVIVED
+text.lsrk	96	mode==4	false	refused
+text.lsrk	96	==	!=	refused
+text.lsrk	99	mode==6	true	refused
+text.lsrk	99	==	!=	refused
+text.lsrk	103	<	<=	SURVIVED
+text.lsrk	106	==	!=	refused
+text.lsrk	106	==	!=	refused
+text.lsrk	112	==	!=	refused
+text.lsrk	112	>	>=	refused
+text.lsrk	112	or	and	refused
+text.lsrk	112	>	>=	SURVIVED
+text.lsrk	120	==	!=	refused
+text.lsrk	120	mode==4	true	refused
+text.lsrk	124	mode==0	true	refused
+text.lsrk	125	mode==1	false	refused
+text.lsrk	130	pretty	false	refused
+text.lsrk	132	mode==3	false	refused
+text.lsrk	132	mode==3	true	refused
+text.lsrk	138	pretty	true	refused
+utf8.lsrk	2	==	!=	refused
+utf8.lsrk	5	false	true	SURVIVED
+utf8.lsrk	5	at>dst.len	true	refused
+utf8.lsrk	5	at>dst.len	false	refused
+utf8.lsrk	5	>	>=	SURVIVED
+writer.lsrk	4	at>cap	true	refused
+writer.lsrk	8	>	>=	SURVIVED
+writer.lsrk	13	pos<as_u64(dst.len)	true	refused
+writer.lsrk	18	end<=as_u64(dst.len)	true	refused
+writer.lsrk	18	<=	<	SURVIVED
+writer.lsrk	25	end<=as_u64(dst.len)	false	refused
+writer.lsrk	32	>=	>	SURVIVED
+writer.lsrk	32	<=	<	SURVIVED
+writer.lsrk	32	<	<=	refused
+writer.lsrk	35	c<128	false	refused
+writer.lsrk	35	c<128	true	refused
+writer.lsrk	37	c<2048	true	refused
+writer.lsrk	37	c<2048	false	refused
+writer.lsrk	37	<	<=	refused
+writer.lsrk	40	<	<=	refused
+writer.lsrk	49	<	<=	SURVIVED
+writer.lsrk	49	c<128	false	refused
+writer.lsrk	51	c>=2048	true	refused
+writer.lsrk	51	>=	>	refused
+writer.lsrk	54	end>as_u64(dst.len)	false	timeout
+writer.lsrk	56	<	<=	refused
+writer.lsrk	64	width>n	false	refused
+writer.lsrk	66	align==1	false	refused
+writer.lsrk	76	or	and	refused
+writer.lsrk	76	not	(removed)	refused
+writer.lsrk	76	status<1 or status>2 or style>2 or align>2 or not num_scalar_valid(fill)	false	refused
+writer.lsrk	76	>	>=	refused
+writer.lsrk	76	or	and	refused
+writer.lsrk	76	<	<=	refused
+writer.lsrk	78	==	!=	refused
+writer.lsrk	78	style==1	true	refused
+writer.lsrk	79	status==1	true	refused
+writer.lsrk	81	==	!=	refused
+writer.lsrk	81	style==2	true	refused
+writer.lsrk	81	style==2	false	refused
+writer.lsrk	82	status==1	true	refused
+writer.lsrk	82	status==1	false	refused
+writer.lsrk	82	==	!=	refused
+writer.lsrk	84	status==1	false	refused
+writer.lsrk	84	==	!=	refused

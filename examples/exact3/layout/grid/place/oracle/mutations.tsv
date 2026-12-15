@@ -1,0 +1,13 @@
+line	v.start>=first	v.start>first
+line	x!=y	x==y
+repeat	axis.tracks==0	axis.tracks==1
+repeat	axis.maximum!=2147483647	axis.maximum==2147483647
+repeat	if gap<0	if gap>0
+repeat	breadth<64	breadth<32
+repeat	copies=(free+size-1)/size	copies=free/size
+repeat	if copies<1	if copies<0
+repeat	if copies>as_i64	if copies>=as_i64
+repeat	if not valid:	if valid:
+repeat	plan.expanded/tracks	plan.expanded
+repeat	if not fit:	if fit:
+repeat	i=i-as_i64(plan.expanded)	i=i

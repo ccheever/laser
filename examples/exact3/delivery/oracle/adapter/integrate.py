@@ -32,7 +32,7 @@ def tests(run,work,rust,modules):
                 overlay=True,crate_complete=False)
 
 
-def build_journeys(run,work,rust):
+def build_journeys(run,work,rust,release=False):
     import shutil,json
     dst=work/"overlay"
     examples=dst/"delivery/examples"
@@ -43,13 +43,14 @@ def build_journeys(run,work,rust):
             shutil.copytree(rust/"delivery/src",dst/"delivery/src",dirs_exist_ok=True)
             shutil.copytree(rust/"trust/src",dst/"trust/src",dirs_exist_ok=True)
         env=dict(os.environ)
+        if release: env.update(CARGO_PROFILE_RELEASE_STRIP="none")
         if mode=="hybrid":
             env.update(RUSTC_WORKSPACE_WRAPPER=str(Path(__file__).parent/"wrapper.py"),
                        DELIVERY_LIB=str(work))
-        log=run("cargo","build","--offline","--locked","-p","exact-delivery","--example","journey",
+        log=run("cargo","build",*(["--release"] if release else []),"--offline","--locked","-p","exact-delivery","--example","journey",
                 "--message-format=json",env=env,cwd=dst)
         exe=next(m["executable"] for m in map(json.loads,log.splitlines()) if m.get("executable"))
         shutil.copy(exe,work/mode)
         symbols=run("nm",work/mode)
-        for entry in ("del_stage","del_chain","trust_ed25519","del_replace","del_begin"):
+        for entry in ("del_stage","del_chain","trust_ed25519","del_replace","del_begin","del_report","del_document","del_open"):
             assert (entry in symbols)==(mode=="hybrid"),(mode,entry)

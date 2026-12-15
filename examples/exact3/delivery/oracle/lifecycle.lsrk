@@ -1,0 +1,33 @@
+fn del_expect_resume(mode: u32) -> u32:
+  facets no_gc, fuel
+  var op: u32=0
+  for i in 0..<8:
+    op=del_resume(done: op,failed: false,same_store: mode!=3,same_epoch: mode!=5,same_release: mode!=5,readable: mode!=4,attempt: mode!=0,pending: true,leased: true,pre: mode!=2)
+    if op>=8: return op
+  return 0
+
+fn del_expect_report(post: bool,now: u64) -> u32:
+  facets no_gc, fuel
+  var op: u32=0
+  var stage: u32=1
+  if post: stage=2
+  for i in 0..<8:
+    op=del_report(done: op,failed: false,stage:,first: 100,now:,quarantined: true)
+    if op>=7: return op
+  return 0
+
+@export_abi
+pub fn test_del_owner_release() -> bool:
+  facets no_gc, fuel
+  if del_owner(present: true,has_id: true,id: 2,epoch: 4,want_id: 2,want_epoch: 5): return false
+  if del_suspend(done: 1,failed: true,attempt: true)!=4: return false
+  if del_report(done: 4,failed: true,stage: 2,first: 0,now: 1,quarantined: true)!=11: return false
+  var f: FixedArray[u64,4]=fixed_new()
+  f[0]=0xffffffffffffffff
+  if del_next_attempt(edit fields: f.as_mut_slice()): return false
+  f[0]=1
+  f[1]=1
+  if not del_next_attempt(edit fields: f.as_mut_slice()) or f[0]!=2 or f[1]!=0: return false
+  var marker: FixedArray[u8,17]=fixed_new()
+  if del_arm(done: 1,failed: false,exists: false,id: 258,edit bytes: marker.as_mut_slice())!=2: return false
+  return marker[0]==2 and marker[1]==1 and marker[8]==0

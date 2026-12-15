@@ -1,0 +1,5 @@
+pub fn ch_slab() -> bool:
+	return ch_projected(b"projected_collection")
+
+pub fn ch_selected() -> bool:
+	return ch_slab()

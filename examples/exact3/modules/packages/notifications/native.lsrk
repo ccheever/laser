@@ -1,0 +1,129 @@
+// Unicode trim returns a span with the exclusive end in the low word.
+fn nt_trim(s: Slice[u8]) -> u64:
+  facets fuel
+  var start=s.len
+  var end=s.len
+  var at: u32=0
+  while at<s.len:
+    let unit_value=base_scalar(s:, at:)
+    if as_u32(unit_value)==0xffffffff: return 0
+    let next=as_u32(unit_value>>32)
+    if not nt_ws(as_u32(unit_value)):
+      if start==s.len: start=at
+      end=next
+    at=next
+  return (as_u64(start)<<32)|as_u64(end)
+
+fn nt_bare(a, b: Slice[u8]) -> bool:
+  facets fuel
+  var i: u32=0
+  var j: u32=0
+  var m=a.len
+  var n=b.len
+  while i<m and a[i]==91: i=i+1
+  while j<n and b[j]==91: j=j+1
+  while i<m and a[m-1]==93: m=m-1
+  while j<n and b[n-1]==93: n=n-1
+  return nt_eq(a: a.tail(i).take(m-i), b: b.tail(j).take(n-j))
+
+fn nt_allowed(value, list: Slice[u8], host: bool) -> bool:
+  facets fuel
+  var p: u32=0
+  if host and list.len==0: return true
+  while p<list.len:
+    let item=list.tail(p+4).take(list.read_u32_le(p))
+    if nt_eq(a: value, b: item): return true
+    if host and nt_bare(a: value, b: item): return true
+    p=p+4+item.len
+  return false
+
+fn nt_safe_path(s: Slice[u8]) -> bool:
+  facets fuel
+  var buf: FixedArray[u8, 2048]=fixed_new()
+  var used: u32=0
+  var pos: u32=0
+  while pos<=s.len:
+    if pos==s.len or s[pos]==47 or s[pos]==63 or s[pos]==35:
+      if used==1 and buf[0]==46: return false
+      if used==2 and buf[0]==46 and buf[1]==46: return false
+      if base_validate(buf.as_slice().take(used))!=as_u64(used): return false
+      if pos==s.len or s[pos]!=47: return true
+      used=0
+    else:
+      var c=s[pos]
+      if c==37:
+        if s.len-pos<3: return false
+        var a=base_nibble(as_u32(s[pos+1]))
+        if s[pos+1]==43: a=0
+        let b=base_nibble(as_u32(s[pos+2]))
+        if a>=16 or b>=16: return false
+        c=as_u8(a*16+b)
+        if c==47 or c==92: return false
+        pos=pos+2
+      buf[used]=c
+      used=used+1
+    pos=pos+1
+  return true
+
+fn nt_host_end(auth: Slice[u8]) -> i32:
+  facets fuel
+  if auth.len==0 or base_find(s: auth, needle: b"@", start: 0)>=0: return -1
+  var n=auth.len
+  if auth[0]==91:
+    let close=base_find(s: auth, needle: b"]", start: 1)
+    if close<0: return -2
+    if close==1: return -3
+    n=as_u32(close)+1
+    if n<auth.len and auth[n]!=58: return -4
+  else:
+    for i in 0..<auth.len:
+      if auth[i]==58:
+        if i==0 or n!=auth.len: return -5
+        n=i
+  if n<auth.len and nt_port(s: auth.tail(n+1), plus: false)>65535: return -5
+  return as_i32(n)
+
+fn nt_route(s, schemes, hosts: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if s.len==0 or s.len>2048:
+    return nt_text(s: b"Ntap URL must be 1..=2048 bytes; pass a valid app or https route", edit dst:)
+  for i in 0..<s.len:
+    if s[i]<=32 or s[i]==127 or s[i]==92:
+      return nt_text(s: b"Ntap URL contains whitespace, backslashes, or control characters; percent-encode the route", edit dst:)
+  let colon=base_find(s:, needle: b"://", start: 0)
+  if colon<0: return nt_text(s: b"Ntap URL must include an explicit scheme (`scheme://host/path`)", edit dst:)
+  let scheme=s.take(as_u32(colon))
+  let forbidden=nt_eq(a: scheme, b: b"javascript") or nt_eq(a: scheme, b: b"data") or nt_eq(a: scheme, b: b"file") or nt_eq(a: scheme, b: b"vbscript")
+  if forbidden or not nt_allowed(value: scheme, list: schemes, host: false):
+    var p=nt_append(edit dst:, p: 0, value: b"Ntap URL scheme `")
+    p=nt_case(edit dst:, p:, value: scheme)
+    if forbidden: return nt_size(nt_append(edit dst:, p:, value: b"` is forbidden; use an allowed app or https scheme"))
+    return nt_size(nt_append(edit dst:, p:, value: b"` is not in the session allowlist; register the scheme before scheduling"))
+  let rest=s.tail(as_u32(colon)+3)
+  var n: u32=0
+  while n<rest.len and rest[n]!=47 and rest[n]!=63 and rest[n]!=35: n=n+1
+  let last=nt_host_end(rest.take(n))
+  if last==-1: return nt_text(s: b"Ntap URL authority must be a bare host without credentials", edit dst:)
+  if last==-2: return nt_text(s: b"Ntap URL IPv6 authority is missing closing `]`", edit dst:)
+  if last==-3: return nt_text(s: b"Ntap URL IPv6 authority must be non-empty", edit dst:)
+  if last==-4: return nt_text(s: b"Ntap URL IPv6 authority contains invalid trailing characters", edit dst:)
+  if last<0: return nt_text(s: b"Ntap URL port must be a valid 16-bit integer", edit dst:)
+  let host=rest.take(as_u32(last))
+  if not nt_allowed(value: host, list: hosts, host: true):
+    var q=nt_append(edit dst:, p: 0, value: b"Ntap URL host `")
+    q=nt_case(edit dst:, p: q, value: host)
+    q=nt_append(edit dst:, p: q, value: b"` is outside the session allowlist; add `")
+    q=nt_case(edit dst:, p: q, value: host)
+    return nt_size(nt_append(edit dst:, p: q, value: b"` to allowed_hosts"))
+  if not nt_safe_path(rest.tail(n)):
+    return nt_text(s: b"Ntap URL path must not contain `.` or `..` traversal segments; normalize the route", edit dst:)
+  let start=nt_append(edit dst:, p: 0, value: b"Y")
+  return nt_size(nt_append(edit dst:, p: start, value: s))
+
+@export_abi
+pub fn nt_validate_tap_url(raw, schemes, hosts: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if not nt_valid(schemes) or not nt_valid(hosts) or base_validate(raw)!=as_u64(raw.len): return -2
+  let span=nt_trim(raw)
+  let start=as_u32(span>>32)
+  return nt_route(s: raw.tail(start).take(as_u32(span)-start), schemes:, hosts:, edit dst:)

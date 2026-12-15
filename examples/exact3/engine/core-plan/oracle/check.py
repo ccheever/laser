@@ -1,15 +1,18 @@
 """Rebuild from the pin. All generated artifacts live under CARGO_TARGET_DIR."""
-import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+
+sys.dont_write_bytecode=True
+from trace import join, suite
+from mutations import EDITS
+from pins import pins
 
 ROOT = Path.cwd()
 RUST = Path(os.environ["RUST_TREE"]).resolve()
@@ -19,10 +22,7 @@ WORK = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_"))
 os.environ["TMPDIR"] = str(WORK)
 LASER = os.environ["LASER"]
 os.environ["LASER_CACHE_DIR"] = str(Path(os.environ["LASER_CACHE_DIR"]).resolve() / "cp")
-evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-                compiler_sha256=hashlib.sha256(Path(LASER).read_bytes()).hexdigest(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
+evidence = dict(**pins(RUST, LASER), rungs={str(i): [] for i in range(1,4)})
 errors = []
 
 
@@ -56,7 +56,8 @@ def run(rung, *args, cwd=WORK, refusal=False, counts=None):
         print(output[-3500:])
         raise RuntimeError(description)
     if 'passed' in entry or 'lean_approved' in entry:
-        print(output.strip().splitlines()[-1], flush=True)
+        print(next((s for s in output.splitlines() if 'LEAN CHECKED' in s),
+                   output.strip().splitlines()[-1]), flush=True)
     return output
 
 
@@ -67,11 +68,9 @@ def harness():
         if line.startswith('{'):
             paths.extend(Path(x) for x in json.loads(line).get('filenames',[]) if x.endswith(('.rlib','.so','.dylib')))
     crate, = [f for f in paths if f.name.startswith('libexact_core_plan')]
-    run(2,'rustc','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
+    run(2,'rustc','--cfg','test','--edition=2024','-Adead_code','--extern',f'exact_core_plan={crate}',
         *sorted({f'-Ldependency={p.parent}' for p in paths}),ROOT/'oracle/index.rs','-o',WORK/'pinned',cwd=RUST)
     data = run(2,'./pinned')
-    if sys.argv[1:] == ['harvest']:
-        (ROOT/'oracle/vectors.tsv').write_text(data)
     if data != (ROOT/'oracle/vectors.tsv').read_text():
         raise ValueError('pinned Rust answers or inputs changed')
     return data
@@ -81,6 +80,7 @@ def replay(data):
     lines = []
     for row in data.splitlines():
         kind,*a = row.split()
+        if kind == 'trace': continue
         if kind == 'valid':
             n,h,p = a
             lines.append(f'cp_index_height_status(f64_from_bits({n}))=={h} and cp_index_port_status(f64_from_bits({n}))=={p}')
@@ -128,14 +128,54 @@ def mutations(base,suite,edits):
         run(2,LASER,'test',file,refusal=True,counts=dict(seed=name))
 
 
+def index(data):
+    base=join()
+    tests,n=suite(data)
+    tests+=Path('oracle/private.lsrk').read_text()
+    (WORK/'idx.lsrk').write_text(base+Path('index/owner.lsrk').read_text())
+    (WORK/'trace.lsrk').write_text(base+tests)
+    verified=run(1,LASER,'verify','trace.lsrk','--lean')
+    if 'LEAN CHECKED' not in verified:
+        raise ValueError('Lean verification failed')
+    run(1,LASER,'build','idx.lsrk','--release','--lean','--owner','CpSizeIndex','--emit-abi','abi','--static-lib','abi/libcpindex.a')
+    run(2,LASER,'test','trace.lsrk',counts=dict(operations=n, traces=len(set(row.split("\t")[1] for row in data.splitlines() if row.startswith("trace\t"))), private=1))
+    return base, tests
+
+
 def main():
     data=harness()
     units(data)
-    if errors:
-        raise RuntimeError(errors)
+    base, tests = index(data)
+    def seeds():
+        mutations(base, tests, EDITS)
+        if errors:
+            raise RuntimeError(errors)
+
+    if len(sys.argv) > 1:
+        seeds()
+        return
+    from integrate import integrated
+    if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
+        seeds()
+        integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])
+        return
+
+    # The unmodified K library is now closed. Only mutate private copies.
+    # Run one laser test at a time alongside the two-job Cargo build.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        native = pool.submit(integrated, WORK, RUST, TARGET, evidence["rungs"]["3"])
+        seeds()
+        native.result()
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['bench']:
+        from bench import bench
+        bench(WORK,RUST,LASER)
+        sys.exit()
+    if sys.argv[1:] not in ([], ["differential"]):
+        sys.exit("usage: ./check.sh [differential|bench]")
     try:
         main()
     except Exception as failure:

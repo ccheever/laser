@@ -1,0 +1,36 @@
+owner TeScanOwner:
+	rows: Arena[TeScanWord]=arena_new(0)
+	job: TeScan=TeScan(phase: 0, mode: 0, size: 0, last: 0, before: 0, flags: 0, open_at: 0, open_word: 0)
+	work: TeWork=TeWork(steps: 0, scheduled: 0, releases: 0)
+	cursor: TeGraphemeCursor=TeGraphemeCursor(byte: 0, written: 0, ascii: 0, pending: 0, done: 0)
+	state: TeGraphemeState=TeGraphemeState(previous: 255, ri_odd: 0, linker: 0, pictographic: 0, pictographic_zwj: 0)
+	tokens: TeTokenCursor=TeTokenCursor(byte: 0, count: 0, phase: 0, gathered: 0)
+
+	fn begin(text: Slice[u8], mode: u32, seed: Slice[u32], scheduled: bool, steps: u8) -> bool:
+		facets no_gc, fuel
+		if not te_scan_begin(edit job:, text:, mode:, seed:): return false
+		if mode==1: cursor=te_grapheme_start(text)
+		work=TeWork(steps:, scheduled: te_flag(scheduled), releases: 0xffffffff)
+		return true
+
+	fn advance(text: Slice[u8], strict: bool, limit: u32) -> i32:
+		facets no_gc, fuel
+		return te_scan_advance(edit rows:, edit job:, edit cursor:, edit state:, edit tokens:, edit work:, text:, strict:, limit:)
+
+	fn steps() -> u8:
+		facets no_gc
+		return work.steps
+
+	fn request() -> i64:
+		facets no_gc
+		if job.phase!=1 or tokens.phase!=2: return -1
+		return as_i64(tokens.byte)
+
+	fn published() -> i64:
+		facets no_gc
+		if job.phase!=2: return -1
+		return as_i64(rows.len)
+
+	fn read(start: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return te_scan_copy(rows:, job:, start:, edit dst:)

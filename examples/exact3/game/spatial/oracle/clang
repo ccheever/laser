@@ -1,8 +1,6 @@
 #!/bin/bash
-source "$LANE_ROOT/lane-env.sh"
 args=()
 for arg in "$@"; do
   if [[ $arg != -fuse-ld=lld ]]; then args+=("$arg"); fi
 done
-if [[ "$*" == *wasm32* ]]; then args+=(-Wl,-z,stack-size=8388608); fi
-exec /usr/bin/clang -ffp-contract=off "${args[@]}"
+exec "$HOST_CLANG" -ffp-contract=off "${args[@]}"

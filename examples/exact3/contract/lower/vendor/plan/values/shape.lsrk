@@ -1,0 +1,109 @@
+// The caller lends validated row projections, corresponding name spans
+// into one UTF-8 blob, and optional maxima in TypesId order.
+fn plan_values_name(names: Arena[PlanBytes], data: Slice[u8], id: PlanStrId, name: Slice[u8]) -> bool:
+	facets no_gc
+	let span=names.at(id.index)
+	if name.len!=span.len: return false
+	return plan_values_equal_at(words: data, name:, start: span.offset)
+
+fn plan_field_index(types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], names: Arena[PlanBytes], data: Slice[u8], ty: u32, name: Slice[u8]) -> u32:
+	facets no_gc
+	let row=types.at(ty)
+	let range=row.fields
+	let n=range.len
+	for i in 0..<n:
+		let field=fields.at(range.start+i)
+		if plan_values_name(names:, data:, id: field.name, name:): return i
+	return PLAN_NONE
+
+fn plan_values_member(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], v: PlanValue, data: Slice[u8], span: PlanBytes) -> bool:
+	facets no_gc
+	let n=span.len
+	if plan_value_text_len(slots:, v:)!=n: return false
+	for i in 0..<n:
+		if data[span.offset+i]!=plan_value_text(slots:, cells:, v:, i:): return false
+	return true
+
+fn plan_values_enum(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], fields: Arena[PlanFieldsRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, range: PlanRange) -> bool:
+	facets no_gc
+	let n=range.len
+	if n==0: return true
+	for i in 0..<n:
+		let field=fields.at(range.start+i)
+		let id=field.name
+		if plan_values_member(slots:, cells:, v:, data:, span: names.at(id.index)): return true
+	return false
+
+fn plan_values_limit(maxima: Arena[PlanListMaximaRow], ty: u32) -> u32:
+	facets no_gc
+	if ty>=maxima.len: return 0
+	let m=maxima.at(ty)
+	return m.maximum
+
+// Each frame records the next child. Retaining the failing path also
+// allows mismatch to report a bad prefix before a record arity error.
+record PlanValuesVisit:
+	v: PlanValue
+	ty: u32
+	index: u32
+
+fn plan_values_visit(path: Arena[PlanValuesVisit]) -> PlanValuesVisit:
+	facets no_gc
+	return path.at(path.len-1)
+
+fn plan_values_matches(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], fields: Arena[PlanFieldsRow], names: Arena[PlanBytes], data: Slice[u8], row: PlanTypesRow, v: PlanValue, finite: bool) -> bool:
+	facets no_gc
+	let kind=row.kind
+	let k=kind.wire
+	let tag=plan_values_wire_tag(v)
+	if k==0: return tag==0 and (not finite or plan_values_finite(v.payload))
+	if k==1: return tag==1
+	if k==2: return tag==2 and plan_values_enum(slots:, cells:, fields:, names:, data:, v:, range: row.fields)
+	if k==3: return tag==3
+	if k==4: return tag==4 or (tag==5 and row.elem!=PLAN_NONE)
+	if k==5: return tag==6 and row.elem!=PLAN_NONE
+	return k==6 and tag==7
+
+fn plan_values_descend(edit path: Arena[PlanValuesVisit], parent: PlanValuesVisit, value: PlanValue, ty: u32) -> bool:
+	facets no_gc
+	path[path.len-1]=parent
+	return path.push(PlanValuesVisit(v: value, ty:, index: 0))
+
+// 0 conforms, 1 kind or membership, 2 length cap, 3 arity, 4 allocation.
+fn plan_values_check(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32, finite: bool, edit path: Arena[PlanValuesVisit]) -> u32:
+	facets no_gc, fuel
+	if not path.push(PlanValuesVisit(v:, ty:, index: 0)): return 4
+	while path.len>0:
+		var node=plan_values_visit(path)
+		let row=types.at(node.ty)
+		let kind=row.kind
+		let span=plan_items_as_slice(slots:, v: node.v)
+		if node.index==0:
+			if not plan_values_matches(slots:, cells:, fields:, names:, data:, row:, v: node.v, finite:): return 1
+			if kind.wire==5:
+				let limit=plan_values_limit(maxima:, ty: node.ty)
+				if limit>0 and span.len>limit: return 2
+		let range=row.fields
+		if node.index==span.len:
+			if kind.wire==6 and range.len!=span.len: return 3
+			path.pop()
+		else:
+			var child=row.elem
+			if kind.wire==6:
+				if node.index==range.len: return 3
+				let f=fields.at(range.start+node.index)
+				child=f.ty
+			let value=cells.at(span.start+node.index)
+			node.index+=1
+			if not plan_values_descend(edit path:, parent: node, value:, ty: child): return 4
+	return 0
+
+fn plan_value_conforms(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32) -> bool:
+	facets no_gc, fuel
+	var path: Arena[PlanValuesVisit]=arena_new(0)
+	return plan_values_check(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, finite: true, edit path:)==0
+
+fn plan_value_typed(slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], types: Arena[PlanTypesRow], fields: Arena[PlanFieldsRow], maxima: Arena[PlanListMaximaRow], names: Arena[PlanBytes], data: Slice[u8], v: PlanValue, ty: u32) -> bool:
+	facets no_gc, fuel
+	var path: Arena[PlanValuesVisit]=arena_new(0)
+	return plan_values_check(slots:, cells:, types:, fields:, maxima:, names:, data:, v:, ty:, finite: false, edit path:)==0

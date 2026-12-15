@@ -1,0 +1,101 @@
+// The UTF-16 trie stores a final weight or relative jump in 1..3 units.
+// Return the end cursor in the high word.
+fn jc_value(b: Slice[u8], ctx: JcSpan, pos, lead, start, stop: u32) -> u64:
+	var end=pos
+	var value=lead
+	if lead>=start:
+		let next=jc_u16(b:, s: ctx, i: end)
+		end+=1
+		value=((lead-start)<<16)|next
+		if lead==stop:
+			value=(next<<16)|jc_u16(b:, s: ctx, i: end)
+			end+=1
+	return (as_u64(end)<<32)|as_u64(value)
+
+fn jc_branch(b: Slice[u8], ctx: JcSpan, pos, node, unit: u32) -> u32:
+	facets no_gc, fuel
+	var at=pos
+	var count=node+1
+	if node==0:
+		count=jc_u16(b:, s: ctx, i: at)+1
+		at+=1
+	let limit=ctx.len/2
+	while count>5:
+		if at>=limit: return limit
+		let pivot=jc_u16(b:, s: ctx, i: at)
+		let lead=jc_u16(b:, s: ctx, i: at+1)
+		let word=jc_value(b:, ctx:, pos: at+2, lead:, start: 64512, stop: 65535)
+		at=as_u32(word>>32)
+		if unit<pivot:
+			if as_u32(word)>limit: return limit
+			at+=as_u32(word)
+			count=count/2
+		else:
+			count-=count/2
+	while count>1:
+		if at>=limit: return limit
+		let ch=jc_u16(b:, s: ctx, i: at)
+		let lead=jc_u16(b:, s: ctx, i: at+1)
+		if ch==unit and lead>=32768: return at+1
+		let word=jc_value(b:, ctx:, pos: at+2, lead: lead&32767, start: 16384, stop: 32767)
+		at=as_u32(word>>32)
+		if ch==unit:
+			if as_u32(word)>limit: return limit
+			return at+as_u32(word)
+		count-=1
+	if at<limit and unit==jc_u16(b:, s: ctx, i: at): return at+1
+	return limit
+
+// Follow the longest contiguous suffix or reversed prefix. A partial
+// match leaves the subsequent scalars available to the caller.
+fn jc_context(b: Slice[u8], ctx: JcSpan, offset: u32, chars: Slice[u32], start, count: u32, prefix: bool) -> u64:
+	facets no_gc, fuel
+	let first=jc_u16(b:, s: ctx, i: offset)
+	let second=jc_u16(b:, s: ctx, i: offset+1)
+	var best=as_u64((first<<16)|second)
+	var at=offset+2
+	var consumed: u32=0
+	var linear: u32=0
+	var pending: u32=0
+	while at<ctx.len/2:
+		var node: u32=0
+		if linear==0:
+			node=jc_u16(b:, s: ctx, i: at)
+			at+=1
+			if node>=64:
+				if node>=32768:
+					let word=jc_value(b:, ctx:, pos: at, lead: node&32767, start: 16384, stop: 32767)
+					if pending==0: best=(as_u64(consumed)<<32)|(word&4294967295)
+					break
+				var v=(node>>6)-1
+				if node>=16448:
+					let next=jc_u16(b:, s: ctx, i: at)
+					at+=1
+					v=(((node&32704)-16448)<<10)|next
+					if node>=32704:
+						v=(next<<16)|jc_u16(b:, s: ctx, i: at)
+						at+=1
+				if pending==0: best=(as_u64(consumed)<<32)|as_u64(v)
+				node=node&63
+			if node>=48: linear=node-47
+		var unit=pending
+		pending=0
+		if unit==0:
+			if prefix:
+				if consumed>=start: break
+				unit=chars[start-1-consumed]
+			else:
+				if start+consumed>=count: break
+				unit=chars[start+consumed]
+			consumed+=1
+			if unit>=65536:
+				pending=56320+(unit&1023)
+				unit=55296+((unit-65536)>>10)
+		if linear!=0:
+			if unit!=jc_u16(b:, s: ctx, i: at): break
+			at+=1
+			linear-=1
+		else:
+			at=jc_branch(b:, ctx:, pos: at, node:, unit:)
+	if prefix: return best&4294967295
+	return best

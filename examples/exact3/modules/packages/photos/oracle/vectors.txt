@@ -1,0 +1,413 @@
+pub fn test_schema() -> bool:
+	var dst: FixedArray[u8, 3854]=fixed_new()
+	if ph_schema(edit dst: dst.as_mut_slice())!=3854: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"package_id\":\"@exact/photos\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"Permissionless Photo Picker, system camera sheet, and image/video library queries.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[{\"name\":\"PhotoAsset\",\"fields\":[{\"name\":\"id\",\"type\":{\"kind\":\"string\",\"max_bytes\":256},\"optional\":false,\"doc\":\"Stable asset identifier.\"},{\"name\":\"kind\",\"type\":{\"kind\":\"named\",\"name\":\"MediaKind\"},\"optional\":false,\"doc\":\"Image or video asset kind.\"}],\"doc\":\"Picked or queried media library asset.\"}],\"enums\":[{\"name\":\"MediaKind\",\"members\":[\"image\",\"video\"],\"doc\":\"Photo library media kind.\"}],\"slices\":[{\"name\":\"picker\",\"link_unit\":\"exact_pkg_photos_picker\",\"shared_rust_core\":\"exact-pkg-photos\",\"host_services\":[\"image-handle\"],\"grants\":[],\"contributions\":[],\"required_config_keys\":[],\"doc\":\"Permissionless system Photo Picker and camera sheet.\"},{\"name\":\"library\",\"link_unit\":\"exact_pkg_photos_library\",\"shared_rust_core\":\"exact-pkg-photos\",\"host_services\":[\"image-handle\"],\"grants\":[{\"kind\":\"capability\",\"name\":\"photos.library\"}],\"contributions\":[{\"kind\":\"info-plist\",\"key\":\"NSPhotoLibraryUsageDescription\",\"value\":\"Read photos and videos from your library.\"},{\"kind\":\"android-permission\",\"name\":\"android.permission.READ_MEDIA_IMAGES\"},{\"kind\":\"android-permission\",\"name\":\"android.permission.READ_MEDIA_VIDEO\"}],\"required_config_keys\":[],\"doc\":\"Full photo and video library enumeration.\"}],\"providers\":[{\"name\":\"default\",\"default_for_targets\":[\"ios\",\"macos\",\"android\",\"web\"],\"targets\":[{\"target\":\"ios\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"PHPickerAndPhotoKit\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"macos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"PHPickerAndPhotoKit\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"android\",\"supported\":true,\"min_os\":null,\"refusal_reason\":\"Android serves the system photo picker only; library access has no Android adapter.\",\"binding\":\"AndroidPhotoPickerAndMediaStore\",\"predicates\":[{\"field\":\"slice\",\"allowed_values\":[\"picker\"]}],\"receipt_class\":\"attended\"},{\"target\":\"web\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"WebFileInputPicker\",\"predicates\":[],\"receipt_class\":\"unattended\"},{\"target\":\"tvos\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"No local photo library on tvOS.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"linux\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"Use documents file picker on Linux.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"windows\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"Use documents file picker on Windows.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"}],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[{\"name\":\"pickMedia\",\"slice\":\"picker\",\"affinity\":\"main\",\"sync_from_owner\":false,\"args\":[],\"result\":{\"kind\":\"list\",\"item\":{\"kind\":\"named\",\"name\":\"PhotoAsset\"},\"max_len\":64},\"errors\":[\"Cancelled\"],\"resources\":[{\"package_id\":\"@exact/photos\",\"resource_name\":\"picker-sheet\"}],\"coordinators\":[],\"contention\":\"busy\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[],\"requires_user_activation\":true,\"requires_foreground\":true,\"doc\":\"Present permissionless OS photo and video picker.\"},{\"name\":\"queryLibrary\",\"slice\":\"library\",\"affinity\":\"pool\",\"sync_from_owner\":false,\"args\":[],\"result\":{\"kind\":\"list\",\"item\":{\"kind\":\"named\",\"name\":\"PhotoAsset\"},\"max_len\":500},\"errors\":[\"GrantDenied\"],\"resources\":[],\"coordinators\":[],\"contention\":\"queue\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"photos.library\"}],\"requires_user_activation\":false,\"requires_foreground\":false,\"doc\":\"Query images and videos from the device photo library.\"}],\"published_values\":[],\"streams\":[],\"views\":[],\"activation_roots\":[]}")==0
+pub fn test_initial() -> bool:
+	var dst: FixedArray[u8, 69]=fixed_new()
+	if ph_initial(edit dst: dst.as_mut_slice())!=69: return false
+	return base_compare(a: dst.as_slice(), b: b"{\"session\":{},\"durable\":{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}}")==0
+pub fn test_cancel() -> bool:
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if ph_step(tag: 0, name: b"", id: 10, now: 10, target: b"ios", session: b"{}", durable: b"{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}", payload: b"null", edit dst: dst.as_mut_slice())!=7: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[]]")==0
+pub fn test_pickMedia() -> bool:
+	var dst: FixedArray[u8, 83]=fixed_new()
+	if ph_step(tag: 1, name: b"pickMedia", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}", payload: b"null", edit dst: dst.as_mut_slice())!=83: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}}}]]")==0
+pub fn test_queryLibrary() -> bool:
+	var dst: FixedArray[u8, 83]=fixed_new()
+	if ph_step(tag: 1, name: b"queryLibrary", id: 1, now: 1, target: b"ios", session: b"{}", durable: b"{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}", payload: b"null", edit dst: dst.as_mut_slice())!=83: return false
+	return base_compare(a: dst.as_slice(), b: b"[{},[{\"Reply\":{\"request_id\":1,\"result\":{\"Ok\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}}}]]")==0
+pub fn test_mime0_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/jpeg", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967306: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"image/jpeg")==0
+pub fn test_mime0_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/jpeg", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime0_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/jpeg", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime0_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/jpeg", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"image MIME `image/jpeg` is disallowed by this picker policy")==0
+pub fn test_mime1_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/png", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967305: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(9), b: b"image/png")==0
+pub fn test_mime1_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/png", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime1_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/png", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime1_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/png", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901946: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(58), b: b"image MIME `image/png` is disallowed by this picker policy")==0
+pub fn test_mime2_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/webp", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967306: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"image/webp")==0
+pub fn test_mime2_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/webp", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime2_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/webp", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime2_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/webp", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"image MIME `image/webp` is disallowed by this picker policy")==0
+pub fn test_mime3_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heic", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967306: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"image/heic")==0
+pub fn test_mime3_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heic", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime3_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heic", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime3_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heic", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"image MIME `image/heic` is disallowed by this picker policy")==0
+pub fn test_mime4_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heif", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967306: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"image/heif")==0
+pub fn test_mime4_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heif", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime4_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heif", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime4_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/heif", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"image MIME `image/heif` is disallowed by this picker policy")==0
+pub fn test_mime5_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/gif", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967305: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(9), b: b"image/gif")==0
+pub fn test_mime5_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/gif", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime5_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/gif", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime5_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/gif", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901946: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(58), b: b"image MIME `image/gif` is disallowed by this picker policy")==0
+pub fn test_mime6_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/mp4", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=8589934601: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(9), b: b"video/mp4")==0
+pub fn test_mime6_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/mp4", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime6_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/mp4", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime6_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/mp4", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901946: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(58), b: b"video MIME `video/mp4` is disallowed by this picker policy")==0
+pub fn test_mime7_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/quicktime", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=8589934607: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(15), b: b"video/quicktime")==0
+pub fn test_mime7_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/quicktime", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime7_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/quicktime", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime7_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/quicktime", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901952: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(64), b: b"video MIME `video/quicktime` is disallowed by this picker policy")==0
+pub fn test_mime8_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/webm", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=8589934602: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"video/webm")==0
+pub fn test_mime8_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/webm", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime8_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/webm", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime8_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"video/webm", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"video MIME `video/webm` is disallowed by this picker policy")==0
+pub fn test_mime9_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b" IMAGE/JPEG ", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=4294967306: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(10), b: b"image/jpeg")==0
+pub fn test_mime9_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b" IMAGE/JPEG ", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime9_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b" IMAGE/JPEG ", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=17179869184: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(0), b: b"")==0
+pub fn test_mime9_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b" IMAGE/JPEG ", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901947: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(59), b: b"image MIME `image/jpeg` is disallowed by this picker policy")==0
+pub fn test_mime10_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/svg+xml", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901955: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(67), b: b"MIME `image/svg+xml` is not an allowed raster image or video format")==0
+pub fn test_mime10_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/svg+xml", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901955: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(67), b: b"MIME `image/svg+xml` is not an allowed raster image or video format")==0
+pub fn test_mime10_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/svg+xml", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901955: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(67), b: b"MIME `image/svg+xml` is not an allowed raster image or video format")==0
+pub fn test_mime10_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"image/svg+xml", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901955: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(67), b: b"MIME `image/svg+xml` is not an allowed raster image or video format")==0
+pub fn test_mime11_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"text/html", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901951: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(63), b: b"MIME `text/html` is not an allowed raster image or video format")==0
+pub fn test_mime11_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"text/html", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901951: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(63), b: b"MIME `text/html` is not an allowed raster image or video format")==0
+pub fn test_mime11_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"text/html", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901951: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(63), b: b"MIME `text/html` is not an allowed raster image or video format")==0
+pub fn test_mime11_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"text/html", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901951: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(63), b: b"MIME `text/html` is not an allowed raster image or video format")==0
+pub fn test_mime12_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"application/javascript", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901964: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(76), b: b"MIME `application/javascript` is not an allowed raster image or video format")==0
+pub fn test_mime12_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"application/javascript", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901964: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(76), b: b"MIME `application/javascript` is not an allowed raster image or video format")==0
+pub fn test_mime12_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"application/javascript", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901964: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(76), b: b"MIME `application/javascript` is not an allowed raster image or video format")==0
+pub fn test_mime12_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"application/javascript", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901964: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(76), b: b"MIME `application/javascript` is not an allowed raster image or video format")==0
+pub fn test_mime13_0() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"", size: 1024, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901942: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(54), b: b"MIME `` is not an allowed raster image or video format")==0
+pub fn test_mime13_1() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"", size: 0, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901942: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(54), b: b"MIME `` is not an allowed raster image or video format")==0
+pub fn test_mime13_2() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"", size: 1025, limit: 1024, images: true, videos: true, edit dst: dst.as_mut_slice())!=12884901942: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(54), b: b"MIME `` is not an allowed raster image or video format")==0
+pub fn test_mime13_3() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ph_mime(s: b"", size: 1, limit: 1024, images: false, videos: false, edit dst: dst.as_mut_slice())!=12884901942: return false
+	let data=dst.as_slice()
+	return base_compare(a: data.take(54), b: b"MIME `` is not an allowed raster image or video format")==0
+pub fn test_load() -> bool:
+	var s: FixedArray[u64,10]=fixed_new()
+	if ph_load(edit q: s.as_mut_slice(), op: 1, id: 3, given: false, uri: b"")!=0: return false
+	if s[1]!=1: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 1, id: 1, given: false, uri: b"")!=0: return false
+	if s[1]!=2: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 1, id: 3, given: false, uri: b"")!=0: return false
+	if s[1]!=2: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 1, id: 2, given: false, uri: b"")!=0: return false
+	if s[1]!=3: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 2, id: 1, given: false, uri: b"")!=1: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 2, id: 1, given: false, uri: b"")!=0: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 2, id: 2, given: false, uri: b"")!=1: return false
+	if ph_load(edit q: s.as_mut_slice(), op: 4, id: 0, given: false, uri: b"")!=0: return false
+	return ph_load(edit q: s.as_mut_slice(), op: 1, id: 2, given: false, uri: b"")==2
+pub fn test_uri0() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42")==1
+pub fn test_uri1() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/99")==2
+pub fn test_uri2() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/100001")==1
+pub fn test_uri3() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42")==1
+pub fn test_uri4() -> bool:
+	return ph_validate_android_media_uri(b"content://com.android.contacts/contacts/1")==0
+pub fn test_uri5() -> bool:
+	return ph_validate_android_media_uri(b"content://settings/secure/android_id")==0
+pub fn test_uri6() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/../secret")==0
+pub fn test_uri7() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/42?projection=*")==0
+pub fn test_uri8() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/notdigits/com.android.providers.media.photopicker/media/42")==0
+pub fn test_uri9() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/evil/42")==0
+pub fn test_uri10() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/%2e%2e/42")==0
+pub fn test_uri11() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/extra/42")==0
+pub fn test_uri12() -> bool:
+	return ph_validate_android_media_uri(b"file:///data/data/com.example/databases/app.db")==0
+pub fn test_uri13() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker/0/com.android.providers.media.photopicker/media/100")==1
+pub fn test_uri14() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1182021248")==2
+pub fn test_uri15() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/0x")==0
+pub fn test_uri16() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1888270303")==2
+pub fn test_uri17() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/1x")==0
+pub fn test_uri18() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/4187890610")==2
+pub fn test_uri19() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/2x")==0
+pub fn test_uri20() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1745989481")==2
+pub fn test_uri21() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/3x")==0
+pub fn test_uri22() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2994319796")==2
+pub fn test_uri23() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/4x")==0
+pub fn test_uri24() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/603894147")==2
+pub fn test_uri25() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/5x")==0
+pub fn test_uri26() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3772983558")==2
+pub fn test_uri27() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/6x")==0
+pub fn test_uri28() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/736521389")==2
+pub fn test_uri29() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/7x")==0
+pub fn test_uri30() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3813959208")==2
+pub fn test_uri31() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/8x")==0
+pub fn test_uri32() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1649677159")==2
+pub fn test_uri33() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/9x")==0
+pub fn test_uri34() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2675833242")==2
+pub fn test_uri35() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/10x")==0
+pub fn test_uri36() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/3880909873")==2
+pub fn test_uri37() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/11x")==0
+pub fn test_uri38() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/1188906972")==2
+pub fn test_uri39() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/12x")==0
+pub fn test_uri40() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/80298379")==2
+pub fn test_uri41() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/13x")==0
+pub fn test_uri42() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/290957678")==2
+pub fn test_uri43() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/14x")==0
+pub fn test_uri44() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/video/media/2535612917")==2
+pub fn test_uri45() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/15x")==0
+pub fn test_uri46() -> bool:
+	return ph_validate_android_media_uri(b"")==0
+pub fn test_uri47() -> bool:
+	return ph_validate_android_media_uri(b"content://media/external/images/media/")==0
+pub fn test_uri48() -> bool:
+	return ph_validate_android_media_uri(b"content://media/picker//com.android.providers.media.photopicker/media/42")==0

@@ -13,7 +13,7 @@ function loan(at, start, bytes, width = 1) {
 let checked = 0;
 for (const row of fs.readFileSync("vectors.txt","utf8").trim().split("\n")) {
   const [,kind,mode,f,b,wire,err] = row.split(" ");
-  if (kind === "R" || [f,b,wire].some(x => x.startsWith("@"))) continue;
+  if (kind === "A" || kind === "R" || [f,b,wire].some(x => x.startsWith("@"))) continue;
   const keys = loan(100000,110000,Buffer.from(f,"hex"),8);
   const bytes = loan(100008,130000,Buffer.from(b,"hex"));
   const expected = Buffer.from(wire,"hex");

@@ -137,26 +137,130 @@ See the plan for storage, rollback and release rules.
 | url::normalize_http_origin / normalize_http_origin | ct_normalize_http_origin | caller output |
 | url::runtime_safe_href_js | ct_runtime_safe_href_js | caller output |
 
+## Lead group
+
+See [GROUPS.tsv](GROUPS.tsv) for the current 13 writers and
+[LEAD-NOTES.md](LEAD-NOTES.md) for integration status. The lead now
+includes records. The [evidence](evidence.json) covers src/url.rs,
+src/frame.rs, src/frames.rs, src/sink.rs, src/surface_arguments.rs and src/literals.rs.
+Unported paths continue in Rust.
+The [research notes](research.md) include limits and measurements.
+
+### URLs
+
+Stage shared.lsrk and vendor/base/text.lsrk as siblings of lead/url.lsrk.
+The caller lends raw UTF-8, concatenated custom schemes and their
+exclusive u32 ends including empty entries. K validates the ranges and
+text. K owns policy, comparisons, order, raster constants, browser helper
+text, normalization, diagnostics and the output cursor. Return the status
+in the high word of a u64 and the committed byte count in the low word.
+For admission the tags are in shared.lsrk. For origin, 1 carries a
+diagnostic. Status 6 rejects malformed input and 7 a short loan. Neither
+changes the destination. The list writer joins schemes with commas,
+which never occur inside a valid scheme. The caller retains the returned
+prefix and releases its loans. Discard the output on a trap.
+
+### Frames
+
+Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
+text provider. K decides storage size, row layout, lookup and insertion.
+The branch lends a private u32 buffer of ct_frame_space(count) words.
+Zero means too large. Preserve the old words and supply enough room
+for count + 1 before pushing. The first five words are the CtFrame
+projection. Each binding consumes four words in CtBinding field order.
+Capacity rounds up to a power of two, at least one. Two index words per
+reserved binding follow the binding area. Entries are positions plus
+one and zero is empty. No address in the loan survives the call.
+
+ct_frame_new validates region, reference tags and keys before writing.
+The four ct_scope_push functions construct one frame for the caller
+to publish. Use an empty text slice for canonical interned name IDs.
+For byte keys lend an append-only UTF-8 store where each ID points
+to a little-endian u32 length followed by that many bytes. Use this
+same mode and store for the lifetime of the frame. ID 0xffffffff is
+reserved. The scope owns type and text lifetimes.
+
+Call ct_frame_prepare at the first lookup under exclusive access.
+A frame below 16 names scans from the front. A larger frame builds a
+first-position index. ct_frame_push_name appends and maintains any
+built index. Mutators return 0 on success, 2 for insufficient storage
+and 3 for invalid arguments. Retry short storage with the old contents.
+Treat initialized words as opaque. Copy before editing a shared frame.
+The branch retains the last publication on refusal, discards private
+work on a trap and releases the loan after the final reader.
+
+ct_frame_find returns a zero-based position, all ones for absence or
+all ones minus one for invalid input. ct_shapes_member uses a catalog
+frame whose type words point into concatenated field frames. It returns
+a u64 with position high and type ID low, using the same two sentinels
+at 64 bits. Both operations borrow their inputs.
+
+### Diagnostics and surface arguments
+
+ct_sink_push takes an editable u32 loan beginning with a row count,
+a UTF-8 pool and a ten-word candidate. Each row contains ID offset
+and length, message offset and length, a CtSpan and the payload ID.
+K controls admission, duplicate suppression, order and the count.
+ct_sink_keep and ct_sink_keep_unit also accept successful results.
+The driver retains payloads. In the overlay it packs current errors
+before each operation because other passes mutate the list directly.
+
+Surface words start with row count and used bytes, initially zero.
+Each eight-word row contains instance, the four span coordinates,
+a payload ID and the offset and length of its structural type bytes.
+ct_sink_surface_arguments inserts into key order or records permanent
+disagreement. K compares canonical type vectors by bytes. The Rust
+overlay supplies a length-delimited encoding and retains the typed
+objects for borrowed lookup. The driver publishes the completed loans
+to the component and releases them with the generation. Mutators return
+2 on short storage and 3 for malformed transport. The lookup returns
+all ones on a miss or disagreement and all ones minus one on misuse.
+
+### Literal arguments
+
+K reads borrowed argument forms and float bits. The return word holds
+the diagnostic discriminant above the rendered byte count. The caller
+lends a byte range and retains the source spans. The edit distance row
+is an independent u32 loan. Both number and fields come from base 003.
+
+### Rust boundary
+
+The scratch overlay preserves all tests and replaces the covered bodies.
+Rust keeps URL enum declarations and materializes only the original
+constants from K at build time. Runtime calls cross the generated ABI.
+The unported Scope still holds Arc references and the unported Shapes
+owns declarations. Direct name reads and retyping use the Rust payload
+vector. The adapter lends K a parallel word buffer with type IDs into
+that vector. It serializes index preparation with a mutex. For member
+selection it projects the declarations into a K catalog for each call.
+The scratch driver substitutes the empty surface owner's constructor
+at the existing capture site. The K entry points also work without
+that bridge or any Rust source.
+
 ## Running the experiment
 
-From this directory source the lane's lane-env.sh and run `./check.sh`.
-Use `./check.sh bench` for paired measurements. All build artifacts
-belong in lane scratch. The adapter and Rust oracle are scaffolding
-and earn no coverage.
-The lead implementation has native scalar and slice entry points. Stage
-shared.lsrk and vendor/base/text.lsrk as siblings of lead/url.lsrk.
-A custom scheme array consists of concatenated UTF-8 plus exclusive
-u32 ends, including empty entries. All URL functions return a u64 with
-status high and committed byte count low. Status 0 means success.
-For admission use the refusal tags in shared.lsrk. For origin status
-1 carries diagnostic text. Status 6 rejects malformed input, 7 a
-short loan. Neither changes the destination. The list writer joins
-valid schemes with commas, which never occur inside a valid scheme.
+Source lane-env.sh in the lane. For an independent checkout set LASER,
+LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE to
+the pinned tools, writable scratch paths and pinned Exact3 root.
+LASER_PIN can label an alternate compiler when no compiler-pin file
+is available. Use Python 3, Node, the pinned Rust toolchain, the
+offline Cargo cache and LLVM ar. Run the script from any directory.
 
-The original Rust checker still owns type inference, scope management
-and every file without a K evidence row. The scratch adapter for URL
-keeps Rust public enum definitions and borrows generated K constants.
-It packs and unpacks caller data and does no policy work. The URL
-oracle has 192 Rust lines, its benchmark 82 and the adapter 99
-including 17 for constant extraction. The harness has 217 Python,
-11 shell and 11 Node lines plus 48 lines of K replay support.
+| Command | Work |
+|---|---|
+| `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
+| `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches and check_all. |
+
+All modes print the scratch work directory first. Paths in evidence use
+$WORK for this directory. Sources, generated bindings, compiled objects
+and the shadow Cargo workspace stay separate from the Rust reference.
+
+| Scaffolding excluded from coverage | Lines |
+|---|---:|
+| Rust harvesters | 771 |
+| Rust adapter including 17 lines for constant extraction | 645 |
+| Rust benchmarks and allocator meter | 401 |
+| Python runners | 729 |
+| K replay helpers and private state tests | 346 |
+| Shell entry and Node Wasm runner | 15 + 11 |

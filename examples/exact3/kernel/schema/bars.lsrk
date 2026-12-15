@@ -50,6 +50,10 @@ fn sc_row_box(words: Slice[u64],column,subtitle: bool) -> bool:
 	if subtitle and sc_has(words:,id:3): return true
 	return (column or subtitle) and (sc_has(words:,id:16) or sc_has(words:,id:17))
 
+fn sc_span_valid(ends: Slice[u32],i,last: u32) -> bool:
+	if ends[i]<=i or ends[i]>last: return false
+	return true
+
 // Each end is the index immediately after the subtree in preorder.
 // Check direct children tile their parent before following any skip.
 fn sc_tree(ends: Slice[u32],root: u32) -> bool:
@@ -58,7 +62,7 @@ fn sc_tree(ends: Slice[u32],root: u32) -> bool:
 	let last=ends[root]
 	if last<=root: return false
 	for i in root..<last:
-		if ends[i]<=i or ends[i]>last: return false
+		if not sc_span_valid(ends:,i:,last:): return false
 		var j=i+1
 		while j<ends[i]:
 			if ends[j]<=j or ends[j]>ends[i]: return false

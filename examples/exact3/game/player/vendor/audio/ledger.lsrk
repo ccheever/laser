@@ -1,0 +1,57 @@
+// Rows already have the words() representation. Keeping the presence
+// word separate orders None before Some(Entity { 0, 0 }).
+const GA_LEDGER: u32=4096
+
+@export_abi
+pub fn ga_ledger_init(edit state: Slice[u64], seed: u32) -> u32:
+	state[0]=0
+	state[1]=0
+	state[2]=as_u64(seed)
+	return GA_LEDGER*5
+
+@export_abi
+pub fn ga_ledger_clear(edit state: Slice[u64]) -> u32:
+	state[0]=0
+	state[1]=0
+	return 0
+
+fn ga_before(a: Slice[u64], i: u32, b: Slice[u64], j, width: u32) -> bool:
+	for k in 0..<width:
+		let x=a[i+k]
+		let y=b[j+k]
+		if x!=y: return x<y
+	return false
+
+@export_abi
+pub fn ga_ledger_push(edit state: Slice[u64], edit rows: Slice[u64], tick, kind, present, source, ordinal: u64) -> u32:
+	facets no_gc, fuel
+	var key: FixedArray[u64, 5]=fixed_new()
+	key[0]=tick
+	key[1]=kind
+	key[2]=present
+	if state[2]==39 and source==0: key[2]=0
+	key[3]=source
+	key[4]=ordinal
+	let n=as_u32(state[0])
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=(lo+hi)/2
+		if ga_before(a: key.as_slice(), i: 0, b: rows, j: mid*5, width: 5):
+			hi=mid
+		else:
+			lo=mid+1
+	var end=n
+	if n==GA_LEDGER:
+		state[1]=state[1]+1
+		if lo==n: return n
+		end=n-1
+	else:
+		state[0]=as_u64(n+1)
+	while end>lo:
+		for j in 0..<5:
+			rows[end*5+j]=rows[end*5+j-5]
+		end-=1
+	for j in 0..<5:
+		rows[lo*5+j]=key[j]
+	return lo

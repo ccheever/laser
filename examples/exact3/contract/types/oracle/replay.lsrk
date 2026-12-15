@@ -1,3 +1,16 @@
+fn ct_call(op: u32, raw: Slice[u8], sink: u32, custom: Slice[u8], cuts: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var got: u64=0
+	if op==0:
+		got=ct_admit_url_scheme(raw:, sink:, custom:, ends: cuts, edit dst: dst)
+	if op==1: got=ct_allowed_schemes(sink:, custom:, ends: cuts, edit dst: dst)
+	if op==2: got=ct_allowed_schemes_pattern(sink:, custom:, ends: cuts, edit dst: dst)
+	if op==3: got=ct_runtime_safe_href_js(custom:, ends: cuts, edit dst: dst)
+	if op==4: got=ct_normalize_http_origin(url: raw, edit dst: dst)
+	if op==5: got=ct_raster_data_image_prefix(index: sink, edit dst: dst)
+	if op==6: got=ct_raster_pattern(edit dst: dst)
+	return got
+
 fn ct_case(op: u32, raw: Slice[u8], sink: u32, custom, sizes: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var ends: FixedArray[u32, 32]=fixed_new()
@@ -8,15 +21,16 @@ fn ct_case(op: u32, raw: Slice[u8], sink: u32, custom, sizes: Slice[u8], tag: u3
 		ends[i]=n
 	let cuts=ends.as_slice().take(sizes.len)
 	dst[expected.len]=199
-	var got: u64=0
-	if op==0:
-		got=ct_admit_url_scheme(raw:, sink:, custom:, ends: cuts, edit dst: dst.as_mut_slice())
-	if op==1: got=ct_allowed_schemes(sink:, custom:, ends: cuts, edit dst: dst.as_mut_slice())
-	if op==2: got=ct_allowed_schemes_pattern(sink:, custom:, ends: cuts, edit dst: dst.as_mut_slice())
-	if op==3: got=ct_runtime_safe_href_js(custom:, ends: cuts, edit dst: dst.as_mut_slice())
-	if op==4: got=ct_normalize_http_origin(url: raw, edit dst: dst.as_mut_slice())
-	if op==5: got=ct_raster_data_image_prefix(index: sink, edit dst: dst.as_mut_slice())
-	if op==6: got=ct_raster_pattern(edit dst: dst.as_mut_slice())
+	// Exercise both sides of the commit boundary for each Rust payload.
+	let nbytes=expected.len
+	if nbytes!=0:
+		for i in 0..<nbytes:
+			dst[i]=199
+		let refused=ct_call(op:, raw:, sink:, custom:, cuts:, edit dst: dst.as_mut_slice().take_mut(nbytes-1))
+		if refused!=(as_u64(7)<<32): return false
+		for i in 0..<nbytes:
+			if dst[i]!=199: return false
+	let got=ct_call(op:, raw:, sink:, custom:, cuts:, edit dst: dst.as_mut_slice().take_mut(nbytes))
 	if as_u32(got>>32)!=tag or as_u32(got)!=expected.len: return false
 	for i in 0..<expected.len:
 		if dst[i]!=expected[i]: return false

@@ -1,7 +1,7 @@
 # exact-game-fx
 
-Experimental hostless particle and trail library. The interface below fixes
-the ownership boundary before implementation. See coverage.csv for what
+Experimental hostless particle and trail library. The interface below records
+the ownership boundary. See coverage.csv for what
 has evidence. The unmodified Rust library supplies answers. Lantern Field
 is the dependent for integration.
 
@@ -24,11 +24,69 @@ is the dependent for integration.
 | Generation::{density_word,seed_word,payload,deadline} | fx_density, fx_seed, fx_look, fx_deadline. Owner address and ring locations are borrowed. |
 | Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit and edits on the current and optional earlier generation, fx_trail. Host registers the two look types with game/core. |
 | Entry::payload, Restored::{Retained,Reset} | fx_entry and restore status. Each history controls validity, sample and break flags. |
-| Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | fx_ring, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
-| TrailPoints::{new,with_depth,sample,points,payload,earliest_restore,base,restore,deadline} | fx_points, fx_append, fx_restore, fx_pack and views. One bounded queue owns visible and restorable points. |
+| Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | FxStore.create_history, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
+| TrailPoints::{new,with_depth,sample,points,payload,earliest_restore,base,restore,deadline} | FxStore.create_history, fx_append, fx_restore, fx_pack and views. One bounded queue owns visible and restorable points. |
 | Candidate, admit | fx_admission orders by owner and part, charges both budgets and refuses the suffix. Caller keeps all rows. |
 | Particle, Time, Particles::at | fx_particle borrows compiled content, look, owner, pose and history. Returns absence, refusal or all sixteen report words. |
-| reading::main, reading_wasm::{fx_digest,fx_frame} | fx_frame_report and digest over derived words. Host owns timer, printing and export names. |
+| reading::main, reading_wasm::{fx_digest,fx_frame} | fx_frame_report and fx_digest over derived words. Host owns timer, printing and export names. |
 
 Portable indices are u32 and byte counts u64. Float payloads travel as raw
 words. A trap discards unpublished work. The boundary never retries a trap.
+
+## Reproduction
+
+Use the pinned compiler, Lean checker, Python 3, Node, Clang and ar.
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and
+RUST_TREE (the Exact3 checkout containing game). Cargo uses the pinned
+toolchain and runs offline with the lockfile. Run from this directory.
+
+| Command | Result |
+|---|---|
+| `./check.sh` | Rebuild, compare with Rust, run the three test arms and Wasm, reject edits, run both Cargo suites including ignored tests, replace evidence.json on success |
+| `./check.sh build` | Build and verify portable K, native owner and shader outputs without reading Rust |
+| `./check.sh reading` | Run the native example and compare the Wasm digest without reading Rust |
+| `./check.sh bench` | Ten paired samples per workload, elapsed nanoseconds and shared process peak KiB on Linux |
+| `./check.sh dev` | Differential checks without mutations or Cargo integration |
+| `./check.sh integration` | Both Cargo builds and comparison of all FX test verdicts |
+
+The full run takes several minutes. Its scratch directory is
+`$CARGO_TARGET_DIR/fx-work`. The two example hosts call the scalar ABI
+in reading.lsrk. Import `reading(bytes)` from examples/reading_wasm.mjs
+to get fx_digest and fx_frame, both returning BigInt. The two shader
+scripts drive K using Wasm memory. The join order is in order, including
+four fragments produced by the vendored K shader expander.
+
+## State and failure boundaries
+
+* Each dynamic table has a native FxStore session. append_row validates,
+  reserves and appends 32 content and seven derived words. Failure drops
+  the unpublished session. Lookup checks the stored tag and bounds.
+  The caller keeps names, frame references and a Rust view for rows().
+  Constants keep their static cache. No dynamic compilation runs on
+  constant installation.
+* Each history has a separate FxStore arena. K computes the layout and
+  owns all marker, anchor, horizon, work and restoration transitions.
+  fx_change publishes a read image for shared borrows. The adapter
+  decodes references, imports private fault-injection edits under
+  cfg(test) and forwards clone snapshots. Generated session drop handles
+  cleanup. Wasm and the portable tests lend the same layout as a slice.
+* Inputs from the typed API satisfy the word counts in oracle/adapter/fields.rs.
+  The low-level ABI expects well-formed spans and disjoint output loans.
+  Content and look errors select refusals.tsv. Zero means success for
+  compilation, absence for a particle and reset for restore. A particle
+  status of one publishes sixteen words. Status 99 denotes invalid storage.
+  Short outputs and invalid setups fail before publication.
+* The host registers the two components, maps Refusal tags to static
+  strings, handles frame resolver calls and marshals typed references,
+  permutations, arrays and byte buffers. The component macro, value-field
+  setters and constant array traversal remain Rust. Rust cannot call
+  generated FFI from const evaluation. oracle/adapter/const.py translates
+  the actual K functions into Rust const expressions for those calls.
+  Compiled::reach and Compiled::payload use native K and therefore lose
+  const qualification in the adapter. See research.md for limitations.
+
+The differential harness has 1,361 source lines under oracle/ outside
+adapter (Rust, Python, K and JS). The adapter has 1,491 lines including
+1,411 Rust lines of declarations, macros, conversions, views and forwarding
+and 80 Python lines of const lowering. Counts exclude data, generated
+bindings and the two example hosts. None of these counts is port credit.

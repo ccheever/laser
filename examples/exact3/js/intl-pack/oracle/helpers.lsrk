@@ -3,7 +3,9 @@ const JP_PAYLOAD: Slice[u8]=b"\x00\x00\x00\x00\x06\x00\x00\x00\x0c\x00\x00\x00\x
 fn jp_replay(tag, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var keep: FixedArray[u8, 1024]=fixed_new()
-	if jp_add(tag: b"und", edit keep: keep.as_mut_slice())!=0: return false
+	let mask=jp_start(edit keep: keep.as_mut_slice(), calendars: false)
+	if mask!=4294967295: return false
+	if jp_select(mask: 1, name: b"buddhist")!=3: return false
 	if tag.len>0:
 		if jp_add(tag:, edit keep: keep.as_mut_slice())!=0: return false
 	var buf: FixedArray[u8, 256]=fixed_new()

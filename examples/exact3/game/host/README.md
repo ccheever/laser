@@ -3,17 +3,17 @@
 Experimental port of Exact3 fa6a2bcc0. The reference stays in rust/game/host.
 Use the joined K module for record signatures. Names below omit the common
 `gh_` function or `Gh` type prefix. The test runner requires `test_gh_`.
-Six portable source files are complete. The covered part of lib.rs includes
-origin parsing, pixel conversion, error conversion, clock arithmetic and
-value layouts. Platform dispatch remains in Rust. See [coverage.csv](coverage.csv)
-for each file and [evidence.json](evidence.json) for the recorded checks.
+Five portable source files are complete. Two are partial, two stay with
+the platform and all nine Rust test files are replayed. See
+[coverage.csv](coverage.csv), [evidence.json](evidence.json) and
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 | Rust public surface | K counterpart and owner |
 | --- | --- |
-| HostTime, WallTime, FrameClock (began, target, period) | u64 nanoseconds in separate clock and wall arguments. FrameClock carries three u64s. |
-| Level (Nominal, Fair, Serious, Critical), Next (Frame, Sleep(HostTime), Rest) | ordered pressure arguments 0..3, FrameAnswer.next codes 0..2 with absolute deadline. Frame producer decides. |
+| HostTime, WallTime, FrameClock (began, target, period) | Rust types. K placement consumes u64 monotonic nanoseconds. |
+| Level (Nominal, Fair, Serious, Critical), Next (Frame, Sleep(HostTime), Rest) | Rust enums. K consumes pressure arguments 0..3. The frame producer decides Next. |
 | Refusal, Failed (inputs, why), From<Refusal> | refusal writes UTF-8 detail. Run returns committed counts and failed_counts supplies zero on preflight failure. Retire the mount on terminal failure. |
-| FrameAnswer (next, inputs, occupancy, picture, max_hz), RecordAnswer (sequence, refused) | FrameAnswer and RecordAnswer are data layouts only. Rust keeps the handle and refusal list. Host owns actual display, stamps and HUD replacement. Zero sequence means unchanged. |
+| FrameAnswer (next, inputs, occupancy, picture, max_hz), RecordAnswer (sequence, refused) | Rust frame and timing state, handle and refusal list. Host owns actual display, stamps and HUD replacement. Zero sequence means unchanged. |
 | Event, Format, Frame, Handle, Reply, Texture reexports | Rust reexports. K uses format codes 0 and 2, capability masks and opaque identities. Executor owns GPU resources. |
 | RegisterBundle, World<E> (shaders, view, admit, frame, record, state, pressure, replies, save) | Rust trait, callback and test world. The adapter forwards their calls into ported modules. One frame thread owns each mount. Register and submit are external effects. |
 | Made<E> (Ready/world, SetAside/fresh/why, occupancy), Make<E>, Registered<E> (surface, make) | Rust constructors and registry. K supplies queue occupancy. Host quarantines original envelope before publishing a fresh world. |
@@ -26,7 +26,7 @@ for each file and [evidence.json](evidence.json) for the recorded checks.
 | InputQueue<E>, default, occupancy, is_empty, admit, admit_released, release_devices | zeroed queue, occupancy, is_empty, admit, admit_released and release_device. Validate before taking credit. Physical classification belongs to the event provider. |
 | snapshot, restore | queue orders live suffix, encodes posts and focus, validates complete snapshot before publishing carried prefix. |
 | run, run_until | begin, batch, peek, finish_tick and finish_run. Commit counts after each successful callback, release prefix on stop or completion. Poison on failure. |
-| MAX_RECORD_BYTES, BoundedText, default, Write::write_str, Record<S>, default, whole, write | GH_MAX_RECORD_BYTES, stage, write_str, record, whole, changed and write. Commit output and sequence together. Caller supplies equality and writer through split calls. |
+| MAX_RECORD_BYTES, BoundedText, default, Write::write_str, Record<S>, default, whole, write | GH_MAX_RECORD_BYTES, stage, write_str, record, whole, changed and write. Commit output and sequence together. K owns field_key, changed and whole. Rust retains generic S, calls PartialEq and the writer, and drops S. |
 | ViewFacts (points, scale, safe), pixels | View and pixels. Preserve all logical points and insets. |
 | RenderScale (Min, Low, Medium, High, Full), factor, from_factor, from_thermal, scale_view_facts | codes 0..4 and same-named pure functions. Full defaults to native size. |
 | MAX_PENDING_HAPTICS, HAPTIC_IMPACT_LIGHT/MEDIUM/HEAVY, HAPTIC_SELECTION, HAPTIC_NOTIFY_SUCCESS/WARNING/ERROR, WorldHaptic (kind, intensity, sharpness), new | GH_ constants and haptic constructor. Caller drains cues. |
@@ -40,54 +40,64 @@ for each file and [evidence.json](evidence.json) for the recorded checks.
 
 ## Using the port
 
-From the provisioned lane, run the full check or the separate timing command.
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR set. Use absolute paths for tools. For the Rust
+checks also export RUST_TREE pointing at the pinned Exact3 checkout.
+The script uses its rust-toolchain.toml and game workspace profiles.
+KPORT supplies compiler-pin and exact3-pin. Outside that setup set
+COMPILER_PIN and EXACT3_PIN for provenance. Unspecified pins appear as
+unreported. A fresh directory under CARGO_TARGET_DIR holds each run.
 
-```bash
-source /home/ccheever/k-port/lanes/game-host/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/game/host"
-./check.sh
-./check.sh bench
-```
+| Command | Scope |
+| --- | --- |
+| `bash check.sh` | All checks and a fresh evidence.json in this checkout |
+| `bash check.sh k` | Native and Wasm builds, verification and replay from the committed K alone |
+| `bash check.sh integrated` | Same K API archive, host and mount suites, probes and integrated mutations |
+| `bash check.sh bench` | One paired placement sample with matching digests and peak process RSS |
 
-The check generates the joined sources, bindings and temporary workspaces
-under the lane's scratch directory. It compares all original host and mount
-test names and outcomes against the integrated run in debug and release.
-The adapter leaves the original Rust tests in place. The normal Cargo
-ignore lists apply. Only the separate input observer instruments a scratch
-copy. The answering process links the original crate. The check compares
-its results with the stored cases and compressed vectors, runs three-arm
-parity and mutation checks, verifies and builds with Lean, executes the
-Wasm suite and writes evidence.json. The benchmark prints one raw pair
-for placement with matching digests and peak process RSS.
+The full run instruments a private input observer. The answering process
+links the original crate. Regenerated case names, compressed vector contents
+and embedded K must match the committed files. The check compares stock
+and integrated tests by name and outcome in debug and release. It also
+checks the ten supplemental public API probes and relinks nine single-fault
+K archives with the same Rust client. The normal Cargo ignore lists apply.
 
 ## Storage and failure
 
-- K owns a queue's private 66,916-byte layout, slot selection, sorted
-  indices, post pool, reservations, release flags and poison. Start with
-  zeroed storage or restore into a fresh buffer. Use admission functions
-  only. The lower-level take entry is for an injected test fault. Discard
-  a failed restore. Peek only inside a live batch, finish each tick once
-  and finish the run before the next edit. Retire on tick failure.
-- The portable caller supplies fixed storage. K allocates the temporary
-  queue for compaction. K initializes, fills and searches five-word
-  anchor rows in caller storage. The caller releases its buffers when
-  their owners expire. A trap discards unpublished state with unknown
-  charge. Expected refusals use status values and preserve prior output.
-- K allocates the record's logical capacity, checks every UTF-8 chunk and
-  publishes the sequence and field identity only after a successful writer.
-  Keep the staging and published buffers distinct. Foreign callers supply
-  exact field equality and the device classification and tick callbacks.
-- The Rust adapter supplies backing memory and translates borrowed data
-  to the existing Rust types. It holds destructible device objects by K
-  slot and the last foreign field object for PartialEq. It invokes the
-  original callbacks and forwards their outcomes. Three const functions
-  become runtime calls in the adapter (factor, from_thermal and
-  WorldHaptic::new). No platform implementation or Rust const evaluation
-  is claimed.
+- K owns the private 66,916-byte queue layout, sorted indices, post pool,
+  reservations, release flags and poison. Start with zeroed storage or
+  restore into a fresh buffer. Use admission functions only. The lower-level
+  take entry supports the fixture fault. Discard a failed restore. Peek
+  inside a live batch, finish each tick once and finish the run before the
+  next edit. A missing row returns tag 4. Retire on tick refusal.
+- Use one payload convention per queue. Inline events are arbitrary u64
+  words. In slot mode, free_slot selects an index from 0 through 64 for
+  the adapter's object array. Its sentinel 65 means unavailable or an
+  out-of-range event was encountered. The adapter returns device objects
+  to their slots on early exit, including callback unwind. Successful K
+  prefix removal commits delivery and releases the loan.
+- K compacts a stopped queue in place with a 65-byte slot map. The Wasm
+  compaction probe runs with the default 64 KiB stack and caller storage.
+  The combined test and replay module requires a larger stack for its
+  fixtures. Use `--wasm-ld-arg -z --wasm-ld-arg stack-size=4194304`
+  for that module. The runner checks both status and boolean result.
+- K initializes, fills and searches five-word anchor rows in caller
+  storage. Pass exactly 16 floats to single-anchor projection. The queue
+  layout and matrix length are caller preconditions. A bounds trap
+  discards unpublished state with unknown charge. Expected refusals use
+  statuses and preserve prior output.
+- K tracks logical record capacity, checks UTF-8 chunks and publishes
+  the sequence and field identity only after a successful writer. Keep
+  the staging and published buffers distinct. Rust stores the generic
+  field object, supplies equality, releases it when K invalidates the
+  identity and invokes foreign callbacks. The adapter supplies the
+  backing buffers and converts data to Rust types. It provides runtime
+  calls for factor, from_thermal and WorldHaptic::new. Their Rust const
+  evaluation remains unavailable.
 
-The oracle has 1,718 source lines outside adapter/, including the K
-replay and comparison code. The adapter has 600 lines including workspace
-preparation and its runner. check.sh adds 60 lines. These counts exclude
-generated bindings, case names and vector data. None counts as ported
-Rust. vendor/base/text.lsrk is an unchanged copy identified by the
-upstream commit in vendor/base/snapshot.
+The oracle has 2,003 lines outside adapter/, including 144 generated K
+lines in embedded.lsrk. The adapter and its probes have 834 lines.
+check.sh adds 81 lines. These counts exclude compiler-generated bindings,
+case names and binary vectors. None counts as ported Rust.
+vendor/base/text.lsrk is unchanged from the upstream commit in
+vendor/base/snapshot.

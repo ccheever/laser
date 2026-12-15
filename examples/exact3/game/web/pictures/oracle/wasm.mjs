@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync("port.wasm"));
+const p=Number(k.__heap_base.value);
+k.memory.grow(1);
+const mem=new Uint32Array(k.memory.buffer,p);
+mem.set([p+32,2,p+48,16]);
+mem.set([5,6,7,8],8);
+assert.equal(k.laser_wp_write(p,p+8,p+16),0);
+assert.deepEqual([...mem.slice(12,16)],[5,6,7,8]);

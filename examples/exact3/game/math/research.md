@@ -85,7 +85,7 @@ test result: FAILED. 24 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 error: test failed, to rerun pass `-p exact-game-audio --test audio`
 ```
 
-## Results after the lane rule change
+## Historical results before the independent audit
 
 [observed] The compiler moved to dc92ac9bdf9c69cb80b57c2959c232341494323a.
 Its integer-only public records cannot represent the f32 fields of GMV2
@@ -170,3 +170,43 @@ axis_pose_transform k 1000000 25975083 ns 9c38d638258e60eb 2015232 bytes peak RS
 K took about 43% longer in this pair. Peak RSS matched. The wrapper cost,
 compiler choices and shared host load are all included. One observation
 cannot isolate the cause or establish a stable ratio.
+
+## Independent audit follow-up
+
+[observed] See [the response](AUDIT-RESPONSE.md) for the ten findings,
+the failing vector output, runtime ownership changes and checked refusal
+examples. The Linux audit reproduced the earlier counts after repairing
+absolute paths. The current harness takes RUST_TREE and tool paths from
+the environment and regenerates every oracle under CARGO_TARGET_DIR.
+The K-only build takes committed definitions, including track sampling.
+An isolated rebuild from the K files alone with a fresh cache confirmed
+the native and Wasm builds and byte-identical joined source.
+
+[observed] On Rust 1.100.1 with the same Laser compiler, all 6,349 replay
+tests and 128 suite tests passed on the three arms. Eighteen checks
+overlap. The additional one million scalar rows matched on all arms
+and separately on native and Wasm. The [platform table](README.md#floating-point-portability)
+records the raw returned bits for opposite zero ties and six arithmetic
+NaNs. The byte-zero decimal refusal is an observable checked arithmetic
+failure in Rust. Reproducing the failure requires skipping the check
+only for hex. The K interface returns a status with untouched storage.
+
+[observed] The two targets each retained 86 of 590 checks in the
+library. With the extra scalar probe 605 of 747 sites were certified,
+leaving 142. Both verifier examples remain out-of-domain refusals.
+The earlier two overflow cases did not distinguish an isolated wrapping
+subtraction. On the first exploratory run the edited module printed
+`M7 {"passed": 22, "overflow": 2, "streams": 5}`. The added inputs
+isolate the subtraction and product. M7 then failed the colour-channel
+check. The historical mutation totals above used a different method and
+are superseded. The original paired timing remains the only baseline.
+
+[observed] The unedited control exhausted the five Rust streams and
+passed 22 fixtures and four overflow refusals. All 97 edits were
+rejected. The integrated run passed the original math tests (18 debug,
+14 release, one explicit exhaustive release), three additional adapter
+tests in each profile and 130 audio tests including docs. The earlier
+failure of the generic Debug spelling is now guarded by the audio suite
+and the adapter's formatter test. The unmodified original Rust tests
+remain in the pinned workspace. The receipt is copied from the output
+directory only after the successful full run.

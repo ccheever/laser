@@ -1,4 +1,7 @@
+vendor/base/fields
+vendor/base/radix
 vendor/base/text
+vendor/base/number
 vendor/vector/types
 vendor/vector/utf8
 vendor/vector/geometry
@@ -30,3 +33,12 @@ math
 template
 push
 demo
+expr_parser
+vendor/base/json
+jsonl
+example
+manifest
+lower
+contract_screen
+demo_screen
+capabilities

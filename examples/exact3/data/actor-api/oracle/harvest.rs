@@ -45,11 +45,29 @@ fn status<T>(r: &Result<T, ActorError>) -> u32 {
                 "cannot reissue grant while queued frames remain unresumed" => 33,
                 "reissued grant must carry fresh grant_id and correlation" => 34,
                 "resume_stream target must be Active or HiddenKept" => 35,
-                _ => 36,
+                "queued frames must be resumed before active delivery" => 36,
+                other => panic!("{other}"),
             },
             InvalidPayload(_) => 50,
             _ => panic!("{e:?}"),
         },
+    }
+}
+
+fn context<T>(r: &Result<T, ActorError>) {
+    use ActorError::*;
+    if let Err(err) = r {
+        match err {
+            UnknownGrant{grant_id}=>println!("\tif q[16]!={grant_id}: return false"),
+            StaleAccountEpoch{expected,got}=>println!("\tif q[2]!={expected} or q[10]!={got}: return false"),
+            StaleCarrierGeneration{expected,got}=>println!("\tif q[3]!={expected} or q[11]!={got}: return false"),
+            WrongShape{expected,got}=>println!("\tif q[16]!={expected} or q[12]!={got}: return false"),
+            SequenceGap{expected,got}=>println!("\tif q[16]!={expected} or q[13]!={got}: return false"),
+            CreditExhausted{requested_bytes,remaining_items,remaining_bytes}=>println!("\tif q[16]!={requested_bytes} or q[17]!={remaining_items} or q[18]!={remaining_bytes}: return false"),
+            InvalidTransition(text)=>println!("\tif not actor_message_ok(code: {}, expected: b\"{}\"): return false",status(r),bytes(text.as_bytes())),
+            BudgetExceeded{field:"max_ordering_cursors",value,limit}=>println!("\tif q[16]!={value} or q[7]!={limit}: return false"),
+            _=>{}
+        }
     }
 }
 impl ActorDoor {
@@ -119,6 +137,7 @@ impl ActorDoor {
         self.start(op, id);
         println!("\tq[8]={}\n\tq[9]={}\n\tq[10]={}\n\tq[11]={}\n\tq[12]={}\n\tq[13]={a}\n\tq[14]={b}\n\tq[19]={}",g.grant_id,g.correlation,g.account_partition_epoch,g.carrier_generation,g.permitted_shape_id,g.stream_id);
         self.check(status(&r), &g.account_partition_id, &[]);
+        context(&r);
         self.snapshot(id);
         r
     }
@@ -127,6 +146,7 @@ impl ActorDoor {
         println!("\tq[13]={a}\n\tq[14]={b}");
         let r = self.0.grant_credit(id, a, b);
         self.check(status(&r), "", &[]);
+        context(&r);
         self.snapshot(id);
         r
     }
@@ -135,6 +155,7 @@ impl ActorDoor {
         println!("\tq[13]={}", l as u8);
         let r = self.0.set_owner_life(id, l);
         self.check(status(&r), "", &[]);
+        context(&r);
         self.snapshot(id);
         r
     }
@@ -172,6 +193,7 @@ impl ActorDoor {
         if let Ok(res) = &r {
             println!("\tif q[16]!={}: return false", res.remaining);
         }
+        context(&r);
         self.snapshot(id);
         r
     }
@@ -223,6 +245,9 @@ impl ActorDoor {
             if let Ok(Accepted { lookups }) = r {
                 println!("\tif q[16]!={lookups}: return false")
             }
+        }
+        if step.get() % 2 == 0 {
+            context(&r);
         }
         self.snapshot(d.stream_id);
         r
@@ -340,6 +365,175 @@ pub fn predicates() {
             .check_reply_admission(std::slice::from_ref(&p), &table("42"), &reply)
             .is_err() as u8;
         println!("\tif actor_predicate(fields: b\"\\x01\\x02\\x00\\x00\\x00id\\x02\\x00\\x00\\x00id\", request: b\"{}\", reply: b\"{}\")!={code}: return false",wire("42"),if v.is_empty(){String::new()}else{wire(v)});
+    }
+    println!("\treturn true");
+}
+
+fn edges() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    let mut g = sample_grant(1, 1);
+    g.account_partition_id = "acct-2".into();
+    let _ = d.register_stream(g, 1, 7);
+    let mut g = sample_grant(1, 1);
+    g.carrier_generation = 8;
+    let _ = d.register_stream(g, 1, 7);
+    let _ = d.register_stream(sample_grant(1, 2), 1, 7);
+    let _ = d.grant_credit(17, 1, 5);
+    let _ = d.set_owner_life(19, OwnerLife::Active);
+    let _ = d.resume_stream(13, OwnerLife::Active, |_| Ok(()));
+    let _ = d.reissue_grant(1, sample_grant(2, 1), 1, 7);
+    let _ = d.reissue_grant(1, sample_grant(1, 1), 1, 7);
+    let _ = d.admit_delta(sample_delta(99, 1, 1, b"a"), accept_nonempty_utf8, |_| {
+        Ok(())
+    });
+    d.register_stream(sample_grant(1, 1), 1, 7).unwrap();
+    let mut delta = sample_delta(1, 1, 1, b"a");
+    delta.correlation += 1;
+    let _ = d.admit_delta(delta, accept_nonempty_utf8, |_| Ok(()));
+    for (n, payload) in [(0, &b"a"[..]), (2, b"a"), (1, b"ab"), (1, b"a"), (2, b"a")] {
+        let _ = d.admit_delta(sample_delta(1, n, 1, payload), accept_nonempty_utf8, |_| {
+            Ok(())
+        });
+    }
+    d.sign_out();
+    let _ = d.grant_credit(1, 1, 7);
+    let _ = d.set_owner_life(1, OwnerLife::HiddenKept);
+    let _ = d.resume_stream(1, OwnerLife::Active, |_| Ok(()));
+    d.retire_carrier();
+    let _ = d.register_stream(sample_grant(4, 2), 1, 7);
+    let _ = d.grant_credit(1, 0, 0);
+    let _ = d.set_owner_life(1, OwnerLife::Active);
+    let _ = d.resume_stream(1, OwnerLife::Active, |_| Ok(()));
+    let _ = d.reissue_grant(1, sample_grant(1, 2), 1, 7);
+    d.retire_carrier();
+}
+fn reissue_history() {
+    let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    d.register_stream(sample_grant(1, 1), 2, 40).unwrap();
+    d.set_owner_life(1, OwnerLife::HiddenPaused).unwrap();
+    d.admit_delta(sample_delta(1, 1, 1, b"hold"), accept_nonempty_utf8, |_| {
+        Ok(())
+    })
+    .unwrap();
+    let mut g = sample_grant(1, 1);
+    g.grant_id += 1;
+    g.correlation += 1;
+    let _ = d.reissue_grant(1, g.clone(), 1, 8);
+    let _ = d.set_owner_life(1, OwnerLife::HiddenKept);
+    d.set_owner_life(1, OwnerLife::Inactive).unwrap();
+    d.reissue_grant(1, g.clone(), 1, 8).unwrap();
+    g.grant_id -= 1;
+    g.correlation += 1;
+    let _ = d.reissue_grant(1, g.clone(), 1, 8);
+    g.grant_id += 2;
+    g.correlation -= 2;
+    let _ = d.reissue_grant(1, g.clone(), 1, 8);
+    d.set_owner_life(1, OwnerLife::Retired).unwrap();
+    let _ = d.set_owner_life(1, OwnerLife::Active);
+    let _ = d.resume_stream(1, OwnerLife::Active, |_| Ok(()));
+    let _ = d.reissue_grant(1, g, 1, 8);
+}
+pub fn diagnostics() {
+    println!("pub fn test_actor_errors() -> bool:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u64, 3]=fixed_new()");
+    for (field, value, limit) in [("max_text", 100, 99), ("π", usize::MAX, 0), ("", 0, 1)] {
+        let err = ActorError::from(BudgetError {
+            field,
+            value,
+            limit,
+        });
+        let ActorError::BudgetExceeded {
+            field: f,
+            value: v,
+            limit: l,
+        } = err
+        else {
+            panic!("unexpected error")
+        };
+        println!("\tif actor_budget_error(edit dst: w.as_mut_slice(), field: b\"{}\", value: {value}, limit: {limit})!=0: return false\n\tif w[0]!={} or w[1]!={v} or w[2]!={l}: return false",bytes(field.as_bytes()),f.len());
+    }
+    let src = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"));
+    let mut messages = vec![];
+    for tail in src.split("ActorError::InvalidTransition(").skip(1) {
+        let text = tail.split('"').nth(1).unwrap();
+        if !messages.contains(&text) {
+            messages.push(text)
+        }
+    }
+    assert_eq!(messages.len(), 18);
+    for (index, text) in messages.into_iter().enumerate() {
+        let code = if index < 11 { index + 1 } else { index + 19 };
+        println!(
+            "\tif not actor_message_ok(code: {code}, expected: b\"{}\"): return false",
+            bytes(text.as_bytes())
+        );
+    }
+    println!("\treturn true");
+}
+
+pub fn ordered_predicates() {
+    use std::collections::BTreeMap;
+    let door = rust::ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
+    fn string(v: &mut Vec<u8>, s: &str) {
+        v.extend((s.len() as u32).to_le_bytes());
+        v.extend(s.as_bytes());
+    }
+    fn table(map: &BTreeMap<String, String>) -> Vec<u8> {
+        let mut out = vec![];
+        for (k, v) in map {
+            string(&mut out, k);
+            string(&mut out, v)
+        }
+        out
+    }
+    let rules: Vec<_> = [
+        (false, "skip", "unused"),
+        (true, "a", "b"),
+        (true, "π", "copy"),
+        (true, "", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (admission, key, reply))| ActorResponsePredicate {
+        name: i.to_string(),
+        admission,
+        request_field: key.into(),
+        reply_field: reply.into(),
+    })
+    .collect();
+    println!("pub fn test_actor_ordered_predicates() -> bool:\n\tfacets no_gc, fuel");
+    for (x, y) in [
+        (None, None),
+        (Some(""), None),
+        (None, Some("")),
+        (Some(""), Some("")),
+        (Some("a"), Some("ab")),
+        (Some("π"), Some("π")),
+        (Some("xy"), Some("xz")),
+    ] {
+        let mut a = BTreeMap::from([("a".to_string(), "42".to_string()), ("".into(), "q".into())]);
+        let mut b = BTreeMap::from([("b".to_string(), "42".to_string()), ("".into(), "q".into())]);
+        if let Some(v) = x {
+            a.insert("π".into(), v.into());
+        }
+        if let Some(v) = y {
+            b.insert("copy".into(), v.into());
+        }
+        for n in [0, 1, 4] {
+            let mut buf = vec![];
+            for item in &rules[..n] {
+                buf.push(item.admission as u8);
+                string(&mut buf, &item.request_field);
+                string(&mut buf, &item.reply_field);
+            }
+            let answer = match door.check_reply_admission(&rules[..n], &a, &b) {
+                Ok(()) => 0,
+                Err(ActorError::ProtocolViolation { predicate, .. }) => {
+                    predicate.parse::<usize>().unwrap() + 1
+                }
+                other => panic!("{other:?}"),
+            };
+            println!("\tif actor_predicate(fields: b\"{}\", request: b\"{}\", reply: b\"{}\")!={answer}: return false",bytes(&buf),bytes(&table(&a)),bytes(&table(&b)));
+        }
     }
     println!("\treturn true");
 }

@@ -1,0 +1,19 @@
+// Upper word is the refusal tag. Retain the original argument on error.
+const idp_max_object_id: u32=0xfffffe
+@export_abi
+pub fn idp_encode_id(id: u32) -> u64:
+	facets no_gc
+	if id==0: return 0x100000000
+	if id>idp_max_object_id: return 0x200000000|as_u64(id)
+	return as_u64(id|0xff000000)
+
+@export_abi
+pub fn idp_decode_id(pixel: u32) -> u64:
+	facets no_gc
+	let raw=pixel&0xffffff
+	if raw==0:
+		if pixel!=0: return 0x300000000
+		return 0
+	if (pixel>>24)!=255: return 0x400000000|as_u64(pixel)
+	if raw>idp_max_object_id: return 0x500000000
+	return as_u64(raw)

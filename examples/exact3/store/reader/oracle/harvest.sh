@@ -1,4 +1,3 @@
-source "${LANE_ROOT:-/home/ccheever/k-port/lanes/store-reader}/lane-env.sh"
 here="$PWD"
 source oracle/workspace.sh harvest
 export VECTORS="$W/reader.bin"
