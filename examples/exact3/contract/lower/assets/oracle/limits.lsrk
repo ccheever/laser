@@ -1,0 +1,137 @@
+
+@export_abi
+pub fn test_cl_assets_family_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var end: FixedArray[u32,1]=fixed_new()
+  end[0]=2
+  if cl_assets_generic(index: 7,edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,b"ui-rounded"): return false
+  if cl_assets_generic(index: 8,edit dst: dst.as_mut_slice())!=0: return false
+  if cl_assets_default_intent(edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"relative-colorimetric"): return false
+  if not cl_literal_family_arms(b"\x01\x00\x02\x03\x04\x00") or cl_literal_arms(nodes: b"\x04",fold: false): return false
+  if cl_literal_family_arms(b"\x02\x00") or cl_literal_family_arms(b"\x00\x00"): return false
+  if cl_family_stacks(nodes: b"\x05",bundled: false,edit dst: dst.as_mut_slice())!=0: return false
+  if cl_family_stacks(nodes: b"\x00",bundled: true,edit dst: dst.as_mut_slice())!=1: return false
+  if cl_family_stacks(nodes: b"\x05",bundled: true,edit dst: dst.as_mut_slice())<=1 or not dst.as_slice().eq_at(0,b"a runtime `font-family`"): return false
+  if cl_assets_template(text: b"AB",kinds: b"\x00\x01",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"AB"): return false
+  if cl_assets_template(text: b"AB",kinds: b"\x02",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),name: b"A",cache: true,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
+  if cl_replace_family(keys: b"AB",ends: end.as_slice(),name: b"ab",cache: false,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+  if cl_assets_round(bits: 0x3e7ffffe,width: true)!=2 or cl_assets_round(bits: 0x3e800000,width: true)!=3: return false
+  return cl_assets_round(bits: 0x3fbfffff,width: false)==1 and cl_assets_round(bits: 0x3fc00000,width: false)==2
+
+@export_abi
+pub fn test_cl_assets_sources() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,16]=fixed_new()
+  var edges: FixedArray[u32,3]=fixed_new()
+  var stack: FixedArray[u32,8]=fixed_new()
+  var result: FixedArray[u32,2]=fixed_new()
+  nodes[2]=1
+  nodes[4]=8
+  nodes[5]=1
+  nodes[6]=1
+  nodes[7]=5
+  nodes[8]=1
+  nodes[9]=2
+  nodes[10]=1
+  nodes[11]=5
+  nodes[12]=3
+  nodes[15]=15
+  edges[0]=1
+  edges[1]=2
+  edges[2]=3
+  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit stack: stack.as_mut_slice(),edit result: result.as_mut_slice())!=2 or result[0]!=3 or result[1]!=1: return false
+  edges[2]=4
+  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit stack: stack.as_mut_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_bundled_source(tag: b"audio",attr: b"poster",positional: false)!=4 or cl_bundled_source(tag: b"video",attr: b"src",positional: false)!=2: return false
+  if cl_bundled_source(tag: b"image",attr: b"src",positional: false)!=0 or cl_bundled_source(tag: b"audio",attr: b"",positional: true)!=3: return false
+  result[0]=12
+  result[1]=22
+  if cl_image_svg_paths(s: b"./deck/a.svgdeck/a.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())!=1 or stack[0]!=2 or stack[1]!=10: return false
+  if cl_image_svg_paths(s: b"./deck/a.svgdeck/b.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())!=2 or stack[2]!=12: return false
+  result[1]=11
+  return cl_image_svg_paths(s: b"./deck/a.svg",ends: result.as_slice(),edit ranges: stack.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_visits() -> bool:
+  facets no_gc, fuel
+  var v: FixedArray[u32,14]=fixed_new()
+  var dst: FixedArray[u8,320]=fixed_new()
+  v[0]=1
+  v[2]=12
+  v[7]=1
+  v[9]=12
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice())!=8589934592: return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice())!=cl_assets_span(a: CL_NONE,b: 0): return false
+  v[13]=1
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice())!=8589934592: return false
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 2,edit dst: dst.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  let warning=cl_bundled_check(s: b"x",native: false,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())
+  if not dst.as_slice().eq_at(0,b"image source `x` on native hosts: the SVG parser refuses this file: bad."): return false
+  if cl_bundled_check(s: b"x",native: true,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())!=warning+2147483648: return false
+  return cl_bundled_check(s: b"x",native: true,refused: false,detail: b"bad",edit dst: dst.as_mut_slice())<2147483648 and dst.as_slice().eq_at(0,b"image source `x` on native hosts: bad.")
+
+@export_abi
+pub fn test_cl_assets_icon_names() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  ends[0]=1
+  ends[1]=2
+  let e=ends.as_slice()
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 1,form: b"b")!=CL_NONE: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 2,source: 2,form: b"b")!=CL_NONE: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"b")!=1: return false
+  if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"c")!=CL_NONE-1: return false
+  if cl_assets_duplicate(first: b"a",name: b"b",edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"`a` and `b` have identical icon sources: alias one to the other (`b = a`)"): return false
+  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/y")!=1 or cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/")!=CL_NONE: return false
+  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"a")!=0: return false
+  if not cl_icons_role_or_accessory(direct: false,role: b"info") or cl_icons_role_or_accessory(direct: false,role: b"other"): return false
+  if not cl_icons_role_or_accessory(direct: true,role: b"other"): return false
+  if cl_icons_used(used: b"ab",ends: e,name: b"a") or not cl_icons_used(used: b"ab",ends: e,name: b"x"): return false
+  if not cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"a") or cl_icons_kept(used: b"ab",ends: e,computed: false,name: b"c"): return false
+  if not cl_icons_kept(used: b"ab",ends: e,computed: true,name: b"c"): return false
+  if cl_assets_append_refused(text: b"aa",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2 or ranges[2]!=1 or ranges[3]!=2 or not dst.as_slice().eq_at(0,b"aa"): return false
+  if cl_assets_append_refused(text: b"a",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_dir(i: 3,edit dst: dst.as_mut_slice())==7 and dst.as_slice().eq_at(0,b"windows") and cl_assets_dir(i: 4,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_assets_icon_homes() -> bool:
+  facets no_gc, fuel
+  var roots: FixedArray[u32,2]=fixed_new()
+  var rows: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  roots[0]=3
+  roots[1]=6
+  rows[0]=CL_NONE
+  rows[1]=9
+  if cl_icons_home_of(line: 268435456,app: 7,packages: roots.as_slice(),params: rows.as_slice())!=cl_assets_span(a: 3,b: 6): return false
+  if cl_icons_home_of(line: 536870912,app: 7,packages: roots.as_slice(),params: rows.as_slice())!=cl_assets_span(a: CL_NONE,b: 9): return false
+  if cl_icons_home_of(line: 536870913,app: 7,packages: roots.as_slice(),params: rows.as_slice())!=cl_assets_span(a: 7,b: CL_NONE): return false
+  if cl_icons_non_apple_targets(text: b"iosweb",ends: roots.as_slice(),edit dst: rows.as_mut_slice())!=1 or rows[0]!=1: return false
+  if cl_icons_home_svg(root: b"/r",file: b"a",edit dst: dst.as_mut_slice())!=11 or not dst.as_slice().eq_at(0,b"/r/assets/a"): return false
+  if cl_icons_home_svg(root: b"/r/",file: b"/a",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"/a"): return false
+  if not cl_icons_home_leaves(package: true,root: true,reason: 2) or cl_icons_home_leaves(package: false,root: true,reason: 2): return false
+  if cl_icons_home_leaves(package: true,root: false,reason: 2) or cl_icons_home_leaves(package: true,root: true,reason: 1): return false
+  if cl_icons_home_read(package: false,owner: b"",file: b"a",reason: 4,detail: b"",edit dst: dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"the asset has no app directory"): return false
+  if cl_icons_home_read(package: true,owner: b"p",file: b"a",reason: 2,detail: b"",edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"the package `p`'s `assets/a` leaves the package"): return false
+  if cl_icons_home_read(package: false,owner: b"",file: b"a",reason: 1,detail: b"io",edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"`assets/a`: io"): return false
+  if cl_assets_svg_phase(has_file: false,root: false,package: true,file: b"|",stage: 3,bytes: 65537,template: true)!=0: return false
+  if cl_assets_svg_phase(has_file: true,root: false,package: true,file: b"|",stage: 3,bytes: 65537,template: true)!=1: return false
+  if cl_assets_svg_phase(has_file: true,root: true,package: true,file: b"|",stage: 3,bytes: 65537,template: true)!=2: return false
+  for i in 0..<3:
+    if cl_assets_svg_phase(has_file: true,root: true,package: true,file: b"x",stage: i,bytes: 65537,template: false)!=3+i: return false
+  for i in 1..<8:
+    if i==3: continue
+    let n=cl_assets_svg_message(code: i,name: b"x",package: false,owner: b"",file: b"a",why: b"why",fix: b"fix",edit dst: dst.as_mut_slice())
+    let t=dst.as_slice()
+    if n==CL_NONE or not t.eq_at(0,b"`x`: "): return false
+    if i==1 and not t.eq_at(5,b"an icon's SVG"): return false
+    if i==2 and not t.eq_at(5,b"an SVG's path"): return false
+    if i==4 and not t.eq_at(5,b"why"): return false
+    if i==5 and not t.eq_at(5,b"`assets/a`: why"): return false
+    if i==6 and not t.eq_at(5,b"`assets/a`: it is over 64 KiB"): return false
+    if i==7 and not t.eq_at(5,b"`assets/a`: a package's pictures"): return false
+  return true

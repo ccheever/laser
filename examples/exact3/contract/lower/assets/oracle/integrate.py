@@ -12,7 +12,20 @@ def stage(tree,work,oracle):
     ffi=copy/'asset-ffi'
     ffi.mkdir(exist_ok=True)
     (ffi/'Cargo.toml').write_text('[package]\nname="asset-ffi"\nversion="0.0.1"\nedition="2024"\n[lib]\npath="lib.rs"\n')
-    shutil.copy(work/'abi/assets.rs',ffi/'lib.rs')
+    # Observe entry in the generated wrappers only. Cargo still runs the
+    # original inline and external tests without any fixture injection.
+    def observed(m):
+        return m[0]+"""
+        static SEEN: std::sync::Once = std::sync::Once::new();
+        SEEN.call_once(|| {
+            if let Some(d) = std::env::var_os("ASSET_TRACE") {
+                std::fs::File::create(std::path::Path::new(&d).join("%s")).unwrap();
+            }
+        });""" % m[1]
+    code=(work/'abi/assets.rs').read_text()
+    code,hits=re.subn(r'(?m)^pub fn (cl_\w+)\([^\n]*\{',observed,code)
+    assert hits>0
+    (ffi/'lib.rs').write_text(code)
     (ffi/'build.rs').write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("ASSET_LIB").unwrap());
         println!("cargo:rustc-link-lib=static=assets");
@@ -57,15 +70,36 @@ def stage(tree,work,oracle):
     return copy
 
 def integrate(tree,work,oracle,run):
+    from harvest import runtime
+    stock=runtime(tree,work,oracle,run,'stock')
     copy=stage(tree,work,oracle)
     results={}
     for package in ['contract-lower','exact-core-eval']:
         cmd=['cargo','test','--offline','--locked','-p',package]
+        trace=work/'trace'/package
+        if trace.exists(): shutil.rmtree(trace)
+        trace.mkdir(parents=True)
+        os.environ['ASSET_TRACE']=str(trace)
         log=run(*cmd,cwd=copy,log=package)
         totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert totals and sum(int(n) for n,_ in totals)>0
         results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
         print(results[package],flush=True)
+        results[package]['entries']=sorted(p.name for p in trace.iterdir())
+    trace=work/'trace'/'supplement'
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['ASSET_TRACE']=str(trace)
+    adapted=runtime(copy,work,oracle,run,'adapted')
+    assert stock==adapted, 'compare stock.log with adapted.log'
+    entries=sorted(p.name for p in trace.iterdir())
+    seen=set(entries+results['contract-lower']['entries'])
+    assert {'cl_assets_sources','cl_assets_visit','cl_declare_color_profiles',
+            'cl_font_axes_read','cl_declare_fonts','cl_icon_svg_read','cl_icons_draws',
+            'cl_icons_read_confined','cl_images_hint','cl_assets_sound_step'} <= seen, seen
+    results['supplement']=dict(command='rustc --edition=2024 runtime.rs with each Cargo artifact set',
+        observations=len(stock.splitlines()),entries=entries)
+    print(len(stock.splitlines()),'matching runtime observations,',len(seen),'distinct adapter calls',flush=True)
     return results
 
 if __name__=='__main__':

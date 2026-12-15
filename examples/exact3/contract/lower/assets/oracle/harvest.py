@@ -4,12 +4,12 @@ def pieces(src,name,*spans):
     s=(src/(name+'.rs')).read_text()
     return '\n'.join(s[s.index(a):s.index(b,s.index(a)) if b else None] for a,b in spans)
 
-def harvest(lower,work,oracle,target,run,tree):
+def artifacts(tree,run,log):
     cmd=['cargo','build','--offline','--locked','--message-format=json','-p','contract-lower']
-    crates=['contract_lower','exact_kernel_style','contract_syntax','exact_plan','exact_svg_file','sha2','exact_forma','serde_json','exact_num']
+    crates=['contract_analyze','contract_types','contract_lower','exact_kernel_style','contract_syntax','exact_plan','exact_svg_file','sha2','exact_forma','serde_json','exact_num']
     libs={}
     libdirs=set()
-    for entry in run(*cmd,cwd=tree,log='oracle_build').splitlines():
+    for entry in run(*cmd,cwd=tree,log=log).splitlines():
         if not entry.startswith('{'): continue
         row=json.loads(entry)
         if row['reason']=='compiler-artifact':
@@ -24,11 +24,27 @@ def harvest(lower,work,oracle,target,run,tree):
             candidate=Path(row['out_dir'])/'schema.rs'
             if candidate.exists() and 'pub fn symbol_role(' in candidate.read_text():
                 schema=candidate
+    deps=['-Ldependency='+str(p) for p in sorted(libdirs)]
+    for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
+    return deps,vocab,schema
+
+def runtime(tree,work,oracle,run,log):
+    deps,_,_=artifacts(tree,run,log+'_build')
+    d=work/'runtime'
+    d.mkdir(exist_ok=True)
+    (d/'assets').mkdir(exist_ok=True)
+    fixture=json.loads((tree/'contract/lower/tests/fixtures/sounds.json').read_text())[0]
+    (d/'assets/good.wav').write_bytes(bytes.fromhex(fixture['hex']))
+    run('rustc','--edition=2024',oracle/'runtime.rs',*deps,'-Lnative=.', '-o',log,log=log+'_compile')
+    out=run('./'+log,log=log)
+    assert out.count('lower ')==10 and out.count('icon ')==4 and 'Ok([' in out and 'Err([' in out
+    return out
+
+def harvest(lower,work,oracle,target,run,tree):
+    deps,vocab,schema=artifacts(tree,run,'oracle_build')
     aliases=re.findall(r'^"([^"]+)" => Some\("',schema.read_text().split('pub fn symbol_role(')[1].split('_ => None')[0],re.M)
     assert len(aliases)==228
     (work/'roles.txt').write_text('\n'.join(aliases))
-    deps=['-Ldependency='+str(p) for p in sorted(libdirs)]
-    for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
     shutil.copy(oracle/'harvest.rs',work)
     for name in ['images','color_profile']:
         shutil.copy(lower/(name+'.rs'),work)
