@@ -11,7 +11,7 @@ fn sw_math_text(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w:
 		if c.err!=0 or n>src.len-c.p: return sw_reject(edit w:, e: 3)
 		t[i]=sw_span(p: c.p, n:)
 		c.p+=n
-	else:
+	if w.mode==1:
 		let n=sw_len(t[i])
 		if w.mode==1 and n>65535: return sw_reject(edit w:, e: 5)
 		let _=sw_put(edit b: dst, edit c:, x: as_u64(n), n: 2)
@@ -59,7 +59,9 @@ fn sw_walk(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: SwWi
 				tree[p+5]=cols
 				tree[p+6]-=1
 				continue
-			if p==0: return state.count
+			if p==0:
+				w.scans=state.used
+				return state.count
 			if tree[p+4]==10:
 				let close=tree[p+10]+1
 				let _=sw_link(edit tree:, edit state:, parent: p, tag: 3, slot: close)
@@ -138,6 +140,7 @@ fn sw_diagram(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], edit w: S
 pub fn sw_math_codec(src: Slice[u8], edit t: Slice[u64], edit dst: Slice[u8], mode: u32, diagram: bool) -> SwIO:
 	if mode==0 and src.len>16384: return SwIO(p: 0, err: 5)
 	var w=sw_wire(mode:, sandbox: false, end: src.len, q: sw_budget(false))
+	if mode==2: w.mode=3
 	var tree: FixedArray[u32, 9240]=fixed_new()
 	var count: u32=0
 	if diagram:

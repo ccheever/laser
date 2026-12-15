@@ -18,19 +18,19 @@ fn sw_flag(x: bool) -> SwValue:
 	if x: return SwValue(k: 1, x: 1)
 	return SwValue(k: 1, x: 0)
 
-fn sw_number(v: SwValue) -> f64:
+pub fn sw_number(v: SwValue) -> f64:
 	if v.k==0: return f64_from_bits(sw_canonical(v.x))
 	if v.k==1:
 		if v.x!=0: return 1.0
 		return 0.0
 	return sw_nan()
 
-fn sw_truth(v: SwValue) -> bool:
+pub fn sw_truth(v: SwValue) -> bool:
 	if v.k==2: return sw_len(v.x)!=0
 	let n=sw_number(v)
 	return sw_finite(n) and n!=0.0
 
-fn sw_value_equal(mem: Slice[u8], a, b: SwValue) -> bool:
+pub fn sw_value_equal(mem: Slice[u8], a, b: SwValue) -> bool:
 	if a.k!=b.k: return false
 	if a.k==2: return sw_same(b: mem, a: a.x, d: b.x)
 	if a.k==0: return sw_equal(x: a.x, y: b.x)
@@ -155,6 +155,8 @@ fn sw_validate(d, t: Slice[u64], edit g: SwGraph, start, max_calc: u32, series: 
 	return sw_scan(d:, t:, edit g:, start:, max_calc:, initial: 0, series:, check: true)
 
 fn sw_build(d: Slice[u64], edit g: SwGraph) -> u32:
+	let header=sw_headers(d:, frame: false, sandbox: false)
+	if header!=0: return header
 	g.n=as_u32(d[0])
 	if g.n>32: return 5
 	let n=g.n
@@ -396,3 +398,61 @@ fn sw_eval(d, t, values: Slice[u64], edit mem: Slice[u8], edit g: SwGraph, start
 		depth-=1
 	if g.err==0: g.err=12
 	return v
+
+// Top-level limits precede nested semantic failures. This pass only
+// navigates typed fields. The next pass checks their values in order.
+fn sw_headers(d: Slice[u64], frame, sandbox: bool) -> u32:
+	var g=sw_graph()
+	var p: u32=0
+	if frame:
+		p=3
+		let size=sw_len(d[d.len-1])
+		if size>65536 or (sandbox and size>16384): return 5
+	let n=as_u32(d[p])
+	if n>32: return 5
+	p+=1+n*3
+	let tables=as_u32(d[p])
+	if tables>4: return 5
+	p+=1
+	for i in 0..<tables:
+		p+=2+as_u32(d[p+1])
+		let rows=as_u32(d[p])
+		p+=1
+		for j in 0..<rows:
+			p+=1+2*as_u32(d[p])
+	let calcs=as_u32(d[p])
+	if calcs>64: return 5
+	p+=1
+	for i in 0..<calcs:
+		p=sw_skip(d:, t: d, edit g:, p: p+1)
+		if g.err!=0: return 7
+	let series=as_u32(d[p])
+	if series>4: return 5
+	if not frame: return 0
+	p+=1
+	for i in 0..<series:
+		p+=1
+		for j in 0..<4:
+			if j==2: p+=1
+			p=sw_skip(d:, t: d, edit g:, p:)
+			if g.err!=0: return 7
+	if d[p]>4096 or (sandbox and d[p]>512): return 5
+	return 0
+
+pub fn sw_check_expr(d, t: Slice[u64], cells, calcs, depth, scans: u32, series: bool) -> SwIO:
+	var g=sw_graph()
+	g.n=cells
+	g.tables=as_u32(d[1])
+	g.t0=2
+	g.scans=scans
+	let _=sw_scan(d:, t:, edit g:, start: 0, max_calc: calcs, initial: depth, series:, check: true)
+	return SwIO(p: g.scans, err: g.err)
+
+pub fn sw_show(src: Slice[u8], v: SwValue, edit b: Slice[u8]) -> SwIO:
+	if v.k==2:
+		var c=sw_io()
+		let _=sw_copy(edit b:, edit c:, src:, s: v.x)
+		return c
+	var g=sw_graph()
+	let _=sw_display(edit mem: b, edit g:, v:, fmt: 255)
+	return SwIO(p: g.pos, err: g.err)

@@ -30,9 +30,9 @@ for name,rows in groups.items():
 (scratch/'counts.json').write_text(__import__('json').dumps(dict(cases=records,groups={k:len(v) for k,v in groups.items()})))
 with (scratch/'replay.lsrk').open('w') as f:
  for name,rows in groups.items():
-    if name in ['math']:continue
     batch=40
     func='rows'
+    if name=='math':func=name
     if name in ['stream','graph']:batch=len(rows);func=name
     for i in range(0,len(rows),batch):
         part=rows[i:i+batch]

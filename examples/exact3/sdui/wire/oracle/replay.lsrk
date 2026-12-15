@@ -28,7 +28,7 @@ fn sw_replay(v: SwVector, src, expected: Slice[u8], edit t: Slice[u64], ans: Sli
 	let op=v.op
 	var a=sw_io()
 	if op==1:
-		a=sw_encode(src:, edit t:, sandbox:, checked: v.arg>=2, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
+		a=sw_encode(src:, edit t: t.take_mut(v.t), sandbox:, checked: v.arg>=2, edit dst: buf.as_mut_slice(), edit stack: stack.as_mut_slice())
 	if op==2:
 		var q=sw_budget(sandbox)
 		if v.arg>=2: q.items=0
@@ -187,4 +187,32 @@ fn sw_replay_graph(data: Slice[u8], count: u32) -> bool:
 		let size=v.w
 		for j in 0..<size:
 			if state[j]!=ans[j]: return false
+	return c.err==0 and c.p==data.len
+
+fn sw_replay_math(data: Slice[u8], count: u32) -> bool:
+	var c=sw_io()
+	var t: FixedArray[u64,1024]=fixed_new()
+	var ans: FixedArray[u64,1024]=fixed_new()
+	var output_words: FixedArray[u64,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var metrics: FixedArray[u32,1]=fixed_new()
+	for i in 0..<count:
+		let v=sw_vector(b: data, edit c:, edit t: t.as_mut_slice(), edit ans: ans.as_mut_slice())
+		let input=data.tail(v.src)
+		let output=data.tail(v.b)
+		let src=input.take(v.n)
+		let diagram=v.op==23
+		let d=sw_math_codec(src:, edit t: t.as_mut_slice(), edit dst: buf.as_mut_slice(), mode: 0, diagram:)
+		if d.err!=v.err: return false
+		if d.err!=0: continue
+		let e=sw_math_codec(src:, edit t: t.as_mut_slice(), edit dst: buf.as_mut_slice(), mode: 1, diagram:)
+		if e.err!=0 or e.p!=v.n or not sw_eq(b: buf.as_slice(), p: 0, text: src): return false
+		if v.op==21:
+			let empty=metrics.as_slice()
+			let a=sw_layout(src:, edit t: t.as_mut_slice(), size: as_u32(v.arg), bold: sw_len(v.arg)!=0, requests: false, metrics: empty.take(0), edit output_words: output_words.as_mut_slice(), edit text: buf.as_mut_slice())
+			if a.err!=0 or a.p!=v.w: return false
+			if not sw_eq(b: buf.as_slice(), p: 0, text: output.take(v.m)): return false
+			let n=v.w
+			for j in 0..<n:
+				if output_words[j]!=ans[j]: return false
 	return c.err==0 and c.p==data.len

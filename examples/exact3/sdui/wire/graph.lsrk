@@ -168,3 +168,24 @@ pub fn sw_turn(op, index: u32, defs: Slice[u8], d: Slice[u64], input: Slice[u8],
 	for i in 0..<size:
 		state[i]=stage[i]
 	return SwTurn(err: 0, changed: true, words: size, bytes: c.p)
+
+// Mutable snapshot and restore have the same representation. Both are
+// independent of the immutable expression and table storage.
+pub fn sw_snapshot(old: SwTurn, state: Slice[u64], live: Slice[u8], edit words: Slice[u64], edit data: Slice[u8]) -> SwTurn:
+	let n=old.words
+	if n>state.len or n>words.len or old.bytes>live.len or old.bytes>data.len: return sw_revoke(old:, err: 5)
+	var c=sw_io()
+	let _=sw_copy(edit b: data, edit c:, src: live, s: sw_span(p: 0, n: old.bytes))
+	for i in 0..<n:
+		words[i]=state[i]
+	return sw_revoke(old:, err: 0)
+
+pub fn sw_saved(d, state: Slice[u64], edit pairs: Slice[u64]) -> SwIO:
+	let n=as_u32(d[0])
+	if n>32 or 3*n+1>pairs.len or 2*n+1>state.len: return SwIO(p: 0, err: 5)
+	pairs[0]=as_u64(n)
+	for i in 0..<n:
+		pairs[i*3+1]=d[i*3+1]
+		pairs[i*3+2]=state[i*2+1]
+		pairs[i*3+3]=state[i*2+2]
+	return SwIO(p: n, err: 0)

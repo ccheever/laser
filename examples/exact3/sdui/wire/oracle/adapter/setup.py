@@ -35,3 +35,22 @@ path="{r}/sdui/wire/tests/sdui_wire.rs"
 ''')
 if (a/'Cargo.lock').exists():shutil.copyfile(a/'Cargo.lock',s/'Cargo.lock')
 else:shutil.copyfile(r/'Cargo.lock',s/'Cargo.lock')
+
+# Reuse data declarations verbatim, never impl blocks or functions.
+skip={'StylePresetTable','WidgetGraphMutableState','WidgetCellGraph','StreamDecoder','PushStreamDecoder'}
+with (s/'decls.rs').open('w') as f:
+    for source in sorted((r/'sdui/wire/src').glob('*.rs')):
+        text=source.read_text()
+        for decl in re.findall(r'(?ms)^pub const [A-Z_0-9]+: .*?;\n',text):
+            f.write(decl)
+        for decl,name in re.findall(r'(?ms)^((?:#\[[^\n]+\]\n)*pub (?:struct|enum|trait) (\w+)(?:;| \{\n.*?^\}))',text):
+            if name in skip:continue
+            f.write(decl+'\n')
+            if name=='WireError':
+                tags=re.findall(r'^    (\w+),',decl,re.M)
+                f.write('const ERRORS:&[WireError]=&['+','.join('WireError::'+x for x in tags)+'];\n')
+            if '#[repr(u8)]' in decl:
+                tags=re.findall(r'^    (\w+) = (\d+),',decl,re.M)
+                body='k::sw_kind_tag(x.into())' if name=='NodeKind' else f'k::sw_tag(x.into(),{len(tags)})'
+                arms=','.join(f'{v}=>Some(Self::{t})' for t,v in tags)
+                f.write(f'impl {name} {{pub fn from_tag(x:u8)->Option<Self>{{match {body}.unwrap(){{{arms},_=>None}}}}}}\n')
