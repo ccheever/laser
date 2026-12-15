@@ -70,6 +70,9 @@ Each writer owns a single coverage table. The lead owns [checks](checks/coverage
 and [sources](sources/coverage.csv). No credit accrues from
 passing a Rust test that uses another group's original implementation.
 
+* `python3 oracle/test_combined.py` exercises nested imports and the
+  rejection of two different definitions of a transitive provider.
+  It uses LASER and CARGO_TARGET_DIR from the build environment.
 * `./check.sh replay` compares the frozen vectors on the three test arms.
 * `./check.sh k-only` also verifies with Lean and runs wasm32 under Node.
   Neither replay option needs Rust sources.
@@ -90,7 +93,7 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 323 | 0 | 0 |
+| lead | 308 | 0 | 0 | 415 | 0 | 0 |
 | checks | 680 | 932 | 472 | 490 | 197 | 15 |
 | sources | 413 | 710 | 416 | 367 | 209 | 0 |
 

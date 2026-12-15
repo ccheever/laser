@@ -37,8 +37,12 @@ the lead uses the top-level K files in name order. Keep tests in
 oracle/. Put named public imports first in each file and use a single
 unchanged copy of any dependency. The build stages dependencies and
 types before group code, then emits the combined root module. Repeated
-imports from the same provider are coalesced. Cross-group imports
-resolved in the root module are omitted there. Only private helpers,
+imports from the same provider are coalesced. Resolve sibling and
+vendor paths relative to the importing file. Nested providers are
+copied recursively into scratch with file-local imports. A conflicting
+provider with the same basename fails the build. Imports of another
+file in the same sources.order and cross-group imports resolved in the
+root module are omitted there. Only private helpers,
 private sums, owners and compound records used outside their defining
 file still need a local join. Such a join belongs to its writer. If
 a provider requires an unusual assembly step, document its files and

@@ -10,10 +10,32 @@ import shlex
 import shutil
 import subprocess
 import tempfile
-from records import exercise, declarations
+from records import exercise
 
 
-def module(group, dest):
+IMPORT=re.compile(r'^from "([^"]+)" import (.+)$',re.M)
+
+
+def dependency(path,dest,seen):
+    """Stage nested vendor imports once. Only rewrite the import paths in scratch."""
+    path=path.resolve()
+    if path in seen:
+        return
+    seen.add(path)
+    name=path.name
+    target=dest/name
+    def resolve(match):
+        child=path.parent/match[1]
+        if child.is_file():
+            dependency(child,dest,seen)
+        return f'from "{child.name}" import {match[2]}'
+    content=IMPORT.sub(resolve,path.read_text()).encode()
+    if target.exists() and target.read_bytes()!=content:
+        raise ValueError(f"{path} conflicts with another provider named {name}")
+    target.write_bytes(content)
+
+
+def module(group, dest, groups):
     name=group.name
     stage=group/"oracle/stage.py"
     if name in ("checks","sources") and stage.exists():
@@ -31,10 +53,21 @@ def module(group, dest):
     if not files:
         raise ValueError(f"{name} has no K implementation yet")
     source=[]
+    local={f.resolve() for f in files if f.name!="types.lsrk"}
+    seen=set()
     for f in files:
         if f.name=="types.lsrk" and f.read_bytes()==Path("types.lsrk").read_bytes():
             continue
-        source.append(f.read_text())
+        def relocate(match):
+            path=f.parent/match[1]
+            if path.resolve() in local or path.stem in groups:
+                return ""
+            if path.is_file():
+                dependency(path,dest,seen)
+            elif (group/match[1]).is_file():
+                dependency(group/match[1],dest,seen)
+            return f'from "{path.name}" import {match[2]}'
+        source.append(IMPORT.sub(relocate,f.read_text()))
     return "\n".join(source)
 
 
@@ -47,7 +80,7 @@ def assemble(groups,dest,report):
         group=Path(name)
         stage=dest/("group_"+name)
         stage.mkdir()
-        src=module(group,stage)
+        src=module(group,stage,groups)
         for f in stage.glob("*.lsrk"):
             target=dest/f.name
             if target.exists() and target.read_bytes()!=f.read_bytes():
@@ -56,7 +89,7 @@ def assemble(groups,dest,report):
         exports[name]=re.findall(r"^pub fn (\w+)\(",src,re.M)
         body=[]
         for line in src.splitlines():
-            item=re.fullmatch(r'from "([^"]+)" import (.+)',line)
+            item=IMPORT.fullmatch(line)
             if not item:
                 body.append(line)
                 continue
@@ -64,8 +97,6 @@ def assemble(groups,dest,report):
             leaf=Path(provider).name
             if leaf.removesuffix(".lsrk") in groups:
                 continue
-            if not (dest/leaf).exists() and (group/provider).is_file():
-                shutil.copyfile(group/provider,dest/leaf)
             for symbol in names.split(","):
                 if symbol.strip() not in imports[leaf]:
                     imports[leaf].append(symbol.strip())
