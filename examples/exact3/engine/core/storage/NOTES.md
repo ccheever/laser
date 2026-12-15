@@ -53,3 +53,27 @@ Bytes and UTF-8 fields refer to spans within that original input. Integers
 use raw little-endian bits. Encode accepts one value per descriptor, a
 payload slice loan and a mutable destination slice. A short destination
 is untouched and the result gives the number of additional bytes needed.
+
+## Index and byte tables
+
+Allocate `core_index_store()` and four empty arenas per forest, for
+`CoreDirNode`, u32 links, `CoreIndexEntry` and u8 keys. The index's
+directory maps the seeded hash to a collision chain. Copy a root with
+`core_keyed_index_clone` and consume it with `core_keyed_index_drop`.
+Work counts include hashed bytes, directory requests and probes.
+The clone retains each collision head, so writes can split a shared
+chain without exposing the edit to an earlier root.
+
+`core_byte_table_new` returns the status in the table record. Give
+the table its own index arenas, a u32 free stack and a u8 row arena.
+A lookup result holds a byte offset within that arena. The stride
+rounds up to the requested alignment. The interface does not expose
+a physical pointer. Use `core_byte_table_copy` for an exact-length
+destination. Delta encoding appends to a separate u8 arena.
+
+The three-arm inputs and additional native cases are listed in
+[evidence.json](evidence.json). Index and descriptor traces run in
+full on all arms. The large pool, tree and table traces use generated
+native bindings. The storage paths remain partial at rung 2 because
+the session still supplies Rust typed ownership, async scheduling and
+physically aligned borrows.

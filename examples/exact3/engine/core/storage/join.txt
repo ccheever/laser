@@ -2,3 +2,5 @@ shared.lsrk
 directory.lsrk
 ordered.lsrk
 wire.lsrk
+index.lsrk
+table.lsrk

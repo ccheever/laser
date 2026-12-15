@@ -35,6 +35,18 @@
     "wire": {
       "bytes": 55946,
       "sha256": "8770bc32121e0e0f7dad6f0ab26984a7c539b998e5d15710258dec7e02e7fd26"
+    },
+    "index": {
+      "bytes": 931,
+      "sha256": "a50b21d65ef8b259da891f2ad7137c33b151bd0443a1d661224fa73bd8749c18"
+    },
+    "table": {
+      "bytes": 37016,
+      "sha256": "a0b234866138e0e8174b1722f8674df9f605263abab655819f04c82e9043ff0e"
+    },
+    "full_table": {
+      "bytes": 1578282,
+      "sha256": "186850f313e1e53e998fa19c30278cf1d9b76b399f9940fdb2a3ee270d6e6808"
     }
   },
   "mutations": [
@@ -132,14 +144,68 @@
       "test": "test_core_storage_wire",
       "before": "codec.fields_decoded+=as_u64(n)",
       "after": "codec.fields_decoded+=0"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "index.work+=1+as_u64",
+      "after": "index.work+=2+as_u64"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "key:)!=0: return CORE_MALFORMED_RECORD",
+      "after": "key:)!=0: return CORE_ALLOCATION_REFUSED"
+    },
+    {
+      "test": "test_core_index_collision",
+      "before": "keys.at(entry.offset+i)!=key[i]",
+      "after": "false"
+    },
+    {
+      "test": "test_core_storage_index",
+      "before": "entry.refs+=1",
+      "after": "entry.refs+=2"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "rows[offset+i]=bytes[i]\n\treturn 0\n\nfn core_byte_table_erase",
+      "after": "rows[offset+i]=0\n\treturn 0\n\nfn core_byte_table_erase"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "dst[mark+2]=1",
+      "after": "dst[mark+2]=0"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "dst[i]=rows.at(offset+i)",
+      "after": "dst[i]=0"
+    },
+    {
+      "test": "test_core_storage_table",
+      "before": "(align&(align-1))!=0",
+      "after": "align==0"
     }
   ],
+  "production_sha256": "57dd09f81c247b68c7a9d5ea94c3b089da5106eeb6773b76a08f8e26d17a9884",
+  "command": "bash storage/check.sh",
+  "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
+  "replay": "$LASER test store.lsrk --target=native64 --json",
+  "full_inputs": "native emitted bindings",
+  "three_arm_inputs": [
+    "pool",
+    "short_directory",
+    "short_ordered",
+    "cost",
+    "wire",
+    "index",
+    "table"
+  ],
   "lean": {
-    "lean_total_sites": 703,
-    "lean_approved_sites": 337
+    "lean_total_sites": 1002,
+    "lean_approved_sites": 519
   },
   "tests": {
-    "passed": 6,
+    "passed": 9,
     "failed": 0,
     "arms": [
       "native-o3",

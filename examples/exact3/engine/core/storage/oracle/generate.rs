@@ -95,7 +95,11 @@ fn pool(n: u32, name: &str) {
     save(name, &b);
 }
 fn release(d: directory::Directory<u64>, b: &mut Vec<u8>) {
-    use std::{future::Future, pin::pin, task::{Context, Waker}};
+    use std::{
+        future::Future,
+        pin::pin,
+        task::{Context, Waker},
+    };
     let mut op = pin!(d.drop_with_async(async |v| stepped::observe(v)));
     let mut context = Context::from_waker(Waker::noop());
     assert!(op.as_mut().poll(&mut context).is_ready());

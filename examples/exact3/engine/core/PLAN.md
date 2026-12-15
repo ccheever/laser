@@ -110,8 +110,9 @@ The 15 directories retain the inventory IDs below. B and C share
 `storage/` with B first. J1 and G share `geometry/` with J1 first.
 The completed 770-line A assignment keeps its existing directory.
 All other assignments span 1,462 to 4,871 lines.
-The lead takes storage, the open prerequisite with the most direct
-consumers. Group state records staffing. The CSV tracks proof and
+The lead owns the completed storage assignment, the prerequisite with
+the most direct consumers. See [storage/NOTES.md](storage/NOTES.md)
+for the callable interfaces. Group state records staffing. The CSV tracks proof and
 partial implementations separately.
 
 All groups can start now with the frozen records and oracle harvesting.

@@ -62,10 +62,12 @@ the importable subset, group manifests and integration procedure.
   bounded buffers to the same viewport algorithm. Native byte and slot
   arenas require runtime support absent on this Wasm target.
 
-- Storage owns handles for word payloads, persistent sparse directories, ordered maps and the binary codec.
+- Storage owns handles for word payloads, persistent sparse directories,
+  ordered maps, binary records, keyed indices and byte-table rows.
   See [storage/NOTES.md](storage/NOTES.md) for the loan and release rules.
   These owners have separate differential checks. The integrated adapter
-  still uses Rust's generic storage.
+  still uses Rust's generic storage. The table aligns byte offsets.
+  Rust provides physical alignment and a borrow of the actual row.
 
 ### Evidence boundaries
 
@@ -84,9 +86,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 1,620 lines of harness and measurement
+`oracle/` and `check.sh` contain 1,651 lines of harness and measurement
 code outside `oracle/adapter/`, which has 362 lines of adapter scaffolding.
-The storage check and its oracle contribute another 923 lines.
+The storage check and its oracle contribute another 1,260 lines.
 These counts exclude generated code. Neither is counted as ported source.
 
 ## Interface contract

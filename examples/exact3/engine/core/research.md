@@ -258,3 +258,19 @@ checks all padding and gaps, tags, lengths, offsets, identifiers, Boolean
 bytes and UTF-8 before lending a view. Decode increments the debug count
 only after successful publication. The 55,946-byte trace includes the
 matching but unaligned descriptor and record from shipped_ir.
+
+The index uses a session-seeded 64-bit mixer and compares full key bytes
+in collision chains. Removal moves the last entry into the vacated
+position to preserve subsequent probe counts. A snapshot retains a
+reference to each bucket head. This adds a traversal at clone time.
+Erasure recycles key blocks and row offsets. The table stores fixed
+strides, so alignment applies to offsets. The K compiler cannot express
+the original borrow of a physically aligned row. See BLOCKERS.md.
+
+Nine storage tests passed on all three builds and 27 mutations failed
+their designated tests. The emitted bindings matched 2,506,567 bytes
+across short and long traces. Lean approved 519 of 1,002 storage replay
+sites. The current native production join of A and storage approved
+415 of 825. A first version of the row replay failed the Lean cutpoint
+check. Moving one row's probe to a separate helper passed with the
+same field, byte, offset and count comparisons.

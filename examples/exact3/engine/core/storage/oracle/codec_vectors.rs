@@ -168,7 +168,72 @@ fn table(n: u64, name: &str) {
     }
     save(name, &b);
 }
+fn key_cases() {
+    let mut b = Vec::new();
+    let mut index = KeyedIndex::new(89);
+    let mut snap = index.clone();
+    let cases: &[&[u8]] = &[b"abca", b"abcb", b"", b"0123456789abcdefZ", &[0; 31]];
+    for (op, slot) in [
+        (0, 0),
+        (0, 1),
+        (0, 2),
+        (0, 3),
+        (0, 4),
+        (0, 2),
+        (1, 2),
+        (1, 4),
+        (3, 0),
+        (2, 1),
+        (2, 0),
+        (2, 1),
+        (2, 4),
+        (4, 1),
+        (4, 0),
+        (0, 0),
+        (1, 1),
+        (2, 2),
+        (4, 2),
+        (2, 3),
+        (2, 0),
+        (4, 4),
+        (4, 3),
+        (0, 4),
+        (1, 4),
+    ] {
+        let key = cases[slot];
+        let value = b.len();
+        let got = match op {
+            0 => match index.insert(key, value) {
+                Ok(()) => Some(0),
+                Err(CoreFault::MalformedRecord) => Some(14),
+                Err(e) => panic!("{e:?}"),
+            },
+            1 => index.lookup(key),
+            2 => index.erase(key),
+            3 => {
+                snap = index.clone();
+                None
+            }
+            _ => snap.lookup(key),
+        };
+        b.push(op);
+        b.push(key.len() as u8);
+        b.extend(key);
+        word(&mut b, value as u64);
+        word(&mut b, got.map_or(u64::MAX, |v| v as u64));
+        word(
+            &mut b,
+            if op == 4 {
+                snap.operations()
+            } else {
+                index.operations()
+            },
+        );
+    }
+    save("index", &b);
+}
 pub fn generate() {
+    key_cases();
     use FieldValue as V;
     use WireKind::*;
     let mut b = vec![];
@@ -181,11 +246,17 @@ pub fn generate() {
     bad[28] = 5;
     bad[8] += 1;
     bad.insert(40, 0);
-    assert_eq!(codec.decode(&unaligned, &bad), Err(CoreFault::MalformedRecord));
+    assert_eq!(
+        codec.decode(&unaligned, &bad),
+        Err(CoreFault::MalformedRecord)
+    );
     header(&mut b, &unaligned, &bad, &[], 2);
     check(&mut b, &desc(8, 1, vec![f(1, I64, 4, 8)]), &[V::I64(-1)]);
-    check(&mut b, &desc(8, 1, vec![f(1, U32, 0, 4), f(2, Bytes, 3, 8)]),
-          &[V::U32(8), V::Bytes(&[0,1])]);
+    check(
+        &mut b,
+        &desc(8, 1, vec![f(1, U32, 0, 4), f(2, Bytes, 3, 8)]),
+        &[V::U32(8), V::Bytes(&[0, 1])],
+    );
     check(&mut b, &d, &[V::U32(0), V::Utf8(&"x".repeat(41))]);
     check(&mut b, &d, &[V::U32(1)]);
     check(&mut b, &d, &[V::Bool(true), V::Utf8("ok")]);
