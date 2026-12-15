@@ -384,3 +384,25 @@ pub fn test_ec_path_digest() -> bool:
 	if not ec_hash(op: 2, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
 	if base_hex(s: d.as_slice(), edit dst: hex.as_mut_slice())!=64: return false
 	return base_compare(a: hex.as_slice(), b: b"bd1a87f57b7f9166f6da82e7e39737bac9f4ed17870e086313fd045d5acc5b57")==0
+
+fn ec_cargo_test(s: Slice[u8], mode: u32, expected: Slice[u8], error: u32) -> bool:
+	var e: FixedArray[u32, 312]=fixed_new()
+	var text: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	let n=ec_cargo(s:, root: b"/t", mode:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if error!=0: return n==error
+	return n==expected.len and base_compare(a: dst.as_slice().take(n), b: expected)==0
+
+pub fn test_ec_cargo_reader() -> bool:
+	let s=b"[package]\n\"na\\u006de\" = 'pkg'\n[dependencies]\nx = {\n path = 'folder#1',\n}\ny.path=1\n[build-dependencies.dev]\npath='b'\n[target.'cfg(unix)'.dependencies.test]\npath='t'\n[patch.other.a]\npath='p'"
+	if not ec_cargo_test(s:, mode: 0, expected: b"pkg", error: 0): return false
+	if not ec_cargo_test(s:, mode: 1, expected: b"folder#1\x00b\x00t\x00p\x00", error: 0): return false
+	if not ec_cargo_test(s:, mode: 2, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"[patch.crates-io]\nx={path='p'}\n", mode: 2, expected: b"[patch.crates-io]\nx={path=\"/t/p\"}\n", error: 0): return false
+	if not ec_cargo_test(s: b"patch.crates-io=1", mode: 2, expected: b"", error: STYLE_BAD-2): return false
+	if not ec_cargo_test(s: b"name='x'", mode: 0, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"package.name=1", mode: 0, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"[other]", mode: 2, expected: b"", error: 0): return false
+	if not ec_cargo_test(s: b"target=1\npatch=2", mode: 1, expected: b"", error: 0): return false
+	return ec_cargo_test(s: b"[package]\nname='one'\nname='two'", mode: 0, expected: b"", error: STYLE_BAD)

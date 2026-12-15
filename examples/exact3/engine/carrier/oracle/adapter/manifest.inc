@@ -2,9 +2,21 @@ fn manifest_part(text: &str, base: &Path, mode: u32) -> Result<String, String> {
     let root = base.as_os_str().as_encoded_bytes();
     let mut dst = vec![0; (text.len() + root.len() + 128) * 8];
     let mut buf = vec![0; text.len() + root.len() + 2];
-    let n = ffi::ec_manifest(text.as_bytes(), root, mode, &mut dst, &mut buf).unwrap();
+    let mut events = vec![0; 13 * (text.len() + 2)];
+    let mut decoded = vec![0; text.len()];
+    let n = ffi::ec_cargo(
+        text.as_bytes(),
+        root,
+        mode,
+        &mut events,
+        &mut decoded,
+        &mut dst,
+        &mut buf,
+    )
+    .unwrap();
     match n {
         u32::MAX => Err("invalid Cargo manifest".into()),
+        4294967293 => Err("Cargo requires a table for crates.io patches".into()),
         4294967294 => Err("Cargo patch paths must be strings".into()),
         _ => {
             dst.truncate(n as usize);
