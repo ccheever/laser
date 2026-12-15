@@ -965,3 +965,13 @@ mutations, 131 were rejected. Two weaken preconditions only. The
 343-source target check passed with 13,502 approvals, 7,563 residuals
 and five Wasm calls. See joined-world-lock.json. The world writer still
 owns adoption and the whole-file check.
+
+## World staging
+
+Nine staging tests passed per target. The suite rejected 116 of 119
+mutations. Two relax preconditions, and the extra separator in the third
+is overwritten by the first suffix byte. The 344-source joined graph
+passed with 13,515 approvals, 7,570 residuals and five Wasm calls.
+See joined-world-stage.json. Product, lockfile and staging now have
+published interfaces. Their 1,688 lines overlap and remain with the
+world writer.

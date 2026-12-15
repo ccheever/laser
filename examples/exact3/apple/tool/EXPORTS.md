@@ -130,3 +130,7 @@ result, including after a successful rename.
 ## World lockfile selection
 
 `shared/world_lock.lsrk` publishes `AtWorldLockChoice` and `at_world_lock_new`, `at_world_lock_find`, `at_world_lock_path`, `at_world_lock_advance` and the three-word `at_world_lock_step` ABI. The app lockfile wins over the game workspace. An existing output is never replaced. A failed copy propagates its original error.
+
+## World staging
+
+`shared/world_stage.lsrk` publishes `AtWorldStaging(directory, manifest, source, action, failure)`, `at_world_stage_new`, `at_world_stage_find`, `at_world_stage_advance`, `at_world_stage_manifest` and `at_world_stage_path`. The path routine accepts raw Unix bytes. Kinds 1 through 7 select the table directory, manifest, source, output lock, app lock, game lock and isolated object. Negative sizes request a larger buffer with no writes.

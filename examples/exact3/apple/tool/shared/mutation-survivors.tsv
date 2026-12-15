@@ -18,3 +18,6 @@ shared/world_product.lsrk	20	and	or	Only weakens the directory validity requirem
 shared/world_product.lsrk	32	and	or	Only weakens the two-handle precondition. A successful child supplies a name and a byte slot before either is attached.
 shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition between app and game. Every admitted input already has both source handles and a destination.
 shared/world_lock.lsrk	12	and	or	Only relaxes the new choice precondition for the destination. No missing path is admitted by the published contract.
+shared/world_stage.lsrk	11	and	or	Only relaxes the directory and manifest validity requirement. Every legal call supplies both.
+shared/world_stage.lsrk	11	and	or	Only relaxes the source path requirement. All three paths exist in the job table before construction.
+shared/world_stage.lsrk	43	start!=as_i64(base.len)	true	All seven suffixes are nonempty. If a separator is unnecessary the first byte of the suffix overwrites that byte immediately. The destination capacity check precedes both writes.
