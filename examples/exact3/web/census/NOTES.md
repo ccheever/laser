@@ -46,3 +46,13 @@ For diagnostics, pass the plan's per-node binding or handler ids in row
 order to web_census_owner, with exclusive end offsets. Use the same
 convention for web_census_replacements over per-binding hatch kinds.
 Apply the returned one-based substitutions only after success.
+
+For editor checks, web_census_begin(epoch, handle, edit state) and
+web_census_complete(epoch, serial, handle, status, edit state) take five
+u64 words of retained state. The session owner should provide a mapped
+plan and SourceMap under the same handle at operation 2. Publication
+should supply the non-writing release prepare_checked result for that
+pair at operation 3. A reply carries status 0 for success or 5 for a
+domain refusal. See repro/admission.lsrk for both paths. Neither the
+editor nor the census can reconstruct the prepared warnings or findings
+from the plan alone.
