@@ -7,17 +7,17 @@
   "rung1": {
     "command": "laser verify views.lsrk --lean --target=TARGET --json + laser build --lean --release",
     "native64": {
-      "approved": 1,
-      "residual": 0
+      "approved": 312,
+      "residual": 248
     },
     "wasm32": {
-      "approved": 1,
-      "residual": 0
+      "approved": 312,
+      "residual": 248
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk",
-    "vectors": 80,
-    "tests": 2
+    "vectors": 716,
+    "tests": 38
   }
 }

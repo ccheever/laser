@@ -157,12 +157,21 @@ impl Slab {
         unsafe { ptr.write_bytes(0, HEAD) };
         Slot { ptr, id }''')
     s = body(s, 'retain', '''
-        let mut slab = self.slab.borrow_mut();
-        for slot in slots.iter().map(Cell::get) {
-            if !slot.ptr.is_null() {
-                assert!(slab.session().gs_retain(0, slot.id).unwrap());
-            }
-        }''')
+        if slots.is_empty() { return; }
+        // Pack only ids for the loan. No row pointer crosses the ABI.
+        let mut small = [u32::MAX; 64];
+        let mut large;
+        let ids = if slots.len() <= small.len() {
+            &mut small[..slots.len()]
+        } else {
+            large = vec![u32::MAX; slots.len()];
+            &mut large[..]
+        };
+        for (id, cell) in ids.iter_mut().zip(slots) {
+            let slot = cell.get();
+            if !slot.ptr.is_null() { *id = slot.id; }
+        }
+        assert!(self.slab.borrow_mut().session().gs_retain_table(0, ids).unwrap());''')
     s = body(s, 'release', '''
         if slot.ptr.is_null() { return; }
         let effect = self.slab.borrow_mut().session().gs_release(0, slot.id).unwrap();

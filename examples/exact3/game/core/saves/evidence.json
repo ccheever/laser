@@ -1,0 +1,23 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "rung1": {
+    "command": "laser verify --lean and laser build --lean --release per target",
+    "native64": {
+      "approved": 4,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 4,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "command": "cargo build --offline --locked --release, rustc -O record.rs, cmp, laser test replay.lsrk",
+    "passed": 70,
+    "mutations_refused": 1
+  }
+}

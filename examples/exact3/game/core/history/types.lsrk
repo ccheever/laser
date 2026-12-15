@@ -1,0 +1,86 @@
+// Findings borrow column names from the immutable schema. Only the
+// fields of the indicated variant are live. Both ratios carry f32 bits.
+sum GcHistoryFindingKind:
+	HighCopyAmplification
+	SparseColumn
+
+record GcCopyFinding:
+	kind: GcHistoryFindingKind
+	component: GcSpan
+	bytes_copied: u64
+	projected_64_row_bytes: u64
+	amplification: f32
+	live_rows: u32
+	allocated_pages: u32
+	occupancy: f32
+	row_bytes: u64
+
+record GcCopyAudit:
+	columns: GcSpan
+	findings: GcSpan
+
+// Stamp zero belongs to the vacant slot. The session never recycles a
+// stamp, even when the last checkpoint holding its predecessor is gone.
+fn gc_history_issue(edit serial: u64) -> GcLifetime:
+	if serial==GC_HISTORY_NONE: return GcLifetime(stamp: 0)
+	serial+=1
+	return GcLifetime(stamp: serial)
+
+@export_abi
+pub fn gc_history_equal(a, b: u64) -> bool:
+	return a==b
+
+fn gc_history_number(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+	if pos>dst.len: return GD_NONE
+	let size=gd_decimal(edit dst: dst.tail_mut(pos), n:)
+	if size==0: return GD_NONE
+	return pos+size
+
+// Return only the publishable prefix. GD_NONE discards all scratch.
+// 0..8 follow GcRefused order. The content provider renders its fragment,
+// and the data provider renders the DecodeError before this call.
+@export_abi
+pub fn gc_history_display(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[u8]) -> u32:
+	if not gd_utf8(text): return GD_NONE
+	if tag==0: return gd_copy(edit dst:, at: 0, src: text)
+	if tag==1:
+		var p=gd_copy(edit dst:, at: 0, src: b"player ")
+		p=gc_history_number(edit dst:, pos: p, n: a)
+		p=gd_copy(edit dst:, at: p, src: b" action `")
+		p=gd_copy(edit dst:, at: p, src: text)
+		return gd_copy(edit dst:, at: p, src: b"` exceeds 256 buffered actions; consume presses or bind fewer actions")
+	if tag==2:
+		var p=gd_copy(edit dst:, at: 0, src: b"an input for tick ")
+		p=gc_history_number(edit dst:, pos: p, n: a)
+		p=gd_copy(edit dst:, at: p, src: b" cannot be admitted at tick ")
+		p=gc_history_number(edit dst:, pos: p, n: b)
+		return gd_copy(edit dst:, at: p, src: b": stamp it with a tick that has not run")
+	if tag==3:
+		var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")
+		p=gc_history_number(edit dst:, pos: p, n: a)
+		p=gd_copy(edit dst:, at: p, src: b" is at or before the confirmed tick ")
+		p=gc_history_number(edit dst:, pos: p, n: b)
+		return gd_copy(edit dst:, at: p, src: b": what left the world then cannot be taken back; open the checkpoint as a new history")
+	if tag==4: return gd_copy(edit dst:, at: 0, src: b"the checkpoint belongs to another history: `open` it, or restore the simulation it was taken from")
+	if tag==5: return gd_copy(edit dst:, at: 0, src: b"the checkpoint belongs to another recording: finish or drop the recording first, or restore a checkpoint taken during it")
+	if tag==6:
+		var p=gd_copy(edit dst:, at: 0, src: b"tick ")
+		p=gc_history_number(edit dst:, pos: p, n: a)
+		p=gd_copy(edit dst:, at: p, src: b" has not run (the next is ")
+		p=gc_history_number(edit dst:, pos: p, n: b)
+		return gd_copy(edit dst:, at: p, src: b"), so it cannot be confirmed")
+	if tag==7: return gd_copy(edit dst:, at: 0, src: b"the delivery was made for another history: make one with `Delivery::new` for this simulation's lifetime")
+	if tag==8:
+		var p=gd_copy(edit dst:, at: 0, src: b"an event of arguments does not decode as the game's `Args` (")
+		p=gd_copy(edit dst:, at: p, src: text)
+		return gd_copy(edit dst:, at: p, src: b"): queue the bytes `data::encode` gives for a value of that type, or call `set_args`")
+	if tag==9:
+		var p=gd_copy(edit dst:, at: 0, src: b"a fork would copy ")
+		p=gc_history_number(edit dst:, pos: p, n: a)
+		p=gd_copy(edit dst:, at: p, src: b" bytes of the capability `")
+		p=gd_copy(edit dst:, at: p, src: text)
+		p=gd_copy(edit dst:, at: p, src: b"`, past its budget of ")
+		p=gc_history_number(edit dst:, pos: p, n: b)
+		return gd_copy(edit dst:, at: p, src: b"; raise `ForkBudget::bytes`, or fork a world without it")
+	if tag==10: return gd_copy(edit dst:, at: 0, src: b"Lifetime")
+	return GD_NONE

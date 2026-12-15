@@ -86,3 +86,12 @@ pub fn test_gc_content_private_row_bounds() -> bool:
 	if gc_content_row_equal(rows: rows.as_slice(), data: b"aa", i: 0, old: rows.as_slice(), previous: b"a", j: 0): return false
 	if gc_content_row_equal(rows: rows.as_slice(), data: b"a", i: 0, old: rows.as_slice(), previous: b"aa", j: 0): return false
 	return gc_content_row_equal(rows: rows.as_slice(), data: b"aa", i: 0, old: rows.as_slice(), previous: b"aa", j: 0)
+
+pub fn test_gc_content_private_registration() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	var short: FixedArray[u64, 5]=fixed_new()
+	if gc_registration_computed(edit plan: short.as_mut_slice(), id: 8, slot: 2, codec: 11, args: 5, maker: 3): return false
+	if not gc_registration_computed(edit plan: words.as_mut_slice(), id: 8, slot: 2, codec: 11, args: 5, maker: 3): return false
+	if words[0]!=8 or words[1]!=2 or words[2]!=0 or words[3]!=11 or words[4]!=5 or words[5]!=3: return false
+	if not gc_registration_supplied(edit plan: words.as_mut_slice(), id: 9, slot: 7, codec: 2, resolver: 1): return false
+	return words[0]==9 and words[1]==7 and words[2]==1 and words[3]==2 and words[4]==0 and words[5]==1

@@ -1,0 +1,332 @@
+// Frozen block exchange schema v1. See PLAN.md for tag and table domains.
+// Handles address session rows. They carry no ownership on their own.
+pub record LbSpan:
+	start: u32
+	count: u32
+
+pub record LbBandEdges:
+	left: i32
+	right: i32
+
+pub record LbBandRequest:
+	rects: u32
+	origin_x: i32
+	origin_y: i32
+	top: i32
+	bottom: i32
+	width: i32
+	direction: u32
+
+pub record LbLogicalMargins:
+	inline_low: i32
+	inline_high: i32
+	block_start: i32
+	block_end: i32
+
+pub record LbMetrics:
+	padding_top: i32
+	padding_right: i32
+	padding_bottom: i32
+	padding_left: i32
+	start_x: i32
+	start_y: i32
+	edges_inline: i32
+	edges_block: i32
+	has_size_inline: u8
+	has_size_block: u8
+	size_inline: i32
+	size_block: i32
+	definite_inline: u8
+	definite_block: u8
+	min_inline: i32
+	min_block: i32
+	max_inline: i32
+	max_block: i32
+	grows_inline: u8
+	grows_block: u8
+
+pub record LbTrimEdge:
+	node: u32
+	generation: u32
+	side: u32
+
+pub record LbBlockRule:
+	tag: u32
+	place: u32
+
+pub record LbFramePolicy:
+	inline_mode: u32
+	places: u8
+	alignment: u8
+	export_all_oof: u8
+	measured: u8
+	bands: u32
+	balance: u32
+	font_services: u32
+	omitted: u32
+
+// The public frame is a checked handle. Measured flow uses no raw text scan.
+pub record LbBlockFrame:
+	flow: u32
+	generation: u32
+	text_checkpoint: u32
+
+pub record LbFlowChild:
+	tag: u32
+	node: u32
+	generation: u32
+
+pub record LbWalk:
+	node: u32
+	generation: u32
+	next: u32
+
+pub record LbBubble:
+	fragment: u32
+	offset_x: i32
+	offset_y: i32
+	index: u32
+
+pub record LbMeasuredBlockFrame:
+	policy: u32
+	held: u32
+	kind: u32
+	space: u32
+	metrics: u32
+	phase: u32
+	intrinsic_node: u32
+	intrinsic_generation: u32
+	index: u32
+	inline_run_index: u32
+	after_block: u8
+	child: u32
+	paragraph: u32
+	arena: u32
+	children: u32
+	extras: u32
+	cursor: i64
+	leading_positive: i32
+	leading_negative: i32
+	resolved_leading: i32
+	pending_positive: i32
+	pending_negative: i32
+	cleared_end_margin: u8
+	adjoins: u8
+	separate: u8
+	has_content: u8
+	preceding_block: u8
+	own_text: u8
+	width: i32
+	height: i32
+	baselines: u32
+	intrinsics: u32
+	float_left: i32
+	float_right: i32
+	float_run_peak: i32
+	lines: u32
+	overflow: u32
+	independent: u8
+	debug_work: u32
+
+pub record LbDebugWork:
+	exclusion_visits: u32
+	exclusion_reported: u32
+	unused_overflow_folds: u32
+	aligned_records: u32
+	place_reads: u32
+	place_excess: u32
+
+pub record LbBlockExtras:
+	walk: u32
+	refs: u32
+	root: u32
+	owned_exclusions: u32
+	dirty_exclusions: u8
+	rects: u32
+	indexed_edges: u32
+	exclusion_bands: u32
+	pending_oof: u32
+	exported: u32
+	position: u32
+	bubbles: u32
+	float_bottom: i32
+	has_float_top: u8
+	float_top: i32
+	clear_left: i32
+	clear_right: i32
+	clear_mask: u8
+	alignment: u32
+	scroll_content: u32
+	resume: u32
+
+pub record LbAlignment:
+	divisor: i32
+	shift: i32
+	child: u32
+	positioned: u32
+	line: u32
+	coordinate: u32
+
+pub record LbJustify:
+	tag: u32
+	safe: u8
+
+pub record LbChild:
+	node: u32
+	generation: u32
+	stage: u32
+	space: u32
+	margins: u32
+	strut: u32
+	bfc: u8
+	floating: u8
+	adjoins: u8
+	clearance: u32
+	clears: u8
+	base: i32
+	y: i32
+	x: i32
+	scan: u32
+	left: i32
+	right: i32
+	next_bottom: u32
+	required: i32
+	preferred: u32
+	min_inline: i32
+	max_inline: i32
+	probe_height: i32
+	assumed: u32
+	attempts: u32
+	export_x: i32
+	export_y: i32
+	exports: u32
+	justify: u32
+
+pub record LbPositionedBox:
+	entry: u32
+	solver: u32
+	space: u32
+	insets: u32
+	margin: u32
+	containing: u32
+	inline_axis: u32
+	stage: u32
+	exporter_resolves: u8
+
+pub record LbPositionedStep:
+	tag: u32
+	question: u32
+	fragment: u32
+	x: i32
+	y: i32
+
+pub record LbResumeStep:
+	tag: u32
+	question: u32
+	children: u32
+	height: i32
+	baselines: u32
+	diagnostic: u32
+
+pub record LbPreparedCacheKey:
+	block_node: u32
+	generation: u32
+	run_index: u32
+	block_epoch: u64
+	text_digest: u64
+	source_len: u64
+	env_revision: u64
+	direction: u32
+	tab_size_bits: u64
+
+pub record LbPreparationReply:
+	node: u32
+	generation: u32
+	releases: u32
+	post: u32
+	ticket: u32
+	results: u32
+
+pub record LbBatchShaper:
+	pending: u32
+	preparation: u32
+	services: u32
+	releases: u32
+	replies: u32
+	copying: u32
+
+pub record LbHeld:
+	balance: u32
+	lookahead: u32
+
+pub record LbInlineStep:
+	tag: u32
+	work: u32
+
+pub record LbParagraph:
+	run_index: u32
+	items: u32
+	styles: u32
+	stack: u32
+	fragments: u32
+	piece_indices: u32
+	prepared: u32
+	preparing: u32
+	job: u32
+	shaper: u32
+	bands: u32
+	emit: u32
+	shifts: u32
+	continuation: u32
+
+pub record LbShifts:
+	scanned: u32
+	relative: u8
+	by_box: u32
+	by_node: u32
+
+pub record LbLineOutput:
+	line: u32
+	offset_x: i32
+	offset_y: i32
+	inline_shift: i32
+	placeholders: u8
+	direction: u32
+	cursor: u32
+
+pub record LbPending:
+	chunks: u32
+	hash: u32
+	gather: u32
+	lookup: u32
+
+pub record LbLineCut:
+	lines: u32
+	baselines: u32
+
+pub record LbClampSizes:
+	table: u32
+	generation: u32
+
+pub record LbClampFrame:
+	inner: u32
+	kind: u32
+	lines: u32
+	sizes: u32
+	make_frame: u32
+	pass: u32
+	search: u32
+	natural: u32
+	end: i32
+	room: i32
+	path: u32
+
+pub record LbButtonFrame:
+	inner: u32
+	kind: u32
+	make_frame: u32
+	pass: u32
+	available: u32
+	widths: u32
+	checked: u8
+	allow_clamped_labels: u8

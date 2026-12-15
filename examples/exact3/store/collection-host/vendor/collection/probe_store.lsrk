@@ -1,0 +1,21 @@
+// A delete contributes only to the delete count. A field put also
+// contributes to puts and both byte totals.
+@export_abi
+pub fn col_probe_given(edit counts: Slice[u64],key: Slice[u8],put: bool,size: u64) -> bool:
+	if counts.len<5: return false
+	if put:
+		counts[0]=counts[0]+1
+		counts[1]=counts[1]+as_u64(key.len)
+		counts[2]=counts[2]+size
+		if key.len>=7 and key[0]==67 and key[1]==1 and key[6]==6: counts[4]=counts[4]+1
+	else:
+		counts[3]=counts[3]+1
+	return true
+
+@export_abi
+pub fn col_probe_ask(edit asked: Slice[u64],gets,ranges,keys: u64) -> bool:
+	if asked.len<3: return false
+	asked[0]=asked[0]+gets
+	asked[1]=asked[1]+ranges
+	asked[2]=asked[2]+keys
+	return true

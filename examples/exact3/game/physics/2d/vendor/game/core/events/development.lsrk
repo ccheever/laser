@@ -1,0 +1,33 @@
+const GC_DEVELOPMENT_PREFIX: Slice[u8]=b"exact.dev/"
+const GC_DEVELOPMENT_DELIVERY: bool=true
+
+// A topic is already UTF-8 at this boundary. Only inspect the fixed prefix.
+@export_abi
+pub fn gc_development_topic_reserved(topic: Slice[u8]) -> bool:
+	if topic.len<10: return false
+	return topic.read_u64_le(0)==0x65642e7463617865 and topic[8]==118 and topic[9]==47
+
+@export_abi
+pub fn gc_development_reserved(tag: u32, topic: Slice[u8]) -> bool:
+	return tag==5 and gc_development_topic_reserved(topic)
+
+@export_abi
+pub fn gc_development_capsule_input(tag: u32, topic: Slice[u8], delivery: bool) -> u32:
+	if not gc_development_reserved(tag:, topic:): return 0
+	if delivery: return 760
+	return 761
+
+@export_abi
+pub fn gc_development_reason(code: u32, delivery: bool, edit dst: Slice[u8]) -> u32:
+	if code==760:
+		if delivery: return gd_copy(edit dst:, at: 0, src: b"E0760")
+		return gd_copy(edit dst:, at: 0, src: b"E0760: a delivery refuses development commands; use a development build")
+	if code==761:
+		if delivery: return gd_copy(edit dst:, at: 0, src: b"E0761")
+		return gd_copy(edit dst:, at: 0, src: b"E0761: development commands cannot be recorded until capsules mark them; stop recording first")
+	return GC_EVENTS_BAD
+
+@export_abi
+pub fn gc_events_delivery_check(pending, delivery: bool) -> u32:
+	if pending and delivery: return 760
+	return 0

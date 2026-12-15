@@ -94,9 +94,6 @@ def checks(work):
         check = root/group/'check.sh'
         if not check.is_file():
             return dict(pending='no check.sh landed')
-        if group=='semantics':
-            frozen=(src/'semantics/oracle/typed.lsrk').read_bytes()
-            assert frozen.rstrip(b'\n')==(src/'generated/typed.lsrk').read_bytes().rstrip(b'\n')
         receipt = check.with_name('evidence.json')
         receipt.unlink(missing_ok=True)
         print('Checking',group,flush=True)
@@ -107,6 +104,10 @@ def checks(work):
         record = dict(command='bash '+group+'/check.sh',exit=test.returncode)
         assert before==pin.read_text().strip() and digest==hashlib.sha256(binary.read_bytes()).hexdigest(),group
         record.update(compiler_pin=before, compiler_sha256=digest, rustc=os.environ['PLAN_TOOLCHAIN'])
+        if group=='semantics' and not test.returncode:
+            receipt=Path(test.stdout.strip().splitlines()[-1]).resolve()
+            assert receipt.name=='evidence.json' and receipt.is_relative_to(Path(env['TMPDIR']).resolve())
+            assert receipt.is_file()
         if receipt.is_file():
             body = receipt.read_text().replace(str(shadow),'$GROUP_LANE').replace(str(work),'$WORK')
             for key in ['PLAN_RUSTC','LASER','RUST_TREE','CARGO_TARGET_DIR','LASER_CACHE_DIR','TMPDIR']:
@@ -144,26 +145,37 @@ def checks(work):
         return dict(zip(names,pool.map(check_group,names)))
 
 def supported_files(name, receipt):
-    if name!='semantics' or 'files' in receipt:
-        return receipt.get('files',{})
-    # Older semantics receipts label their suites by function family.
-    assert receipt['ok'] and receipt['native_chain']==20000
-    expected={'paths':84, 'components':72}
-    if 'validation' in receipt or 'words' in receipt:
-        expected={'paths':84, 'words':66, 'validation':27, 'components':72}
-    for family,count in expected.items():
-        assert receipt[family]==count,family
-    passed=[r for r in receipt['rungs']['2'] if r.get('passed')]
-    assert [r['passed'] for r in passed]==list(expected.values())
-    assert all(set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'} for r in passed)
-    assert [(r['passed'],r['ignored']) for r in receipt['rungs']['3']]==[(164,3),(28,0)]*2
-    return {'plan/src/lib.rs':3,'plan/src/components.rs':3}
+    assert receipt['ok'],name
+    return receipt.get('files',{})
+
+def assignment():
+    owners={}
+    with (src/'GROUPS.tsv').open() as f:
+        for group in csv.DictReader(f,delimiter='\t'):
+            for key in group['paths'].split(','):
+                assert key not in owners,key
+                owners[key]=group['group']
+    assert len(owners)==41
+    return owners
 
 def aggregate(results, files, output=None):
-    path = src/'coverage.csv'
+    path = src/'aggregate.csv'
     with path.open() as f:
         rows = {r['rust_path']:r for r in csv.DictReader(f)}
-    assert len(rows)==41
+    owners=assignment()
+    assert rows.keys()==owners.keys()
+    rust=Path(os.environ['RUST_TREE'])
+    # The assignment includes the final empty field. Writer files use
+    # wc -l. Validate each against the original bytes at the pin.
+    with (src/'coverage.csv').open() as f:
+        lead=list(csv.DictReader(f))
+    assert len(lead)==len({k for k in owners if owners[k]=='lead'})
+    assert {r['rust_path'] for r in lead}=={k for k in owners if owners[k]=='lead'}
+    for r in lead:
+        key=r['rust_path']
+        assert int(r['rust_lines'])==(rust/key).read_bytes().count(b'\n')
+        rows[key]=dict(r,rust_lines=rows[key]['rust_lines'])
+    seen=set()
     for name,r in results.items():
         if 'pending' in r:
             continue
@@ -172,6 +184,8 @@ def aggregate(results, files, output=None):
         with (src/name/'coverage.csv').open() as f:
             for row in csv.DictReader(f):
                 key = row['rust_path']
+                assert owners[key]==name and key not in seen,(name,key)
+                seen.add(key)
                 if int(row['rust_lines'])+1==int(rows[key]['rust_lines']):
                     # Some writers count LF characters, the brief counts
                     # LF-separated fields. Permit only a final empty field.

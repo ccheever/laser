@@ -158,7 +158,11 @@ def main():
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
                     rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
-    (OUT / "evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    data = json.dumps(evidence, indent=2)+"\n"
+    (OUT / "evidence.json").write_text(data)
+    # The group runner removes the old report in its isolated target copy.
+    if OUT.parent in HERE.parents and not (HERE / "evidence.json").exists():
+        (HERE / "evidence.json").write_text(data)
 
 
 if __name__ == "__main__":
