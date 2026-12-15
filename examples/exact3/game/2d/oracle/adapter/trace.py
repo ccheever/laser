@@ -104,6 +104,10 @@ def audit(work,root,coverage,result,delivery):
     def exports(src):
         return set(re.findall(r'^pub fn (g2_\w+)\(',src,re.M))
     units={'tests/fields/mod.rs':'fields::','tests/unit/particle_pending.rs':'pictures::particle_pending::'}
+    # Mixed suites need a separate witness for each test. Seeing the shared
+    # registration path must never stand in for a glyph, shape or sort call.
+    with Path(__file__).with_name('required.tsv').open() as f:
+        required={(p,t):set(names.split(',')) for p,t,names in csv.reader(f,delimiter='\t')}
     cases={}
     for row in coverage:
         if row['kind']=='test': assert row['status']!='complete'
@@ -122,8 +126,12 @@ def audit(work,root,coverage,result,delivery):
             hit=set(hits.split(','))
             assert relevant & hit,(path,name)
             if named: assert named[1] in hit,(path,name,named[1])
+            if not named and path!='tests/fields/mod.rs':
+                expected=required.pop((path,name))
+                assert expected<=hit,(path,name,expected-hit)
             if path=='tests/fields/mod.rs':
                 assert 'g2_geometry' in hit or {'g2_sprite','g2_encode_payload'}<=hit,name
+    assert not required,required
     direct={entry for *_,hits in rows for entry in hits.split(',') if entry!='-'}
     for seen in result['arrival'].values(): direct.update(seen)
     constants={'g2_payload_size','g2_quad','g2_kind','g2_band'}
