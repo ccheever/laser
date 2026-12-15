@@ -36,3 +36,14 @@ live in K slots. Clients must release them explicitly. Marker and listing
 checks use K metadata instead of expanding a Rust macro. The compiler
 accepted an unknown panic_any in a probe, producing zero. No code relies
 on that behavior. See the lane BLOCKERS.md for reproducers.
+
+[observed] Index. 19 native and Wasm tests, four new differential groups.
+Lean 266/487. The K AVL uses parent links, six u64s per available slot,
+with logical allocation from a free list and one descent per lookup.
+The large oracle checks 448,000 keys and all 106,000 mixed operations
+plus two 160-operation repeats. Fixed-width decimal string order and
+owner enum order use scalar representatives. These trials have no
+destructible elements, arbitrary comparator or panic unwinding. The
+host supplies physical capacity. A slot write and rotations cost K moves,
+so absolute Vec reallocation counters are not comparable. Merge publishes
+a fresh header only on success, with bounds into the original source.
