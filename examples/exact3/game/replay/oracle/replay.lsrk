@@ -101,6 +101,11 @@ fn gr_check_request(row: Slice[u8]) -> bool:
 	return retry==1 and row.read_u64_le(32)==0 and row.read_u64_le(40)==2
 
 fn gr_check_policy(row: Slice[u8]) -> bool:
+	if gr_claim_start(tick: 0, holding: false)!=0: return false
+	if gr_claim_start(tick: 0, holding: true)!=511: return false
+	if gr_claim_start(tick: 1, holding: false)!=511: return false
+	if gr_supply_new(tick: 1, start: 1).code!=0: return false
+	if gr_supply_new(tick: 1, start: 2).code!=979: return false
 	let code=gr_policy(policy: as_u32(row.read_u64_le(0)), kind: as_u32(row.read_u64_le(8)), pause_only: false)
 	return as_u64(code)==row.read_u64_le(16)
 
@@ -267,7 +272,11 @@ fn gr_check_pause(row: Slice[u8]) -> bool:
 	let m=shape.read_u32_le(n)
 	let was=shape.tail(n+4)
 	var nodes: FixedArray[u64, 128]=fixed_new()
-	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause: row.read_u32_le(0), edit nodes: nodes.as_mut_slice())==(row[4]!=0)
+	let pause=row.read_u32_le(0)
+	let claim=gr_rule_new(policy: 2, pause:, every: 0, args: m)
+	let reply=gr_rule_check(state: claim, kind: 4, note: false, seed: false, shape: shape.take(n), was: was.take(m), now: was.tail(m), edit nodes: nodes.as_mut_slice())
+	if pause!=GD_NONE and (reply.code==0)!=(row[4]!=0): return false
+	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause:, edit nodes: nodes.as_mut_slice())==(row[4]!=0)
 
 fn gr_check_attempt(row: Slice[u8]) -> bool:
 	let advance=row.read_u64_le(40)!=0
@@ -397,6 +406,9 @@ fn gr_check_frames(row: Slice[u8]) -> bool:
 	return false
 
 fn gr_check_field(row: Slice[u8]) -> bool:
+	if gr_claim_field(name: b"", fields: b"\x00\x00\x00\x00\x01")!=0: return false
+	if gr_claim_field(name: b"", fields: b"\x00\x00\x00\x00")!=GD_NONE: return false
+	if gr_claim_field(name: b"a", fields: b"\x01\x00\x00\x00a")!=GD_NONE: return false
 	let fields=row.tail(4)
 	if gr_claim_field(name: b"paused", fields:)!=row.read_u32_le(0): return false
 	if gr_claim_field(name: b"count", fields:)!=GD_NONE: return false
@@ -412,6 +424,11 @@ fn gr_check_noted(row: Slice[u8]) -> bool:
 	let m=was.read_u32_le(n)
 	let now=was.tail(n+4)
 	let expected=now.tail(m)
+	let plain=gr_rule_new(policy: 1, pause: GD_NONE, every: 0, args: n)
+	if gr_rule_check(state: plain, kind: 4, note: true, seed: false, shape: shape.take(size), was: was.take(n), now: now.take(m), edit nodes: work.as_mut_slice()).code!=0: return false
+	let forbidden=gr_rule_new(policy: 2, pause: GD_NONE, every: 0, args: n)
+	if gr_rule_check(state: forbidden, kind: 4, note: true, seed: false, shape: shape.take(size), was: was.take(n), now: was.take(n), edit nodes: work.as_mut_slice()).code!=513: return false
+	if gr_pause_only(shape: b"", was: b"", now: b"", pause: 0, edit nodes: work.as_mut_slice()): return false
 	let rule=gr_rule_new(policy: 2, pause: row.read_u32_le(6), every: 0, args: n)
 	let q=gr_rule_check(state: rule, kind: 4, note: row[0]!=0, seed: row[1]!=0, shape: shape.take(size), was: was.take(n), now: now.take(m), edit nodes: work.as_mut_slice())
 	if q.code!=row.read_u32_le(2) or q.args!=expected.len: return false
