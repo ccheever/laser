@@ -522,7 +522,7 @@ stock clock loop with controlled gap samples. Its claim remains at
 the differential rung.
 
 The current benchmark covers 500,000 scratch charges. Excluding round
-zero, median times were 469,458 ns for Rust and 792,125 ns for K.
+zero, median times were 469,458 ns for Rust and 772,541 ns for K.
 All paired checksums agreed. Peak RSS of the combined child was
 2,015,232 bytes. The driver uses the child resource counters, converting
 Linux KiB to bytes. These measurements are from macOS arm64.
