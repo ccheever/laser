@@ -148,6 +148,9 @@ def test():
     integrated_vectors()
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
+    recovery=Path(os.environ.pop("SESSION_RECOVERY"))
+    assert not recovery.exists(), ("Rust recovered a refused K record",recovery)
+    section["successful_original_frame_recoveries"]=0
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
     negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)
