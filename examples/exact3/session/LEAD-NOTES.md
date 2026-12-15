@@ -565,3 +565,12 @@ Use the stage write result before issuing an open. Keep the task
 through the completion. For a panic pass the checkpoint to the
 diagnostic builder. The host still performs the thread operation,
 panic capture and message send.
+
+## jobs
+
+For Queue.design in paint_requests.rs import SesDesign,
+ses_design_empty, ses_design_bind, ses_design_get and ses_design_clear
+from shared/design.lsrk and SesSourcePath from shared/source_path.lsrk.
+Pair the path bytes with the Forma index from forma_edit_names. Use
+forma_edit_resolve only on that capture. Release its owner on a cache
+miss, a style request or a barrier. The role table remains in NEEDS.md.

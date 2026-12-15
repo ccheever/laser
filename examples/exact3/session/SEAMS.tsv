@@ -29,7 +29,7 @@ Work	payload	session/src/handles.rs	386	published
 Wait.tell	callback	session/src/handles.rs	386	published
 Verifier	callback	session/src/handles.rs	386	published
 Worker.open	callback	session/src/handles.rs	386	published
-Queue.design	object	session/src/paint_requests.rs	355	open
+Queue.design	object	session/src/paint_requests.rs	355	published
 Permit	storage	session/src/paint_requests.rs	355	open
 Table.door	callback	session/src/test_faults.rs	312	open
 Hit	payload	session/src/test_faults.rs	312	open

@@ -295,3 +295,12 @@ Import SesOpenWorker(task, host, url, directory, state, outcome) from
 ses_open_stage selects readoption (1) or launch (2). ses_open_return
 chooses a completed verdict (3) or panic recovery at a checkpoint (4).
 Zero rejects a repeated or incomplete event.
+
+## Cached designs
+
+Import SesSourcePath from `shared/source_path.lsrk` and
+SesDesign(path, names, host) from `shared/design.lsrk`.
+ses_design_empty creates a vacant cache. ses_design_bind stores the
+path with a Forma name index. ses_design_get invalidates the cache for
+an expired predecessor or different host. ses_design_clear detaches
+the index at a barrier.
