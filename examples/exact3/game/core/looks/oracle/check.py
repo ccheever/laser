@@ -113,8 +113,10 @@ def test(body):
     passed,total=re.search(r'(\d+)/(\d+) passed',msg).groups()
     assert passed==total
     return int(passed)
-# Only the base and sampling functions are called by this group's tests.
+# ProbeScene additionally exercises the frame owner and its dependency recorder.
 replay_lib=base+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
+replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)
 count=test(replay_lib)
 (work/'replay.lsrk').write_text(replay_lib+replay.replace('pub fn test_gc_looks_', '@export_abi\npub fn test_gc_looks_'))

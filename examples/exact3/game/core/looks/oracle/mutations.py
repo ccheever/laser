@@ -100,7 +100,7 @@ def mutate(laser,work,replay):
             print('refused',file,n,flush=True)
     # Diagnostic and delayed-claim seeds are part of the specialized scene.
     refused['incremental']=[]
-    for n,(old,new) in enumerate([('if checked: return false\n\t\tcounters[at]', 'if checked: return true\n\t\tcounters[at]'),
+    for n,(old,new) in enumerate([('if checked and delta>', 'if not checked and delta>'),
                                   ('if seed: edits[6]=s.serial+1', 'if seed: edits[6]=s.epoch')]):
         scene=(here/'incremental.lsrk').read_text()
         assert old in scene
