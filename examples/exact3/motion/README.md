@@ -617,7 +617,7 @@ For a method pass the receiver first. Pass text as validated UTF-8 slices and se
 | gesture/reorder/mod.rs | `ReorderSession::sibling_offset` | `motion_reorder_session_sibling_offset` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::active_sibling_nodes` | `motion_reorder_session_view (25 onward)` | reorder session |
 | gesture/reorder/mod.rs | `ReorderSession::is_row_hidden` | `motion_reorder_session_is_row_hidden` | reorder session |
-| gesture/runtime.rs | `runtime` | `gesture_runtime.lsrk` | static |
+| gesture/runtime.rs | `runtime` | `runtime/gesture_runtime.lsrk` | static |
 | gesture/runtime.rs | `GestureRuntime` | `MotionGestureRuntime` | runtime |
 | gesture/runtime.rs | `GestureRuntime::new` | `motion_gesture_runtime_new` | runtime |
 | gesture/runtime.rs | `GestureRuntime::set_platform_feel` | `motion_gesture_runtime_set_platform_feel` | runtime |
