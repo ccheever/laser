@@ -791,3 +791,12 @@ The recorder includes 2,048 reproducible generated margins and offers,
 byte cuts around multi-byte characters and charge attempts including
 saturated spent counters. The non-inline cases in block_and_ifc and
 inline_repairs also exercise the separate geometry trace path.
+
+The first inline sweep ran 40 seeds on each of four files. Of the
+160 changes, 138 failed immediately. New private scan, margin, replay,
+band, membership and boundary probes rejected 21 of the remaining
+changes. See inline/mutation-survivors.tsv for the equal-capacity
+case. The integration controls separately remove classification, index
+insertion, lookup, sibling interpretation and passed-place matching.
+The first three break the original scene commit test. The other two
+break the original bounded read test.
