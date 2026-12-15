@@ -19,7 +19,7 @@ large and there is no shipping recommendation or integrated speed claim.
 ## Dependencies
 
 Snapshots under vendor mirror game/{core,data,input,render-core,replay}.
-The initial base 001 and 002 snapshots were superseded by 003 in the
+The initial base 001 through 003 snapshots were superseded by 004 in the
 final join. Only files listed in modules enter the join.
 Reusing gd_utf8 and base_compare avoids local Unicode and ordering helpers.
 The core snapshot lacks simulation and checkpoint operations. Render core
@@ -80,7 +80,7 @@ opaque Cause values, physical storage and typed materialization. Neither compone
 
 ## Schedule minimization and sweeps
 
-The K shrinker owns stable ordering (base 003 order), deletion granularity,
+The K shrinker owns stable ordering (base 004 order), deletion granularity,
 budget checks, candidate admission, earliest failure and hash retention.
 It explicitly requests a fresh fork, input or step plus predicate. K requests child release before a new fork,
 publication or an input refusal. It requests a hash only on a hit. Nine schedules compare every predicate tick,
@@ -164,7 +164,7 @@ substantial work to Rust. Whole-crate rung 3 remains open.
 The minimum local substitutes are operation numbers and flat continuation
 state for unavailable engine calls, byte frames for opaque owners and event
 values, and a canonical loan of encoded input events. No simulated world, copied
-implementation of Game, or competing shared schema is claimed. Base 003 supplies UTF-8 validation, lexical comparison, stable
+implementation of Game, or competing shared schema is claimed. Base 004 supplies UTF-8 validation, lexical comparison, stable
 permutations, decimal formatting and the little-endian write cursor. Rust supplies the scoped game callbacks, object storage,
 collections and all engine work named in coverage.csv. The compiler's
 integer-only record import cannot share ScRect, float arguments or a

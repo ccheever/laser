@@ -5,6 +5,7 @@
 const GI_HEADER: u32=288
 const GI_FULL: u32=1
 const GI_INVALID: u32=2
+const GI_OVERFLOW: u32=3
 const GI_ROW: u32=10
 const GI_FAULT: u32=12
 const GI_VISITS: u32=13
@@ -128,7 +129,7 @@ fn gi_write_name(edit d: Slice[u8], at,c: u32) -> u32:
 
 fn gi_uint(edit d: Slice[u8],at: u32,v: u64) -> u32:
 	if at>d.len: return GI_NONE
-	let n=base_digits(bits: v,signed: false,edit dst: d.tail_mut(at))
+	let n=base_digits(bits: v,is_signed: false,edit dst: d.tail_mut(at))
 	if n<0: return GI_NONE
 	return at+as_u32(n)
 
