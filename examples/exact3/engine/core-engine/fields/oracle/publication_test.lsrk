@@ -65,3 +65,20 @@ pub fn test_ce_fields_keyed_bounds() -> bool:
 	var tiny: FixedArray[u64,1]=fixed_new()
 	if ce_extent(debug:false,item_size:0,children:x.as_slice(),sizes:x.as_slice(),lengths:x.as_slice(),edit totals:tiny.as_mut_slice())!=1: return false
 	return ce_extent(debug:false,item_size:0,children:x.as_slice(),sizes:x.as_slice(),lengths:x.as_slice().take(0),edit totals:rows.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_fields_sort_shapes() -> bool:
+	var order: FixedArray[u32,2]=fixed_new()
+	var tables: FixedArray[u32,9]=fixed_new()
+	var keys: FixedArray[u64,9]=fixed_new()
+	order[0]=7
+	order[1]=1
+	if ce_sort_removals(order:order.as_slice(),edit tables:tables.as_mut_slice(),edit keys:keys.as_mut_slice().tail_mut(1))!=2: return false
+	for n in 0..<10:
+		for i in 0..<n:
+			tables[i]=i+11
+			keys[i]=as_u64(n-i)
+		if ce_sort_removals(order:order.as_slice(),edit tables:tables.as_mut_slice().take_mut(n),edit keys:keys.as_mut_slice().take_mut(n))!=0: return false
+		for i in 0..<n:
+			if keys[i]!=as_u64(i+1) or tables[i]!=10+n-i: return false
+	return true

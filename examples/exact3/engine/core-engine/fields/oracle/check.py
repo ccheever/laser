@@ -249,7 +249,7 @@ def main(mode):
     if mode!='quick' or sys.argv[-1]=='publication':
         replay('publication',read('publication_helpers'),publication_tests.generate(pub_rows),len(pub_rows),
                [('if present: bits=2','if present: bits=1'),('key or back','key and back'),
-                ('keys[j-1]<=key','keys[j-1]>=key'),('current==code','current!=code'),
+                ('right+=left','right=left'),('current==code','current!=code'),
                 ('if debug:', 'if not debug:'),('(select&65536)==0','(select&65536)!=0')],mode=='quick')
         if mode=='quick': return
     site_rows=[r for r in rows if r[0] in ('site','sha')]
