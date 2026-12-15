@@ -1,0 +1,43 @@
+"""Run per-module mutant checks against every replay reaching that module."""
+import csv
+from pathlib import Path
+import re,tempfile
+import arm,edge
+
+def replay(name,root,laser,run):
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
+    # Constants as well as functions can be mutated. Propagate users to a fixed point.
+    symbols=re.compile(r'\b(?:ai_|AI_)[A-Za-z_0-9]+')
+    header=re.compile(r'^(?:pub )?(?:fn|const) (\w+)',re.M)
+    dirty=set(header.findall(Path(name).read_text()))
+    source=''.join(Path(n).read_text()+'\n' for n in Path('order').read_text().splitlines())
+    parts=re.split(r'(?m)(?=^(?:pub )?fn )',source)
+    while True:
+        extra=set()
+        for f in parts:
+            m=header.match(f)
+            if m and dirty.intersection(symbols.findall(f)): extra.add(m[1])
+        if extra<=dirty: break
+        dirty.update(extra)
+    cases=[t for t in re.split(r'(?m)(?=^pub fn test_)',tests) if dirty.intersection(symbols.findall(t))]
+    assert cases
+    with tempfile.TemporaryDirectory(dir=root) as d:
+        path=Path(d)/'fault.lsrk'
+        path.write_text(source+''.join(cases))
+        module=path.with_suffix('.wasm')
+        run(laser,'build',path,'--lean','--dev','--target=wasm32','-o',module)
+        count=int(run('node','oracle/wasm.js',module).split()[0])
+        assert count==len(cases)
+
+def seeds(root,run):
+    results={}
+    for name in Path('order').read_text().splitlines():
+        if name.startswith('vendor/'): continue
+        path=root/(name+'.tsv')
+        print(run('kmutate',name,'--root','.','--run','./check.sh mutant '+name,
+                  '--max','4','--seed','1','--out',path,allow_survivors=True),flush=True)
+        rows=list(csv.DictReader(path.open(),delimiter='\t'))
+        results[name]=dict(tried=len(rows),refused=sum(r['result']=='refused' for r in rows))
+        assert rows
+    assert all(r['tried']==r['refused'] for r in results.values()),results
+    return results

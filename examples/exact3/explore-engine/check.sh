@@ -1,8 +1,6 @@
 #!/bin/bash
-if [[ -n "${LANE_ROOT:-}" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE}}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/ee-cargo}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"

@@ -1,0 +1,125 @@
+// Admit raw wire values before converting to floats. Include negative
+// zero wherever the accepted range includes zero.
+fn core_style_nonnegative(bits: u32) -> bool:
+	return bits<0x7f800000 or bits==0x80000000
+
+fn core_style_grid_line(code: u32) -> bool:
+	let kind=code>>30
+	if kind==0: return code==0
+	return kind!=3 and (code&65535)!=0
+
+fn core_style_tag_valid(tag, a: u32) -> bool:
+	if tag==0 or tag==10 or tag==11 or tag>32: return false
+	if tag==5: return a<=3
+	if tag==6 or tag==8: return a<=1
+	if tag==7: return a<=6
+	if tag==12 or tag==14 or tag==28 or tag==31: return a<=65535
+	if tag==18 or tag==22 or tag==29: return a<=255
+	return true
+
+fn core_style_enum(p, k: u32) -> bool:
+	if p==12 or p==18 or p==54 or p==55 or p==61 or p==63 or p==70 or p==87: return k<=1
+	if p==23 or p==68 or p==69 or p==75: return k<=2
+	if p==14 or p==62 or p==71 or p==85: return k<=3
+	if p==45 or p==46 or p==60: return k<=4
+	if p>=40 and p<=43: return k<=5
+	if p==65 or p==86: return k<=6
+	if p==44: return k<=8
+	if p==26 or p==27: return k<=9
+	if p==66: return k<=15
+	if p==74: return k<=63
+	if p==56: return true
+	if k==0: return false
+	if p==17: return k<=2
+	if p==15: return k<=6
+	if p==84: return k<=8
+	if p==16: return k<=1000
+	return false
+
+fn core_style_accepts(p: u32, v: CoreStyleValue) -> bool:
+	let tag=v.tag
+	let a=v.a
+	if not core_style_tag_valid(tag:, a:): return false
+	let size=p==1 or p==2
+	let position=p>=19 and p<=22
+	let margin=p>=49 and p<=52
+	let limit=p>=32 and p<=35
+	let pad=p>=28 and p<=31
+	let scroll=p>=76 and p<=83
+	if tag==31: return (size or position) and a!=0 and (v.c&0x7ff00000)!=0x7ff00000
+	if tag==29: return core_style_relative(p) and a<CORE_RAMP_COUNT
+	if (p==4 and tag==17) or ((p==4 or p==13 or p==47) and tag==13): return core_style_nonnegative(a)
+	if tag==16 or tag==17:
+		if not core_style_relative(p) or (a&0x7fffffff)>=0x7f800000: return false
+		return core_style_signed(p) or core_style_nonnegative(a)
+	if tag==22: return a<4 and (scroll or pad or margin or limit or size or position or p==48)
+	if p>=32768: return p<=65535
+	if p==57: return tag==20 and a!=0
+	if p==72 or p==73: return tag==27 and core_style_grid_line(a) and core_style_grid_line(v.b)
+	if p==58: return tag==13 and (a&0x7fffffff)<0x7f800000
+	if p==59: return tag==21
+	let length=tag==1 or tag==9 or tag==26
+	if scroll: return length or tag==3 or (p<=79 and tag==2)
+	if p==67: return tag==3 or ((tag==23 or tag==24) and core_style_nonnegative(a) and core_style_nonnegative(v.b))
+	if p==64: return tag==13 and (a<=0x3f800000 or a==0x80000000)
+	let math=tag==25 and a!=0
+	if p==53:
+		if tag==1: return as_i32(a)>=0
+		if tag==13 or tag==26: return core_style_nonnegative(a)
+		return tag==3 or math
+	if margin and p!=51 and tag==30: return as_i32(a)>=0
+	let ordinary=length or tag==2
+	let sized=ordinary or math
+	if margin or position or limit: return sized or tag==3
+	if size or p==48: return sized or tag==3 or (tag==12 and a<=2)
+	if p==9 or p==10 or p==24 or p==25 or pad: return sized
+	if p==4:
+		if tag==14: return a<CORE_FONT_COUNT
+		if tag==28: return core_style_value_named_font(id: a, cap: v.b)
+		return sized
+	if p==11: return ordinary
+	if p==3: return tag==4 or tag==19 or (tag==18 and a!=0)
+	if p==6: return tag==5
+	if p==7: return tag==6
+	if p>=36 and p<=39: return tag==32 or (tag==13 and core_style_nonnegative(a))
+	if p==8: return tag==7
+	if p==5: return tag==8
+	if p==16 and tag==15: return true
+	return tag==12 and core_style_enum(p:, k: a)
+
+@export_abi
+pub fn core_style_validate_operand(p, form, token, tag, a, b, c: u32) -> bool:
+	if p==0 or (p>87 and p<32768) or p>65535: return false
+	if form==10:
+		if token>=32768: return false
+		if tag==0: return true
+	else:
+		if form!=0 and form!=11: return false
+	return core_style_accepts(p:, v: CoreStyleValue(tag:, a:, b:, c:))
+
+@export_abi
+pub fn core_style_edge(tag, bits: u32) -> u64:
+	if tag==12 or tag==13: return as_u64(bits)
+	if tag==32: return 0xbf800000
+	return CORE_FONT_REFUSED
+
+// High word contains an error code. Auto uses the absent sentinel.
+@export_abi
+pub fn core_style_length(tag, a, b: u32, basis: i32) -> u64:
+	if tag==3: return CORE_FONT_REFUSED
+	if tag==1: return as_u64(a)
+	if tag==17:
+		let units=f32_to_f64(f32_from_bits(a&0x7fffffff))*64.0+0.5
+		if not (units<2147483648.0): return as_u64(CORE_OUT_OF_BOUNDS)<<32
+		var n=f64_to_i32_sat(units)
+		if a>=0x80000000: n=0-n
+		return as_u64(as_u32(n))
+	if tag!=9 and tag!=2: return as_u64(CORE_MALFORMED_STYLE)<<32
+	var length=as_i64(as_i32(a))
+	var share=as_i64(as_i32(b))
+	if tag==2:
+		share=length
+		length=0
+	let n=length+as_i64(basis)*share/10000
+	if n< -2147483648 or n>2147483647: return as_u64(CORE_INTEGER_OVERFLOW)<<32
+	return as_u64(as_u32(n))

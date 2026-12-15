@@ -37,13 +37,14 @@ See coverage.csv for the evidence behind each group.
 
 ## Checks
 
-Run `./check.sh` in the lane and `./check.sh bench` for the timing experiment.
+Run `./check.sh` in this directory and `./check.sh bench` for the timing experiment.
 The first workload is collection prefix construction over the same sequence of
 u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 9541 lines including bench and driver. Adapter 6466 lines.
+The adapter is substantial. The item table maps K entry points. The
+row notes in coverage.csv limit each claim to the logic K executes.
 
 ## Persistent state
 
@@ -86,9 +87,14 @@ and visits, decodes checkpoints and distinguishes migration from damage.
 The host supplies typed descriptors and the storage session.
 
 Run `./check.sh audit` with kmutate on PATH for the separate automated
-mutation sample. It runs two faults per implementation file by default.
-Set COL_FAULTS for a larger sample or name specific files after audit.
-Each temporary copy checks the committed vectors through laser test.
+mutation sample. The default budget is 40 per implementation file.
+Set COL_FAULTS to change the budget or name specific files after audit.
+Each temporary copy joins its local K sources and runs laser test on
+the committed vectors. The baseline covers all callers of the file.
+Declaration hashes restrict a single change to its transitive callers.
+A documented equivalence requires the file, line, class, original and
+replacement to match mutation-survivors.tsv. Every other survivor makes
+the command fail.
 
 Page writes use page_walk and page_plan to issue mark, gather, point
 and retirement work. Page sessions retain the checkpoint and debt flags
@@ -189,41 +195,46 @@ host invalidates the private layout.
 
 ## Reproduction and scope
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, RUST_TREE,
-CARGO_TARGET_DIR, RUSTUP_TOOLCHAIN and the two pins as in PORTING.md.
-Use a dedicated scratch parent for CARGO_TARGET_DIR, or set COL_SCRATCH.
-Cargo requires an offline registry with the packages in oracle/Cargo.lock.
-The script copies the pinned store workspace to scratch. It builds the
-Rust oracle and the adapter in separate copies. Neither requires writes
-to RUST_TREE. To build without a Rust tree, use `./check.sh build`. It emits
-native/libcol.a, native/libspans.a, native/libwrites.a, col.wasm and
-buffers.wasm below the scratch root. It also emits the generated
-native bindings. The command verifies both targets and does not
-overwrite the differential evidence.
+Use the tools and pins from the port environment. The check needs
+LASER, LASER_LEAN_CHECK, K_PIN (or LASER_PIN), EXACT3_PIN, the pinned
+Rust toolchain, a populated offline Cargo registry, Python 3, Node
+and the system linker. Set RUST_TREE to the pinned Exact3 checkout,
+or supply EXACT3_BASE. On macOS an explicit SDKROOT takes precedence
+over the compatibility SDK discovered from the package receipts.
+CARGO_TARGET_DIR and LASER_CACHE_DIR are optional. Use absolute paths
+for environment variables that name directories.
 
-Run `./check.sh` for the enabled suites, differential vectors, seeded
-faults, Lean and Wasm replay. The file-host gates include the collection
-and probe binaries and the native mark module. The declared_tests map
-uses Rust test names and actual libtest outcomes. The same module can
-run in multiple binaries. Helper files list the suite using them.
+By default the runner creates a temporary directory and prints its
+location. Set COL_SCRATCH to choose a dedicated work directory. All
+results including evidence.json go there. The runner copies the pinned
+store workspace twice, for the reference and for the adapter. It checks
+the new Rust vectors against oracle/vectors.txt byte for byte and
+compares the test file contents in both workspaces with the pin.
 
-`./check.sh extended` repeats that gate and then runs the ignored
-collection workloads in release mode, the additional file-host sync
-and mark cases, the harness-free comparison on three backends and the
-stock window regressions. It writes oracle/extended.json and exits
-nonzero on failures even when they reproduce on the Rust pin. It does
-not repeat duplicate imports of acceptance.rs or build the unrelated
-ignored collection-host browser admission fixture.
-
-The full audit writes `oracle/sampled.tsv` with the exact sites checked.
-The automatic sample is separate from the 588 deterministic seeded
-changes in the default check. The latter count includes the 18
-freestanding storage faults in `rungs.2.portable_buffers`.
-
-The extended check also writes `oracle/hourly.json`. It isolates the
-192 hourly seeds so the first assertion failure cannot hide the next
-seed. The pinned stock implementation and adapter both fail the two
-ignored window regressions. The command retains a failing exit status.
+* `./check.sh build` needs no Rust source. It builds and verifies the
+  native engine, native owners, portable buffers and Wasm modules.
+* `./check.sh` runs the enabled suites, fixed and generated comparisons,
+  mutation tests, Lean and Wasm. The generated release examples use the
+  stock crate, original private functions and the joined K library.
+  Generated cuts compare decoded floating-point bits directly, treating
+  NaNs as a class and preserving signed zero. The ordered decoder accepts
+  numbers the ordinary Wire writer refuses.
+* The enabled gate logs calls in debug bindings. It reruns a witness
+  for each entry with that binding returning an error before entering K.
+  It requires both the fault marker and a failing process. The evidence
+  distinguishes the original suites from the extra ABI probes and a
+  stock and adapter confirmation case. These extra tests are excluded
+  from the pinned totals. Entries used only by K callers can also have
+  a supplemental direct ABI witness.
+* `./check.sh extended` repeats the gate and then runs ignored release
+  workloads, additional file-host sync and mark cases, three comparison
+  backends, the stock window regressions and isolated hourly seeds.
+  It writes extended.json and hourly.json under the work directory and
+  returns failure on the two known anchor regressions. It omits duplicate
+  imports and the unrelated ignored collection-host browser admission case.
+* `./check.sh audit` writes audit/sampled.tsv for the whole automatic
+  sample. The default gate has its own deterministic changes, including
+  the freestanding storage faults counted under portable_buffers.
 
 The current base files are unchanged copies of snapshot 006. The
 enabled gate and isolated hourly comparison use 006. The supplemental
@@ -233,12 +244,14 @@ The 21 ignored file-host sync cases ran on 005.
 
 ## Results
 
-All 24 source rows have native rung 3 evidence. All 78 test and
-fixture rows ran through the adapter. Replayed indicates execution.
-The 668 enabled instances passed. Of the 40 distinct ignored
-collection cases, 38 passed. Two fail on both the reference and
-adapter at window_schedules.rs line 641. The individual seed audit
-found the same two failures and 190 matching successes. See
+All 24 source rows have integrated native evidence. Nine are complete.
+The other 15 retain Rust control flow or host operations detailed in
+coverage.csv. All 78 test and fixture rows are replayed. The inventory
+uses newline counts and totals 39,061 lines.
+
+The enabled run includes duplicate imports across Cargo binaries.
+Of the 40 distinct ignored collection cases in the earlier release
+run, 38 passed. Two failed in both the reference and adapter at
+window_schedules.rs line 641. The individual seed comparison found
+the same two failures and 190 matching successes. See the historical
 [release evidence](oracle/extended.json) and [seed results](oracle/hourly.json).
-The file inventory follows the supplied line counts, which include
-the final empty field after a trailing newline.

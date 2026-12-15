@@ -131,6 +131,7 @@ pub(crate) fn messages() {
         "",
         " \t\n",
         "bad type",
+        "Shader '' parsING syntax error\n  = kept",
         "  Shader '' parsing syntax error\r\n  2 │ x\n  = first  \n   = note\n",
         "\u{2002}a\r\n\t= é\n= 3 \n",
         "x\n= \nz\n=\n   x",

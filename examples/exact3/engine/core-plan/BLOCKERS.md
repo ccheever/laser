@@ -327,3 +327,12 @@ neither compiled. Both report engine/core-plan/src/lib.rs:470:52,
 `error: couldn't find file .../out/paint_ffi.rs`. The output directory
 for the plan still contains clocks.rs. See LEAD-NOTES.md for the two
 paths and the request to isolate the adapted target.
+
+Running the 9a723f226 adapted paint census with an isolated target
+instead produced E0432 at paint_field.rs:41, unresolved import
+crate::paint_ffi in the build script. The newer adapter now declares
+the module there too.
+
+With aa1a78cb3 in an isolated target the adapted paint census builds.
+Its candidate matches the failing stock census byte for byte. The
+request for target isolation remains open for the full check.

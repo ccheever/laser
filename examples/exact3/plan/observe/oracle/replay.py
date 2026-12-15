@@ -57,7 +57,14 @@ def replay(lines):
                 emit(f'if n!={len(r)//8} or meta[0]!={at}: return false')
                 if r:
                     emit(f'let expected={lit(r)}')
-                    emit('for j in 0..<n:\n\t\tif rows[j]!=expected.read_u32_le(4*j): return false')
+                    emit("""for j in 0..<n:
+		if j%3==0:
+			if expected.read_u32_le(4*j)==0 and expected.read_u64_le(4*j+4)==0x7ff8000000000000:
+				let bits=(as_u64(rows[j+2])<<32)|as_u64(rows[j+1])
+				if (bits&0x7fffffffffffffff)<=0x7ff0000000000000: return false
+				rows[j+1]=0
+				rows[j+2]=0x7ff80000
+		if rows[j]!=expected.read_u32_le(4*j): return false""")
                 check(h)
             elif op=='write':
                 r,b,h=args

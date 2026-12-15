@@ -1,0 +1,43 @@
+"""Audit controls and generated differentials, always part of the full check."""
+from pathlib import Path
+import artifacts, boundaries, re, shutil
+
+def check(s,r,target,run,test,e,laser,math_deps):
+    totals={}
+    for path in sorted(Path('oracle/boundaries').glob('*.lsrk')):
+        name=path.stem
+        body,_=boundaries.cases(name)
+        test(body,'boundary_'+name)
+        totals[name]=e['runs'][-1]['passed']
+    e['boundaries']=totals
+    for name,before,after in [('path','item.depth>=18','item.depth>=17'),
+                              ('resources','offset>4294967295-base','false and offset>4294967295-base')]:
+        body,_=boundaries.cases(name)
+        assert before in body
+        test(body.replace(before,after,1),'audit_seed_'+name,True)
+    run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=gp_k",s/"abi/painter.rs",
+        "-L",s,"-lstatic=gp","-o",s/"libgp_k.rlib")
+    run('rustc','--edition=2024','-O','oracle/generated.rs',*math_deps,
+        '-L',s,'-L','dependency='+str(artifacts.device().parent),
+        '--extern','exact_gpu_painter='+str(target/'release/libexact_gpu_painter.rlib'),
+        '--extern','gp_k='+str(s/'libgp_k.rlib'),'--extern','gp_exgl='+str(s/'libgp_exgl.rlib'),
+        '-o',s/'generated')
+    e['math']={}
+    e['growth']=[]
+    for row in run(s/'generated').splitlines():
+        print(row)
+        tag,*values=row.split()
+        if tag=='math':
+            name,n,diff,ulp=values
+            e['math'][name]=dict(libm='0.2.16',matched=int(n),platform_differences=int(diff),max_ulp=int(ulp))
+        elif tag=='growth':
+            e['growth'].append(dict(zip(['edges','rust_us','k_us','words'],map(int,values),strict=True)))
+        elif tag=='exgl':
+            enc,valid,bad,*versions=map(int,values)
+            assert min(enc,valid+bad)>=1_000_000 and valid==sum(versions)
+            e['grammar']=dict(seed=0x9ca8ba13,encoded=enc,decoded=valid,refused=bad,accepted_by_version=versions)
+    assert 'grammar' in e and e['growth'] and set(e['math'])=={'sin','cos','exp','hypot'}
+
+def verify_adapter(s,r,target,run,e):
+    import bypass
+    bypass.verify(s,r,run,e)

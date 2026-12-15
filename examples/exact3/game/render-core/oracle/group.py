@@ -86,6 +86,11 @@ def main(mode):
     if mode=='generated':
         run(laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libunit.a')
         if group.name=='keys':
+            fixture=(game/'render-core/tests/track_text.rs').read_text()
+            constant=fixture[fixture.index('mod constant {'):fixture.index('/// What the shader')]
+            untyped=fixture[fixture.index('let untyped = stringify!'):fixture.index('    let error = one_value')]
+            (work/'tracks.rs').write_text(constant+'fn track_inputs()->[&\'static str;3]{'+untyped+
+                '[constant::TEXT,untyped,exact_game_core::TRACK_WGSL]}')
             module=(game/'render-core/src/snippet.rs').read_text()
             (work/'tokens.rs').write_text(module[module.index('pub(crate) fn tokens('):])
         (work/'generated.rs').write_bytes((oracle/'generated.rs').read_bytes())

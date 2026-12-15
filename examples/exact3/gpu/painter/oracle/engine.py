@@ -1,3 +1,4 @@
+import artifacts
 from pathlib import Path
 import re
 from exgl import literal
@@ -40,7 +41,7 @@ def cases(s,r,target,run):
         """)
         f.write(encode[encode.index("    // Lazily create"):])
     run("rustc","--edition=2024","-O",src/"lib.rs","--extern",
-        "exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"-o",s/"inspect_engine")
+        "exact_gpu_device="+str(artifacts.device()),"-o",s/"inspect_engine")
     data=run(s/"inspect_engine")
     Path("oracle/engine.txt").write_text(data)
     tests=generate(data)

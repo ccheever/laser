@@ -19,8 +19,8 @@ fn main() {
     }
     println!("copies {:?}", copied::read_copies(root));
     let suite = include_str!(concat!(
-        env!("LANE_ROOT"),
-        "/rust/cli/governs/tests/record.rs"
+        env!("RUST_TREE"),
+        "/cli/governs/tests/record.rs"
     ));
     for command in suite
         .split('"')

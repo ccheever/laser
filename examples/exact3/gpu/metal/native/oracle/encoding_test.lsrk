@@ -1,0 +1,50 @@
+from "native_encoding.lsrk" import gm_encoding_open, gm_encoding_close
+
+fn gm_native_trace_encoder(explicit: bool, recoveries, failures: u32, thrown: bool, first: u32, held: bool, before, total: u32, forgotten: bool) -> bool:
+	facets fuel
+	var s=gm_encoding_open()
+	if s!=1: return false
+	var n: u32=0
+	if explicit:
+		s=gm_encoding_close(state: s, event: 0)
+		if s!=2 or ((failures&1)!=0)!=thrown: return false
+		n=1
+		if not thrown:
+			s=gm_encoding_close(state: s, event: 2)
+			if s!=0: return false
+	if s!=0:
+		s=gm_encoding_close(state: s, event: 1)
+		if explicit and s!=4: return false
+		if not explicit and s!=3: return false
+		for attempt in 0..<2:
+			if s==0 or s==6: break
+			if attempt==1 and s!=5: return false
+			s=gm_encoding_close(state: s, event: 2+((failures>>n)&1))
+			n+=1
+	if n!=first or (s==6)!=held: return false
+	if not held and s!=0: return false
+	for attempt in 0..<recoveries:
+		if s==0: break
+		s=gm_encoding_close(state: s, event: 4)
+		if s!=7: return false
+		s=gm_encoding_close(state: s, event: 2+((failures>>n)&1))
+		n+=1
+	if n!=before: return false
+	if s==6:
+		s=gm_encoding_close(state: s, event: 5)
+		if s!=8: return false
+		s=gm_encoding_close(state: s, event: 2+((failures>>n)&1))
+		n+=1
+	return n==total and (s==9)==forgotten and (s==0 or s==9)
+
+pub fn test_gm_native_closed_events() -> bool:
+	facets fuel
+	for state in 0..<12:
+		for event in 0..<7:
+			let next=gm_encoding_close(state:, event:)
+			if state==1 and event<2: continue
+			if state==2 and (event==1 or event==2): continue
+			if state==6 and (event==4 or event==5): continue
+			if (state==3 or state==4 or state==5 or state==7 or state==8) and (event==2 or event==3): continue
+			if next!=10: return false
+	return true

@@ -210,7 +210,7 @@ pub fn guard_rows() {
             )
         })
         .collect();
-    println!("pub fn test_efs_rows() -> bool:\n\tfacets no_gc, fuel\n\tvar rows: FixedArray[u32,18]=fixed_new()\n\tvar text: FixedArray[u8,80]=fixed_new()");
+    println!("pub fn test_efs_rows() -> bool:\n\tfacets no_gc, fuel\n\tvar rows: FixedArray[u32,31]=fixed_new()\n\tvar text: FixedArray[u8,80]=fixed_new()");
     for (i, (role, path)) in rows.iter().enumerate() {
         let links = if *role == "pictures" { 2 } else { 1 };
         println!("\tlet at{i}=efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b\"{role}\",path: b\"/{path}\")\n\tif not efs_guard_check(edit rows: rows.as_mut_slice(),at: at{i},links: {links},spelt: b\"/{path}\",real: b\"\",prefix: b\"/a\",actual: b\"/a\"): return false");

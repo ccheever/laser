@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+lane_updates/step.lsrk	39	1	!=	==	refused	5	if dx!=0 or dy!=0:
+lane_updates/step.lsrk	66	1	==	!=	refused	5	if a[5]==as_i64(LA_HEIGHT_PROOF_UNPROVED): s[15]=0
+lane_updates/step.lsrk	67	1	patch	false	refused	5	if patch:
+lane_updates/step.lsrk	104	1	or	and	refused	5	if op==GD_UP_TAIL or op==GD_UP_CONVERGED or op==GD_UP_RESTORE or op==GD_UP_COMPARE:

@@ -1,9 +1,9 @@
-# Core engine fields report
+# Core engine fields after the independent audit
 
-All four assigned paths reached rung 2. All three source files have K
-implementations (1,756 lines). The Rust video test remains unmodified
-and is replayed (21 lines). The full check returns 1. Two external
-test dependencies keep this group below rung 3.
+All three assigned sources have K implementations. The original Rust
+video test is replayed. All four paths reached rung 2. The full check
+exits 1 because the stock contract fixture does not compile and the
+Rust oracle cannot start Lake. The coordinator assigns rung 4.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -13,71 +13,97 @@ test dependencies keep this group below rung 3.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The new calls cover retained data, modal decisions, publication caches,
-keyed edits, enclosing declarations, typed scene diffs, controls,
-transforms and owned or borrowed paint lists. The adapter loans data
-from the rest of the engine and applies K decisions. The projection
-group still supplies Sites::kind. No production caller outside fields
-was edited. See README.md for the ABI and research.md for observations.
+The three source rows account for 1,756 lines and the test for 21.
+The adapter borrows session, plan, scene and paint data. K makes the
+decisions and issues edits. The projection group supplies Sites::kind.
+See AUDIT-RESPONSE.md for all seven findings and their regressions.
 
 ## Checks
 
-The checks use Laser 378c10b8 and Rust 1.100.1 with Exact3 fa6a2bcc.
-The native64 and wasm32 K builds verified with 2,727 approved and
-4,803 residual sites each. A separate K-only build with an absent
-reference tree reproduced the joined source, Wasm and native library
-byte for byte. The 43-source paint, state, fields and engine join verified
-with 3,748 approved and 5,397 residual sites each. Its 220 tests passed
-in every K arm and in Wasm. See lead.json.
+Laser 2f0700f0 and Rust 1.100.1 ran on Linux x86-64 with Exact3
+fa6a2bcc. Every shared base file matched snapshot 006. A build with
+RUST_TREE pointing to an absent directory produced the same joined
+source, native archive and Wasm bytes as the full run.
 
-Both Unicode generators matched the active K tables for 1,112,064
-scalars. Markdown now uses 1,710 alphanumeric boundaries. Signed zero
-is bit-exact. NaNs compare by class for numeric results. The libm and
-host comparisons agreed on 11 range results, eight floors and eight
-rounds with maximum difference zero ULP.
+| Graph | Approved per target | Residual per target | Tests per arm | Rust vectors |
+|---|---:|---:|---:|---:|
+| Fields | 2,761 | 4,884 | 260 | 396 |
+| Paint, state, fields and engine | 6,474 | 6,044 | 265 | 396 |
 
-All 357 Rust vectors matched. All 217 tests passed in each of the
-three K arms and in Wasm. The differential check rejected 32 explicit
-edits. Across nine implementation files kmutate sampled 360 changes.
-The archived runs rejected 321 immediately. New tests caught 36 of
-the remaining 39. The replay checks every matching operator on each
-affected line, so its 45 trials include six extra occurrences.
-Three equivalent changes are explained in mutation-survivors.tsv.
-The repository check passed, including 22 cap tests, issue validation
-and 1,538 LLP references.
+Lean verification passed on native64 and wasm32. All tests passed in
+each of three K arms and Wasm. The 57-part group join used the latest
+lead assembler at f871cbfb9. The wider 102-part assembly passed laser
+check with zero diagnostics. See evidence.json, lead.json and
+oracle/combined.log.
 
-The K-backed dependent exact-engine-worker passed all 41 tests.
-The default engine library passed 89 with four ignored. Across the
-19 additional engine integration targets 155 tests passed, four
-failed and two were ignored. The driver preserved the failed oracle
-result and ran the nine outstanding targets separately. The default
+All 396 fixed vectors and one million seeded grammar rounds matched
+Rust. All 1,112,064 Unicode scalars passed the table and whitespace
+checks. NaNs compare by class. Other numeric results compare by bits.
+The libm and platform comparisons found zero ULP differences across
+14 range, 11 floor and 11 round calls.
+
+K replay rejected 36 explicit edits. The new kmutate sample across
+nine files rejected 344 of 360 immediately. Additional assertions
+caught 14 of the 16 survivors. Two equivalent changes are documented
+in mutation-survivors.tsv. The retests cover 18 operator positions.
+
+## Cargo integration
+
+The original dependent exact-engine-worker passed 41 tests. The trace
+showed 17 distinct successful binding calls. The engine library passed
+89 original tests with four ignored. The 19 integration targets outside
+contract passed 155 tests with four failures and two ignored, including
+the nine remaining targets run after the oracle failure. The default
 engine total was 244 passed, four failed and six ignored.
 
-The separate native and AppKit configuration passed 81 library tests,
-including both original material tests. This is a Linux build with
-both configuration flags. It exercises no Apple window system. The
-counts in native.json overlap the default configuration.
+The separate native and AppKit configuration passed 81 original library
+tests, including both material tests. It enabled the two configuration
+flags on Linux and exercised no Apple window system. Its counts overlap
+the default configuration. Each library build ran an additional,
+separately counted adapter probe. The negative controls caught both
+early returns and a fallback returning the original Rust answers.
+See native.json and evidence.json for the observed functions.
 
-Eight paired 128,000-call video batches produced identical checksums.
-Median elapsed times were 70.54 ms for Rust and 91.99 ms for K. The
-inner loops allocate no per-call heap storage and K requires no scratch
-buffer for this workload. See bench.tsv for the raw timings and
-research.md for limits of the measurement.
+## Timing and storage
 
-## Blockers and handoff
+Eight paired batches of 128,000 video calls had identical checksums.
+Median time was 27.57 ms for Rust and 31.11 ms for K. Neither inner
+loop allocates per-call heap storage. K needs no caller scratch for
+this workload. See bench.tsv and research.md.
 
-* Both the stock contract target and the K-backed full crate command
-  fail with E0063 in engine/core-link/tests/fixtures/body.expr at line
-  1. The initializer for Links lacks clipboard.
-* The four failed oracle tests cannot launch Lake for the external
-  Lean 4.36.0 build. The pinned Laser Lean checker is present. Neither
-  the fixture nor any test was changed. No tool was installed.
-* At 57ddbe47c the full assembly stops at the missing base 002
-  text dependency in windows/join.list. Assembling without windows
-  also finds two declarations of NumDecimal in snapshot. See
-  oracle/combined.log. The lead's aggregate table still includes
-  the four fields paths. The group rules reserve this edit for the
-  lead. See NOTES.md for the R6 handoff.
+Doubling the reverse-order XST input from 8,000 to 16,000 entries
+increased K time from 1.34 to 2.71 ms. Sorting the same removal counts
+took 0.91 and 2.11 ms. Rust took 2.91 ms for the larger read and 0.021
+ms for the larger sort. Its stable sort recognizes a reversed run.
+Shared-machine load affects these samples.
 
-Detailed commands and failure output are in evidence.json and
-BLOCKERS.md. Earlier K issues have reproductions under repro/.
+## Repository checks
+
+`npm run check` timed out during reference checking.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.03s.
+```
+
+All four commands passed when run separately in order.
+
+| Command | Result |
+|---|---|
+| `node scripts/caps.mjs` | All seven categories within budget |
+| `node scripts/caps.test.mjs` | 22 of 22 passed |
+| `node scripts/issue.mjs check` | Issue format passed |
+| `python3 ref-check` | 271 LLP documents and 1,707 references in 32,136 files, zero errors and zero unchecked |
+
+## Remaining blockers
+
+* The stock contract target and adapted full engine command both exit
+  101 with E0063. The Links initializer at
+  engine/core-link/tests/fixtures/body.expr line 1 omits clipboard.
+* Four oracle tests fail to launch Lake for the reference's Lean 4.36.0
+  build. The separate pinned Laser Lean checker passed on both targets.
+  No fixture or existing test was edited and no tools were installed.
+
+The original diagnostics are in evidence.json and BLOCKERS.md.

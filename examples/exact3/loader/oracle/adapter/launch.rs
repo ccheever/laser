@@ -6,6 +6,38 @@ use exact_plan::{
 mod projection;
 use crate::k::{loader_plan_begin, loader_plan_step};
 use projection::Projection;
+fn decoded_plan(bytes: &[u8]) -> Option<Plan> {
+    use crate::provider_k::plan_adapter_decode;
+    use exact_plan::table_id;
+    let mask = table_id::ALL_MASK;
+    let (mut scratch, mut payload, mut owned) = (Vec::new(), Vec::new(), Vec::new());
+    let mut result = [0; 24 + 3 * table_id::COUNT];
+    loop {
+        let tag = plan_adapter_decode(
+            bytes,
+            mask as u64,
+            (mask >> 64) as u64,
+            0,
+            b"",
+            false,
+            &mut scratch,
+            &mut result,
+            &mut payload,
+            &mut owned,
+        )
+        .unwrap();
+        match tag {
+            0 => return Some(Plan::from_loader_k(&result, &payload, &owned).unwrap()),
+            36 if result[9] as usize > scratch.len() => scratch.resize(result[9] as usize, 0),
+            36 if result[10] as usize > payload.len() || result[11] as usize > owned.len() => {
+                payload.resize(result[10] as usize, 0);
+                owned.resize(result[11] as usize, 0);
+            }
+            _ => return None,
+        }
+    }
+}
+
 pub fn requests(bytes: &[u8], url: &str) -> Vec<Request> {
     collect(bytes, url, false)
         .map(|(_, rows)| rows)
@@ -28,7 +60,7 @@ pub(crate) fn collect(bytes: &[u8], url: &str, manifest: bool) -> Option<(u16, V
         let i = c[2] as usize;
         let (ok, method, n, size) = match op {
             1 => {
-                plan = Plan::decode(bytes).ok();
+                plan = decoded_plan(bytes);
                 (plan.is_some(), "", 0, 0)
             }
             2 => {

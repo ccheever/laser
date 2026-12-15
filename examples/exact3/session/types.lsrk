@@ -1,0 +1,308 @@
+// Frozen session interface. A row is a descriptor, never a capability.
+// Zero is absent for optional pool references. Slices last one call.
+pub record SesSpan:
+	first: u32
+	count: u32
+
+pub record SesRef:
+	slot: u32
+	generation: u64
+
+pub record SesResult:
+	tag: u32
+	payload: u32
+
+pub record SesProgress:
+	status: u32
+	detail: u32
+	attempts: u64
+	remaining: u64
+	published: u32
+
+pub record SesRequest:
+	session: u64
+	epoch: u64
+	serial: u64
+	op: u32
+	resource: u32
+	payload: u32
+	capacity: u64
+
+pub record SesCompletion:
+	session: u64
+	epoch: u64
+	serial: u64
+	status: u32
+	resource: u32
+	payload: u32
+	count: u64
+
+// A decoded body in the document owner's tape. Numbers store exact decimal scale.
+pub record SesBody:
+	tag: u32
+	first: u32
+	count: u32
+	scale: i64
+
+pub record SesJsonError:
+	tag: u32
+	message: u32
+
+pub record SesFailure:
+	tag: u32
+	kind: u32
+
+pub record SesHit:
+	work: u32
+	reply: u32
+
+pub record SesFault:
+	serial: u64
+	rule: u32
+	reply: u32
+
+pub record SesCapability:
+	session: u64
+	generation: u64
+	owner: u64
+	kind: u32
+	ticket: u64
+
+pub record SesAbandoned:
+	capability: u32
+	requested: u32
+	sequence: u64
+
+pub record SesSources:
+	root: u32
+	design: u32
+	files: u32
+	revision: u32
+	contract_revision: u32
+
+pub record SesShift:
+	file: u32
+	before: u32
+	after: u32
+	start: u32
+	end: u32
+	delta: i64
+	graph: u32
+	held: u32
+
+pub record SesLocations:
+	development: u32
+	components: u32
+
+pub record SesObservation:
+	plan: u32
+	schema: u32
+	paths: u32
+	names: u32
+	expression: u32
+
+pub record SesHold:
+	tag: u32
+	detail: u32
+
+pub record SesCarriers:
+	select_startup: u32
+	origin: u32
+	prepare_collection: u32
+	process: u32
+	module: u32
+	collection: u32
+
+pub record SesCarrier:
+	launch: u32
+	generation: u64
+	sent: u32
+	inbox: u32
+	starts: u32
+
+pub record SesAsked:
+	epoch: u64
+	ticket: u64
+	source: u32
+	args: u32
+	saved: u32
+
+pub record SesDelivery:
+	capability: u32
+	reply: u32
+
+pub record SesClient:
+	stream: u32
+	seq: u64
+	checkpoint: u32
+	refusals: u32
+
+pub record SesWork:
+	handle: u32
+	directory: u32
+	finished: u32
+
+pub record SesPaint:
+	host: u32
+	target: u32
+	change: u32
+	permit: u32
+	sequence: u64
+
+pub record SesSite:
+	place: u32
+	revision: u32
+	component: u32
+	caller: u32
+	held: u32
+
+pub record SesRefusal:
+	tag: u32
+	message: u32
+	location: u32
+
+pub record SesEdit:
+	path: u32
+	before: u32
+	after: u32
+	diff: u32
+	span: u32
+	first: u32
+	end: u32
+	argument: u32
+	declaration: u32
+	entry: u32
+	overlays: u32
+	sources: u32
+
+pub record SesAcceptedEdit:
+	serial: u64
+	checkpoint: u32
+	inverse: u32
+	splice: u32
+
+pub record SesSelection:
+	turn: u64
+	identity: u32
+	serial: u64
+
+pub record SesMount:
+	address: u64
+	keys: u32
+
+pub record SesMounts:
+	added: u32
+	removed: u32
+	ended: u8
+
+pub record SesEntry:
+	tag: u32
+	payload: u32
+	arrival: u32
+
+pub record SesBetween:
+	turn: u64
+	tag: u32
+	payload: u32
+	arrival: u32
+	edit: u32
+	source: u32
+
+pub record SesCheckpoint:
+	turns: u64
+	digest: u64
+
+pub record SesRevisions:
+	engine: u64
+	applied: u64
+	presented: u64
+
+pub record SesState:
+	engine: u32
+	generation: u64
+	journal: u32
+	between: u32
+	books: u32
+	archive: u32
+	board: u32
+	sources: u32
+	selection: u32
+	revision: u32
+
+pub record SesSent:
+	tag: u32
+	payload: u32
+
+pub record SesReleaseKey:
+	session: u64
+	generation: u64
+	owner: u64
+	ticket: u64
+
+pub record SesHeld:
+	host: u32
+	launch: u32
+	epoch: u64
+	revisions: u32
+	journal: u32
+	points: u32
+	replay: u32
+	releases: u32
+	reads: u32
+	selection: u32
+	edits: u32
+
+pub record SesCollection:
+	prepared: u32
+	engine: u32
+	writer: u32
+	pending: u32
+	deadline: u32
+
+pub record SesAppPlan:
+	tag: u32
+	plan: u32
+	source_map: u32
+
+pub record SesHandle:
+	threads: u32
+	inbox: u32
+
+pub record SesStarted:
+	tag: u32
+	handle: u32
+
+pub record SesBegun:
+	app: u32
+	verifier: u32
+	faults: u32
+	mode: u32
+	directory: u32
+	hosts: u32
+	inbox: u32
+	ending: u32
+
+pub record SesMsg:
+	tag: u32
+	seq: u64
+	payload: u32
+	reply: u32
+
+pub record SesWaiting:
+	seq: u64
+	host: u32
+	asked: u8
+	condition: u32
+	deadline: u32
+	reply: u32
+
+pub record SesTestResult:
+	assertions: u32
+	failures: u32
+	hits: u32
+	carrier_asks: u64
+
+pub record SesSubject:
+	address: u32
+	label: u32
+	selected: u32

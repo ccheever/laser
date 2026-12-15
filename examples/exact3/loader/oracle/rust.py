@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 
-def artifacts(tree):
+def artifacts(tree,crate="exact_loader"):
     cmd=["cargo","build","--offline","--locked","--release","--lib","-p","exact-loader","--message-format=json","-j","1"]
     data=subprocess.check_output(cmd,cwd=tree,text=True)
     deps=set()
@@ -16,10 +16,10 @@ def artifacts(tree):
             p=Path(filename)
             if p.suffix not in (".rlib",".so",".dylib"): continue
             deps.add(p.parent)
-            if msg["target"]["name"]=="exact_loader" and p.suffix==".rlib":
+            if msg["target"]["name"]==crate and p.suffix==".rlib":
                 root=p
-    if not root or not root.is_file(): raise RuntimeError("Cargo produced no exact_loader rlib")
-    return ["--extern",f"exact_loader={root}",*(f"-Ldependency={p}" for p in sorted(deps))]
+    if not root or not root.is_file(): raise RuntimeError(f"Cargo produced no {crate} rlib")
+    return ["--extern",f"{crate}={root}",*(f"-Ldependency={p}" for p in sorted(deps))]
 
 def build_rs(name, deps, *flags):
     out=Path(os.environ["TMPDIR"])/name

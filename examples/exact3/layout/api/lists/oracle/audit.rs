@@ -56,6 +56,17 @@ pub fn edges() -> String {
         assert!(spaces.release(id));
         assert!(spaces.get(id).is_none());
     }
+    let extreme = PlacedChild {
+        offset: LayoutPoint {
+            x: LayoutUnit::from_raw(i32::MIN),
+            y: LayoutUnit::from_raw(i32::MAX),
+        },
+        fragment: FragmentId(u32::MAX),
+    };
+    for n in [0, 1, 2, 5, 33] {
+        let debug = ChildList::from(vec![extreme; n]);
+        out.push_str(&format!("{debug:?}\n{debug:#?}\n"));
+    }
     let child = PlacedChild {
         offset: LayoutPoint::default(),
         fragment: FragmentId(1),

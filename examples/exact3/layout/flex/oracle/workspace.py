@@ -63,7 +63,16 @@ def mirror(name):
     work = OUT / name
     # Symlink read-only project inputs. Only flex sources and the lock are copies.
     excluded = {"flex", "api"} if name.startswith("geo") else {"flex"}
+    if name=="geolayoutref":
+        # The flex observer adds a raw PositionedBox projection. Never
+        # follow a block symlink left by an earlier version of the probe.
+        excluded.add("block")
+        block=work/"layout/block"
+        if block.is_symlink():
+            block.unlink()
     snapshot([work/"layout"/folder for folder in excluded])
+    if name=="geolayoutref":
+        shutil.copytree(RUST/"layout/block",block,dirs_exist_ok=True)
     for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", excluded)]:
         dst = work / part
         dst.mkdir(exist_ok=True)
