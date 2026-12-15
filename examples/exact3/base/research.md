@@ -37,6 +37,11 @@ notes for per-call comparisons. Each CSV preserves the pair and control.
 | Workload | Tests | Mutants | Lean | RSS | K vs Rust, range | Rust repeat |
 |---|---:|---:|---|---:|---|---|
 | [compare256](oracle/text.csv) | 2 | 7 | 55/85, 55/85 | 3588096 | +1717.5% [+1670.9, +1824.3] | -4.0% |
+| [float64](oracle/number.csv) | 1 | 4 | 161/299, 161/299 | 2998272 | +309.9% [+302.2, +311.4] | +3.2% |
+| [perm256](oracle/order.csv) | 3 | 4 | 87/141, 87/141 | 3522560 | +223.3% [+111.5, +325.4] | -1.0% |
+| [lookup43](oracle/table.csv) | 1 | 3 | 16/31, 16/31 | 2736128 | -30.0% [-54.9, -29.3] | -0.4% |
+| [extend4096](oracle/vector.csv) | 1 | 3 | 30/44, 30/44 | 3375104 | +6728.1% [+4489.5, +8640.5] | -60.1% |
+| [base64_768](oracle/codec.csv) | 1 | 4 | 60/101, 60/101 | 2981888 | +138.3% [+133.7, +212.6] | -0.3% |
 
 ### Text
 
@@ -49,3 +54,19 @@ both case maps. This does not exhaust contextual sequences. No syntax change.
 ### number
 
 [observed] The float64 workload parses 1.2345678901234567e-10. Rust and K use no heap. The K fallback has two 480-byte limb arrays. Display uses four such arrays to check both rounding margins and differentiates Rust Display ties from JSON ties. Explicit edit arguments made scratch ownership visible. No language change.
+
+### order
+
+[observed] perm256 uses 2,048 bytes of keys, 1,024 output bytes per arm. K heapsorts indices with no additional array. Rust uses sort_by_key. Repeating the sift logic for three key types avoids extra conversions or scratch. The compiler emits LaserSliceU8 for an i64 array view and Clang refuses it. The lane reproducer shows the error. Fix lowering without changing syntax.
+
+### table
+
+[observed] lookup43 replays 43 keys in 64 slots (1,024 K bytes). Rust reserves at least 64 entries with its default randomized hasher and bucket rounding. K uses a different hash and fixed storage. The lookup advantage cannot establish parity. Deleted slots must preserve a probe chain through a failed insert. No syntax change.
+
+### vector
+
+[observed] extend4096 compares fresh growth, copy out and release. K reserves 1,024 inline bytes and spills to 2,048 then 4,096. Vec can extend in bulk directly into 4,096 bytes and the optimizer may elide the intermediate copy. Both use 4,096-byte input and destination. One-at-a-time Arena push is much slower. The logical limit is explicit because physical budgets apply only on spill. Actual OOM was not induced. Wasm verification passed but compilation failed on a missing LaserArena declaration (lane BLOCKERS.md). A runtime implementation would be needed. No language proposal.
+
+### codec
+
+[observed] base64_768 encodes 768 bytes into 1,024 reused bytes per implementation with scalar K locals. The strict decode checks unused bits as well as padding and alphabet. ROM literals simplify lookup. No language change.

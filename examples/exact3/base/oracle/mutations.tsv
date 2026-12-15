@@ -9,3 +9,17 @@ number	if neg: n=0-%n	if neg: n=1-%n
 number	if neg: dst[0]=45	if neg: dst[0]=43
 number	dst[0]=parsed.bits	dst[0]=parsed.bits^1
 number	as_u8(d+48)	as_u8(d+47)
+order	if not base_less32(keys:, a: v	if base_less32(keys:, a: v
+order	if not base_less64(keys:, a: v	if base_less64(keys:, a: v
+order	if not base_less_signed(keys:, a: v	if base_less_signed(keys:, a: v
+order	keys[p[mid]]<key	keys[p[mid]]<=key
+table	if op==2: slots[pos+1]=0x200000000	if op==2: slots[pos+1]=meta
+table	if spare==slots.len: return 0x300000000	if spare==slots.len: return 0
+table	if not bytes or	if bytes or
+vector	status=3	status=2
+vector	dst[i]=v.at(i)	dst[i]=v.at(0)
+vector	dst[i*2+1]=pair.second	dst[i*2+1]=pair.first
+codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
+codec	return y-87	return y-88
+codec	dst[at+3]=61	dst[at+3]=60
+codec	(b&15)!=0	(b&14)!=0
