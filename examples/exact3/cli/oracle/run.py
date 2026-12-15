@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from replay import render
 
 root = Path.cwd()
 oracle = root / 'oracle'
@@ -22,7 +23,7 @@ report = dict(host=platform.platform(), compiler=env.get('K_PIN') or env['LASER_
 def run(*args, cwd=work, reject=False):
     args = list(map(str, args))
     proc = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
-    cmd = ' '.join(args).replace(str(work), '$WORK').replace(str(root), '.').replace(laser, '$LASER')
+    cmd = ' '.join(args).replace(str(work), '$WORK').replace(str(root), '.').replace(laser, '$LASER').replace(str(root.parent), '$EXACT3')
     report['commands'].append(dict(cmd=cmd, exit=proc.returncode))
     if bool(proc.returncode) != reject:
         print(proc.stdout[-3000:], proc.stderr[-3000:], file=sys.stderr)
@@ -44,7 +45,8 @@ def link(source, binary, *extra):
     flags = ['--edition=2021', '-O', '-Cpanic=abort']
     for path in sorted(paths):
         flags.extend(['-L', str(path)])
-    flags += ['--extern', 'exact_cli=' + libs['exact_cli']]
+    for crate in ('exact_cli', 'serde_json'):
+        flags.extend(['--extern', crate + '=' + libs[crate]])
     (work / 'flags').write_text('\n'.join(flags) + '\n')
     run('rustc', oracle / source, '@flags', *extra, '-o', binary)
 
@@ -54,7 +56,7 @@ def harvest():
     report['rustc'] = run('rustc', '--version').strip()
     link('harvest.rs', 'harvest')
     run(work / 'harvest')
-    for name in ['words.tsv']:
+    for name in ['words.tsv','cases.jsonl','grammar.bin','extra.bin','summary.json','top.txt','page.md']:
         if mode == 'capture' and not (oracle / name).exists():
             shutil.copyfile(work / name, oracle / name)
         assert (work / name).read_bytes() == (oracle / name).read_bytes(), name
@@ -72,7 +74,7 @@ def word_tests():
 
 def replay(body, tests, reject=False):
     (work / 'replay.lsrk').write_text(body + '\n' + tests)
-    out = json.loads(run(laser, 'test', 'replay.lsrk', '--json', reject=reject))
+    out = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel', '200000000', '--json', reject=reject))
     assert set(out['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'} and not out['fuel_exhausted']
     if reject:
         assert out['failed'] and not out['ok']
@@ -86,32 +88,104 @@ def build(body):
     b = json.loads(run(laser, 'build', 'manual.lsrk', '--release', '--lean', '--emit-abi',
                        'abi', '--static-lib', 'libmanual.a', '--json'))
     assert b['ok'] and b['verification_mode'] == 'lean4'
-    report['lean'] = dict(approved=b['lean_approved'], residual=b['portable_k']['residual_sites'],
-                          ir=b['ir_hash'])
+    report['lean'] = dict(approved=b['lean_approved'], residual=b['lean_total']-b['lean_approved'],
+                          modules=b['modules'])
+
+
+def stage(with_page):
+    shutil.copyfile(root/'shared.lsrk', work/'shared.lsrk')
+    imports = 'from "shared.lsrk" import XcliOp, XcliArg\n'
+    files = ['words', 'spec', 'help']
+    if with_page:
+        vendor = root/'vendor/base'
+        if mode!='replay':
+            info = run('python3', root.parent/'base/refresh.py', 'vendor/base', cwd=root)
+            report['base'] = info.replace(str(root)+'/', '').splitlines()
+        for path in vendor.glob('*.lsrk'):
+            shutil.copy(path, work / path.name)
+        files.append('reference')
+        imports += 'from "json.lsrk" import base_json_pretty\n'
+    return imports + '\n'.join((root/'manual'/(name+'.lsrk')).read_text() for name in files)
+
+
+def wasm():
+    exports = ['word','usage','writes','top','verb','parser_refusals','total_bytes','page']
+    flags = [v for name in exports for v in ['--wasm-export', 'laser_xcli_'+name]]
+    b = json.loads(run(laser, 'build', 'manual.lsrk', '--release', '--lean', '--target=wasm32', *flags, '--json'))
+    assert b['ok'] and b['verification_mode'] == 'lean4'
+    report['wasm32'] = dict(approved=b['lean_approved'], residual=b['lean_total']-b['lean_approved'],
+                            calls=int(run('node', oracle/'wasm.mjs')))
+
+
+def mutations(body):
+    seeds = [
+        ('writes', 'op.effects)!=0', 'op.effects)==0'),
+        ('usage', 'b" [host]"', 'b" <host>"'),
+        ('target', 'op.target+4)!=0', 'op.target+4)==0'),
+        ('argument', 'arg.positional==0', 'arg.positional!=0'),
+        ('flags', 'b" [--"', 'b" [x-"'),
+        ('top', 'b"exact: Exact', 'b"exact: exact'),
+        ('width', '&192)!=128', '&192)==128'),
+        ('host', 'b"Hosts: the', 'b"Hosts: an'),
+        ('verb', 'b"Arguments:', 'b"Args:'),
+        ('refusals', 'offsets[i]=xcli_elem', 'offsets[i]=1+xcli_elem'),
+        ('total', 'return total\n', 'return total+1\n'),
+        ('links', '](../diag/REFERENCE.md#', '](../diag/REFERENCE.md?'),
+        ('page', 'if used<0: return used', 'if used<0: return 0'),
+    ]
+    report['mutations'] = []
+    words = (root/'manual/words.lsrk').read_text()
+    for line in (oracle/'words.tsv').read_text().splitlines():
+        word = line.split('\t')[-1]
+        before = 'text: b"' + word + '"'
+        assert words.count(before)==1
+        replay(words.replace(before, 'text: b"?"'), word_tests(), True)
+        report['mutations'].append(word)
+    for label, before, after in seeds:
+        with_page = label in ('links', 'page')
+        src = body if with_page else stage(False)
+        assert src.count(before) == 1, before
+        replay(src.replace(before, after), render(oracle, with_page), True)
+        report['mutations'].append(label)
 
 
 def main():
-    src = (root / 'manual/words.lsrk').read_text()
-    if mode not in ('k', 'replay'):
+    if mode not in ('k','replay','core','words'):
         harvest()
-    tests = word_tests()
-    if mode == 'replay':
-        replay(src, tests)
+    if mode == 'words':
+        replay((root/'manual/words.lsrk').read_text(), word_tests())
         return
-    build(src)
-    report['tests'] = replay(src, tests)
+    body = stage(mode!='core')
+    if mode in ('core','replay'):
+        replay(body, word_tests()+render(oracle, mode!='core'))
+        return
+    build(body)
+    if mode == 'bench':
+        from bench import measure
+        measure(work, oracle, link)
+        return
+    report['tests'] = replay(body, word_tests()+render(oracle))
+    print(report['lean'], report['tests'], flush=True)
+    wasm()
     if mode == 'k':
+        print(report['wasm32'])
         return
-    report['mutations'] = []
-    for family, tag, word in (row.split('\t') for row in (oracle / 'words.tsv').read_text().splitlines()):
-        old = 'text: b"' + word + '"'
-        assert src.count(old) == 1
-        replay(src.replace(old, 'text: b"?"'), tests, True)
-        report['mutations'].append(word)
+    if mode == 'all':
+        from integration import integration
+        report['integration'] = integration(oracle, work, tree)
+    mutations(body)
+    print('refused', len(report['mutations']), flush=True)
     (root / 'evidence.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(report['lean'], report['tests'], 'refused', len(report['mutations']))
+    if mode == 'all' and any(not r['passed'] or r['exit'] for suite in report['integration'].values()
+                             for r in suite.values()):
+        sys.exit(1)
 
 
 if __name__ == '__main__':
-    main()
-    shutil.rmtree(work)
+    try:
+        main()
+    except Exception:
+        print('Work directory:', work, file=sys.stderr)
+        raise
+    else:
+        shutil.rmtree(work)

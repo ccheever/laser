@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 cli/build.rs,343,build,untouched,0,,catalog
 cli/src/build_why.rs,52,src,untouched,0,,release
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
-cli/src/help.rs,118,src,untouched,0,,manual
+cli/src/help.rs,118,src,complete,2,manual/help.lsrk,All operation rows and global projections.
 cli/src/lib.rs,293,src,untouched,0,,process
 cli/src/main.rs,139,src,untouched,0,,launch
 cli/src/ops/check.rs,417,src,untouched,0,,admission
@@ -36,11 +36,11 @@ cli/src/ops/update.rs,130,src,untouched,0,,release
 cli/src/ops/verify.rs,91,src,untouched,0,,release
 cli/src/ops/version.rs,19,src,untouched,0,,catalog
 cli/src/parse.rs,749,src,untouched,0,,parse
-cli/src/reference.rs,38,src,untouched,0,,manual
+cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
 cli/src/render.rs,51,src,untouched,0,,process
 cli/src/schema.rs,123,src,untouched,0,,catalog
 cli/src/session.rs,51,src,untouched,0,,launch
-cli/src/spec.rs,170,src,partial,2,manual/words.lsrk,All word mappings. Usage and writes pending.
+cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.
 cli/src/static_web.rs,269,src,untouched,0,,launch
 cli/src/tui.rs,45,src,untouched,0,,launch
 cli/tests/arguments.rs,233,test,untouched,0,,parse
@@ -59,7 +59,7 @@ cli/tests/render.rs,303,test,untouched,0,,process
 cli/tests/static_web.rs,226,test,untouched,0,,launch
 cli/tests/studio.rs,480,test,untouched,0,,dev
 cli/tests/support/mod.rs,204,test,untouched,0,,process
-cli/tests/table.rs,1481,test,untouched,0,,manual
+cli/tests/table.rs,1481,test,untouched,0,,manual. Budget and page replayed. Unrelated handlers still Rust.
 cli/tests/table/authored.rs,306,test,untouched,0,,admission
 cli/tests/update_releases.rs,68,test,untouched,0,,release
 cli/tests/web_author_commands.rs,120,test,untouched,0,,launch

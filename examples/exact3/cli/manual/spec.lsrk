@@ -1,0 +1,68 @@
+// The renderer borrows a typed grammar. Record fields are packed in
+// shared.lsrk order. Loading a field never depends on native padding.
+fn xcli_elem(data: Slice[u8], list, i: u32) -> u32:
+	return data.read_u32_le(list+4+i*4)
+
+fn xcli_text(data: Slice[u8], ref: u32, edit dst: Slice[u8], at: u64) -> u64:
+	let n=data.read_u32_le(ref)
+	let bytes=data.tail(ref+4)
+	return xcli_copy(edit dst:, at:, text: bytes.take(n))
+
+fn xcli_op(data: Slice[u8], row: u32) -> XcliOp:
+	let op=data.tail(row)
+	return XcliOp(verb: op.read_u32_le(0), summary: op.read_u32_le(4), description: op.read_u32_le(8), handler: op.read_u32_le(12), hosts: op.read_u32_le(16), engine: op.read_u32_le(20), host_optional: op.read_u32_le(24), target: op.read_u32_le(28), flags: op.read_u32_le(32), args: op.read_u32_le(36), effects: op.read_u32_le(40), progress: op.read_u32_le(44), cancellation: op.read_u32_le(48), refusals: op.read_u32_le(52), output: op.read_u32_le(56), refused: op.read_u32_le(60))
+
+fn xcli_arg(data: Slice[u8], row: u32) -> XcliArg:
+	let a=data.tail(row)
+	return XcliArg(name: a.read_u32_le(0), kind: a.read_u32_le(4), positional: a.read_u32_le(8), required: a.read_u32_le(12), help: a.read_u32_le(16), bounds: a.read_u32_le(20))
+
+fn xcli_arg_name(data: Slice[u8], arg: XcliArg, edit dst: Slice[u8], at: u64) -> u64:
+	var p=at
+	if arg.positional==0:
+		p=xcli_copy(edit dst:, at: p, text: b"--")
+		p=xcli_text(data:, ref: arg.name, edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b" <")
+		p=xcli_spell(family: 0, tag: arg.kind, edit dst:, at: p)
+	else:
+		p=xcli_copy(edit dst:, at: p, text: b"<")
+		p=xcli_text(data:, ref: arg.name, edit dst:, at: p)
+	return xcli_copy(edit dst:, at: p, text: b">")
+
+fn xcli_usage_at(data: Slice[u8], op: XcliOp, edit dst: Slice[u8], at: u64) -> u64:
+	var p=xcli_copy(edit dst:, at:, text: b"exact ")
+	p=xcli_text(data:, ref: op.verb, edit dst:, at: p)
+	if data.read_u32_le(op.hosts)!=0:
+		if op.engine!=0 or op.host_optional!=0:
+			p=xcli_copy(edit dst:, at: p, text: b" [host]")
+		else:
+			p=xcli_copy(edit dst:, at: p, text: b" <host>")
+	if op.target!=0:
+		let required=data.read_u32_le(op.target+4)!=0
+		if required: p=xcli_copy(edit dst:, at: p, text: b" <")
+		else: p=xcli_copy(edit dst:, at: p, text: b" [")
+		p=xcli_text(data:, ref: data.read_u32_le(op.target), edit dst:, at: p)
+		if required: p=xcli_copy(edit dst:, at: p, text: b">")
+		else: p=xcli_copy(edit dst:, at: p, text: b"]")
+	let count=data.read_u32_le(op.args)
+	for i in 0..<count:
+		let arg=xcli_arg(data:, row: xcli_elem(data:, list: op.args, i:))
+		if arg.required!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+		else: p=xcli_copy(edit dst:, at: p, text: b" [")
+		p=xcli_arg_name(data:, arg:, edit dst:, at: p)
+		if arg.required==0: p=xcli_copy(edit dst:, at: p, text: b"]")
+	let flags=data.read_u32_le(op.flags)
+	for i in 0..<flags:
+		let row=xcli_elem(data:, list: op.flags, i:)
+		p=xcli_copy(edit dst:, at: p, text: b" [--")
+		p=xcli_text(data:, ref: data.read_u32_le(row), edit dst:, at: p)
+		p=xcli_copy(edit dst:, at: p, text: b"]")
+	return p
+
+@export_abi
+pub fn xcli_usage(data: Slice[u8], row: u32, edit dst: Slice[u8]) -> u64:
+	return xcli_usage_at(data:, op: xcli_op(data:, row:), edit dst:, at: 0)
+
+@export_abi
+pub fn xcli_writes(data: Slice[u8], row: u32) -> bool:
+	let op=xcli_op(data:, row:)
+	return data.read_u32_le(op.effects)!=0

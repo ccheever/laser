@@ -40,3 +40,20 @@ or destructive commit occurs in this group.
 [observed] The unmodified debug CLI suite failed its push.evolution-refused
 fixture. Two downstream Notes cases also failed on the stock binary.
 Neither suite is eligible for rung 3 on this run.
+
+## Full manual baseline
+
+[observed] All 52 operation rows and 32 seeded synthetic rows agree on
+writes, usage and complete help bytes in the native, forced-check and
+Pilot runs. The reference page matches the committed Rust fixture.
+No local substitutes for Exact3 functions were needed. The adapter reads
+only fields of the Rust Id and Handler types. JSON formatting uses the
+six unchanged dependencies from base 006. The spec and help code never
+reads arbitrary argv bytes. Its strings enter as typed Rust str or
+validated constants.
+
+[observed] The first 15 pairs in oracle/bench.json gave median changes
+of −73.97% on prepared rows and −38.83% including the typed projection.
+This is an optimized Rust library comparison, with application LTO
+disabled. It says nothing yet about an installed CLI invocation, or
+about the cost of integrating the other groups.

@@ -20,69 +20,142 @@
       "exit": 0
     },
     {
+      "cmd": "python3 $EXACT3/base/refresh.py vendor/base",
+      "exit": 0
+    },
+    {
       "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-export laser_xcli_word --wasm-export laser_xcli_usage --wasm-export laser_xcli_writes --wasm-export laser_xcli_top --wasm-export laser_xcli_verb --wasm-export laser_xcli_parser_refusals --wasm-export laser_xcli_total_bytes --wasm-export laser_xcli_page --json",
+      "exit": 0
+    },
+    {
+      "cmd": "node ./oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": [
+    "vendor/base/fields.lsrk\t003,004,005,006",
+    "vendor/base/json.lsrk\t006",
+    "vendor/base/number.lsrk\t006",
+    "vendor/base/pull.lsrk\t006",
+    "vendor/base/radix.lsrk\t006",
+    "vendor/base/text.lsrk\t005,006",
+    "vendor/base: 6 files match 006, copied 0"
+  ],
   "lean": {
-    "approved": 13,
-    "residual": 3,
-    "ir": "fc1cceaedfb97d3d53effbd6845dc54e98ec8611410b5b77a5cc51057ea0b9b7"
+    "approved": 616,
+    "residual": 449,
+    "modules": 8
   },
   "tests": {
     "ok": true,
-    "passed": 16,
+    "passed": 104,
     "failed": 0,
-    "pilot_fuel": 5000000,
+    "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
     "arms": [
       "native-o3",
@@ -90,7 +163,12 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 696.909
+    "elapsed_ms": 4293.678
+  },
+  "wasm32": {
+    "approved": 616,
+    "residual": 449,
+    "calls": 267
   },
   "mutations": [
     "string",
@@ -103,6 +181,19 @@
     "none",
     "events",
     "instant",
-    "per-file"
+    "per-file",
+    "writes",
+    "usage",
+    "target",
+    "argument",
+    "flags",
+    "top",
+    "width",
+    "host",
+    "verb",
+    "refusals",
+    "total",
+    "links",
+    "page"
   ]
 }
