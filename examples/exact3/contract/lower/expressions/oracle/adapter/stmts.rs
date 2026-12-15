@@ -9,8 +9,20 @@ const EFFECTS:&str="@local/effects";
 fn emit(asm:&mut Asm,kind:u32,a:u32,b:u32,count:u16){
     let mut bytes=[0;20];
     let n=cl_ffi::cl_expr_statement_bytes(kind,a,b,count.into(),asm.position(),&mut bytes).unwrap();
-    assert!(n>0);
+    assert!(n>0 && n!=u32::MAX);
     asm.expressions_append(&bytes[..n as usize]);
+}
+
+fn checked_target(kind:u32,index:Option<usize>,count:usize)->usize {
+    let value=cl_ffi::cl_expr_checked_target(kind,index.map_or(u64::MAX,|i|i as u64),count as u64).unwrap();
+    match value>>32 {
+        0=>value as usize,
+        1=>panic!("the type pass resolved it"),
+        2=>panic!("the action declared its effect receiver"),
+        3=>panic!("called `Option::unwrap()` on a `None` value"),
+        4=>panic!("no entry found for key"),
+        _=>panic!("invalid target projection"),
+    }
 }
 
 impl Lowerer<'_> {
@@ -26,7 +38,7 @@ impl Lowerer<'_> {
                 2=>self.block(action,&mut asm,body,scope,&mut 0)?,
                 3=>code=Some(self.b.code(std::mem::take(&mut asm))),
                 4=>for (pc,_) in &mut self.sites.as_mut().unwrap().writes[first..] {
-                    *pc=cl_ffi::cl_expressions_write_pc(action.0,*pc as u32).unwrap();
+                    *pc=cl_ffi::cl_expressions_write_pc(action.0,u32::try_from(*pc).expect("unrelocated PC")).unwrap();
                 }
                 5=>{self.b.set_action_body(action,code.unwrap());return Ok(())}
                 _=>panic!("invalid action request")
@@ -35,11 +47,13 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn slot_named(&self,name:&str)->exact_plan::SlotsId{
-        let index=self.slot_names[name];
+        let index=self.slot_names.get(name).copied();
         let slots=self.slots.iter().map(|s|s.0).collect::<Vec<_>>();
         let mutations=self.mutation_slots.iter().map(|s|s.0).collect::<Vec<_>>();
-        let i=index.unwrap_or_else(|i|i);
-        exact_plan::SlotsId(cl_ffi::cl_expressions_slot_named(&slots,&mutations,index.is_err(),i as u32).unwrap())
+        let mutation=matches!(index,Some(Err(_)));
+        let i=checked_target(1,index.map(|entry|entry.unwrap_or_else(|i|i)),
+            if mutation {mutations.len()} else {slots.len()});
+        exact_plan::SlotsId(cl_ffi::cl_expressions_slot_named(&slots,&mutations,mutation,u32::try_from(i).expect("projection exceeds u32")).unwrap())
     }
 
     fn block(&mut self,action:ActionsId,asm:&mut Asm,stmts:&[Stmt],scope:&Scope,locals:&mut u16)->Result<(),LowerError>{
@@ -56,7 +70,7 @@ impl Lowerer<'_> {
                 }
                 _=>(0,false,false)
             };
-            let step=cl_ffi::cl_expr_block_next(&mut cursor,stmts.len() as u32,tag,named,read).unwrap();
+            let step=cl_ffi::cl_expr_block_next(&mut cursor,u32::try_from(stmts.len()).expect("projection exceeds u32"),tag,named,read).unwrap();
             match step>>32 {
                 1=>{
                     let Stmt::Let{name,expr,..}=&stmts[i] else {unreachable!()};
@@ -90,7 +104,7 @@ impl Lowerer<'_> {
         for m in &plan.modules {
             let key=plan.source(m.source).name;
             let package=plan.str(m.package);
-            modules.extend([key.0,names.len() as u32,package.len() as u32]);
+            modules.extend([key.0,u32::try_from(names.len()).expect("projection exceeds u32"),u32::try_from(package.len()).expect("projection exceeds u32")]);
             names.extend_from_slice(package.as_bytes());
             if contract_syntax::inline::commands(body,plan.str(key)){commands.push(key.0);}
         }
@@ -120,8 +134,8 @@ impl Lowerer<'_> {
         let pkg=p.module_named(name).map_or("",|m|p.str(m.package));
         match cl_ffi::cl_expr_command_target(name.as_bytes(),pkg.as_bytes()).unwrap(){
             1=>{
-                let id=p.mutations.iter().position(|m|p.str(m.name)==EFFECTS).unwrap();
-                emit(asm,35,id as u32,self.b.str(name).0,count);
+                let id=checked_target(2,p.mutations.iter().position(|m|p.str(m.name)==EFFECTS),p.mutations.len());
+                emit(asm,35,u32::try_from(id).expect("projection exceeds u32"),self.b.str(name).0,count);
             }
             kind @ (2|3)=>{self.sets_locale|=kind==3;emit(asm,34,self.b.str(name).0,0,count);}
             _=>panic!("invalid command target")
@@ -153,7 +167,7 @@ impl Lowerer<'_> {
                 let params=self.source_params.get(source.as_str()).cloned();
                 let mut ids=vec![];
                 let mut events=vec![0;3*args.len()+3];
-                let size=cl_ffi::cl_expr_send_plan(args.len() as u32,params.as_ref().map_or(0,|p|p.len() as u32),activity,&mut events).unwrap();
+                let size=cl_ffi::cl_expr_send_plan(u32::try_from(args.len()).expect("projection exceeds u32"),params.as_ref().map_or(0,|p|u32::try_from(p.len()).expect("projection exceeds u32")),activity,&mut events).unwrap();
                 let mut have=Ty::Unknown;
                 let mut name=None;
                 for &request in &events[..size as usize] {
@@ -168,13 +182,13 @@ impl Lowerer<'_> {
                             asm.str(self.b.str(std::str::from_utf8(&descriptor[..size as usize]).unwrap()));
                         }
                         5=>{name=Some(self.b.str(source));self.record_host_call(action,asm,*span);}
-                        6=>emit(asm,35,self.mutations[self.mutation_names[target.as_str()]].0,name.unwrap().0,arguments(i,*span)?),
+                        6=>emit(asm,35,self.mutations[checked_target(4,self.mutation_names.get(target.as_str()).copied(),self.mutations.len())].0,name.unwrap().0,arguments(i,*span)?),
                         _=>panic!("invalid send request")
                     }
                 }
             }
             Stmt::Refresh{target,..}|Stmt::More{target,..}|Stmt::Retry{target,..}=>{
-                let i=self.root.resources.iter().position(|r|r.name==*target).unwrap();
+                let i=checked_target(3,self.root.resources.iter().position(|r|r.name==*target),self.resources.len());
                 let tag=match stmt {Stmt::Refresh{..}=>36,Stmt::More{..}=>37,_=>38};
                 emit(asm,tag,self.resources[i].0,u32::from(self.root.resources[i].pages.is_some()),0);
             }
@@ -184,9 +198,10 @@ impl Lowerer<'_> {
                 let canvas=matches!(args.get(1),Some(Expr::Str(s,_)) if self.canvas_targets.contains(s));
                 let idx=cl_ffi::cl_expr_observe_record(name.as_bytes()).unwrap();
                 let fields=match args.get(idx as usize){Some(Expr::Call(_,fields,_))=>fields.as_slice(),_=>&[]};
-                let keys:Vec<_>=fields.iter().enumerate().map(|(i,f)|if matches!(f,Expr::NamedArg(..)){i as u32}else{u32::MAX}).collect();
+                let keys:Vec<_>=fields.iter().enumerate().map(|(i,f)|if matches!(f,Expr::NamedArg(..)){u32::try_from(i).expect("projection exceeds u32")}else{u32::MAX}).collect();
                 let mut events=vec![0;10+keys.len()*2];
-                let n=cl_ffi::cl_expr_command_plan(name.as_bytes(),args.len() as u32,origin,canvas,&keys,&mut events).unwrap();
+                let n=cl_ffi::cl_expr_command_plan(name.as_bytes(),u32::try_from(args.len()).expect("projection exceeds u32"),origin,canvas,&keys,&mut events).unwrap();
+                if n==u32::MAX {panic!("index out of bounds: the len is 0 but the index is 0")}
                 assert!(n>0);
                 let mut ordered=vec![];
                 let mut emitted=0;
@@ -219,7 +234,7 @@ impl Lowerer<'_> {
                         18=>if expr::compile(self,asm,&args[id],scope,locals)?!=Ty::String{
                             return crate::err("lower-game-message","sendGameMessage request ID must be a string",*span)
                         }
-                        19=>emit(asm,34,self.b.str(name).0,0,id as u16),
+                        19=>emit(asm,34,self.b.str(name).0,0,u16::try_from(id).expect("command arity")),
                         _=>panic!("invalid command request")
                     }
                 }
@@ -266,7 +281,7 @@ impl Lowerer<'_> {
                 let mut entries=vec![];
                 loop {
                     let arm=frame[1] as usize;
-                    let step=cl_ffi::cl_expr_match_step(&mut frame,arms.len() as u32,bindings.len() as u32,
+                    let step=cl_ffi::cl_expr_match_step(&mut frame,u32::try_from(arms.len()).expect("projection exceeds u32"),u32::try_from(bindings.len()).expect("projection exceeds u32"),
                         outcome.is_some(),false,true).unwrap();
                     match step>>32 {
                         1=>kind=Some(mv::classify_subject(self,subject,outcome.as_deref(),scope,*span)?),
@@ -319,7 +334,7 @@ pub(crate) fn canvas_targets(nodes:&[Node])->BTreeSet<String>{
                     Expr::Call(s,..)=>(10,s.as_str()),
                     _=>(0,"")
                 };
-                attrs.extend([u32::from(tag=="canvas"),u32::from(a.name=="surface"),kind,names.len() as u32]);
+                attrs.extend([u32::from(tag=="canvas"),u32::from(a.name=="surface"),kind,u32::try_from(names.len()).expect("projection exceeds u32")]);
                 names.push(key);
             }
         }
@@ -363,7 +378,7 @@ fn uses_write_id(stmts:&[Stmt],site:Span,shapes:&Shapes)->bool{
 fn arguments(count:usize,span:Span)->Result<u16,LowerError>{
     u16::try_from(cl_ffi::cl_expressions_arguments(count as u64).unwrap()).map_err(|_|LowerError{
         id:crate::OPERAND_LIMIT,
-        message:format!("this passes {count} arguments, past the 65535 one instruction carries: pass a record or a list instead"),
+        message: crate::expr::limit_message(2,count,""),
         span,
     })
 }

@@ -117,7 +117,7 @@ fn shapes() {
                 Lowerer(&mut trace).declare_shapes(&file).unwrap();
                 let all:Vec<_>=file.shapes.iter().map(|a|Ty::Record(a.name.clone()))
                     .chain(file.enums.iter().map(|a|Ty::TaggedEnum(a.name.clone()))).collect();
-                let expected:Vec<_>=trace.iter().map(|t|all.iter().position(|x|x==t).unwrap() as u32).collect();
+                let expected:Vec<_>=trace.iter().map(|t|u32::try_from(all.iter().position(|x|x==t).unwrap()).unwrap()).collect();
                 let (text,rows,mods,words)=projection::project(&file);
                 println!("shape\t{}\t{}\t{}\t{}\t{}\t{}",String::from_utf8(text).unwrap(),csv(&rows),csv(&mods),csv(&words),file.enums.len(),csv(&expected));
             }
@@ -130,7 +130,7 @@ fn project_expr(e:&Expr,plan:&exact_plan::Plan,rows:&mut Vec<u32>,edges:&mut Vec
     let mut push=|child:&Expr|kids.push(project_expr(child,plan,rows,edges));
     let (tag,lo,hi)=match e {
         Expr::Number(x,_) => (0,x.to_bits() as u32,(x.to_bits()>>32) as u32),
-        Expr::Str(s,_) => (1,plan.strings.iter().position(|t|t==s).unwrap() as u32,0),
+        Expr::Str(s,_) => (1,u32::try_from(plan.strings.iter().position(|t|t==s).unwrap()).unwrap(),0),
         Expr::Bool(x,_) => (3,u32::from(*x),0),
         Expr::None(_) => (4,0,0),
         Expr::List(items,_) => { for x in items {push(x)} (5,0,0) }
@@ -141,9 +141,9 @@ fn project_expr(e:&Expr,plan:&exact_plan::Plan,rows:&mut Vec<u32>,edges:&mut Vec
         other => panic!("unprojected {other:?}")
     };
     let id=rows.len()/5;
-    rows.extend([tag,edges.len() as u32,kids.len() as u32,lo,hi]);
+    rows.extend([tag,u32::try_from(edges.len()).expect("projection exceeds u32"),u32::try_from(kids.len()).expect("projection exceeds u32"),lo,hi]);
     edges.extend(kids);
-    id as u32
+    u32::try_from(id).expect("projection exceeds u32")
 }
 fn emit_tree(rows:&[u32], edges:&[u32], answer:&[u8]) {
     println!("tree\t{}\t{}\t{}",csv(rows),csv(edges),answer.iter().map(|b|format!("{b:02x}")).collect::<String>());
@@ -171,12 +171,12 @@ fn plans(){
         let mut spans=vec![];
         for (i,row) in file.routes.as_ref().unwrap().rows.iter().enumerate(){
             for f in &row.fields {
-                fields.extend([i as u32,text.len() as u32,f.name.len() as u32,u32::from(contract_types::routes::is_external_pages_call(&f.value,&checked.types.shapes))]);
+                fields.extend([u32::try_from(i).expect("projection exceeds u32"),u32::try_from(text.len()).expect("projection exceeds u32"),u32::try_from(f.name.len()).expect("projection exceeds u32"),u32::from(contract_types::routes::is_external_pages_call(&f.value,&checked.types.shapes))]);
                 text.push_str(&f.name);
                 spans.push((row.name.clone(),row.pattern.clone(),f.span));
             }
         }
-        let ordinals:Vec<_>=items.iter().map(|it|spans.iter().position(|(n,p,s)|*s==it.span && n==&it.route_name && p==&it.pattern).unwrap() as u32).collect();
+        let ordinals:Vec<_>=items.iter().map(|it|u32::try_from(spans.iter().position(|(n,p,s)|*s==it.span && n==&it.route_name && p==&it.pattern).unwrap()).unwrap()).collect();
         println!("route\t{text}\t{}\t{}",csv(&fields),csv(&ordinals));
         let mut rows=vec![]; let mut edges=vec![];
         let field=file.routes.as_ref().unwrap().rows[1].fields.iter().find(|f|f.name=="pages").unwrap();
@@ -216,9 +216,9 @@ fn static_cases() {
                 Opcode::Bool=>r.u8().unwrap() as u64,
                 Opcode::Str=>{
                     let s=plan.str(exact_plan::StrId(r.u32().unwrap()));
-                    let off=text.len() as u64;
+                    let off=u64::from(u32::try_from(text.len()).unwrap());
                     text.extend(s.as_bytes());
-                    ((s.len() as u64)<<32)|off
+                    (u64::from(u32::try_from(s.len()).unwrap())<<32)|off
                 }
                 Opcode::List=>r.u32().unwrap() as u64,
                 Opcode::Record=>{
@@ -286,6 +286,12 @@ fn functions() {
 // Exercise private checked-scope inputs directly against the Plan assembler.
 fn private_assembly() {
     use exact_plan::{asm::Asm, DerivesId, Opcode, Stdlib, StrId};
+    let mut a=Asm::new();
+    a.load_item(65535);
+    emit_tree(&[7,0,0,65535,7],&[],&a.finish());
+    let mut a=Asm::new();
+    a.str(StrId(14));
+    emit_tree(&[1,0,0,14,0,27,0,1,2,0],&[0],&a.finish());
     let mut a=Asm::new();
     a.load_derive(DerivesId(92));
     emit_tree(&[7,0,0,92,1],&[],&a.finish());
@@ -389,7 +395,7 @@ fn evaluation_rows(){
         if let Some((_,items))=result {
             for item in items {
                 let index=rows.iter().position(|r|r.span==item.span).unwrap();
-                observed.extend([index as u32,u32::from(item.rhs.is_some())]);
+                observed.extend([u32::try_from(index).expect("projection exceeds u32"),u32::from(item.rhs.is_some())]);
             }
         }else{assert!(rows.is_empty())}
         println!("evaluation\t{}\t{}\t{}",csv(&flags),observed.len()/2,csv(&observed));
@@ -447,7 +453,7 @@ fn templates(){
             use contract_syntax::TemplatePart;
             match part {
                 TemplatePart::Text(s)|TemplatePart::Expr(Expr::Str(s,_))=>{
-                    rows.extend([u32::from(matches!(part,TemplatePart::Expr(_))),text.len() as u32,s.len() as u32]);
+                    rows.extend([u32::from(matches!(part,TemplatePart::Expr(_))),u32::try_from(text.len()).expect("projection exceeds u32"),u32::try_from(s.len()).expect("projection exceeds u32")]);
                     text.extend_from_slice(s.as_bytes());
                 }
                 TemplatePart::Expr(Expr::Number(n,_))=>rows.extend([2,n.to_bits() as u32,(n.to_bits()>>32) as u32]),

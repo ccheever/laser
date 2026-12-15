@@ -191,8 +191,8 @@ impl Asm {
     data=data.replace('asm.field(field_operand(index, field, *span)?);','instruction(asm,8,field_operand(index,field,*span)?.into(),0,1);')
     for original,kind,arg in [('load_slot(l.slots[i as usize])',0,'l.slots[i as usize].0'),('load_derive(l.derives[i as usize])',1,'l.derives[i as usize].0'),
         ('load_resource(l.resources[i as usize])',2,'l.resources[i as usize].0'),('load_slot(l.mutation_slots[i as usize])',3,'l.mutation_slots[i as usize].0'),
-        ('load_derive(id)',5,'id.0'),('load_item(d as u16)',7,'d as u16 as u32'),('load_index(d as u16)',8,'d as u16 as u32'),
-        ('load_bound(d as u16)',9,'d as u16 as u32'),('load_local(i as u16)',10,'i as u16 as u32')]:
+        ('load_derive(id)',5,'id.0'),('load_item(d as u16)',7,'d'),('load_index(d as u16)',8,'d'),
+        ('load_bound(d as u16)',9,'d'),('load_local(i as u16)',10,'i')]:
         data=data.replace('asm.'+original+';',f'instruction(asm,7,{arg},{kind},0);')
     path.write_text(data)
     replace(path,'    Ok(match (f, given.first()', '#[inline(never)]\nfn compile_binary',part('result'))
@@ -200,7 +200,7 @@ impl Asm {
     replace(path,'    compile(l, asm, c, scope, locals)?;\n    let key', '#[inline(never)]\nfn compile_opt_match',part('ternary'))
     replace(path,'    let descending = match rest {','    let listed = compile(l, asm, list, scope, locals)?;', '''
     let direction=match rest.first(){Some(Expr::Str(s,_))=>s.as_bytes(),_=>&[]};
-    let descending=match cl_ffi::cl_expr_sort_direction(rest.len() as u32,direction).unwrap(){
-        0=>false,1=>true,_=>return err("lower-sort-direction",r#"the direction of `sortBy` is "asc" or "desc""#,callback.span()),
+    let descending=match cl_ffi::cl_expr_sort_direction(u32::try_from(rest.len()).expect("sort argument count"),direction).unwrap(){
+        0=>false,1=>true,_=>return err("lower-sort-direction",limit_message(4,0,""),callback.span()),
     };
 ''')

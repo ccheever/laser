@@ -13,8 +13,8 @@ fn evaluate<'a,T>(
     let mut names=Vec::new();
     let mut ends=Vec::new();
     loop {
-        let req=cl_ffi::cl_expr_eval_begin(flags.len() as u32,file.fns.len() as u32,
-            shared.len() as u32,&mut preset).unwrap();
+        let req=cl_ffi::cl_expr_eval_begin(u32::try_from(flags.len()).expect("projection exceeds u32"),u32::try_from(file.fns.len()).expect("projection exceeds u32"),
+            u32::try_from(shared.len()).expect("projection exceeds u32"),&mut preset).unwrap();
         match req>>32 {
             3=>return Ok(None),
             2=>break,

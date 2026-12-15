@@ -41,7 +41,7 @@ impl Lowerer<'_> {
         let mut code=None;
         let mut derived=u32::MAX;
         for pos in (0..size).step_by(2) {
-            let op=ops[pos] as u32;
+            let op=u32::try_from(ops[pos]).expect("static opcode");
             let arg=ops[pos+1];
             let value=match op {
                 61=>{replies[pos]=self.ty_id(&types[arg as usize])?;continue}
@@ -114,7 +114,7 @@ impl Lowerer<'_>{
                         else {self.types.shapes.map.get(&shape).cloned()};
                     types.extend(fields.unwrap_or_default().into_iter().map(|(_,t)|t));
                     let kind=if tagged {4} else {3};
-                    seen.insert((tagged,shape),[kind,start as u32,(types.len()-start) as u32]);
+                    seen.insert((tagged,shape),[kind,u32::try_from(start).expect("projection exceeds u32"),u32::try_from(types.len()-start).expect("type width")]);
                     kind
                 }
                 _=>0,

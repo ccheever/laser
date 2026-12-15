@@ -51,13 +51,13 @@ fn project(v:&Value,id:usize,types:&mut Vec<u32>,ops:&mut Vec<u64>,text:&mut Vec
         Value::Unit=>ops.extend([4,0]),
         Value::Option(None)=>ops.extend([3,0]),
         Value::Option(Some(x))=>{
-            types[id*3..id*3+3].copy_from_slice(&[1,base as u32,1]);
+            types[id*3..id*3+3].copy_from_slice(&[1,u32::try_from(base).expect("projection exceeds u32"),1]);
             types.extend([0;3]);
             project(x,base,types,ops,text);
             ops.extend([5,0]);
         }
         Value::Record(xs)=>{
-            types[id*3..id*3+3].copy_from_slice(&[3,base as u32,xs.len() as u32]);
+            types[id*3..id*3+3].copy_from_slice(&[3,u32::try_from(base).expect("projection exceeds u32"),u32::try_from(xs.len()).expect("projection exceeds u32")]);
             types.resize(types.len()+3*xs.len(),0);
             let reservation=ops.len() as u64;
             ops.extend([61,id as u64]);
@@ -65,14 +65,14 @@ fn project(v:&Value,id:usize,types:&mut Vec<u32>,ops:&mut Vec<u64>,text:&mut Vec
             ops.extend([13,reservation]);
         }
         Value::List(xs)=>{
-            types[id*3..id*3+3].copy_from_slice(&[2,base as u32,1]);
+            types[id*3..id*3+3].copy_from_slice(&[2,u32::try_from(base).expect("projection exceeds u32"),1]);
             types.extend([0;3]);
             for x in xs.iter(){project(x,base,types,ops,text)}
             ops.extend([14,xs.len() as u64]);
         }
         _=>{
             let s=v.as_str().unwrap();
-            ops.extend([2,((s.len() as u64)<<32)|text.len() as u64]);
+            ops.extend([2,(u64::from(u32::try_from(s.len()).unwrap())<<32)|text.len() as u64]);
             text.extend(s.as_bytes());
         }
     }

@@ -970,3 +970,138 @@ pub fn test_cl_expressions_template_input_ranges() -> bool:
   if cl_expr_template(parts: part.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=0x300000000: return false
   if cl_expr_template_part(index: 0, string: false)!=1: return false
   return cl_expr_template_part(index: 1, string: true)==2
+
+fn cl_expressions_limit_check(kind: u32, count: u64, field, id, expected: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if expected.len==0 or expected.len>256: return false
+  if kind==4:
+    if not cl_same(a: id, b: b"lower-sort-direction"): return false
+  else if not cl_same(a: id, b: CL_OPERAND_LIMIT): return false
+  if cl_expr_limit_message(kind:, count:, field:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=CL_NONE: return false
+  let n=cl_expr_limit_message(kind:, count:, field:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+  return n==expected.len and cl_same(a: dst.as_slice().take(n), b: expected)
+
+pub fn test_cl_expressions_limit_targets() -> bool:
+  facets fuel
+  if cl_expr_checked_target(kind: 0, index: 0, count: 1)!=0x500000000: return false
+  if cl_expr_checked_target(kind: 5, index: 0, count: 1)!=0x500000000: return false
+  for kind in 1..<5:
+    let refusal=as_u64(kind)<<32
+    if cl_expr_checked_target(kind:, index: 0, count: 0)!=refusal: return false
+    if cl_expr_checked_target(kind:, index: 0, count: 1)!=0: return false
+    if cl_expr_checked_target(kind:, index: 4294967294, count: 4294967295)!=4294967294: return false
+    if cl_expr_checked_target(kind:, index: 4294967295, count: 4294967295)!=refusal: return false
+    if cl_expr_checked_target(kind:, index: 18446744073709551615, count: 2)!=refusal: return false
+    if cl_expr_checked_target(kind:, index: 0, count: 4294967296)!=0x500000000: return false
+    if cl_expr_checked_target(kind:, index: 18446744073709551615, count: 4294967296)!=0x500000000: return false
+  return true
+
+pub fn test_cl_expressions_limit_buffers() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if cl_expr_limit_message(kind: 5, count: 0, field: b"", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_limit_message(kind: 0, count: 0, field: b"\xff", edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_limit_message(kind: 0, count: 0, field: b"", edit dst: dst.as_mut_slice())==CL_NONE: return false
+  for kind in 0..<5:
+    for cap in 0..<45:
+      if cl_expr_limit_message(kind:, count: 18446744073709551615, field: b"abc", edit dst: dst.as_mut_slice().take_mut(cap))!=CL_NONE: return false
+  return true
+
+pub fn test_cl_expressions_route_item() -> bool:
+  let item=cl_expressions_route_item(route_name: 5, pattern: 7, span: 8, code: 9)
+  return item.route_name==5 and item.pattern==7 and item.span==8 and item.code==9
+
+pub fn test_cl_expressions_command_empty_name() -> bool:
+  facets fuel
+  var args: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  args[0]=7
+  args[1]=1
+  args[2]=2
+  args[3]=0
+  if cl_expr_command_args(name: b"other", text: b"ab", args: args.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+  return dst[0]==7
+
+pub fn test_cl_expressions_expr_precedence() -> bool:
+  facets fuel
+  if cl_expr_status(name: b"pending", argc: 1, target: 0)!=0x900000000: return false
+  if cl_expr_status(name: b"pending", argc: 0, target: 1)!=0x900000000: return false
+  if cl_expr_binary_step(op: 5, phase: 2, left: 4, right: 4, motion: false)!=14: return false
+  if cl_expr_binary_step(op: 0, phase: 2, left: 4, right: 8, motion: false)!=14: return false
+  if cl_expr_binary_step(op: 5, phase: 2, left: 8, right: 8, motion: false)!=14: return false
+  if cl_expr_binary_step(op: 5, phase: 2, left: 4, right: 8, motion: false)!=16: return false
+  if cl_expr_call_kind(name: b"composite key", argc: 2, authored: true, text: true, record_call: true, roster: 0)!=1: return false
+  if cl_expr_call_kind(name: b"composite key", argc: 1, authored: true, text: true, record_call: false, roster: 0)!=6: return false
+  if cl_expr_call_result(roster: 7, argc: 1, first: 2, track: false)!=4: return false
+  if cl_expr_call_result(roster: 7, argc: 1, first: 1, track: false)!=5: return false
+  return cl_expr_call_result(roster: 9, argc: 1, first: 2, track: false)==8
+
+pub fn test_cl_expressions_expr_fragments() -> bool:
+  facets fuel
+  var data: FixedArray[u8,8]=fixed_new()
+  data[0]=77
+  for op in 0..<301:
+    let valid=(op>=43 and op<=45) or (op>=50 and op<=60 and op!=54 and op!=55)
+    let n=cl_expr_fragment(tag: 44, lo: 0, hi: op, n: 0, edit code: data.as_mut_slice())
+    if valid:
+      if n!=5 or as_u32(data[0])!=op: return false
+      data[0]=77
+    else if n!=CL_NONE or data[0]!=77: return false
+  if cl_expr_fragment(tag: 7, lo: 65536, hi: 7, n: 0, edit code: data.as_mut_slice())!=CL_NONE: return false
+  if cl_expr_fragment(tag: 7, lo: 65535, hi: 7, n: 0, edit code: data.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if data[0]!=77: return false
+  if cl_expr_fragment(tag: 7, lo: 65535, hi: 7, n: 0, edit code: data.as_mut_slice().take_mut(3))!=3: return false
+  return data[0]==10 and data[1]==255 and data[2]==255
+
+pub fn test_cl_expressions_callback_steps() -> bool:
+  facets fuel
+  var state=plan_asm_new()
+  var dst: Arena[u8]=arena_new(0)
+  var cursor=ClLocalScope(scope: 0, locals: 0)
+  var budget=ClFnBudget(depth: 33, expansions: 0, steps: 0, ternary_types: CL_NONE)
+  var frame=cl_expressions_frame(node: 0, base: 0)
+  if cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 0, tag: 28): return false
+  if cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 2, tag: 29): return false
+  budget.depth=0
+  if not cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 1, tag: 28): return false
+  if not cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 2, tag: 29): return false
+  if budget.depth!=0 or budget.expansions!=0: return false
+  frame.step=1
+  if not cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 2, tag: 29): return false
+  if budget.depth!=1 or budget.expansions!=1 or cursor.locals!=1: return false
+  frame.step=2
+  if not cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 2, tag: 29): return false
+  if budget.depth!=0 or cursor.locals!=0: return false
+  frame.step=1
+  cursor.locals=65535
+  if cl_expressions_scope_step(state:, edit dst:, frame:, edit cursor:, edit budget:, n: 2, tag: 28): return false
+  state.finished=true
+  cursor.locals=1
+  return not cl_expressions_drop(state:, edit dst:, edit cursor:, base: 0)
+
+pub fn test_cl_expressions_callback_refusals() -> bool:
+  facets fuel
+  var state=plan_asm_new()
+  var dst: Arena[u8]=arena_new(1)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var cursor=ClLocalScope(scope: 0, locals: 0)
+  var frame=cl_expressions_frame(node: 0, base: 0)
+  if not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 1): return false
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 3, direction: 1): return false
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 2): return false
+  frame.step=1
+  cursor.locals=65535
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 1): return false
+  cursor.locals=0
+  frame.base=65536
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 1): return false
+  if dst.len!=1: return false
+  frame.step=2
+  frame.base=0
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 1): return false
+  let label=plan_asm_label(edit state:, edit labels:)
+  frame.finish=label.index
+  if cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag: 43, argc: 2, direction: 1): return false
+  return plan_asm_is_placed(labels:, label:)

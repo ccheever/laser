@@ -17,7 +17,7 @@ pub(crate) fn coerce_id(asm:&mut Asm,have:&Ty,want:&Ty){
 }
 
 pub(crate) fn compile_format_id(l:&mut Lowerer<'_>,asm:&mut Asm,args:&[Expr],span:Span,scope:&Scope,locals:&mut u16)->Result<Ty,LowerError>{
-    if cl_ffi::cl_expr_format_id(args.len() as u32,0).unwrap()==u32::MAX {
+    if cl_ffi::cl_expr_format_id(u32::try_from(args.len()).expect("projection exceeds u32"),0).unwrap()==u32::MAX {
         return err("lower-format-id","`formatId` takes one `Id<T>`",span)
     }
     let have=compile(l,asm,&args[0],scope,locals)?;
@@ -97,11 +97,11 @@ pub(crate) fn compile_variant(l:&mut Lowerer<'_>,asm:&mut Asm,enum_name:&str,var
     let mut fields=vec![];
     for (name,payload) in &variants {
         names.extend_from_slice(name.as_bytes());
-        widths.extend([names.len() as u32,payload.len() as u32]);
+        widths.extend([u32::try_from(names.len()).expect("projection exceeds u32"),u32::try_from(payload.len()).expect("projection exceeds u32")]);
         fields.extend(payload.iter().map(|(_,ty)|ty));
     }
     let mut pairs=vec![0;2*fields.len()];
-    let n=cl_ffi::cl_expr_variant_plan(&names,variant.as_bytes(),&widths,args.len() as u32,&mut pairs).unwrap();
+    let n=cl_ffi::cl_expr_variant_plan(&names,variant.as_bytes(),&widths,u32::try_from(args.len()).expect("projection exceeds u32"),&mut pairs).unwrap();
     append(asm,2,l.b.str(variant).0);
     for pair in pairs[..n as usize].chunks_exact(2){
         let want=fields[pair[0] as usize];
@@ -139,7 +139,7 @@ pub(crate) fn compile_match(l:&mut Lowerer<'_>,asm:&mut Asm,e:&Expr,subject:&Exp
     let mut unified=false;
     loop {
         let arm=frame[1] as usize;
-        let step=cl_ffi::cl_expr_match_step(&mut frame,arms.len() as u32,bindings.len() as u32,
+        let step=cl_ffi::cl_expr_match_step(&mut frame,u32::try_from(arms.len()).expect("projection exceeds u32"),u32::try_from(bindings.len()).expect("projection exceeds u32"),
             outcome.is_some(),want.is_some(),unified).unwrap();
         match step>>32 {
             1=>kind=Some(mv::classify_subject(l,subject,outcome,scope,span)?),
