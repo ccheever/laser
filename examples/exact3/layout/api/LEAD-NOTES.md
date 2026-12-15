@@ -669,3 +669,22 @@ that compiler. In particular lists/oracle/compiler-pin still names
 globally and broke the paid_by_use release link assertion. Fixed at
 b51646cf9 by limiting it to rlibs for bare rustc. Stock layout and
 the observed build both passed 112 tests after that change.
+
+### Tree and lists
+
+The new parent uses the live pin 91ed8193. At 0b618a2e6
+tree/oracle/compiler-pin still names 2f0700f0 and
+lists/oracle/compiler-pin names 9d7587d8. The assertions at
+tree/oracle/run_tree.py:139 and lists/oracle/gate.py:241 will compare
+them with the new toolchain. Please refresh both from K_PIN after
+rechecking in the owning lanes. Keep the pin and Rust comparisons.
+
+### Lengths
+
+During the rollout at 17:17:51 UTC the check failed on Wasm mutation
+27 with "changed.base_cbrt (function 235), declared on K line 3614:
+Lean cutpoint check failed. Function not proved." The parent build
+and a separate copy of the four math files also failed in base_cbrt.
+At 17:20 UTC the identical math source passed both Lean checks.
+Keep the vendored sources unchanged. The parent is rerunning the
+gate with the new pin.
