@@ -52,6 +52,7 @@ def publish(result,baseline=False):
         result["summary"]=summary[0] if summary else "\n".join(result["failures"])
     path=Path("baseline.json" if baseline else "integration.json")
     path.write_text(json.dumps(result,indent=2)+"\n")
+    print({k:result[k] for k in ("suites","passed","failed","ignored","filtered")},flush=True)
     if result["status"] or not targets or not all(targets.values()) or result["failed"]:
         raise SystemExit(f"Cargo integration tests failed. See {path} and {filename}.")
 
