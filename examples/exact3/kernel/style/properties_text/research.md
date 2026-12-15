@@ -89,3 +89,20 @@ changes failed. The supplemental link mutation failed after
 adding the one-byte case. The separate K-only build without
 the Rust tree produced the same assembled source and native
 archive. The offline repository checks passed.
+
+[observed] The properties_text group check on 9d7587d8 compared
+27,141 fixed records and 99,000,000 generated inputs across entries.
+All 1142 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 80 seeded changes
+and distinguished all 210 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,089 approved and 2,305 residual
+sites. Wasm had 5,089 approved and 2,305 residual sites.
+
+[observed] The binding audit reached and distinguished all 26
+new entries. Platform round and floor each agreed with the
+reference libm implementation on all 920,234 generated calls.
+The separately assembled K-only Wasm binary matched the final
+rebuild byte for byte. The source ledger counts the six-line
+test loader as untouched because it defines no grammar. Its
+imported tests are counted in their own file.
