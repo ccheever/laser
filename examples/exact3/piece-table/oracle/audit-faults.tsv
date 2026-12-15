@@ -1,10 +1,10 @@
-file	seeded	refused	timed_out	survived	follow_up_tests	timeout_lines
-api.lsrk	40	39	0	1	0	-
-parse.lsrk	40	39	0	1	0	-
-paths.lsrk	40	40	0	0	0	-
-pool.lsrk	40	39	0	1	0	-
-revision.lsrk	40	36	0	4	0	-
-rows.lsrk	40	40	0	0	0	-
-source.lsrk	40	39	1	0	0	70
-text.lsrk	23	23	0	0	0	-
-types.lsrk	0	0	0	0	0	-
+file	seeded	refused	timed_out	survived	survivors_refused_on_recheck	equivalent	timeout_lines
+api.lsrk	40	39	0	1	0	1	-
+parse.lsrk	40	39	0	1	0	1	-
+paths.lsrk	40	40	0	0	0	0	-
+pool.lsrk	40	39	0	1	0	1	-
+revision.lsrk	40	36	0	4	0	4	-
+rows.lsrk	40	40	0	0	0	0	-
+source.lsrk	40	39	1	0	0	0	70
+text.lsrk	23	23	0	0	0	0	-
+types.lsrk	0	0	0	0	0	0	-
