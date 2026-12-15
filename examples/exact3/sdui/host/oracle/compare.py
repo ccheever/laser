@@ -1,5 +1,6 @@
 from pathlib import Path
-import os,re,json,ast
+import os,re,ast
+from artifacts import artifacts,executable
 
 def compare(run,root,work):
     os.environ['SH_ABI']=str(work/'abi')
@@ -21,8 +22,8 @@ def compare(run,root,work):
     (ref/'sdui/host/examples/sh_compare.rs').write_text(source)
     flags=['--release','--offline','--locked']
     _,log=run(2,'cargo','build',*flags,'-p','libm','--message-format=json',cwd=ref)
-    libm=next(f for l in log.splitlines() if l.startswith('{') for f in json.loads(l).get('filenames',[]) if f.endswith('.rlib') and 'liblibm' in f)
-    run(2,'cargo','rustc',*flags,'-p','exact-sdui-host','--example','sh_compare','--','-Lnative='+str(work/'abi'),'--extern','libm='+libm,cwd=ref)
-    row,log=run(2,Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/sh_compare')
+    libm=next(f for r in artifacts(log) if r['target']['name']=='libm' for f in r['filenames'] if f.endswith('.rlib') and 'liblibm' in f)
+    _,log=run(2,'cargo','rustc',*flags,'--message-format=json','-p','exact-sdui-host','--example','sh_compare','--','-Lnative='+str(work/'abi'),'--extern','libm='+libm,cwd=ref)
+    row,log=run(2,executable(log,'sh_compare'))
     print(log,flush=True)
     row['native_comparisons']=log.splitlines()
