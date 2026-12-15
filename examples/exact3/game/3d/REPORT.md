@@ -1713,3 +1713,22 @@ The new direct Wasm checks require status 4 and unchanged row and
 result bytes at tags 2 and 0xffffffff. The second sweep caught 17 of 17.
 The real stand-in test rejected three separate substitutions at the
 constructor, event update and publication calls. Combined checks follow.
+
+## Publishing animation and socket work
+
+The first sibling test reported `K line 32: use an explicit return,
+binding or assignment` for the unsupported elif spelling. K uses
+else if. The first mutation preflight also reported
+`AssertionError: ('if fresh:\\n\\t\\tbook.hosts', 0)` because the
+selector contained escaped text in place of whitespace. Both fixes
+are in the new gate. All 21 directed changes across the two imported
+modules were refused by the native, sanitizer and Pilot tests.
+
+A palette session now has one K record for counters and retained
+sizes. Each of the two new cross-module tests passed on the three
+native test paths and Wasm, including reset without release. The
+independent sweep caught 40 of 40 sampled edits. The joined builds
+recorded 4,835 approvals and 3,773 residuals for each target. The
+original socket work tests rejected a skipped reset, a skipped charge
+and a skipped size update. The three model substitutions were also
+caught in this workspace.

@@ -23,3 +23,23 @@ accumulates the pass and decides whether to publish it. A failed pass
 drops its private delta. Invalid event tags fail before any write.
 See [the caller](shared/model_work_tests.lsrk) and [the Wasm boundary
 check](shared/model_work.mjs).
+
+## Animation work
+
+Import G3AnimationWork from [types.lsrk](types.lsrk), and G3MotionBook,
+g3_motion_new, g3_motion_clear, g3_motion_note and g3_motion_retained
+from [animation_work.lsrk](shared/animation_work.lsrk). The nested
+readout keeps its ten original u64 counters in the same order. Two
+u32 fields, hosts and moving, follow it. One palette session owns
+the record. Socket callbacks borrow it only during a call.
+
+| Item | Contract |
+|---|---|
+| g3_motion_new() | Returns an empty session row. |
+| g3_motion_clear(edit book, fresh) | Clears all counters. Only a fresh session discards the retained sizes. |
+| g3_motion_note(edit book, event, first, second) | Requires event at most 5. Adds the two u64 deltas to the selected fields. Events 0 and 1 are pose and upload, 2 and 3 are candidates and visits, 4 is resolution and composition and 5 is writes. Single counters use first. |
+| g3_motion_retained(edit book, hosts, moving, pending) | Publishes the current two sizes and replaces the queue gauge. |
+
+The [K caller](shared/animation_work_tests.lsrk) tests the reset and
+replacement rules. The [Wasm caller](shared/animation_work.mjs)
+checks that out-of-range events leave the row and return slot intact.

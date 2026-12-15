@@ -44,6 +44,20 @@ def verify(work,run,laser,replay=False):
     return result
 
 mutations=[
+    ('socket_candidates: 0, socket_pending: 0, socket_visited: 0','socket_candidates: 1, socket_pending: 0, socket_visited: 0'),
+    ('if fresh:\n\t\tbook.hosts','if not fresh:\n\t\tbook.hosts'),
+    ('book.counts=empty.counts','book.counts=book.counts'),
+    ('c.composed=c.composed+first','c.composed=c.composed+second'),
+    ('c.nodes=c.nodes+second','c.nodes=c.nodes+first'),
+    ('c.written=c.written+first','c.written=c.written+second'),
+    ('c.bytes=c.bytes+second','c.bytes=c.bytes+first'),
+    ('c.socket_candidates+first','c.socket_candidates+second'),
+    ('c.socket_visited+first','c.socket_visited+second'),
+    ('c.socket_resolved+first','c.socket_resolved+second'),
+    ('c.socket_composed+second','c.socket_composed+first'),
+    ('c.socket_written+first','c.socket_written+second'),
+    ('c.socket_pending=as_u64(pending)','c.socket_pending=as_u64(hosts)'),
+    ('book.moving=moving','book.moving=hosts'),
     ('G3ModelWork(batches: 0, visits: 0)','G3ModelWork(batches: 0, visits: 1)'),
     ('if event==0:\n\t\tdelta.batches','if event!=0:\n\t\tdelta.batches'),
     ('delta.batches=delta.batches+count','delta.batches=count'),
@@ -57,11 +71,18 @@ mutations=[
 # Return success with untouched memory for edits, so checking ABI status alone
 # is insufficient. A zero constructor instead receives a poisoned first field.
 seeds={
+    'g3_motion_note':'true',
+    'g3_motion_clear':'true',
+    'g3_motion_retained':'true',
     'g3_model_work_new': 'G3ModelWork { batches: 1, visits: 0 }',
     'g3_model_work_note': 'true',
     'g3_model_work_publish': 'true',
 }
 cases=[
+    ('socket_work::a_small_unrelated_population_adds_no_socket_work',
+     'assertion `left == right` failed',['g3_motion_clear','g3_motion_note']),
+    ('socket_work::only_named_hosts_are_retained',
+     'assertion `left == right` failed',['g3_motion_retained']),
     ('stand_ins::a_steady_frame_gives_a_batch_only_where_an_owner_draws',
      'batches of', ['g3_model_work_new','g3_model_work_note','g3_model_work_publish']),
 ]

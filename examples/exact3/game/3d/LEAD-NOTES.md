@@ -137,3 +137,21 @@ For game/3d/src/model_animated.rs, use the same
 [model_work.lsrk](shared/model_work.lsrk) visit and publication calls
 as the rigid sync. Both adapters now share the same template, and
 the animated path retains its own catalogue row.
+
+## Animation
+
+Use [animation_work.lsrk](shared/animation_work.lsrk) with the original
+G3AnimationWork import from types.lsrk. For game/3d/src/animate.rs,
+G3MotionBook and g3_motion_clear replace the two Rust readouts and
+reset. Call g3_motion_note after composition. For game/3d/src/animate_upload.rs
+use event 1 with the K-computed matrix count and bytes. The public
+AnimationWork value is a field conversion at read time.
+
+## Sockets
+
+Use [animation_work.lsrk](shared/animation_work.lsrk) on the borrowed
+palette book. For game/3d/src/socket_motion.rs replace visit, resolution
+and composition increments with g3_motion_note and publish current
+sizes with g3_motion_retained. For game/3d/src/socket_draw.rs note
+candidates with event 2 and completed writes with event 5. No counted
+event requires Rust arithmetic.

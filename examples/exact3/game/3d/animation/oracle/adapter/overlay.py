@@ -133,9 +133,18 @@ def install(src,registry,entries):
         if update.detail&2!=0 {''').replace('instance.revision.wrapping_add(1)','update.completed')
     s=s.replace('(node < model.node_count()).then(|| instance.rows[node as usize])','''let row=k::g3_animation_node(node,model.node_count(),true).unwrap();
         (row!=u32::MAX).then(||instance.rows[row as usize])''')
-    s=s.replace('self.work.composed += u64::from(model.joint_count());\n            self.work.nodes += u64::from(model.node_count());','''let q=k::g3_animation_work(self.work.composed,self.work.nodes,model.joint_count().into(),model.node_count(),false,false,false).unwrap();
-            self.work.composed=q.completed;
-            self.work.nodes=q.remaining;''')
+    s=s.replace('self.work.composed += u64::from(model.joint_count());\n            self.work.nodes += u64::from(model.node_count());',"""let q=k::g3_animation_work(0,0,model.joint_count().into(),model.node_count(),false,false,false).unwrap();
+            assert!(k::g3_motion_note(&mut self.book,0,q.completed,q.remaining).unwrap());""")
+    # A single generated row replaces the public readout and the two live
+    # dimensions. Only field conversion back to the public type lives here.
+    fields=re.findall(r'pub (\w+): u64,',s.split('pub struct AnimationWork {')[1].split('}')[0])
+    assert len(fields)==10
+    s=s.replace('work: AnimationWork,\n    #[cfg(debug_assertions)]\n    socket_retained: [usize; 2],','book: k::G3MotionBook,')
+    s=s.replace('work: AnimationWork::default(),\n            #[cfg(debug_assertions)]\n            socket_retained: [0; 2],','book: fresh_book(),')
+    s=s.replace('self.0.borrow().work\n','let c=self.0.borrow().book.counts; AnimationWork{'+','.join(f'{f}:c.{f}' for f in fields)+'}\n')
+    s=s.replace('self.0.borrow().socket_retained','let b=&self.0.borrow().book; [b.hosts as usize,b.moving as usize]')
+    s=s.replace('self.0.borrow_mut().work = AnimationWork::default();','assert!(k::g3_motion_clear(&mut self.0.borrow_mut().book,false).unwrap());')
+    assert 'book: k::G3MotionBook,' in s and 'book: fresh_book(),' in s and 'self.work.' not in s
     s=s.replace('if *view == scope && !socket(key) {','if k::g3_animation_refusal(scope_id(scope),scope_id(*view),true,*view==scope && socket(key),0,0,0).unwrap()==1 {')
     s=s.replace('self.instances.iter().flatten().filter(|s| s.scope == scope)','self.instances.iter().flatten()')
     s=s.replace('if let Some(code) = s.error[side].and(s.error[1]) {','''let result=k::g3_animation_refusal(scope_id(scope),scope_id(s.scope),false,false,side as u32,reason(s.error[0]),reason(s.error[1])).unwrap();

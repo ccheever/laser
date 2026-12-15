@@ -115,9 +115,8 @@ pub(super) fn frame(p: &mut Palettes, at: &FrameAt, out: &mut FrameData<'_>) {
         out.write(13, q.offset, &p.weights[..q.bytes as usize]);
         #[cfg(debug_assertions)]
         {
-            p.work.bytes = k::g3_animation_work(0, p.work.bytes, q.bytes, 0, true, true, false)
-                .unwrap()
-                .remaining;
+            let w = k::g3_animation_work(0, 0, q.bytes, 0, true, true, false).unwrap();
+            assert!(k::g3_motion_note(&mut p.book, 1, w.completed, w.remaining).unwrap());
         }
         p.views[n].weights = request.remaining;
     }
@@ -130,11 +129,8 @@ pub(super) fn frame(p: &mut Palettes, at: &FrameAt, out: &mut FrameData<'_>) {
         );
         #[cfg(debug_assertions)]
         {
-            let w =
-                k::g3_animation_work(p.work.written, p.work.bytes, q.bytes, 0, true, false, false)
-                    .unwrap();
-            p.work.written = w.completed;
-            p.work.bytes = w.remaining;
+            let w = k::g3_animation_work(0, 0, q.bytes, 0, true, false, false).unwrap();
+            assert!(k::g3_motion_note(&mut p.book, 1, w.completed, w.remaining).unwrap());
         }
     }
 }

@@ -53,7 +53,12 @@ def motion(s):
         }
     }
 '''+s[s.index('    #[cfg(not(exact_baked_shaders))]',i):]
-    return s
+    old="""self.palettes.borrow_mut().socket_retained = [self.hosts.len(), self.moving.len()];
+            self.palettes.borrow_mut().work.socket_pending = self.pending.len() as u64;"""
+    assert s.count(old)==1
+    return s.replace(old,"""assert!(k::g3_motion_retained(&mut self.palettes.borrow_mut().book,
+                self.hosts.len().try_into().unwrap(), self.moving.len().try_into().unwrap(),
+                self.pending.len().try_into().unwrap()).unwrap());""")
 
 def drawing(s):
     s=s[:s.index('pub(super) fn frame')]+(here/'frame.rs').read_text()+s[s.index('pub(super) fn report'):]

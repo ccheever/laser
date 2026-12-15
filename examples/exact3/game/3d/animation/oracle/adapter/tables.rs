@@ -138,3 +138,10 @@ impl Palettes {
         }
     }
 }
+
+#[cfg(debug_assertions)]
+fn fresh_book() -> k::G3MotionBook {
+    let mut book = k::G3MotionBook::default();
+    assert!(k::g3_motion_clear(&mut book, true).unwrap());
+    book
+}
