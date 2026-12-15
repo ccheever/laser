@@ -288,6 +288,24 @@ pub fn ss_compile_plan_to_screen(s: Slice[u8],p: Slice[u64],edit links: Slice[u3
 		node=links[3*node+1]
 	return (as_u64(c.p)<<32)|as_u64(count)
 
+fn ss_use_number(p: Slice[u64],first,index: u32) -> u32:
+	var local=index
+	for j in 0..<index:
+		if p[first+9*j+8]==SS_NONE: local-=1
+	return local
+
+fn ss_conflict(s: Slice[u8],p: Slice[u64],a,n: u32,edit pair: Slice[u64]) -> bool:
+	var left=SS_NONE
+	for i in 0..<n:
+		let name=p[as_u32(p[a+6])+i]
+		if sw_len(name)==0: continue
+		if left!=SS_NONE and not sw_same(b: s,a: name,d: left):
+			pair[0]=left
+			pair[1]=name
+			return true
+		left=name
+	return false
+
 // The lowering pass publishes the offending entry in links[0]. Keep
 // node/use numbering separate just as the two sections of Plan do.
 @export_abi
@@ -305,8 +323,7 @@ pub fn ss_plan_error(code,index: u32,s: Slice[u8],p: Slice[u64],edit dst: Slice[
 		var local=index
 		if island:
 			let _=sw_text(edit b: dst,edit c:,t: b"component use #")
-			for j in 0..<index:
-				if p[first+9*j+8]==SS_NONE: local-=1
+			local=ss_use_number(p:,first:,index:)
 		else:
 			let _=sw_text(edit b: dst,edit c:,t: b"node #")
 		let _=ss_decimal(edit dst:,edit c:,v: local)
@@ -333,16 +350,10 @@ pub fn ss_plan_error(code,index: u32,s: Slice[u8],p: Slice[u64],edit dst: Slice[
 		let _=sw_copy(edit b: dst,edit c:,src: s,s: p[a+8])
 		let _=sw_text(edit b: dst,edit c:,t: b"' or pass dynamic values through named X3RS child slots")
 	else if code==4 and p[a+8]==SS_NONE:
-		var left=SS_NONE
-		var right=SS_NONE
-		for i in 0..<as_u32(p[a+7]):
-			let name=p[as_u32(p[a+6])+i]
-			if sw_len(name)==0: continue
-			if left!=SS_NONE and not sw_same(b: s,a: name,d: left):
-				right=name
-				break
-			left=name
-		if right==SS_NONE: return 0
+		var pair: FixedArray[u64,2]=fixed_new()
+		if not ss_conflict(s:,p:,a:,n: as_u32(p[a+7]),edit pair: pair.as_mut_slice()): return 0
+		let left=pair[0]
+		let right=pair[1]
 		let _=sw_text(edit b: dst,edit c:,t: b"node #")
 		let _=ss_decimal(edit dst:,edit c:,v: index)
 		let _=sw_text(edit b: dst,edit c:,t: b" declares multiple distinct action handlers ('")
