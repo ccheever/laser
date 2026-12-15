@@ -1388,6 +1388,13 @@ values and 65,536 seeded operand pairs. Run from this directory.
 ./check.sh
 ```
 
+The aggregate writes shared public records to fields.lsrk and the
+private declarations and executable code to combined.lsrk. The
+consumer imports the records it uses, including nested fields. See
+[the module recipe](PLAN.md) for individual group builds. The core
+adapter and independent group checks can still use their own single
+source harnesses.
+
 Use `./check.sh build` for the joined build with no Rust tree.
 `./check.sh joined` also runs the all-group three-arm tests from the
 checked-in stock inputs. Its combined.json records groups_checked as

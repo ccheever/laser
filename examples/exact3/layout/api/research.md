@@ -1416,3 +1416,34 @@ compiler and checker were identical in these two runs. Keep the
 checks. All 78 cases passed on the three arms. Wasm had no imports
 and passed 66,112 product comparisons. The text group lowered
 its own coverage pending wide-input and bypass work.
+
+### Shared records on 335a4d45
+
+The Update 5 comparison had finished the two 112-test Rust suites and
+matched the 388,398 vectors and the page, mark and map corpora. The
+compiler changed while the mutation checks were in progress. Discard
+those incomplete runs. The later text gate failed its final pin check
+at text/oracle/gate.py:159. Update 6 requires new evidence throughout.
+
+The provider and reader probe builds 129 of the original 137 shared
+records on native64 and wasm32. Construct each value recursively in
+the caller and pass it to the imported reader. The public definitions
+retain names, types and field order. Sums in a field, including a
+nested field, account for the eight refusals on both targets. A public
+sum still failed LSR0203. An import of an outer record alone failed
+when the caller omitted its inner type. Importing all 129 at once
+failed LSR0202 for unused imports. Compute the transitive set of names
+from each finished test or production body. The caller still needs
+private sums, constants and functions where used.
+
+The single-file and two-file builds on this pin both approved 7,515
+of 13,080 sites per target, with 5,565 retained checks. Both passed
+24 batches of 1,024 host and 480 forwarding calls, 13 batches of
+205 projection pairs and 41 session tests on all three arms. Both
+Wasm modules required zero imports and passed 66,112 comparisons of
+the wide product. The first modular Wasm session harness could not
+call the private tests. It raised a TypeError at the call to the
+missing export. Explicitly exporting each test in that harness
+restored all 41 direct Wasm comparisons. The production product
+probe similarly exports lu_product explicitly. The checked-in
+evidence at 54274ca9fc covers the two-file join at 04c24f342e.
