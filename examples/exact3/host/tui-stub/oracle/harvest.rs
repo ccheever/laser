@@ -50,6 +50,7 @@ fn rings() {
 fn main() {
     rings();
     text();
+    metrics();
 }
 use exact_tui_stub::reload::{OverlayMode, ReloadDiagnostic, ReloadPhase, current_stub_profile};
 
@@ -131,6 +132,85 @@ fn text() {
             bytes(&d.message),
             bytes(&d.format_one_line())
         );
+    }
+    println!("\treturn true");
+}
+use exact_tui_stub::KernelMetricsRegistry;
+fn metrics() {
+    let registry = KernelMetricsRegistry::default();
+    let kernel = include_str!("../tests/kernel_override_integration.rs");
+    let name = kernel
+        .split(".entry(\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    let entry = registry.entry(name);
+    let transitions = [
+        (0, 0),
+        (1, 1),
+        (2, 999),
+        (2, 1001),
+        (3, 1),
+        (1, 2),
+        (3, 2),
+        (4, 0),
+        (2, u64::MAX),
+        (1, u64::MAX),
+        (2, 0),
+        (1, 0),
+    ];
+    println!("pub fn test_tui_metrics() -> bool:");
+    println!("\tvar state: FixedArray[u64, 4]=fixed_new()");
+    for (op, value) in transitions {
+        match op {
+            0 => (),
+            1 => entry.set_vm_active(value),
+            2 => entry.record_call_us(value),
+            3 => entry.set_fault(value.to_string()),
+            4 => entry.set_aot_active(),
+            _ => unreachable!(),
+        }
+        let row = registry.snapshot().pop().unwrap();
+        assert_eq!(row.name, name);
+        assert_eq!(row.last_error, entry.last_error());
+        let fault = row
+            .last_error
+            .as_deref()
+            .map_or(0, |e| e.parse::<u64>().unwrap());
+        println!(
+            "\tif not tui_metric_case(edit state: state.as_mut_slice(), op: {op}, value: {value}, active: {}, generation: {}, ms: {}, fault: {fault}): return false",
+            u32::from(row.is_vm),
+            row.generation,
+            row.last_ms.to_bits()
+        );
+    }
+    println!("\treturn true");
+    let mut keys = vec![name];
+    println!("pub fn test_tui_metric_index() -> bool:");
+    for key in ["", name, "z", "zx", "rastera", "a", "🎨", "λ", "A", "a"] {
+        let table = keys.join("");
+        println!("\tif true:");
+        println!("\t\tvar ends: FixedArray[u32, {}]=fixed_new()", keys.len());
+        let mut end = 0;
+        for (i, s) in keys.iter().enumerate() {
+            end += s.len();
+            println!("\t\tends[{i}]={end}");
+        }
+        let n = keys.len();
+        let _ = registry.entry(key);
+        let snap = registry.snapshot();
+        let index = snap.iter().position(|v| v.name == key).unwrap();
+        println!(
+            "\t\tif not tui_index_case(names: {}, ends: ends.as_slice(), key: {}, index: {index}, exists: {}): return false",
+            bytes(&table),
+            bytes(key),
+            n == snap.len()
+        );
+        if n != snap.len() {
+            keys.insert(index, key);
+        }
     }
     println!("\treturn true");
 }

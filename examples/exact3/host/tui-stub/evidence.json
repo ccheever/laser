@@ -88,6 +88,22 @@
       "exit": 1
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0
     },
@@ -123,20 +139,20 @@
     "debug_toggles": 1825
   },
   "rung1": {
-    "approved": 347,
-    "residual": 171
+    "approved": 375,
+    "residual": 186
   },
   "wake_traces": 26,
   "rung2": {
-    "tests_per_arm": 36,
+    "tests_per_arm": 40,
     "arms": [
       "native O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 36,
-    "vectors": 499,
-    "mutations_refused": 11,
+    "wasm": 40,
+    "vectors": 521,
+    "mutations_refused": 15,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
     "overlay_errors": 604948

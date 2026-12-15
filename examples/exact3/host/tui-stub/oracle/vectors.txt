@@ -311,6 +311,100 @@ pub fn test_tui_diagnostics() -> bool:
 	if not tui_diag_case(mask: 14, file: b"", line: 4294967295, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
 	if not tui_diag_case(mask: 15, file: b"\xcf\x80\x2e\x74\x73", line: 4294967295, column: 7, id: b"\x74\x75\x69", message: b"\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74", expected: b"\xcf\x80\x2e\x74\x73\x3a\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x3a\x37\x20\x5b\x74\x75\x69\x5d\x20\xe2\x9b\xb5\x20\x66\x61\x75\x6c\x74"): return false
 	return true
+pub fn test_tui_metrics() -> bool:
+	var state: FixedArray[u64, 4]=fixed_new()
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 0, value: 0, active: 0, generation: 0, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 1, active: 1, generation: 1, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 999, active: 1, generation: 1, ms: 4607173411600762667, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 1001, active: 1, generation: 1, ms: 4607186922399644778, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 3, value: 1, active: 0, generation: 1, ms: 4607186922399644778, fault: 1): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 2, active: 1, generation: 2, ms: 4607186922399644778, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 3, value: 2, active: 0, generation: 2, ms: 4607186922399644778, fault: 2): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 4, value: 0, active: 0, generation: 0, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 18446744073709551615, active: 0, generation: 0, ms: 4850484885069081084, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 18446744073709551615, active: 1, generation: 18446744073709551615, ms: 4850484885069081084, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 2, value: 0, active: 1, generation: 18446744073709551615, ms: 0, fault: 0): return false
+	if not tui_metric_case(edit state: state.as_mut_slice(), op: 1, value: 0, active: 1, generation: 0, ms: 0, fault: 0): return false
+	return true
+pub fn test_tui_metric_index() -> bool:
+	if true:
+		var ends: FixedArray[u32, 1]=fixed_new()
+		ends[0]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"", index: 0, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 2]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"\x72\x61\x73\x74\x65\x72", index: 1, exists: true): return false
+	if true:
+		var ends: FixedArray[u32, 2]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72", ends: ends.as_slice(), key: b"\x7a", index: 2, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 3]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=7
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x7a", ends: ends.as_slice(), key: b"\x7a\x78", index: 3, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 4]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=7
+		ends[3]=9
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x7a\x7a\x78", ends: ends.as_slice(), key: b"\x72\x61\x73\x74\x65\x72\x61", index: 2, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 5]=fixed_new()
+		ends[0]=0
+		ends[1]=6
+		ends[2]=13
+		ends[3]=14
+		ends[4]=16
+		if not tui_index_case(names: b"\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78", ends: ends.as_slice(), key: b"\x61", index: 1, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 6]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78", ends: ends.as_slice(), key: b"\xf0\x9f\x8e\xa8", index: 6, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 7]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		ends[6]=21
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\xce\xbb", index: 6, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 8]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=7
+		ends[3]=14
+		ends[4]=15
+		ends[5]=17
+		ends[6]=19
+		ends[7]=23
+		if not tui_index_case(names: b"\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xce\xbb\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\x41", index: 1, exists: false): return false
+	if true:
+		var ends: FixedArray[u32, 9]=fixed_new()
+		ends[0]=0
+		ends[1]=1
+		ends[2]=2
+		ends[3]=8
+		ends[4]=15
+		ends[5]=16
+		ends[6]=18
+		ends[7]=20
+		ends[8]=24
+		if not tui_index_case(names: b"\x41\x61\x72\x61\x73\x74\x65\x72\x72\x61\x73\x74\x65\x72\x61\x7a\x7a\x78\xce\xbb\xf0\x9f\x8e\xa8", ends: ends.as_slice(), key: b"\x61", index: 2, exists: true): return false
+	return true
 pub fn test_tui_wake_0() -> bool:
 	var op=tui_wake(op: 0, reply: 0, mask: 2048)
 	if not tui_wake_case(edit op:, expected: 1, arg: 0, reply: -3): return false

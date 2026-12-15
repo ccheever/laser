@@ -22,10 +22,10 @@ fn main() {
 """)
     reload=src/"reload.rs"
     code=reload.read_text()
-    code=code.replace("use std::collections::VecDeque;", "use crate::tui_abi::ffi;")
+    code=code.replace('#[cfg(feature = "dev-reload")]\nuse std::collections::VecDeque;', "use crate::tui_abi::ffi;")
     code=replace_between(code,'#[cfg(feature = "dev-reload")]\npub struct GenerationRing',
                          '/// Portable non-blocking',Path("oracle/adapter/ring.rs").read_text())
-    reload.write_text(labels(code))
+    reload.write_text(metrics(labels(code)))
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
 
 def count(output):
@@ -41,3 +41,9 @@ def labels(code):
     code=replace_between(code, "impl OverlayMode {\n    pub fn as_str(self) -> &'static str {\n        match",
                          "#[derive(Clone, Debug)]\npub struct ReloadStatus","")
     return replace_between(code, "/// Return the compiled-in profile", "/// Bounded 8-entry","")
+
+def metrics(code):
+    code=code.replace("use std::collections::{BTreeMap, HashMap};","use std::collections::HashMap;")
+    code=replace_between(code, "impl KernelMetricsEntry {", "/// Snapshot returned synchronously",
+                         Path("oracle/adapter/metrics.rs").read_text())
+    return replace_between(code,"/// Session-scoped registry", "/// Asynchronous events emitted", "")

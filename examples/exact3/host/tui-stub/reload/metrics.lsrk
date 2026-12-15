@@ -1,0 +1,82 @@
+// One atomic store or mutex update at a time in Rust order. Actions 0
+// default, 1 activate VM, 2 record elapsed, 3 fault, 4 reactivate AOT.
+// Requests 1 activity, 2 generation, 3 time, 4 error, 0 end, 5 refusal.
+@export_abi
+pub fn tui_metric(action, step: u32, value: u64, edit cell: Slice[u64]) -> u32:
+	if cell.len==0: return 5
+	if action==1:
+		if step==0:
+			cell[0]=value
+			return 2
+		if step==1:
+			cell[0]=1
+			return 1
+		if step==2:
+			cell[0]=0
+			return 4
+		return 0
+	if action==2:
+		if step!=0: return 0
+		cell[0]=value
+		return 3
+	if action==3:
+		if step==0:
+			cell[0]=0
+			return 1
+		if step==1:
+			cell[0]=value
+			return 4
+		return 0
+	if action==4 or action==0:
+		if step>=4: return 0
+		cell[0]=0
+		return step+1
+	return 5
+
+@export_abi
+pub fn tui_metric_ms(us: u64) -> f64:
+	let upper=u32_to_f64(as_u32(us>>32))*4294967296.0
+	return (upper+u32_to_f64(as_u32(us)))/1000.0
+
+// Sorted name index. Low word is insertion position, bit 32 means present.
+// Every index comes from the previous publication. Check touched spans.
+@export_abi
+pub fn tui_metric_index(names: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u64:
+	facets fuel
+	if base_validate(key)!=as_u64(key.len): return 0xffffffffffffffff
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var start: u32=0
+		if mid>0: start=ends[mid-1]
+		let end=ends[mid]
+		if start>end or end>names.len: return 0xffffffffffffffff
+		let cmp=base_compare(a: names.tail(start).take(end-start), b: key)
+		if cmp==0: return 0x100000000|as_u64(mid)
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return as_u64(lo)
+
+// Storage is already reserved. Shift bytes and endpoints before the host
+// publishes the corresponding entry handle under the same registry lock.
+@export_abi
+pub fn tui_metric_insert(edit names: Slice[u8], edit ends: Slice[u32], key: Slice[u8], at: u32) -> bool:
+	facets fuel
+	if at>=ends.len or key.len>names.len: return false
+	let used=names.len-key.len
+	let count=ends.len-1
+	var start: u32=0
+	if at>0: start=ends[at-1]
+	if start>used: return false
+	for i in at..<count:
+		if ends[i]>used: return false
+	for i in 0..<used-start:
+		let old=used-1-i
+		names[old+key.len]=names[old]
+	for i in 0..<key.len: names[start+i]=key[i]
+	for i in 0..<count-at:
+		let old=count-1-i
+		ends[old+1]=ends[old]+key.len
+	ends[at]=start+key.len
+	return true

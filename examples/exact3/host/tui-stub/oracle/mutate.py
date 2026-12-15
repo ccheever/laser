@@ -4,7 +4,7 @@ import csv, os, re, shutil, subprocess, sys
 dest=Path(os.environ["TMPDIR"])/"mutations"
 dest.mkdir(parents=True,exist_ok=True)
 vectors=Path("oracle/vectors.txt").read_text()
-groups={"ring":("ring",),"wake":("wake",),"labels":("labels","diagnostics")}
+groups={"metrics":("metric",),"ring":("ring",),"wake":("wake",),"labels":("labels","diagnostics")}
 known={(r["file"],r["line"],r["change"]) for r in csv.DictReader(open("mutation-survivors.tsv"),delimiter="\t")}
 fail=[]
 for name in sys.argv[1:] or groups:
@@ -13,6 +13,7 @@ for name in sys.argv[1:] or groups:
     root.mkdir(exist_ok=True)
     shutil.copyfile(file,root/file.name)
     prior=Path("types.lsrk").read_text()
+    if name=="metrics": prior+=Path("vendor/base/text.lsrk").read_text()
     if name=="labels":
         prior+="\n".join(p.read_text() for p in sorted(Path('vendor').rglob("*.lsrk")))
     (root/"prior.txt").write_text(prior)

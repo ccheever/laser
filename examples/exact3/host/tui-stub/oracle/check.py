@@ -56,8 +56,8 @@ def vendors():
 vendor = read("vendor/base/text.lsrk","vendor/grants/text.lsrk","vendor/grants/codec.lsrk",
               "vendor/grants/sha256.lsrk","vendor/plan/kernel-helpers/types.lsrk",
               "vendor/plan/kernel-helpers/debug.lsrk")
-prod = vendor + read("types.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
-suite = read("oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
+prod = vendor + read("types.lsrk","reload/metrics.lsrk","reload/labels.lsrk", "reload/ring.lsrk", "reload/wake.lsrk")
+suite = read("oracle/metrics.lsrk","oracle/labels.lsrk","oracle/ring.lsrk","oracle/wake.lsrk")
 vectors = Path("oracle/vectors.txt")
 if mode=="replay":
     print(test(prod+suite+vectors.read_text()))
@@ -105,10 +105,20 @@ faults += [('b"waiting_for_match"): return 3','b"waiting_for_match"): return 1')
            ('b"errors-only"): return 1','b"errors-only"): return 0'),
            ('if sqlite: return 2','if sqlite: return 1'),
            ('if (mask&4)!=0:', 'if (mask&4)==0:')]
+faults += [("return (upper+u32_to_f64(as_u32(us)))/1000.0","return (upper+u32_to_f64(as_u32(us)))/100.0"),
+           ("if cmp<0: lo=mid+1","if cmp>0: lo=mid+1"),
+           ("ends[at]=start+key.len","ends[at]=start"),
+           ("if step==2:", "if step==3:")]
 for a,b in faults:
-    assert prod.count(a)==1
+    assert prod[len(vendor):].count(a)==1,a
     mutant=tmp/"mutant.lsrk"
-    mutant.write_text(prod.replace(a,b)+suite+answers)
+    target=next(p.stem for p in Path("reload").glob("*.lsrk") if a in p.read_text())
+    prefix=vendor if target=="labels" else ""
+    if target=="metrics": prefix=read("vendor/base/text.lsrk")
+    selectors={"ring":"ring","wake":"wake","labels":"labels|diagnostics","metrics":"metric"}
+    matches="".join(block for block in re.split("(?=pub fn test_)",answers)
+                    if re.match("pub fn test_tui_("+selectors[target]+")",block))
+    mutant.write_text(prefix+read("types.lsrk")+read("reload/"+target+".lsrk").replace(a,b)+read("oracle/"+target+".lsrk")+matches)
     run(laser,"test",mutant,reject=True)
 data["rung2"] = dict(tests_per_arm=n,arms=["native O3","ASan/UBSan","Pilot"],
                      wasm=n,vectors=answers.count("if not tui_"),mutations_refused=len(faults))

@@ -80,3 +80,19 @@ mutations failed. Both default integration runs passed 15 cases. The
 revised wake controller refused 40 of 40 kmutate seeds. The label adapter
 preserves the static return lifetime by interning immutable K output once
 per code and checking every subsequent result at runtime.
+
+## Kernel metrics
+
+K chooses atomic write order, preserves the last sample across VM
+activation, preserves generation and latency on a fault and clears both
+on AOT activation. The host executes the requested atomic stores, locks
+the error field, and lends storage. K finds the ordered key, shifts name
+bytes and endpoints and returns the insertion slot. The adapter holds
+Arc entries, locks the registry and materializes snapshots. It still
+selects relaxed versus release ordering for the sample store. Converting
+the two u32 halves separately preserves rounding on u64 to f64.
+K matched registry order, duplicate handles by key, and sample bits
+including u64::MAX. No concurrent interleaving equivalence claim.
+All 40 tests passed each arm and Wasm, with 15 explicit refusals, 375
+Lean approvals and 186 residual sites in the combined library. Both
+default suites passed 15 cases. Labels refused all 40 kmutate seeds.

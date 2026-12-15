@@ -1,0 +1,61 @@
+fn tui_metric_case(edit state: Slice[u64], op: u32, value: u64, active: u32, generation, ms, fault: u64) -> bool:
+	facets fuel
+	var cell: FixedArray[u64, 1]=fixed_new()
+	for step in 0..<5:
+		let request=tui_metric(action: op,step:,value:,edit cell: cell.as_mut_slice())
+		if request==0:
+			return state[0]==as_u64(active) and state[1]==generation and f64_to_bits(tui_metric_ms(state[2]))==ms and state[3]==fault
+		if request>4: return false
+		state[request-1]=cell[0]
+	return false
+
+fn tui_index_case(names: Slice[u8], ends: Slice[u32], key: Slice[u8], index: u32, exists: bool) -> bool:
+	facets fuel
+	let found=tui_metric_index(names:,ends:,key:)
+	if as_u32(found)!=index or ((found>>32)==1)!=exists: return false
+	if exists: return true
+	var blob: FixedArray[u8, 128]=fixed_new()
+	var offsets: FixedArray[u32, 32]=fixed_new()
+	for i in 0..<names.len: blob[i]=names[i]
+	for i in 0..<ends.len: offsets[i]=ends[i]
+	let n=names.len+key.len
+	let count=ends.len+1
+	if not tui_metric_insert(edit names: blob.as_mut_slice().take_mut(n),edit ends: offsets.as_mut_slice().take_mut(count),key:,at: index): return false
+	if tui_metric_index(names: blob.as_slice().take(n),ends: offsets.as_slice().take(count),key:)!=0x100000000+as_u64(index): return false
+	var start: u32=0
+	for i in 0..<ends.len:
+		let item=names.tail(start).take(ends[i]-start)
+		let r=tui_metric_index(names: blob.as_slice().take(n),ends: offsets.as_slice().take(count),key: item)
+		var want=i
+		if i>=index: want+=1
+		if r!=0x100000000+as_u64(want): return false
+		start=ends[i]
+	return true
+
+pub fn test_tui_metric_invalid() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var names: FixedArray[u8, 2]=fixed_new()
+	var cell: FixedArray[u64, 1]=fixed_new()
+	if tui_metric(action: 0,step: 0,value: 0,edit cell: cell.as_mut_slice().take_mut(0))!=5: return false
+	if tui_metric(action: 5,step: 0,value: 0,edit cell: cell.as_mut_slice())!=5: return false
+	if tui_metric_insert(edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),key: b"",at: 2): return false
+	if tui_metric_insert(edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),key: b"xyz",at: 1): return false
+	ends[0]=2
+	if tui_metric_insert(edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),key: b"q",at: 0): return false
+	if tui_metric_insert(edit names: names.as_mut_slice(),edit ends: ends.as_mut_slice(),key: b"q",at: 1): return false
+	if tui_metric_index(names: b"aa",ends: ends.as_slice(),key: b"x")!=0xffffffffffffffff: return false
+	ends[0]=0
+	ends[1]=3
+	if tui_metric_index(names: b"ab",ends: ends.as_slice(),key: b"x")!=0xffffffffffffffff: return false
+	ends[1]=2
+	if tui_metric_index(names: b"ab",ends: ends.as_slice(),key: b"\x80")!=0xffffffffffffffff: return false
+	return tui_metric_index(names: b"",ends: ends.as_slice().take(0),key: b"a")==0
+
+pub fn test_tui_metric_publication() -> bool:
+	var cell: FixedArray[u64, 1]=fixed_new()
+	if tui_metric(action: 1,step: 0,value: 7,edit cell: cell.as_mut_slice())!=2 or cell[0]!=7: return false
+	if tui_metric(action: 1,step: 1,value: 7,edit cell: cell.as_mut_slice())!=1 or cell[0]!=1: return false
+	if tui_metric(action: 1,step: 2,value: 7,edit cell: cell.as_mut_slice())!=4 or cell[0]!=0: return false
+	if tui_metric(action: 3,step: 0,value: 2,edit cell: cell.as_mut_slice())!=1 or cell[0]!=0: return false
+	return tui_metric(action: 3,step: 1,value: 2,edit cell: cell.as_mut_slice())==4 and cell[0]==2
