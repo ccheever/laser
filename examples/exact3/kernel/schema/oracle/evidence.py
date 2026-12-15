@@ -57,6 +57,8 @@ def collect():
     refused=collections.Counter(re.findall(r'mutant \d+ (\w+) refused',mutations))
     assert refused==collections.Counter(x.split('\t')[0] for x in Path('oracle/mutations.tsv').read_text().splitlines())
     result['rungs'][2]=dict(commands=['bash oracle/record.sh','cmp oracle/vectors.tsv $S/vectors.tsv','laser test schema.lsrk --target=native64','oracle/main.rs via oracle/run.sh','python3 oracle/mutate.py'],tests=tests,vector_count=sum(cases.values()),vectors=cases,refused=refused,extra_native=[x for x in text.splitlines() if x.startswith(('alert ','controls ','detent ','vocabulary ','tables ','bars ','enums ','text '))])
+    assert 'checked hash overflow observed in all three arms' in mutations
+    result['rungs'][2]['checked_hash_overflow_arms']=3
     integrated=run(['python3','oracle/adapter/run.py'],'integrated.log')
     counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',integrated)
     assert counts==[('12','0'),('37','1')]

@@ -134,7 +134,7 @@ fn lookup_cases(){
         }
     }
     for (id,m) in METRICS.iter().enumerate() {
-        if matches!(m.kind,MetricKind::Number) || [m.ios,m.macos].iter().any(|v|matches!(v,MetricValue::Em(_)|MetricValue::Rem(_))){
+        if matches!(m.kind,MetricKind::Number) || [m.web,m.ios,m.macos,m.neutral,m.material,m.terminal].iter().any(|v|matches!(v,MetricValue::Em(_)|MetricValue::Rem(_))){
             for c in [Web,Ios,Mac,Neutral,Material,Terminal]{
                 let v=metrics::number_in(id,c);
                 row("number",format!("sc_check_number(id:{id},col:{},found:{},bits:{})",c as u32,v.is_some(),v.unwrap_or_default().to_bits()));
