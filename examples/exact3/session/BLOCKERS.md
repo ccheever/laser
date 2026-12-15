@@ -236,3 +236,19 @@ With only the parent flag `--test-threads=1`, both entire stock targets
 passed those five cases. The three unrelated unit failures remained.
 See [stock child output check](oracle/runs/stock_children.json) and
 [the requested harness change](LEAD-NOTES.md).
+
+## Provider refresh and JS carrier dependency
+
+At 7ed7c602af the host writer changed host_design in launch.lsrk.
+The first joined build stopped at the byte equality assertion in
+sources/oracle/stage.py line 9. The replacement is an unchanged copy
+from that merge. The prefix defining host_revision was identical.
+
+The initial JS carrier stock and linked controls both failed 40 of
+54 unfiltered cases while the default Exact tools directory lacked
+esbuild. See [the first result](oracle/runs/carriers_without_ts.json).
+The native Linux packages for esbuild 0.28.2 and TypeScript 7.0.2
+are in the local Bun cache. The lead exposes these through scratch
+links without installing packages. The stock collection launcher test
+also constructs ../../runner from engine/js-carrier. That directory
+and the exact-runner package are absent from this Rust pin.

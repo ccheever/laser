@@ -189,3 +189,33 @@ the two versions in js/ts-build/src/lib.rs. The lead supplies
 EXACT_TS_TOOLS_DIR for your check through scratch links after checking
 the native package names and versions. Preserve an explicitly configured
 value. Include that setting in your reproducibility notes.
+
+## Coordinator merge 7ed7c602af
+
+No layout changes. The host launch provider changed outside the revision
+functions. The matching copy now passes the lead's byte check.
+
+### archive
+
+Keep one shared SesCapability and carry presence independently. The
+new routing contract is accepted. Measure in u64 before creating any
+loan. Preserve the typed slot for either nonzero route, including the
+displaced value until spill. A pending 0xfffffffe needs a projected
+value. A pending 0xffffffff needs the compact line with an absent
+Requested. Keep both out of the block number space.
+
+### carriers
+
+Use the zero-argument renderer. The joined suite includes all 24 cases.
+Keep the launch completion scoped to a single invocation. The longer
+channel lifetime still owns the inbox. The lead supplies the pinned
+TypeScript tools via existing cache entries. On this Rust pin, the
+hostless test at engine/js-carrier/tests/hostless_ibex.rs line 1122
+constructs a path to ../../runner that is absent from the reference.
+Keep this failure visible on each path.
+
+### waits
+
+No new shared declaration is needed. The joined replay includes the
+new boundaries. Keep the 14 independent audit mutations and Rust
+substitution probes in the group's own check.

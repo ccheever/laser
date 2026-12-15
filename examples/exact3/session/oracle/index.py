@@ -215,6 +215,18 @@ def check(rows,mode,library):
     assert build["groups"]==implementations and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
+    if ok and mode=="all":
+        from suite import replay
+        try:
+            suite=replay(implementations,True)
+            summary["joined_suite"]={k:suite[k] for k in ("cases","passed","arms","wasm")}
+        except (OSError,ValueError,AssertionError,KeyError,RuntimeError,subprocess.CalledProcessError) as error:
+            summary["joined_suite"]={"error":str(error) or "joined replay failed"}
+            print("Joined replay failed",repr(error),flush=True)
+            ok=False
+    elif mode=="--collect" and previous.get("joined")==summary["joined"] and "joined_suite" in previous:
+        summary["joined_suite"]=previous["joined_suite"]
+        ok=ok and "error" not in summary["joined_suite"]
     totals=Counter()
     lines=Counter()
     for name,row in rows.items():

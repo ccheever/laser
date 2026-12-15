@@ -6,7 +6,7 @@ import shutil
 def stage(dest,mode,report):
     host=Path("vendor/host/launch.lsrk")
     if mode!="replay":
-        assert host.read_bytes()==Path("../host/launch.lsrk").read_bytes()
+        assert host.read_bytes()==Path("../host/launch.lsrk").read_bytes(), f"{host} differs from session/host/launch.lsrk"
     for f in sorted(Path("vendor/base").glob("*.lsrk")):
         if mode!="replay":
             snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
