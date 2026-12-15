@@ -169,7 +169,23 @@ fn required_rows(required: &RequiredLinks) -> Vec<&'static str> {
         required.keyframes.is_some() as u32, required.components.is_some() as u32];
     let mut rows = [0; 13];
     let n = crate::at_bridge::at_selection_required_rows(&words, &mut rows).expect("K registry rows");
-    rows[..n as usize].iter().map(|&id| NAMES[id as usize]).collect()
+    static WORDS:[std::sync::OnceLock<String>;13]=[const {std::sync::OnceLock::new()};13];
+    let mut ends=[0;13];
+    let mut keys=[0;128];
+    let ids=&rows[..n as usize];
+    let used=crate::at_bridge::at_selection_link_keys(ids,&mut ends,&mut keys).unwrap();
+    assert!(used as usize<=keys.len());
+    let mut start=0;
+    let mut result=Vec::with_capacity(ids.len());
+    for (&id,&end) in ids.iter().zip(&ends) {
+        let bytes=&keys[start..end as usize];
+        let name=WORDS[id as usize].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+        assert_eq!(name.as_bytes(),bytes);
+        result.push(name.as_str());
+        start=end as usize;
+    }
+    assert_eq!(start,used as usize);
+    result
 }
 
 pub(crate) fn opener(entries: ClockEntries) -> &'static str {

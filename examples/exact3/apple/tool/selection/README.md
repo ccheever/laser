@@ -642,3 +642,19 @@ and K decides whether to request another operand.
 
 After the native matrix is compiled, run python3 -B oracle/visitor_seeds.py
 to check all three changes against the full library.
+
+### Published link names and origin arguments
+
+For required_rows, at_selection_link_keys takes strictly increasing
+declaration IDs in 0 through 12. It returns a byte count and publishes
+one exclusive end per key. Concatenate without separators. Discard both
+loans on PLAN_NONE, which indicates invalid ordinal order, unknown
+ordinals or short storage. An empty list is valid and returns zero.
+
+For OriginCollection::constructor and features, pass the full result
+of at_selection_origin_recipe to at_selection_origin_arguments. Zero
+means invalid. A negative answer gives the required byte count negated.
+Neither failure edits the loan. A positive answer counts the constructor
+and zero or two NUL-separated argument fields with no trailing NUL.
+The caller owns both buffers. The Rust adapter interns the returned
+bytes to satisfy the original static reference lifetimes.

@@ -38,10 +38,10 @@ suspension inputs were replayed with the baseline failure below.
 ## Current checks on 335a4d45
 
 The five landed build commands pass. The combined build includes 237
-sources and all 97 editable shared records. The later gesture build
-passed 4,668 selection checks per native arm and on Wasm. Lean approved
-8,244 of 13,201 joined sites. The five linked filters passed 158 tests.
-See targeted_gesture_rules in selection/evidence.json.
+sources and all 97 editable shared records. The later argument build
+passed 4,671 selection checks per native arm and on Wasm. Lean approved
+8,249 of 13,210 joined sites. The five linked filters passed 158 tests.
+See targeted_arguments in selection/evidence.json.
 The separate controls check matched 240 vectors and 127 plans per
 target, one million generated events and one million handler lists.
 It rejected all nine directed changes, 87 of 88 automatic changes
@@ -611,3 +611,26 @@ documented equivalents exactly, including occurrence counts. Two
 increase unused array capacity. The other two change uppercase and
 minimum width for a nonempty decimal number. See targeted_early_sweep6
 in selection/evidence.json. Later files are outside this receipt.
+
+## Link keys and constructor arguments
+
+The new K exports choose every byte of all 13 link keys and all three
+constructor recipes, including Cargo feature flags. Across 101 link
+rows and 48 origin cases the checks compare bytes, lengths and buffer
+limits. Three application inputs were added without losing any of the
+4,663 older rows. The linked adapter called the key writer 201 times
+and the argument writer 96 times. All 108 bypasses and 84 attempted
+restorations of Rust bodies failed as intended.
+
+The first native C comparison ran out of stack and exited with SIGSEGV.
+A diagnostic run with a 32 MiB stack passed. Splitting link and origin
+cases into separate functions let the comparison pass on the default
+stack. The first linked Rust build reported “error[E0425]: cannot find
+value NAMES in this scope” at selection_tests.rs lines 97 and 1010.
+A test-only module now provides the original input names. Production
+has no Rust name or presenter table. All five filters passed on retry.
+
+The preceding generated run separately compared node and dynamic paint
+counts of 65,534, 65,535 and 65,536. The first two sizes succeeded and
+the last was refused for both limits. All four changes to the dynamic
+paint counter were detected. See targeted_paint_limit.

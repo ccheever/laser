@@ -31,12 +31,20 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
-            # Keep only the string names for mapping K ordinals to
-            # static Rust references. Receipt selection belongs to K.
+            # The linked implementation gets every key byte from K.
             a = source.index("macro_rules! presenter {")
-            b = source.index("macro_rules! names {", a)
+            b = source.index("mod canvas;", a)
             source = source[:a] + source[b:]
-            source = source.replace("        const PRESENTERS: &[bool] = &[$(presenter!($catalogue)),*];\n", "")
+            source = source.replace('include!("../../link_table.rs");\n', '')
+            # Two unchanged Rust tests feed NAMES to emit. Generate only
+            # their input list, in a test-only module outside production.
+            fixture = original[original.index("macro_rules! names {"):original.index("mod canvas;")]
+            fixture = fixture.replace("const NAMES:", "pub(super) const NAMES:")
+            fixture = re.sub(r"        const PRESENTERS:.*\n", "", fixture)
+            assert "presenter" not in fixture and "PRESENTERS" not in fixture
+            (tool / "src/selection/at_test_inputs.rs").write_text(
+                'include!("../../../link_table.rs");\n' + fixture)
+            source += "\n#[cfg(test)] mod at_test_inputs;\n#[cfg(test)] use at_test_inputs::NAMES;\n"
             # These internal helpers are subsumed by their K callers.
             # Leave no Rust fallback in the disposable linked crate.
             for name in ("selects_style", "native_kind", "scene_table", "has_reorder_handle",

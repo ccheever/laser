@@ -39,7 +39,7 @@ def audit(before, after):
     old, new = functions(before), functions(after)
     if len(old) != 91 or old.keys() - new.keys() != FOLDED:
         raise ValueError("unexpected selection inventory")
-    if "PRESENTERS" in after or "presenter!" in after:
+    if any(token in after for token in ("PRESENTERS", "presenter!", "apple_links!", "link_table.rs", " NAMES[")):
         raise ValueError("retained the Rust presenter classification table")
     preserved = {name for name in old.keys() & new.keys() if old[name] == new[name]}
     if preserved != set(CALLERS) | {INLINE}:

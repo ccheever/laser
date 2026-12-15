@@ -1296,3 +1296,20 @@ each of the 76 replaced bodies and appending each of the eight removed
 helpers one by one failed the structural guard. The independent bypass
 probe verifies runtime calls and compares answers. A census alone cannot
 establish complete source ownership or rung 3.
+
+## Link names and origin arguments
+
+The Rust test module uses NAMES directly to synthesize inputs. Its two
+uses survive in the disposable overlay. Only cfg(test) includes the
+fixture with those names. The linked application receives declaration
+IDs, bytes and exclusive ends from K. The original and adapted probes
+compare the same key order and spelling against the full registry
+vector. Name changes can be checked with python3 -B oracle/name_seeds.py
+from selection after a build. The matrix checks one short buffer at
+every cut in the recipe, invalid high bits and out-of-order key IDs.
+
+The origin adapter calls K even when an identical result is already
+interned. It compares the bytes on every hit. Three immutable strings
+and their slice views live for the program lifetime because constructor
+and features return static references. No adapter stores a recipe or
+assigns feature flags. The process cache is adapter storage only.

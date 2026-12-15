@@ -2,6 +2,32 @@
 // spellings against that table before collecting a single reference row.
 const AT_LINK_KEYS: Slice[u8]=b"requests requests_account transport router settings lists list_seek canvas format geometry surface keyframes components "
 
+// A successful call publishes the concatenated key bytes and one
+// exclusive end per ordinal. Discard both loans on PLAN_NONE.
+@export_abi
+pub fn at_selection_link_keys(rows: Slice[u8], edit ends: Slice[u32], edit keys: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len
+	if ends.len<count: return PLAN_NONE
+	var offset: u32=0
+	var part: u32=0
+	var at: u32=0
+	var selected: u32=0
+	for i in 0..<AT_LINK_KEYS.len:
+		if selected==count: break
+		if AT_LINK_KEYS[i]!=32: continue
+		if part==as_u32(rows[selected]):
+			if i-offset>keys.len-at: return PLAN_NONE
+			for j in offset..<i:
+				keys[at]=AT_LINK_KEYS[j]
+				at+=1
+			ends[selected]=at
+			selected+=1
+		part+=1
+		offset=i+1
+	if selected!=count: return PLAN_NONE
+	return at
+
 // Convert declaration ordinals to a single ordered byte loan. The only
 // producer is at_selection_required_rows, which never emits duplicates.
 fn at_wire_emit_links(kind: u32, clock: u8, account: bool, flags: Slice[u64], accessible, borders: bool, edit output: Slice[u8]) -> i64:
@@ -12,21 +38,8 @@ fn at_wire_emit_links(kind: u32, clock: u8, account: bool, flags: Slice[u64], ac
 	let count=at_selection_required_rows(required: words.as_slice(), edit rows: rows.as_mut_slice())
 	var ends: FixedArray[u32, 13]=fixed_new()
 	var keys: FixedArray[u8, 128]=fixed_new()
-	var offset: u32=0
-	var part: u32=0
-	var at: u32=0
-	var selected: u32=0
-	for i in 0..<AT_LINK_KEYS.len:
-		if selected==count: break
-		if AT_LINK_KEYS[i]!=32: continue
-		if part==as_u32(rows[selected]):
-			for j in offset..<i:
-				keys[at]=AT_LINK_KEYS[j]
-				at+=1
-			ends[selected]=at
-			selected+=1
-		part+=1
-		offset=i+1
+	let at=at_selection_link_keys(rows: rows.as_slice().take(count), edit ends: ends.as_mut_slice(), edit keys: keys.as_mut_slice())
+	if at==PLAN_NONE: return 0
 	return at_selection_emit_registry(ends: ends.as_slice().take(count), keys: keys.as_slice().take(at), accessible:, kind:, clock:, account:, borders:, edit dst: output)
 
 // The frame starts with the little-endian length of the header. A

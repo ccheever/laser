@@ -66,7 +66,7 @@ def verify():
         end = roster.index(".map(|rows| rows.into_iter()",start)
         roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_wire_origin","selection_origin_facts","selection_origin_kind","selection_origin_recipe","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_wire_origin","selection_origin_facts","selection_origin_kind","selection_origin_recipe","selection_origin_arguments","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
@@ -86,7 +86,7 @@ def verify():
                 src = src.replace("fn stamp_answers(", "pub(super) fn stamp_answers(")
                 src = src.replace("fn style_jobs(", "pub(super) fn style_jobs(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
-                src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
+                src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, ClockEntries, Registry};\n" + src
                 src = src.replace("fn foreground_blur(", "pub(super) fn foreground_blur(")
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
                 src = src.replace("fn registry(", "pub(super) fn registry(")
@@ -103,6 +103,11 @@ def verify():
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
+                if name=="required_rows":
+                    names.append("selection_link_keys")
+                    needle="    let used=crate::at_bridge::at_selection_link_keys("
+                    assert src.count(needle)==1
+                    src=src.replace(needle,'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_link_keys"){return vec![];}\n'+needle)
                 if name=="app_sources":
                     names.append("selection_wire_diagnostic")
                     src=src.replace("let mut text=Vec::new();", 'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_wire_diagnostic") { return Err("disabled".into()); } let mut text=Vec::new();')
@@ -114,6 +119,8 @@ def verify():
                 src += "\n" + (parent / "adapter/link_value.rs").read_text()
             (scratch / f"{unit}.rs").write_text(src)
         original = (parent / "reference.rs").read_text()
+        original = original.replace('include!("at_app_inputs.in");',
+                                    f'include!("{examples}/at_app_inputs.in");')
         inputs = (overlay.tool / "src/selection_tests.rs").read_text()
         first = inputs.index("    let field =", inputs.index("fn field_submit_is_selected_only"))
         end = inputs.index("    assert!", first)

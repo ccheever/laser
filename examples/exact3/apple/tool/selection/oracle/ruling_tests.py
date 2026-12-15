@@ -76,6 +76,41 @@ def test_lines(i,r,literal):
         f"\treturn requests[{n}]==92 and dst[{size}]==71\n"])
     return "\n".join(lines)
 
+def check_projection(r):
+    # A private invariant of the reusable core-plan view. Do not
+    # compare unused padding or expose these words as product output.
+    sites=r["sites"]
+    bindings,nodes,pool,spans=[bytes.fromhex(r[k]) for k in ("bindings","nodes","pool","spans")]
+    count=len(bindings)//12
+    lines=[f"if(facts[2]!={count}||facts[3]!={len(sites)})return 1;"]
+    def u32(data,at):
+        return int.from_bytes(data[at:at+4],"little")
+    parents={sites[sites[h+1]+k*stride] for h,stride in ((0,10),(6,3),(10,3),(14,3))
+             for k in range(sites[h])}
+    for i in range(sites[0]):
+        start=sites[1]+10*i
+        for col,value in [(3,u32(nodes,33*i+13)),(4,u32(nodes,33*i+17)),
+                          (6,u32(nodes,33*i+25)),(7,int(i in parents))]:
+            lines.append(f"if(facts[{start+col}]!={value}u)return 1;")
+    for i in range(count):
+        start=len(sites)+15*i
+        at=12*i
+        off=u32(bindings,at+3)
+        body=pool[off:off+u32(bindings,at+7)]
+        key=(bindings[at]<<16)+int.from_bytes(bindings[at+1:at+3],"little")
+        literal=0xffffffff
+        lo=hi=0
+        if len(body)==6 and body[0]==2 and body[-1]==40:
+            literal=u32(body,1)
+            lo=u32(spans,8*literal)
+            hi=lo+u32(spans,8*literal+4)
+        for col,value in [(0,key),(1,literal),(4,lo),(5,hi)]:
+            lines.append(f"if(facts[{start+col}]!={value}u)return 1;")
+        if key!=65656 or literal==0xffffffff:
+            lines.append(f"if(facts[{start+3}]!=0)return 1;")
+    return lines
+
+
 def comparison(r):
     n=len(r["jobs"])
     size=len(r["rulings"])
@@ -181,6 +216,8 @@ def comparison(r):
     lines.extend(["memset(facts,0x5a,sizeof facts);memset(view,0x5a,sizeof view);"
                   "memset(packed,0x5a,sizeof packed);memset(walk,0x5a,sizeof walk);",
                   verdict(n//3),f"if(verdict[{n//3}]!=86||memcmp(verdict,answers.ptr,{n//3}))return 1;"])
+    if not r["tier"] and not r["canvas"]:
+        lines.extend(check_projection(r))
     if r["scope"]:
         for k in ["scope","pan"]:
             lines.append(k+".len--;"+jobs()+call()+k+".len++;")

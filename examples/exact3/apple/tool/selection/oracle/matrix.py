@@ -73,6 +73,24 @@ def checker():
     lines.append(ruling_tests.boundaries())
     lines.append(hint_tests.boundaries())
     lines.append(svg_tests.boundaries())
+    lines.append("""
+    {
+        uint8_t malformed[][2]={{13,14},{1,1},{12,0},{0,255}};
+        uint32_t ends[2];
+        uint8_t keys[128];
+        for(uint32_t i=0;i<4;i++)
+            if(laser_at_selection_link_keys((LaserSliceU8){malformed[i],2},
+                (LaserMutSliceU32){ends,2},(LaserMutSliceU8){keys,128},&id)||id!=UINT32_MAX)return 1;
+    }""")
+    def isolated_case(group,body):
+        # Release each decoded image and its private buffers on return.
+        # At -O0 even disjoint lexical blocks can share one stack frame.
+        key=f"{group}_case_{len(functions)}"
+        functions.append(f"static int {key}(void) {{ bool got; uint32_t id; int64_t end;")
+        functions.append('LaserSliceU8 empty={(const uint8_t*)"",0};')
+        functions.extend(body)
+        functions.append("return 0; }")
+        lines.append(f"if({key}())return 1;")
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
         if "publish" in r or "fetch_calls" in r:
             lines.extend(fetch_tests.comparison(r))
@@ -148,10 +166,10 @@ def checker():
             lines.extend(registry_tests.comparison(r))
             continue
         if "origin_wire" in r or "origin_fixture" in r or "opener" in r:
-            lines.extend(origin_tests.comparison(r))
+            isolated_case("origin",origin_tests.comparison(r))
             continue
         if "link_case" in r:
-            lines.extend(link_tests.comparison(r))
+            isolated_case("link",link_tests.comparison(r))
             continue
         lines.append("{")
         for k in ["nodes", "bindings", "events", "code", "spans", "text"]:

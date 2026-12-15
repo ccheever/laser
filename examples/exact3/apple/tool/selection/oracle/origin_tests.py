@@ -83,6 +83,12 @@ def test_lines(i,r,literal):
         f,k=r["facts"],r["mode"]
         lines.extend([f"\tif at_selection_origin_kind(facts: {f})!={r['selected']}: return false",
                       f"\tif at_selection_origin_recipe(kind: {k})!={recipe(r)}: return false"])
+        args=b"\x00".join(x.encode() for x in [r["constructor"],*r["features"]])
+        size=len(args)
+        lines.extend([f"\tvar args: FixedArray[u8, {size+1}]=fixed_new()",
+                      f"\targs[{size}]=43",
+                      f"\tif at_selection_origin_arguments(recipe: {recipe(r)}, edit dst: args.as_mut_slice().take_mut({size}))!={size}: return false",
+                      f"\tif args[{size}]!=43 or not args.as_slice().eq_at(0,{literal(args.hex())}): return false"])
         out=(r["reason"] or "").encode()
         expr=f"at_selection_origin_check(facts: {f}, kind: {k}, name: {literal(r['name'].encode().hex())}, edit dst: dst.as_mut_slice())"
     n=len(out)
@@ -109,6 +115,14 @@ def comparison(r):
                       "if(laser_at_selection_origin_recipe(3,&id)||id!=UINT32_MAX)return 1;",
                       "if(laser_at_selection_origin_check(0,3,empty,(LaserMutSliceU8){0,0},&end)||end!=-2)return 1;"])
         fn=f"laser_at_selection_origin_check({f},{k},(LaserSliceU8){{(const uint8_t*){c_bytes(name)},{len(name)}}},"
+        args=b"\x00".join(x.encode() for x in [r["constructor"],*r["features"]])
+        size=len(args)
+        lines.extend([f"uint8_t args[{size+1}];memset(args,43,sizeof args);",
+                      f"for(uint32_t i=0;i<{size};i++)if(laser_at_selection_origin_arguments({recipe(r)},(LaserMutSliceU8){{args,i}},&end)||end!=-{size})return 1;"])
+        for invalid in (0,3,2**32-1,recipe(r)^256,recipe(r)^65536):
+            lines.append(f"if(laser_at_selection_origin_arguments({invalid}u,(LaserMutSliceU8){{args,{size}}},&end)||end!=0)return 1;")
+        lines.extend([f"for(uint32_t i=0;i<={size};i++)if(args[i]!=43)return 1;",
+                      f"if(laser_at_selection_origin_arguments({recipe(r)},(LaserMutSliceU8){{args,{size}}},&end)||end!={size}||args[{size}]!=43||memcmp(args,{c_bytes(args)},{size}))return 1;"])
         out=(r["reason"] or "").encode()
         short=-1
     n=len(out)

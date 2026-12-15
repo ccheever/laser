@@ -1,31 +1,37 @@
-"""Check the SVG record count, including the zero-cost root, after a build."""
+"""Check independent SVG node and paint counts after a selection build."""
 import json
 from pathlib import Path
 import matrix
 
 
+def changes():
+    for file, counter in (("svg_roots", "count"), ("svg_paint", "dynamic")):
+        for key, before, after in (
+            ("early", ">=65535", ">=65534"),
+            ("late", ">=65535", ">=65536"),
+            ("omit", "+=1", "+=0"),
+            ("double", "+=1", "+=2"),
+        ):
+            yield file, key, counter+before, counter+after
+    for key, flag in (("root", "true"), ("none", "false")):
+        yield "svg_roots", key, "if top.site!=root:\n", "if "+flag+":\n"
+
+
 def check():
-    original = Path("svg_roots.lsrk").read_text()
     program = matrix.source()
     matrix.compile_checker()
-    if program.count(original) != 1 or matrix.once() != 0:
+    if matrix.once() != 0:
         raise RuntimeError("unaltered SVG replay failed")
     results = {}
-    for name, old, new in (
-        ("early", "count>=65535", "count>=65534"),
-        ("late", "count>=65535", "count>=65536"),
-        ("omit", "count+=1", "count+=0"),
-        ("double", "count+=1", "count+=2"),
-        ("root", "if top.site!=root:\n", "if true:\n"),
-        ("none", "if top.site!=root:\n", "if false:\n"),
-    ):
-        if original.count(old) != 1:
-            raise RuntimeError(f"ambiguous SVG change {name}")
+    for file, key, old, new in changes():
+        original = Path(file+".lsrk").read_text()
+        if program.count(original) != 1 or original.count(old) != 1:
+            raise RuntimeError(f"ambiguous SVG change {file} {key}")
         changed = program.replace(original, original.replace(old, new))
         result = matrix.once(changed)
         if result != 1:
-            raise RuntimeError((name, result))
-        results[name] = result
+            raise RuntimeError((file, key, result))
+        results.setdefault(file, {})[key] = result
     return results
 
 

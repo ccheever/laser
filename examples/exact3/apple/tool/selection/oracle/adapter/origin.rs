@@ -14,11 +14,20 @@ fn at_origin_facts(opened:&CollectionPlan)->u32 {
 }
 
 fn at_origin_recipe(mode:OriginCollection)->(&'static str,&'static [&'static str]) {
-    let calls=["exact_origin_links_create_flat","exact_origin_links_create_projected",
-               "exact_origin_links_create_notebook"];
-    let sets:[&'static [&'static str];4]=[&[],&[],&["--features","projected-order"],&["--features","notebook-write-stamps"]];
+    // A stable address is needed only to satisfy the existing static
+    // Rust result type. K computes both the recipe and its bytes.
+    static TEXT:[std::sync::OnceLock<String>;3]=[const {std::sync::OnceLock::new()};3];
+    static WORDS:[std::sync::OnceLock<Vec<&'static str>>;3]=[const {std::sync::OnceLock::new()};3];
     let bits=crate::at_bridge::at_selection_origin_recipe(mode as u32).unwrap();
-    (calls[(bits&255) as usize],sets[((bits>>8)&255) as usize])
+    let mut data=[0;96];
+    let n=crate::at_bridge::at_selection_origin_arguments(bits,&mut data).unwrap();
+    assert!(n>0);
+    let bytes=&data[..n as usize];
+    let i=mode as usize;
+    let text=TEXT[i].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
+    assert_eq!(text.as_bytes(),bytes);
+    let fields=WORDS[i].get_or_init(||text.split('\0').collect());
+    (fields[0],&fields[1..])
 }
 
 fn at_origin_suffix(entries:ClockEntries)->(String,String) {

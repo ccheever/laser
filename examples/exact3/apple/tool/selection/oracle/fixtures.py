@@ -32,13 +32,13 @@ def scene_inputs(app, examples):
     end = selection.index("pub(crate) fn app_sources(")
     (examples / "at_link_types.in").write_text(selection[start:end])
     catalogue = (app.parent / "link_table.rs").read_text()
-    # The stock fixture borrows the Rust presenter table. The linked
-    # fixture receives only static labels for K's catalogue ordinals.
-    a = selection.index("macro_rules! names")
-    if "macro_rules! presenter" in selection:
-        a = selection.index("macro_rules! presenter")
-    b = selection.index("mod canvas;",a)
-    (examples / "at_catalogue.in").write_text(catalogue + "\n" + selection[a:b])
+    # The registry inputs enumerate the original catalogue in both
+    # arms. Keep the macro local to the fixture, outside the adapter.
+    import os
+    original = (Path(os.environ["RUST_TREE"]) / "apple/tool/src/selection.rs").read_text()
+    a = original.index("macro_rules! presenter")
+    b = original.index("mod canvas;",a)
+    (examples / "at_catalogue.in").write_text(catalogue + "\n" + original[a:b])
     start = tests.index("fn list_plan(")
     end = tests.index("fn list_calls(", start)
     seek = tests.index("const ROW_SEEK:")
