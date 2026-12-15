@@ -1521,3 +1521,32 @@ failed the Lean cutpoint check on Wasm. A standalone reduction in the
 lane's friction log shows that removing one spare array changes the
 proof outcome. Splitting the copy and comparison loops keeps the full
 argument list, buffers, state checks and refusal assertions.
+
+### Rename, final sync and recovery
+
+A failed rename preserves its source as well as any other staged
+metadata. A failed sync has no rename source to preserve. The finish
+job distinguishes those outcomes and invokes observer hooks in the
+same position as the instrumented Rust installation. An observer
+failure after rename has the same recovery obligations as a directory
+sync failure. At destruction, a missing directory produces no requests.
+Otherwise the job consumes each remaining stage even if a preceding
+unlink failed.
+
+The harness uses the original four methods with a recorded host.
+It compares requests, returned errors and the stages left in the
+prepared handle. The 184 fixed operation traces include the test
+hooks, ordinary calls without hooks and errors at every unlink.
+Another 64 observations vary the two kinds of irreversible commitment,
+all sixteen combinations of retained or failed names, empty names and
+the root version limits. The forward message uses the original cause
+and preserves failed and held stage names in order. An empty string
+still occupies a slot. K disarms the owned stages only after writing
+the complete message.
+
+Two million generated comparisons and all 248 new fixed observations
+matched. The unmodified Rust suite made 3,763 finish and cleanup calls
+and 120 forward recovery calls in the direct trial. The adapter retains
+the actual file descriptors and owns the outer choice of whether a
+root or checkpoint has been exposed. Immutable linking, replacement of
+witness files and timestamp unlink still run in Rust.

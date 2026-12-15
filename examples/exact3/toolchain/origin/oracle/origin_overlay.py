@@ -35,4 +35,11 @@ def install_origin(base,replace):
     file.write_text(code+'\n'+Path(__file__).with_name('scan_driver.rs').read_text())
     file=src/'trust_publish_install.rs'
     code=replace(file.read_text(),'stage_files','        xtc_stage(self,origin_fd)')
-    file.write_text(code+'\n'+Path(__file__).with_name('stage_driver.rs').read_text())
+    code=replace(code,'preserve_for_forward_recovery','        self.xtc_preserve(cause,failed_targets,failed_timestamp,root_exposed)')
+    for name,args in [('rename_stage_and_sync','u32::from(is_timestamp),None,dest'),
+                      ('finish_install','2,Some(origin_fd),TRUST_SUBDIR')]:
+        call='self.xtc_end('+args+',root_exposed,sync_fn,'
+        code=replace(code,name,'        #[cfg(test)]\n        return '+call+'true,|op,name|on_op(xtc_observe(op),name));\n'
+            +'        #[cfg(not(test))]\n        return '+call+'false,|_,_|unreachable!());')
+    code=replace(code,'drop','        self.xtc_end(3,None,"",false,&mut |_,_|unreachable!(),false,|_,_|unreachable!()).unwrap();')
+    file.write_text(code+'\n'+Path(__file__).with_name('stage_driver.rs').read_text()+'\n'+Path(__file__).with_name('finish_driver.rs').read_text())

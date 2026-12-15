@@ -45,6 +45,7 @@ fn xtc_test_stage(flags,cut: u32,trace: Slice[u8],held,tag: u64) -> bool:
 
 pub fn test_xtc_origin_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_finish_private(): return false
 	if not xtc_guard_invalid(): return false
 	if not xtc_test_scan_protocol(): return false
 	var job: FixedArray[u64,5]=fixed_new()
@@ -231,3 +232,61 @@ fn xtc_guard_invalid() -> bool:
 	for i in 0..<19:
 		if not xtc_guard_loan(which: i): return false
 	return true
+
+fn xtc_test_forward(v: u64,exposed: bool,mask: u32,cause,names,bounds,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	var release: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,513]=fixed_new()
+	for i in 0..<4:
+		ends[i]=bounds.read_u32_le(4*i)
+	release[0]=17
+	let reserve=xtc_origin_forward(version: v,exposed:,present: mask,cause:,names:,ends: ends.as_slice(),edit release: release.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))
+	if reserve<as_u64(expected.len) or reserve>512 or release[0]!=17: return false
+	let cap=as_u32(reserve)
+	dst[cap]=206
+	if xtc_origin_forward(version: v,exposed:,present: mask,cause:,names:,ends: ends.as_slice(),edit release: release.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(cap-1))!=0 or release[0]!=17: return false
+	let n=xtc_origin_forward(version: v,exposed:,present: mask,cause:,names:,ends: ends.as_slice(),edit release: release.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(cap))
+	return release[0]==(mask&10) and dst[cap]==206 and n==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xtc_test_finish(kind,flags,fault: u32,trace: Slice[u8],held,failed: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,6]=fixed_new()
+	var op=xtc_origin_finish(kind:,flags:,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice())
+	for i in 0..<trace.len:
+		if op!=as_u32(trace[i]) or job[1]!=as_u64(i)+2: return false
+		let ticket=job[1]
+		op=xtc_origin_finish(kind:,flags:,reply: true,ticket:,ok: fault!=op,edit job: job.as_mut_slice())
+	if op!=0 or job[0]!=0 or job[2]!=as_u64(failed): return false
+	if failed==1 or failed==2:
+		if job[5]!=as_u64(failed): return false
+	else if job[5]!=0: return false
+	if failed!=0: return (job[3]&3)==as_u64(held)
+	return (job[3]&15)==as_u64(held)
+
+fn xtc_finish_private() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,6]=fixed_new()
+	if xtc_origin_finish(kind: 4,flags: 1,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 32,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 1,reply: false,ticket: 1,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 1,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice().take_mut(5))!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 5,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice())!=1: return false
+	if xtc_origin_finish(kind: 0,flags: 5,reply: false,ticket: 0,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 1,flags: 5,reply: true,ticket: 2,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 5,reply: true,ticket: 1,ok: true,edit job: job.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 0,flags: 5,reply: true,ticket: 2,ok: false,edit job: job.as_mut_slice())!=0: return false
+	if xtc_origin_finish(kind: 0,flags: 5,reply: true,ticket: 2,ok: true,edit job: job.as_mut_slice())!=255: return false
+	var f: FixedArray[u64,6]=fixed_new()
+	var g: FixedArray[u64,6]=fixed_new()
+	if xtc_origin_finish(kind: 2,flags: 0,reply: false,ticket: 0,ok: true,edit job: f.as_mut_slice())!=255: return false
+	if xtc_origin_finish(kind: 1,flags: 8,reply: false,ticket: 0,ok: true,edit job: g.as_mut_slice())!=255: return false
+	var lengths: FixedArray[u32,4]=fixed_new()
+	var take: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	if xtc_origin_forward(version: 1,exposed: false,present: 16,cause: b"",names: b"",ends: lengths.as_slice(),edit release: take.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if xtc_origin_forward(version: 1,exposed: false,present: 1,cause: b"",names: b"x",ends: lengths.as_slice(),edit release: take.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	lengths[0]=1
+	if xtc_origin_forward(version: 1,exposed: false,present: 0,cause: b"",names: b"x",ends: lengths.as_slice(),edit release: take.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	if xtc_origin_forward(version: 1,exposed: false,present: 1,cause: b"",names: b"",ends: lengths.as_slice(),edit release: take.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(0))!=0: return false
+	return xtc_origin_forward(version: 1,exposed: false,present: 15,cause: b"",names: b"x",ends: lengths.as_slice(),edit release: take.as_mut_slice(),edit dst: buf.as_mut_slice().take_mut(0))==0

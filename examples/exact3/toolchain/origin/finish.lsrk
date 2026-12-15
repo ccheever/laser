@@ -1,0 +1,105 @@
+// Job words: pending request, ticket, first error, owned descriptors
+// and stages, operation kind, failed rename handed to recovery.
+// Flags: 1 directory, 2 root, 4 targets, 8 timestamp, 16 observer.
+fn xtc_finish_issue(edit job: Slice[u64],op: u32) -> u32:
+	facets no_gc, fuel
+	job[0]=as_u64(op)
+	job[1]+=1
+	return op
+
+fn xtc_finish_discard(edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (job[3]&1)!=0:
+		for i in 0..<3:
+			let bit=as_u64(2)<<i
+			if (job[3]&bit)!=0:
+				job[3]-=bit
+				return xtc_finish_issue(edit job:,op: 10+i)
+	job[0]=0
+	return 0
+
+// 0 and 1 publish targets and timestamp respectively. 2 finishes
+// installation. 3 discards only the remaining stages, ignoring errors.
+@export_abi
+pub fn xtc_origin_finish(kind,flags: u32,reply: bool,ticket: u64,ok: bool,edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len!=6 or flags>31 or kind>3: return 255
+	if not reply:
+		if ticket!=0: return 255
+		for i in 0..<6:
+			if job[i]!=0: return 255
+		job[3]=as_u64(flags)
+		job[4]=as_u64(kind)
+		job[1]=1
+		if kind==3: return xtc_finish_discard(edit job:)
+		if kind==2:
+			if (flags&1)==0: return 255
+			return xtc_finish_issue(edit job:,op: 6)
+		let bit=as_u64(4)<<kind
+		if (job[3]&bit)==0: return 0
+		if (flags&1)==0: return 255
+		job[3]-=bit
+		return xtc_finish_issue(edit job:,op: kind+1)
+	let op=job[0]
+	if op==0 or op>12 or ticket!=job[1] or job[4]!=as_u64(kind): return 255
+	if op>=10: return xtc_finish_discard(edit job:)
+	if not ok:
+		job[2]=op
+		if op<=2: job[5]=op
+		job[0]=0
+		return 0
+	let observe=(job[3]&16)!=0
+	if op<=2 and observe: return xtc_finish_issue(edit job:,op: 3)
+	if op<=3: return xtc_finish_issue(edit job:,op: 4)
+	if op==4 and observe: return xtc_finish_issue(edit job:,op: 5)
+	if op==6 and observe: return xtc_finish_issue(edit job:,op: 7)
+	if op==6 or op==7: return xtc_finish_issue(edit job:,op: 8)
+	if op==8 and observe: return xtc_finish_issue(edit job:,op: 9)
+	job[0]=0
+	return 0
+
+// Names are failed targets, retained targets, failed timestamp and
+// retained timestamp, in publication order. Presence is independent
+// of length. Only a successful write disarms owned stages for Drop.
+@export_abi
+pub fn xtc_origin_forward(version: u64,exposed: bool,present: u32,cause,names: Slice[u8],ends: Slice[u32],edit release: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if ends.len!=4 or release.len!=1 or present>15: return 0
+	var start: u32=0
+	for i in 0..<4:
+		if ends[i]<start or ends[i]>names.len: return 0
+		if (present&(as_u32(1)<<i))==0 and ends[i]!=start: return 0
+		start=ends[i]
+	if start!=names.len: return 0
+	let cap=as_u64(cause.len)+as_u64(names.len)+320
+	if dst.len==0: return cap
+	if as_u64(dst.len)<cap: return 0
+	var n=xtc_origin_put(edit dst:,off: 0,text: cause)
+	if exposed:
+		n=xtc_origin_put(edit dst:,off: n,text: b"; root.")
+		n=xtc_origin_number(edit dst:,off: n,seq: version)
+		n=xtc_origin_put(edit dst:,off: n,text: b".txt is exposed and irreversible")
+	else:
+		var marker: FixedArray[u8,48]=fixed_new()
+		let size=xtc_origin_marker(kind: 0,version:,edit dst: marker.as_mut_slice())
+		n=xtc_origin_put(edit dst:,off: n,text: b"; trust checkpoint ")
+		n=xtc_origin_put(edit dst:,off: n,text: marker.as_slice().take(size))
+		n=xtc_origin_put(edit dst:,off: n,text: b" is committed and irreversible")
+	if present==0:
+		n=xtc_origin_put(edit dst:,off: n,text: b"; retry publication or run --repair-head ... --trust-bridge with root v")
+	else:
+		n=xtc_origin_put(edit dst:,off: n,text: b"; preserved staged metadata [")
+		var seen=false
+		var at: u32=0
+		for i in 0..<4:
+			if (present&(as_u32(1)<<i))!=0:
+				if seen: n=xtc_origin_put(edit dst:,off: n,text: b", ")
+				n=xtc_origin_put(edit dst:,off: n,text: names.tail(at).take(ends[i]-at))
+				seen=true
+			at=ends[i]
+		n=xtc_origin_put(edit dst:,off: n,text: b"] for forward recovery (retry publication or run --repair-head ... --trust-bridge with root v")
+	n=xtc_origin_number(edit dst:,off: n,seq: version)
+	if present==0: n=xtc_origin_put(edit dst:,off: n,text: b" to complete forward recovery")
+	else: n=xtc_origin_put(edit dst:,off: n,text: b" to complete)")
+	release[0]=present&10
+	return as_u64(n)

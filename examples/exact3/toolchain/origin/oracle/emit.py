@@ -9,6 +9,20 @@ def state(value):
 
 def check_case(row):
     k,*args=row
+    if k=='preserve':
+        v,exposed,cause,parts,result=args
+        assert result[0]==3 and result[1]=='toolchain.io' and result[3] is None
+        names,ends,mask=bytearray(),bytearray(),0
+        for i,s in enumerate(parts):
+            if s is not None:
+                mask|=1<<i
+                names.extend(s.encode())
+            ends.extend(len(names).to_bytes(4,'little'))
+        return f'return xtc_test_forward(v: {v},exposed: {str(exposed).lower()},mask: {mask},cause: {lit(cause)},names: {lit(names)},bounds: {lit(ends)},expected: {lit(result[2])})'
+    if k=='finish':
+        kind,bits,fault,v,exposed,trace,held,error=args
+        assert not error or (error[0]=='toolchain.io' and error[2] is None)
+        return f'return xtc_test_finish(kind: {kind},flags: {bits},fault: {fault},trace: {lit(trace)},held: {held},failed: {fault if error else 0})'
     if k in ('signer','bound'):
         def words(values):
             return b''.join(n.to_bytes(8,'little') for n in values or [])

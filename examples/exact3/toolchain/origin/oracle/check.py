@@ -56,6 +56,15 @@ def harvest():
     install=(src/'trust_publish_install.rs').read_text()
     i=install.index('    fn stage_files(')
     (work/'reference_stage.rs').write_text('impl PreparedOriginTrust {\n'+install[i:install.index('\n    }',i)+6]+'\n}\n')
+    methods=[]
+    for method in ['preserve_for_forward_recovery','rename_stage_and_sync','finish_install','drop']:
+        start=install.index('    fn '+method+'(')
+        methods.append(install[start:install.index('\n    }',start)+6].replace('#[cfg(test)] ', '').replace('#[cfg(test)]\n',''))
+    ops=install[install.index('#[derive(Clone, Copy, Debug'):install.index('impl PreparedOriginTrust {')]
+    (work/'reference_finish.rs').write_text(ops+'impl PreparedOriginTrust {\n'+'\n'.join(methods[:-1])+'\n'
+        +methods[-1].replace('fn drop(', 'fn discard(')+'\n}\n')
+    driver=(oracle/'finish_driver.rs').read_text()
+    (work/'finish_driver.rs').write_text(driver.replace('#[cfg(test)]\n',''))
     clock=body(origin,'origin_floor_state_with_signer')
     a=clock.index('let next_timestamp_seq = if sf.timestamp_seq_floor')
     b=clock.index('});',clock.index('return Ok(OriginFloorState',a))+3
@@ -64,14 +73,14 @@ def harvest():
     caps=origin[origin.index('pub(super) const MAX_ORIGIN_ROOT_HISTORY:'):origin.index('pub(super) const ACTIVE_MARKER_PREFIX:')]
     (work/'reference_scan.rs').write_text(caps.replace('pub(super) ','')+body(origin,'list_origin_root_versions')+
         body(floor,'trust_dir_has_artifacts_inner')+body(floor,'cleanup_stale_stage_files'))
-    for name in ('main.rs','driver.rs','guard_driver.rs','guards.rs','scan.rs','scan_driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','driver.rs','guard_driver.rs','guards.rs','finish.rs','scan.rs','scan_driver.rs','stage.rs','stage_driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=origin'])
     exe=target/'release/xtc-origin-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan','signer','bound']
+    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan','signer','bound','finish','preserve']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated origin comparisons',flush=True)

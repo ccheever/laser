@@ -352,3 +352,11 @@ input and the two live floors and time as exclusive loans. A conflict
 on the second merge preserves the result of the first. Use
 xtc_origin_bound on retained timestamp markers before considering any
 later marker. Do not publish a timestamp above a signed bound.
+
+### Post-commit stage handling
+
+Use xtc_origin_finish for both mutable stage renames, the final sync
+and stale cleanup, and the destructor. On a post-commit error pass
+the failed rename source and the remaining names to xtc_origin_forward
+before releasing the prepared object. On success clear only the
+indicated live slots. Never undo an exposed root or committed checkpoint.

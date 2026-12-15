@@ -7,6 +7,7 @@ use trust_publish_origin::OriginFloorState;
 mod driver;
 mod guard_driver;
 mod guards;
+mod finish;
 use exact_toolchain::trust_publish;
 use trust_publish::OriginCheckpoint;
 mod generated;
@@ -101,6 +102,7 @@ fn main() {
         return generated::run();
     }
     guards::fixed();
+    finish::fixed();
     scan::fixed();
     for version in [
         0,

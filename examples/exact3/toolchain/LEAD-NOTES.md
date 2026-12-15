@@ -4,7 +4,7 @@ The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
 types.lsrk. On 335a4d45 the shared probe now checks
 mutable calls and read-only round trips for every field, plus the
-signatures for paired row slices. Keep host calls on scalar and slice
+native copies and both empty-slice refusals for every row type. Keep host calls on scalar and slice
 loans. All 26 declarations remain in the original shared module.
 See PLAN.md for the joining contract.
 
@@ -206,3 +206,13 @@ operations through the original Python suite. Keep the pack.py adapter
 inside the scratch tree. The shipping file and both test files stay
 unchanged. The integration harness verifies their test hashes and
 requires the two operation counts in the hourly case.
+
+### Recovery and catalog calls
+
+The signer and timestamp checks consume authenticated checkpoint
+metadata. Use the combined operation for repair to retain the targets
+merge if the timestamp conflicts. The install adapter invokes the K
+recovery writer before dropping stages. Catalog rows request bytes and
+then a parse from the caller. The publisher supplies command results
+to the per-host qualification check. No shared layout changed.
+There were no new group requests through b6a8643bd.
