@@ -100,3 +100,4 @@ The VM or platform supplies the actual completion.
 | kernel_stage_outcome.lsrk | TuiKernelStageOutcomeRow | tui_kernel_stage_outcome_create, tui_kernel_stage_outcome_find, tui_kernel_stage_outcome_edit | TuiKernelStage |
 | pending_swap.lsrk | TuiPendingSwapRow | tui_pending_swap_create, tui_pending_swap_find, tui_pending_swap_edit | sequence, generation, requests, started, staged_plan, effective_plan, plan_bytes, ibc_bytes, has_ts, rollback, cause |
 | undo_target.lsrk | TuiUndoTargetRow | tui_undo_target_create, tui_undo_target_find, tui_undo_target_edit | kind, kernel, ordinal |
+| compiled_ts.lsrk | TuiCompiledTsRow | tui_compiled_ts_create, tui_compiled_ts_find, tui_compiled_ts_edit | bytecode, profile, exports |

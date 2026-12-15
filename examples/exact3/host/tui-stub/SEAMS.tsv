@@ -50,7 +50,7 @@ KernelHistory	map	host/tui-stub/src/dev_driver.rs	1308	published
 KernelStageOutcome	payload	host/tui-stub/src/dev_driver.rs	1308	published
 PendingSwap	payload	host/tui-stub/src/dev_driver.rs	1308	published
 UndoTarget	storage	host/tui-stub/src/dev_driver.rs	1308	published
-CompiledTs	payload	host/tui-stub/src/supervisor.rs	1256	open
+CompiledTs	payload	host/tui-stub/src/supervisor.rs	1256	published
 DigestCache	map	host/tui-stub/src/supervisor.rs	1256	open
 KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	open
 KernelVmState	object	host/tui-stub/src/kernel_override.rs	893	open

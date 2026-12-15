@@ -167,6 +167,7 @@ not free the rest of a source file.
 | ControlMsg | control_msg.lsrk | tui_control_msg | ipc.rs, supervisor.rs |
 | DevSupervisorOpts | dev_supervisor_opts.lsrk | tui_dev_supervisor_opts | supervisor.rs, bin/exact_tui_build.rs |
 | ExportNames | export_names.lsrk | tui_export_names | supervisor.rs, bin/exact_tui_build.rs |
+| CompiledTs | compiled_ts.lsrk | tui_compiled_ts | supervisor.rs |
 
 ### worker
 
