@@ -1,0 +1,33 @@
+fn ce_routes_check_coverage(tabs: bool, start, end: u32, data, expected: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,160]=fixed_new()
+	var index: FixedArray[u32,32]=fixed_new()
+	var outlets: FixedArray[u32,32]=fixed_new()
+	var nodes: FixedArray[u32,32]=fixed_new()
+	let n=data.len/4
+	for i in 0..<n: rows[i]=data.read_u32_le(i*4)
+	let got=ce_routes_covered(rows: rows.as_slice().take(n), tabs:, start:, end:, edit index: index.as_mut_slice().take_mut(n/5), edit outlets: outlets.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if got!=expected.len/4: return false
+	for i in 0..<got:
+		if nodes[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+pub fn test_ce_routes_short_coverage() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,1]=fixed_new()
+	for i in 0..<5:
+		let got=ce_routes_covered(rows: a.as_slice().take(i), tabs: false, start: 0, end: 0, edit index: b.as_mut_slice(), edit outlets: c.as_mut_slice(), edit nodes: d.as_mut_slice())
+		if got!=4294967295: return false
+	return ce_routes_covered(rows: a.as_slice(), tabs: false, start: 0, end: 0, edit index: b.as_mut_slice(), edit outlets: c.as_mut_slice(), edit nodes: d.as_mut_slice())==0
+
+pub fn test_ce_routes_short_loans() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,1]=fixed_new()
+	for i in 0..<3:
+		let got=ce_routes_covered(rows: a.as_slice(), tabs: false, start: 0, end: 0, edit index: b.as_mut_slice().take_mut(i%2), edit outlets: c.as_mut_slice().take_mut(i/2), edit nodes: d.as_mut_slice())
+		if got!=4294967295: return false
+	return ce_routes_covered(rows: a.as_slice(), tabs: false, start: 0, end: 0, edit index: b.as_mut_slice(), edit outlets: c.as_mut_slice(), edit nodes: d.as_mut_slice().take_mut(0))==4294967295

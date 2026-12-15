@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false RUST_TEST_THREADS=2 LEAN_NUM_THREADS=2
+export TMPDIR="$CARGO_TARGET_DIR/ce-routes"
+mkdir -p "$TMPDIR"
+exec python3 -B oracle/check.py "$@"
