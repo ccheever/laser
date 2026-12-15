@@ -36,7 +36,7 @@ grants	if scoped and not seam_subset(admitted:,scope:): return 3	if scoped and n
 encoding	if s.len%4==1	if s.len%4==2
 encoding	if c==10: escaped=110	if c==10: escaped=114
 encoding	if found!=SEAM_NONE: return SEAM_NONE	if found==SEAM_NONE: return SEAM_NONE
-encoding	if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE	if not gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE
+encoding	if not seam_key_insert(key: a.take(n),edit nodes:): return SEAM_NONE	if seam_key_insert(key: a.take(n),edit nodes:): return SEAM_NONE
 encoding	cp=65536+	cp=65537+
 encoding	p: b"true"	p: b"false"
 process	key: b"kind"	key: b"kinds"
@@ -138,3 +138,11 @@ fetches_native	if graphql: p=gr_put	if not graphql: p=gr_put
 encoding	return p<s.len and seam_numeric	return p>s.len and seam_numeric
 request	if seam_request_other(f:,url:): return 5	if seam_request_other(f:,url:): return 0
 encoding	s.len-i>=4 and s[i]==43	s.len-i>=4 and s[i]==45
+auth	if a.len!=b.len: return false	if a.len>b.len: return false
+auth	for j in end+1..<host.len:	for j in end+2..<host.len:
+auth	seam_chars(message.take(m))>500	seam_chars(message.take(m))>=500
+auth	if seam_auth_user(s: raw,u:):	if false and seam_auth_user(s: raw,u:):
+grants	while lo<hi and url[lo]<=32:	while lo<hi and url[lo]==32:
+grants	while hi>lo and url[hi-1]<=32:	while hi>lo and url[hi-1]==32:
+grants	number+=1	number+=2
+encoding	if nodes[id+3]!=0: return false	if nodes[id+3]==0: return false

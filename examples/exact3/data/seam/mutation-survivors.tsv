@@ -5,11 +5,10 @@ canvas.lsrk	20	<	<=	This branch handles only renderer failures. Every nonzero di
 canvas.lsrk	56	false	true	Every frame cause is a fixed ASCII identifier. JS quoting only adds escapes for U+2028 and U+2029 here. The separate surface string test exercises that distinction.
 canvas.lsrk	96	>	>=	This is the comparison of p with dst.len. Equality makes dst.len-p zero and the following check rejects any space below five. The other comparison on this line was killed.
 canvas.lsrk	104	p==SEAM_NONE	false	The failed append leaves the maximum u32 offset. It is rejected by the next capacity test on another named row, propagated by gr_put on another positional row, or rejected by the final length check.
-encoding.lsrk	51	<	<=	Only 32 differs. The fast path above already emits a space and continues. Remapped control bytes are ASCII escape letters, never 32.
-encoding.lsrk	158	<	<=	The changed case passes an empty tail to seam_numeric. It finds zero numeric bytes and returns false without writing bits, matching the original short circuit.
+encoding.lsrk	18	<	<=	The final four-byte group always contains two or three nonpadding bytes. A successful decode returns one or two bytes. An error is negative. No result can be zero.
+encoding.lsrk	73	i==s.len	false	At a trailing backslash the cursor reaches the end. One more increment exits the loop without another read, and both return s.len. Seam offsets reserve u32::MAX as the missing sentinel.
+encoding.lsrk	209	n==SEAM_NONE	false	After a failed Unicode append the sentinel propagates through gr_utf8_put, fails the bounds check before an ordinary byte, or is returned at the close quote or end of input. No further store can succeed.
 fetch_template.lsrk	125	<	<=	base_quote returns a negative error or an opening and closing quote with zero or more escaped bytes. The only value changing this branch is zero, which it cannot return.
-fetch_template_native.lsrk	10	true	false	The adapter supplies valid JSON from its value events. For finite JSON inputs the parser's decimal conversion mode can change numeric bits, but the only results used here are tree indices and string fields. Neither reads numeric bits.
-fetch_template_native.lsrk	10	0	1	This is the back offset, used only for an error column. The lookup never renders parse diagnostics. The other zero on this line initializes the input cursor and its mutation was refused.
 normalized.lsrk	13	true	false	The constant gr_DEVELOPMENT is ASCII development. The only additional escapes in JS mode are U+2028 and U+2029.
 normalized.lsrk	38	<	<=	At the final component the local cursor advances once more and the loop exits in both cases. No subsequent output uses the cursor. Path components in the grant parser fit below the reserved maximum offset.
 normalized.lsrk	53	>	>=	At p equal to dst.len there are zero bytes left. The next test already rejects any capacity below 18.

@@ -91,3 +91,24 @@ fn canvas_pixel_convert(pixel,mode: u32) -> u32:
 		return (out_pixel.rgb<<8)|(pixel&255)
 	let converted=color_p3_8_to_srgb(c)
 	return (converted.rgb<<8)|(pixel&255)
+
+// Keep the vendored color conversion steps, dispatching their math to
+// the same shared library as geometry. Color stores cosine first.
+fn color_sincos(v: f64) -> ColorTriple:
+	let pair=base_m_sincos(v)
+	return ColorTriple(x: pair.x,y: pair.y,z: 0.0)
+
+fn color_atan2(y,x: f64) -> f64:
+	return base_m_atan2(y:,x:)
+
+fn color_log(v: f64) -> f64:
+	return base_m_log(x: v,mode: 0)
+
+fn color_exp(v: f64) -> f64:
+	return base_m_math_exp(v)
+
+fn color_pow(x,y: f64) -> f64:
+	return base_m_pow(x:,y:)
+
+fn color_cbrt(x: f64) -> f64:
+	return f64_from_bits(base_cbrt(f64_to_bits(x)))
