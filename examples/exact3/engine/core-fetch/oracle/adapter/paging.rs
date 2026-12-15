@@ -26,14 +26,21 @@ pub enum PageFailure {
     CrossOriginNext(String, String, &'static str),
     InvalidRequestUrl,
 }
+// K answers u32::MAX when a buffer is too small; grow and ask again.
 pub fn normalized_request_url(s: &str) -> Option<String> {
-    let cap = wire::end(16, s.len().checked_mul(4)?).ok()?;
-    let mut dst = vec![0; cap];
-    let mut work = vec![0; s.len() + cap];
-    let (clean, normalized) = work.split_at_mut(s.len());
-    let n = k::fetch_normalize(s.as_bytes(), clean, normalized, &mut dst).ok()?;
-    dst.truncate(n as usize);
-    (n != 0).then(|| String::from_utf8(dst).unwrap())
+    let mut cap = wire::end(16, s.len().checked_mul(4)?).ok()?;
+    loop {
+        let mut dst = vec![0; cap];
+        let mut work = vec![0; wire::end(s.len(), cap).ok()?];
+        let (clean, normalized) = work.split_at_mut(s.len());
+        let n = k::fetch_normalize(s.as_bytes(), clean, normalized, &mut dst).ok()?;
+        if n == u32::MAX {
+            cap = wire::end(cap, cap).ok()?;
+            continue;
+        }
+        dst.truncate(n as usize);
+        return (n != 0).then(|| String::from_utf8(dst).unwrap());
+    }
 }
 pub fn decode_bound_paged_spelled(
     p: &Plan,
@@ -117,25 +124,30 @@ pub(crate) fn next(
     }
     let urls = wire::end(reply.first_url.len(), reply.current_url.len()).map_err(too_large)?;
     let len = wire::end(data.b.len(), urls).map_err(too_large)?;
-    let cap = wire::end(16, 4 * len).map_err(too_large)?;
-    let [mut buf, mut tmp, mut base, mut clean, mut normalized, mut dst] =
-        std::array::from_fn(|_| vec![0; cap]);
-    let mut t = [0; 4];
-    let code = k::fetch_link(
-        reply.first_url.as_bytes(),
-        reply.current_url.as_bytes(),
-        &data.b,
-        &data.w[16..],
-        repeat,
-        &mut buf,
-        &mut tmp,
-        &mut base,
-        &mut clean,
-        &mut normalized,
-        &mut dst,
-        &mut t,
-    )
-    .unwrap();
+    let mut cap = wire::end(16, 4 * len).map_err(too_large)?;
+    let (code, t, buf, dst) = loop {
+        let [mut buf, mut base, mut clean, mut normalized, mut dst] =
+            std::array::from_fn(|_| vec![0; cap]);
+        let mut t = [0; 4];
+        let code = k::fetch_link(
+            reply.first_url.as_bytes(),
+            reply.current_url.as_bytes(),
+            &data.b,
+            &data.w[16..],
+            repeat,
+            &mut buf,
+            &mut base,
+            &mut clean,
+            &mut normalized,
+            &mut dst,
+            &mut t,
+        )
+        .unwrap();
+        if code != 7 {
+            break (code, t, buf, dst);
+        }
+        cap = wire::end(cap, cap).map_err(too_large)?;
+    };
     #[cfg(all(test, debug_assertions))]
     {
         counts.link_fields += t[0] as usize;

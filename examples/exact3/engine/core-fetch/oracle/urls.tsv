@@ -1,7 +1,11 @@
 	-
+\x0ahttps://a.b.: 	https://a.b./
+ https://1.2.3:\x0c	https://1.2.0.3/
  https://a/a b  	https://a/a%20b
 /	-
 HTTP://EXAMPLE.COM:80	http://example.com/
+file://a.b/x	-
+foo://a.b/x	-
 ftp://example.com	-
 http://	-
 http://./	http://./
@@ -22,6 +26,15 @@ http://xn--a.de/	-
 http://xn--bcher-kva.example/	http://xn--bcher-kva.example/
 http://日本語。jp/	http://xn--wgv71a119e.jp/
 http://１２７。０。０。１/	http://127.0.0.1/
+http:127.0.0.1://a'b#é	http://127.0.0.1//a'b#%C3%A9
+http::@b://c	http://b//c
+http::p@b://c	http://:p@b//c
+http:@://c	-
+http:@@b://c	http://%40@b//c
+http:a;b=c[d]|e@b://c	http://a%3Bb%3Dc%5Bd%5D%7Ce@b//c
+http:a@b://c	http://a@b//c
+http:u:@b://c	http://u@b//c
+http:u:p@b://c	http://u:p@b//c
 https://%00.example	-
 https://%2f.example	-
 https://%3a.example	-
@@ -29,6 +42,7 @@ https://%40.example	-
 https://%65xample.com:1	https://example.com:1/
 https://%C3%BC.example	https://xn--tda.example/
 https://%ff.example	-
+https:///a.b/x	-
 https://T1082149748.test:19748/116	https://t1082149748.test:19748/116
 https://T11545853.test:65853/253	-
 https://T1193799207.test:19207/39	https://t1193799207.test:19207/39
@@ -56,6 +70,20 @@ https://T868902129.test:62129/241	https://t868902129.test:62129/241
 https://[2001:0db8::1]:8443/a	https://[2001:db8::1]:8443/a
 https://[::1]:443/	https://[::1]/
 https://[::zz]	-
+https://\x5ca\x09b	https://ab/
+https://a.b/%2e%2E/x	https://a.b/x
+https://a.b/.%2e/x	https://a.b/x
+https://a.b/a/%2e/b	https://a.b/a/b
+https://a.b/a?b'c`d#e'f`g{h}	https://a.b/a?b%27c`d#e'f%60g{h}
+https://a.b/a`b{c}d^e	https://a.b/a%60b%7Bc%7Dd%5Ee
+https://a.b/\x01?#\x00	https://a.b/%7F%01?%7F#
+https://a.b:	-
+https://a.b:\x0c	https://a.b/
+https://a.b: 	https://a.b/
+https://a.b:/x	-
+https://a.b:0443/	https://a.b/
+https://a.b:65535/	https://a.b:65535/
+https://a.b:65536/	-
 https://a/#a b	https://a/#a%20b
 https://a/%00%2f#<>	https://a/%00%2f#%3C%3E
 https://a/%2E%2e/end	https://a/end
@@ -64,7 +92,7 @@ https://a/a/../b	https://a/b
 https://a/a/./../b?	https://a/b?
 https://a/a//../b	https://a/a/b
 https://a/b c{d}?q='a'	https://a/b%20c%7Bd%7D?q=%27a%27
-https://a/b\c?d\e	https://a/b/c?d\e
+https://a/b\x5cc?d\x5ce	https://a/b/c?d\x5ce
 https://a/x^y	https://a/x%5Ey
 https://a:	-
 https://a:0	https://a:0/
@@ -72,13 +100,22 @@ https://a:000/	https://a:0/
 https://a:000080	https://a:80/
 https://a:65535?	https://a:65535/?
 https://a:65536/	-
-https://a\b	https://a/b
+https://a\x5cb	https://a/b
+https://a_b.com:\x5ca b/a\x09b#é	https://a_b.com/a%20b/ab#%C3%A9
 https://aא.example/	-
 https://a‍b.example/	-
 https://b@a	-
 https://bücher.example/über?q=é#ß	https://xn--bcher-kva.example/%C3%BCber?q=%C3%A9#%C3%9F
 https://example.com/&	https://example.com/&
 https://example.com/&?cursor=	https://example.com/&?cursor=
+https://example.com/1:/../x	https://example.com/x
+https://example.com/C:/../x	https://example.com/C:/x
+https://example.com/C:/a/../../x	https://example.com/C:/x
+https://example.com/C:x/../y	https://example.com/y
+https://example.com/CC:/../x	https://example.com/x
+https://example.com/C|/../x	https://example.com/C|/x
+https://example.com/a/C:/..	https://example.com/a/C:/
+https://example.com/c:/./../x	https://example.com/c:/x
 https://example.com/feed/items?filter=recent	https://example.com/feed/items?filter=recent
 https://example.com/feed/items?filter=recent&next=new	https://example.com/feed/items?filter=recent&next=new
 https://example.com/feed/other	https://example.com/feed/other
@@ -88,8 +125,14 @@ https://example.com/feed/pages/two?p=3	https://example.com/feed/pages/two?p=3
 https://example.com/items?p=2	https://example.com/items?p=2
 https://example.com/next	https://example.com/next
 https://example.com/other	https://example.com/other
+https://example.com:08080/C:/../C:#é	https://example.com:8080/C:/C:#%C3%A9
 https://example.com:443/a	https://example.com/a
 https://é.example	https://xn--9ca.example/
 https://other.example/path/two	https://other.example/path/two
 https://مثال.إختبار/	https://xn--mgbh0fb.xn--kgbechtv/
+https://㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.㍿.com/	https://xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.xn--6oqv20b1zgzxr.com/
 https://ＢÜＣＨＥＲ。example/	https://xn--bcher-kva.example/
+https:/\x5ca.b/x	-
+https:\x5c\x5ca.b/x	-
+https:a.b://x	https://a.b//x
+ws://a.b/x	-

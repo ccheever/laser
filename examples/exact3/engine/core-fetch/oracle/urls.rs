@@ -70,6 +70,50 @@ fn main() {
         "https://a:000/",
         "https://a/#a b",
         "https://a/%00%2f#<>",
+        // Audit inputs: slashes and backslashes after the scheme, a scheme
+        // without slashes, an empty port before trimmed bytes, drive letters.
+        "https://\\a\tb",
+        "http:127.0.0.1://a'b#é",
+        "https://a_b.com:\\a b/a\tb#é",
+        "https://example.com/C:/../x",
+        "https://example.com/a/C:/..",
+        "https://example.com/C|/../x",
+        "https://example.com/c:/./../x",
+        "https://example.com:08080/C:/../C:#é",
+        "https://example.com/CC:/../x",
+        "https://example.com/C:x/../y",
+        "https://example.com/1:/../x",
+        "https://example.com/C:/a/../../x",
+        "https://a.b: ",
+        "https://a.b:\u{c}",
+        " https://1.2.3:\u{c}",
+        "\nhttps://a.b.: ",
+        "https://a.b:",
+        "https://a.b:/x",
+        "http:a@b://c",
+        "http:u:p@b://c",
+        "http::@b://c",
+        "http::p@b://c",
+        "http:u:@b://c",
+        "http:@@b://c",
+        "http:a;b=c[d]|e@b://c",
+        "http:@://c",
+        "https:///a.b/x",
+        "https:\\\\a.b/x",
+        "https:/\\a.b/x",
+        "https:a.b://x",
+        "ws://a.b/x",
+        "file://a.b/x",
+        "foo://a.b/x",
+        "https://a.b:65535/",
+        "https://a.b:65536/",
+        "https://a.b:0443/",
+        "https://a.b/%2e%2E/x",
+        "https://a.b/.%2e/x",
+        "https://a.b/a/%2e/b",
+        "https://a.b/a?b'c`d#e'f`g{h}",
+        "https://a.b/a`b{c}d^e",
+        "https://a.b/\u{7f}\u{1}?\u{7f}#\u{0}",
     ] {
         inputs.push(s.into());
     }
@@ -83,9 +127,24 @@ fn main() {
             seed % 256
         ));
     }
+    // The 50-label host expands past four bytes of output per input byte.
+    inputs.push(format!("https://{}com/", "\u{337f}.".repeat(50)));
     inputs.sort();
     inputs.dedup();
+    // Control bytes and backslashes are written as \xHH escapes.
+    let escape = |s: &str| {
+        s.chars()
+            .map(|c| {
+                if (c as u32) < 32 || c == '\\' {
+                    format!("\\x{:02x}", c as u32)
+                } else {
+                    c.to_string()
+                }
+            })
+            .collect::<String>()
+    };
     for s in inputs {
-        println!("{}\t{}", s, normalize(&s).unwrap_or_else(|| "-".into()));
+        let out = normalize(&s).unwrap_or_else(|| "-".into());
+        println!("{}\t{}", escape(&s), escape(&out));
     }
 }

@@ -12,10 +12,12 @@ pub(crate) fn request(
         Wire::request_input(p, row, args, seal).map_err(|_| Failure::unspecified())?;
     let mut dst = vec![0; 256];
     let mut tmp = dst.clone();
+    let mut order = vec![0u32; 64];
     let t_len = wire::end(18, a.w[17] as usize * 4).map_err(|_| Failure::unspecified())?;
     let mut t = vec![0; t_len];
     let code = loop {
-        let status = k::fetch_request(&a.w, &a.b, &mut dst, &mut tmp, &mut t).unwrap();
+        let status =
+            k::fetch_request(&a.w, &a.b, &mut dst, &mut tmp, &mut order, &mut t).unwrap();
         if status != 1 {
             break status;
         }
@@ -23,14 +25,20 @@ pub(crate) fn request(
             wire::end(dst.len(), dst.len()).map_err(|_| Failure::unspecified())?,
             0,
         );
-        tmp.resize(dst.len(), 0)
+        tmp.resize(dst.len(), 0);
+        order.resize(
+            wire::end(order.len(), order.len()).map_err(|_| Failure::unspecified())?,
+            0,
+        )
     };
+    if code == 9 {
+        // K refused parameter t[6] for its shape; the text is js/value's.
+        return Err(match errors.iter().find(|x| x.0 == t[6] as usize) {
+            Some((_, why)) => Failure::new("error", why, ""),
+            None => Failure::unspecified(),
+        });
+    }
     if code > 1 {
-        if code >= 6 {
-            if let Some((_, why)) = errors.iter().find(|x| x.0 == t[6] as usize) {
-                return Err(Failure::new("error", why, ""));
-            }
-        }
         let kind = if matches!(code, 2 | 4) {
             "refused"
         } else {
@@ -132,9 +140,11 @@ fn report(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], page: bool, maximum
     let Ok(graphql) = k::fetch_graphql(p.str(row.body).as_bytes()) else {
         return Failure::unspecified();
     };
-    let id = 0;
+    // An absent root row reaches K as an empty spec and its raw index, so
+    // js/value writes the unavailable-row message.
+    let id = if types.is_empty() && !page { ty.0 } else { 0 };
     let mut dst = vec![0; 256];
-    let name = p.str(p.type_(ty).name);
+    let name = p.types.get(ty.0 as usize).map_or("", |row| p.str(row.name));
     let source = p.str(p.sources[row.source.0 as usize].name);
     loop {
         let Ok(n) = diag::fetch_failure(

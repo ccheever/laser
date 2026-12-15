@@ -40,7 +40,8 @@ pub fn test_fetch_request_18() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -83,7 +84,8 @@ pub fn test_fetch_request_19() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -128,7 +130,8 @@ pub fn test_fetch_request_20() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlida b?\xcf\x80\x22id", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlida b?\xcf\x80\x22id", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code==0 and t[0]==41 and output.as_slice().eq_at(0,b"https://example.com/api/a%20b%3F%CF%80%22") and t[5]==2 and t[2]-t[1]==53 and output.as_slice().eq_at(t[1],b"{\x22query\x22:\x22query { r }\x22,\x22variables\x22:{\x22id\x22:\x22a b?\xcf\x80\x5c\x22\x22}}") and t[11]==6 and output.as_slice().eq_at(t[10],b"Accept") and t[13]==16 and output.as_slice().eq_at(t[12],b"application/json") and t[15]==12 and output.as_slice().eq_at(t[14],b"Content-Type") and t[17]==16 and output.as_slice().eq_at(t[16],b"application/json")
 
 @export_abi
@@ -175,7 +178,8 @@ pub fn test_fetch_request_21() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlsealida\x0abid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlsealida\x0abid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code==0 and t[0]==29 and output.as_slice().eq_at(0,b"https://example.com/api/a%0Ab") and t[5]==2 and t[2]-t[1]==49 and output.as_slice().eq_at(t[1],b"{\x22query\x22:\x22query { r }\x22,\x22variables\x22:{\x22id\x22:\x22a\x5cnb\x22}}") and t[11]==6 and output.as_slice().eq_at(t[10],b"Accept") and t[13]==16 and output.as_slice().eq_at(t[12],b"application/json") and t[15]==12 and output.as_slice().eq_at(t[14],b"Content-Type") and t[17]==16 and output.as_slice().eq_at(t[16],b"application/json")
 
 @export_abi
@@ -218,7 +222,8 @@ pub fn test_fetch_request_22() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==43 and output.as_slice().eq_at(0,b"load: an argument its URL names is not text")
 
 @export_abi
@@ -264,7 +269,8 @@ pub fn test_fetch_request_23() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlsealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlsealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -308,7 +314,8 @@ pub fn test_fetch_request_24() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}query { r }graphqlidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -357,7 +364,8 @@ pub fn test_fetch_request_25() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonida b?\xcf\x80\x22ACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonida b?\xcf\x80\x22ACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code==0 and t[0]==41 and output.as_slice().eq_at(0,b"https://example.com/api/a%20b%3F%CF%80%22") and t[5]==2 and t[2]-t[1]==17 and output.as_slice().eq_at(t[1],b"{\x22id\x22:\x22a b?\xcf\x80\x5c\x22\x22}") and t[11]==6 and output.as_slice().eq_at(t[10],b"ACCEPT") and t[13]==10 and output.as_slice().eq_at(t[12],b"text/plain") and t[15]==12 and output.as_slice().eq_at(t[14],b"Content-Type") and t[17]==16 and output.as_slice().eq_at(t[16],b"application/json")
 
 @export_abi
@@ -408,7 +416,8 @@ pub fn test_fetch_request_26() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealida\x0abACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealida\x0abACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code==0 and t[0]==29 and output.as_slice().eq_at(0,b"https://example.com/api/a%0Ab") and t[5]==2 and t[2]-t[1]==13 and output.as_slice().eq_at(t[1],b"{\x22id\x22:\x22a\x5cnb\x22}") and t[11]==6 and output.as_slice().eq_at(t[10],b"ACCEPT") and t[13]==10 and output.as_slice().eq_at(t[12],b"text/plain") and t[15]==12 and output.as_slice().eq_at(t[14],b"Content-Type") and t[17]==16 and output.as_slice().eq_at(t[16],b"application/json")
 
 @export_abi
@@ -455,7 +464,8 @@ pub fn test_fetch_request_27() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==43 and output.as_slice().eq_at(0,b"load: an argument its URL names is not text")
 
 @export_abi
@@ -505,7 +515,8 @@ pub fn test_fetch_request_28() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonsealidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -553,7 +564,8 @@ pub fn test_fetch_request_29() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadhttps://example.comPOSThttps://example.com/api/{id}jsonidACCEPTtext/plainid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==46 and output.as_slice().eq_at(0,b"load: `id`: a value outside its declared shape")
 
 @export_abi
@@ -596,7 +608,8 @@ pub fn test_fetch_request_30() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}ida b?\xcf\x80\x22id", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}ida b?\xcf\x80\x22id", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==133 and output.as_slice().eq_at(0,b"load: This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.")
 
 @export_abi
@@ -641,7 +654,8 @@ pub fn test_fetch_request_31() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}sealida\x0abid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}sealida\x0abid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==133 and output.as_slice().eq_at(0,b"load: This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.")
 
 @export_abi
@@ -682,7 +696,8 @@ pub fn test_fetch_request_32() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}idid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}idid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==133 and output.as_slice().eq_at(0,b"load: This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.")
 
 @export_abi
@@ -726,7 +741,8 @@ pub fn test_fetch_request_33() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}sealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}sealidid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==133 and output.as_slice().eq_at(0,b"load: This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.")
 
 @export_abi
@@ -768,5 +784,6 @@ pub fn test_fetch_request_34() -> bool:
 	var output: FixedArray[u8,512]=fixed_new()
 	var tmp: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u32,32]=fixed_new()
-	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}idid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())
+	var order: FixedArray[u32,64]=fixed_new()
+	let code=fetch_request(w: w.as_slice(), b: b"loadservingGET/api/{id}idid", edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())
 	return code>1 and t[0]==133 and output.as_slice().eq_at(0,b"load: This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.")

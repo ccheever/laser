@@ -56,8 +56,12 @@ def generate():
             if code==4:
                 a,z=re.findall('"([^"]+)"',why)[:2]
                 checks.extend([matches('buf',0,'t[2]',a),matches('output',0,'t[3]',z)])
-        body=words('spans',spans)+[array('t',4,'u32')]+[array(k,len(data)+256) for k in ('clean','normalized','buf','base','tmp','output')]
-        body+=[f'let code=fetch_link(first: {lit(x["first"])}, current: {lit(x["current"])}, data: {blob(data)}, spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())',
+        # K asks for 32 bytes per host byte before an IDNA or percent-encoded host.
+        refs=[u.encode() for u in (x['first'],x['current'])]+re.findall(rb'<([^>]*)>',data)+re.findall(rb'anchor="([^"]*)"',data)
+        widest=max(map(len,refs))
+        room=max(len(data)+256,33*widest+len(x['current'].encode())+128)
+        body=words('spans',spans)+[array('t',4,'u32')]+[array(k,room) for k in ('clean','normalized','buf','base','output')]
+        body+=[f'let code=fetch_link(first: {lit(x["first"])}, current: {lit(x["current"])}, data: {blob(data)}, spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())',
                f'return code=={code} and '+' and '.join(checks)]
         other+=test(f'link_{i}',body)
     path=Path('oracle/requests.jsonl')
@@ -65,8 +69,8 @@ def generate():
     for i,line in enumerate(path.read_text().splitlines()):
         x=json.loads(line)
         r=x['result']
-        body=words('w',x['words'])+[array('output',512),array('tmp',512),array('t',32,'u32'),
-            f'let code=fetch_request(w: w.as_slice(), b: {lit(x["text"])}, edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit t: t.as_mut_slice())']
+        body=words('w',x['words'])+[array('output',512),array('tmp',512),array('t',32,'u32'),array('order',64,'u32'),
+            f'let code=fetch_request(w: w.as_slice(), b: {lit(x["text"])}, edit dst: output.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit order: order.as_mut_slice(), edit t: t.as_mut_slice())']
         if 'error' in r:
             checks=['code>1',matches('output',0,'t[0]',r['error'])]
         else:
