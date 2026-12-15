@@ -1622,3 +1622,23 @@ named families. The separate million-input run uses the installed
 lexical source and binding from the complete base 006 run with the
 newly rebuilt release dependencies. The root check now builds these
 probes in its own fresh workspace after the regular integration.
+
+## Release profile correction
+
+The twenty-fifth combined check failed in tree/oracle/link.py:27
+and members/oracle/driver.py:21 with “failed to get bitcode from
+object file for LTO (Can't find section .llvmbc)”. The root shell
+exported false for Cargo release LTO. Both drivers explicitly ask
+rustc to perform thin LTO. The root group subprocess now supplies
+thin to these two Cargo builds. Rebuilt both release dependency
+sets in new targets from their respective captured workspaces
+and linked the unchanged drivers. Both succeeded. The tree fuzz
+driver also ran to completion. The lexical probes still link
+ordinary object code with LTO disabled.
+
+The twenty-first cursor check exited 0 after 88 parity checks, 117
+trees, 433 refused mutations and 168 integrations. Its evidence is
+in cursor/evidence.json. The twenty-fourth tree replay repeated the
+same three stock and installed CLI failures and matched 28 passes.
+Both superseded outer drivers were stopped between groups under
+disk pressure. Their results are scoped to the completed stages.

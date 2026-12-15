@@ -59,12 +59,26 @@ the last listed use.
 
 ## Implemented boundary
 
-The lead group owns four source files and replays refusal_tests.rs.
-The lead also ports the five files in compare. Eight other groups own
-the remaining 31 Rust files. Keep shipping Rust. See the
-[lead coverage](coverage.csv), [evidence](evidence.json) and
-[study](research.md) for details. [REPORT.md](REPORT.md) summarizes
-the handoff, results and integration blocker.
+The lead owns all ten groups. The [aggregate](aggregate.csv) covers
+all 41 files and keeps the paths relative to the owning group's table.
+The five complete sources are rng, state_path, census, mirror and shrink.
+The other 29 source files have partial implementations. The Rust suite
+still requires the compiler, execution engine, host and Lean providers.
+[REPORT.md](REPORT.md) records the failed integration and all other
+counts. See the [lead ledger](coverage.csv), [evidence](evidence.json)
+and [study](research.md) for the initial group.
+
+| Group | K behavior available to callers | Remaining Rust work |
+|---|---|---|
+| [Generate](generate/README.md) | Weighted choices and ordered name scanning | Recursive generator state, printing and compilation retries |
+| [Driver](driver/README.md) | Canonical value and string rendering and source hash | Session, events, host answers and transcript |
+| [Scripts](scripts/README.md) | Launch key, step tests and mutation clock | Bun and JSON, test expansion and live settlement |
+| [Properties](properties/README.md) | Step fields, predicate actions and eligible frames | Formula evaluation, histories, syntax checks and printing |
+| [Semantics](semantics/README.md) | Arithmetic inputs, type edits, digest and Lean output grouping | AST edits, expected outputs, Lean process and cache |
+| [Compare](compare/README.md) | Shrinking, projections, verdicts, scheduler, corpus and gate | Compiler, observation and property providers, host operations and JSON reading |
+| [Validation](validation/README.md) | Expansion verdicts, bytecode hex and lowering categories | Plan preparation, module generation, comparison runs and reports |
+| [Verification](verification/README.md) | Walk choices, sidecars, number display and receipt commands | Driver state, mapped compilation, proofs, identity and reports |
+| [Commands](commands/README.md) | Command routing, verify options, quick targets and rerun arguments | Other parsers, git, sorting, execution and diagnostics |
 
 | Rust implementation | Runtime K entry points | Storage and lifetime |
 |---|---|---|
@@ -73,7 +87,7 @@ the handoff, results and integration blocker.
 | census.rs and the shared classifier from lib.rs | dt_census_capacity, dt_census_observe, dt_census_passed, dt_refusal_class | Retain the twelve totals and the published key and byte prefixes. Findings borrow the current lines. Drop all storage at verification end. |
 | mirror.rs | dt_mirror_capacity, dt_mirror_apply, dt_mirror_test_id, dt_mirror_preorder, dt_mirror_message | Retain the header, sorted nodes, ordered edges and byte prefixes across apply calls. The next apply invalidates text loans. The runner releases all four buffers on drop. |
 
-The full library builds from [these sources](lead/) and the frozen
+The lead builds from [these sources](lead/) and the frozen
 [shared records](shared.lsrk). Stage sibling imports using
 [assemble.py](oracle/assemble.py). All exports take scalars and slices.
 Use disjoint initialized storage and lengths representable in u32.
@@ -108,9 +122,8 @@ leaves its charge unknown.
   frame including the root. Rows hold slot, generation, start and length.
 
 Rust lends physical buffers, packs fields and projects spans, strings
-and sets for Rust consumers. Only K decides membership, order, traversal,
-publication, size requests and refusal. Other files retain their original
-logic, including runner, generation, host, and Lean project management.
+and sets for Rust consumers. For these stores K decides membership,
+order, traversal, publication, size requests and refusal.
 The [comparison group](compare/README.md) implements shrink.rs,
 case-name seeds, step boundaries, lifted component projection and
 verdict selection. It shares the lead's refusal decoder. It also covers
@@ -126,7 +139,7 @@ providers, thread primitives, OS handles and gate JSON decoding. See
 Run from this directory after sourcing the port environment. Supply
 LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
 CARGO_TARGET_DIR and RUST_TREE pointing to the pinned Exact3 tree.
-Use Rust 1.100.1, the populated offline registry, Python 3.10 or later,
+Use the pinned Rust toolchain, the populated offline registry, Python 3.9 or later,
 clang, wasm-ld, Node, Bun and the semantics project's Lean toolchain.
 Build outputs and the disposable copy go under CARGO_TARGET_DIR/dt.
 Run commands sequentially when sharing that directory.
@@ -140,8 +153,8 @@ Run commands sequentially when sharing that directory.
 
 The joined command runs the 42 cross-module record checks and builds
 all staged groups in dependency order for native and Wasm. The full
-command additionally runs the lead and each landed group's check,
-including after a failure, and writes exit codes to combined.json.
+command runs every group independently, saving the lead integration
+for last. It writes exit codes to combined.json even after a failure.
 It regenerates aggregate.csv from the per-writer coverage ledgers.
 
 The lead check compiles the original Rust bodies, re-harvests cases,
@@ -151,12 +164,19 @@ the Wasm replays, and requires rejection of the selected mutations.
 It runs both unmodified Cargo suites, records completed K calls and
 checks the live Lean state-path and fresh gate refusal tests. It also
 compares the full fresh gate derivation with the committed recording.
-It runs failed suites
-again with stock Rust, records failures in evidence.json and exits
-nonzero on integration failure. The k command runs portable builds and
-replays for lead and compare without needing the Rust tree.
-The bench command prints paired
-samples for a million changing bounded draws.
+It runs the full opt-in suite separately, checks all seven public RNG
+methods on the captured streams, compares both real command binaries,
+and repeats failing suites with stock Rust. Integration failures appear
+in evidence.json and give a nonzero exit. The k command builds all groups
+and replays saved data without the Rust tree. The bench command prints
+paired samples for a million changing bounded draws.
+
+Use `./check.sh verification` or another group name for a joined build,
+that group's check and the crate integration. Each solo group also has
+its own `./check.sh` and `./check.sh k`. The latter accepts no fresh
+reference answers. The focused run saves its integration log under
+`$CARGO_TARGET_DIR/dt/tmp`. A file lock serializes changes to the scratch
+Cargo tree. Never run the script against an edited copy of the Rust pin.
 
 The dependent, exact-core-difftest, uses rng::Rng in its operator fixtures.
 Its private-project setup requests a local offline installation. To
@@ -180,10 +200,11 @@ for unit in state_path census mirror; do
 done
 ```
 
-The lead implementation has 857 K lines and compare has 1,012. They use
-292 shared and 3,646 unchanged vendor lines. Excluded lead scaffolding
-has 378 Rust adapter lines (including the entry probe), another 929 Rust
-lines under oracle, 925 Python, 229 K, 16 JavaScript and 31 shell lines.
-The comparison scaffolding adds 755 Rust adapter lines, another 976 Rust,
-659 Python, 558 K and 19 shell lines. These counts exclude generated
-files and vector data.
+The ten groups have 3,024 implementation lines in K, plus 292 shared
+lines and 4,446 unchanged vendor lines. Excluded root scaffolding
+has 378 Rust adapter lines, another 929 Rust lines under oracle,
+1,166 Python lines including 91 for the solo groups' driver, 229 K,
+16 JavaScript and 31 shell lines. The comparison scaffolding adds
+755 Rust adapter lines, another 976 Rust, 659 Python, 558 K and
+19 shell lines. Each solo group records its own adapter and probe
+sizes in its README. Generated bindings and vector data are excluded.

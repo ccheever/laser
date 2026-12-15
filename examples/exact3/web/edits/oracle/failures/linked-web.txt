@@ -382,13 +382,13 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmp85VMDF/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpFHwnyV/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpa3klt4/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpxfHm2T/resource-both-refused/app.contract"), related: [] }
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
 
@@ -403,7 +403,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpzzqWAi/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$CARGO_TARGET_DIR/web-edits/.tmpgLokuQ/resource-both-refused/app.contract"), related: [] }
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
@@ -414,16 +414,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development index.html raw: 52523 exceeds 51231
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development index.html brotli: 15065 exceeds 14659
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development protected/index.html raw: 52238 exceeds 50946
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development routes/1.html raw: 52456 exceeds 51164
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/shared16/development index.html raw: 64060 exceeds 63509
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$CARGO_TARGET_DIR/web-edits/.tmp5MdS0i/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development index.html raw: 52523 exceeds 51231
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development index.html brotli: 15065 exceeds 14659
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development protected/index.html raw: 52238 exceeds 50946
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development routes/1.html raw: 52456 exceeds 51164
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/shared16/development index.html raw: 64060 exceeds 63509
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$CARGO_TARGET_DIR/web-edits/.tmp4HL0Wg/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_and_prunes_only_route_invariant_guards stdout ----

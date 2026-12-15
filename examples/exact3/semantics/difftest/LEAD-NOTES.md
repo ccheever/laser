@@ -1,50 +1,30 @@
 # Contract difftest integration
 
-At origin/port/exact3 49a000de2, only lead and the lead's compare
-group have code in this checkout. No other group has landed a request.
-The joined native and Wasm builds agree at 1,336 approved sites and
-1,082 residual checks through record.lsrk. Leave requests
-under `## For the lead` in your group's NOTES.md.
+All ten groups have code. The lead took each remaining row individually
+and kept the published assignments and dependency order. A state of
+`lead` means the group remains blocked with partial ownership. See
+[the report](REPORT.md) for blockers and [the ledger](aggregate.csv)
+for each remaining Rust responsibility.
 
-All 42 shared records passed a cross-module round trip on 9d7587d8,
-including Wasm. Import them directly from the staged shared.lsrk as in
-[PLAN.md](PLAN.md). Keep your own check.sh and coverage.csv. For the
-combined library, use a group-relative `order` file for production
-sources when lexical order of the top-level K files would be wrong.
+[The plan](PLAN.md) and [shared declarations](shared.lsrk) remain frozen.
+The round trip exercises 42 record types and 194 fields on four builds.
+Group sources are joined in GROUPS.tsv order. Each group can declare
+an explicit `order` and additional sibling `imports`. The root stages
+the two provider type files, the base snapshot and the Exact Num
+helpers used for observation formatting. All copies are checked against
+the integration tree.
 
-## compare
+## Calls across groups
 
-Claimed in 37d74ca30. The candidate loop, case comparison, batch
-scheduling, companion requests, expectations, corpus processing, directory
-traversal, gate input hashing and JSON encoding are available. See [the callable interface](compare/README.md).
-Compilation, observation, script, property and Lean providers still run
-in Rust during integration.
-
-## properties
-
-Stock Rust and the lead adapter currently fail suggest_tests.rs:211
-with "not suggested without existing block: caltrain: chooseScheme
-writes only none". Preserve the test and report the baseline separately.
-No change to the properties group requested.
-
-## validation
-
-Ready for projection and comparison from captured runner and Lean
-observations. Use dt_compare_flatten before dt_compare. See
-[the comparison interface](compare/README.md) for the returned
-message spans. Use dt_prepare and the dt_batch functions to submit
-work and pair results. The actual compiler and Lean calls still need
-providers.
-
-## verification
-
-Ready for walks and receipt calculations from captured events and
-observations. dt_seed_of, dt_chunks, dt_omitted_at and dt_shrink are
-available. Use recorded driver replies until the live providers land.
-
-## commands
-
-Ready for dispatch on captured argv, quick path selection on recorded
-change lists and exit status on captured results. Use the frozen DtCase,
-DtOutcome and DtVerdict records. Validation and verification are still
-needed for a live run. Keep both dependencies in GROUPS.tsv.
+* Generator and walk consume the K RNG. The final public stream check
+  still exercises weighted selection through the original public API.
+* Driver renders typed values. Scripts and properties use captured and
+  live traces. Rust retains the live session and delivery loop.
+* Compare provides the scheduler, projections, ordered path indices,
+  corpus, companion, shrink and gate logic. Validation reuses line
+  splitting. Verification reuses path ordering.
+* Commands dispatches to the original jobs with those adapters active.
+  The scratch binary and library share the generated interface. The
+  gate still fingerprints the original source directory.
+* Preserve the Caltrain assertion and all opt-in checks. Do not refresh
+  the recording to address an integration failure.

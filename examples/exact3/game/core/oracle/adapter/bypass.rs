@@ -47,3 +47,9 @@ mod missing;
 fn required_components() {
     assert_eq!(missing::observe(), include_str!("missing.txt"));
 }
+
+mod recursive;
+#[test]
+fn nested_scratch() {
+    assert_eq!(recursive::observe(), include_str!("busy.txt"));
+}

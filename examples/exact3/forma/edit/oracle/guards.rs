@@ -191,4 +191,176 @@ pub fn harvest() {
     blob(&mut row, &[]);
     blob(&mut row, &[]);
     emit(&row);
+    seeded();
+}
+
+fn role_vocab() -> Vocab {
+    let role = |name: &str, system: bool| crate::Role {
+        name: name.into(),
+        system,
+        fallback: Default::default(),
+        accent: false,
+    };
+    Vocab {
+        roles: vec![role("label", false), role("Highlight", true), role("LABEL", false)],
+        ..Default::default()
+    }
+}
+
+// One apply or undo the K replay settles in one call: the same row and
+// the same eligibility as the harvest's record().
+fn applied(src: &str, ops: &[Op], v: &Vocab, mode: u8, answer: &Result<crate::Edited, Vec<Diagnostic>>) {
+    let mut row = vec![1, mode];
+    string(&mut row, src);
+    blob(&mut row, &packet(ops));
+    blob(&mut row, &role_table(v));
+    let mut inv = vec![];
+    let (output, err, eligible) = match answer {
+        Ok(changed) => {
+            for op in &changed.inverse {
+                let Op::Restore { line, remove, newline, lines } = op else { unreachable!() };
+                put(&mut inv, *line);
+                put(&mut inv, *remove);
+                put(&mut inv, *newline as u32);
+                put(&mut inv, lines.len() as u32);
+                for s in lines {
+                    string(&mut inv, s);
+                }
+            }
+            (changed.text.as_str(), vec![], changed.inverse.len() == 1)
+        }
+        Err(d) => {
+            let local = errors(d).is_some()
+                && (matches!(d[0].id, "forma-edit" | "forma-value-size" | "forma-value-depth")
+                    || crate::parse(src).is_err())
+                && !d[0].message.contains("change what a value folds to");
+            ("", errors(d).unwrap_or_default(), local)
+        }
+    };
+    string(&mut row, output);
+    blob(&mut row, &inv);
+    blob(&mut row, &err);
+    if eligible && row.len() < 12000 {
+        emit(&row);
+    }
+}
+
+// A batch mode's answer, settled by K alone: 0 none, 1 text and the
+// count of operations taken, 2 a refusal.
+fn batched(src: &str, ops: &[Op], v: &Vocab, mode: u8, kind: u32, text: &str, count: usize, err: &[u8]) {
+    let mut row = vec![6, mode];
+    string(&mut row, src);
+    blob(&mut row, &packet(ops));
+    blob(&mut row, &role_table(v));
+    put(&mut row, kind);
+    string(&mut row, text);
+    put(&mut row, count as u32);
+    blob(&mut row, err);
+    if row.len() < 12000 {
+        emit(&row);
+    }
+}
+
+fn seeded() {
+    let plain = Vocab::default();
+    let roles = role_vocab();
+    let mut seed = 20261215u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed
+    };
+    // Single operations and inverses on generated designs.
+    for i in 1..=600u32 {
+        let r = next();
+        let v = if r & 8 != 0 { &roles } else { &plain };
+        let src = crate::generated_source(r, i);
+        let op = crate::generated_op(next(), i);
+        applied(&src, std::slice::from_ref(&op), v, 0, &crate::apply(&src, &op, v));
+        if let Op::Restore { .. } = op {
+            applied(&src, std::slice::from_ref(&op), v, 1, &crate::undo(&src, &[op.clone()], v));
+        }
+    }
+    // Runs of token and dial writes and new tokens, as import batches them,
+    // on a design that has every target, so most runs are accepted.
+    let names = ["ink", "bg", "last", "label", "-exact-label", "LABEL", "Highlight", "new", "fresh", "ink"];
+    let values = ["#abc", "#aaa", "1px", "ink", "#123456", "bg", "x // y", "f((a))"];
+    for i in 1..=400u32 {
+        let r = next();
+        let v = if r & 8 != 0 { &roles } else { &plain };
+        let mut src = String::from("forma p\n\ndials\n  zoom: number = 1 in 0..2\n  wide: number = 2\n\naxes\n  tone = light | dark\n\ntheme\n  ink = #123456\n    when tone=dark: #abc\n  bg = ink\n");
+        if r & 16 != 0 {
+            src.push('\n');
+        }
+        src.push_str(["  label = #abc\n  -exact-label = #def\n", "  label = #abc\n  -exact-label = #def\n  LABEL = #bbb\n  Highlight = #000\n", "  Highlight = #000\n", ""][(r >> 5) as usize % 4]);
+        src.push_str("  last = #fff\n");
+        if r & 128 != 0 {
+            src.push_str("\nexports\n  ink\n");
+        }
+        if r & 256 != 0 {
+            src = src.replace('\n', "\r\n");
+        }
+        if r & 512 != 0 {
+            src.pop();
+        }
+        // 0 writes only, 1 new tokens only, 2 both, 3 anything.
+        let shape = (r >> 13) % 4;
+        let len = if shape == 2 { 4 + (r >> 10) as usize % 5 } else { 1 + (r >> 10) as usize % 6 };
+        let mut ops = vec![];
+        for _ in 0..len {
+            let q = next();
+            let bad = (q >> 28) == 0;
+            // The first three are in every design, the next four in some.
+            let name = names[(q >> 4) as usize % if bad || shape == 3 { names.len() } else if q & 2 != 0 { 3 } else { 7 }].to_string();
+            let value = values[(q >> 9) as usize % if bad { values.len() } else { 6 }].to_string();
+            let when = match (q >> 13) % 5 {
+                0 => vec![("tone".into(), "dark".into())],
+                1 => vec![("tone".into(), "light".into())],
+                _ => vec![],
+            };
+            let pick = match shape {
+                0 => [0, 0, 0, 6][(q >> 16) as usize % 4],
+                1 => 8,
+                2 => [0, 0, 6, 8, 8][(q >> 16) as usize % 5],
+                _ => (q >> 16) % 16,
+            };
+            ops.push(match pick {
+                0..=5 => Op::SetToken { name, when, value, at: None, comment: None },
+                6 | 7 => Op::SetDial { name: ["zoom", "wide", "zoom", "gone"][(q >> 20) as usize % if bad { 4 } else { 3 }].into(), value: ["3", "1", "0.5", "x"][(q >> 22) as usize % 4].into() },
+                8..=13 => Op::AddToken {
+                    name: ["new", "fresh", "n3", "n4", "n5", "label", "ink", "new"][(q >> 20) as usize % if bad { 8 } else { 5 }].into(),
+                    kind: None,
+                    value: value.clone(),
+                    meta: vec![],
+                    whens: if !when.is_empty() || bad { vec![(when, value, None)] } else { vec![] },
+                    comment: None,
+                    before: (bad && q & 8 != 0).then(|| "ink".into()),
+                },
+                14 if q & 1 != 0 => Op::RemoveToken { name },
+                14 => Op::Restore { line: 1 + q % 9, remove: (q >> 3) % 2, lines: vec![value], newline: true },
+                _ => Op::UnsetTokenWhen { name, when },
+            });
+        }
+        let opt = |x: Option<(String, usize)>| match x {
+            Some((t, n)) => (1, t, n),
+            None => (0, String::new(), 0),
+        };
+        let res = |x: Result<String, Vec<Diagnostic>>| match x {
+            Ok(t) => (1, t, ops.len(), vec![]),
+            Err(d) => (2, String::new(), 0, errors(&d).unwrap_or_default()),
+        };
+        for (mode, answer) in [(2, crate::edit::stepped(&src, &ops, v)), (3, crate::edit::stepped_all(&src, &ops, v))] {
+            let (kind, text, count, err) = res(answer);
+            if kind != 2 || !err.is_empty() {
+                batched(&src, &ops, v, mode, kind, &text, count, &err);
+            }
+        }
+        for (mode, answer) in [
+            (4, crate::edit::batch::stepped(&src, &ops, v).map(|t| (t, 0))),
+            (5, crate::edit::batch::added(&src, &ops, v)),
+            (6, crate::edit::batch::mixed(&src, &ops, v).map(|t| (t, 0))),
+        ] {
+            let (kind, text, count) = opt(answer);
+            batched(&src, &ops, v, mode, kind, &text, count, &[]);
+        }
+    }
 }

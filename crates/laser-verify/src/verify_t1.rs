@@ -103,7 +103,13 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 
     // Pass 1: run per-function Tier-1 verification (updating `unchecked` & `requires_unchecked`).
     for f in &mut module.functions {
-        let rep = verify_function(f, &local_callee_reqs, &imp_callee_reqs, &src_lines);
+        let rep = verify_function(
+            f,
+            &module.records,
+            &local_callee_reqs,
+            &imp_callee_reqs,
+            &src_lines,
+        );
         reports.push(rep);
     }
 
@@ -219,6 +225,7 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 }
 
 pub(crate) struct FnVerifier<'a> {
+    records: &'a [RecordDef],
     pub(crate) fn_name: String,
     pub(crate) locals: &'a [LocalDecl],
     pub(crate) ensures: &'a [PureExpr],
@@ -243,6 +250,7 @@ pub(crate) struct FnVerifier<'a> {
 
 fn verify_function(
     f: &mut IrFunction,
+    records: &[RecordDef],
     local_callee_reqs: &[(Vec<LocalId>, Vec<PureExpr>)],
     imp_callee_reqs: &BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
     src_lines: &[u32],
@@ -300,6 +308,7 @@ fn verify_function(
         .collect();
 
     let mut verifier = FnVerifier {
+        records,
         fn_name: f.name.clone(),
         locals: &f.locals,
         ensures: &f.ensures,
@@ -562,10 +571,11 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
-                IrStmt::FixedAsSlice { dst, array, span, .. } => {
+                IrStmt::FixedAsSlice { dst, span, .. } => {
                     self.record_line(*span, oct);
-                    if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) =
-                        (self.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
+                    let var = self.vmap.len_var.get(dst);
+                    if let (Some(len), Some(&dlv)) =
+                        (s.fixed_view_len(self.locals, self.records), var)
                     {
                         oct.forget(dlv);
                         oct.add_range(dlv, len as i128, len as i128);

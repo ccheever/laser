@@ -132,9 +132,12 @@ def main(e):
     e["rung2"]["laser_test"]["map_batches"]=map_batches
     assert report["passed"]==map_batches+source.count("fn test_la_vectors_")+batches+directory["three_arm_batches"]+e["rung2"]["laser_test"]["private_tests"]
 
-    from storage.checkpoint import extend
+    from storage.checkpoint import extend, whole_owners
     e["rung2"]["directory_with_continuations"]=extend(pages.read_bytes(),directory)
+    e["rung2"]["directory_full"]=whole_owners(pages.read_bytes(),directory)
+    e["rung2"]["directory_scope"]="All owners in both ABI builds, sanitizer and the three arms. Count the original prefixes once."
     e["rung2"]["commands"].extend([
+        "laser test whole_owner_<index>.lsrk --target=native64 --pilot-fuel 200000000 --json",
         "laser build checkpoint.lsrk --target=wasm32 --release --lean --force-all-checks -o checkpoint.wasm --json",
         "node oracle/storage/checkpoint.mjs checkpoint.wasm <stock rows> <images> <width> <index> <pool>",
         "laser test owner_<index>.lsrk --target=native64 --json"])

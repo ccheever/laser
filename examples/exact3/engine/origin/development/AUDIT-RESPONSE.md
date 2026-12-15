@@ -95,3 +95,14 @@ I refreshed origin/lib.lsrk, origin/links.lsrk and api/viewport.lsrk.
 All eleven vendor files compared byte for byte with their sources at
 49a000de2. The build selects the unchanged default viewport function to
 avoid importing unrelated API message codecs. No base snapshot is vendored.
+
+## Verification result
+
+On compiler 9d7587d8, the [clean run](evidence.json) passed 65 tests on
+each of four execution paths, matched all 62 Rust rows and recorded 164
+native returns. The checks detected all 13 linked K faults and all 13
+adapter bypasses. All 31 hand mutations and 445 of 449 generated mutations
+were rejected. The four remaining changes are equivalent. All five crate
+tests passed. The unmodified session suite failed the same 11 tests in
+both runs, with 432 passes and 73 ignored in each. The full check reports
+failure and both coverage rows remain at rung 2.

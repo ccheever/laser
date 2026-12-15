@@ -60,16 +60,16 @@ def scrub(text):
     for value,name in [(laser,'$LASER'),(str(root),'$PORT'),(str(d),'$BUILD'),(str(target),'$TARGET'),(str(tree),'$RUST_TREE')]:
         text=text.replace(value,name)
     return text
-def run(stage,*cmd,cwd=d,log=None,allow=False,env=None):
+def run(stage,*cmd,cwd=d,log=None,allow=False,env=None,merge=True):
     cmd=list(map(str,cmd))
     command=scrub(shlex.join(cmd))
     print(command,flush=True)
-    r=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env)
+    r=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT if merge else subprocess.PIPE,text=True,env=env)
     item=dict(command=command,status=r.returncode)
     if log:(d/log).write_text(r.stdout)
     stage['commands'].append(item)
     if r.returncode and not allow:
-        item['error']=scrub(r.stdout[-1300:])
+        item['error']=scrub((r.stdout+(r.stderr or ''))[-1300:])
         fail(item['error'])
     return r
 def stats(msg):
@@ -186,7 +186,8 @@ shutil.copy(root/'oracle/fuzz.rs',examples/'fuzz.rs')
 shutil.copy(root/'oracle/adapter/project.rs',examples/'project.inc')
 two['reference']=stats(run(two,'cargo','test','--offline','--locked','-p','contract-'+p,'--tests',cwd=stock,log='original.log').stdout)
 run(two,'cargo','build','--offline','--locked','-p','contract-'+p,'--example','harvest','--example','fuzz',cwd=stock)
-v=run(two,target/'debug/examples/harvest',log='vectors.txt').stdout
+# Panics the harvest catches print on stderr; only stdout holds vectors.
+v=run(two,target/'debug/examples/harvest',log='vectors.txt',merge=False).stdout
 committed=(root/'oracle/vectors.txt').read_text()
 two['vectors_sha256']=hashlib.sha256(v.encode()).hexdigest()
 if v!=committed:
@@ -221,17 +222,17 @@ save()
 # panic as under cargo test) against K loaded as a shared library.
 run(two,'clang','-O2','-ffp-contract=off','-shared','-fPIC',prefix+'.c','-o','fuzz.so')
 binary=target/'debug/examples/fuzz'
-shutil.copy(binary,d/'fuzz')
+shutil.copy(binary,d/'differential')
 share=-(-fuzz_total//fuzz_shards)
 def shard(i):
     seed=0x5eed_0000_0000_0000+i
-    cmd=[str(d/'fuzz'),str(d/'fuzz.so'),str(share),str(seed)]
+    cmd=[str(d/'differential'),str(d/'fuzz.so'),str(share),str(seed)]
     r=subprocess.run(cmd,cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     return seed,r
 with ThreadPoolExecutor(fuzz_shards) as pool:
     results=list(pool.map(shard,range(fuzz_shards)))
 entries={}
-fuzz=dict(command=scrub(f'{d}/fuzz {d}/fuzz.so {share} SEED'),shards=[])
+fuzz=dict(command=scrub(f'{d}/differential {d}/fuzz.so {share} SEED'),shards=[])
 for seed,r in results:
     last=r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
     fuzz['shards'].append(dict(seed=seed,status=r.returncode,summary=last))
