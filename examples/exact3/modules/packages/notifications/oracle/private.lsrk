@@ -74,3 +74,19 @@ pub fn test_nt_dispatch_stops() -> bool:
 pub fn test_nt_copy_without_field() -> bool:
   var dst: FixedArray[u8, 1]=fixed_new()
   return nt_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)==NT_FULL
+
+pub fn test_nt_action_limits() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  if nt_quote(edit dst: dst.as_mut_slice(), p: 65, text: b"a")!=NT_FULL: return false
+  if nt_quote(edit dst: dst.as_mut_slice(), p: 63, text: b"")!=NT_FULL: return false
+  if nt_action(id: b"", action: b"", foreground: true, has_url: false, url: b"", data: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+  if nt_operation(name: b"actions", real: true, stimulus: true)!=4: return false
+  if nt_transition(op: 2, a: true, b: false)!=4: return false
+  return nt_check(op: 3, dead: false, a: b"Aa0-Zz9_Aa0-Zz9_Aa0-Zz9_Aa0-Zz9_", b: b"", x: 0, y: 0, flag: true)==0
+
+pub fn test_nt_scoped_limits() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  for i in 0..<11:
+    if nt_scoped_identifier(session: 1, generation: 1, id: b"x", edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+  let n=nt_scoped_identifier(session: 18446744073709551615, generation: 0, id: b"", edit dst: dst.as_mut_slice())
+  return n==29 and base_compare(a: dst.as_slice().take(29), b: b"exact.18446744073709551615.0.")==0

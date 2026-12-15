@@ -81,13 +81,13 @@ pub fn test_oa_token_commit() -> bool:
   var s: FixedArray[u64, 3]=fixed_new()
   var a: FixedArray[u8, 27]=fixed_new()
   var b: FixedArray[u8, 1]=fixed_new()
-  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, edit dst: a.as_mut_slice().take_mut(26))!=-1: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, checked: true, edit dst: a.as_mut_slice().take_mut(26))!=-1: return false
   if s[1]!=0: return false
-  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, edit dst: a.as_mut_slice())!=27: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, checked: true, edit dst: a.as_mut_slice())!=27: return false
   if s[1]!=1 or a[1]!=9 or a[9]!=1: return false
   if oa_refresh_token(image: a.as_slice(), edit dst: b.as_mut_slice())!=1 or b[0]!=114: return false
   if oa_refresh_token(image: b"", edit dst: b.as_mut_slice())!=-3: return false
-  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"", identity: b"", flags: 1, expires: 0, edit dst: a.as_mut_slice())!=26: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"", identity: b"", flags: 1, expires: 0, checked: true, edit dst: a.as_mut_slice())!=26: return false
   return oa_refresh_token(image: a.as_slice().take(26), edit dst: b.as_mut_slice())==0 and s[1]==2
 
 pub fn test_oa_host_requests() -> bool:
@@ -112,3 +112,28 @@ pub fn test_oa_missing_refresh_payload() -> bool:
 pub fn test_oa_copy_without_field() -> bool:
   var dst: FixedArray[u8, 1]=fixed_new()
   return oa_copy(edit dst: dst.as_mut_slice(), p: 0, s: b"", at: 0)==OA_FULL
+
+pub fn test_oa_claim_boundaries() -> bool:
+  if oa_string(s: b"\x22aa\x22", at: 0, want: b"a"): return false
+  if oa_value_end(s: b"\x22a,\x5c\x22b\x22]", at: 0)!=7: return false
+  if oa_claim(s: b"{\x22i:ss\x22:0}", key: b"i:ss")!=8: return false
+  if oa_audience(s: b"{}", client: b"x"): return false
+  if oa_audience(s: b"{\x22aud\x22:[\x22y\x22],\x22x\x22:0}", client: b"x"): return false
+  if oa_claims(s: b"{}", issuer: b"\xff", client: b"", nonce: b"", has_nonce: false, now: 0, leeway: 0)!=1: return false
+  let low: i64=-9223372036854775807-1
+  return not oa_expired(exp: low, now: low, leeway: -1)
+
+pub fn test_oa_epoch_limit() -> bool:
+  let max: u64=18446744073709551615
+  var dst: FixedArray[u8, 160]=fixed_new()
+  var s: FixedArray[u64, 3]=fixed_new()
+  s[1]=max
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"", refresh: b"", identity: b"", flags: 0, expires: 0, checked: true, edit dst: dst.as_mut_slice())!=-3: return false
+  if s[1]!=max or s[0]!=0: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"", refresh: b"", identity: b"", flags: 0, expires: 0, checked: false, edit dst: dst.as_mut_slice())!=21 or s[1]!=0: return false
+  if oa_reduce(op: b"signIn", epoch: max, now: 0, refresh: false, initial: false, checked: true, edit dst: dst.as_mut_slice())!=-3: return false
+  if oa_reduce(op: b"refresh", epoch: max, now: 0, refresh: false, initial: false, checked: true, edit dst: dst.as_mut_slice())!=16: return false
+  if oa_reduce(op: b"refresh", epoch: max, now: 0, refresh: true, initial: false, checked: true, edit dst: dst.as_mut_slice())!=-3: return false
+  if oa_reduce(op: b"signIn", epoch: max-1, now: 0, refresh: false, initial: false, checked: true, edit dst: dst.as_mut_slice())<=0: return false
+  let n=oa_reduce(op: b"signIn", epoch: max, now: 0, refresh: false, initial: false, checked: false, edit dst: dst.as_mut_slice())
+  return n>0 and dst[1]==48

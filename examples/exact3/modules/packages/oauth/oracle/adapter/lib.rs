@@ -7,7 +7,7 @@ use exact_grants::Origin;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const PACKAGE_ID: &str = "@exact/oauth";
@@ -70,7 +70,7 @@ pub struct PendingAuthorization {
 pub struct OAuthReducer;
 mod k;
 mod store;
-use store::{Table, bytes};
+use store::{bytes, Table};
 fn call(mut f: impl FnMut(&mut [u8]) -> i64) -> Result<Vec<u8>, i64> {
     let mut dst = vec![0; 256];
     loop {
@@ -320,20 +320,23 @@ impl OAuthClient {
         let flags =
             u32::from(tokens.refresh_token.is_some()) | (u32::from(tokens.id_token.is_some()) << 1);
         self.image = bytes(|d| {
-            k::oa_tokens(
-                &mut self.words,
-                tokens.access_token.as_bytes(),
-                tokens
-                    .refresh_token
-                    .as_deref()
-                    .unwrap_or_default()
-                    .as_bytes(),
-                tokens.id_token.as_deref().unwrap_or_default().as_bytes(),
-                flags,
-                tokens.expires_at_secs as u64,
-                d,
+            check_epoch(
+                k::oa_tokens(
+                    &mut self.words,
+                    tokens.access_token.as_bytes(),
+                    tokens
+                        .refresh_token
+                        .as_deref()
+                        .unwrap_or_default()
+                        .as_bytes(),
+                    tokens.id_token.as_deref().unwrap_or_default().as_bytes(),
+                    flags,
+                    tokens.expires_at_secs as u64,
+                    cfg!(debug_assertions),
+                    d,
+                )
+                .unwrap(),
             )
-            .unwrap()
         });
         self.view.take();
         Ok(self.tokens().unwrap())
@@ -414,9 +417,10 @@ pub fn schema() -> ModuleSchema {
 }
 impl L1Reducer for OAuthReducer {
     fn initial_state(&self) -> ReducerState {
-        let mut state: Json =
-            serde_json::from_slice(&bytes(|d| k::oa_reduce(&[], 0, 0, false, true, d).unwrap()))
-                .unwrap();
+        let mut state: Json = serde_json::from_slice(&bytes(|d| {
+            k::oa_reduce(&[], 0, 0, false, true, cfg!(debug_assertions), d).unwrap()
+        }))
+        .unwrap();
         ReducerState {
             session: state[0].take(),
             durable: state[1].take(),
@@ -438,15 +442,18 @@ impl L1Reducer for OAuthReducer {
             return (next, vec![]);
         };
         let data = bytes(|d| {
-            k::oa_reduce(
-                operation.as_bytes(),
-                state.session["epoch"].as_u64().unwrap_or_default(),
-                env.now_ms,
-                state.durable["hasRefresh"].as_bool().unwrap_or_default(),
-                false,
-                d,
+            check_epoch(
+                k::oa_reduce(
+                    operation.as_bytes(),
+                    state.session["epoch"].as_u64().unwrap_or_default(),
+                    env.now_ms,
+                    state.durable["hasRefresh"].as_bool().unwrap_or_default(),
+                    false,
+                    cfg!(debug_assertions),
+                    d,
+                )
+                .unwrap(),
             )
-            .unwrap()
         });
         if data.is_empty() {
             return (next, vec![]);
@@ -469,4 +476,11 @@ impl L1Reducer for OAuthReducer {
             }],
         )
     }
+}
+
+fn check_epoch(size: i64) -> i64 {
+    if size == -3 {
+        panic!("attempt to add with overflow")
+    }
+    size
 }

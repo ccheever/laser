@@ -20,6 +20,40 @@ fn public_error_redaction() {
 #[test]
 fn whitespace_matches_pinned_unicode() {
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
-        assert_eq!(crate::k::base_whitespace(c as u32).unwrap(), c.is_whitespace(), "{c:?}");
+        assert_eq!(
+            crate::k::base_whitespace(c as u32).unwrap(),
+            c.is_whitespace(),
+            "{c:?}"
+        );
+    }
+}
+
+#[test]
+fn reducer_epoch_overflow() {
+    let mut state = OAuthReducer.initial_state();
+    state.session["epoch"] = serde_json::json!(u64::MAX);
+    for op in ["refresh", "signIn"] {
+        let env = StepEnv {
+            now_ms: 123456,
+            target: Target::Ios,
+            provider: "default".into(),
+            grants: BTreeSet::new(),
+            binding: Binding::Real,
+        };
+        let input = ReducerInput::Call {
+            request_id: 2,
+            operation: op.into(),
+            args: BTreeMap::new(),
+        };
+
+        let step = std::panic::catch_unwind(|| OAuthReducer.step(&state, &input, &env));
+        if op == "refresh" {
+            assert_eq!(step.unwrap().0.session["epoch"], u64::MAX);
+        } else {
+            assert_eq!(step.is_err(), cfg!(debug_assertions));
+            if let Ok((next, _)) = step {
+                assert_eq!(next.session["epoch"], 0);
+            }
+        }
     }
 }
