@@ -1,0 +1,8 @@
+sandbox-exec -p '(version 1)(allow default)(deny network*)' $CARGO_TARGET_DIR/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3 --exact every_mechanism_and_pair_publishes --test-threads=1 --nocapture
+exit 0
+
+running 1 test
+test every_mechanism_and_pair_publishes ... MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=86319
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 86.32s

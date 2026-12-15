@@ -2,7 +2,7 @@
 
 ## Three source files remain partial
 
-Each example under [repro](repro) runs the production K decision with
+Each top-level K example under [repro](repro) runs the production K decision with
 two possible responses to the same request. Run
 `PYTHONPATH=oracle python3 -B repro/run.py` from pages with the lane
 environment. The compiler returned
@@ -51,7 +51,10 @@ dependent suites fail on missing bin/esbuild, local server startup
 under network denial, differing recorded keys, size and script
 assertions and other fixtures. The offline rule includes loopback.
 No fixtures, ceilings or tests were relaxed. See [assertion excerpts](oracle/failures).
-Matching failures still leave the integration gate red.
+Matching failures still leave the integration gate red. One stock
+mechanism matrix assertion for head+design-mode failed during the full
+run and [passed on its own](oracle/stock-matrix-repeat.txt). The full
+failure remains in the totals. The cause is unknown.
 
 ## Friction
 
