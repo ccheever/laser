@@ -76,6 +76,8 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) cut_vars: usize,
     /// Set when any Lean `exprValueFitsTy` / contract / loop requirement needs full variable ranges.
     pub(crate) needs_full_ranges: bool,
+    pub(crate) missing_bounds: Vec<LinIneq>,
+    pub(crate) preferred_bounds: Vec<LinIneq>,
     pub(crate) next_cut: u32,
     /// Next fresh `VarId` for untracked locals (past `vmap.n()` and param dummies) so a `VarMap`
     /// miss (`MAX_PACK > 32`) NEVER aliases `VarId 0` or shares one sentinel across two locals!
@@ -446,6 +448,7 @@ impl<'a> FnWitnessBuilder<'a> {
         for inv in &self.active_user_invs {
             add(inv.clone());
         }
+        self.prefer_loop_bounds(&mut out);
         out
     }
 
@@ -671,150 +674,25 @@ fn serialize_module(
                 tracked_lens: vmap.len_var.keys().copied().collect(),
             });
         }
-        let mut next_dummy_var = vmap.n() + 1;
-        let mut oct = ClosedOctagon::top(vmap.n());
-        let mut entry_hyps = Vec::new();
-        let mut params_s = Vec::new();
-        let mut lparams_s = Vec::new();
-
-        // Emit `params` 1-to-1 with `f.params` (using fresh dummy `(v u32)` for non-scalar /
-        // non-len params like `f64`/`bool`/`Record`) so `cf.params.length == args.length` ALWAYS!
-        for &pid in &f.params {
-            let l = &f.locals[pid.0 as usize];
-            if let Some(&v) = vmap.local_var.get(&pid) {
-                if let Ty::Scalar(sc) = l.ty {
-                    params_s.push(format!("({v} {})", scalar_tag_lean(sc)));
-                    if let Some((lo, hi)) = sc.bounds() {
-                        oct.add_range(v, lo, hi);
-                    }
-                    entry_hyps.extend(var_range_hyps(v, sc));
-                } else {
-                    let dv = next_dummy_var;
-                    next_dummy_var += 1;
-                    params_s.push(format!("({dv} u32)"));
-                    entry_hyps.extend(var_range_hyps(dv, ScalarTy::U32));
-                }
-            } else if let Some(&lv) = vmap.len_var.get(&pid) {
-                params_s.push(format!("({lv} u32)"));
-                entry_hyps.extend(var_range_hyps(lv, ScalarTy::U32));
-            } else {
-                let dv = next_dummy_var;
-                next_dummy_var += 1;
-                params_s.push(format!("({dv} u32)"));
-                entry_hyps.extend(var_range_hyps(dv, ScalarTy::U32));
-            }
-        }
-        for &pid in &f.params {
-            let l = &f.locals[pid.0 as usize];
-            if let Some(&lv) = vmap.len_var.get(&pid) {
-                let max_len = match l.ty {
-                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len as i128,
-                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
-                        i32::MAX as i128
-                    }
-                    _ => u32::MAX as i128,
-                };
-                lparams_s.push(format!("({lv} {max_len})"));
-                if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
-                    oct.add_range(lv, len as i128, len as i128);
-                } else {
-                    oct.add_range(lv, 0, max_len);
-                }
-                entry_hyps.extend(len_range_hyps(lv, max_len));
-            }
-        }
-        for req in &f.requires {
-            assume_cond(&mut oct, req, true, &vmap);
-        }
-
-        let local_names: BTreeMap<LocalId, String> = f
-            .locals
-            .iter()
-            .map(|l| (l.id, vmap.display_name(l).to_owned()))
-            .collect();
-        let cut_vars = vmap.n();
-        let mut b = FnWitnessBuilder {
-            records: &module.records,
-            f,
-            vmap,
-            cut_vars,
-            needs_full_ranges: false,
-            next_cut: 0,
-            next_sentinel_var: next_dummy_var,
-            sentinel_len_vars: BTreeMap::new(),
-            sentinel_iv_vars: BTreeMap::new(),
-            cutpoints: Vec::new(),
-            site_certs: Vec::new(),
-            cut_certs: Vec::new(),
-            ens_goals: Vec::new(),
-            ens_certs: Vec::new(),
-            wrap_certs: Vec::new(),
-            callee_meta: &callee_meta,
-            local_names,
-            diag_sites: BTreeMap::new(),
-            diag_notes: Vec::new(),
-            nonlinear_guard_hint: None,
-            builtin_tmp_bounds: BTreeMap::new(),
-            active_user_invs: Vec::new(),
+        let lower = |vars, bounds, diags: &mut WitnessDiagTable| {
+            FnWitnessBuilder::lower_function(f, &module.records, vars, &callee_meta, bounds, diags)
         };
-        let mut reqs_s = Vec::new();
-        let mut complete = true;
-        for req in &f.requires {
-            // A weaker entry assumption is conservative inside this body,
-            // but must never be enough to discharge an incoming call.
-            let goals = b.contract_goals(req, true).unwrap_or_else(|| {
-                complete = false;
-                b.cond_to_hyps(req, true)
-            });
-            for h in goals {
-                reqs_s.push(fmt_ineq(&h));
-                entry_hyps.push(h);
+        let mut trial = lower(vmap, Vec::new(), &mut diag_table);
+        // @ref LLP 0043.023#selective-retry — a failed endpoint check
+        // clears the whole mask in checkFnMask. Pay for a fresh builder
+        // only then. Keep the same variable IDs and the original contract
+        // mapping. The independent Lean replay decides every approval.
+        if !trial.builder.missing_bounds.is_empty() {
+            let bounds = std::mem::take(&mut trial.builder.missing_bounds);
+            let next = lower(trial.builder.vmap.clone(), bounds, &mut WitnessDiagTable::default());
+            if next.builder.missing_bounds.is_empty() && next.builder.diag_notes.iter().all(|note| {
+                trial.builder.diag_notes.iter().any(|old| old.span == note.span && old.detail == note.detail)
+            }) {
+                trial = next;
             }
         }
-        // @ref LLP 0018.000#11-step-40--closing-both-verifier-bug-classes--compiler-seams-structurally — a
-        // source equality has multiple CheckIr goals. Use the same indices at
-        // returns and when attributing the checked results to a source clause.
-        for (index, ens) in f.ensures.iter().enumerate() {
-            let start = b.ens_goals.len();
-            if let Some(goals) = b.contract_goals(ens, true) {
-                b.ens_goals.extend(goals);
-            }
-            diag_table.postconditions.insert((f.id.0, index), start..b.ens_goals.len());
-        }
-        let enss_s: Vec<_> = b.ens_goals.iter().map(fmt_ineq).collect();
-
-        let mut body_stmts = Vec::new();
-        for l in &f.locals {
-            if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
-                if let Some(&lv) = b.vmap.len_var.get(&l.id) {
-                    oct.add_range(lv, len as i128, len as i128);
-                    body_stmts.push(format!("(flen {lv} {len})"));
-                    entry_hyps = drop_var(lv, &entry_hyps);
-                    entry_hyps.push(LinIneq::from_terms([(lv, 1)], len as i128));
-                    entry_hyps.push(LinIneq::from_terms([(lv, -1)], -(len as i128)));
-                }
-            }
-        }
-        let init_tag = (body_stmts.len() as u32) * 100;
-        let (b, body, exits) = b.serialize_body(entry_hyps, oct, init_tag, &mut diag_table);
-        body_stmts.extend(body);
-
-        let ret_ty_s = match f.ret_ty {
-            Ty::Scalar(sc) if sc != ScalarTy::Unit && sc != ScalarTy::Bool => scalar_tag_lean(sc),
-            _ => "_",
-        };
-        let rv_s = b.vmap.result_var.map(|v| v.to_string()).unwrap_or_else(|| "_".into());
-        fn_irs.push(format!(
-            "(fn \"{}\" {} ({}) ({}) {ret_ty_s} {rv_s} ({}) ({}) ({}))",
-            f.name,
-            f.id.0,
-            params_s.join(" "),
-            lparams_s.join(" "),
-            reqs_s.join(" "),
-            enss_s.join(" "),
-            body_stmts.join(" "),
-        ));
-
+        let FunctionWitness { builder: b, ir, complete, exits } = trial;
+        fn_irs.push(ir);
         let cuts_s: Vec<String> = b
             .cutpoints
             .iter()
@@ -883,6 +761,171 @@ fn serialize_module(
         fn_wits.join(" "),
     );
     (lsrw, total_sites, diag_table)
+}
+
+struct FunctionWitness<'a> {
+    builder: FnWitnessBuilder<'a>,
+    ir: String,
+    complete: bool,
+    exits: bool,
+}
+
+impl<'a> FnWitnessBuilder<'a> {
+    fn lower_function(
+        f: &'a IrFunction,
+        records: &'a [RecordDef],
+        vmap: VarMap,
+        callee_meta: &'a BTreeMap<FnId, CalleeMeta>,
+        preferred_bounds: Vec<LinIneq>,
+        diag_table: &mut WitnessDiagTable,
+    ) -> FunctionWitness<'a> {
+        let mut next_dummy_var = vmap.n() + 1;
+        let mut oct = ClosedOctagon::top(vmap.n());
+        let mut entry_hyps = Vec::new();
+        let mut params_s = Vec::new();
+        let mut lparams_s = Vec::new();
+
+        // Emit `params` 1-to-1 with `f.params` (using fresh dummy `(v u32)` for non-scalar /
+        // non-len params like `f64`/`bool`/`Record`) so `cf.params.length == args.length` ALWAYS!
+        for &pid in &f.params {
+            let l = &f.locals[pid.0 as usize];
+            if let Some(&v) = vmap.local_var.get(&pid) {
+                if let Ty::Scalar(sc) = l.ty {
+                    params_s.push(format!("({v} {})", scalar_tag_lean(sc)));
+                    if let Some((lo, hi)) = sc.bounds() {
+                        oct.add_range(v, lo, hi);
+                    }
+                    entry_hyps.extend(var_range_hyps(v, sc));
+                } else {
+                    let dv = next_dummy_var;
+                    next_dummy_var += 1;
+                    params_s.push(format!("({dv} u32)"));
+                    entry_hyps.extend(var_range_hyps(dv, ScalarTy::U32));
+                }
+            } else if let Some(&lv) = vmap.len_var.get(&pid) {
+                params_s.push(format!("({lv} u32)"));
+                entry_hyps.extend(var_range_hyps(lv, ScalarTy::U32));
+            } else {
+                let dv = next_dummy_var;
+                next_dummy_var += 1;
+                params_s.push(format!("({dv} u32)"));
+                entry_hyps.extend(var_range_hyps(dv, ScalarTy::U32));
+            }
+        }
+        for &pid in &f.params {
+            let l = &f.locals[pid.0 as usize];
+            if let Some(&lv) = vmap.len_var.get(&pid) {
+                let max_len = match l.ty {
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len as i128,
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
+                        i32::MAX as i128
+                    }
+                    _ => u32::MAX as i128,
+                };
+                lparams_s.push(format!("({lv} {max_len})"));
+                if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
+                    oct.add_range(lv, len as i128, len as i128);
+                } else {
+                    oct.add_range(lv, 0, max_len);
+                }
+                entry_hyps.extend(len_range_hyps(lv, max_len));
+            }
+        }
+        for req in &f.requires {
+            assume_cond(&mut oct, req, true, &vmap);
+        }
+
+        let local_names: BTreeMap<LocalId, String> = f
+            .locals
+            .iter()
+            .map(|l| (l.id, vmap.display_name(l).to_owned()))
+            .collect();
+        let cut_vars = vmap.n();
+        let mut b = FnWitnessBuilder {
+            records,
+            f,
+            vmap,
+            cut_vars,
+            needs_full_ranges: false,
+            next_cut: 0,
+            next_sentinel_var: next_dummy_var,
+            sentinel_len_vars: BTreeMap::new(),
+            sentinel_iv_vars: BTreeMap::new(),
+            cutpoints: Vec::new(),
+            site_certs: Vec::new(),
+            cut_certs: Vec::new(),
+            ens_goals: Vec::new(),
+            ens_certs: Vec::new(),
+            wrap_certs: Vec::new(),
+            callee_meta,
+            local_names,
+            diag_sites: BTreeMap::new(),
+            diag_notes: Vec::new(),
+            missing_bounds: Vec::new(),
+            preferred_bounds,
+            nonlinear_guard_hint: None,
+            builtin_tmp_bounds: BTreeMap::new(),
+            active_user_invs: Vec::new(),
+        };
+        let mut reqs_s = Vec::new();
+        let mut complete = true;
+        for req in &f.requires {
+            // A weaker entry assumption is conservative inside this body,
+            // but must never be enough to discharge an incoming call.
+            let goals = b.contract_goals(req, true).unwrap_or_else(|| {
+                complete = false;
+                b.cond_to_hyps(req, true)
+            });
+            for h in goals {
+                reqs_s.push(fmt_ineq(&h));
+                entry_hyps.push(h);
+            }
+        }
+        // @ref LLP 0018.000#11-step-40--closing-both-verifier-bug-classes--compiler-seams-structurally — a
+        // source equality has multiple CheckIr goals. Use the same indices at
+        // returns and when attributing the checked results to a source clause.
+        for (index, ens) in f.ensures.iter().enumerate() {
+            let start = b.ens_goals.len();
+            if let Some(goals) = b.contract_goals(ens, true) {
+                b.ens_goals.extend(goals);
+            }
+            diag_table.postconditions.insert((f.id.0, index), start..b.ens_goals.len());
+        }
+        let enss_s: Vec<_> = b.ens_goals.iter().map(fmt_ineq).collect();
+
+        let mut body_stmts = Vec::new();
+        for l in &f.locals {
+            if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
+                if let Some(&lv) = b.vmap.len_var.get(&l.id) {
+                    oct.add_range(lv, len as i128, len as i128);
+                    body_stmts.push(format!("(flen {lv} {len})"));
+                    entry_hyps = drop_var(lv, &entry_hyps);
+                    entry_hyps.push(LinIneq::from_terms([(lv, 1)], len as i128));
+                    entry_hyps.push(LinIneq::from_terms([(lv, -1)], -(len as i128)));
+                }
+            }
+        }
+        let init_tag = (body_stmts.len() as u32) * 100;
+        let (b, body, exits) = b.serialize_body(entry_hyps, oct, init_tag, diag_table);
+        body_stmts.extend(body);
+
+        let ret_ty_s = match f.ret_ty {
+            Ty::Scalar(sc) if sc != ScalarTy::Unit && sc != ScalarTy::Bool => scalar_tag_lean(sc),
+            _ => "_",
+        };
+        let rv_s = b.vmap.result_var.map(|v| v.to_string()).unwrap_or_else(|| "_".into());
+        let ir = format!(
+            "(fn \"{}\" {} ({}) ({}) {ret_ty_s} {rv_s} ({}) ({}) ({}))",
+            f.name,
+            f.id.0,
+            params_s.join(" "),
+            lparams_s.join(" "),
+            reqs_s.join(" "),
+            enss_s.join(" "),
+            body_stmts.join(" "),
+        );
+        FunctionWitness { builder: b, ir, complete, exits }
+    }
 }
 
 #[cfg(test)]
