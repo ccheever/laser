@@ -44,6 +44,8 @@ The pin has 679 newline-terminated lines in layout/grid/src/tracks.rs.
 Only the tracks group table should list this file under R6. Please
 remove the duplicate in the parent CSV and have oracle/groups.py check
 the union of group and lead rows against the published inventory.
+Use the same union in the parent oracle/audit.py when checking the
+bypassed and partial sets.
 
 The grid exchange records remain unchanged. For a native usize group
 use gd_intrinsic_stage_apply_wide with the previous full identifier.
