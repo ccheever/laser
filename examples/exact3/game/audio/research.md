@@ -313,3 +313,26 @@ reverse pushes and reads had medians of 43,682,989 ns for Rust and
 24,950,572 ns for K. Peak combined RSS was 2,820 KiB. Other builds ran
 on this shared machine at the same time. These costs cover the reverse
 window only.
+
+### Entry coverage and integrated evidence
+
+The checked C entry audit in oracle/entries.py touched 210 of 210 local
+functions across the 102 short cases and both full digests. This includes
+the local shader expansion, example functions and replay, and excludes
+vendored modules. Entry coverage leaves individual branches unmeasured.
+The uninstrumented run is the source of evidence.json.
+
+The Linux x86-64 archive of 9be35a80d passed all 102 cases on optimized
+native, ASan/UBSan, Pilot and Wasm. Both example hashes matched. All
+65 targeted mutations returned false on all three test arms. The stock
+and K overlay each passed 130 audio and four music cases. The comparison
+of 114 integration traces, 27,900 probes and 384,000 raw PCM words was
+byte-exact. The before and after checksums of all 99 archived crate
+files were identical. The separate standalone native64 and wasm32 builds
+passed with RUST_TREE unset. No macOS host was available.
+
+The joined library's Lean gate approved 2,205 of 3,703 sites. The
+remaining 1,498 checks stay live. The diagnostic count was 1,906 with
+the same direct pre-start counterexample in the private core helper
+described above. The function-entry driver and independent seed sweep
+are optional experiments separate from the regular check.

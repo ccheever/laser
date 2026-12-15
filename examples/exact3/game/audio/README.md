@@ -61,6 +61,15 @@ rustc +stable --edition 2021 -L "dependency=$d" "${args[@]}" oracle/runpilot.rs 
 python3 oracle/sweep.py --jobs 3 "$CARGO_TARGET_DIR/new-audio-pilot-sweep"
 ```
 
+## Function entry coverage
+
+After the check, `python3 oracle/entries.py` uses the same optional
+compiler rlibs and matching stable rustc. The driver emits checked C
+for the joined suite and adds a flag at each local function entry in
+scratch. It runs every test and verifies both full-length digests. Any
+untouched local function fails this separate audit. The flags measure
+function entries only. The main check runs uninstrumented code.
+
 ## Public interface
 
 The middle column omits `ga_` on functions and `GA_` on constants.
@@ -141,7 +150,7 @@ calls still require a single compilation unit.
 
 By newline count there are 3,136 lines of audio K, including the math
 expansion. The examples, replay and fixture literals add 47 lines. The
-differential harness contains 2,905 K, 1,074 Rust, 359 Python, 83 shell
+differential harness contains 2,905 K, 1,091 Rust, 419 Python, 83 shell
 and 22 JavaScript lines. The adapter contains 1,646 Rust, 132 Python and
 21 shell lines. The top-level check adds 56 lines and the Clang wrapper
 six. Generated ABI files, vendor copies, tests and scaffolding are
