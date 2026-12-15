@@ -215,7 +215,7 @@ total ordering, checked arithmetic, packed cursor actions, dense binding
 storage layout and a sorted profile directory. The original stable
 mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
-The current K implementation has 3,450 lines excluding vendor
+This earlier K implementation had 3,450 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.
 
 ### Dependency refresh at e1c90be60
@@ -412,7 +412,7 @@ coverage claim.
 
 ### Mutation audit after expanding ownership
 
-The [current audit](oracle/audit.json) rebuilt all 26 implementation
+The audit before the independent review rebuilt all 26 implementation
 modules in separate kmutate copies. Each unchanged copy had to pass
 before seeding. The command joins the K sources and replays the
 relevant committed answers and private checks with laser run. Seed 1
@@ -428,7 +428,7 @@ alone. Other additions cover partial entity keys on encode, default
 and missing rows, rejected projection scratch, inactive movers,
 carried displacement, and the relative order of heap comparisons.
 
-The final run refused 507 changes out of 519. All twelve surviving
+The earlier run refused 507 changes out of 519. All twelve surviving
 changes have [specific equivalence arguments](mutation-survivors.tsv).
 There were no timeouts. That file also retains explanations from
 earlier samples. A sampled mutation pass leaves untested alternatives.
@@ -458,7 +458,7 @@ private body transactions, prescription integration, proxy traversal,
 placed supports and carried flight samples. None of these mixed rows
 establishes a complete Rust-free solver.
 
-The final call trace recorded at least one successful K return in
+The earlier call trace recorded at least one successful K return in
 31 core cases, the runtime physics-sources case, 149 of 154 selected
 planar cases and 151 of 154 selected spatial cases. The remaining
 five planar cases include two spatial-only checks that returned early.
@@ -466,3 +466,63 @@ The [trace](oracle/observed.json) supports 36 replayed test files and
 leaves 29 uncredited. Both builds agreed on all 1,051 default outcomes
 and 52 kept-scene outcomes. Extended mode returned 101 for the stock
 assertions listed above.
+
+## Clean checkout audit
+
+The ledger now uses newline counts from the pinned files. Across 87
+paths there are 27,186 lines. The 12 complete source rows account
+for 2,387 and the ten mixed rows for 3,450. The 36 replayed test files
+have 11,569 lines. The 29 test files without full replay have 9,780.
+The count in the original assignment included an empty segment after
+each final newline. No path was removed.
+
+The first archive stopped with `AssertionError: if lo>=budget:`.
+Widening the hit budget had changed the spelling of the comparison.
+The seeded mutation now changes the same inclusive guard using the
+widened operand. A separate K-only experiment omitted every previous
+receipt and exposed a missing-file error in scratch cleanup. After the
+fix, the archive containing only the listed K sources, manifest and
+four scripts built both targets with both Rust root variables unset.
+
+A saved impact list needs two kinds of checks. Each record can fail
+while being read, but ordering and sign checks on the complete list
+must wait until the last field has been read. K now reads the count,
+requests space for complete records, reports a truncated field or a
+negative-zero impulse at the original byte position, then validates
+the complete list. A malformed count cannot inflate the request past
+the bytes present. The generic writer, map roots and collection storage
+remain in Rust. The adapter uses no serde derives.
+
+The seeded comparison ran one million cases on each of 33 fixed
+layouts, then another million each for saved edit records and impact
+lists. For impact lists the counts were 300,449 successes, 320,474
+truncations, 169,375 count errors, 35,167 invalid impulses and 174,535
+ordering or canonicality errors. It matched the stock reader on all
+five outcomes, offsets, consumed lengths and accepted values. The
+arithmetic replay allows different NaN payloads. Serialized bits and
+signed zeros stay exact.
+
+The runtime probe intercepts the generated safe entry before it calls
+K. In the ordinary observation run each successful return is associated
+with its libtest thread. In a separate process per entry a selected
+test repeats with that entry forced to return a contract error. A
+fault counts only if it leaves a marker naming the skipped function
+and the corresponding test fails. This keeps compile failures and
+empty test filters from masquerading as detected faults. The normal
+library, allocation checks and state hashes use plain bindings.
+
+An initial probe looked up the fault name in the process environment
+on every solver call. That made the workload tests much slower.
+Caching the selected name comparison per entry in each short-lived
+process removes that repeated host work. Extra public calls exercise
+empty batches, out-of-range access, ordered arithmetic panics, segment
+distance, manifold keys and impact reads on both versions. A separate
+test drives the same terminal clock adapter as the tier through the
+stock clock loop with controlled gap samples. Its claim remains at
+the differential rung.
+
+The current benchmark covers 500,000 scratch charges. Excluding round
+zero, median times were 469,458 ns for Rust and 792,125 ns for K.
+All paired checksums agreed. Peak RSS of the combined child was
+2,015,232 bytes. The driver uses the child resource counters, converting
+Linux KiB to bytes. These measurements are from macOS arm64.
