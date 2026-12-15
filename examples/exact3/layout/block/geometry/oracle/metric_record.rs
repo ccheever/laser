@@ -80,4 +80,25 @@ fn lb_extra_metrics(){
             let _=Metrics::new(&s,&ConstraintSpace::default(),&calc);
         }
     }
+    // The stock length-math tests use Max. Cover the other comparison
+    // and binary headers, with an inner tree that reads its basis.
+    let term=|px, fraction|CalcValue::from(CalcExpression{px,fraction,..Default::default()});
+    let min=CalcValue::compare(CalcFunction::Min,vec![term(9.,0.),term(2.,0.5)]).unwrap();
+    let max=CalcValue::compare(CalcFunction::Max,vec![term(9.,0.),term(2.,0.5)]).unwrap();
+    let clamp=CalcValue::compare(CalcFunction::Clamp,vec![term(1.,0.),min.clone(),term(4.,0.)]).unwrap();
+    let add=CalcValue::binary(CalcOperator::Add,min.clone(),term(3.,0.25)).unwrap();
+    let sub=CalcValue::binary(CalcOperator::Subtract,max.clone(),term(1.,0.1)).unwrap();
+    let mul=CalcValue::binary(CalcOperator::Multiply,clamp.clone(),CalcValue::Number(2.)).unwrap();
+    let div=CalcValue::binary(CalcOperator::Divide,add.clone(),CalcValue::Number(3.)).unwrap();
+    let zero=CalcValue::binary(CalcOperator::Divide,term(0.,0.5),CalcValue::Number(0.)).unwrap();
+    for value in [min,max,clamp,add,sub,mul,div,zero] {
+        let mut t=CalcTable::default();
+        let mut s=BoxStyle::default();
+        let id=t.insert_value(value);
+        s.size[0]=Calc(id);
+        for b in [None,Some(u(0)),Some(u(64)),Some(u(641)),Some(u(10000))]{
+            let sp=ConstraintSpace{percent_basis:[b,None],..Default::default()};
+            let _=Metrics::new(&s,&sp,&t);
+        }
+    }
 }

@@ -1,6 +1,6 @@
 // Scratch Rust bridge. Wire fields follow the exchange schema. No length
 // resolution, keyword selection or dimension calculation lives here.
-fn lb_metric_input(s: &BoxStyle, sp: &ConstraintSpace, calc: &CalcTable) -> Vec<u8> {
+pub(crate) fn lb_metric_input(s: &BoxStyle, sp: &ConstraintSpace, calc: &CalcTable) -> Vec<u8> {
     fn unit(x: U) -> u32 { x.raw() as u32 }
     fn sides(v: LayoutSides) -> [u32; 4] { [v.top,v.right,v.bottom,v.left].map(unit) }
     fn length(v: LengthValue) -> [u32; 5] {

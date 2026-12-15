@@ -2,7 +2,7 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 
 
-def metrics(work, record):
+def expose(work):
     # Accessors expose the stock private words only inside the scratch copy.
     api=work/"layout/api/src"
     extra={
@@ -13,6 +13,10 @@ def metrics(work, record):
     for name,body in extra.items():
         with (api/(name+".rs")).open("a") as dst:
             dst.write("\n"+body+"\n")
+
+
+def metrics(work, record):
+    expose(work)
     p=work/"layout/block/src/geometry.rs"
     src=p.read_text()
     start=src.index("{",src.index("pub fn new("))
