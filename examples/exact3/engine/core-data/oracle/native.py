@@ -20,3 +20,15 @@ if __name__=='__main__':
     cc=os.environ['CD_NATIVE_CLANG']
     args=[arg for arg in sys.argv[1:] if arg!='-fuse-ld=lld']
     os.execv(cc,[cc,*args])
+
+def complete(verdict, path):
+    """An invalidated test executable or missing entry cannot kill a mutant."""
+    assert set(verdict['arms'])=={'pilot','native-asan-ubsan','native-o3'}
+    assert verdict['test_report_version']==2 and verdict['entry_errors']==0
+    [entry]=verdict['entries']
+    assert Path(entry['path']).resolve()==Path(path).resolve()
+    assert entry['status']=='complete' and entry['tests'],entry.get('error')
+    counts=[t['status'] for t in entry['tests']]
+    for status in ('passed','failed'):
+        assert counts.count(status)==verdict[status]
+    assert len(counts)==verdict['passed']+verdict['failed']

@@ -72,6 +72,6 @@ pub fn set_initial_terminal_surface(book: &mut dyn Book, sample: terminal_surfac
     let selected =
         crate::k::cd_set_initial_terminal_surface(present, slot.is_some(), 0, 1).unwrap();
     if selected == 1 {
-        slot.unwrap().sample = sample;
+        slot.unwrap().install(&sample);
     }
 }

@@ -1,6 +1,6 @@
 """Run the committed cases that exercise a given K file, including transitive callers."""
 from pathlib import Path
-from native import native_env
+from native import native_env, complete
 import re, os, subprocess, tempfile, sys, json
 from harvest import replay, limited
 
@@ -50,4 +50,5 @@ if __name__=='__main__':
         print(result.stdout[:800])
         result.check_returncode()
         verdict=json.loads(result.stdout)
+        complete(verdict,test)
         assert verdict['ok'] and verdict['passed']==test.read_text().count('pub fn test_')>0

@@ -3,7 +3,7 @@ from adapter.checks import original_checks
 from harvest import harvest
 from focus import focused
 from join import join
-from native import native_env
+from native import native_env, complete
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -83,7 +83,7 @@ def coverage(calls):
       "members/sweeps.rs":"cd_order cd_need_roots",
       "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
       "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
-      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
+      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default owner_link_terminal owner_terminal_count owner_terminal_rows_copy owner_terminal_contains owner_sample_len owner_read_terminal owner_replace_terminal",
       "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
       "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_status cd_host_shape",
     }
@@ -137,9 +137,9 @@ def check():
     vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
     test.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",test,"--json"))
+    verdict=json.loads(run(laser,"test",test,"--json","--native-timeout-ms","3600000"))
+    complete(verdict,test)
     assert verdict["ok"] and verdict["passed"]==(raw+vectors).count("pub fn test_")>0
-    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     refused=[]
     for line in reversed(Path("oracle/mutations.tsv").read_text().splitlines()):
         old,new=line.split("\t")
@@ -155,7 +155,8 @@ def check():
         mutant.write_text(subset.replace(old,new,1))
         output=run(laser,"test",mutant,"--json",reject=True)
         result=json.loads(output)
-        assert result["failed"]>0,output
+        complete(result,mutant)
+        assert not result["ok"] and result["failed"]>0,output
         refused.append([old,new,result["failed"],target])
     report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)

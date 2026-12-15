@@ -5,7 +5,7 @@ token is repeated, test each matching occurrence independently.
 """
 import csv, json, os, re, resource, subprocess, sys, tempfile
 from pathlib import Path
-from native import native_env
+from native import native_env, complete
 from focus import focused, join, replay, limited
 
 def limits():
@@ -19,7 +19,7 @@ def check(program, target, file):
         verdict=json.loads(run.stdout)
     except ValueError:
         raise RuntimeError((target,run.returncode,run.stderr[:800],run.stdout[:400]))
-    assert set(verdict['arms'])=={'pilot','native-asan-ubsan','native-o3'}
+    complete(verdict,file)
     if verdict['ok']:
         assert not run.returncode and verdict['passed']>0
         return 'survived'

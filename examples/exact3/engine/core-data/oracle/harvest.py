@@ -12,7 +12,7 @@ def harvest(run,work,crate,reference,record):
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
         page_trace.taps(tap)
-        for source,extra in [("members/sweeps.rs","order"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe"),("lib.rs","adapter/project"),("mutations.rs","queue"),("members.rs","family")]:
+        for source,extra in [("members/sweeps.rs","order"),("lib.rs","terminal_fixture"),("lib.rs","reload"),("lib.rs","adapter/tables"),("polls.rs","modules"),("kept.rs","kept_probe"),("lib.rs","adapter/project"),("mutations.rs","queue"),("members.rs","family")]:
             with (src/source).open("a") as f:
                 f.write(Path("oracle/"+extra+".rs").read_text())
         tap("members.rs","let touched = live.visited.borrow().len();",
