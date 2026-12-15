@@ -24,6 +24,7 @@ fn lc_replay(data: Slice[u8]) -> u32:
 	var bytes: FixedArray[u8,1024]=fixed_new()
 	var credit: FixedArray[u32,2]=fixed_new()
 	var sizes: FixedArray[i32,2]=fixed_new()
+	var reply: FixedArray[i32,5]=fixed_new()
 	var root=true
 	var children: u32=0
 	var place: u32=0
@@ -85,7 +86,7 @@ fn lc_replay(data: Slice[u8]) -> u32:
 					holds-=1
 				continue
 			let begin=pieces.len
-			let code=lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: d.as_slice())
+			let code=lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: reply.as_slice())
 			if code==0 and prior!=4 and frame.phase==4:
 				let ok=lc_retained(boxes:,edit frame:,old: previous,width: old_width,block: old_height)
 			if prior>0 and prior<=3:
@@ -147,6 +148,9 @@ fn lc_replay(data: Slice[u8]) -> u32:
 			gaps[gap]=lc_gap_sum(px:,fraction: 0.0,inner_width: d[0],count: as_i64(d[1]),high: 0,low: as_u64(as_u32(d[4])),part:)
 			if gaps[gap]!=d[7]: return 128
 			gap+=1
+		if tag==19:
+			for j in 0..<5:
+				reply[j]=d[j]
 		if tag==18:
 			if not lc_intrinsic_finish(lower: d[0],upper: d[1],edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: as_u32(d[4]),gaps: 0,edit result: sizes.as_mut_slice()): return 129
 			if sizes[0]!=d[2] or sizes[1]!=d[3]: return 130

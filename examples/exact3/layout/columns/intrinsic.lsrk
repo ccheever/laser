@@ -41,3 +41,9 @@ fn lc_intrinsic_finish(lower,upper,edges,minimum,maximum,size: i32, fixed,grows:
 	if not fixed:
 		result[1]=lc_used(content: lc_max(x: most,y: least),edges:,minimum:,maximum:,size:,fixed:,grows:)
 	return true
+
+// The tree must not be inspected on a zero-credit yield.
+@export_abi
+fn lc_inspect(cursor: Slice[u32],children,credit: u32) -> bool:
+	facets no_gc
+	return cursor.len>=4 and cursor[1]==0 and cursor[0]<children and credit!=0

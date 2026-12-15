@@ -17,6 +17,22 @@ owner LcSolver:
 	old_height: u32=0
 	root_id: u32=4294967295
 
+	startup: u32=0
+
+	fn begin(state: u32) -> bool:
+		facets no_gc
+		startup=state
+		return true
+
+	fn request(intrinsic: bool) -> u32:
+		facets no_gc
+		if startup==4: return frames.at(0).phase+10
+		let action=lc_request(state: startup,intrinsic:)
+		if action==2: startup=1
+		if action==1: startup=3
+		if action==3: startup=4
+		return action
+
 	fn style(d: Slice[i32]) -> bool:
 		facets no_gc
 		return tree.push(lc_style(d))
@@ -58,10 +74,6 @@ owner LcSolver:
 			previous=LC_NONE
 			return true
 		return old.push(LcColumn(start: as_i32(start),reach: as_i32(reach),next:,more:,first:,n:))
-
-	fn phase() -> u32:
-		facets no_gc
-		return frames.at(0).phase
 
 	fn advance(reply: Slice[i32],edit info: Slice[i32]) -> u32:
 		facets no_gc, fuel
@@ -126,7 +138,10 @@ owner LcSolver:
 		d[12]=p.from_y
 		d[13]=p.to_y
 		d[14]=p.dy
-		d[15]=as_i32(lc_bit(p.continues))
+		d[15]=as_i32(lc_bit(p.kind==1 and p.continues))
+		d[17]=as_i32(lc_bit(p.kind==1 and p.index>0))
+		d[18]=as_i32(lc_bit(p.kind==1))
+		d[19]=as_i32(lc_bit(p.kind!=2 and p.kind!=0))
 		d[16]=as_i32(lc_bit(p.hold))
 		return p.kind
 

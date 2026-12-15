@@ -1,0 +1,77 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "workload": "64-child intrinsic admission",
+  "frames": 40000,
+  "samples": [
+    {
+      "rust": {
+        "ns": 55896378,
+        "peak_rss_kib": 2788
+      },
+      "k": {
+        "ns": 77449716,
+        "peak_rss_kib": 2668
+      }
+    },
+    {
+      "k": {
+        "ns": 74956376,
+        "peak_rss_kib": 2700
+      },
+      "rust": {
+        "ns": 57224641,
+        "peak_rss_kib": 2708
+      }
+    },
+    {
+      "rust": {
+        "ns": 57946428,
+        "peak_rss_kib": 2700
+      },
+      "k": {
+        "ns": 75825231,
+        "peak_rss_kib": 2688
+      }
+    },
+    {
+      "k": {
+        "ns": 71993508,
+        "peak_rss_kib": 2672
+      },
+      "rust": {
+        "ns": 36097159,
+        "peak_rss_kib": 2828
+      }
+    },
+    {
+      "rust": {
+        "ns": 37301419,
+        "peak_rss_kib": 2784
+      },
+      "k": {
+        "ns": 46015273,
+        "peak_rss_kib": 2684
+      }
+    },
+    {
+      "k": {
+        "ns": 74350630,
+        "peak_rss_kib": 2692
+      },
+      "rust": {
+        "ns": 55166025,
+        "peak_rss_kib": 2672
+      }
+    },
+    {
+      "rust": {
+        "ns": 56127094,
+        "peak_rss_kib": 2816
+      },
+      "k": {
+        "ns": 71125415,
+        "peak_rss_kib": 2756
+      }
+    }
+  ]
+}

@@ -50,3 +50,16 @@ repeated edits and a relative inset). Both native traces were identical.
 The in-language differential samples 67 bounded frames including edits,
 the broken avoid rule, leading margins, RTL and forced breaks. It stops
 at external positioning questions. Native comparison covers the rest.
+
+Disabling the leading split passed all 68 initial differential tests.
+The balancing case can move the limit above the leading margin. Added
+19, 20, 21 and 100 pixel offsets at a fixed 20 pixel limit. The last three
+now fail the mutation with work mismatch 113 in all three builds. Added
+a spanner response and a paragraph cut. The 73 bounded frame replays
+together with 206 admission steps and two private tests passed, as did
+111 groups of percentage vectors. Each of the 339,480 gap results comes
+from the private Rust Gap in a temporary stock build. The source of the
+crate stays unchanged. Exact-layout's percentage is opaque in Rust.
+The shim supplies its whole amount and remainder. The joined K percentage
+service also supplies the answer at both ends of each count sweep.
+The newer layout snapshot supplies overflow clipping and anonymous keys.
