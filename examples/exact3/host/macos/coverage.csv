@@ -10,7 +10,7 @@ host/macos/src/links.rs,1482,src,complete,2,links.lsrk weights.lsrk captured.lsr
 host/macos/src/links_desktop.rs,1237,src,complete,2,links_desktop.lsrk,K owns desktop branch selection and output. Two three-arm fixtures and 257 native pairs
 host/macos/src/links_optional.rs,1337,src,complete,2,links_optional.lsrk,K owns optional branch selection and output. Two three-arm fixtures and 257 native pairs
 host/macos/src/native_views.rs,42,src,complete,2,native_views.lsrk bytes.lsrk,All worker and module and native-view combinations replayed
-host/macos/src/package.rs,296,src,partial,1,package.lsrk,Notary acceptance after decoding and disk image poll decision. Rust still owns tool commands and staging
+host/macos/src/package.rs,296,src,partial,1,package.lsrk,"K orders image verification, signing, notarization, ticket and publication requests and child polling. Rust retains Submission and MacosPackage serde, staging, command descriptors and output handling"
 host/macos/src/plist.rs,233,src,complete,2,plist.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,K emits XML and workspace JSON and permissions and entitlements. Rust projects the ordered plan bindings and calls validation
 host/macos/src/prebuilt.rs,128,src,partial,2,prebuilt.lsrk plist.lsrk,"K hashes file streams and writes recipe tuples and Record JSON. Rust reads Record with serde, invokes archive recipe, compares records and controls pack files"
 host/macos/src/publish.rs,181,src,complete,2,publish.lsrk,"K owns traversal, counts, replacement checks, host-pack policy, install and rollback. Rust holds path and directory handles, formats OS errors and invokes platform rename and exchange"

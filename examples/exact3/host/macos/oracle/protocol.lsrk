@@ -620,3 +620,18 @@ pub fn test_mac_features_roles() -> bool:
 	let bits=mac_segment_role(bits:role,field:2,literal:false,value:b"",group:b"",item:b"")
 	if mac_segment_role(bits:,field:0,literal:false,value:b"",group:b"",item:b"")!=2: return false
 	return mac_segment_role(bits:role,field:0,literal:false,value:b"",group:b"",item:b"")==1
+
+pub fn test_mac_package_stages() -> bool:
+	facets fuel
+	if mac_ticket(previous:0,app:false,ok:true)!=2: return false
+	for i in 0..<7:
+		if mac_ticket(previous:i,app:true,ok:true)!=i+1: return false
+		if mac_ticket(previous:i,app:true,ok:false)!=0: return false
+	for i in 0..<13:
+		if mac_image_job(previous:i,signed:true,hardened:false,identity:true,notary:true,ok:true)!=i+1: return false
+		if mac_image_job(previous:i,signed:true,hardened:false,identity:true,notary:true,ok:false)!=0: return false
+	if mac_image_job(previous:0,signed:false,hardened:false,identity:false,notary:false,ok:true)!=4: return false
+	if mac_image_job(previous:0,signed:false,hardened:true,identity:true,notary:false,ok:true)!=1: return false
+	if mac_image_job(previous:1,signed:true,hardened:true,identity:true,notary:false,ok:true)!=4: return false
+	if mac_image_job(previous:7,signed:true,hardened:false,identity:false,notary:true,ok:true)!=10: return false
+	return mac_image_job(previous:7,signed:false,hardened:false,identity:false,notary:false,ok:true)==11

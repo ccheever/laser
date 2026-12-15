@@ -49,6 +49,8 @@ def metadata(src, replace):
                     else {format!("hdiutil timed out after {} seconds. Check disk image services or omit --dmg",timeout.as_secs())});
             }
         }''')
+    replace(p,'    let is_app = item.extension()', '\n}',open('oracle/adapter/ticket.rs').read())
+    replace(p,'    if product.signed || product.hardened_runtime', '    Ok(MacosPackage {',open('oracle/adapter/image.rs').read())
     p=src/'publish.rs'
     publication(p,replace)
     p=src/'admit.rs'

@@ -100,7 +100,7 @@ pub(super) fn compare(){
         assert_eq!(source_name(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap()&&!k::mac_private(key.as_bytes()).unwrap(),"{i} {name:?}");
         let title=match r%4{
             0=>format!("menu({name}) first"),1=>format!("{name} menu(first)"),
-            2=>format!("first\\tmenu({name}"),_=>format!("{name} menu(inner)\\u{2003}last")
+            2=>format!("first\tmenu({name}"),_=>format!("{name} menu(inner)\u{2003}last")
         };
         let token=if r&4==0{"first"}else{"last"};
         assert_eq!(menu(&title,token),k::mac_menu_placement(title.as_bytes(),token.as_bytes(),true).unwrap(),"{i} {title:?}");
@@ -113,6 +113,9 @@ pub(super) fn compare(){
         assert_eq!(allowed,k::mac_window_link(1,2,true,target.as_bytes()).unwrap()==7,"{i} {target:?}");
         assert_eq!(exact_core_plan::native_tables::appkit_settings_shortcut(&target),
             k::mac_window_link(1,3,true,target.as_bytes()).unwrap()==9,"{i} {target:?}");
+        let status=if r&8==0{"Accepted"}else{&name};
+        assert_eq!(!name.trim().is_empty() && status=="Accepted",
+            k::mac_accepted(name.as_bytes(),status.as_bytes()).unwrap(),"{i} {name:?} {status:?}");
         let mut reference=BTreeMap::new();
         let mut rows=Vec::new();
         let head=if r&128!=0{"Resources/"}else{"Resources/X/"};
