@@ -1,0 +1,35 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "families": {
+    "1": 64
+  },
+  "cases": 64,
+  "replay": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 8,
+    "failed": 0
+  },
+  "native": {
+    "approved": 72,
+    "total": 125,
+    "residual": 53
+  },
+  "wasm32": {
+    "approved": 93,
+    "total": 154,
+    "residual": 61
+  },
+  "wasm_tests": 8,
+  "commands": [
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
+    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm"
+  ]
+}

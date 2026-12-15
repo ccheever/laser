@@ -1,0 +1,73 @@
+"""Replay independently harvested cases, including exact order, publication and end."""
+from collections import defaultdict
+import json
+import lzma
+import os
+from pathlib import Path
+import platform
+import sys
+
+BASE=Path(__file__).resolve().parents[1]
+PARENT=Path(os.environ.get('LC_PARENT',BASE.parent/'oracle')).resolve()
+sys.path.insert(0,str(PARENT))
+from check import COMMANDS, OUT, RUST, join, native, run, test, wasm, words
+
+FAMILIES={1:'justify_spaces'}
+
+
+def sources():
+    return join(Path('join.txt').read_text().splitlines())
+
+
+def replay(groups):
+    cases=defaultdict(list)
+    for line in lzma.open('oracle/cases.jsonl.xz'):
+        group,index,tape=json.loads(line)
+        assert index==len(cases[group]) and tape[0]==len(tape)
+        cases[group].append(tape)
+    tests=[]
+    counts={}
+    for group in groups:
+        rows=cases[group]
+        assert rows
+        counts[str(group)]=len(rows)
+        for i in range(0,len(rows),12):
+            data=words([v for row in rows[i:i+12] for v in row])
+            tests.append(f'lci_compare(group: {group}, first: {i}, data: {data})')
+        tests.append(f'lci_end(group: {group}, n: {len(rows)})')
+    tests.append('lci_end(group: 4294967295, n: 0)')
+    body='\n'.join(f'pub fn test_lc_inline_{i}() -> bool:\n\tfacets fuel\n\treturn {t}\n' for i,t in enumerate(tests))
+    return Path('oracle/replay.lsrk').read_text()+'\n'+body,len(tests),counts
+
+
+def main():
+    mode=sys.argv[1:] or ['full']
+    src=sources()
+    lib=OUT/'inline.lsrk'
+    lib.write_text(src)
+    if mode==['build']:
+        print(native(lib))
+        return
+    if mode==['full']:
+        from record import harvest
+        data=harvest()
+        assert data==lzma.decompress(Path('oracle/cases.jsonl.xz').read_bytes())
+    tests,n,counts=replay(FAMILIES)
+    report={'compiler_pin':os.environ['K_PIN'],'exact3_pin':os.environ['EXACT3_PIN'],
+            'host':platform.platform(),'families':counts,'cases':sum(counts.values())}
+    report['replay']=test(src+'\n'+tests,n)
+    print(report,flush=True)
+    if mode==['replay']: return
+    report['native']=native(lib)
+    script=OUT/'wasmcheck.lsrk'
+    script.write_text(src+'\n'+tests.replace('pub fn test_lc_', '@export_abi\npub fn test_lc_'))
+    os.chdir(PARENT.parent)
+    report['wasm32']=wasm(script)
+    report['wasm_tests']=int(run('node','oracle/wasm.js',script.with_suffix('.wasm')))
+    assert report['wasm_tests']==n
+    os.chdir(BASE)
+    report['commands']=COMMANDS
+    (BASE/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if __name__=='__main__':
+    main()

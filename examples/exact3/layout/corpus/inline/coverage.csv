@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/corpus/src/controls/bidi_pieces.rs,122,src,untouched,0,,Awaiting differential replay
 layout/corpus/src/controls/bidi_wrap.rs,78,src,untouched,0,,Awaiting differential replay
 layout/corpus/src/controls/inline.rs,260,src,untouched,0,,Awaiting differential replay
-layout/corpus/src/controls/justify_spaces.rs,64,src,untouched,0,,Awaiting differential replay
+layout/corpus/src/controls/justify_spaces.rs,64,src,complete,1,inline/justify_spaces.lsrk inline/tape.lsrk inline/cases.lsrk,All 64 trees replayed. Mutation gate pending.
 layout/corpus/src/controls/leading.rs,91,src,untouched,0,,Awaiting differential replay
 layout/corpus/src/controls/paragraph_edges.rs,490,src,untouched,0,,Awaiting differential replay
 layout/corpus/src/controls/paragraph_runs.rs,234,src,untouched,0,,Awaiting differential replay

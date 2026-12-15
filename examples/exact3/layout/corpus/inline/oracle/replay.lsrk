@@ -1,0 +1,24 @@
+fn lci_compare(group, first: u32, data: Slice[u8]) -> bool:
+	facets fuel
+	var result: FixedArray[i32, 512]=fixed_new()
+	var at: u32=0
+	var index=first
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		result[0]= -42
+		if lc_inline_case(group:, index:, edit dst: result.as_mut_slice().take_mut(n-1))!= -1: return false
+		if result[0]!= -42: return false
+		if lc_inline_case(group:, index:, edit dst: result.as_mut_slice().take_mut(n))!=as_i32(n): return false
+		for k in 0..<n:
+			if result[k]!=as_i32(data.read_u32_le(at)): return false
+			at+=4
+		index+=1
+	return true
+
+fn lci_end(group, n: u32) -> bool:
+	facets fuel
+	var result: FixedArray[i32, 512]=fixed_new()
+	result[0]= -42
+	if lc_inline_case(group:, index: n, edit dst: result.as_mut_slice())!=0: return false
+	if lc_inline_case(group:, index: 4294967295, edit dst: result.as_mut_slice())!=0: return false
+	return result[0]== -42

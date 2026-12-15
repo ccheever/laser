@@ -1,0 +1,11 @@
+@export_abi
+pub fn lc_inline_case(group, index: u32, edit dst: Slice[i32]) -> i32:
+	facets fuel
+	var scratch: FixedArray[i32, 512]=fixed_new()
+	scratch[0]=3
+	var n: i32=0
+	if group==1 and index<64: n=lc_controls_justify_spaces_controls(edit w: scratch.as_mut_slice(), i: as_i32(index))
+	if as_u32(n)>dst.len: return -1
+	let end=as_u32(n)
+	for j in 0..<end: dst[j]=scratch[j]
+	return n
