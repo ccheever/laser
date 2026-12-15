@@ -201,3 +201,21 @@ pub fn web_transaction_patch_anchor(code: i64, key, mount, placement: Slice[u8],
 	if length>as_u64(key.len): return -3
 	if not web_transaction_append(edit dst:, edit used: n, part: key.take(as_u32(length))): return -1
 	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_patch_error(code: i64, key, mount, placement: Slice[u8], edit anchor: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==-7:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing attrs loop"): return -1
+	else if code==-8:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing children patch"): return -1
+	else if code==-12:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing patch tail end"): return -1
+	else if code==-13:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing patch placement"): return -1
+	else:
+		let size=web_transaction_patch_anchor(code:, key:, mount:, placement:, edit dst: anchor)
+		if size<0: return size
+		return web_events_hook_error(anchor: anchor.take(as_u32(size)), edit dst:)
+	return as_i64(n)

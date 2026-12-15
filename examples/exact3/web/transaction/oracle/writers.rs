@@ -7,17 +7,56 @@ struct Facts {
 }
 mod exact_plan {
     #[derive(PartialEq)]
+    pub enum EventKind {Navigate}
+    #[derive(PartialEq)]
     pub enum MutationMode {Newest, Queue}
 }
 struct Mutation {mode:exact_plan::MutationMode}
 #[derive(Default)]
 struct Plan {
+    full:String, routes:Vec<Route>,handlers:Vec<Handler>,fetches:Vec<()>,expanded:bool,
     facts:Facts, visit:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
     resources:Vec<()>,module_events:Vec<()>,tools:Vec<()>,sequences:Vec<()>
 }
-mod routes {pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
+struct Route {name:&'static str,pattern:&'static str,parent:Option<u32>,notfound:bool}
+struct Handler { event:exact_plan::EventKind }
+impl Plan {fn str(&self,s:&'static str)->&'static str{s}}
+mod commands {pub(super) fn enabled(_:&super::Plan)->bool{false}}
+mod routes {
+    pub(super) fn prelude(_:&super::Plan,_:bool,_:bool)->String{"pre;".into()}
+    pub(super) fn href_helper(_:&super::Plan)->Result<String,String>{Ok("function routeHref(){}".into())}
+    pub(super) fn session(p:&super::Plan,_:bool,_:bool,_:bool,_:(bool,bool))->Result<String,String>{Ok(p.full.clone())}
+    pub(super) fn expanded(p:&super::Plan)->bool{p.expanded}
+    pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
 mod window_mode {pub(super) fn enabled(_:&super::Plan)->bool{false}}
 fn writer_vectors(){
+    for i in 0..4 {
+        let raw="xconst scopeKey='abc';y";
+        let mut p=Plan::default();
+        p.expanded=i&1!=0;
+        p.routes=vec![Route{name:"A",pattern:"/",parent:None,notfound:false},
+            Route{name:"B",pattern:if i&2!=0{"/:x"}else{"/b"},parent:None,notfound:false}];
+        println!("{}",serde_json::json!(["core",raw,[i&1,i&2],cold_nav_core(&p,raw).unwrap(),"","","\"A\"\"B\""]));
+        if i<2 {
+            if i==1{p.handlers.push(Handler{event:exact_plan::EventKind::Navigate})}
+            println!("{}",serde_json::json!(["intercept","",[i],cold_nav_intercept(&p).unwrap(),"","",""]));
+        }
+    }
+    let terms=["const scopeKey=","function routeMove(","let nav=","function writeRecord(","const routeAddress=",
+        "function stamp(","try{const d=routeURL(","function routeFocus(","function routeCommit(){",
+        "navigation.addEventListener('currententrychange',(","});addEventListener('pageshow'"];
+    let input=terms.join(";");
+    for pos in 0..=terms.len()+1 {
+        let mut p=Plan::default();
+        p.full=if pos<terms.len(){input.replace(terms[pos],"_")}else if pos==terms.len(){input.clone()}
+            else{input.replace("let nav=","let nav=0;const requests=new Map();foreign,fresh={}").replace("const routeAddress=","const start=current(),")
+                .replace("try{const","try{\n  const")+"function routeScrollRestore(){routeMove();}function routeGates(){forced.clear();}"};
+        let answer=build_nav_module(&p);
+        let mut flags=vec![];
+        if pos<terms.len(){assert!(answer.is_err());flags.push(-4-pos as i32)}
+        println!("{}",serde_json::json!(["module",p.full,flags,answer.unwrap_or_else(|e|e),"","",""]));
+    }
+
     for s in ["","<p data-k=\"n0\">","<p data-k=\"n9\" data-k=\"n12\" data-k=\"n\" data-k=\"n2",
         "é<div title=' data-k=\"n12\"' data-k=\"n1\"> data-k=\"n2\"",
         "<x data-k=\"n123x\" data-k=\"n09\"><i data-k=\"n12\">","<x data-k=\"n3",

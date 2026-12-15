@@ -11,6 +11,7 @@ import re, subprocess, sys
 adapter=Path(__file__).resolve().parent
 work=Path(os.environ['TMPDIR']).resolve()
 def install():
+    (tree/"target").mkdir(exist_ok=True)
     subprocess.run(['rustc','--edition=2021','--crate-name=transaction_k','--crate-type=rlib',work/'transaction.rs',
                     '-O','-L',work,'-lstatic=transaction','-o',work/'libtransaction_k.rlib'],check=True)
     files={}
@@ -21,7 +22,7 @@ def install():
         m=re.search(r'(?m)^( *)(?:pub\(crate\) )?fn '+name+r'\(',s)
         assert m,name
         i=s.index('{',m.end())
-        j=s.index('\n'+m[1]+'}',i)
+        j=i+re.search(r'(?m)\n'+m[1]+r'}$',s[i:]).start()
         files[module]=s[:i+1]+'\n'+body.rstrip()+s[j:]
     files['tx_patch']+='\n'+(adapter/'bridge.rs').read_text()
     files['tx_patch']+='\n// K archive '+hashlib.sha256((work/'libtransaction.a').read_bytes()).hexdigest()+'\n'

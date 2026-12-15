@@ -118,8 +118,16 @@ def replay():
 
 shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
 for path in Path('vendor').glob('*/*.lsrk'):
-    if path.parent.name=='regions': continue
+    if path.parent.name in ('regions','events'): continue
     shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
+# Select the unchanged hook formatter and helpers from the events snapshot.
+events=Path('vendor/events')
+edits=(events/'edits.lsrk').read_text()
+hook=edits.split('pub fn web_events_hook_error',1)[1].split('@export_abi',1)[0]
+diagnostic=(events/'diagnostic.lsrk').read_text()
+(work/'event_hooks.lsrk').write_text('from "text.lsrk" import base_scalar\n'+
+    (events/'bytes.lsrk').read_text()+diagnostic.replace('from "text.lsrk" import base_scalar','')+
+    'pub fn web_events_hook_error'+hook)
 policy=work/'chunk_policy.lsrk'
 policy.write_text('''from "types.lsrk" import WebChunkCapabilities
 from "text.lsrk" import base_validate, base_compare

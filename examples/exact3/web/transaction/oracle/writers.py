@@ -14,6 +14,7 @@ def harvest(src,work):
     anchors=re.findall(r'\(\s*("(?:[^"\\]|\\.)*"),\s*"(?:[^"\\]|\\.)*"',opt.split('fn prune_dead_mutation_runtime')[1].split('fn strip_adopt_fn')[0])
     base='|'.join(dict.fromkeys(json.loads(a) for a in anchors))
     (work/'runtime.in').write_text(base)
+    shutil.copyfile(src/'route-url-encode.js',work/'route-url-encode.js')
     region=read("region_tx")
     a=region.index("        let preinstalled_css =")
     b=region.index("        if defer_nav {",a)
@@ -23,7 +24,9 @@ def harvest(src,work):
     weight=region[a:b]
     return '\n'.join([
         'use std::collections::BTreeMap;',
-        'mod resource {'+function('resource','quote')+'}',
+        'const TX_COLD_NAV_MARK:&str="/*tx.cold.nav*/";',
+        *[function('tx_opt',name) for name in ('cold_nav_core','cold_nav_intercept','build_nav_module','no_delivery_routed')],
+        'mod resource {pub mod sources {pub(crate) fn platforms(_: &crate::Plan)->bool{false}}'+function('resource','quote')+'}',
         'fn weight(weights:Vec<usize>,codes:Vec<usize>)->bool{'+weight+'}',
         function('region_tx','extract_inlined_classes'),
         'const TX_VAL_MARK:&str="/*tx.region.val*/";',
@@ -62,7 +65,23 @@ def tests():
 	return web_transaction_worth_splitting(weights: weights.as_slice(), codes: codes.as_slice())=={str(expected).lower()}
 '''
             continue
-        if kind=='region':
+        if kind=='core':
+            setup='\tvar ends: FixedArray[u32,2]=fixed_new()\n\tends[0]=3\n\tends[1]=6\n'
+            call=f'web_transaction_cold_nav_core(session: {lit(raw)},roots: {lit(extra)},ends: ends.as_slice(),expanded: {b[0]},dynamic: {b[1]},edit dst: dst.as_mut_slice())'
+        elif kind=='intercept':
+            call=f'web_transaction_cold_nav_intercept(authored: {b[0]},edit dst: dst.as_mut_slice())'
+        elif kind=='module':
+            setup='\tvar tmp: FixedArray[u8,4096]=fixed_new()\n'
+            call=f'web_transaction_build_nav_module(full: {lit(raw)},prelude: b"pre;",href: b"function routeHref(){{}}",edit dst: dst.as_mut_slice(),edit tmp: tmp.as_mut_slice())'
+            if flags:
+                check=f'\treturn n=={flags[0]}\n'
+                yield f'''pub fn test_web_transaction_nav_refusal_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+{setup}	let n={call}
+{check}'''
+                continue
+        elif kind=='region':
             setup='\tvar tmp: FixedArray[u8,8192]=fixed_new()\n\tvar pairs: FixedArray[u32,4]=fixed_new()\n\tpairs[1]=1\n\tpairs[2]=1\n\tpairs[3]=2\n'
             call=f'web_region_tx_emit(html: {lit(raw)}, route: b"home", context: b"ctx", store: b"x/x", pairs: pairs.as_slice(), nav_path: {lit(path)}, urls: b"{{}}", init: b"", tabs: {b[0]}, validators: {b[1]}, mutations: {b[2]}, defer: false, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())'
         elif kind=='wrap':
@@ -79,6 +98,9 @@ def tests():
                 call=f'web_transaction_build_wrap_payload(raw: {lit(raw)}, kept: {lit(extra)}, startup: {b[0]}, external: {b[1]}, routed: {b[2]}, parameterize: false, edit dst: dst.as_mut_slice(), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice())'
             elif kind=='wake':
                 setup+='\tvar boot: FixedArray[u8,20000]=fixed_new()\n\tvar info: FixedArray[u32,1]=fixed_new()\n\tvar pairs: FixedArray[u32,4]=fixed_new()\n\tpairs[1]=2\n\tpairs[2]=2\n\tpairs[3]=3\n'
+                if path:
+                    setup+='\tvar url: FixedArray[u8,55]=fixed_new()\n'
+                    check+=f'\tif web_transaction_boot_url(path: path.as_slice(),edit dst: url.as_mut_slice())!=55 or not url.as_slice().eq_at(0,{lit("/"+path)}): return false\n'
                 if extra: check+=f'\tif info[0]!={len(extra.encode())} or not boot.as_slice().eq_at(0,{lit(extra)}): return false\n'
                 call=f'web_transaction_maybe_defer_boot(html: {lit(raw)}, defer_nav: {b[0]}, tabs: {b[1]}, reactive: {b[2]}, handlers: {b[3]}, timers: false, resources: false, events: false, tools: false, sequences: false, drawings: false, media: false, modules: false, window: false, store: b"/xsri", pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit boot: boot.as_mut_slice(), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice(), edit sizes: info.as_mut_slice())'
             else: raise ValueError(kind)

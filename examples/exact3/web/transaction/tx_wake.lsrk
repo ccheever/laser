@@ -112,3 +112,14 @@ pub fn web_transaction_maybe_defer_boot(html: Slice[u8], defer_nav, tabs, reacti
 	if not web_transaction_append(edit dst:, edit used:, part: html.tail(end+14)): return -1
 	sizes[0]=n
 	return as_i64(used)
+
+// The integrity map uses the absolute URL, while files use a relative key.
+@export_abi
+pub fn web_transaction_boot_url(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if path.len!=54 or not path.eq_at(0,b"regions/") or not path.eq_at(51,b".js"): return -3
+	if base_validate(path)!=54: return -2
+	if dst.len<55: return -1
+	dst[0]=47
+	for i in 0..<54: dst[i+1]=path[i]
+	return 55

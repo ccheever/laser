@@ -7,14 +7,9 @@
             &mut dst,&mut key,&mut tmp).unwrap();
         match n {
             -1 => size*=2,
-            -7 => return Err("coldPatch: missing attrs loop".into()),
-            -8 => return Err("coldPatch: missing children patch".into()),
-            -12 => return Err("coldPatch: missing patch tail end".into()),
-            -13 => return Err("coldPatch: missing patch placement".into()),
             x if x<0 => {
-                let count=transaction_k::web_transaction_patch_anchor(x,&key,mount.as_bytes(),placement.as_bytes(),&mut dst).unwrap();
-                let anchor=std::str::from_utf8(&dst[..count as usize]).unwrap();
-                return Err(format!("event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam"));
+                return Err(write_tx(size,|out|transaction_k::web_transaction_patch_error(
+                    x,&key,mount.as_bytes(),placement.as_bytes(),&mut tmp,out)).unwrap());
             }
             _ => {dst.truncate(n as usize); return Ok(String::from_utf8(dst).unwrap());}
         }
@@ -85,9 +80,10 @@
         html.truncate(n as usize);
         boot.truncate(sizes[0] as usize);
         let boot_path=String::from_utf8(path.to_vec()).unwrap();
+        let url=crate::tx_patch::write_tx(55,|dst|transaction_k::web_transaction_boot_url(&path,dst)).unwrap();
         files.insert(boot_path.clone(),boot);
         return Ok(Some(DeferredBoot{html:String::from_utf8(html).unwrap(),
-            integrity:BTreeMap::from([(format!("/{boot_path}"),String::from_utf8(sri.to_vec()).unwrap())]),boot_path}))
+            integrity:BTreeMap::from([(url,String::from_utf8(sri.to_vec()).unwrap())]),boot_path}))
     }
 // tx_lazy eligible_plan
     transaction_k::web_transaction_lazy_eligible(options.development,options.fragment.is_some(),
@@ -187,3 +183,37 @@
     (mutations.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
      fetches.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
      pairs.iter().enumerate().filter_map(|(i,&v)|v.checked_sub(1).map(|j|(i,j as usize))).collect())
+// tx_opt cold_nav_core
+    let mut roots=Vec::new();
+    let mut ends=Vec::new();
+    for row in &plan.routes {
+        if !row.notfound && row.parent.is_none(){
+            roots.extend(crate::resource::quote(plan.str(row.name)).as_bytes());
+            ends.push(u32::try_from(roots.len()).unwrap());
+        }
+    }
+    let dynamic=plan.routes.iter().any(|r|plan.str(r.pattern).contains(':'));
+    crate::tx_patch::write_tx(full_session.len(),|dst|transaction_k::web_transaction_cold_nav_core(
+        full_session.as_bytes(),&roots,&ends,crate::routes::expanded(plan),dynamic,dst))
+        .map_err(|e|if e==-4{"defer_nav: missing scopeKey".into()}else{"defer_nav: unterminated scopeKey".into()})
+// tx_opt cold_nav_intercept
+    let authored=plan.handlers.iter().any(|h|h.event==exact_plan::EventKind::Navigate);
+    Ok(crate::tx_patch::write_tx(0,|dst|transaction_k::web_transaction_cold_nav_intercept(authored,dst)).unwrap())
+// tx_opt build_nav_module
+    let prelude=crate::routes::prelude(plan,true,false);
+    let full=crate::routes::session(plan,no_delivery_routed(plan,false,false),false,false,(false,false))?;
+    let href=crate::routes::href_helper(plan);
+    let generated=crate::tx_patch::write_tx(full.len(),|dst|{
+        let mut tmp=vec![0;dst.len()];
+        transaction_k::web_transaction_build_nav_module(full.as_bytes(),prelude.as_bytes(),
+            href.as_deref().unwrap_or("").as_bytes(),dst,&mut tmp)
+    }).map_err(|e|{
+        if e>=-11{
+            let part=["scopeKey","routeMove","let nav","writeRecord","routeAddress","stamp","boot try","routeFocus"];
+            return format!("nav_module: missing {}",part[(-4-e) as usize])
+        }
+        let anchor=["function routeCommit(){","navigation.addEventListener('currententrychange',(","});addEventListener('pageshow'"][(-12-e) as usize];
+        format!("event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam")
+    })?;
+    href?;
+    Ok(generated)
