@@ -6,6 +6,12 @@ CeRevealPosition still come from the parent types.lsrk. No shared/
 directory was designated in LEAD-NOTES.md at 549c1a092f. All three
 base providers match snapshot 007. The standalone harness brings in
 the native local transfer reader and vendor/scene outside the root join.
+For a selective join please add fields to the input dependencies in
+GROUPS.tsv. control_input.lsrk uses ce_fields_number,
+ce_range_bounds_from_props and ce_sanitize_range_value from
+fields/controls.lsrk, plus sc_ci and sc_trim from the kernel schema.
+The complete join already includes those definitions. The standalone
+driver selects them and the fields group's integral libm dependency.
 
 The following requests concern types owned outside input. Please expose
 these operations on shared handles when the corresponding groups land.

@@ -41,6 +41,7 @@ for the timing and memory baseline. The oracle and adapter are scaffolding.
 | --- | --- | --- |
 | refused_at_posting | ce_input_posting | Native request checks, plus scene payload parsing |
 | is_secure_slot, secure | ce_input_secure_slot, ce_input_password | Reader still obtains the semantic tag, control and shown mount |
+| dispatch text and control input | ce_input_text_control, ce_input_control | Fields supplies numeric conversion and range bounds. K formats control value bytes. Rust supplies properties and delivers the typed values |
 | texts | ce_input_password and ce_input_mask | Reader's shown_texts walk and role query stay in Rust |
 | drain | Engine run loop | Rust repeats run to idle |
 | sample_turn_clock | State clock arm | Rust picks the retained sample or invokes the clock |
@@ -63,15 +64,15 @@ a remaining Rust owner.
 
 | Module | K owns today | Rust and session owners still needed |
 | --- | --- | --- |
-| input | Posting, display and navigation checks, drag routing, password and mask decisions, key argument selection, event admission, link modes, haptic selection, named window construction, revision search, complete publication batches and acknowledgement | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
+| input | Posting, display and navigation checks, drag routing, password and mask decisions, checked and range payloads, key argument selection, event admission, link modes, haptic selection, named window construction, revision search, complete publication batches and acknowledgement | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
 | input_scroll | Range parsing, axis, motion, extent, clipping and corrected shifts, settlement and retry bound, observation routing, argument arity and geometry, repeated write coalescing | Measurement, session mutation, window and viewport storage, edge callbacks and action dispatch |
 | submit | Sorted composition rows and compacting UTF-8 pool, first-hold and retirement decisions, literal bytecode work queue, capture path, field and native flags, post and shown checks, refresh and size validation | Construction authority, live epoch, refused revisions, reader and binding access, event queue, submission and publication effects |
 | host_commands | Platform and arity selection, scheme, opacity, picture, reveal, scroll delta, projected preorder, ID lookup and ambiguity | Reader row conversion, argument and command objects, named window and share publication, platform queues |
 | reorder | Payload reader from scene, liveness gates, group uniqueness, membership and anchor choice, slot and generation index, property equality, key prefixes, payload formatting, three ordered publication phases | Reader properties, pending drops, handler invocation, publication inserts |
 
 The top-level K sources use the lead's shared types. The standalone
-test joins the base functions and the native group's local transfer
-reader. It also brings in the vendored scene reader. The lead supplies
+test joins the base functions, the fields group's control helpers
+and the native group's local transfer reader. It also brings in the vendored scene reader. The lead supplies
 the state and viewport groups in the full join. Engine calls in the
 standalone Rust harness go through the pinned reader and session.
 
