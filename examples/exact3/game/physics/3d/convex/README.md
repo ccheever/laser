@@ -11,3 +11,9 @@
 | poly::sat, source_material | p3_sat, p3_convex_source_material | Contact query scratch lives through one pair. A caller releases all loans on return. |
 
 The table defines the interface. See coverage.csv for the current ownership.
+
+Run `./check.sh` here. It builds and verifies the production join,
+replays the committed vectors on Wasm and the three native test arms,
+reharvests them from the pinned module and checks targeted mutations.
+The observer lives in oracle/cases.rs. Floating results compare by bit
+pattern including signed zeros, except NaNs which compare by class.

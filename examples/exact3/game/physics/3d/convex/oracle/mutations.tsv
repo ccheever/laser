@@ -1,0 +1,8 @@
+clip	if a<0.0 and b<0.0:	if a<0.0 or b<0.0:
+span	<=0.5*gm_v3_length(axis)	<0.5*gm_v3_length(axis)
+clamp	if t<0.0: return 0.0	if t<0.0: return 1.0
+projection	if t>1.0: return 1.0	if t>1.0: return 0.0
+segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
+previous	return last	return gm_v3_x()
+paired	hi-lo>1.0e-5	hi-lo<1.0e-5
+feature	0x40000000|end	0x40000000
