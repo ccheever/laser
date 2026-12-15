@@ -53,3 +53,13 @@ replacement or move using the caller's child span. Hidden children
 produce no edit. The allocation boundary is described in the parent
 research notes. The native oracle includes 444 lines of Rust and
 19 lines of Python. The scratch overlay adds 59 lines of setup.
+
+Save core_order_reserved before preparing edits. After dropping an
+aborted candidate, core_order_rewind checks for live rows in both
+suffixes and returns false without mutation if another version uses
+them. It unlinks recycled slots and pops all three arenas to their
+prior lengths. The contiguous runtime keeps the physical capacity.
+The private tests cover 500 placed rows and versions of size 1 and
+128 with discarded preparations of size 2048. The shorter rewind
+test reuses the saved tree after cancellation and checks the free
+lists and the guard against rewinding a live candidate.

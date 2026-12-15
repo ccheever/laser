@@ -17,3 +17,6 @@ native_cases.append("rotations")
 focus_keys["rope"].append("rotations")
 native_cases.append("contributions")
 focus_keys["tree"].append("contributions")
+native_cases.extend(["placed","prepared"])
+native_cases.append("rewind")
+focus_keys["storage"]=[*focus_keys["tree"],"rewind"]

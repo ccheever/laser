@@ -46,3 +46,6 @@ moves	if p.moved!=CORE_NO_SLOT:	if false:
 moves	if orig.left==CORE_NO_SLOT:	if orig.left!=CORE_NO_SLOT:
 splice_budget	if p.moved==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if false: return CORE_ALLOCATION_REFUSED
 splice_budget	if p.order==CORE_NO_SLOT or p.spans==CORE_NO_SLOT:	if false:
+rewind	if returned!=rows.len-mark.rows:	if false:
+rewind	if offset<mark.rows:	if offset<=mark.rows:
+rewind	while links.len>mark.nodes*16:	while links.len>mark.nodes*16+1:
