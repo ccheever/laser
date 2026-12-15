@@ -390,3 +390,20 @@ pub fn test_web_census_cache_delta() -> bool:
 	if not buf.as_slice().eq_at(0,b"\x05\x00\x00\x00\x00\x00\x00\x00\x00"): return false
 	row.key=2
 	return web_census_delta(row:,current: 4,spans: spans.as_slice(),store:,edit dst: buf.as_mut_slice())== -3
+
+pub fn test_web_census_dynamic_needles() -> bool:
+	if web_census_equal(a: b"ab",b: b"ac") or web_census_equal(a: b"a",b: b"ab"): return false
+	if not web_census_equal(a: b"ab",b: b"ab"): return false
+	if web_census_under(word: b"exac",prefix: b"exact") or web_census_under(word: b"exalt-a",prefix: b"exact"): return false
+	if not web_census_under(word: b"exact-a",prefix: b"exact"): return false
+	let id=b"target-account-unsupported"
+	if web_census_compile_refusal(id:,message: b"a. abc",fix: b"abd",paths: b"abc")!=0x200000001: return false
+	if web_census_compile_refusal(id:,message: b"a. abc",fix: b"abd",paths: b"bbc")!=0x100000006: return false
+	if web_census_compile_refusal(id:,message: b". ab",fix: b"abc",paths: b"bbc")!=0x100000004: return false
+	if web_census_compile_refusal(id:,message: b". ab",fix: b"ab",paths: b"ab")!=0x100000000: return false
+	var rows: Arena[WebCensusItem]=arena_new(0)
+	let data=b"bab"
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 0,count: 1))!=0: return false
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 1,count: 1))!=0: return false
+	if web_census_want(edit rows:,data:,key: WebSpan(start: 2,count: 1))!=1: return false
+	return rows.len==2
