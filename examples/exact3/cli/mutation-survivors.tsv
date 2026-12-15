@@ -12,3 +12,5 @@ admission/module.lsrk	69	>	>=	The preceding kind==3 branch has already accepted 
 admission/module.lsrk	98	<	<=	ms_kotlin_package writes at least the exact.local. prefix on success. Errors are strictly negative.
 admission/admit.lsrk	23	>	>=	The single selected cp_lists_repair literal is at most 298 bytes in the vendored advice table. It cannot equal 512.
 admission/admit.lsrk	109	<	<=	The enclosing condition requires unequal byte starts. Equality cannot reach this return.
+admission/overlays.lsrk	21	top!=1	false	A complete scalar sets phase 1 at depth zero. Another pull then returns EOF or trailing input. Parse failures latch in state[7]. Neither can yield the array opener required on the next line.
+admission/overlays.lsrk	38	or	and	Two recognized strings with a repeated key leave one offset zero. A successful root has whitespace, an object or an array at byte zero. Unquoting there fails and returns zero with no published packet.

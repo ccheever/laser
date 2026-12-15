@@ -391,5 +391,13 @@ passed seven categories, all 22 regression tests, issue formatting and
 2,169 references in 328 documents across 49,281 files with zero
 errors or unchecked references. See scratch/{budget,capstests,issues,refs}1332.log.
 
+The overlay and check samples caught 19 and 23 of 24 changes on
+335a4d45. Four new direct cases matched both implementations,
+bringing the editor comparison to 130. Replays now include short
+duplicate scratch and empty output space. All 162 cases passed on
+three arms, four new directed changes were refused, and 17,503
+Wasm calls passed. See admission/research.md for two equivalent
+changes.
+
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

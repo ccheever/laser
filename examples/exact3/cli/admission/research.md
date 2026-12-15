@@ -338,3 +338,23 @@ survivor ledger. The revised module and site suites passed 526
 cases per arm, rejected eight directed changes and passed 17,488
 Wasm calls. These are separate reruns. The initial automatic
 samples still describe the earlier revision.
+
+## Overlay and read boundaries
+
+[observed] The 335a4d45 automatic sample caught 19 of 24 changes in
+overlays and 23 of 24 in check. Added a six-byte near miss for the
+source key, a repeated source key, a trailing token, a second root
+after a scalar and a one-byte workspace for a duplicate two-byte
+path. Rust and K agreed on all 130 direct cases. All 161 replay cases
+passed per arm, three new directed mutations were refused and Wasm
+passed 17,501 calls. The two equivalent changes are in the root
+survivor ledger. A rejected packet can have dirty scratch. Callers
+consume only a positive length.
+
+[observed] An empty successful read requires no diagnostic space.
+A zero-limit request still asks for one byte to detect overflow.
+Supplying an empty completion with a zero-byte destination must
+return success. The new probe rejects a greater-or-equal capacity
+test. It brings this suite to 162 replays per arm and the admission
+Wasm run to 17,503 calls. The results are separate reruns of the
+directed cases, not a recount of the initial samples.
