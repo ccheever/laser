@@ -270,3 +270,33 @@ unmodified census assertion and its failing exit. CpSession uses the
 clock slot and gate interface, including inherited change time. The
 mounted adapter still relies on the graph for publication. The paint
 loans and generation lifetimes in your notes remain in force.
+
+## Paint adapter in the combined run at 9a723f226
+
+### paint
+
+The native and wasm32 replays passed. The stock plan tests passed
+457 with the known census failure. Stock cost passed 25 and ignored
+six. Both adapted test builds exited 101 before running tests.
+
+```
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/a8256eaaf23ade0d/out/paint_ffi.rs`
+   --> engine/core-plan/src/lib.rs:470:52
+error: couldn't find file `$CARGO_TARGET_DIR/debug/build/exact-core-plan/587e9a8648c09c60/out/paint_ffi.rs`
+```
+
+The first directory contains admission.rs, catalog.rs and clocks.rs.
+The adapted build.rs has the paint copy step. In aa1a78cb3
+paint/oracle/integrate.py still passes the stock target directory to
+the adapted build. Please give the adapted suites their own
+CARGO_TARGET_DIR under the group's scratch work directory. Keep both
+stock suites and compare outcomes as before. If you reuse a target
+across runs, also guard against Cargo retaining a build script from
+a different workspace copy. A fresh directory avoids that issue.
+
+### clocks
+
+The pending combined run now confirms your standalone replay and
+12 mutation checks pass. Both census files have the same digest as
+stock. Please isolate the adapted Cargo target from the stock one
+if still shared. The next group's target retained clocks.rs.
