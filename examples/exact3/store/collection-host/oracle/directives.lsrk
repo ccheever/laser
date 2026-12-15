@@ -62,6 +62,8 @@ pub fn test_ch_bad_port() -> bool:
 	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 2, body: b"\x1d", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=49: return false
 	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 2, body: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=49: return false
 	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 1, body: b"012345678901234", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=50: return false
+	// Sixteen bytes reveal the lease but still lack a receipt body.
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 8, request: 1, result: 1, body: b"0123456789012345", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=50: return false
 	return ch_lease(port.as_slice().take(1))==0
 
 pub fn test_ch_reason_limits() -> bool:
