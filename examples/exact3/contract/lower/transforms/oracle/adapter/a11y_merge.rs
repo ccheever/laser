@@ -34,9 +34,19 @@ pub(crate) fn component_template(c: &Component) -> Result<Option<Expr>, LowerErr
         message: e.message,
         span: e.span,
     })?;
-    let map = derives
-        .into_iter()
-        .map(|(b, e)| (b.name.clone(), e))
+    let mut data = vec![];
+    let keys: Vec<_> = derives
+        .iter()
+        .map(|(b, _)| crate::projection::add(&mut data, b.name.as_bytes()))
+        .collect();
+    let mut ids = vec![0; keys.len()];
+    let r = cl_a11y_merge_inputs(&data, &[], &keys, u32::MAX, &mut ids).unwrap();
+    let map = ids[..r as u32 as usize]
+        .iter()
+        .map(|&i| {
+            let (binding, expr) = &derives[i as usize];
+            (binding.name.clone(), expr.clone())
+        })
         .collect();
     let result = run(&mut c.view.clone(), c.span, None, 3).map_err(|mut es| es.remove(0))?;
     Ok(result.map(|e| contract_syntax::inline::subst_values(&e, &map)))
@@ -50,20 +60,38 @@ fn run(
     let mut t = Tree::from(nodes, span);
     let original = index(nodes);
     if let Some(map) = templates {
+        let mut names = vec![];
+        let mut exprs = vec![];
+        for (name, value) in map {
+            if let Some(expr) = value {
+                names.push(crate::projection::add(&mut t.data, name.as_bytes()));
+                exprs.push(expr);
+            }
+        }
         for (i, n) in original.iter().enumerate() {
-            if let Some(Node::Use { name, args, .. }) = n {
-                if let Some(Some(e)) = map.get(name) {
-                    t.rows[i * 12 + 10] = u32::try_from(t.exprs.len()).unwrap();
-                    let values = args
-                        .iter()
-                        .map(|a| (a.name.clone(), a.value.clone()))
-                        .collect();
-                    let value = contract_syntax::inline::subst_values(e, &values);
-                    if let Expr::Str(text, _) = &value {
-                        t.rows[i * 12 + 11] = crate::projection::add(&mut t.data, text.as_bytes());
-                    }
-                    t.exprs.push(value);
+            if let Some(Node::Use { args, .. }) = n {
+                let first = t.rows[i * 12 + 6] as usize;
+                let keys: Vec<_> = (0..args.len()).map(|j| t.attrs[first + j * 4]).collect();
+                let mut ids = vec![0; keys.len()];
+                let r = cl_a11y_merge_inputs(&t.data, &names, &keys, t.rows[i * 12 + 4], &mut ids)
+                    .unwrap();
+                if r == 0 {
+                    continue;
                 }
+                let values = ids[..r as u32 as usize]
+                    .iter()
+                    .map(|&j| {
+                        let a = &args[j as usize];
+                        (a.name.clone(), a.value.clone())
+                    })
+                    .collect();
+                let value =
+                    contract_syntax::inline::subst_values(exprs[(r >> 32) as usize - 1], &values);
+                t.rows[i * 12 + 10] = u32::try_from(t.exprs.len()).unwrap();
+                if let Expr::Str(text, _) = &value {
+                    t.rows[i * 12 + 11] = crate::projection::add(&mut t.data, text.as_bytes());
+                }
+                t.exprs.push(value);
             }
         }
     }

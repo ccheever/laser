@@ -148,3 +148,15 @@ pub fn test_cl_transforms_program_0() -> bool:
   cursor[0]=8
   let error=cl_native_program(order: order.as_slice(), attrs: attrs.as_slice(), supplied: 1, status: 0, result: 3, edit cursor: cursor.as_mut_slice())
   return as_u32(error>>32)==18 and as_u32(error)==1
+
+pub fn test_cl_transforms_inputs_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00b\x01\x00\x00\x00a"
+  var keys: FixedArray[u32,3]=fixed_new()
+  var ids: FixedArray[u32,3]=fixed_new()
+  keys[1]=5
+  let r=cl_a11y_merge_inputs(data:, templates: keys.as_slice(), keys: keys.as_slice(), target: 5, edit selected: ids.as_mut_slice())
+  if r!=0x200000002 or ids[0]!=1 or ids[1]!=2: return false
+  let missing=cl_a11y_merge_inputs(data:, templates: keys.as_slice().take(1), keys: keys.as_slice(), target: 5, edit selected: ids.as_mut_slice())
+  if missing!=0: return false
+  return cl_a11y_merge_inputs(data:, templates: keys.as_slice(), keys: keys.as_slice(), target: CL_NONE, edit selected: ids.as_mut_slice().tail_mut(1))==0xffffffffffffffff

@@ -264,3 +264,44 @@ pub fn cl_a11y_merge_message(code: u32, edit dst: Slice[u8]) -> u32:
   if code==3: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge=true\x60 found no visible text or child \x60aria-label\x60/\x60alt\x60 to merge")
   if code==4: return cl_put(edit dst:, pos: 0, part: b"\x60a11y-merge=true\x60 cannot merge across a \x60for\x60 loop: provide an explicit \x60aria-label=\x60 instead")
   return CL_NONE
+
+// Request a substitution from the syntax generation. A missing target
+// means a derive map. Otherwise choose the template by UTF-8 name.
+// Return its one-based ordinal and the number of selected arguments.
+// Duplicate names shadow earlier values, as in the syntax producer.
+@export_abi
+pub fn cl_a11y_merge_inputs(data: Slice[u8], templates, keys: Slice[u32], target: u32, edit selected: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if selected.len<keys.len: return 0xffffffffffffffff
+  var request: u32=1
+  if target!=CL_NONE:
+    request=0
+    for i in 0..<templates.len:
+      if cl_tx_equal(data:, left: target, right: templates[i]):
+        request=i+1
+        break
+    if request==0: return 0
+  var n: u32=0
+  for i in 0..<keys.len:
+    let k=keys[i]
+    let len=cl_tx_size(data:, id: k)
+    if len==CL_NONE: return 0xffffffffffffffff
+    let name=data.tail(k+4).take(len)
+    var lo: u32=0
+    var hi=n
+    while lo<hi:
+      let mid=lo+(hi-lo)/2
+      let p=keys[selected[mid]]
+      let size=cl_tx_size(data:, id: p)
+      if base_compare(a: data.tail(p+4).take(size), b: name)<0:
+        lo=mid+1
+      else:
+        hi=mid
+    if lo==n or not cl_tx_equal(data:, left: k, right: keys[selected[lo]]):
+      var j=n
+      while j>lo:
+        selected[j]=selected[j-1]
+        j=j-1
+      n=n+1
+    selected[lo]=i
+  return (as_u64(request)<<32)|as_u64(n)
