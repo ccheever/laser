@@ -5,7 +5,9 @@ found two mutations the previous suite accepted. Both clean K results
 already agreed with Rust. The new cases use the original engine in
 `oracle/harvest.rs` and compare with K through `oracle/vectors.py`.
 The replay gate requires a failed K test for each targeted mutation.
-A compiler error alone cannot satisfy that check.
+A compiler error alone cannot satisfy that check. With compiler
+335a4d45 the full differential passed all 340 tests per mode and
+rejected all 31 targeted faults, including both changes below.
 
 ## F1. Full queue clock floor
 

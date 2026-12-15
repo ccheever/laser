@@ -15,7 +15,7 @@ There are no test file assignments in this group.
 ## Verification
 
 The default check reharvested the Rust answers with rustc 1.100.1.
-Laser 91ed8193 verified and built 175 functions for native64 and wasm32.
+Laser 335a4d45 verified and built 175 functions for native64 and wasm32.
 Lean approved 728 sites and left 345 residual sites per target. A fresh
 scratch copy also built both targets without a Rust tree or preconfigured
 lane caches. Source pins and commands are in evidence.json.
@@ -35,14 +35,9 @@ classifier matched Rust for all 1,112,064 scalar values. The 11 scaled
 measurements had zero differences from libm 0.2.16 and Linux platform
 math, comparing NaNs by class and all other results by bits.
 
-[The default run](evidence.json) covered 339 tests per mode and
-30 targeted faults.
-The first journal mutation pass then exposed an unguarded switch to
-scientific notation. A new test uses four output pairs from the same
-Rust stream. The journal rerun covered 48 tests and five targeted
-faults. The table reports [the complete subsequent replay](oracle/replay.json)
-from a fresh build directory. Both runs used identical K implementation,
-reference source and compiler hashes.
+The first journal mutation pass exposed an unguarded switch to
+scientific notation. The final check includes four new examples at
+decimal exponents −7, −6, 20 and 21 taken from the Rust stream.
 
 The native comparison matched one million generated Debug names,
 one million navigation keys and one million journal values. The
@@ -56,13 +51,13 @@ of clock_arm, refusal and state. For journal the sole survivor compares
 equal offsets one step earlier. A missing value already fails before any
 prefix bytes are written. See oracle/mutations.tsv and mutation-survivors.tsv.
 
-The repository command `npm run check` exited 1 after 60.05 seconds.
+The repository command `npm run check` exited 1 after 63.15 seconds.
 It reported `ETIMEDOUT` and `Gate exceeded its 60-second budget.`
 The prescribed individual runs passed the seven budget categories,
 22 budget tests, issue format and reference checks. The reference
-check covered 310 LLP documents and 2,121 references.
+check covered 328 LLP documents and 2,170 references.
 Ten pairs of 458,752 calls to the live clock clamp gave medians of
-1.236 ms Rust and 1.719 ms K. The combined benchmark used 2,120 KiB peak
+0.958 ms Rust and 1.369 ms K. The combined benchmark used 2,312 KiB peak
 RSS. These measurements only describe the clamp workload.
 
 ## Integration
@@ -93,7 +88,7 @@ is outside lane permissions. The scratch fixture was restored and checked
 against the original. Apple host callbacks were exercised as K request and
 completion tests on Linux. A native AppKit runtime was unavailable.
 
-At integration revision 7ed7c602af the direct lead assembly built
+At integration revision b6a8643bd7 the direct lead assembly built
 all 1,779 functions on both targets with 10,803 approved and 6,757
 residual sites each. The native record import and FIFO wrap test
 passed in all three modes.

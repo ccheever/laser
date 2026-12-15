@@ -83,8 +83,8 @@
         ]
       },
       "journal": {
-        "tests": 47,
-        "wasm": 47,
+        "tests": 48,
+        "wasm": 48,
         "vectors": 41,
         "refused": [
           [
@@ -102,6 +102,10 @@
           [
             "rows[p+6]=cancelled",
             "rows[p+6]=released"
+          ],
+          [
+            "s: value, p:, js: false",
+            "s: value, p:, js: true"
           ]
         ]
       },
@@ -284,6 +288,7 @@
     "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/journal_tests.lsrk",
+    "$LASER test $TMPDIR/journal_tests.lsrk",
     "$LASER test $TMPDIR/state_tests.lsrk",
     "$LASER build $TMPDIR/state_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/state_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/state_tests.wasm",
@@ -310,8 +315,8 @@
   "joined_sha256": "77916002a47588528928c32207fdc02b8666fc7070f2dc13474546689c675145",
   "base_snapshot": "006",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "laser_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sources": {
     "engine/core-engine/src/clock_arm.rs": "d1bf8c212b22d0388dea65aaa0c808249b9d38774654ed764c5f6bcb3a0add3e",
