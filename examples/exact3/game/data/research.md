@@ -132,3 +132,13 @@ the reproducer. Another 19 Rust records cover error Display strings,
 repeated plan coherence and byte boundaries including short inputs.
 K returns the field ends into borrowed input, avoiding copies. The
 wire pool uses caller-interned skip identities and compares full plans.
+
+[observed] Added conversion, location and filled-hole traversal. The
+36 Rust inputs compare all reported placements including the current
+shape, encounter index, input end, output position, steps and partial
+output. K visits sorted hole ranges with two binary searches. A reorder
+uses four u32 words per destination node plus temporary u32 storage
+for the record bytes and placements. This is more scratch than the
+reference uses for bytes. Initial three-arm equality passed but Lean
+rejected the cutpoints of gd_replay_convert. Splitting hole unpacking
+and placement checks out of that test driver passed a Wasm Lean build.
