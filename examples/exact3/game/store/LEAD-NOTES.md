@@ -123,3 +123,5 @@ The [contracts](EXPORTS.md) include the files to vendor. Counts below cover over
 * Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,532 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.
 
 * Staged / Kind uses [shared/core/detached.lsrk](shared/core/detached.lsrk) for 3,359 waiting lines. At publication the cumulative graph passed 7 tests on each native arm and 7 Wasm exports.
+
+* Fetch / Query / Holds uses [shared/core/fetch.lsrk](shared/core/fetch.lsrk) for 3,225 waiting lines. At publication the cumulative graph passed 8 tests on each native arm and 8 Wasm exports.

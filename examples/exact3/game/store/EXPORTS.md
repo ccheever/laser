@@ -85,3 +85,14 @@ Vendor [shared/core/detached.lsrk](shared/core/detached.lsrk), [shared/core/vers
 * gs_stage_install checks all versions, ownership and destination holes before publishing any values. Rejection keeps the journal open. Success installs rows, advances each touched page version once and clears the journal. gs_stage_rollback discards the journal without modifying the page arenas. Release any external handles the journal held when rolling back.
 
 The provider handles fixed projections and already decoded compound values. It does not define a game/data codec or a caller's destructor.
+
+## Fetch, Query and Holds for game/core
+
+Vendor [shared/core/fetch.lsrk](shared/core/fetch.lsrk) with [shared/core/versions.lsrk](shared/core/versions.lsrk). The [client](shared/core/fetch_test.lsrk) binds the selected page of each upstream query term, including fallback choices. Run once per page in the order planned by the query. Split runs where the selected backing changes.
+
+* Build GsFetchTerm values with gs_fetch_term using the id and version of each selected page. Use one Arena[GsFetchTerm] as the live hold stack per store. gs_fetch_empty returns a closed GsFetchScope.
+* gs_fetch_open reports data columns followed by filters into the observer loan, before acquisition. This follows Cursor::start even on a hold conflict. Invoke the registered observer on those ids in order. A read-only scope refuses writers. Writers also require private backing. Failure leaves the stack unchanged.
+* gs_fetch_run consumes the upstream membership mask and returns the next ascending GsFetchRun. Resume at start plus count. gs_fetch_find revalidates the live backing and returns a value arena index, or u32 maximum. Term and row are page-local. Keep the scope unique and never reuse a closed token or an arena offset after page replacement.
+* gs_fetch_close releases a scope in stack order. For a read visitor that can unwind, use gs_fetch_collect. It copies the selected typed values in row then term order, releases before calling out, and rolls back the result on failure. For a live mutable host visitor, attach gs_fetch_close to the host's scope guard before invoking user code. Never expose mutable references across a reallocation or allow a writer outside this hold stack.
+
+K cannot catch a foreign panic. The detached read path needs no foreign cleanup. Projection into caller-defined references and the guard for a live foreign callback belong to the host.
