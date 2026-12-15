@@ -16,7 +16,7 @@ def source():
     body=helpers+"\n"+Path("producer.lsrk").read_text()
     for name in re.findall(r"(?:const |fn )(gp_\w+)",helpers):
         body=re.sub(r"\b"+name+r"\b","gp_producer_"+name[3:],body)
-    return Path("driver.lsrk").read_text()+"\n"+body
+    return Path("uploads.lsrk").read_text()+"\n"+Path("driver.lsrk").read_text()+"\n"+body
 
 def check(s,r,target,run,test,e,laser):
     src=s/'inspect_driver'
@@ -24,7 +24,7 @@ def check(s,r,target,run,test,e,laser):
     for name in ['pack','document']:
         shutil.copyfile('oracle/adapter/'+name+'.rs',src/(name+'.rs'))
     with (src/'lib.rs').open('a') as f:
-        f.write('\nextern crate self as exact_gpu_painter; extern crate self as painter_types; mod document; mod pack; fn main(){gpu::producer_cases();gpu::byte_cases();gpu::command_cases();gpu::driver_cases();gpu::merge_cases();gpu::capacity_cases();glyph::shade_cases();}\n')
+        f.write('\nextern crate self as exact_gpu_painter; extern crate self as painter_types; mod document; mod pack; fn main(){gpu::producer_cases();gpu::byte_cases();gpu::command_cases();gpu::driver_cases();gpu::merge_cases();gpu::capacity_cases();glyph::shade_cases();glyph::pending_cases();}\n')
     with (src/'glyph.rs').open('a') as f:
         f.write('\n'+Path('oracle/driver_glyph.rs').read_text())
     with (src/'gpu.rs').open('a') as f:
@@ -52,6 +52,7 @@ def check(s,r,target,run,test,e,laser):
             case "work": expr=f"gp_work_case(prefix: {v[0]},masked: {v[1]},expected: {literal(v[2])})"
             case "pair": expr=f"gp_pair_case(input: {literal(v[0])},expected: {literal(v[1])})"
             case "placed": expr=f"gp_placed_case(format: {v[0]},x: {v[1]},y: {v[2]},pipe: {v[3]},origin: {v[4]})"
+            case "pending": expr=f"gp_pending_case(clear: {v[0]},n: {v[1]},hits: {literal(v[2])},rows: {literal(v[3])},data: {literal(v[4])})"
             case _: raise ValueError(tag)
         cases.append(f"pub fn test_gp_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n")
     src=source()
@@ -73,7 +74,9 @@ def check(s,r,target,run,test,e,laser):
            ("tag==6 and n==13","tag==6 and n==14"),("dst[3]=record_words[6]","dst[3]=record_words[5]"),
            ("dst[1]=record_words[2]","dst[1]=0"),("frame[start+i]","frame[i]"),
            ("src[8]+prefix","src[8]"),("32+format","32"),
-           ("src[6+i]-%src[2+i]","src[6+i]"),("fields[54]=src[16]","fields[54]=0")]
+           ("src[6+i]-%src[2+i]","src[6+i]"),("fields[54]=src[16]","fields[54]=0"),
+           ("if alpha: return 0","if alpha: return 1"),("slab[start+i]","slab[i]"),
+           ("queue[at+5]=start","queue[at+5]=0"),("queue[1]=0","queue[1]=1")]
     for j,(old,new) in enumerate(seeds):
         assert old in src
         test(src.replace(old,new)+harness,f"driver_seed{j}",True)

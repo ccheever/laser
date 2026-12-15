@@ -1,5 +1,9 @@
 # Painter trial
 
+These observations follow the commits in order. Later sections update
+earlier ownership notes. See [the final file ledger](coverage.csv)
+for current status.
+
 All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
 The oracle uses the entire Rust enumeration in declaration order. The two
 threshold mutations fail the same replay. No bounds or overflow obligations.
@@ -236,3 +240,57 @@ All four extra negative controls were caught. After replacing the
 encoder the native wire matches and the Cargo outcomes are unchanged.
 The step and output vectors and lifetime of the input batch objects are
 still in Rust. This is a material remaining ownership cost.
+
+## Upload queue and remaining boundaries
+
+K selects the bank for direct cache hits. A queue of seven-word upload
+records owns a read cursor, count and the used prefix of a padded byte
+slab. Push checks both loans before publication. Drain returns ranges in
+order and resets the header after the last record. The queue retains its
+backing capacity. The adapter still makes a temporary padded bitmap and
+copies bytes out to the public Vec. Ten stock traces include repeated
+keys, both formats, callback misses, empty drain and clear before drain.
+
+The four partial rows all exchange Rust-owned objects. The unmodified
+API exposes the PaintList Vec and the clients pass Arc shader objects.
+The replay keeps typed batch objects across calls, including the shader
+and shared rasterizer outputs. The encoder has to present a device Frame
+and keeps the intermediate step and byte vectors in Rust. K drives
+requests, admission and charging, but the remaining allocation, dispatch
+and release are enough to preclude full ownership. A scalar callback
+probe, a mutable slice probe and the Wasm arena failure are recorded
+in the lane's BLOCKERS.md. The callback diagnostic concerns direct calls.
+A broader change to lifetime management across calls would be needed to
+remove the rest of the Rust data structures.
+
+Local helpers include stable event sorting and edge insertion in raster,
+f64 residual products in path, turn reduction and sincos polynomials in
+turn, range reduction for exp in gpu_blur, pixel rounding in positions,
+packed little-endian fields in glyph, and checked wide charging in atlas.
+The K device snapshot provides schema tags. The wire comparison uses
+the original device crate for serialization on both sides. No device
+implementation or shader execution is counted as painter work.
+
+## Verification at handoff
+
+| Library or replay | Vectors | Mutations refused | Wasm cases | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|
+| Predicates and geometry | 410 | 29 | 26 | 775 | 344 |
+| EXGL | 318 | 6 | 318 | 188 | 69 |
+| Engine | 511 | 46 | 511 | 478 | 340 |
+| Copies | 28 | 8 | 28 | 93 | 118 |
+| Driver and producer | 156 | 26 | 156 | 249 | 82 |
+| Total | 1,423 | 115 | 1,039 | 1,783 | 953 |
+
+Lean totals count each archive build, including repeated helpers. The
+first Wasm build of the queue observer failed with
+`error: wasm32 Lean certify gate failed (481/662 sites Lean-certified)`.
+Binding three loop bounds before the loops let the same tests compile.
+The three arms, seeded changes, Wasm and native integration were rerun
+for the final driver against the earlier verified archives and the same
+pins. The command in check.sh runs all groups in sequence.
+
+The final adapter passed 46 regular tests plus seven ignored tests run
+explicitly and 51 dependent tests. All six remaining failures have the
+stock adapter discovery diagnostic above. The wire comparison matched
+763,664 bytes across 72 frames. No rung 3 claim.

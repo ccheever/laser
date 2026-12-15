@@ -23,7 +23,7 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
 | GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, location, upload | Host supplies requested bitmap, job retains shared pixels |
-| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | bank_init, find, place, bank_rebind, pad, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
+| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | bank_init, find, place, bank_rebind, pad, pending_push, pending_next, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
 | BLUR_MAX_RADIUS, BLUR_TILE_DIM, BLUR_UNIFORM_STRIDE, gaussian_weights | same constants, gaussian_weights | Tile planner owns ordered halos and weights |
 | PAINTER_WGSL, DESTINATION_WGSL, GLYPH_WGSL, BLUR_WGSL, vertex_layout | shader, vertex_layout | Immutable shader assets, device consumes descriptors |
 | PAINTER_MEMORY_CAP_BYTES, SUBMISSION_STAGING_BYTES, Shade::sample, Ink (Solid, Shaded, Floored) | named constants, sample request, ink tag and payload | Host samples shader, encoder requests covered pixels only |
@@ -53,7 +53,7 @@ and slice arguments. The join order and exported ABI are in
   device and supplies shader or raster results by key.
 * The four partial rows retain Rust state. Public commands and Arc objects
   live alongside the packed list. Rust assembles replay batches, holds
-  pending pixel uploads and command buffers, dispatches requests, mirrors
+  the backing loans and command buffers, dispatches requests, mirrors
   session fields and keeps error strings and unrelated replies. The
   adapter replaces the body of encode but still owns the frame and step
   vectors. This is a partial integration trial.
@@ -83,7 +83,7 @@ same six. The Metal examples and platform-only tests require macOS.
 Arena-based geometry cannot target the current freestanding Wasm runtime.
 See [research.md](research.md) for what each comparison establishes.
 
-Scaffolding totals by physical line count are 3,554 lines of Rust,
-Python, K and JavaScript in the top level of oracle, 2,065 Rust and
+Scaffolding totals by physical line count are 3,666 lines of Rust,
+Python, K and JavaScript in the top level of oracle, 2,127 Rust and
 Python lines under oracle/adapter and 10 lines in check.sh. All are
 excluded from port credit, as are generated bindings and vector data.

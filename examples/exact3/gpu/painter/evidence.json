@@ -800,162 +800,190 @@
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_test.lsrk",
       "exit": 0,
-      "passed": 146,
-      "total": 146,
+      "passed": 156,
+      "total": 156,
       "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed0.lsrk",
       "exit": 1,
-      "passed": 145,
-      "total": 146,
+      "passed": 155,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed1.lsrk",
       "exit": 1,
-      "passed": 142,
-      "total": 146,
+      "passed": 152,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed2.lsrk",
       "exit": 1,
-      "passed": 143,
-      "total": 146,
+      "passed": 153,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed3.lsrk",
       "exit": 1,
-      "passed": 144,
-      "total": 146,
+      "passed": 154,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed4.lsrk",
       "exit": 1,
-      "passed": 141,
-      "total": 146,
+      "passed": 151,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed5.lsrk",
       "exit": 1,
-      "passed": 141,
-      "total": 146,
+      "passed": 151,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed6.lsrk",
       "exit": 1,
-      "passed": 136,
-      "total": 146,
+      "passed": 146,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed7.lsrk",
       "exit": 1,
-      "passed": 143,
-      "total": 146,
+      "passed": 153,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed8.lsrk",
       "exit": 1,
-      "passed": 145,
-      "total": 146,
+      "passed": 155,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed9.lsrk",
       "exit": 1,
-      "passed": 143,
-      "total": 146,
+      "passed": 153,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed10.lsrk",
       "exit": 1,
-      "passed": 145,
-      "total": 146,
+      "passed": 155,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed11.lsrk",
       "exit": 1,
-      "passed": 145,
-      "total": 146,
+      "passed": 155,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed12.lsrk",
       "exit": 1,
-      "passed": 144,
-      "total": 146,
+      "passed": 146,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed13.lsrk",
       "exit": 1,
-      "passed": 142,
-      "total": 146,
+      "passed": 152,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed14.lsrk",
       "exit": 1,
-      "passed": 143,
-      "total": 146,
+      "passed": 153,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed15.lsrk",
       "exit": 1,
-      "passed": 144,
-      "total": 146,
+      "passed": 154,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed16.lsrk",
       "exit": 1,
-      "passed": 142,
-      "total": 146,
+      "passed": 152,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed17.lsrk",
       "exit": 1,
-      "passed": 142,
-      "total": 146,
+      "passed": 152,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed18.lsrk",
       "exit": 1,
-      "passed": 142,
-      "total": 146,
+      "passed": 152,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed19.lsrk",
       "exit": 1,
-      "passed": 144,
-      "total": 146,
+      "passed": 154,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed20.lsrk",
       "exit": 1,
-      "passed": 144,
-      "total": 146,
+      "passed": 154,
+      "total": 156,
       "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/driver_seed21.lsrk",
       "exit": 1,
-      "passed": 145,
-      "total": 146,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed22.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed23.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed24.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed25.lsrk",
+      "exit": 1,
+      "passed": 146,
+      "total": 156,
       "mutation": true
     },
     {
@@ -963,7 +991,7 @@
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 146 driver",
+      "command": "node oracle/engine_wasm.js 156 driver",
       "exit": 0
     },
     {
@@ -1034,11 +1062,11 @@
       ],
       "failed": [
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
         "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu"
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect"
       ],
       "diagnostics": [
         "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""
@@ -1500,17 +1528,17 @@
     }
   ],
   "totals": {
-    "vectors": 1413,
-    "rejected_mutations": 111,
-    "wasm": 1029,
+    "vectors": 1423,
+    "rejected_mutations": 115,
+    "wasm": 1039,
     "frames": 72,
     "wire_bytes": 763664
   },
   "driver": {
-    "approved": 218,
-    "residual": 61,
-    "vectors": 146,
-    "mutations": 22,
-    "wasm": 146
+    "approved": 249,
+    "residual": 82,
+    "vectors": 156,
+    "mutations": 26,
+    "wasm": 156
   }
 }

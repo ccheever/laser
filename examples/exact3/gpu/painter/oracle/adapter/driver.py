@@ -116,3 +116,15 @@ impl<T> BatchQueue<T>{
     code=file.read_text().replace('std::collections::HashMap::<GlyphKey, Option<Arc<GlyphBitmap>>>::new()',
         'crate::glyph::RasterLoans::default()')
     file.write_text(code.replace('prepare_doc(*origin, doc,','crate::glyph::positioned(*origin, doc,'))
+    file=src/'glyph.rs'
+    code=file.read_text().replace('pending_uploads: Vec<GlyphUpload>', 'pending_uploads: UploadLoans')
+    code=code.replace('pending_uploads: Vec::new()', 'pending_uploads: UploadLoans::new()')
+    code=code.replace('uploads: &mut Vec<GlyphUpload>', 'uploads: &mut UploadLoans')
+    file.write_text(code+'\n'+(here/'pending.rs').read_text())
+    replace(file,'pub fn take_uploads(', 'self.pending_uploads.drain()')
+    splice(file,'        if let Some(hit) = self.alpha.get(key, submission)', '        let bmp = rasterizer.rasterize(', '''        match gp_driver::gp_cached(self.alpha.contains(key),self.color.contains(key)).unwrap(){
+            0=>return self.alpha.get(key,submission),
+            1=>return self.color.get(key,submission),
+            2=>{},
+            _=>unreachable!()
+        }''')
