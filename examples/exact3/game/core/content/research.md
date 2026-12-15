@@ -658,3 +658,16 @@ buffer it is zero, below eighteen. The per-file logs are in oracle/sample-*.tsv.
 The unchanged command_value, display and content implementations retain
 their 9d7587d8 final rows from oracle/sample-review.tsv, with 23 of 24
 detected. The added float matrix runs outside their mutation driver.
+
+[Observed] The aggregate import probe at b6a8643bd7 stopped on
+GcProgress before compilation. Its generated file lacks GcStatus,
+which is a sum. The lead's script recognizes the old rejection message.
+Both builds of the unmodified generated join succeeded when called
+directly. The final 202-source join approved 6,908 of 12,535 sites on
+each target. The aggregate command itself remains failed.
+
+[Observed] Nine release pairs for 20,000 content hashes on this shared
+Linux host gave 6,302,921 ns median Rust and 7,493,800 ns median K with
+a common checksum of 9530260944857441600. Combined peak RSS was
+10,752 KiB. See oracle/benchmark-update6.txt. The independent build
+without RUST_TREE reproduced the K join and Wasm bytes.
