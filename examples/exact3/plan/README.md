@@ -452,13 +452,14 @@ never through a machine struct layout.
 | `Reads::source` | `plan_reads_source` | launch |
 | `Reads::headers` | `plan_reads_headers` | launch |
 | `Reads::token` | `plan_reads_token` | launch |
-| `Lookup` | `PlanLookup` | launch |
+| `Lookup` | `seeds` of `plan_launch_set_derive_by` · 0 `Index`, `PLAN_LAUNCH_SCAN_SOURCES`, `PLAN_LAUNCH_EARLY_HEADERS`, `PLAN_LAUNCH_SCAN_THEME` | launch |
 | `Lookup::source` | `plan_lookup_source` | launch |
 | `Lookup::token` | `plan_lookup_token` | launch |
 | `Index` | `PlanIndex` | launch |
 | `Index::new` | `plan_index_new` | launch |
 | `LaunchSet::derive` | `plan_launch_set_derive` | launch |
 | `LaunchSet::derive_by` | `plan_launch_set_derive_by` | launch |
+| `Debug` of `(rows, refused)` | `plan_launch_debug` | launch |
 | `is_readonly_graphql_document` | `plan_is_readonly_graphql_document` | launch |
 
 ### src/mismatch.rs

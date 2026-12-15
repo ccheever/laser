@@ -1,0 +1,69 @@
+fn core_plan_schema(edit fields: Arena[CoreFieldDesc], version: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		var kind=CoreWireKind.U32
+		var limit: u32=4
+		if i==0 and version==1:
+			kind=CoreWireKind.Bool
+			limit=1
+		if i==4:
+			kind=CoreWireKind.Bytes
+			limit=4294967295
+		if not fields.push(CoreFieldDesc(id: i+1, wire_kind: kind, offset: i*4, max_len: limit)): return false
+	return true
+
+// Six words per layout row immediately follow the constant table.
+// Check the entire wire including styles before testing the tree.
+// A malformed later descriptor takes priority over an illegal child.
+@export_abi
+pub fn core_vm_load(bytes: Slice[u8], arithmetic: bool, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let status=core_vm_sections(bytes:, arithmetic:, edit words:)
+	if status!=0: return status
+	if bytes.read_u32_le(4)==1: return CORE_OK
+	let count=words[1]-words[0]
+	let base=4+words[3]*3
+	var pos=words[2]
+	if bytes.len-pos<4: return CORE_INVALID_PLAN
+	let prefix=bytes.read_u32_le(pos)
+	if prefix!=0x3159414c and prefix!=0x3259414c: return CORE_INVALID_PLAN
+	var version: u32=1
+	if prefix==0x3259414c: version=2
+	pos+=4
+	var fields: Arena[CoreFieldDesc]=arena_new(0)
+	if not core_plan_schema(edit fields:, version:): return CORE_ALLOCATION_REFUSED
+	let desc=CoreTypeDesc(tag: 0x4c59, version:, fields: CoreSpan(offset: 0, count: 5))
+	for i in 0..<count:
+		if bytes.len-pos<4: return CORE_MALFORMED_RECORD
+		let n=bytes.read_u32_le(pos)
+		pos+=4
+		if n>bytes.len-pos: return CORE_MALFORMED_RECORD
+		let row=bytes.tail(pos).take(n)
+		let view=core_binary_codec_validate(desc:, fields:, bytes: row)
+		if view.status!=0: return view.status
+		let a=core_record_view_fields(view:, bytes: row, i: 0)
+		let b=core_record_view_fields(view:, bytes: row, i: 1)
+		let w=core_record_view_fields(view:, bytes: row, i: 2)
+		let h=core_record_view_fields(view:, bytes: row, i: 3)
+		let s=core_record_view_fields(view:, bytes: row, i: 4)
+		let kind=as_u32(a.bits)
+		let parent=as_u32(b.bits)
+		if parent!=4294967295 and parent>=i: return CORE_INVALID_PLAN
+		if w.bits>2147483647 or h.bits>2147483647 or not core_kind_wire(kind): return CORE_INVALID_PLAN
+		let error=core_sir_validate(s: row.tail(s.bytes.offset).take(s.bytes.count), max_bytes: 18446744073709551615, max_rules: 18446744073709551615)
+		if error!=0: return error
+		let at=base+i*6
+		if words.len-at<6: return CORE_ALLOCATION_REFUSED
+		words[at]=kind
+		words[at+1]=parent
+		words[at+2]=as_u32(w.bits)
+		words[at+3]=as_u32(h.bits)
+		words[at+4]=pos+s.bytes.offset
+		words[at+5]=s.bytes.count
+		pos+=n
+	if pos!=bytes.len: return CORE_MALFORMED_RECORD
+	for i in 0..<count:
+		let at=base+i*6
+		let parent=words[at+1]
+		if parent!=4294967295 and not core_kind_child(parent: words[base+6*parent], child: words[at]): return CORE_INVALID_PLAN
+	return CORE_OK

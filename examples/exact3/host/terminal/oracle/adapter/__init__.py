@@ -52,8 +52,17 @@ def adapt(crate, work):
         let n=crate::k::term_color_digit(value.into(),&mut buf).unwrap();
         out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
     body("grid","pub fn contains(", """
+        if cfg!(debug_assertions) && crate::k::term_grid_cell_rect_overflows(self.x,self.y,self.w,self.h,x,y).unwrap() {
+            panic!("attempt to add with overflow");
+        }
         crate::k::term_grid_cell_rect_contains(self.x,self.y,self.w,self.h,x,y).unwrap()""")
     body("grid","pub fn intersect(", """
+        if cfg!(debug_assertions) {
+            match crate::k::term_grid_intersect_fault(self.x,self.y,self.w,self.h,o.x,o.y,o.w,o.h).unwrap() {
+                0=>{}, 1=>panic!("attempt to add with overflow"),
+                2=>panic!("attempt to subtract with overflow"), _=>unreachable!()
+            }
+        }
         let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
         let y=crate::k::term_grid_intersect_axis(self.y,self.h,o.y,o.h).unwrap();
         CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
@@ -82,6 +91,9 @@ def adapt(crate, work):
         assert!(crate::k::term_paint_snap_rect(x,y,w,h,&mut dims).unwrap());
         let [x,y,w,h]=dims;
         CellRect{x,y,w,h}""",0)
+    path=src/"measure.rs"
+    path.write_text(path.read_text().replace("use unicode_segmentation::UnicodeSegmentation;\n","")
+                    .replace("use unicode_width::UnicodeWidthStr;\n",""))
     body("measure","pub fn columns(", """
         crate::k::term_measure_columns(px).unwrap() as usize""",0)
     with (src/"pointer.rs").open("a") as f:
@@ -91,10 +103,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
 }
 """)
     body("pointer","pub fn hit_test(", """
-        let index=crate::k::term_pointer_hit_test(
-            &plane(painted.layer.into_iter()),
-            &plane(painted.runs.iter().map(|t|t.1)),
-            &plane(painted.hits.iter().map(|t|t.1)),col,row).unwrap();
+        let layer=plane(painted.layer.into_iter());
+        let runs=plane(painted.runs.iter().map(|t|t.1));
+        let hits=plane(painted.hits.iter().map(|t|t.1));
+        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&runs,&hits,col,row).unwrap() {
+            panic!("attempt to add with overflow");
+        }
+        let index=crate::k::term_pointer_hit_test(&layer,&runs,&hits,col,row).unwrap();
         match index {
             0=>Hit::None,
             0x80000000=>Hit::OutsideLayer,
@@ -105,8 +120,12 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             _=>Hit::Node(painted.hits[(index-1) as usize].0)
         }""",0)
     body("pointer","pub fn scroller_at(", """
-        let index=crate::k::term_pointer_scroller_at(&plane(painted.layer.into_iter()),
-            &plane(painted.scrollers.iter().map(|t|t.1)),col,row).unwrap();
+        let layer=plane(painted.layer.into_iter());
+        let scroll=plane(painted.scrollers.iter().map(|t|t.1));
+        if cfg!(debug_assertions) && crate::k::term_pointer_overflows(&layer,&[],&scroll,col,row).unwrap() {
+            panic!("attempt to add with overflow");
+        }
+        let index=crate::k::term_pointer_scroller_at(&layer,&scroll,col,row).unwrap();
         index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
     body("pointer","pub fn primary_scroller(", """
         let index=crate::k::term_pointer_primary_scroller(painted.scrollers.len().try_into().unwrap()).unwrap();

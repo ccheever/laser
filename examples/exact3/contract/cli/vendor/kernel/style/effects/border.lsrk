@@ -1,0 +1,88 @@
+// Styles in ABI order are None, Hidden, Solid, Inset, Dotted, Dashed.
+// Cell borders take priority over a device scale, even for zero width.
+@export_abi
+fn ks_fx_width(style,side: u32,x: f32,cells,scaled: bool,scale: f32) -> u32:
+	var width=x
+	if style<2 or not (width>0.0): width=0.0
+	if cells: return ks_style_cells_border(width: f32_to_bits(width),side:)
+	if not scaled: return f32_to_bits(width)
+	if width<=0.0: return 0
+	let raw=width*scale+0.001
+	var n=f32_from_bits(base_floorf(f32_to_bits(raw)))
+	if not (n>=1.0): n=1.0
+	return f32_to_bits(n/scale)
+
+fn ks_fx_channel(v: u32) -> f32:
+	return f64_to_f32(i64_to_f64(as_i64(v&255)))/255.0
+
+fn ks_fx_linear(v: f32) -> f32:
+	if v<=0.04045: return v/12.92
+	return base_m_f_powf(x: (v+0.055)/1.055,y: 2.4)
+
+fn ks_fx_scaled(v,k: f32) -> u32:
+	let n=v*k*255.99998
+	if n>=255.0: return 255
+	return as_u32(f64_to_i32_sat(f32_to_f64(n)))
+
+fn ks_fx_adjust(c: u32,light: bool) -> u32:
+	let r=ks_fx_channel(c>>24)
+	let g=ks_fx_channel(c>>16)
+	let b=ks_fx_channel(c>>8)
+	var peak=r
+	if g>peak: peak=g
+	if b>peak: peak=b
+	if peak==0.0:
+		if light: return 0x54545400|(c&255)
+		return c
+	var top=peak-0.33
+	if light: top=peak+0.33
+	if top>1.0: top=1.0
+	if top<0.0: top=0.0
+	let k=top/peak
+	return (ks_fx_scaled(v: r,k:)<<24)|(ks_fx_scaled(v: g,k:)<<16)|(ks_fx_scaled(v: b,k:)<<8)|(c&255)
+
+@export_abi
+fn ks_fx_shade(rgba: u32,present,shadowed: bool) -> u32:
+	var c=rgba
+	if not present: c=0xeeeeeeff
+	let r=ks_fx_linear(ks_fx_channel(c>>24))
+	let g=ks_fx_linear(ks_fx_channel(c>>16))
+	let b=ks_fx_linear(ks_fx_channel(c>>8))
+	let lum: f32=0.2126*r+0.7152*g+0.0722*b
+	if lum<=0.014443844:
+		let one=ks_fx_adjust(c:,light: true)
+		if shadowed: return one
+		return ks_fx_adjust(c: one,light: true)
+	if shadowed: return ks_fx_adjust(c:,light: false)
+	if lum>0.83077: return c
+	return ks_fx_adjust(c:,light: true)
+
+// Wide components stay linear. For highlights the upper bound is
+// the existing peak whenever an HDR channel is already above one.
+fn ks_fx_wide_step(edit rgb: Slice[f64],light: bool) -> unit:
+	var peak: f64=0.0
+	for i in 0..<3:
+		if rgb[i]>peak: peak=rgb[i]
+	if light and peak==0.0:
+		for i in 0..<3: rgb[i]=0.33
+		return
+	var k=(peak-0.33)/peak
+	if light:
+		var ceiling: f64=1.0
+		if peak>ceiling: ceiling=peak
+		var top=peak+0.33
+		if top>ceiling: top=ceiling
+		k=top/peak
+	else if not (k>=0.0): k=0.0
+	for i in 0..<3: rgb[i]=rgb[i]*k
+
+@export_abi
+fn ks_fx_wide(shadowed: bool,edit rgb: Slice[f64]) -> bool:
+	if rgb.len!=3: return false
+	let lum: f64=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2]
+	if lum<=0.014443844:
+		ks_fx_wide_step(edit rgb:,light: true)
+		if not shadowed: ks_fx_wide_step(edit rgb:,light: true)
+	else if shadowed: ks_fx_wide_step(edit rgb:,light: false)
+	else if lum<=0.83077: ks_fx_wide_step(edit rgb:,light: true)
+	return true

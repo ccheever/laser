@@ -1,0 +1,8 @@
+// serde's struct visitor reports the offending type and location.
+@export_abi
+pub fn test_web_records_provenance_null() -> bool:
+	facets no_gc, fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=web_why(s: b"null",element: b"x",read_ok: true,edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n>0 and status[0]==5 and dst.as_slice().eq_at(0,b"invalid type: null, expected struct Provenance at line 1 column 4")

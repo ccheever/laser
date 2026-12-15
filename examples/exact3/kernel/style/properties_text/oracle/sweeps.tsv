@@ -1,0 +1,6 @@
+file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
+controls.lsrk	40	40	0	0	0	0
+schema.lsrk	40	40	0	0	0	0
+mono.lsrk	40	34	0	6	5	1
+edits.lsrk	40	31	1	8	1	7
+props.lsrk	40	38	1	1	0	1

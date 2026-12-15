@@ -16,10 +16,11 @@ for i in range(32):
 assert p==len(data)
 PY
 "$LASER" test "$dir/front_check.lsrk" 2>&1 | tee "$dir/front.log"
-for mutant in priority farthest room credit_pick; do
+for mutant in priority farthest room equal_room credit_pick; do
   case "$mutant" in
     priority) change='s/if ties: tie=as_u64(f.arrived)/if not ties: tie=as_u64(f.arrived)/' ;;
     farthest) change='s/if by_near: v=dist/if not by_near: v=dist/' ;;
+    equal_room) change='s/z\*z>f.room/z*z>=f.room/' ;;
     room) change='s/return f32_from_bits(n+1)/return f32_from_bits(n)/' ;;
     credit_pick) change='s/if at==words.len or words.len-at<2:/if at==words.len or words.len-at<3:/' ;;
   esac

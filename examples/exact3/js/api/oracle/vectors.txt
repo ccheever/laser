@@ -68,9 +68,17 @@ pub fn test_ja_fault_capacity() -> bool:
 
 @export_abi
 pub fn test_ja_capacity() -> bool:
+	if ja_node_count(b"\x06\x01\x00\x00\x00\x03")!=2: return false
+	if ja_node_count(b"\x06\x01\x00\x00\x00")!=0: return false
 	var dst: FixedArray[u64, 3]=fixed_new()
 	if ja_decode(data: b"\x06\x00\x00\x00\x00", edit nodes: dst.as_mut_slice())!=1: return false
 	return ja_decode(data: b"\x06\x01\x00\x00\x00\x03", edit nodes: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ja_fault_limit() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return ja_render(op: 4, tag: 1, number: 0, source: b"", detail: b"", edit dst: dst.as_mut_slice())==4294967295
 
 @export_abi
 pub fn test_ja_config() -> bool:
@@ -250,7 +258,7 @@ pub fn test_ja_decode_1() -> bool:
 pub fn test_ja_decode_2() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
-	let n=ja_decode(data: b"\x06", edit nodes: nodes.as_mut_slice())
+	let n=ja_decode(data: b"\x07\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
 	if n!=0: return false
 	return true
 
@@ -258,12 +266,28 @@ pub fn test_ja_decode_2() -> bool:
 pub fn test_ja_decode_3() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
-	let n=ja_decode(data: b"\x03", edit nodes: nodes.as_mut_slice())
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x08\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
 	if n!=0: return false
 	return true
 
 @export_abi
 pub fn test_ja_decode_4() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_5() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x03", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_6() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -272,7 +296,7 @@ pub fn test_ja_decode_4() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_5() -> bool:
+pub fn test_ja_decode_7() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
@@ -280,7 +304,7 @@ pub fn test_ja_decode_5() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_6() -> bool:
+pub fn test_ja_decode_8() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x03\x00\x00\x00\x07\x02\x00\x00\x00\x05\x02\x07\x00\x00\x00\xce\x94\x00\xf0\x9f\x99\x82\x04\x01\x01\x03", edit nodes: nodes.as_mut_slice())
@@ -289,7 +313,7 @@ pub fn test_ja_decode_6() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_7() -> bool:
+pub fn test_ja_decode_9() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x7f", edit nodes: nodes.as_mut_slice())
@@ -297,7 +321,7 @@ pub fn test_ja_decode_7() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_8() -> bool:
+pub fn test_ja_decode_10() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x02\x01\x00\x00\x00\xff", edit nodes: nodes.as_mut_slice())
@@ -305,7 +329,7 @@ pub fn test_ja_decode_8() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_9() -> bool:
+pub fn test_ja_decode_11() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x01\x02", edit nodes: nodes.as_mut_slice())
@@ -313,7 +337,7 @@ pub fn test_ja_decode_9() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_10() -> bool:
+pub fn test_ja_decode_12() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x00\x00\x00\x00\x03", edit nodes: nodes.as_mut_slice())
@@ -321,7 +345,7 @@ pub fn test_ja_decode_10() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_11() -> bool:
+pub fn test_ja_decode_13() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x03", edit nodes: nodes.as_mut_slice())
@@ -329,7 +353,7 @@ pub fn test_ja_decode_11() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_12() -> bool:
+pub fn test_ja_decode_14() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x03", edit nodes: nodes.as_mut_slice())
@@ -337,7 +361,7 @@ pub fn test_ja_decode_12() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_13() -> bool:
+pub fn test_ja_decode_15() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\xa7\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -346,7 +370,7 @@ pub fn test_ja_decode_13() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_14() -> bool:
+pub fn test_ja_decode_16() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\xfd\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -354,7 +378,7 @@ pub fn test_ja_decode_14() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_15() -> bool:
+pub fn test_ja_decode_17() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x75\x40", edit nodes: nodes.as_mut_slice())
@@ -363,7 +387,7 @@ pub fn test_ja_decode_15() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_16() -> bool:
+pub fn test_ja_decode_18() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x45", edit nodes: nodes.as_mut_slice())
@@ -372,7 +396,7 @@ pub fn test_ja_decode_16() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_17() -> bool:
+pub fn test_ja_decode_19() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\xb2\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -380,7 +404,7 @@ pub fn test_ja_decode_17() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_18() -> bool:
+pub fn test_ja_decode_20() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\xd2\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -389,7 +413,7 @@ pub fn test_ja_decode_18() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_19() -> bool:
+pub fn test_ja_decode_21() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x94\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -397,7 +421,7 @@ pub fn test_ja_decode_19() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_20() -> bool:
+pub fn test_ja_decode_22() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\xf8\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -405,7 +429,7 @@ pub fn test_ja_decode_20() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_21() -> bool:
+pub fn test_ja_decode_23() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x8f\x40", edit nodes: nodes.as_mut_slice())
@@ -414,7 +438,7 @@ pub fn test_ja_decode_21() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_22() -> bool:
+pub fn test_ja_decode_24() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\xbd\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -423,7 +447,7 @@ pub fn test_ja_decode_22() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_23() -> bool:
+pub fn test_ja_decode_25() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\xca\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -431,7 +455,7 @@ pub fn test_ja_decode_23() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_24() -> bool:
+pub fn test_ja_decode_26() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\xf1\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -439,7 +463,7 @@ pub fn test_ja_decode_24() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_25() -> bool:
+pub fn test_ja_decode_27() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -447,7 +471,7 @@ pub fn test_ja_decode_25() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_26() -> bool:
+pub fn test_ja_decode_28() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1d\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -456,7 +480,7 @@ pub fn test_ja_decode_26() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_27() -> bool:
+pub fn test_ja_decode_29() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x3e\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
@@ -465,7 +489,7 @@ pub fn test_ja_decode_27() -> bool:
 	return true
 
 @export_abi
-pub fn test_ja_decode_28() -> bool:
+pub fn test_ja_decode_30() -> bool:
 	facets no_gc, fuel
 	var nodes: FixedArray[u64, 160]=fixed_new()
 	let n=ja_decode(data: b"\x06\xc7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())

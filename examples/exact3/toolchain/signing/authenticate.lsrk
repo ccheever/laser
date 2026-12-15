@@ -1,0 +1,49 @@
+from "trust_role.lsrk" import xtc_apply_role
+
+// A role is a series of (u32 label length, label, 32-byte public key).
+// Match the first occurrence of each ID, including in caller-built roles.
+// Each signature row is a canonical hex ID followed by 64 raw bytes.
+@export_abi
+pub fn xtc_trust_publish_threshold(keys,rows,msg: Slice[u8], threshold: u32) -> bool:
+	facets no_gc, fuel
+	if rows.len>2048 or rows.len%128!=0 or threshold>255: return false
+	var m: FixedArray[u64,32]=fixed_new()
+	m[2]=as_u64(rows.len/128)
+	m[15]=as_u64(threshold)
+	m[30]=1
+	var p: u32=0
+	while p<keys.len:
+		if keys.len-p<36: return false
+		let n=keys.read_u32_le(p)
+		if n>keys.len-p-36: return false
+		p+=36+n
+		m[16]+=1
+	var env: FixedArray[u8,3168]=fixed_new()
+	for i in 0..<16:
+		if 128*i==rows.len: break
+		let start=1632+96*i
+		if xtc_cp_decode(value: rows.tail(128*i).take(64),edit decoded: env.as_mut_slice().tail_mut(start).take_mut(32))!=0: return false
+		for j in 0..<64:
+			env[start+32+j]=rows[128*i+64+j]
+	var scratch: FixedArray[u8,1]=fixed_new()
+	return xtc_apply_role(m: m.as_slice(),keys:,env: env.as_slice(),msg:,edit scratch: scratch.as_mut_slice())==0
+
+@export_abi
+pub fn xtc_trust_publish_verify_origin(s,domain,channel,root,keys: Slice[u8], version: u64, automated: bool, threshold: u32, edit meta: Slice[u64], edit decoded: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let tag=xtc_trust_publish_parse_checkpoint(s:,header: b"exact-trust-v1-origin:active",edit meta:,edit decoded:)
+	if tag!=0: return tag
+	if meta[2]!=as_u64(domain.len) or not s.eq_at(as_u32(meta[1]),domain): return 11
+	if meta[4]!=as_u64(channel.len) or not s.eq_at(as_u32(meta[3]),channel): return 11
+	if meta[5]!=version or root.len!=32 or not decoded.eq_at(0,root): return 11
+	if (meta[9]==1)!=automated: return 12
+	var rows: FixedArray[u8,2048]=fixed_new()
+	let count=as_u32(meta[10])
+	for i in 0..<16:
+		if i==count: break
+		let offset=as_u32(meta[11+i])
+		for j in 0..<64:
+			rows[128*i+j]=s[offset+j]
+			rows[128*i+64+j]=decoded[96+64*i+j]
+	if not xtc_trust_publish_threshold(keys:,rows: rows.as_slice().take(count*128),msg: s.take(as_u32(meta[0])),threshold:): return 13
+	return 0

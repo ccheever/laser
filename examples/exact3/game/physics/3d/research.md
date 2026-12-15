@@ -251,3 +251,22 @@ the node screen removed. Start from an orthogonal frame rotated around
 all three axes, and move a small box far along its normal. The stored
 binary32 components, re-observed by Rust, capture the resulting error in
 the projection even though the exact arithmetic tests are redundant.
+
+## Broad phase
+
+Tracking the cache by a boolean and a count is insufficient for a
+suspended walk. A full output batch can leave unvisited children on
+the stack. If the retained listing has already overflowed, all the
+remaining hits still have to reach the caller, even though no more
+pairs can be retained. The state now distinguishes replay of a
+retained list, descent, completion, and refusal before any mutation.
+The observer hashes parent and child links even on freed nodes and
+includes the order of the free stack. A later insertion exposes the
+difference between two free stacks containing the same nodes.
+
+A dense tree reserves two node positions per entity index. The
+movement log initially shared this backing. Separating it allows
+small worlds which never request an overlap batch to reserve no
+movement space. The cache limit stays independent of the temporary
+output buffer. The original ignored test at 16,000 masked boxes passed
+through the projection with a 1,024-pair transfer buffer.

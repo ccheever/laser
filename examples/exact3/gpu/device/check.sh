@@ -49,10 +49,10 @@ for case in metrics life codec frames play compact record stress size file_failu
 done
 cmp "$S/refusals.tsv" oracle/refusals.tsv
 bash oracle/forced.sh | tee "$S/forced-result"
-"$LASER" test "$S/device.lsrk" --target=native64 | tee "$S/direct.log"
+"$LASER" test "$S/device.lsrk" --target=native64 --pilot-fuel 60000000 | tee "$S/direct.log"
 for case in browser session; do
     python3 "oracle/$case.py"
-    "$LASER" test "$S/$case.lsrk" --target=native64 | tee "$S/$case.log"
+    "$LASER" test "$S/$case.lsrk" --target=native64 --pilot-fuel 60000000 | tee "$S/$case.log"
 done
 "$LASER" build "$S/device.lsrk" --target=wasm32 --release --lean -o "$S/device.wasm" | tee "$S/wasmbuild"
 node oracle/wasm.js | tee "$S/wasm.log"

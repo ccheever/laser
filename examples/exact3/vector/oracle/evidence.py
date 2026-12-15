@@ -27,13 +27,14 @@ assert evidence['rungs']['2']['wasm_tests']==n
 math={}
 assert any(' wire cases,' in line and int(line.split()[0]) >= 1000000 for line in evidence['rungs']['2']['native_differential'])
 assert any(' generated inputs each:' in line and int(line.split()[0]) >= 1000000 for line in evidence['rungs']['2']['native_differential'])
-for line in (row.rstrip() for name in ('math.log','check.err') for row in (work/name).open()):
+for line in (work/'math.log').read_text().splitlines():
  if not line.startswith('math\t'): continue
- _,name,ulp=line.split('\t')
+ _,name,ulp,count=line.split('\t')
+ count=int(count)
  group=math.setdefault(name,dict(inputs=0,differing=0,max_ulp=0,class_mismatch=0))
- group['inputs']+=1
- if ulp!='0': group['differing']+=1
- if ulp=='class': group['class_mismatch']+=1
+ group['inputs']+=count
+ if ulp!='0': group['differing']+=count
+ if ulp=='class': group['class_mismatch']+=count
  else: group['max_ulp']=max(group['max_ulp'],int(ulp))
 assert math
 evidence['platform_comparison']={'reference':'libm 0.2.16','platform':platform.platform(),'operations':math}
@@ -46,8 +47,12 @@ for package in ['exact-'+crate,os.environ['DEPENDENT']]:
   integration[state][package]=sum(map(int,re.findall(r'test result: ok\..*?([0-9]+) '+state,log)))
  assert integration['passed'][package]>0 and 'test result: FAILED' not in log
 assert 'port_probe::compare_original ... ok' in (work/('exact-'+crate+'.integration')).read_text()
-integration['supplemental_in_passed']=['port_probe::compare_original']
+assert 'port_probe::compare_line_coordinates ... ok' in (work/'exact-vector.integration').read_text()
+integration['supplemental_in_passed']=['lower::port_probe::compare_original','lower::port_probe::compare_line_coordinates']
 integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
 integration['bypass_faults']=json.loads((work/'trace.json').read_text())
+integration['original_passed']=dict(integration['passed'])
+integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])
+integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

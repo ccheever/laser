@@ -50,31 +50,41 @@ def assignments():
             groups[row["group"]] = names
             seen.update(names)
     assert seen == files.keys()
-    with (ROOT / "coverage.csv").open() as fp:
-        rows = list(csv.DictReader(fp))
-    assert sorted(r["rust_path"] for r in rows) == sorted(groups["lead"])
-    for row in rows:
-        assert files[row["rust_path"]] == int(row["rust_lines"])
-        assert all((ROOT / path).is_file() for path in row["k_paths"].split())
-    counts = {"lead": len(rows)}
+    counts = {}
+    totals = {}
     for group in combined.groups():
-        if group == "lead":
-            continue
-        table = ROOT / group / "coverage.csv"
-        if not table.is_file():
-            continue
-        with table.open() as fp:
+        folder = ROOT if group == "lead" else ROOT / group
+        with (folder / "coverage.csv").open() as fp:
             owned = list(csv.DictReader(fp))
         assert sorted(row["rust_path"] for row in owned) == sorted(groups[group]), group
         for row in owned:
-            assert files[row["rust_path"]] == int(row["rust_lines"]), row["rust_path"]
+            n = files[row["rust_path"]]
+            assert n == int(row["rust_lines"]), row["rust_path"]
+            assert row["kind"] in ("src", "test")
+            assert row["status"] in ("untouched", "partial", "adapter", "complete", "replayed")
+            paths = row["k_paths"].split()
+            assert all((folder / path).is_file() for path in paths), paths
+            rung = int(row["rung"])
+            assert 0 <= rung <= 4 and (not rung or paths), row
+            item = totals.setdefault(rung, dict(src=0, test=0, lines=0))
+            item[row["kind"]] += 1
+            item["lines"] += n
         counts[group] = len(owned)
     return dict(groups=len(groups), files=len(seen), lines=sum(files.values()),
-                coverage_rows=counts, lead_files=len(rows),
-                lead_lines=sum(int(r["rust_lines"]) for r in rows))
+                coverage_rows=counts, by_rung=totals, lead_files=counts["lead"],
+                lead_lines=sum(files[name] for name in groups["lead"]))
+
 
 
 _lease = None
+
+
+def release_workspace():
+    # The remaining mutation checks read only the group's own K output.
+    global _lease
+    if _lease is not None:
+        _lease.close()
+        _lease=None
 
 
 def workspace():
@@ -267,6 +277,7 @@ def main():
     assert set(evidence["native_comparisons"]) == {"utf16","traits","reconcile","hints"}
     assert all(n>=1_000_000 for n,count in evidence["native_comparisons"].values())
     evidence["adapter"] = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG)
+    release_workspace()
     LOG.append("$LASER test replay.lsrk for each fault in oracle/mutations.py")
     evidence["rung2"] = dict(refused=mutations.directed(WORK,LASER))
     evidence["mechanical"] = dict(
