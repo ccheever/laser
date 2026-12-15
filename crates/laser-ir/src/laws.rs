@@ -54,6 +54,7 @@ impl ActiveLock {
 pub fn check_tier0(module: &mut IrModule) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
+    crate::row_loans::check(module, &mut diags);
 
     let fn_metas: Vec<(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)> = module
         .functions
@@ -95,6 +96,7 @@ pub fn check_tier0(module: &mut IrModule) {
 
 /// Law 1a / Osvald Rule 1: no `FirstClass` record or sum may store any `SecondClass*` view.
 fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) {
+    const STORAGE_HINT: &str = "Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.";
     for r in &module.records {
         for f in &r.fields {
             if f.ty.privilege() != Privilege::FirstClass {
@@ -106,7 +108,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                         "record `{}` field `{}` stores a second-class view type (violates Law 1/2)",
                         r.name, f.name
                     ),
-                    hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                    hint: Some(STORAGE_HINT.into()),
                 });
             }
         }
@@ -123,7 +125,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                             "sum `{}.{}` field `{}` stores a second-class view type (violates Law 1/2)",
                             s.name, v.name, fname
                         ),
-                        hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                        hint: Some(STORAGE_HINT.into()),
                     });
                 }
             }
@@ -177,42 +179,6 @@ fn check_fn_laws(
 
     for &pid in &f.params {
         let l = &f.locals[pid.0 as usize];
-        // @ref LLP 0038.003#row-contract — .at copies a row. A descriptor
-        // cannot transfer ownership or silently reinterpret nested data.
-        if let Ty::SlabView(id) | Ty::RowEdit(id) = l.ty {
-            let row = &defs.records[id.0 as usize];
-            let invalid = row.fields.iter().find(|field| {
-                !matches!(field.ty, Ty::Scalar(ScalarTy::U8 | ScalarTy::U32 | ScalarTy::I32 |
-                    ScalarTy::U64 | ScalarTy::I64 | ScalarTy::F32 | ScalarTy::F64))
-            });
-            let edit = matches!(l.ty, Ty::RowEdit(_));
-            let reason = if edit && (l.mode != ParamMode::InOut || row.layout_kind == LayoutKind::SlabIbslV1) {
-                Some("an editable slice requires initialized ordinary records".into())
-            } else if !edit && l.mode != ParamMode::In {
-                Some(format!("parameter `{}` must be read-only", l.name))
-            } else if row.ownership != OwnershipKind::Copy {
-                Some("a row load requires Copy ownership".into())
-            } else if row.layout_kind == LayoutKind::SlabIbslV1 {
-                None
-            } else if row.fields.is_empty() {
-                Some("an ordinary row must have at least one field".into())
-            } else {
-                invalid.map(|field| format!("field `{}` needs a fixed-width numeric type", field.name))
-            };
-            if let Some(reason) = reason {
-                diags.push(Diagnostic {
-                    code: "LSR1003",
-                    severity: Severity::Error,
-                    span: l.span,
-                    message: format!("{}[{}]: {reason}", if edit { "edit Slice" } else { "SlabView" }, row.name),
-                    hint: Some(if edit {
-                        "Use an edit parameter and a nonempty ordinary record of fixed-width numbers."
-                    } else {
-                        "Use an in parameter and a slab or a nonempty record of fixed-width numbers."
-                    }.into()),
-                });
-            }
-        }
         // `out` parameter ownership restriction (`LLP 0017.000 §1.1`):
         // forbid `out` on `AffineRaii`, `LinearProtocol`, and `Sum` (return by value/move instead!).
         if l.mode == ParamMode::Out {
@@ -331,6 +297,9 @@ pub(crate) fn check_stmts(
         match stmt {
             IrStmt::Let { dst, value, span } => {
                 transfer(f, defs, value, locks, live_linear, live_affine, diags);
+                if let PureExpr::SliceLen { slice, .. } = value {
+                    release_temp_view(f, *slice, locks);
+                }
                 let l = &f.locals[dst.0 as usize];
                 // A RowEdit is only valid as the original exclusive parameter.
                 if matches!(l.ty, Ty::RowEdit(_)) {
@@ -350,6 +319,22 @@ pub(crate) fn check_stmts(
                 }
                 if let PureExpr::Local(src, sty, _) = value {
                     if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
+                        if matches!(sty, Ty::SlabView(_))
+                            && !f.locals[src.0 as usize].is_temp
+                            && locks.iter().any(|loan| {
+                                loan.view == Some(*src)
+                                    && matches!(
+                                        f.locals[loan.root.0 as usize].ty,
+                                        Ty::FixedRows { .. }
+                                    )
+                            })
+                        {
+                            reject(
+                                diags,
+                                *span,
+                                "cannot copy a named view of a local record array",
+                            );
+                        }
                         if matches!(sty, Ty::Slice { writable: true, .. })
                             && !f.locals[src.0 as usize].is_temp
                         {
@@ -414,6 +399,44 @@ pub(crate) fn check_stmts(
                 let lock = ActiveLock {
                     view: Some(*dst),
                     root: *slice,
+                    field: None,
+                    kind: if *writable {
+                        LockKind::Exclusive
+                    } else {
+                        LockKind::Shared
+                    },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+            }
+            // @ref LLP 0041.007#scope — a loan prevents even a move of
+            // the inline buffer. Reborrows keep this root lock alive.
+            IrStmt::ArenaAsSlice {
+                dst,
+                arena,
+                writable,
+                span,
+            } => {
+                let owner = &f.locals[arena.0 as usize];
+                check_live(f, defs, *arena, *span, live_linear, live_affine, diags);
+                if owner.is_param || owner.is_temp || (*writable && !owner.is_mut) {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: if *writable {
+                            "as_mut_slice requires a local var of type Arena[u8]"
+                        } else {
+                            "as_slice requires a local owner of type Arena[u8]"
+                        }
+                        .into(),
+                        hint: None,
+                    });
+                }
+                let lock = ActiveLock {
+                    view: Some(*dst),
+                    root: *arena,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
                     span: *span,
@@ -544,6 +567,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks);
             }
             IrStmt::SliceStore {
                 slice,
@@ -566,6 +590,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks);
             }
             IrStmt::SliceEqAt {
                 slice, index, span, ..

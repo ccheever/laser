@@ -36,6 +36,15 @@ The benchmark reads the child's peak RSS with wait4 and converts
 Linux KiB or macOS bytes to bytes. The two commands share a scratch tree,
 so run them in sequence.
 
+Before joining K, every mode checks the files under `vendor/base` against
+[modules](modules) and prints each matching snapshot. In a checkout,
+[snapshots.py](oracle/snapshots.py) requires byte equality with the latest
+numbered [base snapshot](../../../base/snapshot/006/INDEX.md). It also checks
+[the published file hashes](oracle/base.sha256). A standalone crate copy
+without the snapshot tree uses only those pinned hashes and cannot detect
+a newer publication. Refresh the hashes from the published copy when
+updating the snapshot number in the vendor directory and module list.
+
 To build K without a Rust checkout, run `./check.sh build`. It joins
 the files in [modules](modules) and emits both the C ABI and a
 freestanding wasm32 module. This mode needs no Cargo or rustc. For a shorter
@@ -162,8 +171,8 @@ ignoring sign and payload. All other floating results, including signed
 zeros, compare bit for bit. Raw inputs, saved bytes and tallies keep
 their exact bits.
 
-The implementation is 1,958 lines of K plus 1,766 vendored lines.
+The implementation is 1,958 lines of K plus 1,774 vendored lines.
 Scaffolding excluded from the port totals comprises 1,104 Rust adapter
-lines and 48 staging lines, plus 2,981 lines of oracle drivers, checks,
+lines and 48 staging lines, plus 3,037 lines of oracle drivers, checks,
 replay and benchmark code directly under oracle/. Generated bindings,
 captured data, shell entry point and documentation are separate.

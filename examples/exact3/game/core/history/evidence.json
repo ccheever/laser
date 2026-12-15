@@ -4,7 +4,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "source": "7d2a4fe1c9dc0a36819e557bedd98fd1b416d185675aaffc944aa392412fdb57",
+  "source": "9562ba68e987ba70a58e3ac1a78f365d591c300c57b3986be5bc6af683434b4c",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
@@ -20,11 +20,11 @@
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 165,
+    "tests": 177,
     "vectors": 148,
-    "wasm": 165,
+    "wasm": 177,
     "wasm_physics": 26,
-    "mutants": 28,
+    "mutants": 30,
     "edges": {
       "tests": 13,
       "wasm": 13,
@@ -36,6 +36,7 @@
   "rung3": {
     "physics": 26,
     "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
+    "content": "Content wasm32 probe passed 1",
     "bypasses_rejected": [
       "gc_history_admit",
       "gc_history_apply_next",

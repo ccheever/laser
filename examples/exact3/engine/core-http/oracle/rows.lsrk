@@ -62,8 +62,10 @@ fn http_match_trial(old, packed, keys: Slice[u8], budget: u64, status, used: u32
 				answer=0
 				if op==30:
 					if s[11]>=old.len: return false
-					let id=packed.read_u64_le(s[11]*8)
+					let cursor=s[11]
+					let id=packed.read_u64_le(cursor*8)
 					if not http_slot(present: true, slot: as_u32(id>>32), generation: as_u32(id), edit s: s.as_mut_slice(), edit ids: slots.as_mut_slice()): return false
+					if s[11]!=cursor+1: return false
 					continue
 				if op==31: return false
 				if op==3: return status==3 and offset==edits.len and used==position

@@ -37,3 +37,5 @@ return square>1.0e-12	return square>=1.0e-12
 token>=16 and token<26	token>16 and token<26
 start=ends[j-1]	start=0
 length>1.0e-6 and length>1.0e-12*scale	length>=1.0e-6 and length>1.0e-12*scale
+if hl>1.0e-6:	if hl>=1.0e-6:
+if st_resolved(length:,scale:):	if true:

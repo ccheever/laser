@@ -32,6 +32,7 @@ fn put(out:&mut Vec<u8>, bytes:&[u8]) {
 struct Cases {
     normalized: Vec<u8>,
     scratch: Vec<u32>,
+    ordinary: Vec<u8>,
     map: Vec<u64>,
     seen: std::collections::BTreeSet<(u64,u64,u64,u64,u64)>,
     trace: Vec<u8>,
@@ -50,12 +51,18 @@ impl Cases {
         let mut words=[0u64;12];
         let mut name=String::new();
         let mut image=Vec::new();
+        let mut envelope=Vec::new();
         let mut fields=Vec::new();
         let mut extra=0;
         match result {
             Ok(p)=>{
                 image=p.plan().encode();
                 let d=p.declaration();
+                envelope=CollectionPlan::encode(p.plan(),std::slice::from_ref(d)).unwrap();
+                let (rebuilt,bytes)=CollectionPlan::from_plan(p.plan().clone(),d.clone()).unwrap();
+                assert_eq!(p,rebuilt);
+                assert_eq!(bytes,envelope);
+                self.ordinary.resize(image.len(),0);
                 words[7]=p.argument_site_visits() as u64;
                 words[8]=p.argument_instruction_visits() as u64;
                 words[9]=p.projected_order().map_or(u64::MAX,|(id,desc)|id.0 as u64|((desc as u64)<<32));
@@ -90,8 +97,8 @@ impl Cases {
         let mut report=[0;12];
         let mut retries=0;
         loop {
-            let code=ffi::plan_admit_probe(data,reader.into(),purpose.into(),&image,&fields,
-                &mut self.normalized,&mut self.scratch,&mut self.map,&mut report).unwrap();
+            let code=ffi::plan_admit_probe(data,reader.into(),purpose.into(),&image,&envelope,&fields,
+                &mut self.normalized,&mut self.ordinary,&mut self.scratch,&mut self.map,&mut report).unwrap();
             let need=report[3] as usize;
             if code==0 {break}
             retries+=1;
@@ -116,12 +123,15 @@ impl Cases {
             self.trace.extend([reader,purpose]);
             put(&mut self.trace,data);
             put(&mut self.trace,&image);
+            put(&mut self.trace,&envelope);
             self.trace.extend((fields.len() as u32).to_le_bytes());
             for n in fields {self.trace.extend(n.to_le_bytes());}
             for w in words {self.trace.extend(w.to_le_bytes());}
         }
     }
 }
+
+include!("generated.rs");
 
 fn main() {
     let mut cases=Cases::default();
@@ -148,5 +158,5 @@ fn main() {
     let mut out=(cases.seen.len() as u32).to_le_bytes().to_vec();
     out.extend(cases.trace);
     std::fs::write("admit.bin",out).unwrap();
-    println!("[{selected},{distinct},{:?},{}]",cases.counts,cases.seen.len());
+    println!("[{selected},{distinct},{:?},{},{:?}]",cases.counts,cases.seen.len(),generated(&data));
 }

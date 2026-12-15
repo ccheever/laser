@@ -11,6 +11,7 @@ cd "$d"
 grep 'CheckIr sites approved' build.log
 if [[ ${1:-} != bench ]]; then
     bash "$src/oracle/replay.sh" mutations | tee tests.json
+    bash "$src/oracle/wasm.sh"
 fi
 if [[ ${1:-} == k-only ]]; then exit; fi
 if [[ $(uname) == Darwin ]]; then
@@ -28,7 +29,8 @@ if [[ $(uname) == Darwin ]]; then
     for name in scalars clusters pens cache styles units fonts; do cmp "$src/oracle/$name.bin" "$name.bin"; done
     if [[ ${1:-} == diff ]]; then exit; fi
     bash "$src/oracle/suites.sh"
+    bash "$src/oracle/extra.sh"
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'
 fi
-python3 "$src/oracle/evidence.py"
+python3 "$src/oracle/evidence.py" --product

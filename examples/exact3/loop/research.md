@@ -209,3 +209,45 @@ without entering the scheduler. Both test rows stay at zero.
 The other 15 groups own 104 paths. Cargo metadata lists no dependent of
 exact-loop at this pin. The checks cover the lead group and give no
 crate-wide rung 3 evidence. Independent review remains with the coordinator.
+
+## Joining landed groups
+
+All 89 frozen rows with 503 fields passed a cross-file identity test.
+The generator gives each field a different value within its row. The
+consumer constructs the row, the provider accepts and returns it, and
+the consumer compares each field. Both use the same declaration-only
+sibling. The same test ran on native O3, sanitizers, Pilot and compiled
+Wasm. The first combined build had 78 approvals and 40 residual sites
+per target including the scheduler, and its Wasm exports replayed 978
+stored observations. A test import without a call failed with LSR0202.
+The combined harness now passes a LoSpan through each real module and
+checks the return. The result verifies module linkage and record layout.
+Each group still needs its own behavior checks and full integration.
+
+Public functions can import plain records directly. Private functions
+and constants cannot be imported into a separate module. The minimal
+probes gave LSR0203 plus LSR0102 at the use. Keep a group's private
+fragments together. No frozen declaration was moved, renamed or changed.
+
+## Catalog queries in the joined graph
+
+The lead claimed units in 504c96560 before implementation. This adds
+nine portable queries, three partial files and no complete file. See
+[unit findings](units/research.md) for differential results and baseline
+failures. The group has two stock failures in the indexed workspace.
+Only the named passing inputs are used for the query adapter claim. The
+first joined build of schedule and units had 122 approvals and 53 residual
+sites on each target. Its Wasm replay covered both groups' frozen inputs.
+The root coverage file remains specific to schedule. The other ten
+lead-owned rows are in [units/coverage.csv](units/coverage.csv).
+
+## Integration on compiler update 4
+
+The merge at 2cd2451f3 brought in the first published Loop group rows
+and a newer piece-table. The comparison correctly stopped at
+`AssertionError: vendor/piece_table/api.lsrk`. The two differing files
+were api.lsrk and parse.lsrk. I copied the published K files unchanged
+and retained the byte check. Base 006 was already current. No other
+group directory or type change request had arrived. The check now
+compares replay field counts explicitly for Python 3.9 and turns off
+release Cargo LTO for the portable integration build.
