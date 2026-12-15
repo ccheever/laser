@@ -223,6 +223,7 @@ fn repeated_target() -> Plan {
     builder.action("nested", &[], &[], body);
     builder.finish().unwrap()
 }
+mod cases;
 mod vectors;
 fn main() {
     let limit = u32::MAX as usize;
@@ -232,6 +233,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--limits") {
         return vectors::limits();
     }
+    cases::cases(|name, plan| record(name, &plan, None, true));
     record("target", &repeated_target(), None, true);
     record("strings", &strings(), None, true);
     for (i, path) in [
