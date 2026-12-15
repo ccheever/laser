@@ -1,0 +1,31 @@
+// Scope protocol tests observe private continuation state.
+pub fn test_ce_scope() -> bool:
+	var parent: FixedArray[u64, 17]=fixed_new()
+	var child: FixedArray[u64, 17]=fixed_new()
+	parent[0]=1
+	parent[14]=4
+	parent[15]=65535
+	if ce_enter(parent: parent.as_slice(), cut: 3, edit child: child.as_mut_slice())!=7: return false
+	if ce_enter(parent: parent.as_slice(), cut: 4, edit child: child.as_mut_slice())!=0: return false
+	if child[15]!=65536 or child[2]!=1: return false
+	if ce_leave(edit parent: parent.as_mut_slice(), child: child.as_slice()): return false
+	child[0]=2
+	child[9]=13
+	if not ce_leave(edit parent: parent.as_mut_slice(), child: child.as_slice()): return false
+	if parent[9]!=13 or ce_enter(parent: parent.as_slice(), cut: 5, edit child: child.as_mut_slice())!=18: return false
+	parent[2]=64
+	if ce_enter(parent: parent.as_slice(), cut: 5, edit child: child.as_mut_slice())!=11: return false
+	return ce_merge(a: 1, b: 2)==3 and ce_refused(14) and not ce_refused(18)
+
+pub fn test_ce_marker() -> bool:
+	var steps: FixedArray[u64, 8]=fixed_new()
+	var marks: FixedArray[u32, 2]=fixed_new()
+	marks[1]=2
+	let code=b"\x03\x25\x04\x28"
+	if ce_lower(s: code, edit steps: steps.as_mut_slice())!=4: return false
+	if ce_mark_steps(edit steps: steps.as_mut_slice(), wire: code, markers: marks.as_slice())!=0: return false
+	if steps[0]!=0x80010003 or steps[4]!=0x200020004: return false
+	var pair: FixedArray[u64, 2]=fixed_new()
+	pair[0]=steps[2]
+	if not ce_projected_length(slot: 2, index: 10, edit step: pair.as_mut_slice()): return false
+	return pair[0]==0x10000003e and pair[1]==0x20000000a
