@@ -1,0 +1,28 @@
+host[0]==46	host[0]==47
+if order<0: low=mid+1	if order>0: low=mid+1
+b"/verify-"	b"/verify_"
+if (hit>>32)!=0: return -2	if (hit>>32)!=0: return -1
+if end>as_u64(data.len)	if end>=as_u64(data.len)
+if ordinal>=ses_jobs_count(rows)	if ordinal>ses_jobs_count(rows)
+if rows[at+3]==0 and	if rows[at+3]!=0 and
+if accepted: state=1	if accepted: state=2
+return now-start	return now+start
+if within>86400000	if within>=86400000
+if now>=18446744073709551615-delta	if now>18446744073709551615-delta
+if deadline<earliest	if deadline>earliest
+if closed: return 5	if closed: return 1
+rows[p+4]<=deadline	rows[p+4]<deadline
+if deadline<=now	if deadline<now
+if done: return 4	if done: return 3
+waits[dst]=seq	waits[dst]=id
+if tag==4:	if tag==3:
+if request==0:	if request==1:
+if before!=0 or request>2	if before==0 or request>2
+code==10 or code==13	code==9 or code==13
+if not base_whitespace(code)	if base_whitespace(code)
+if guard or not valid	if guard and not valid
+if not cached or not live	if not cached or live
+if host.len>3 and host[3]!=35	if host.len>3 and host[3]==35
+var same=row[0]==kind	var same=row[0]!=kind
+row[6]==end	row[6]!=end
+row[0]=0	row[0]=2
