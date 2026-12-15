@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/collection.rs,913,src,untouched,0,,collections
+contract/lower/src/origin.rs,782,src,untouched,0,,collections
+contract/lower/src/origin/work.rs,216,src,untouched,0,,collections
+contract/lower/tests/origin_lowering.rs,479,test,untouched,0,,collections
+contract/lower/tests/origin_row_kinds.rs,56,test,untouched,0,,collections
+contract/lower/tests/origin_set.rs,158,test,untouched,0,,collections
+contract/lower/tests/served_lowering.rs,983,test,untouched,0,,collections
