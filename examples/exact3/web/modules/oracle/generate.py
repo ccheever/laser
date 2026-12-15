@@ -8,7 +8,10 @@ def compare(run,tmp):
     wire=Path('oracle/wire.rs').read_text().split('fn hex')[0].replace('mod active {','pub mod active {')
     bundle=(src/'world_bundle.rs').read_text()
     bridge=bundle[bundle.index('    #[derive(serde::Deserialize)]'):bundle.index('    let bridge: Bridge')]
-    code=program+'\n'+bridge+'\nmod original {\n'+wire+'''
+    preview=(src/'preview.rs').read_text()
+    (tmp/'original_frame.rs').write_text(preview[preview.index('fn frame_origin('):preview.index('impl Previews {')])
+    (tmp/'adapter_frame.rs').write_text(Path('oracle/adapter/frame.rs').read_text().replace('fn frame_origin(', 'pub(super) fn frame_origin('))
+    code=program+Path('oracle/frames.rs').read_text()+'\n'+bridge+'\nmod original {\n'+wire+'''
     pub fn attach(b: bool, s: String) -> Result<String,String> {
         wire(&Plan{facts:Facts{worlds:Worlds(b)}},s)
     }

@@ -1,0 +1,8 @@
+// Identical export lists cannot distinguish a dynamic import from closed ESM.
+// The Oxc module record supplies the last argument.
+pub fn test_web_modules_repro_local() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=14
+	if web_modules_local_exports(outputs: 1, roster: 0, exports: b"implementation", ends: ends.as_slice(), required: b"", req: ends.as_slice().take(0), imports: 0)!=0: return false
+	return web_modules_local_exports(outputs: 1, roster: 0, exports: b"implementation", ends: ends.as_slice(), required: b"", req: ends.as_slice().take(0), imports: 1)== -7

@@ -45,6 +45,8 @@ impl Results {
 }
 fn main() {
     let mut r = Seed(1241);
+    let mut frames = Results::default();
+    let mut errors = Results::default();
     let mut graphs = Results::default();
     let (mut urls, mut policies, mut messages, mut manifests, mut hooks) = (
         Results::default(),
@@ -137,6 +139,35 @@ fn main() {
             3 => format!("{prefix}{host}{suffix}/{}", r.draw(100000000)),
             _ => format!("{prefix}{host}{suffix}"),
         };
+        let node = frame::NodesRow {
+            handlers: match i % 7 {
+                0 => vec![0],
+                1 => vec![1],
+                2 => vec![0, 1],
+                3 => vec![i as u8],
+                _ => vec![],
+            },
+        };
+        let policy = match (i / 7) % 8 {
+            0 => None,
+            1 => Some("allow-forms"),
+            2 => Some("allow-same-origin"),
+            3 => Some("allow-scripts"),
+            4 => Some("allow-scripts\nallow-same-origin"),
+            5 => Some("invalid"),
+            _ => Some(""),
+        };
+        let p = frame::Plan {
+            partition: i % 23 == 0,
+            kind: match i % 13 {
+                0 => 0,
+                1 => 1,
+                _ => 2,
+            },
+            src: &source,
+            sandbox: policy,
+        };
+        frame::trial(&p, &node, i % 17 != 0, i % 2 == 0, &mut frames);
         let expected = url_origin(&source);
         let got = k::web_preview_origin(source.as_bytes(), &mut dst).unwrap();
         let actual = (got >= 0).then(|| String::from_utf8(dst[..got as usize].to_vec()).unwrap());
@@ -306,7 +337,15 @@ fn main() {
             let j = r.draw(raw.len());
             raw[j] = i as u8;
         }
-        let expected = serde_json::from_slice::<Bridge>(&raw)
+        let decoded = serde_json::from_slice::<Bridge>(&raw);
+        let diagnostic = match &decoded {
+            Err(e) => Some(format!("game/bridge.json: {e}")),
+            Ok(b) if !b.files.iter().any(|s| s == "embed.mjs") => {
+                Some("bridge.json must list embed.mjs".to_owned())
+            }
+            _ => None,
+        };
+        let expected = decoded
             .ok()
             .filter(|b| b.files.iter().any(|s| s == "embed.mjs"))
             .map(|b| (b.files, serde_json::to_string(&b.messages).unwrap()));
@@ -329,6 +368,17 @@ fn main() {
             )
         });
         let bad = expected.is_none();
+        let actual = match n {
+            -10 => Some("bridge.json must list embed.mjs".to_owned()),
+            v if v < 0 => Some(format!("game/bridge.json: invalid game manifest ({n})")),
+            _ => None,
+        };
+        errors.compare(
+            || String::from_utf8_lossy(&raw).into_owned(),
+            diagnostic,
+            actual,
+            bad,
+        );
         manifests.compare(|| format!("{raw:?}"), expected, got, bad);
         let base = if i % 7 == 0 {
             json!(null)
@@ -387,6 +437,8 @@ fn main() {
         let bad = expected.as_ref().is_none_or(|(_, status, _)| *status != 0);
         graphs.compare(|| format!("{value}"), expected, got, bad);
     }
+    frames.report("web_preview_admit");
+    errors.report("web_world_bridge (adapter diagnostic)");
     graphs.report("web_modules_graph");
     urls.report("web_preview_origin");
     policies.report("web_preview_policy");

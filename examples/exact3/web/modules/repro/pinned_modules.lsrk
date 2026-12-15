@@ -1,0 +1,6 @@
+// The pinned fixture must refuse this target before choosing any asset.
+// Calling the already-admitted loader alone cannot make that decision.
+pub fn test_web_modules_repro_pinned() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return web_modules_read(ext: b"local-auth", pkg: b"@exact/local-auth", slice: b"", provider: 0, index: 0, edit dst: dst.as_mut_slice())<0

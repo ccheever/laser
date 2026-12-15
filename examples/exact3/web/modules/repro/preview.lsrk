@@ -1,0 +1,8 @@
+// The URL oracle accepts this RTL domain. This comparison should fail
+// until bidi rules and contextual validation are available.
+pub fn test_web_modules_repro_preview() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let expected=b"https://xn--mgbh0fb.example"
+	let n=web_preview_origin(source: b"https://\xd9\x85\xd8\xab\xd8\xa7\xd9\x84.example", edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

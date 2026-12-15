@@ -1,0 +1,6 @@
+// A snapshot and region selection supply included. The same site can be
+// present on one route and absent on another.
+pub fn test_web_modules_repro_world() -> bool:
+	facets fuel
+	if web_world_on_route(enabled: true, admitted: b"\x01", included: b"\x00"): return false
+	return web_world_on_route(enabled: true, admitted: b"\x01", included: b"\x01")

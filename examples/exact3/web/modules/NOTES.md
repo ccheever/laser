@@ -14,9 +14,14 @@ products Brotli ceiling by six. A source assertion in routes_tests.rs
 also needs the unmodified modules.rs on disk. See oracle/integration.py
 for the private forwarding module used during tests.
 
-The preview admission path must remain experimental. The original
-URL parser rejects malformed encoded domains that pass the ASCII
-grammar. See oracle/origins.tsv and the dedicated section in research.md.
-The lead must also keep the product and dependent checks red. K covers
-the emitters, but route and expression facts, workspace metadata and
-publication are upstream Rust inputs in this experiment.
+The shift and Lean cutpoint errors in the earlier preview assembly
+were fixed in 7fd154fac. The current join verifies on 91ed8193 with
+a u32 shift count and a u64 address. Include idna.lsrk and walk.lsrk
+in lexical order and stage ignore.lsrk from base 006. No shared type
+change is needed.
+
+Keep Rust preview admission. The first eight origin cases now match,
+including malformed encoded domains. Two additional Unicode probes
+still differ. The bundle adapter also loses precise serde diagnostics.
+Route selection, expression facts, workspace metadata, publication and
+source ranges still require upstream owners.

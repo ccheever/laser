@@ -1,0 +1,8 @@
+// Static export resolution happens before the module code writer. Its
+// current ABI consumes the supplied code without resolving ../outside.
+pub fn test_web_modules_repro_import() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var asset: FixedArray[u8, 128]=fixed_new()
+	var written: FixedArray[u32, 1]=fixed_new()
+	return web_modules_local_bundle(slug: b"unit", code: b"import {unit} from '../outside'", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())<0
