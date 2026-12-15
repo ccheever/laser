@@ -184,3 +184,18 @@ printing the absolute path to its eval source in the two workspaces.
 Replacing just those roots with the same marker gave thirteen matches.
 These controls establish that a fixture already fails on stock. They
 cannot certify K independently or turn a failed suite green.
+
+[observed] The shadow token-edit case initially returned no refusal
+for a paired scheme and failed at shadow.rs line 246. Stock passed its
+filtered control. Using the original failing executable without a
+rebuild, I alternated the two test binaries for 15 isolated trials each.
+All 30 passed. Both complete shadow targets then passed all 19 cases
+with two test threads. See oracle/shadow-retries.txt and
+oracle/shadow-both.txt. The cause remains unresolved. The original
+failure counts against the suite.
+
+[observed] The web mechanism matrix passed all ten tests, including the
+single mechanisms and every pair. The named matrix thread recorded
+2,694 measurement requests. ABI trace counts include capacity retries
+and omit work on unnamed worker threads from the named-test breakdown.
+They prove invocation, not complete ownership.

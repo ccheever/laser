@@ -1,0 +1,36 @@
+{
+  "passed": 0,
+  "failed": 5,
+  "ignored": 0,
+  "targets": 1,
+  "exit": 101,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "exact-static-web",
+    "--test",
+    "refusals",
+    "--",
+    "--test-threads=1",
+    "--exact",
+    "refused_reply_and_failure_settle_their_work",
+    "refused_turns_hostless_product",
+    "release_refuses_navigation_with_a_windowed_row_without_a_site",
+    "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+    "seeded_short_resource_recovery_leaves_the_reply_pending"
+  ],
+  "same": [
+    "refusals/release_refuses_navigation_with_a_windowed_row_without_a_site",
+    "refusals/seeded_carrier_without_the_startup_script_refuses_the_routed_case"
+  ],
+  "different": [
+    "refusals/refused_reply_and_failure_settle_their_work",
+    "refusals/refused_turns_hostless_product",
+    "refusals/seeded_short_resource_recovery_leaves_the_reply_pending"
+  ],
+  "missing": []
+}
