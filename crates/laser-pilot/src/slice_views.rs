@@ -116,7 +116,8 @@ impl Val {
             return Err(PilotTrap::Unsupported("expected row values".into()));
         }
         if view.row_origin.is_none() {
-            let index = home().ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
+            let index =
+                home().ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
             view.row_origin = Some((index, source));
         }
         Ok(())
@@ -151,7 +152,8 @@ impl Val {
         if !matches!(self, Self::View(_)) {
             return;
         }
-        let Self::View(SliceView { buffer, range, .. }) = std::mem::replace(self, Self::Unit) else {
+        let Self::View(SliceView { buffer, range, .. }) = std::mem::replace(self, Self::Unit)
+        else {
             unreachable!()
         };
         *self = match Arc::try_unwrap(buffer) {
@@ -230,6 +232,25 @@ pub(super) fn writeback(
         let Ok([dst, src]) = env.get_disjoint_mut([p, c]) else {
             return Err(PilotTrap::Unsupported("invalid slice parent".into()));
         };
+        // @ref LLP 0043.025.011#after-review — this descriptor dies
+        // with the call. Publish its complete owned buffer once, without
+        // detaching a stale snapshot and cloning every record into it.
+        if let Ty::FixedRows { row, len: capacity } = f.locals[p].ty {
+            if !f.locals[c].is_temp
+                || f.locals[c].ty != Ty::RowEdit(row)
+                || changed.is_some()
+                || field.is_some()
+                || offset != 0
+                || aliases.contains_key(&parent)
+                || len != capacity as usize
+                || dst.slice().is_none_or(|v| v.len() != len)
+                || !matches!(src, Val::Slice(rows) if rows.len() == len)
+            {
+                return Err(PilotTrap::Unsupported("inconsistent fixed row edit".into()));
+            }
+            *dst = std::mem::replace(src, Val::Unit);
+            return Ok(());
+        }
         let dst = project(dst, field)?;
         if field.is_some() && (offset != 0 || dst.slice().is_none_or(|v| v.len() != len)) {
             return Err(PilotTrap::Unsupported("invalid direct field extent".into()));
@@ -296,8 +317,11 @@ mod tests {
             let mut call = env[0].clone();
             call.forward_rows(row, || Some(7)).unwrap();
             let mut next = call.clone();
-            next.forward_rows(RecordId(0), || panic!("lost home")).unwrap();
-            let Some(SliceRef::Values(items)) = next.slice() else { panic!() };
+            next.forward_rows(RecordId(0), || panic!("lost home"))
+                .unwrap();
+            let Some(SliceRef::Values(items)) = next.slice() else {
+                panic!()
+            };
             assert_eq!(items.as_ptr(), address);
             let Val::View(view) = next else { panic!() };
             assert_eq!(view.row_origin, Some((7, row)));
