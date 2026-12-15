@@ -11,31 +11,69 @@ and using `for i in 0..<end:` passed with no semantic change. I would
 prefer the original counted loop and a diagnostic naming the modified
 bound. No compiler modification requested.
 
-## Provider and ownership gaps
+## Missing kernel operations
 
-* **bake/tree.rs** builds typed kernel StyleOp values after evaluating
-  expressions, component frames and repeat arms. The CLI group has the
-  ordered child and slot indexes. The declared kernel/style tree group
-  has no ks_style_tree_apply implementation in the merged checkout.
-  The plan/kernel-helpers bridge still places scoped patch handles and
-  typed setters in Rust. These are needed for SetProp, SetStyle and
-  publication with the same failure and journal semantics.
-* **bake/mod.rs** owns the whole lifetime of evaluation, data replies
-  and the projected style tree. The missing tree application above
-  blocks boot and every projection refresh. Core-eval has its own K
-  evaluator, but this group has not joined its callbacks and value
-  leases to a K BakeEval. Rust still owns scope, host reply processing,
-  the slot and resource stores, journal and refreshes. The K schedule,
-  analysis, finite-argument check and preorder walk are independently
-  exercised. They cannot publish a settled CliBakedSession.
-* **bake/layout.rs** needs styled rows, Monospace and LayoutJob. The
-  merged kernel/style plan reserves ks_monospace_measure and the style
-  tree, without those providers in the checkout. The layout/api/jobs
-  job.rs ledger still assigns live cache and receipt publication to
-  Rust. The layout/grid ledger leaves src/lib.rs and src/oof.rs in Rust.
-  Fixed and text leaf sizing uses K. Rust supplies shaping, style
-  lowering, solver and fragment walk. A caller of the lint requests
-  still needs that Rust layout implementation.
+The [kernel interface](../../../kernel/style/README.md) names the
+operations below. Its shared schema supplies records, including
+KsStyleOp, KsStyleTree, KsThemeScope and KsMonospace. None of the
+three functions has a definition in the merged kernel K files.
+Run `python3 repro/check.py` from the bake directory. It checks the
+interface and declarations first, then checks each minimal K caller
+in isolation. Arguments represent row IDs for the probe. The public
+signatures are still to be determined. These are dependency gaps.
+The compiler correctly reports an unresolved call.
+
+| Rust file | Immediately affected block | Lines outside the adapter's replacement spans |
+|---|---|---:|
+| bake/mod.rs | project, 901–918, 18/1,421 (1.3%) | 1,111/1,421 (78.2%) |
+| bake/tree.rs | emit_node, 279–380, 102/419 (24.3%) | 270/419 (64.4%) |
+| bake/layout.rs | text measurement before sizing, 52–58, 7/631 (1.1%) | 540/631 (85.6%) |
+
+The last column counts original physical lines still in the copy,
+including imports, comments and tests. It measures the remaining
+Rust surface, not effort or the share due to one missing operation.
+The replaced ranges in [install.py](oracle/adapter/install.py) are
+59–149 in layout and 36–100, 217–278 and 398–419 in tree. In mod they
+are 232–250, 334–396, 401–455, 562–584, twelve settlement flag writes,
+839–859, 998–1010 and 1100–1203. Replacement spans include glue.
+
+* **mod.rs** needs atomic style tree application with kernel errors.
+  Rust calls `tree.apply(&builder.ops).map_err(BakeRunError::Kernel)?`
+  at line 910 before publishing roots, sites and journal. Without
+  this operation boot and refresh cannot publish a K session. K now
+  supplies scheduling, scope lookups and resource reads. Evaluation,
+  data completions, live value stores and refresh still run in Rust.
+  [Minimal caller](repro/mod.lsrk).
+* **tree.rs** needs a scoped theme binding with restoration across
+  recursive child emission. Rust calls `style::theme::bind` at line
+  309. A tuple value alone cannot install the table for the setters.
+  K now supplies arm and frame choices, the list cap and indexes.
+  Rust evaluates expressions, materializes frames and emits typed
+  style and property operations through the kernel helpers.
+  [Minimal caller](repro/tree.lsrk).
+* **layout.rs** needs a text measurement provider for a paragraph and
+  runs at each axis offer. Rust calls `mono.measure` at lines 55,
+  56 and 58. K computes leaf metrics and lowers dimensions once the
+  measurements and kernel bases are available. Rust still supplies
+  those inputs, lowers the other styles, runs LayoutJob and walks
+  fragments. [Minimal caller](repro/layout.lsrk).
+
+Compiler diagnostics on 9d7587d8 follow in file order.
+
+```text
+check layout.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (117..168): unknown K function `ks_monospace_measure`
+    hint: Declare the function or import it from its defining module.
+check mod.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (119..156): unknown K function `ks_style_tree_apply`
+    hint: Declare the function or import it from its defining module.
+check tree.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
+  [LSR0102] Error line 3:2 (114..149): unknown K function `ks_style_theme_bind`
+    hint: Declare the function or import it from its defining module.
+```
+
+## Incomplete replay
+
 * **tests/it/midi.rs** also exercises command and event compilation,
   grant warnings, driver test-step parsing and JSON. These are separate
   driver, grants and projection responsibilities. The two sent-message

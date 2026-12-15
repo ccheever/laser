@@ -1,0 +1,3 @@
+// bind the tuple's theme for this node and restore it on scope exit
+pub fn cli_repro_bind(entries: u32) -> u32:
+	return ks_style_theme_bind(entries)

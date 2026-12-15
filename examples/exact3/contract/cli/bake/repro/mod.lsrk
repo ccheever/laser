@@ -1,0 +1,3 @@
+// publish a batch of style operations, or return the kernel failure
+pub fn cli_repro_publish(tree, ops: u32) -> u32:
+	return ks_style_tree_apply(tree, ops)
