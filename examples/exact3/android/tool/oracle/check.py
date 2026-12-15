@@ -121,7 +121,11 @@ def compare(exe):
     result=subprocess.run([exe],text=True,capture_output=True)
     print(result.stderr,file=sys.stderr,flush=True)
     result.check_returncode()
-    for key,n in re.findall(r'^COUNT (\w+) (\d+)$',result.stderr,re.M):
+    for line in result.stderr.splitlines():
+        if not line.startswith('COUNT'): continue
+        entry=re.fullmatch(r'COUNT (\w+) (\d+)',line)
+        assert entry, line
+        key,n=entry.groups()
         assert key not in measured and int(n)>=1_000_000,(key,n)
         measured[key]=int(n)
     return result.stdout
@@ -138,6 +142,9 @@ cases=compare(work/'parts')
 if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
 if mode=='vectors': sys.exit()
+if mode=='compare':
+    print(json.dumps(measured,sort_keys=True))
+    sys.exit()
 # A silent early return at the Rust boundary has to fail a real comparison.
 fault=work/'bypass.rs'
 harness=Path('oracle/world.rs').read_text()

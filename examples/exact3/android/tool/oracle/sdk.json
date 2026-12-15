@@ -6,6 +6,10 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "reference": {
     "exit": 0,
+    "selected": [
+      "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
+      "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
+    ],
     "passed": [
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
@@ -13,6 +17,10 @@
   },
   "adapter": {
     "exit": 0,
+    "selected": [
+      "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
+      "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
+    ],
     "passed": [
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"

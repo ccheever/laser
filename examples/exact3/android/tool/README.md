@@ -53,6 +53,7 @@ Export LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, CARGO_TARGET_DIR, LASER_CACHE
 | `./check.sh build` | Build K with Lean and generated ABI without reading a Rust tree. RUST_TREE may be unset. |
 | `./check.sh local` | Replay committed cases under laser test. |
 | `./check.sh mutant` | Isolated replay suitable for kmutate in a copy of the crate. |
+| `./check.sh compare` | Check both native Rust oracles against K and the committed vectors. Print the measured generator counts. |
 | `./check.sh controls` | Run the extra native early-return checks in isolation. The full command also runs these after the original million-input comparisons. |
 | `./check.sh bench` | Print raw paired world-stem samples and record elapsed nanoseconds and process peak RSS in oracle/bench.json. |
 | `./check.sh sdk` | After the full check, run the two normally ignored aapt2 library tests in both recorded binaries. Requires ANDROID_HOME with build-tools 37.0.0 and platform 36 and JAVA_HOME with javap and javac. Writes oracle/sdk.json. |
@@ -75,4 +76,4 @@ For each row in the table use `kmutate FILE --root . --run 'python3 -B oracle/sa
 | symbols.lsrk | symbols |
 | tool.lsrk | tool |
 
-The 1,691 local K implementation lines exclude all 469 vendored sources. The harness adds 2,252 Rust lines, 546 Python lines, 350 K test lines, 13 JavaScript lines and seven shell lines. Adapter scaffolding adds 1,058 Rust lines and 176 Python lines. Generated code stays in the configured scratch directory.
+The 1,691 local K implementation lines exclude all 469 vendored sources. The harness adds 2,252 Rust lines, 553 Python lines, 350 K test lines, 13 JavaScript lines and seven shell lines. Adapter scaffolding adds 1,058 Rust lines and 176 Python lines. Generated code stays in the configured scratch directory.

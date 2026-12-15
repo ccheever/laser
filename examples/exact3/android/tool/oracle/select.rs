@@ -39,7 +39,7 @@ pub fn cases() {
         );
         count += 1;
     }
-    eprintln!("COUNT command {count}\\nCOUNT product {count}");
+    eprintln!("COUNT command {count}\nCOUNT product {count}");
     for s in [
         "",
         "foo",
