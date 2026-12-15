@@ -282,3 +282,16 @@ The dynamic-needle regression changes the middle byte of a local
 array after checking a match and a length mismatch. This distinguishes
 the pre-Update-2 empty-needle compiler behavior. The EXAW comparison
 uses a literal with an explicit short-input guard.
+
+## Save store continuation
+
+The original host read the inhibit flag unconditionally, encoded the
+stem before mkdir, used a single u32 comparison loan and allocated a
+single diagnostic buffer. The revised transaction requests the atomic
+read only for keep. The completion tells the driver when to encode the
+name, release the file on error and set the sticky inhibit flag. It
+preserves the first error over cleanup. K chooses the byte windows and
+compares all chunks of arbitrary-size files. UTF-8 names arrive as Rust
+str. The percent encoder acts on individual bytes even across a scalar
+split. K specifies every part of the error message. The OS shim holds
+the actual lock, path, buffers, atomic and returned Rust allocations.
