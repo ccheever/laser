@@ -1,0 +1,3 @@
+local.lsrk	return letter and not dash	return not dash	test_gr_service_type
+local.lsrk	if cloud: return false	if cloud: return true	test_gr_local_0
+local.lsrk	(v>>24)==127	(v>>24)==126	test_gr_local_1
