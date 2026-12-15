@@ -135,3 +135,12 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub fn lc_key_get(edit slots: Slice[u64], data: Slice[u8], key: LcSpan) -> u64`
 * `pub fn lc_key_see(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, id: u32) -> u32`
 * `pub fn lc_variety_add(edit slots: Slice[u64], data: Slice[u8], key: LcSpan, projection: u32, edit counts: Slice[u32]) -> bool`
+
+## Digest selector
+
+[shared/digests.lsrk](shared/digests.lsrk) Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle.
+
+* `from "shared.lsrk" import LcFrame`
+* `pub fn lc_control_digest_kind(family: Slice[u8]) -> u32`
+* `pub fn lc_digest_project(edit row: LcFrame, mask: bool, words: Slice[i32], zero: u32) -> bool`
+* `pub fn lc_digest_consistent(expected, actual: Slice[u8], unpublished: u32, matched: bool) -> bool`

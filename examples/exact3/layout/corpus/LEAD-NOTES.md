@@ -199,6 +199,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `inline.rs`, `paragraph_edges.rs`.
 * Import `shared/hooks.lsrk` for Frame seed and comparison hooks. Apply stored frame hooks before comparing. Tags 0–3 select unchanged, one-unit clamp error, pixel floor and one-column width. Count newly missing boxes against the baseline separately. Use `lc_seed_frame`, `lc_seed_lost` in `inline.rs`, `seeds.rs`.
 * Import `shared/jobs.lsrk` for Job step and shaping delivery. Drive engine/engine.lsrk lc_engine_solve with each job poll. Keep the outstanding ticket span in K, then deliver shaping replies in order. Codes 0, 1 and 2 mean success, shape error and delivery refusal. Use `lc_job_start`, `lc_job_poll`, `lc_job_reply` in `paragraph_runs.rs`, `text_properties.rs`.
+* Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `inline.rs`, `paragraph_edges.rs`.
 
 ### ledger
 
@@ -209,6 +210,7 @@ The scroll_flex adapter now converts the name and tree returned by lc_flex_gutte
 * Import `shared/visitors.lsrk` for Node predicates and edit visitors. Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes. Use `lc_node_first_empty`, `lc_node_first_text`, `lc_node_clear` in `ledger.rs`, `reduce.rs`.
 * Import `shared/files.lsrk` for Command and file operations. Expand capture and cluster actions over each selected corpus and stop on a failed reply. For atomic_write, the host executes K requests 10–12 for write, rename and cleanup. Operation 13 retains the first error or zero on success. Use `lc_each_command`, `lc_atomic_write`, `lc_file_complete` in `ledger.rs`, `main.rs`, `reduce.rs`, `representatives.rs`.
 * Import `shared/keys.lsrk` for Distinct document and shape keys. Replace the three BTreeSet projections with separate K slot arrays over one immutable byte tape. Use lc_key_get for full-key lookup and lc_key_see for first occurrence. Pass one count per projection and retain the tape until reset. Use `lc_key_get`, `lc_key_see`, `lc_variety_add` in `ledger.rs`.
+* Import `shared/digests.lsrk` for Digest selector. Select the page and observation or page and font inputs for lc_controls_inline_control_digest. For scored_by select original or masked pieces before frames_digest, then check that both verdicts agree. The mask uses a reserved zero rectangle. Use `lc_control_digest_kind`, `lc_digest_project`, `lc_digest_consistent` in `ledger.rs`.
 
 ### position
 
