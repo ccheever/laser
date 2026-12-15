@@ -480,3 +480,24 @@ and directory traversal uses del_entry. The fallback del_ancestor is
 tested portably. Of the eight exports in files.lsrk, six were recorded
 in these runs. The two missing ones, del_bundle and del_lookup, serve
 host.rs, which remains partial.
+
+## Final signed comparison
+
+[observed] 1,404 compared schedules passed. The runner paired one
+successful signed journey and one callback cancellation with 701
+single EIO faults and 701 process deaths. Each side ran a fresh
+restart and retry. The ordinary launch had 701 foreground calls and
+98 restart calls. Cancellation returned StaleRelease after 491
+calls and made 60 on restart. Five schedules required matching multiple
+directory orders. One injected error triggered the same closedir panic
+on both sides.
+
+The comparison normalizes temporary names, descriptor numbers and
+process-dependent metadata. It observes paths and content hashes,
+excluding file modes and file identity after restart. See the earlier
+publication section for the scope of injection. The native integration
+exercised Unix. Three source rows reached rung 3 on this basis. The
+directory, collection and asset implementations use caller-supplied
+storage and primitive host requests. The other seven source rows remain
+partial at rung 2. In particular a request to read a manifest can still
+reach a Rust JSON decoder outside these three files.

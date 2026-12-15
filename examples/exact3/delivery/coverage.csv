@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-delivery/src/assets.rs,237,src,partial,2,assets.lsrk transfer.lsrk files.lsrk,K owns source lookup snapshots receipt checks temporary names I/O order and cursor. Rust lends buffers and performs provider and OS calls.
+delivery/src/assets.rs,237,src,complete,3,assets.lsrk transfer.lsrk files.lsrk,K owns source lookup snapshots receipt checks temporary names I/O order and cursor. Rust lends buffers and performs provider and OS calls.
 delivery/src/boot.rs,592,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk record.lsrk boot_bytes.lsrk,Boot state and marker requests. Rust retains launch handles and serde for BootId Attempt and BootStage.
 delivery/src/boot_tests.rs,52,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
-delivery/src/collection.rs,180,src,partial,2,collection.lsrk directory.lsrk,K orders traversal leases retention canonical checkpoints and failures. Rust holds handles names and backing slots.
+delivery/src/collection.rs,180,src,complete,3,collection.lsrk directory.lsrk,K orders traversal leases retention canonical checkpoints and failures. Rust holds handles names and backing slots.
 delivery/src/directory.rs,214,src,complete,3,directory.lsrk,K requests flags recursion and completions. Rust performs OS calls and holds handles. Unix integrated. Fallback protocol tested in K.
 delivery/src/evolution.rs,355,src,partial,2,wire.lsrk evolution.lsrk,K admission remediation and surface names. Rust retains serde and refusal formatting. Runtime range methods cannot preserve const callers.
 delivery/src/faults.rs,273,src,partial,2,faults.lsrk,K selects archives matches frames and orders queues. Rust owns payload storage and serde of fault archive and telemetry types.
