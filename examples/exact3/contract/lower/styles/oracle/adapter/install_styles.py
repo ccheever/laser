@@ -20,7 +20,9 @@ def replace(text, signature, body):
 def install_styles(lower, tag_data):
     shutil.copyfile(here/'helpers.rs',lower/'lower_style_k.rs')
     shutil.copyfile(here/'computed.rs',lower/'lower_computed_k.rs')
+    shutil.copyfile(here/'choices.rs',lower/'lower_choice_k.rs')
     with (lower/'lib.rs').open('a') as file:
+        file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
         file.write('\nmod lower_style_k;\n')
     for module in ('atoms','decorations','class','atoms/style','shorthands','states','keyframes','type_tokens'):
@@ -56,6 +58,17 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn template_words(', '    crate::lower_style_k::template_words(parts, span)')
     text=replace(text,'fn sides(', '    crate::lower_style_k::sides(name, value)')
     text=replace(text,"fn computed_list<'e>(", "    crate::lower_style_k::computed_list(name, value, body)")
+    text=text.replace('use exact_kernel_style::style::sides as box_sides;', '')
+    text=replace(text,'fn literals(', '    crate::lower_style_k::literals(e)')
+    text=replace(text,'fn portable_literal(', '    crate::lower_style_k::portable_literal(value, name)')
+    text=replace(text,'fn text_box(', '    crate::lower_style_k::text_box(name, text, span)')
+    text=replace(text,'fn timeline(', '    crate::lower_style_k::timeline(name, text, span)')
+    text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
+    text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
+    text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
+    text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
+    text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
     choices=[]
     while tag_data:
         family,k=tag_data[:2]
@@ -87,6 +100,8 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
+    text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()
     literal=re.search(r'^const CL_PRESS_OPACITY_TO: [^=]+=(.*)$',k,re.M)[1]
     value=json.dumps(ast.literal_eval(literal).decode())
@@ -140,6 +155,19 @@ def type_bridge(text):
 
 
 def frame_bridge(text):
+    def method(source, name, body):
+        start=source.index('{', source.index(name))+1
+        end=source.index('\n    }',start)
+        return source[:start]+'\n        '+body+source[end:]
+    text=method(text,'fn diagnostic(self,','display_limit(self, span)')
+    text=method(text,'fn visit(&mut self,', 'charge(self, 0, count)')
+    text=method(text,'fn check_string<const SVG:', """#[cfg(test)]
+        if self.skip_string_limit {
+            return Some(());
+        }
+        charge(self, 1 + u32::from(SVG), len)""")
+    text=text.replace('steps: FOLD_STEPS,','steps: cl_ffi::cl_styles_fold_budget().unwrap() as usize,')
+    text+='\n'+(here/'budget.rs').read_text()
     return replace(text,'fn tokens(','''
     use contract_syntax::{Expr,Span};
     let mut stream=crate::tags::attrs::Stream::new();

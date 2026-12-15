@@ -3,9 +3,9 @@ fn tokens_cases(){
     fn descriptor<K>(s:&'static str,kind:u32) {
         let t=tokens::Token::<K>::new(s);
         let ids=vec!["", "space.md","a","雪","text","0"];
-        let index=ids.iter().position(|x|*x==t.name).unwrap() as u32;
+        let index=ids.iter().position(|x|*x==s).unwrap() as u32;
         let mut x=index.to_le_bytes().to_vec();x.extend(kind.to_le_bytes());
-        let mut out=(ids.iter().position(|x|*x==s).unwrap() as u32).to_le_bytes().to_vec();
+        let mut out=(ids.iter().position(|x|*x==t.name).unwrap() as u32).to_le_bytes().to_vec();
         out.extend(kind.to_le_bytes());row_bytes(28,s,&x,out);
     }
     for s in ["","a","space.md","雪","text","0"]{

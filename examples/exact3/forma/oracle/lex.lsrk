@@ -105,6 +105,13 @@ pub fn test_forma_lex_loans() -> bool:
 pub fn test_forma_lex_boundaries() -> bool:
 	var rows: FixedArray[u32,2]=fixed_new()
 	var dst: FixedArray[u8,3]=fixed_new()
+	if forma_previous(b"")!=0xffffffff: return false
+	if forma_previous(b"a")!=97: return false
+	if forma_previous(b"a\xc2\x80")!=128: return false
+	if forma_previous(b"a\xe9\x9b\xaa")!=0x96ea: return false
+	if forma_previous(b"a\xf0\x9f\x90\xbb")!=0x1f43b: return false
+	if forma_next(s: b"\x80", at: 0)!=base_scalar(s: b"\x80", at: 0): return false
+	if forma_rewrite_overflow(4294967295) or not forma_rewrite_overflow(4294967296): return false
 	if forma_after_line(at: 0xffffffff, end: 0xffffffff)!=0xffffffff: return false
 	if forma_after_line(at: 8, end: 9)!=9 or forma_after_line(at: 9, end: 9)!=9: return false
 	if forma_words(s: b"\xff", edit rows: rows.as_mut_slice())!=0xffffffffffffffff: return false

@@ -16,7 +16,14 @@ fields, ranks hits, limits the index, recognizes blocks, builds marks,
 outline records and links, and emits error pages. Binding loop limits before
 a loop proved more reliable than reading a slice element in the range.
 
-The absent terminal interface stays in Rust. The adapter performs directory and file calls, normalizes path components,
+K now issues directory open, next, stat, read, close, publish and
+discard requests. A read failure yields an empty body in a scan and
+an error page on a direct read. Acquiring the cache before a failed
+explicit read could leave a stale snapshot. A private test checks
+the order, including cancellation. K writes the four-word sort rows
+and selects cache hits and fallback probes for links.
+
+The generated terminal interface stays in Rust. The adapter performs directory and file calls, normalizes path components,
 retains scanned Entry storage, handles symlinks, assembles segment loans
 and marshals plan values. K assigns cache slots by exact component bytes,
 selects the current file and neighbors, and emits index and page records.
@@ -51,6 +58,31 @@ The projection vectors use Rust fields for individual page parts. The
 native adapter replays the same full requests and checks the resulting
 vectors. Fixtures cover missing and unreadable pages, the 120-item limit
 and column padding. They do not prove all rich-text segment combinations.
+
+## Markdown integration
+
+After the dependency refresh, all three original reader tests failed
+with ParseIntError InvalidDigit at the piece decoder. The new word stream
+uses one minus sign for an absent source range. Consume that marker or
+the two range words, then read the optional atom payload separately.
+The original terminal tests exercise the absent-source path.
+
+## Additional checks
+
+The generated Rust oracle compares one million numeric prefix parses
+and one million occurrence counts, including overflow and empty segments.
+The corpus mutation run exposed gaps around invalid UTF-8, a nine-byte
+filename, key prefixes, rank order, zero remaining credit and short credit.
+These now have K tests. A forced match on a mismatch gives zero progress
+in llp_count. A timeout in the mutation log is recorded separately from
+a value rejection.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
 
 ## Results at the pin
 

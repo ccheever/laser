@@ -31,6 +31,21 @@ def evaluator():
     return "\n".join(chunks)
 
 
+def clock_helpers(root):
+    """Use the same clock declarations as the whole-plan join."""
+    import re
+    source = (root / "../clocks/timers.lsrk").read_text()
+    blocks = re.split(r"(?=^(?:pub )?(?:fn|const) )", source, flags=re.M)
+    names = ("CP_CLOCKS_INF CP_CLOCKS_FRAME CP_CLOCKS_CHANGE CP_CLOCKS_GATE CP_CLOCKS_KEY "
+             "cp_clocks_finite cp_clocks_interval cp_clocks_valid cp_clocks_set cp_clocks_init "
+             "cp_clocks_key cp_clocks_same_key cp_gate_step")
+    selected = []
+    for name in names.split():
+        block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|const) " + name + r"\b", b)]
+        selected.append(block.replace("@export_abi\n", ""))
+    return "\n".join(selected)
+
+
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
@@ -38,6 +53,7 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
+    chunks.append(clock_helpers(root))
     for path in fragments:
         if path != "owner.lsrk":
             chunks.append("\n".join(line for line in (root / path).read_text().splitlines()
@@ -71,7 +87,8 @@ def tests(data):
 def portable(data):
     # Scalar projection of the same launches and modal requests. There
     # is no arena in the standalone wasm module.
-    source = Path("clock.lsrk").read_text() + Path("turns.lsrk").read_text()
+    source = ('from "clock.lsrk" import cp_session_launchable, cp_session_mount\n'
+              'from "turns.lsrk" import cp_session_bounds\n')
     lines = ["pub fn test_cp_portable() -> bool:", "\tfacets no_gc, fuel",
              "\tvar msg: FixedArray[u64,10]=fixed_new()"]
     mounted = {}

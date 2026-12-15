@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+relations.lsrk	35	1	code!=0	false	refused	13	if code!=0:
+relations.lsrk	63	1	id==0	true	refused	7	if id==0: return 0

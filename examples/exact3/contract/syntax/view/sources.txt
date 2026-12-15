@@ -10,4 +10,10 @@ states.lsrk
 blocks.lsrk
 imports.lsrk
 members.lsrk
+view.lsrk
+regions.lsrk
+function.lsrk
+assertions.lsrk
+style.lsrk
+api.lsrk
 entry.lsrk

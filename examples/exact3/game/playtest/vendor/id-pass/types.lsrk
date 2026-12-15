@@ -21,3 +21,83 @@ record IdpMask:
 	w: u32
 	h: u32
 	cutoff: u32
+
+record IdpFrame:
+	next: u32
+	offset: u32
+	commands: u32
+	prepared: u32
+	status: u32
+
+record IdpDraw:
+	uniform: u32
+	vertex: u32
+	index: u32
+	mask: u32
+	view: u32
+	group: u32
+	vbytes: u32
+	ibytes: u32
+
+// Handles use the device wire order, index then generation.
+record IdpTargetSpec:
+	width: u32
+	height: u32
+	texture: u64
+	view: u64
+	readback: u64
+
+// IdError is a tagged value. The producer payload is an offset into the
+// producer loan. Device formats are handles into the caller's format list.
+record IdpError:
+	tag: u32
+	a: u64
+	b: u64
+	c: u32
+	d: u32
+	offset: u32
+	length: u32
+
+record IdpTable:
+	ranges: u32
+	names: u32
+	rows: u32
+	keys: u32
+
+record IdpPredicate:
+	request: u32
+	slot: u32
+
+record IdpAudit:
+	request: u32
+	index: u32
+	found: u32
+	extent: u32
+
+record IdpVisibility:
+	tag: u32
+	count: u32
+	hit: u32
+	translucent: u32
+	total: u64
+
+record IdpScene:
+	width: u32
+	height: u32
+	base: u32
+	generation: u32
+	readback: u64
+
+record IdpUpload:
+	uniform: u32
+	vertex: u32
+	index: u32
+	mask: u32
+	view: u32
+	group: u32
+	vbytes: u32
+	ibytes: u32
+	at: u32
+	mw: u32
+	mh: u32
+	length: u32

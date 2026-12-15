@@ -9,6 +9,24 @@ until linked evidence covers its Rust file. Rust re-exports appear once.
 Fields of exchange records follow [shared.lsrk](shared.lsrk). Scalar copies
 have value semantics, and debug-only counters stay conditional.
 
+## Implemented boundary
+
+The lead's core group covers four Rust source files and one test file,
+816 lines in total. See [evidence](evidence.json) and the
+[calling convention](PLAN.md#core-calls-available-now).
+
+| Owner | What K decides | Storage and release |
+|---|---|---|
+| Wire conversion | All 17 enum translations and both usage masks | Pure values. No retained memory. |
+| Adapter profile | Extension request order, promotion, features, enabled names, limits, grant and diagnostic bytes | Caller lends the immutable inputs, ordered answers and output buffers. K publishes a complete profile on success. |
+| Pass bindings | Fixed slots, sparse ordering, equality, reservation and rollback | K owns one arena per namespace. Destroy the owner at the end of the pass. |
+| Chain timing | Tag issuance, ten-record FIFO, deadlines, expiry, reports and eviction | Caller lends 32 words for the life of a chain. K owns their interpretation. Drain before release. |
+
+The Rust overlay maps typed values to words and executes requested extension
+lookups. The bridge instruments successful generated calls to distinguish
+tests that reach K from tests that only compile. Shipping code and physical
+device creation, submission and cleanup outside these rows remain in Rust.
+
 ## Public surface
 
 Names in the middle column are K functions, rows or operations on the given
@@ -53,18 +71,38 @@ operation and return a completion as specified in the plan.
 
 ## Reproduce
 
-Set RUST_TREE to the pinned Exact3 copy and supply LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and K_PIN from the build
-environment. Run `./check.sh` here for evidence and `./check.sh bench` for
-paired measurements. The baseline workload is a fixed sequence of mixed
-texture usage conversions. Compare checksums before interpreting timings.
-Report individual elapsed nanoseconds, alternating order and peak process RSS.
-No shipping performance conclusion follows from this microbenchmark.
+Use the environment's LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
+the pinned Exact3 copy if the environment does not already provide its
+location. Use Python 3.10 or newer, Cargo with the offline registry,
+kmutate and the native toolchain. On macOS the check prefers an installed
+SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 
-## Dependencies
+| Command | Scope |
+|---|---|
+| ./check.sh | Check all group assignments and lead coverage, compare a fresh Rust capture, build both libraries with Lean, run stock and adapter tests, replay on three K builds, run mutations and write evidence.json. |
+| ./check.sh test | Build K and replay committed vectors without the Rust tree. |
+| ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
+| ./check.sh mutations | Run all four kmutate campaigns and the 15 targeted changes against the committed vectors. |
+| ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
+| ./check.sh record | Deliberately refresh oracle/vectors from the Rust reference. Review any change before committing. |
 
-The vendor directory contains unchanged production K snapshots with their
-dependency subtrees. See its revisions file. The Rust harness and adapter
-are scaffolding and receive no K credit. The first slice has 213 lines of oracle and benchmark code,
-with no integrated adapter yet. The host retains Vulkan, allocation API, window, file and
-thread calls. Per-file coverage records which decisions have moved.
+Linux additionally runs the gpu-census workspace tests and requires a
+completed K selection call. This needs the qualification driver, validator
+and the dependent's build prerequisites. The Rust library is absent on
+macOS and wasm32. When the Android Rust target is installed the runner
+also checks the library and two dependent interfaces. It records upstream
+Android test build failures separately, failing on a divergence between
+stock and overlay. These cross-checks execute no Android code.
+
+## Dependencies and size
+
+[Vendor revisions](vendor-revisions.tsv) pin the device and manifest K
+trees and the base snapshot 005 radix formatter. No local stand-in is in
+use. Only the device bit predicate and radix helper are needed by core.
+
+There are 401 lines of K implementation, 487 lines of shared integer
+declarations and 4,722 vendored K lines. Excluded scaffolding consists
+of 451 Rust lines and 11 K lines in oracle/adapter, 770 Rust lines,
+164 K lines and 545 Python lines directly in oracle, and 22 shell lines.
+Counts are physical lines and exclude generated bindings and data.

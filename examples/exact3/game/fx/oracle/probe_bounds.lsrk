@@ -1,0 +1,150 @@
+// Equality at each ordering level and exact exhaustion of both budgets.
+pub fn test_fx_order_ties() -> bool:
+	var a: FixedArray[u32, 16]=fixed_new()
+	var o: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	var ragged: FixedArray[u32, 17]=fixed_new()
+	if fx_admission(rows: a.as_slice(), keys: b"", slots: 0, rings: 0, edit order: short.as_mut_slice())!=0xffffffff: return false
+	if fx_admission(rows: ragged.as_slice(), keys: b"", slots: 0, rings: 0, edit order: o.as_mut_slice())!=0xffffffff: return false
+	a[1]=7
+	a[9]=7
+	a[2]=3
+	a[10]=3
+	a[5]=12
+	a[13]=12
+	if fx_before(rows: a.as_slice(), keys: b"", x: 1, y: 0): return false
+	a[13]=11
+	if not fx_before(rows: a.as_slice(), keys: b"", x: 1, y: 0): return false
+	a[10]=9
+	if fx_before(rows: a.as_slice(), keys: b"", x: 1, y: 0): return false
+	a[10]=3
+	a[11]=1
+	a[4]=1
+	a[12]=1
+	return not fx_before(rows: a.as_slice(), keys: b"ab", x: 1, y: 0)
+
+pub fn test_fx_word_endpoints() -> bool:
+	return fx_word(57) and fx_word(90) and fx_word(122) and not fx_word(123)
+
+pub fn test_fx_fractional_period() -> bool:
+	if fx_slot(tlo: 1, thi: 0, phase: 5, slo: 0, shi: 0, start_phase: 0, ulo: 0, uhi: 0, ended: false, offset: 262, period: 513, burst: false, quotient: false)!=0xffffffff: return false
+	if fx_slot(tlo: 1, thi: 0, phase: 6, slo: 0, shi: 0, start_phase: 0, ulo: 0, uhi: 0, ended: false, offset: 262, period: 513, burst: false, quotient: true)!=0: return false
+	return fx_slot(tlo: 2, thi: 0, phase: 0, slo: 0, shi: 0, start_phase: 0, ulo: 0, uhi: 0, ended: false, offset: 0, period: 513, burst: true, quotient: false)==512
+
+fn fx_particle_boundary(e, meta, g, p, h: Slice[u32], tick: u64, edit dst: Slice[u32]) -> u32:
+	return fx_particle(e:, meta:, g:, a: 0, b: 0, key: b"", pose: p, h:, dimensions: 3, slot: 0, tick:, phase: 0, edit dst:)
+
+pub fn test_fx_birth_transform() -> bool:
+	var a: FixedArray[u32, 32]=fixed_new()
+	var meta: FixedArray[u32, 7]=fixed_new()
+	var h: FixedArray[u32, 124]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	var g: FixedArray[u32, 19]=fixed_new()
+	var dst: FixedArray[u32, 16]=fixed_new()
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	let _=fx_effect(count: 0, rate: 0x41f00000, edit dst: a.as_mut_slice())
+	a[6]=0x3f800000
+	if fx_compile(e: a.as_slice(), hz: 60, cells: 1, valid: true, edit dst: meta.as_mut_slice())!=0: return false
+	if not fx_setup(edit h: h.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	if not fx_add_sample(edit h: h.as_mut_slice(), tick: 0, x: 1, density: 65536): return false
+	let _=fx_emit(id: 0, burst: false, edit g: g.as_mut_slice())
+	let _=fx_identity(edit pose: pose.as_mut_slice(), x: 2)
+	let saved=h.as_slice()
+	let m=meta.as_slice()
+	let now=g.as_slice()
+	let p=pose.as_slice()
+	let short=saved.take(0)
+	if fx_particle_boundary(e: a.as_slice(), meta: m, g: now, p:, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=1 or dst[5]!=0x40000000: return false
+	a[27]=1
+	let e=a.as_slice()
+	if fx_particle_boundary(e:, meta: m, g: now, p:, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=1 or dst[5]!=0x3f800000: return false
+	if fx_particle_boundary(e:, meta: m, g: now, p:, h: saved, tick: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_particle_boundary(e: short, meta: m, g: now, p:, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=99: return false
+	if fx_particle_boundary(e:, meta: short, g: now, p:, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=99: return false
+	if fx_particle_boundary(e:, meta: m, g: short, p:, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=99: return false
+	if fx_particle_boundary(e:, meta: m, g: now, p: short, h: saved, tick: 0, edit dst: dst.as_mut_slice())!=99: return false
+	return fx_particle_boundary(e:, meta: m, g: now, p:, h: saved, tick: 0, edit dst: tiny.as_mut_slice())==99
+
+pub fn test_fx_raw_history_commands() -> bool:
+	var a: FixedArray[u32, 124]=fixed_new()
+	var src: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 18]=fixed_new()
+	var small: FixedArray[u8, 63]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if not fx_setup(edit h: a.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	src[0]=0x40000000
+	if not fx_change(edit h: a.as_mut_slice(), op: 1, tick: 2, density: 8, broke: false, src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if not fx_change(edit h: a.as_mut_slice(), op: 5, tick: 2, density: 1, broke: false, src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[4]!=0 or dst[14]!=8 or dst[16]!=2: return false
+	src[2]=6
+	src[14]=31
+	src[15]=4
+	if not fx_change(edit h: a.as_mut_slice(), op: 6, tick: 3, density: 9, broke: false, src: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if not fx_query(h: a.as_slice(), tick: 3, phase: 0, density: 1, pose: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[14]!=31: return false
+	if fx_entry_payload(tick: 3, source: 6, pose: src.as_slice(), density: 7, sample: false, broke: false, edit dst: small.as_mut_slice()): return false
+	if not fx_entry_payload(tick: 3, source: 6, pose: src.as_slice(), density: 7, sample: false, broke: false, edit dst: buf.as_mut_slice()): return false
+	return buf[60]==4 and buf[8]==6
+
+pub fn test_fx_shader_limits() -> bool:
+	var src: FixedArray[u8, 16385]=fixed_new()
+	var dst: FixedArray[u8, 16385]=fixed_new()
+	let input=src.as_slice()
+	if fx_shader(mix: b"", sampling: b"", definition: input, kind: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"", definition: input.take(16384), kind: 0, edit dst: dst.as_mut_slice())!=16384: return false
+	return true
+
+pub fn test_fx_shader_short() -> bool:
+	var exact: FixedArray[u8, 6826]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	if fx_shader(mix: FX_MIX, sampling: FX_SAMPLING, definition: FX_DEF, kind: 2, edit dst: exact.as_mut_slice())!=6826: return false
+	if fx_shader(mix: FX_MIX, sampling: FX_SAMPLING, definition: FX_DEF, kind: 2, edit dst: short.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"", definition: b"xyz", kind: 0, edit dst: short.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_fx_shader_missing() -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if fx_shader(mix: b"", sampling: b"fn exact_track_past fn exact_track_ease fn exact_track_units fn exact_track_f32", definition: b"x", kind: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"fn exact_track_started fn exact_track_ease fn exact_track_units fn exact_track_f32", definition: b"x", kind: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"fn exact_track_started fn exact_track_past fn exact_track_units fn exact_track_f32", definition: b"x", kind: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if fx_shader(mix: b"", sampling: b"fn exact_track_started fn exact_track_past fn exact_track_ease fn exact_track_f32", definition: b"x", kind: 2, edit dst: dst.as_mut_slice())!=0: return false
+	return fx_shader(mix: b"", sampling: b"fn exact_track_started fn exact_track_past fn exact_track_ease fn exact_track_units", definition: b"x", kind: 2, edit dst: dst.as_mut_slice())==0
+
+pub fn test_fx_history_edges() -> bool:
+	if fx_plus(a: 7, b: 0)!=7: return false
+	if f32_to_bits(fx_ticks(0xffffffffffffffff))!=0x5f800000: return false
+	if f32_to_bits(fx_ticks(0x20000020000001))!=0x5a000001: return false
+	var ring: FixedArray[u32, 124]=fixed_new()
+	if fx_setup(edit h: ring.as_mut_slice(), life: 3601, depth: 0, points: 0, spacing: 0.0): return false
+	if fx_setup(edit h: ring.as_mut_slice(), life: 6, depth: 2, points: 0, spacing: 0.0): return false
+	if not fx_set64(edit h: ring.as_mut_slice(), p: 2, x: 7): return false
+	if not fx_save_pose(edit h: ring.as_mut_slice(), p: 4, a: gm_pose_identity()): return false
+	if not fx_setup(edit h: ring.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	var entry=FxEntry(tick: 0, source: 0, pose: gm_pose_identity(), density: 7, flags: 7)
+	if not fx_sample(edit h: ring.as_mut_slice(), a: entry, local: false): return false
+	entry.flags=5
+	if not fx_sample(edit h: ring.as_mut_slice(), a: entry, local: false): return false
+	if ring[10]!=1 or ring[63]!=5: return false
+	if not fx_restore(edit h: ring.as_mut_slice(), tick: 0, present: true): return false
+	if ring[63]!=5: return false
+	entry.tick=4
+	entry.source=4
+	if not fx_sample(edit h: ring.as_mut_slice(), a: entry, local: false): return false
+	return ring[47]==5 and ring[10]==3
+
+pub fn test_fx_history_sources() -> bool:
+	if f32_to_bits(fx_ticks(4294967297))!=0x4f800000: return false
+	var ring: FixedArray[u32, 124]=fixed_new()
+	if not fx_setup(edit h: ring.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	var a=FxEntry(tick: 0, source: 0, pose: gm_pose_identity(), density: 7, flags: 5)
+	if not fx_advance(edit h: ring.as_mut_slice(), a:): return false
+	for i in 0..<4:
+		a.tick=as_u64(i)
+		a.source=as_u64(i)
+		if i==3: a.density=9
+		if not fx_sample(edit h: ring.as_mut_slice(), a:, local: false): return false
+		if ring[10]!=i+1: return false
+	if ring[66]!=1 or ring[82]!=2: return false
+	if not fx_keep(edit h: ring.as_mut_slice(), a:): return false
+	if not fx_restore(edit h: ring.as_mut_slice(), tick: 3, present: true): return false
+	return ring[47]==5

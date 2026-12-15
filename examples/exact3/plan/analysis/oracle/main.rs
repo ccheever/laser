@@ -8,7 +8,11 @@ impl Cases {
     }
     fn case(&mut self, op: u32, input: impl AsRef<[u8]>, expected: impl AsRef<[u8]>) {
         let (s, d) = (input.as_ref(), expected.as_ref());
-        for v in [op, s.len() as u32, d.len() as u32] {
+        for v in [
+            op,
+            u32::try_from(s.len()).unwrap(),
+            u32::try_from(d.len()).unwrap(),
+        ] {
             self.0.write_all(&v.to_le_bytes()).unwrap()
         }
         self.0.write_all(s).unwrap();
@@ -97,7 +101,7 @@ fn page() {
 }
 mod device;
 fn put(b: &mut Vec<u8>, s: &str) {
-    b.extend((s.len() as u32).to_le_bytes());
+    b.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
     b.extend(s.as_bytes())
 }
 mod delivery;
@@ -231,6 +235,11 @@ fn viewport() {
         }
     }
     for (x, y, c, r, g) in [
+        (0., 0., 0, 0, f64::NAN),
+        (0., 0., u32::MAX, 2, -1.),
+        (0., 0., 1, 1, 1.),
+        (100., 100., 1, 2, 100.),
+        (0., 0., 134217728, 1, 0.),
         (951., 669., 1, 1, 40.),
         (951., 669., 2, 1, 40.),
         (100., 100., 2, 2, 0.),

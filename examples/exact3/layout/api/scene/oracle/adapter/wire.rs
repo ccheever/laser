@@ -122,10 +122,13 @@ pub fn row(f: &Fragment, dir: usize) -> [u64; 26] {
     );
     r[..5].copy_from_slice(&[
         node(f.node),
-        pack(f.index, f.key.0.0),
-        f.key.1.0,
+        pack(f.index, f.key.0 .0),
+        f.key.1 .0,
         g[0],
-        pack(dir.try_into().unwrap(), f.children.len() as u32),
+        pack(
+            dir.try_into().unwrap(),
+            f.children.len().try_into().unwrap(),
+        ),
     ]);
     r[5..19].copy_from_slice(&g[1..]);
     r[19..].copy_from_slice(&[
@@ -142,13 +145,22 @@ pub fn row(f: &Fragment, dir: usize) -> [u64; 26] {
     ]);
     r
 }
+pub fn words(n: usize, stride: usize) -> usize {
+    let count = n.checked_mul(stride).unwrap();
+    u32::try_from(count).expect("scene loan exceeds u32") as usize
+}
 pub fn view(a: &FragmentArena) -> (Vec<u64>, Vec<u64>) {
     let mut rows = vec![];
     let mut edges = vec![];
     for (id, (f, _)) in a.store.borrow().fragments.iter() {
-        let at = id as usize * 26;
+        let end = words(usize::try_from(id).unwrap().checked_add(1).unwrap(), 26);
+        let at = end - 26;
         if rows.len() < at + 26 {
-            rows.resize(at + 26, 0)
+            let old = rows.len();
+            rows.resize(end, 0);
+            for hole in rows[old..at].chunks_exact_mut(26) {
+                hole[4] = u64::MAX;
+            }
         }
         rows[at..at + 26].copy_from_slice(&row(f, edges.len()));
         for (i, c) in f.children.iter().enumerate() {
@@ -226,7 +238,7 @@ pub fn read(r: &[u64]) -> (SceneKey, SceneRecord) {
             placement: Placement {
                 parent: some(r[4]).map(|i| (key(r[3]), i)),
                 offset: point(r[5]),
-                ordinal: r[6] as usize,
+                ordinal: r[6].try_into().unwrap(),
             },
         },
     )
@@ -259,9 +271,9 @@ pub fn walk(
 ) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
     let (rows, edges) = view(a);
     let n = 1 + edges.len() / 3;
-    let mut records = vec![0; n * 22];
-    let mut pos = vec![0; n * 3];
-    let mut map = vec![0; n * 2];
+    let mut records = vec![0; words(n, 22)];
+    let mut pos = vec![0; words(n, 3)];
+    let mut map = vec![0; words(n, 2)];
     let [x, y] = origin.unwrap_or_default();
     let call = if origin.is_some() {
         scene_k::la_absolute_boxes
@@ -274,13 +286,13 @@ pub fn walk(
         root.0,
         x.raw(),
         y.raw(),
-        &mut vec![0; n * 5],
+        &mut vec![0; words(n, 5)],
         &mut map,
         &mut records,
         &mut pos,
     )
     .unwrap();
-    assert_ne!(count, NONE);
+    assert!(count != NONE, "unknown fragment");
     records.truncate(count as usize * 22);
     (records, pos, map)
 }

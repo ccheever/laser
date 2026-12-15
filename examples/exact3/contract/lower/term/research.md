@@ -35,7 +35,7 @@ the 12 CLI termination cases with EXACT_ROOT pointing at scratch. The
 full CLI run failed in six targets, including the wire snapshots, cost
 and a stack overflow. See the final results below for retests.
 
-## Final differential
+## First differential before the audit
 
 The pins and binary digest are in evidence.json. oracle/harvest.py lifts
 the constructors from the Rust unit tests and both remedy source strings.
@@ -74,7 +74,7 @@ whole Plan projection, copies cells before warning retries and allocates
 Rust results. Those costs matter at this boundary. No zero-copy or
 end-to-end speed claim follows from the small benchmark.
 
-## Faults
+## First mutation sample
 
 One kmutate sample per implementation file at seed 1254 is deliberately
 small. Ten changed Wasm outputs were caught by assertions. The render
@@ -94,7 +94,7 @@ other conditions unmutated. Correctness evidence is weakest on rare
 combinations of type, scope, navigation flags and VM operations. A
 malformed bytecode stream is outside the admitted Plan contract.
 
-## Paired admission baseline
+## First paired admission baseline
 
 Run `./check.sh bench` for 20,000 passes over the same 62 SiteBounds per
 sample, alternating which implementation runs first. Each side admitted
@@ -163,7 +163,7 @@ adapter. It does not certify the rest of the multi-group port.
 At d2870c951 the default aggregate had eight diagnostics, including
 unknown base_float, base_map_bytes, plan_is_portable_asset_path and
 sha256_digest. A scratch assembly including the four modules identified
-in NOTES.md passed laser check with zero diagnostics. The native import
+in the earlier notes passed laser check with zero diagnostics. The native import
 update does not eliminate this group's join because calls pass ClScope
 and other records and Wasm uses the single module.
 
@@ -183,3 +183,136 @@ before the stack overflow. No complete pass count is available for
 that aborted target. Two unused imports in the harvested constructor
 fragment produce rustc warnings (PropId and BindingKind). They come
 from copying the Rust setup verbatim.
+
+## Independent checkout audit
+
+The audit uses the same Plan and bytecode prefix on each host. The
+contract/lower entry in SILENT-FINDINGS lists six unchecked invariants
+and two false alarms, with no real or void-result hit. There is no
+invariant statement or f32 in the term join. The vendored route and
+device loops in that report are outside this join and assignment.
+
+The first archive run exposed a harness problem. Node 26 printed
+`AssertionError [ERR_ASSERTION]: 190 !== 232` and stalled during shutdown
+after the warnings mutation. I stopped the two stalled Node processes.
+Both binaries returned status 1 with the same mismatch with Wasm tier-up
+disabled. The recorded mutation run uses that option and requires the
+exit status and assertion, a named K test failure, or the specific
+invalid-range parser diagnostic. An unexpected compiler, runtime or
+timeout failure does not count as a successful refusal.
+
+The committed K is the source of both builds. The adapter invokes the K
+constructors, warning variants and projections directly. It converts
+statuses 2 and 5 into a capacity retry and a rejected projection panic
+respectively. The test-only replacement API also rejects offsets that
+are inside the buffer but do not name a published site. The private
+tests exercise invalid mode and seed before capacity, a failed generation
+before warning formatting, a cycle, exact fit and one short, a repeated
+replacement, and 23 required references, 14 optional references and 36
+ranges around their limits. The word conversion tests cover u32::MAX,
+one more and usize::MAX without allocating huge vectors. The adapter
+checks dimensions before sending them through the ABI. Packed bit fields
+and enum discriminants are separate from those conversions.
+
+The release Rust driver gets rlibs and search paths from Cargo JSON on
+each run. The evidence takes the compiler pin from the environment,
+hashes the binary, and records the rustc version command. An independent
+library run with RUST_TREE unset reads only K and committed vectors.
+Host verification here is macOS arm64. The Linux linker fallback and
+GNU time branch have not been run on this machine.
+
+The starting checkout passed the 91-case differential and Cargo suites
+on 378c10b8. After the additional edge tests, one run straddled a compiler
+rollout. A subsequent launch read the old environment three seconds
+before the pin changed, with the new binary already installed. I stopped
+that launch during mutation sampling. No counts from either transitional
+run were used to populate the new evidence. I merged 9a723f226 and ran
+from a fresh git archive of 19f789161 on 2f0700f0. The join includes
+the same 13 term sources and seven shared files. Removing term/base.txt
+allows the lead to supply the prefix once. The new 139-file combined
+assembly passed laser check with zero diagnostics.
+
+### Updated admission baseline
+
+The archive benchmark on 2f0700f0 used the same 62 rows, 20,000 loops
+and alternating order as above. Each side admitted 780,000 rows per
+sample. Values are nanoseconds for 1.24 million calls.
+
+| Rust | K through ABI |
+|---:|---:|
+|492916|1515625|
+|508958|1526375|
+|514916|1532792|
+|501542|1524291|
+|514750|3060042|
+|658041|1439125|
+|9452916|1533125|
+|507792|1511334|
+|529459|1539000|
+
+The medians were 514,750 ns and 1,526,375 ns respectively. Maximum
+resident set size for this process was 7,634,944 bytes. The one 9.45 ms
+Rust outlier and shared host make precise speed ratios unreliable.
+
+### Cross-group build
+
+I joined the 139 files returned by the lead's oracle/groups.py assemble()
+after 9a723f226. Lean certified 7,310 of 12,816 sites. Clang rejected the
+scratch name combined-update3.lsrk with `expected ';' after top level
+declarator` at a hyphen in a generated identifier. With identical input
+bytes under combined3.lsrk, the optimized static library built. This
+includes one copy of each of the thirteen group files. The larger build
+gives no additional credit to the group's coverage rows.
+
+### Runtime reach
+
+For a separate reachability check I copied the generated Rust bindings
+in a fresh scratch integration. Immediately after each successful
+`LaserError::from_status(st)?` in a cl_termination_* wrapper, I added a
+per-process Once that writes the function name to a marker directory.
+The K library, caller code and test files were unchanged. This probe
+observes ABI crossings, so a call within K does not increment its count.
+Default contract-lower exercised 12 distinct wrappers. Adding the CLI
+library and termination_coverage suites brought that to 14. The remaining
+two were check_with_render_bindings and the admission predicate.
+The native replay already ran the former and cl_term_unbounded calls
+the latter inside K. I added oracle/adapter_surface.rs to exercise both
+through the Rust API. On the two original action fixtures, both render
+settings produced 132,612 steps (refused) and 12 steps (admitted)
+respectively. This brought the scratch marker set to all 16 names.
+
+The regular check installs that extra test only after the original
+suites finish. It counts this one test separately, retains the ordinary
+pass markers and leaves the generated bindings untouched. The 16-name
+measurement above was a separate probe. Compiler changes during a full
+run now invalidate evidence if the executable digest differs at exit.
+
+### Recorded run
+
+The evidence comes from `git archive HEAD` at 9de4fd996, including
+the separate adapter test. The sorted path and content digest for all
+26,599 extracted files matched before and after the check. Build output
+and caches were outside the extraction. I reused Cargo artifacts and the
+compiler and source keyed Wasm binaries from the preceding run. The
+runner repeated all comparisons. Library mode also passed in this
+archive with fresh output and cache directories and RUST_TREE unset.
+
+* K 2f0700f0 with rustc 1.100.1 verified 1,370 of 3,008 sites. The
+  other 1,638 retain runtime checks. Both builds used the same joined K.
+* The 62 admission vectors, 24 plans and 15 private tests passed on
+  optimized native, sanitizer and Pilot. Native and Wasm agreed with
+  freshly harvested Rust data for 33 plans, 1,858 sites each. The
+  same nine stress plans above lack Pilot coverage.
+* Thirteen kmutate samples gave nine Wasm assertions, two failing
+  private tests (operand kind and directory fields), one parser refusal
+  and the documented equivalent comparison. All four additional
+  executable faults failed their named tests. No mutation timed out.
+* Default lower passed 205 with three ignored. All three passed when
+  selected explicitly. The engine-origin dependent passed 177 with
+  two ignored. CLI library passed 110 and termination_coverage passed
+  12. The supplemental adapter test passed separately. Default lower,
+  both CLI suites and the supplement entered the K pass. The wide and
+  engine-origin runs produced no pass marker.
+* The lead still lists stale duplicates of all nine term coverage rows.
+  See NOTES.md for the requested removal. The wider CLI failures above
+  remain outside the passing gate.

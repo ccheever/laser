@@ -16,11 +16,13 @@ Experimental arithmetic for comparison only. No side-channel or production secur
 
 K implements all listed arithmetic. Never use these variable-time routines with production secrets. The Unix host adapter gets 32 random bytes through getentropy, transports fixed-size keys and errors, and lends result storage. No ring or p256 call is made by the adapter. The original test still uses p256 to supply its independent public key. Failed authentication leaves the output unchanged. Other statuses authorize publication only on zero. A short loan (99) can be retried with larger storage. Drop local work on a trap. K uses fixed local scratch and never keeps a view after return.
 
-The paired API owns the layout of the opaque 64-byte key loan. The Rust wrapper returns the borrowed span selected by K. Public-key formatting exposes only the length. A KDF length is passed as u64 and checked against the algorithm limits and output loan before any conversion to u32. The adapter refuses a request outside the slice range.
+The paired API owns the layout of the opaque 64-byte key loan. The Rust wrapper returns the borrowed span selected by K. Public-key formatting exposes only the length. A KDF length is passed as u64 and checked against the algorithm limits and output loan before any conversion to u32. A single-loan call refuses requests beyond its loan.
+
+The full check compares all tag bytes and lengths 0 through 67 against the Rust SEC1 transcript in oracle/sec1.txt. For longer GCM messages, start sc_gcm_part with three zero words, repeat the key, IV and AAD, and pass nonempty block-aligned chunks followed by one final call. The last input for opening includes the tag. Keep all resulting bytes private until final success. On any error discard the state and all chunks. For PBKDF2 use sc_derive_at with digest-aligned byte offsets up to sc_pb_limit. The adapter uses 786432-byte windows and allocates the result once. Other individual inputs must fit one u32-length slice.
 
 ## Reproduction
 
-Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. The driver reads Git HEAD from the compiler checkout containing LASER. Set LASER_SOURCE to that checkout if the binary was copied elsewhere. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
 
 From this directory run the following commands.
 
@@ -49,4 +51,4 @@ The crypto mutation driver splits the joined declarations by algorithm, compiles
 
 ## Scaffolding
 
-The Rust vector harness uses 520 lines, the benchmark 14, the adapter 260 and its supplemental tests 59. The three Python drivers use 339 lines, the Node runner 15 and the supplemental K tests 366. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 659 lines, the benchmark 14, the adapter 325 and its supplemental tests 88. The three Python drivers use 350 lines, the Node runner 15 and the supplemental K tests 422. Generated ABI bindings stay in the build directory.

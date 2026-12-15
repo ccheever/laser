@@ -134,3 +134,24 @@ faults.extend([
     (['gc_registration_computed'],'if plan.len<6:', 'if plan.len<=6:',429),
     (['gc_registration_supplied'],'plan[2]=1','plan[2]=0',429),
 ])
+faults.extend([
+    (['gc_content_describe_request'],'present and not delivery','present or not delivery',431),
+    (['gc_content_read_request'],'read.count>bytes.len-read.first','read.count>=bytes.len-read.first',431),
+    (['gc_content_read_request'],'if provider==3: return 2','if provider==3: return 1',431),
+])
+faults.extend([
+    (['gc_content_part_pack'],'x: checksum','x: description',432),
+    (['gc_content_part_unpack'],'r.count>entries.len/4','r.count>=entries.len/4',432),
+    (['gc_look_rows_work'],'if decode:','if not decode:',432),
+])
+faults.extend([
+    (['gc_content_node_index'],'ends.len<count-1','ends.len<=count-1',433),
+    (['gc_content_tool_rows'],'return 1+keys.len','return keys.len',433),
+])
+faults.extend([
+    (['gc_content_setup_request'],'if failed or','if false or',434),
+    (['gc_content_setup_request'],'if step<=n','if step<n',434),
+    (['gc_content_lookup_hook'],'plan[j]==id','plan[j]!=id',434),
+    (['gc_content_pending'],'return 495','return 496',434),
+    (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
+])

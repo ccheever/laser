@@ -123,7 +123,7 @@ impl WebOsTextBridge {
                         dst,
                         cap,
                     ),
-                    3 => rasterize_glyph(face, u32::from(gid), size, dst, cap),
+                    3 => rasterize_glyph(face, gid, size, dst, cap),
                     _ => unreachable!(),
                 }
             }

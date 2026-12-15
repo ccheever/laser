@@ -107,6 +107,36 @@ check loan.lsrk: FAILED (0.14 ms, 1 diags, 0/0 checks deleted)
 
 GsRun and GsGuard carry handles. Revalidation suffices for closed K clients. The unmodified Rust surface still requires typed references stable until a guard drops, including unwinding during a callback. An ABI loan tied to a retained page and a checked release would let K expose those without a second backing store.
 
+### Shared calls with a precondition on 2f0700f0
+
+The earlier limits on argument and result records and explicit targets have been lifted for the sixteen eligible declarations. A remaining restriction affects both dense functions. Save these three siblings and run `"$LASER" check app.lsrk`.
+
+```
+// flat.lsrk
+pub record GsSpan:
+	first: u32
+	count: u32
+```
+
+```
+// span.lsrk
+from "flat.lsrk" import GsSpan
+pub fn gs_head(n: u32) -> GsSpan:
+	requires n>0
+	return GsSpan(first: 0, count: n)
+```
+
+```
+// app.lsrk
+from "flat.lsrk" import GsSpan
+from "span.lsrk" import gs_head
+pub fn gs_start(n: u32) -> u32:
+	let s=gs_head(n:)
+	return s.count
+```
+
+The compiler reported LSR0203, `shared records require a contract-free function with read-only inputs, plain integer records and no projections`. A second LSR0102 named gs_head. A control with only the requires line omitted passed. I want to keep the checks and import the record-valued function. The production driver leaves both dense functions and their contracts in the consumer. Public nested and sum fields still fail as described below. The later examples of first-generation target and flat return failures are historical.
+
 ### Record arguments after compiler update 1
 
 The flat record import feature leaves some calls local. GsColumn contains a GsTable and GsSpan, and the codec calls take GDReader. A smaller case of the latter on dc92ac9b uses `"$LASER" check record_user.lsrk`.
@@ -133,7 +163,7 @@ record_user.lsrk:   [LSR0203] Error line 1:1 (0..36): public symbol record_call.
     hint: Keep the call in its defining module or expose a scalar result with scalar or slice arguments.
 ```
 
-The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Keep a joined file for now.
+The import fails before checking the caller. A shared nominal argument and result would allow separate builds. Update 3 allows this for shared public integer records under the restrictions above.
 
 ### Public nested records and sums
 
@@ -196,7 +226,7 @@ pub fn gs_use() -> u32:
 	return gs_make().count
 ```
 
-`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Keep each call and definition in one consumer until the result can cross files.
+`"$LASER" check client.lsrk` reports `[LSR0203] Error line 1:1 (0..33): public symbol result.gs_make cannot be imported into K because its result is not scalar`. On 378c10b8 the same LSR0203 is accompanied by `[LSR0102] unknown K function gs_make`. The store needs this form for marks and dense spans. Update 3 permits these results on eligible calls.
 
 ### Targets with imports
 
@@ -212,7 +242,7 @@ pub fn test_gs_import() -> bool:
 
 `"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
 
-## Wasm checked products
+### Wasm checked products
 
 In src/column_stats.rs, written bytes use saturating_mul. Reproduced on dc92ac9b using `"$LASER" build mul.lsrk --target=wasm32 --release --lean -o mul.wasm`.
 
@@ -231,6 +261,8 @@ clang: error: linker command failed with exit code 1 (use -v to see invocation)
 ```
 
 A wrapping product after the overflow guard gave the same link failure in the store. I wanted a direct saturating multiply. K now multiplies two pairs of 32-bit limbs after checking the high halves. The first seeded high-product mutation survived because half the test widths never exceeded 64 and the rest were also small. Seven more inputs now include 2^32 times 2^32, a saturating subpage count and a binary32 midpoint plus or minus one. The mutation fails with them.
+
+On 2f0700f0 the same command with just `return a*b` in the body builds a 1,061-byte Wasm module. The guard above still gives `wasm-ld: error: … undefined symbol: __multi3` followed by `clang: error: linker command failed with exit code 1`. Replacing only the last line with `return a*%b` also fails. A second probe using the guarded product in gs_stats_product passed the four statistics entries on optimized native, ASan/UBSan and Pilot and failed the Wasm link with the same symbol. The store keeps its limb implementation for saturation and checked occupancy. The wanted operation is a product and an overflow bit, including a distinct success at u64::MAX.
 
 ## Dynamic page pool on Wasm
 
@@ -406,7 +438,7 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | Files relative to game/store | Missing part |
 |---|---|
 | src/component.rs, src/column_stats.rs, src/work.rs, src/reduce.rs | Type registration, static names and debug locations live in the host. Rust retains the Rc work handle and static source locations. GsWork owns counter storage, settings, queued entities and UTF-8 keys. User-defined key extractors, comparisons, Debug and the lifetime of the winning row need typed dispatch. |
-| src/page.rs, src/column.rs, src/lib.rs, src/capture.rs, src/staged.rs | Aligned initialized slots, heterogeneous row construction, Clone, Drop and Bundle callbacks. Restore and staged publication must retain real rows during unwinding and poison the store on a failed cleanup. A slot index alone cannot replace a live Rust value. |
+| src/page.rs, src/column.rs, src/lib.rs, src/capture.rs, src/staged.rs | The K directory owns slot ids and snapshot copies. The host still supplies aligned initialized payloads, heterogeneous row construction, Clone, Drop and Bundle callbacks. Restore and staged publication must retain real rows during unwinding and poison the store on a failed cleanup. A slot index alone cannot replace a live Rust value. |
 | src/column/codec.rs, src/column/derive.rs, src/watch.rs, src/column/marks.rs, src/marks.rs | A typed row codec or user-supplied picker may invoke arbitrary code. Stamp storage, fallback iterator loans, encoding before and after a write and the exact caller during unwinding depend on that column lifetime. The game/data snapshot has fixed codecs and hashing, with no general Data or Shape::render implementation for user types. |
 | src/guard.rs, src/holds.rs, src/pages.rs, src/lending.rs, src/query.rs, src/dense.rs | References, other-row readers and possibly mutable slices under live column holds. A safe host callback must neither outlive its hold nor alias a reader over the same row, including an early exit. K has the conflict state but lacks those typed loans. |
 | src/refusal.rs | K selects codes and constructs messages and receipts. Source locations, raising a Rust panic and delivery through the host refusal channel are host effects. The receipt was compared with Refusal::write, with no delivery runtime test. |

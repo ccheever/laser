@@ -1,26 +1,113 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "rung1": {
-    "command": "laser verify archive.lsrk --lean --target=T --json and laser build --lean --release",
-    "native64": {
-      "approved": 459,
-      "residual": 308
+  "archive_sha256": "93428aee0f34f6ae2feaf3343b0812c497b4e8192b4b29174b51166b9be231c2",
+  "vectors_sha256": "227593dbeff075fffe8b1e5b5b727f1a030191c90455c96937d1264f5cd1b5c2",
+  "rungs": {
+    "1": {
+      "command": "laser verify archive.lsrk --lean --target=T --json and laser build archive.lsrk --lean --release --target=T",
+      "files": [
+        "game/core/src/save/autosave.rs",
+        "game/core/src/save/autosave/assemble.rs",
+        "game/core/src/save/autosave/format.rs",
+        "game/core/src/save/frozen.rs",
+        "game/core/tests/autosave_019.rs",
+        "game/core/tests/frozen_snapshot_018.rs"
+      ],
+      "native64": {
+        "approved": 676,
+        "residual": 550
+      },
+      "wasm32": {
+        "approved": 676,
+        "residual": 550
+      }
     },
-    "wasm32": {
-      "approved": 459,
-      "residual": 308
+    "2": {
+      "command": "cargo build --offline --locked, rustc --test record.rs, laser test replay.lsrk, node oracle/wasm.mjs, python3 oracle/mutate.py, oracle/paired.sh",
+      "files": [
+        "game/core/src/save/autosave.rs",
+        "game/core/src/save/autosave/assemble.rs",
+        "game/core/src/save/autosave/format.rs",
+        "game/core/src/save/frozen.rs",
+        "game/core/tests/autosave_019.rs",
+        "game/core/tests/frozen_snapshot_018.rs"
+      ],
+      "three_arm_passed": 19,
+      "prefixes": 177,
+      "compact_refusals": 692,
+      "harvest": {
+        "passed": 10,
+        "ignored": 0
+      },
+      "native_traces": {
+        "assembly": 34,
+        "commit": 90,
+        "compact": 706
+      },
+      "generated": {
+        "compact_save": {
+          "cases": 1000000,
+          "accepted": 230286,
+          "refused": 769714
+        },
+        "assemble_autosave": {
+          "cases": 1000000,
+          "accepted": 339525,
+          "refused": 660475
+        },
+        "open": {
+          "cases": 1000000,
+          "accepted": 945203,
+          "refused": 54797
+        },
+        "new": {
+          "cases": 1000000,
+          "accepted": 554598,
+          "refused": 445402
+        }
+      },
+      "wasm": [
+        "177 wasm32 prefixes",
+        "wasm32 root decode, digest refusal and save compaction passed"
+      ],
+      "mutations": 16,
+      "skips": 38
+    },
+    "3": {
+      "command": "oracle/adapter/test.sh runs cargo test --offline --locked -p PACKAGE and compares integrated recordings with stock using diff -rq",
+      "files": [
+        "game/core/src/save/autosave.rs",
+        "game/core/src/save/autosave/assemble.rs",
+        "game/core/src/save/autosave/format.rs",
+        "game/core/src/save/frozen.rs",
+        "game/core/tests/autosave_019.rs",
+        "game/core/tests/frozen_snapshot_018.rs"
+      ],
+      "packages": {
+        "exact-game-core": {
+          "passed": 887,
+          "ignored": 19
+        },
+        "exact-game-foresight": {
+          "passed": 11,
+          "ignored": 0
+        }
+      },
+      "bun": "1.4.5",
+      "fixtures": {
+        "game/core/tests/autosave_019.rs": 6,
+        "game/core/tests/frozen_snapshot_018.rs": 3
+      },
+      "inline_overflow": true,
+      "matched_traces": 830,
+      "integrated_harvest": {
+        "passed": 10,
+        "ignored": 0
+      }
     }
-  },
-  "differential": {
-    "command": "cargo build --offline --locked + rustc oracle/prefix.rs + laser test replay.lsrk",
-    "passed": 3,
-    "recorded": 32,
-    "wasm": 177,
-    "mutations": 4,
-    "prefixes": 177
   }
 }

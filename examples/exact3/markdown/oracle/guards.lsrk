@@ -304,3 +304,27 @@ fn md_test_piece_marker(edit w: Slice[u8]) -> bool:
 	if md_flatten(edit w:)!=0 or w.read_u32_le(4*MD_NP)!=0: return false
 	let _=md_replace(a: MD_TEXT, b: MD_TEXT+1, k: 6, edit w:)
 	return md_flatten(edit w:)==0 and w.read_u32_le(4*MD_NP)==1
+
+pub fn test_md_scan_empty() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,32768]=fixed_new()
+	if md_init(s: b"a<", arg: b"", edit w: buf.as_mut_slice())!=0: return false
+	let _=md_scan(a: MD_TEXT, b: MD_TEXT+1, edit w: buf.as_mut_slice())
+	if buf.as_slice().read_u32_le(4*MD_AUTO)!=0: return false
+	if buf.as_slice().read_u32_le(4*MD_BASE)!=MD_TEXT: return false
+	if md_scan(a: MD_TEXT+1, b: MD_TEXT+1, edit w: buf.as_mut_slice())!=0: return false
+	return buf.as_slice().read_u32_le(4*MD_BASE)==MD_TEXT
+
+pub fn test_md_snapshot_ignorable() -> bool:
+	facets no_gc, fuel
+	if not base_follow(s: b"'A", start: 0): return false
+	if base_follow(s: b"' ", start: 0): return false
+	return base_follow(s: b"\xcc\x81A", start: 0)
+
+pub fn test_md_snapshot_width() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,9]=fixed_new()
+	if base_emit(edit dst: buf.as_mut_slice(), at: 0, x: 2047)!=2: return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 2, x: 2048)!=5: return false
+	if base_emit(edit dst: buf.as_mut_slice(), at: 5, x: 65536)!=9: return false
+	return buf[2]==224 and buf[3]==160 and buf[4]==128

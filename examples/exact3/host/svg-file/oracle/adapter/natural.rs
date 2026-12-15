@@ -11,11 +11,11 @@ impl Natural {
         let mut values = String::new();
         let mut rows = vec![];
         for (k, v) in attrs {
-            let a = keys.len() as u32;
-            let c = values.len() as u32;
+            let a = u32::try_from(keys.len()).expect("SVG name offset exceeds u32");
+            let c = u32::try_from(values.len()).expect("SVG value offset exceeds u32");
             keys.push_str(k);
             values.push_str(v);
-            rows.extend([4, 0, a, keys.len() as u32, c, values.len() as u32]);
+            rows.extend([4, 0, a, u32::try_from(keys.len()).expect("SVG name offset exceeds u32"), c, u32::try_from(values.len()).expect("SVG value offset exceeds u32")]);
         }
         let mut dst = [0; 9];
         assert!(ffi::svg_read(keys.as_bytes(), values.as_bytes(), &rows, &mut dst).unwrap());
@@ -44,7 +44,8 @@ pub fn sniff(bytes: &[u8]) -> bool {
     ffi::svg_sniff(bytes).unwrap()
 }
 pub fn natural(s: &[u8]) -> Option<Natural> {
-    let mut data = vec![0; s.len() + 192];
+    let size = scan_capacity(s.len()).ok()?;
+    let mut data = vec![0; size];
     let mut rows = vec![0; 96];
     let mut dst = [0; 9];
     loop {

@@ -1,0 +1,25 @@
+// Routes are the public envelope, selected and dynamic constructors.
+// Requests: read envelope, validate selection, open, return, propagate.
+// The caller holds each typed object until the indicated handoff.
+@export_abi
+pub fn eo_style_open(route, previous: u32, ok: bool) -> u32:
+	if not ok: return 5
+	if previous==0:
+		if route==1: return 1
+		if route==2 or route==3: return 3
+		return 5
+	if previous==1: return 2
+	if previous==2: return 3
+	if previous==3: return 4
+	return 5
+
+// The checked plan enters through opened_selected's scoped callback.
+// 1..sites select a write argument. Above u32::MAX the actions mean
+// selected Web, selected configured, dynamic Web or return the error.
+@export_abi
+pub fn eo_style_host(dynamic, configured: bool, sites, checked: u32, ok: bool) -> u64:
+	if not ok: return 4294967299
+	if dynamic: return 4294967298
+	if checked<sites: return as_u64(checked)+1
+	if not eo_web(dynamic:, configured:): return 4294967297
+	return 4294967296
