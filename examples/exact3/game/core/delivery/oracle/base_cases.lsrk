@@ -63,11 +63,14 @@ pub fn test_gc_delivery_capacity_edges() -> bool:
 	var src: FixedArray[u8, 512]=fixed_new()
 	if gc_section_capacity(src: src.as_slice().take(511), decode: false)!=0: return false
 	if gc_section_capacity(src: src.as_slice(), decode: false)!=448: return false
-	var dst: FixedArray[u8, 4]=fixed_new()
+	var dst: FixedArray[u8, 9]=fixed_new()
 	let short=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))
 	if short.status!=GC_BLOCK_FULL or short.length!=0 or dst[1]!=0: return false
-	let exact=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice())
+	let exact=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice().take_mut(4))
 	if exact.status!=GC_BLOCK_FULL or exact.length!=0 or dst[1]!=2: return false
+	// A rejected first match must not restart the final literals at zero.
+	let space=gc_lz_compress(src: src.as_slice(), edit dst: dst.as_mut_slice())
+	if space.status!=GC_BLOCK_FULL or space.length!=0 or dst[0]!=0 or dst[1]!=2: return false
 	let cap=gc_lz_decompress(src: b"\x00\x00\x00\x10", edit dst: dst.as_mut_slice())
 	if cap.status!=GC_BLOCK_INVALID or cap.at!=4: return false
 	let large=gc_lz_decompress(src: b"\x01\x00\x00\x10", edit dst: dst.as_mut_slice())

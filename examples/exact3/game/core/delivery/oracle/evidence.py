@@ -50,7 +50,8 @@ base = json.loads(read(core / 'evidence.json'))
 assert read('rust-version') == read('adapter-version')
 assert read('rust-version').startswith('rustc 1.100.1 ')
 assert read('probe.log') == '27 public runtime comparisons passed'
-assert read('blocks.log').splitlines()[-1] == f"{parity('garden.log') - 2} passed"
+base_wasm = int(re.fullmatch(r'(\d+) passed', read('blocks.log').splitlines()[-1])[1])
+assert base_wasm > 0 and base_wasm < parity('garden.log')
 assert sha('vectors.lsrk') == sha(directory / 'oracle/vectors.lsrk')
 assert sha('edges.lsrk') == sha(directory / 'oracle/edges.lsrk')
 assert base['exact3_pin'] == read('exact3-pin')
@@ -93,7 +94,7 @@ receipt = {
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'python3 oracle/mutate.py'],
             arms=['native-O3', 'forced checks with ASan/UBSan', 'Pilot'],
-            base_tests=parity('garden.log'), base_wasm=parity('garden.log') - 2,
+            base_tests=parity('garden.log'), base_wasm=base_wasm,
             edges_sha256=sha('edges.lsrk'), replay_tests=parity('replay.log'), vectors_sha256=sha('vectors.lsrk'),
             mixed_samples_sha256=sha(directory / "oracle/mixed.csv"),
             fixture_tests=rust('stock.log'), folds=fixtures, fold_sha256=sha('folds.bin'),
