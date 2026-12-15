@@ -7,13 +7,13 @@ to the app, engine or journal.
 
 | Rust in session/src | K entry | State and publication |
 |---|---|---|
-| condition::compile, compile_checked, operands | ses_compile_wait, ses_wait_probe, ses_wait_shape, ses_wait_operands, ses_wait_admit | Wait owns the expression, probe, operand spans, declaration names and augmented text. Publish the observation only after type, schema and path checks. Discard failed candidates. |
+| condition::compile, compile_checked, operands | ses_wait_read, ses_wait_receive, ses_compile_wait, ses_wait_probe, ses_wait_shape, ses_wait_operands, ses_wait_admit, ses_wait_freeze | Wait owns the expression, probe, operand spans, declaration names and augmented text. Publish the observation only after type, schema and path checks. Discard failed candidates. |
 | condition::values | ses_values | Check the wait variant before using the answer. Preserve successful ordered results or qualify the failure with the expression. |
 | condition::evaluate | ses_evaluate | Evaluate a fresh answer for the retained observation. Return the last value and comparison detail on success or miss. |
 | condition::observation | ses_observation | K owns formatting and exact truth recognition. The caller receives the published bytes. |
 | condition::presented | ses_presented | Borrow SesRevisions, wanted and host mode. Compare the presentation revision and report all four counters. |
 | observed::paths, derive | ses_wait_paths, ses_wait_derive | K owns a work stack, visited set and sorted unique slot names. Publish all paths together or the first refusal. |
-| observed::observed, ObservedScope | ses_observed, ses_wait_next, ses_wait_scope, ses_wait_execute, ses_wait_result | K binds slots to first matching paths, requests fresh decodes, lowerings, routes and executions, checks the first value and orders the output. Scratch dies on return. |
+| observed::observed, ObservedScope | ses_observed, ses_wait_next, ses_wait_handles, ses_wait_loan, ses_wait_scope, ses_wait_execute, ses_wait_result | K binds slots to first matching paths, requests fresh decodes, lowerings, routes and executions, checks the first value and orders the output. Scratch dies on return. |
 
 ## Publication and ownership
 
@@ -21,19 +21,28 @@ The K routines are synchronous. For the group interface and retry rules
 see [NOTES](NOTES.md). Use one immutable snapshot throughout a call.
 The resident owns the final observation until refusal, timeout, success
 or close. The current adapter retains this storage as Rust Until::State.
-It also reads app.contract, obtains the two parser projections and invokes
-the Rust Contract compiler. K chooses the expression, validates its shape,
+K requests app.contract, checks the identity, status and length of the
+completion, then publishes one immutable region with SesObservation
+offsets. The host supplies a fresh session identity and performs the read.
+The bridge obtains two AST projections and invokes the Rust Contract
+compiler. K chooses the expression, validates its shape,
 extracts operands, builds the augmented source and rejects reserved names
-and nonboolean results. Plan encoding and decoding are Rust dependencies.
-The projected instructions and their operands are decoded in K.
+and nonboolean results. The K Plan codec encodes and decodes each wait image. Rust projects
+typed rows between that codec, the compiler and the evaluator. Other
+callers of exact-plan retain their ordinary Rust API.
 
 Each string table contains N+1 little-endian u32 byte offsets followed
 by UTF-8 bytes. The first offset includes the header. Each derive row
 contains bytecode offset and length, owner or u32::MAX, unsettled bit
 and type index. Names and slot indices stay local to their input table.
 K allocates the lookup work list, visited bits and sorted path indices.
-The adapter supplies output buffers and owns the typed Value and Rc
-handles, Routes construction, error projection and cleanup on return.
+The adapter supplies output buffers and holds dense pools of Value,
+Rc and route objects for the lifetime of a single evaluation. K owns
+the mapping of slots, executable derives and the optional router to
+these loans. Slot zero in the value pool is Unit. A zero executable
+or route handle means absent. Routes are validated, indexed and
+resolved by K core-route. The bridge projects fields and Rust error
+variants, then drops the loans on return.
 
 For a new scope call ses_observed once. Pass the resulting bindings,
 the same counts and the number of completed operations to ses_wait_next.
@@ -54,9 +63,9 @@ the selected commits and RUSTUP_TOOLCHAIN to the pinned Rust version.
 The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
 
 * `./check.sh build` needs no Rust tree. It checks every base copy
-  against snapshot 006, builds the archive and replays K on three
+  against snapshot 006, builds four archives and replays K on three
   native test arms and freestanding wasm32 under Node.
-* `./check.sh mutations` compares four seed-41 samples with committed
+* `./check.sh mutations` compares five seed-41 samples with committed
   cases. See [the equivalent change](mutation-survivors.tsv).
 * `./check.sh` includes both gates, fresh Rust vector comparisons,
   generated inputs, bypass faults and the unfiltered Cargo tests of
@@ -71,9 +80,12 @@ The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
   decisions per batch, including full diagnostic construction and
   alternating order. See [the raw pairs](oracle/samples.csv).
 
-The four implementation files contain 467 K lines. Scaffolding comprises
-349 Rust adapter lines, 467 other Rust lines including 88 for measurement,
-639 Python lines, 14 JavaScript lines and 164 K test lines. In addition
-the harness uses the unchanged 200-line observation adapter and assembles
-a 1,673-line evaluator bridge in scratch. Generated bindings and vendor
-code are excluded from port totals.
+The five implementation files contain 554 K lines. Scaffolding includes
+435 Rust lines in oracle/adapter, 96 lines for the route projection and
+659 other Rust lines including the 88-line measurement harness. There
+are 766 Python lines, 14 JavaScript lines and 275 K test lines. The
+unchanged observation adapter has 200 lines. The scratch evaluator bridge
+has 1,772 lines including the route projection. The Plan projection has
+1,261 lines across its five modules and six lines appended to the pool
+module. These counts exclude compiler bindings. No harness or vendor
+lines count towards the five Rust paths.

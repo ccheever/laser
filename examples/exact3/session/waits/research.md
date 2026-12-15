@@ -32,55 +32,80 @@ Unicode whitespace, search, byte comparison, number output, JSON and
 digest primitives. The vendored num, Contract syntax raw lexer, Plan
 reader and instruction helpers, Plan observation codec and schema are
 unchanged copies. The join normalizes indentation, removes resolved
-imports and hides dependency ABI annotations. The evaluator and its
-redirect callback use separate native libraries. Their internal base
-copies also match 006. No shared declaration changed. The scratch join
-is still needed for private helpers and vendor internals. It reads no
-Rust source to build K.
+imports and hides dependency ABI annotations. Plan, core-route and core-eval
+use separate native libraries. The compiler builds all four archives
+without a Rust checkout. vendor/image preserves 49 published files
+from plan plus a local join order. vendor/route preserves 15 files from
+engine/core-route. Both use the same snapshot as the other dependencies.
+The Plan join selects transitive declarations needed by the two codec
+entries and prefixes five overlapping helper names. The route join uses
+the location dependency already present in core-eval. Only scratch
+sources change. Private helpers still need joining. The wait snapshot
+uses the shared SesRequest, SesCompletion and SesObservation layouts.
 
-Local helpers implement counted UTF-8 writes, lexical depth and span
-selection, name table indexing, set insertion and fresh read scheduling.
-An app read is the only file operation. The host still reads and owns
-the app buffer. A full Contract parse and compile_path_source with
-native diagnostics are missing from the K dependency graph. The Rust
-Plan codec supplies a typed Plan for both observation and the compiler.
-The route and evaluator bridge still requires the concrete Rust Routes
-layout. The resident retains Until and all backing values, Rc steps
-and results. Failure unwinding and conversion of dependency errors into
-Rust strings are adapter work. These are the reasons both production
-rows remain partial. See [the blockers](BLOCKERS.md).
+K checks session, epoch, serial, resource, count, status and UTF-8 before
+using a snapshot. A stale completion leaves the genuine request pending.
+A matching failure closes the ticket. The host supplies the physical
+read and error payload. The remaining gap in condition.rs is the
+Contract frontend. K works with the component and expression metadata
+projected from that frontend, and freezes the successful Plan, schema,
+paths, names and expression into one byte region. Until retains the
+published contents at the public Rust boundary.
+
+K encodes and decodes wait Plans. The original Rust codec remains
+available for the control and for other users of exact-plan. K builds
+the route index and resolves redirects. Sparse K slot and derive maps
+point into dense borrowed carrier pools. Unit needs a single shared
+value, and an unavailable executable has no row in the step pool. The
+adapter lends typed values, maps statuses to Rust variants and drops
+the pools at return. It cannot decide which slots to read or which
+derive to execute. The bridge still has appreciable copying and
+conversion cost. Only the wait group is covered by this ownership
+assessment. See [the blockers](BLOCKERS.md).
 
 ## Evidence and limits
 
-The linked harness compiles the original modules with the private
-admission switch exposed in scratch. It compares 106 recorded cases
-to the original and the adapted API. The 18 presentation answers also
-come from the original function. The comparisons include ordering,
-failure strings, slot paths, compiled names and kind, schema, encoded
-plan length, typed rows and examined byte counts. They do not compare
-every encoded Plan byte. Rust assertions and fixtures stay intact.
-The native harness includes the real compiler, codec and evaluator.
-The three K test arms and wasm replay their boundary projections.
-They check the individual decisions, name spans, typed decode outputs
-and diagnostics. The complete compiler and engine are outside these
-portable tests. The very large cursor limits run in native Cargo tests.
+The linked harness exposes the original private admission switch in
+scratch. It compares 106 recorded cases to both APIs. The 18 presentation
+answers also come from the original function. The comparisons include
+ordering, failure strings, slot paths, compiled names and kind, schema,
+typed rows and cursor counts. All 14 successful admission images are
+compared byte for byte with their length prefixes. The native harness
+runs the compiler, codec and evaluator. The three K test arms and wasm
+exercise the boundary projections. The full compiler and very large
+cursor cases require the native tests.
 
-There are 124 vector cases and 11 additional private K checks. All 135
-pass on native O3, ASan and UBSan, Pilot and wasm32. No test exhausted
-fuel. Lean approved 1,516 of 2,439 library sites and 3,611 of 4,535
-suite sites. Remaining checks run dynamically. The native K evaluator
-had 2,442 approvals and 1,557 residual sites, the redirect module 2,217
-approvals and 338 residual sites. A separate seeded native comparison
-checks one million composed comparison expressions against Rust operands
-and one million altered byte strings against Rust UTF-8 validation.
-It covers quoting, nesting, Unicode, invalid input and missing operators.
-It does not generate arbitrary malformed Plan containers or full apps.
+The 124 recorded vectors and 16 private checks passed on native O3,
+the ASan and UBSan build, Pilot and wasm32. No test exhausted fuel.
+With compiler 9d7587d8 Lean approved 1,542 of 2,475 library sites and
+3,727 of 4,662 suite sites. The extra residual checks cover the new
+request and handle paths. The evaluator had 2,442 approvals and 1,557
+residual sites, core-route 3,624 and 591, the codec 1,357 and 659.
+All residual checks remain enabled.
+
+The silent-result audit found one dynamic needle in the implementation.
+The equal-length guard and checked string offsets precede eq_at. The
+needle test distinguishes two equal-sized names in separate slices.
+The four joins have no undeclared or duplicated definitions. There is
+no Slice[i64] or f32 arithmetic in the five group files. The portable
+suite runs with a 1 MiB wasm stack and uses internal arenas for graph
+walks. The adapter uses no serde derives to process waits.
+
+Native generator seeds 41–44 cover expression nesting, quoted operators,
+invalid UTF-8, numeric records, list limits, missing or duplicate names,
+bad offsets, every instruction tag, truncated bytecode and altered Plan
+images. Each comparison runs one million inputs. A decoded instruction
+compares its offset, operation, integer operands and f64 bits, with NaN
+compared by class. A failed cursor must stop at the same offset. Plan
+damage starts from the minimal builder image. It exercises byte errors
+and re-encoding of accepted variants. This does not test arbitrary
+malformed Contract programs.
 
 The adapter bypass gate compiles a separate copy with a selectable
 early return. All eight switches change the answer. The first fault
 samples missed short-buffer behavior, independent invalid UTF-8 inputs,
 alias resolution and forbidden loads. Private checks now cover those
-cases. The remaining equivalent comparison is explained in
+cases. Two equivalent changes are explained in
 [mutation-survivors.tsv](mutation-survivors.tsv). Each sample has at
 most 40 mutations per implementation file. This is a sample, with no
 claim about all possible changes.
@@ -96,10 +121,10 @@ test fixtures under a short private temporary root restored those cases.
 
 The paired workload compares 20,000 complete diagnostics per batch
 after checking each Rust and K result. Across nine pairs the median
-was 6.986 ms Rust and 10.536 ms K including its typed adapter. This is
+was 4.894 ms Rust and 5.363 ms K including its typed adapter. This is
 a regression on a busy shared host. Rust requested 3,680,000 bytes
 in 30,000 allocations per batch. The K path requested 3,826,688 bytes
 in 24,948 allocations, including retries after a 128-byte first loan.
 The measured K function uses stack and borrowed output. Rust's global
 allocator counts those host buffers. These are cumulative allocation
-requests, not peak memory or resident size.
+requests. They do not measure peak memory or resident size.
