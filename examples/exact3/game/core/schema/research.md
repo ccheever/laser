@@ -236,3 +236,27 @@ The shared ../check.sh build on integration base 57ddbe47c stopped at
 tree/batch.lsrk:114:4 (joined.lsrk:11624) with LSR0105, expected u64
 and found GcPoseCount. The lead has documented the two consuming
 sites in Tree. The earlier smaller joined result above is historical.
+
+## Mutation audit
+
+The main gate rejected 134 substitutions, including both new registry
+witnesses, and the Camp gate rejected six. Each named witness returned
+false on all three native arms. This gate rejects compilation failures,
+traps, missing tests and disagreement.
+
+The independent [kmutate sample](oracle/kmutate.tsv) has 40 changes
+per file. Builder, diagnostics, engine and registry refused all 40.
+Layouts refused 37, rows 39. There were no timeouts. The command tests
+the transitive callers of each file in the mutated copy. Its refusal
+count is the tool's command-exit metric. The four equivalent cases
+are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+Three reject a truncated layout at an earlier bound. One skips a
+redundant length error check before another rejects the same reader.
+
+The first sample found missed list limits, hook counts, term lengths,
+truncated and nested layouts, workspace limits, a missing capacity
+and duplicate ordering and descriptor errors. New private tests cover
+these cases. The later registry sample exposed two more survivors.
+An ascending triple with one id now tests the tie on the first name.
+A malformed descriptor and zero rate together test policy precedence.
+Both exact changes also returned false on the three-arm gate.
