@@ -35,3 +35,18 @@ Public module declarations and forwarding exports in lib.rs keep their defining 
 Projection owns draft pages. Census owns ordered emissions and refusals.
 Output owns filesystem staging and the rename. The compiler and sibling
 owners must supply real results before a whole build can cross the adapter.
+
+## Publication boundaries
+
+The publication group owns the selection of entry policy, mode and fallback.
+The local names below describe the remaining private boundaries.
+
+| Rust item | K interface | State |
+|---|---|---|
+| unwrap_script, unwrap_shape_json, sanitize_embed_body | web_publication_unwrap, web_publication_shape, web_publication_script | Temporary UTF-8 windows and two private arenas, released on every return |
+| prepare_for, prepare_inner | web_publication_finish, web_publication_regions | Publication decides retry and region policy from sibling facts |
+| build_cached, build_for_checked | web_publication_open, web_publication_publish | One session generation lends the cache, publication commits or drops it |
+| compile_publication, compile_publication_warned | web_publication_layout_warning | Compiler supplies source spans, publication filters and formats warnings |
+| ResolveInput, Compiled | WebRequest, WebCompletion and plan and source map handles | Session owns lookups and compiled data |
+
+This is the interface plan. A name in the table does not imply integrated coverage.
