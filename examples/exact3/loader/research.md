@@ -30,21 +30,18 @@ the table, compares its bytes and evaluates K on every scalar.
 
 Two source files remain partial even with passing integration.
 
-* launch.rs and exls.rs need the full plan provider. The local stand-in
-  in plan.lsrk checks the pinned EXPL magic, version and format digest.
-  It accepts dependency observations, bounds the row range, selects
-  guards, filters eligible pre-URL rows, and drives publication. The two
-  external operations in the adapter are Plan::decode and
-  LaunchSet::derive. At aa1a78cb3 the plan codec can decode into a
-  PlanCodecView with spans, tables and cells. The missing derivation
-  in plan/src/launch_set.rs still needs an exact_plan::Plan in Rust.
-  A probe joined against the actual K reader resolves the decode call
-  and reports only the missing plan_launch_set_derive. The projection copies typed fields and edges. A successful
-  standalone invocation starting from only arbitrary encoded plan bytes
-  still needs those providers. K independently owns the EXLS wire
-  contract, SHA-256, URL admission, location and route selection, term
-  evaluation, percent expansion, sorted JSON and GraphQL serialization.
-  K writes EXLS diagnostics including the decimal and hexadecimal values.
+* launch.rs and exls.rs still require LaunchSet::derive. At f871cbfb9
+  the plan aggregate marks plan/src/launch_set.rs untouched. The loader
+  now calls the published plan_adapter_decode in K on native64. A
+  constructor in the scratch plan crate instantiates the typed rows and
+  string pool from the decoder's words and bytes. Rust derives the set
+  and projects launch expressions into postorder nodes. K evaluates
+  guards, filters pre-URL rows, resolves the route and emits the method,
+  URL and body. K owns the EXLS wire contract and diagnostics, SHA-256,
+  URL admission, location and route selection, percent expansion,
+  sorted JSON and GraphQL serialization. The wasm32 loader and launch
+  libraries still need a plan projection. The shared decoder's arenas
+  require native64.
 
 The adapter bypasses the seven original source modules' implementations.
 The overlay keeps public declarations, constants and tests. The generated
@@ -67,8 +64,17 @@ The native64 and wasm32 builds ran from a clean Git export at
 0c0c5e24b without RUST_TREE, KPORT or the lane variables. Its files
 were unchanged after the check. The joined K sources matched the
 full run byte for byte. The expanded boundary suites ran from
-e1ca36a5e with the same variables removed. Linux x86-64 was
+e1ca36a5e with the same variables removed. The additional native reader
+built independently with RUST_TREE unset. Its joined K matched the
+provider used for the integration test. Linux x86-64 was
 available here. Darwin arm64 remains untested.
+
+The EXPL test runs the plan group's corpus with seed
+8246481150081240245. Of one million inputs, the loader admitted
+890,550 prefixes and the reader accepted 132,342 complete plans.
+K and Rust agreed on admission, schema digest, compiler identity,
+application label, resource count and route-guard count. The loader
+suppresses a rejected plan without exposing the plan error text.
 
 The generator with seed 1315051169700319489 ran one million cases
 per entry. K and the pinned Rust agreed on URL admission, relative
@@ -100,16 +106,16 @@ rows extend the original unconditional fixture.
 | Fault tables | 9 |
 | History and plan projection | 2 |
 | Private loan, dispatch, token, diagnostic and history checks | 6 |
-| Audit witnesses and Debug boundaries | 6 |
+| Audit witnesses and Debug boundaries | 7 |
 | Launch rows | 10 |
 | Loader route boundaries | 3 |
 | Vendored location policy and route geometry | 2 |
 
-All 286 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
-Node. 269 are Rust-derived comparisons, 15 are private checks and two
+All 287 pass optimized native, forced ASan/UBSan, Pilot and wasm32 in
+Node. 269 are Rust-derived comparisons, 16 are private checks and two
 are upstream. The production builds and test builds use Lean. The
 loader has 1,018 approved and 910 residual sites per target. The launch
-join has 3,894 approved and 788 residual sites per target. The
+join has 3,894 approved and 788 residual sites per target. The native plan reader adds 1,139 approved and 535 residual sites. The
 residual counts in evidence.json are retained runtime checks. They do
 not represent a proof of all application invariants.
 
@@ -140,7 +146,7 @@ and corrupted bookkeeping. The EXLS harness expands a fixture marker
 into 65,537 bytes of static data so the size checks can run above and
 at the wire cap without exhausting the wasm stack.
 The focused run makes 290 test invocations,
-including repeated checks. These are supplementary to the 286 tests
+including repeated checks. These are supplementary to the 287 tests
 above. The sweep samples up to 64 faults per file and does not measure
 vendored providers or the Rust plan implementation.
 
@@ -186,7 +192,7 @@ function in the generated C. The check compares the emitted function
 names with declarations in the 15 local files and requires an entry
 for each function. The unmodified suites link the original libraries
 after the observer is removed. A separate public-API example compares
-29 diagnostics including malformed binary fields, simultaneous errors,
+30 diagnostics including malformed binary fields, simultaneous errors,
 empty prefixes and zero counts, plus six pairs of flag queries. K-only tests cover internal loan
 refusals and lengths above 32 bits without allocating 4 GiB.
 
@@ -208,8 +214,10 @@ These limits matter to any proposal to replace the shipping loader.
 ## Dependencies and authoring
 
 The initial vendored files came from a4758abd,
-using base snapshot 003. At aa1a78cb3 the loader still uses that
-digest implementation. The other files listed in modules and
+using base snapshot 003. The loader now uses text and digest from
+base 006. The plan reader uses the same text file. The build compares
+each copy with the published snapshots and checks the 006 hashes.
+The other files listed in modules and
 launch_modules agree with their providers byte for byte. The route update from 8207923da
 already preserves the three loop invariants on indexed conditions.
 The join uses those files directly and includes route/geometry.lsrk, which declares
@@ -218,11 +226,17 @@ additional tests check the serializer depth and overlapping routes. Base supplie
 Unicode decoding, validation, comparison and whitespace. Snapshot 003
 replaced a local whitespace predicate. Model and engine/api supply
 verdict semantics. The launch join uses location, route and num. Plan
-types and range operations are unmodified. Files outside modules and
-launch_modules are snapshots, excluded from compiled coverage.
+types and range operations are unmodified. plan_modules names the
+decoder dependencies. oracle/provider.py selects the declarations
+reachable from the group's decode entry in provider order. The
+contributing files are exact copies from the plan group. Its full
+multi-group join reported conflicting digest snapshots. The reader
+needs only base/text from the base group. The adapter borrows the
+plan group's carrier generator to construct typed fields. It has no
+serde layer. Other vendored files remain uncompiled snapshots.
 The same base file appears in both libraries, so launch uses a distinct
-native symbol prefix. The location join needs tab expansion to two
-spaces because of the provider indentation. The compiler's scalar
+native symbol prefix. The loader and launch joins expand tabs to two
+spaces because of provider indentation. The compiler's scalar
 record import support does not yet cover private record results,
 boolean fields and joined provider internals. No dependent compiler
 changes are required.
