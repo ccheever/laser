@@ -313,6 +313,15 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+Use `shared/bake_scope.lsrk` for `src/bake/mod.rs` in the evaluator
+join. Replace the Rust `BakeScope` slot, derive and component property
+calls with a `CliBakeQuery` and `cli_bake_dispatch`. On an argument
+request use only the returned live prefix, preserving both depth
+checks. For a derive request use the supplied executable and cache
+only a successful result. Route slot and region operations through
+the frame lookup functions. The VM's trap and code provider remain
+external.
+
 Use `shared/view_sites.lsrk` for `src/bake/tree.rs::emit_node`. Replace
 the allocation and later `sites.insert` with `cli_view_site_add` at
 entry. This call includes `cli_builder_alloc`. Discard the pending
@@ -531,4 +540,7 @@ The `pure_cache.lsrk` join on 335a4d45 passed 45 cases on each target.
 The audit rejected 27 of 27 changes with no timeouts.
 
 The `declarations.lsrk` join on 335a4d45 passed 47 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `bake_scope.lsrk` join on 335a4d45 passed 48 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

@@ -18,7 +18,7 @@ lean::Emitter	object	contract/cli/src/lean.rs,contract/cli/src/lean/components.r
 PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	published
 PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	published
 map::PublicationDeclarations	payload	contract/cli/src/map.rs,contract/cli/src/surface.rs	1603	published
-BakeScope	callback	contract/cli/src/bake/mod.rs	1422	open
+BakeScope	callback	contract/cli/src/bake/mod.rs	1422	published
 BakedSession	object	contract/cli/src/bake/mod.rs	1422	open
 PureScenario	object	contract/cli/src/assert_scenarios.rs	1420	open
 PureScope	callback	contract/cli/src/assert_scenarios.rs	1420	open

@@ -309,3 +309,17 @@ u32 widget, result. An empty export list still counts as present.
 | `cli_declarations_admit` | Select the admitted widget plan when present. Reject an unsuccessful admission at stage 3. |
 | `cli_declarations_publish` | Set the replay flag for design exports or a widget plan. A short store leaves the turn retryable. |
 | `cli_declarations_get` | Read a committed declaration's text ID at stage 4, otherwise return the absent ID. |
+
+## Bake requests
+
+Use [bake_scope.lsrk](shared/bake_scope.lsrk) with bake_eval and
+bake_frames. `CliBakeQuery` holds u32 tag and index, u64 pc and u32
+requested depth. `CliBakeReply` holds u32 status, value and live
+prefix, plus the same u64 pc. The operation tag travels with the
+request and is matched in K.
+
+`cli_bake_dispatch` accepts slot (0), derive (1) or explicit property
+(2). It returns a leased value (0), malformed (1), absent property
+(2), argument code and caller prefix (4), derive steps (5) or call
+depth failure (7). Keep the caller’s frame stack and code leases
+until the evaluation returns.
