@@ -295,6 +295,7 @@
       "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
       "shared/paragraphs.lsrk": "7d370ca634747a341bc028c7334e1f2826ba19e78f3a23e39f245f078c98be1f",
       "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad",
+      "shared/readers.lsrk": "60cf7e2f429a57fdaa76d293672a046c2ae954ca5552eb3cb682c963d4819ae7",
       "shared/readings.lsrk": "72fce9938fa4166dfdfa8f8d8887321ec94b8a922fba7802e2022c1b7dbe4ed9",
       "shared/session.lsrk": "662c7bb2a2dd7100fb4681b91b6acc062b7911a9bb49edc9bdac7597017ac912",
       "shared/visitors.lsrk": "246fbda44af6cb7faadb721ce085162824baedac4b0512cc4395429bdd0bd9fb",
@@ -313,20 +314,20 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 34,
+      "passed": 35,
       "failed": 0
     },
     "native": {
-      "approved": 308,
-      "total": 461,
-      "residual": 153
+      "approved": 324,
+      "total": 486,
+      "residual": 162
     },
     "wasm32": {
-      "approved": 308,
-      "total": 461,
-      "residual": 153
+      "approved": 324,
+      "total": 486,
+      "residual": 162
     },
-    "wasm_tests": 34
+    "wasm_tests": 35
   },
   "shared_modules": [
     "shared/properties.lsrk",
@@ -345,12 +346,13 @@
     "shared/messages.lsrk",
     "shared/nodes.lsrk",
     "shared/paragraphs.lsrk",
+    "shared/readers.lsrk",
     "shared/readings.lsrk",
     "shared/session.lsrk",
     "shared/visitors.lsrk"
   ],
-  "joined_sources": 144,
-  "sha256": "e3f18e876a2bdf924d009623572087379ec9c60068b5ac7e882bfaa4ccb6633f",
+  "joined_sources": 145,
+  "sha256": "b293f088cc41249bfe710bf3c18517e0c05e6a7c24448d06388a43679fe9dbf5",
   "shared": {
     "records": [
       "LcSpan",
@@ -396,14 +398,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8531,
-    "total": 11276,
-    "residual": 2745
+    "approved": 8538,
+    "total": 11288,
+    "residual": 2750
   },
   "wasm32": {
-    "approved": 8531,
-    "total": 11276,
-    "residual": 2745
+    "approved": 8538,
+    "total": 11288,
+    "residual": 2750
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",

@@ -141,6 +141,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 * Import `shared/nodes.lsrk` for document::Node children and text. Reserve child slots, link preorder IDs and edit text spans. Discard the draft on failed allocation. Use `lc_node_new`, `lc_node_text`, `lc_node_append`, `lc_node_find`, `lc_node_link` in `observe.rs`.
 * Import `shared/session.lsrk` for Browser and Client request session. Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child. Use `lc_browser_session`, `lc_browser_send`, `lc_browser_stop`, `lc_browser_ack` in `observe.rs`.
 * Import `shared/declarations.lsrk` for Property lookup by declaration. Index name:value spans in the immutable declaration tape. Collect generated and simpler values into a dedicated property arena. A repeated spelling replaces its payload without changing its row ID. Use `lc_declaration_find`, `lc_declaration_set` in `observe.rs`.
+* Import `shared/readers.lsrk` for Computed Read table. Replace the 72 stored Read pointers with K dispatch over the box and text projection banks. Supply each bank in ROWS order. Keep duplicate align and wrap observations independent. Fetch the four browser border styles by the companion index before lc_computed_browser. Use `lc_read_style`, `lc_read_columns` in `computed.rs`, `observe.rs`.
 
 ### controls
 

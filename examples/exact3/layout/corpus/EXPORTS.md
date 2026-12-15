@@ -184,3 +184,10 @@ The [waiting list](SEAMS.tsv) counts each partial file once per applicable seam.
 * `pub record LcDraw`
 * `pub fn lc_message_box(edit rows: Arena[LcFrame], present: bool, box: Slice[i32], port: Slice[i32]) -> bool`
 * `pub fn lc_message_draw(edit rows: Arena[LcDraw], header: Slice[i32], payload: LcSpan, limit: u32) -> bool`
+
+## Computed Read table
+
+[shared/readers.lsrk](shared/readers.lsrk) Replace the 72 stored Read pointers with K dispatch over the box and text projection banks. Supply each bank in ROWS order. Keep duplicate align and wrap observations independent. Fetch the four browser border styles by the companion index before lc_computed_browser.
+
+* `pub fn lc_read_style(index: u32) -> u32`
+* `pub fn lc_read_columns(boxes, text: Slice[u32], edit dst: Slice[u32]) -> bool`
