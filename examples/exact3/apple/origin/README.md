@@ -21,7 +21,7 @@ new session. An unexpected trap discards unpublished work.
 | exact_origin_view_open, open_wall, open_clocked, open_monotonic | read, scheme, open, bracket, boot, local, zone, wall, live, offset, time, lend, diagnostic | K chooses samples and validates launch. System lends local time and elapsed readings |
 | exact_origin_view_live_clock, deadline, wake | base, elapsed, deadline, leeway, due, route | AoQueue keeps a shared zero and absolute wake cutoff |
 | exact_origin_view_press, text, scrolled, run, field_edit_queued | AoQueue, route, drain, arrive, held | Session queues arrivals, advances clock before each and retains first refusal |
-| exact_origin_view_resize, take, acknowledge, refuse, error, free | session, view, accept, verdict | Engine owns revisions until take. Session owns error bytes until next read, host frees transferred revision |
+| exact_origin_view_resize, take, acknowledge, refuse, error, free | session, view, accept, verdict, diagnostic | Engine owns revisions until take. Session owns error bytes until next read, host frees transferred revision |
 | exact_origin_view_take_haptics, identifiers, scroll_quiet, scroll_interactive, take_renewed | session | Host lends callback and cursor. The two no-op callbacks stay in Rust |
 | exact_origin_view_native, native_decision, acknowledge_dialogs, set_presented_dialogs, image_sizes | native, dialog, images, image | K checks tags and source bounds and filters dialog actions. Rust retains decision output and presented nodes |
 | exact_origin_probe_attempt, live, keep, finish, hold_open, hold_covering_reads, hold_edit, open_main, store_on_edit | Rust fixture | Mutexes, notifications, measured stores and callbacks stay with the test host |
@@ -41,12 +41,41 @@ provider, verifies each vendored file against its source, re-harvests
 [the vectors](oracle/vectors.txt) and writes [evidence](evidence.json).
 A stock build and a disposable overlay leave the Rust tree unchanged.
 [The case log](oracle/cases.tsv) lists successful generated binding calls
-on each original test's thread. It does not prove full replacement.
+on each original test's thread. [The audit response](AUDIT-RESPONSE.md)
+explains how a separate test changes successful K answers and checks
+the consumer. NaN results compare by class. Other floating-point results
+compare by bit pattern, including negative zero.
 
 - `./check.sh build` needs only the vendored K and build environment.
 - `./check.sh bench` prints raw paired boot and timer samples.
-- `./oracle/mutate.sh` reruns the longer kmutate sweep. The default
-  gate checks its recorded lines and executes the separate named seeds.
+- `./check.sh replay` runs the committed vectors on all three Laser test
+  arms without Cargo. `./check.sh seeds` runs the direct fault controls.
+- `./check.sh mutate` runs the same live sweep as the full check. Have
+  kmutate and Node on PATH. Two workers run isolated copies. Each uses
+  focused Lean-checked Wasm with the committed inputs or, for the queue
+  owner, the native owner driver. No prior results file is needed.
+  The command replaces mutation-sweep.tsv after validating the fresh
+  results. The full check writes evidence.json only after this succeeds.
+
+### Reproducing the integration counts first
+
+Run `./check.sh integrated` with a separate CARGO_TARGET_DIR. This builds
+the K archives and selects only `cargo test -p exact-apple-origin` and
+its dependency graph under the lockfile, with test debug information
+disabled. The contract compiler is a substantial development dependency.
+The native-image flags require a separate set of dependency artifacts.
+No workspace build or reverse-dependency query is needed for this stage.
+On Linux the host supplies pthread_main_np to the original startup probe
+using the initial thread ID. The Rust and K-backed tests use the same
+host operation. The Linux fixture supplies its own random key source.
+
+The stage prints all five stock and adapter counts and writes
+`apple_origin/integrated-tests.json` and `apple_origin/cases.tsv` under
+CARGO_TARGET_DIR. It runs the answer perturbations and the adapter probes
+against the committed observations. The full check also regenerates those
+observations from Rust, checks the reverse tree, the generated inputs and
+the portable targets, and runs the mutation sweep. Run stages sequentially
+when sharing a target directory.
 
 ## Boundary and size
 
@@ -68,10 +97,10 @@ The registry layout and presentation pointer returns remain partial. See
 [registry](repro/registry.lsrk) and [revision](repro/revision.lsrk) for
 the rejected types. No real dependent exists at the pin for rung 3.
 
-There are 612 local K lines including the shared types. Scaffolding is
-excluded from this count. The harness has 977 Rust lines, 856 Python,
-303 K test lines, 11 JavaScript and 33 shell including check.sh. The
-adapter has 717 Rust and 318 Python lines. The unchanged origin-start
+There are 621 local K lines including the shared types. Scaffolding is
+excluded from this count. The harness has 1,024 Rust lines, 1,059 Python,
+352 K test lines, 11 JavaScript, 9 C and 37 shell including check.sh. The
+adapter has 770 Rust and 319 Python lines. The unchanged origin-start
 carrier adds 1,089 vendored Rust lines. Generated bindings and staged
 source copies live only in the build directory. See [research](research.md)
 for the provider list, measurements and open work.
