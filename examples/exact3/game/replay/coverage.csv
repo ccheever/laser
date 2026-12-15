@@ -7,7 +7,7 @@ game/replay/src/events.rs,463,src,partial,2,events.lsrk,Shared core wire walk an
 game/replay/src/history.rs,372,src,complete,2,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
 game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required
-game/replay/src/recorder.rs,546,src,partial,2,recorder.lsrk,K growth and observe gates. Rust owns publication and queue
+game/replay/src/recorder.rs,546,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and log and charge decisions. Rust still retains recording lifetime and graph
 game/replay/src/refusal.rs,142,src,complete,2,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,621,src,partial,2,replay.lsrk,K request and boundary checks. Rust owns Sim and playback
 game/replay/src/rollback.rs,521,src,partial,2,rollback.lsrk,K admission and catch-up requests and rollback decisions. Rust owns staged objects

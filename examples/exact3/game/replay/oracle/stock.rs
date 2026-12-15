@@ -7,6 +7,7 @@ include!("state.rs");
 include!("capsule.rs");
 include!("codec.rs");
 include!("archive.rs");
+include!("recording.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -89,6 +90,7 @@ fn main() {
     view_vectors();
     codec_rows();
     archive::sample();
+    queue_vectors();
     pins();
     slots();
     claim::sample();

@@ -66,6 +66,8 @@ fn gr_check_grow(row: Slice[u8]) -> bool:
 	let now=row.read_u64_le(0)
 	let g=gr_grow(start: 0, tick: now-1, now:, every: row.read_u64_le(8), spacing: row.read_u64_le(16), length: row.read_u64_le(24), frame_bytes: row.read_u64_le(32), save_bytes: row.read_u64_le(40), limit: GR_MAX_CAPSULE_BYTES, dense: false, history: false)
 	if g.code!=0 or g.length!=row.read_u64_le(48): return false
+	let publication=gr_commit(records: 0, saves: 0, end: g.end, length: g.length, chain: 0, keep: g.keep!=0, checkpoint: g.checkpoint!=0)
+	if publication.end!=now or publication.length!=g.length or publication.publish!=g.keep: return false
 	if g.length+g.remaining!=GR_MAX_CAPSULE_BYTES: return false
 	return as_u64(g.keep)==row.read_u64_le(56) and as_u64(g.hashed)==row.read_u64_le(64)
 
@@ -541,3 +543,33 @@ fn gr_check_play(row: Slice[u8]) -> bool:
 		if q.request==1 and q.next<count: value=row.read_u64_le(24+8*q.next)
 		q=gr_play_result(state: q, present: q.next<count, value:)
 	return false
+
+fn gr_check_queued(row: Slice[u8]) -> bool:
+	let n=row.read_u32_le(0)
+	let begin=16+8*n
+	var q=gr_queue()
+	var held: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<n:
+		let tag=gr_category(kind: 0, player: row[16+8*i])
+		q=gr_queued(state: q, tick: 0, queued: 0, tag:)
+		if q.code!=0 or q.ordinal>=12: return false
+		let index=as_u32(q.ordinal)
+		if q.ordinal!=row.read_u64_le(begin+16*index): return false
+		held[index]+=1
+	let count=q.count
+	if count!=row.read_u32_le(8): return false
+	for i in 0..<count:
+		if held[i]!=row.read_u64_le(begin+16*i+8): return false
+	return gr_queued(state: q, tick: 0, queued: 1, tag: 21).code==963
+
+fn gr_check_log(row: Slice[u8]) -> bool:
+	let world=row[0]==0
+	let same=row[8]==0
+	let leave=gr_log(attach: false, world:, same: true, retained: true, active: true)
+	if (leave==4)!=world: return false
+	let before=gr_recording_status(full: false, attached: false)
+	let resume=gr_log(attach: true, world: true, same:, retained: leave!=3, active: false)
+	var code=resume
+	if resume==1 or resume==2: code=0
+	let after=gr_recording_status(full: false, attached: code==0)
+	return before==row.read_u32_le(16) and code==row.read_u32_le(24) and after==row.read_u32_le(32)

@@ -278,3 +278,19 @@ record GrChunk:
 	offset: u64
 	length: u64
 	digest: u64
+
+record GrQueue:
+	count: u32
+	ordinal: u64
+	tag: u32
+	append: u32
+	code: u32
+
+record GrCommit:
+	end: u64
+	length: u64
+	chain: u64
+	record_index: u32
+	save_index: u32
+	publish: u32
+	checkpoint: u32

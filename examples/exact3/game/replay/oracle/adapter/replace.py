@@ -443,3 +443,48 @@ def apply(src):
             if action==1 {''')
     swap('history','self.records(capsule.header.start_tick, capsule.end_tick())?', 'self.records(Tick(k::gr_history_export(capsule.header.start_tick.0,self.keeper.last().0.0,false).unwrap()),capsule.end_tick())?')
     swap('history','let (from, save) = (from, checkpoint.open().save());','let (from,save)=(Tick(k::gr_history_export(self.recorder.capsule.header.start_tick.0,from.0,true).unwrap()),checkpoint.open().save());')
+    swap('recorder','hash_every <= crate::capsule::HASH_INTERVAL_CEILING,','grbindings::ffi::gr_record_period(hash_every,0,false).unwrap(),')
+    swap('recorder','every > 0 && every.is_multiple_of(POLICY_HASH_EVERY),','grbindings::ffi::gr_record_period(POLICY_HASH_EVERY,every,true).unwrap(),')
+    swap('recorder','ticks == 0 || ticks.is_multiple_of(self.capsule.header.hash_every),','grbindings::ffi::gr_record_period(self.capsule.header.hash_every,ticks,false).unwrap(),')
+    for _ in range(2):
+        region('recorder','        let parts = capsule\n','        let len = MAGIC.len() + parts + part(8);\n','''        let payloads:Vec<_>=capsule.parts().iter().map(|p|p.bytes.len() as u64).collect();
+''')
+        swap('recorder','        let payloads:Vec<_>=capsule.parts().iter().map(|p|p.bytes.len() as u64).collect();\n        let len = MAGIC.len() + parts + part(8);','''        let sizes:Vec<_>=capsule.parts().iter().map(|p|p.bytes.len() as u64).collect();
+        let len=grbindings::ffi::gr_record_length(&sizes).unwrap() as usize;''')
+    region('recorder','            let parts = c.parts()', '\n        }','''            let sizes:Vec<_>=c.parts().iter().map(|p|p.bytes.len() as u64).collect();
+            self.len=grbindings::ffi::gr_record_length(&sizes).unwrap() as usize;''')
+    swap('recorder','codec::{MAGIC, MAX_CAPSULE_BYTES}', 'codec::MAX_CAPSULE_BYTES')
+    region('recorder','        if let Some(sim) = sim.filter','\n    }','''        let action=grbindings::ffi::gr_log(false,sim.is_some(),true,self.recording.is_some(),
+            self.recording.as_ref().is_some_and(InputRecording::is_attached)).unwrap();
+        if action==4 {
+            if let Err(e)=self.take(sim.unwrap()){self.full.get_or_insert(e);}
+        }
+        if action==3 {self.recording=None;}
+        else if let Some(log)=&mut self.recording {log.detach();}
+''')
+    region('recorder','        if *sim.lifetime() != self.lifetime {', '                self.recording = Some(', '''        match grbindings::ffi::gr_log(true,true,*sim.lifetime()==self.lifetime,self.recording.is_some(),false).unwrap(){
+            960=>return Err(refusal::recorder_history()),
+            1=>self.recording.as_mut().unwrap().attach(),
+            _=>{
+''')
+    region('recorder','        match (\n            &self.full,','\n    }','''        match grbindings::ffi::gr_recording_status(self.full.is_some(),
+            self.recording.as_ref().is_some_and(InputRecording::is_attached)).unwrap(){
+            1=>Err(self.full.clone().unwrap()),514=>Err(refusal::detached()),_=>Ok(())
+        }''')
+    swap('recorder','for (queued, e) in std::mem::take(&mut self.queued) {\n            if queued != tick {','''let mut cursor=grbindings::ffi::gr_queue().unwrap();
+        for (queued,e) in std::mem::take(&mut self.queued){
+            cursor=grbindings::ffi::gr_queued(&cursor,tick.0,queued.0,crate::events::category(&e) as u32).unwrap();
+            if cursor.code==963 {''')
+    swap('recorder','let ordinal = frames.len() as u64;\n            let frame = match crate::events::category(&e) {','let ordinal=cursor.ordinal;\n            let frame=match cursor.tag {')
+    swap('recorder','if frames.last().is_none_or(|last| last.tag() != frame.tag()) {','if cursor.append!=0 {')
+    swap('recorder','if sim.confirmed_through().is_some_and(|t| t >= tick) {','if grbindings::ffi::gr_record_release(sim.confirmed_through().is_some(),sim.confirmed_through().map_or(0,|t|t.0),tick.0).unwrap() {')
+    swap('recorder','c.records.retain(|r| r.tick >= tick);','c.records.retain(|r|grbindings::ffi::gr_roll_keep(r.tick.0,tick.0,false).unwrap());')
+    swap('recorder','c.checkpoints.retain(|(at, _)| *at > tick);','c.checkpoints.retain(|(at,_)|grbindings::ffi::gr_roll_keep(at.0,tick.0,true).unwrap());')
+    swap('recorder','if matches!(e.kind, exact_game_core::InputKind::Content { .. }) {','if grbindings::ffi::gr_recording_content(if matches!(e.kind,exact_game_core::InputKind::Content{..}) {6}else{0}).unwrap()!=0 {')
+    region('recorder','        self.capsule.records.extend(growth.record);','\n    }','''        let q=grbindings::ffi::gr_commit(self.capsule.records.len() as u32,self.capsule.checkpoints.len() as u32,
+            growth.end.0,growth.len as u64,growth.chain,growth.record.is_some(),growth.save.is_some()).unwrap();
+        if q.publish!=0 {self.capsule.records.insert(q.record_index as usize,growth.record.unwrap());}
+        if q.checkpoint!=0 {self.capsule.checkpoints.insert(q.save_index as usize,growth.save.unwrap());}
+        self.capsule.header.end_tick=Tick(q.end);
+        self.chain=q.chain;
+        self.len=q.length as usize;''')

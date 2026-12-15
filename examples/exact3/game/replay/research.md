@@ -357,3 +357,13 @@ simulator effects. Six chunk vectors reuse the original round test's chunk
 constructors and private decoder. Eight stock at() calls cover sparse
 steps and out-of-range requests. Short reads are terminal even under the
 digest fault. The integration still needs the real recorder and Sim.
+
+### Recorder
+
+The K queue cursor assigns a new ordinal only at a category change.
+Log requests distinguish detach with and without access to the simulator,
+resume, replacement, and history mismatch. The K growth and publication
+records choose the lengths, destinations and state published on success.
+Four queue runs and four attachment runs supplement the 330 growth rows.
+The Rust recording and lifetime token still span calls, including the
+RAII release of its shared simulator trace.
