@@ -35,3 +35,66 @@ input, -3 overflow. Discard edits on failure. A trap leaves charge unknown.
 The named baseline for `./check.sh bench` is MIDI shape validation on the
 same compiled message declaration, with alternating timed batches and
 allocation counts. Keep individual samples. No production parity claim.
+
+## Delivered boundaries
+
+The shared store and the two public session entry points remain targets.
+There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
+library exports synchronous writers. Each signature uses
+`(s: Slice[u8], edit d: Slice[u8]) -> i64`. Both loans cover one call.
+The adapter passes a disjoint destination, discards it on a negative
+result, and retries variable-length diagnostics with more space.
+Indexes and lengths use little-endian u32 words. Row IDs start at zero,
+except view IDs which start at one. Only the first returned bytes commit.
+K owns the traversal arenas and scratch arrays. Rust owns the live session,
+style tree, resource values, layout jobs and host callback lifetimes.
+
+| Writers | Input and output |
+|---|---|
+| cli_activities_shape, cli_midi_shape | [Plan projection](oracle/adapter/plan.rs) to empty success or diagnostic ID, NUL and message |
+| cli_page_answer, cli_host_fact_answer | Plan with a selected shape or [fact context](oracle/adapter/facts.rs) to absent, Value bytes or a tagged argument or availability error |
+| cli_resources_reading_clock, cli_bake_deps_ready, cli_bake_reads_store, cli_bake_store_closure | [Bytecode ranges and flags](oracle/adapter/deps.rs) to one byte per resource |
+| cli_bake_schedule | The same tables with member flags to pairs of round and resource ID. Round zero initializes empty lists. Each new round clears the derive cache. A failed operation ends execution of the transcript. |
+| cli_bake_check_finite_args | Canonical list of Values to empty success or the first argument error |
+| cli_tree_builder_new | [Parent, arm and order rows](oracle/adapter/tree_loan.rs) to per-node each IDs, ordered child tuples and slot-owner pairs |
+| cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
+| cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
+| cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
+
+The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
+beside the result. The join emits only selected declarations from the
+vendored modules and the files in [order](order). Deduplicate those
+declarations when assembling other groups that also use plan analysis
+or layout units. No shared record is redefined.
+
+## Checks
+
+From the repository environment set LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE as in PORTING.md.
+Use the pinned Rust toolchain, Node 24, Python 3 and the offline Cargo
+registry. A full checkout includes the lead's scratch-copy helper and
+compiler wrapper. No Rust checkout is needed for the K-only join.
+
+* `./check.sh` builds and verifies the library, harvests fresh answers,
+  checks the committed bytes, runs three-arm and Wasm replay, checks
+  the seeded faults, and runs both complete suites in a disposable tree.
+  It writes [evidence.json](evidence.json) and returns nonzero on any
+  failing suite, including a failure of the original Rust pin.
+* `./check.sh group` stops after the seeded faults. `./check.sh capture`
+  regenerates vectors from the pin and tests native parity. Both modes
+  replace the evidence file, so finish with a full check.
+* `./check.sh audit` runs the separate kmutate campaigns on all local
+  implementation files. Logs go to `$CARGO_TARGET_DIR/cli-bake/audit`.
+  Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
+* `./check.sh bench` prints raw paired samples.
+
+[Blockers](BLOCKERS.md) identify missing integration surfaces. The
+line counts in coverage.csv represent scoped Rust files. A partial
+file contributes its full size to its evidence rung, even if only
+some operations have moved.
+
+Scaffolding counts exclude vectors and logs. The harness and audits
+under oracle/ have 1,361 lines of Rust, Python, JavaScript and shell,
+with another 767 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 44 lines of build glue.
+None of these lines counts as K implementation.

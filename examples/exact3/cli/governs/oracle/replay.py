@@ -14,6 +14,7 @@ fn gv_replay(trace: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var t: FixedArray[u64,16384]=fixed_new()
 	var b: FixedArray[u8,32768]=fixed_new()
+	var ev: FixedArray[u32,8192]=fixed_new()
 	var dst: FixedArray[u8,8192]=fixed_new()
 	var i: u32=0
 	while i<trace.len:
@@ -25,7 +26,7 @@ fn gv_replay(trace: Slice[u8]) -> bool:
 		i+=11
 		let tail=trace.tail(i)
 		let src=tail.take(size)
-		let code=gv_step(command: cmd, rc:, s: src, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let code=gv_step(command: cmd, rc:, s: src, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit ev: ev.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if code!=((op<<32)|as_u64(expected)): return false
 		i+=size
 		for j in 0..<expected:
@@ -40,26 +41,29 @@ pub fn test_gv_refusal() -> bool:
 	if gv_scan(s: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
 	var t: FixedArray[u64,64]=fixed_new()
 	var b: FixedArray[u8,32]=fixed_new()
+	var ev: FixedArray[u32,64]=fixed_new()
 	var outbuf: FixedArray[u8,16]=fixed_new()
-	let stale=gv_step(command: 0, rc: 0, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: outbuf.as_mut_slice())
+	let stale=gv_step(command: 0, rc: 0, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit ev: ev.as_mut_slice(), edit dst: outbuf.as_mut_slice())
 	return stale==18446744073709551614
 
 """
-    for j,(op,x,y) in enumerate(rows):
-        if op=='scan':continue
-        test+=f'\npub fn test_gv_case_{j}() -> bool:\n\tfacets no_gc, fuel\n'
-        if op=='pattern':
-            for i,expected in enumerate(y):
-                test+=f'\tif gv_matches(a: {lit(x[0].encode())}, path: {lit(x[1].encode())}, op: {i})!={str(expected).lower()}: return false\n'
-            test+='\treturn true\n'
-        else:
-            trace=bytearray()
-            for cmd,rc,src,tag,output in traces[j]:
-                src=bytes.fromhex(src)
-                output=bytes.fromhex(output)
-                trace.extend(struct.pack("<BBBII",cmd,rc,tag,len(src),len(output)))
-                trace.extend(src)
-                trace.extend(output)
-            assert trace
-            test+=f'\treturn gv_replay({lit(trace)})\n'
+    cases=[(j,op,x,y) for j,(op,x,y) in enumerate(rows) if op!='scan']
+    batch_size=12
+    for bidx in range(0,len(cases),batch_size):
+        test+=f'\npub fn test_gv_batch_{bidx//batch_size}() -> bool:\n\tfacets no_gc, fuel\n'
+        for j,op,x,y in cases[bidx:bidx+batch_size]:
+            if op=='pattern':
+                for i,expected in enumerate(y):
+                    test+=f'\tif gv_matches(a: {lit(x[0].encode())}, path: {lit(x[1].encode())}, op: {i})!={str(expected).lower()}: return false\n'
+            else:
+                trace=bytearray()
+                for cmd,rc,src,tag,output in traces[j]:
+                    src=bytes.fromhex(src)
+                    output=bytes.fromhex(output)
+                    trace.extend(struct.pack("<BBBII",cmd,rc,tag,len(src),len(output)))
+                    trace.extend(src)
+                    trace.extend(output)
+                assert trace
+                test+=f'\tif not gv_replay({lit(trace)}): return false\n'
+        test+='\treturn true\n'
     return test

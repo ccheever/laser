@@ -1,0 +1,5 @@
+pub fn test_web_routespec_split_refusal() -> bool:
+	var buf: FixedArray[u32, 3]=fixed_new()
+	if web_routespec_split(pattern: b"a/b", fallback: 0, edit spans: buf.as_mut_slice())!=-1: return false
+	if web_routespec_split(pattern: b"\xff", fallback: 0, edit spans: buf.as_mut_slice())!=-2: return false
+	return web_routespec_split(pattern: b"/", fallback: 2, edit spans: buf.as_mut_slice())==-3

@@ -1,0 +1,34 @@
+fn ct_data_digit(s: Slice[u8],i: u32) -> bool:
+	return i<s.len and s[i]>=48 and s[i]<=57
+
+fn ct_data_num(s,path: Slice[u8],frames: Slice[u32],depth: u32,edit cursor: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let begin=cursor[0]
+	var i=begin
+	if s[i]==45: i+=1
+	if not ct_data_digit(s:,i:): return ct_data_invalid(s:,path:,msg: b"invalid JSON number",at: i,edit dst:)
+	if s[i]==48:
+		i+=1
+		if ct_data_digit(s:,i:): return ct_data_invalid(s:,path:,msg: b"leading zero in JSON number",at: i,edit dst:)
+	else:
+		while ct_data_digit(s:,i:): i+=1
+	if i<s.len and s[i]==46:
+		i+=1
+		if not ct_data_digit(s:,i:): return ct_data_invalid(s:,path:,msg: b"expected digit after decimal point in JSON number",at: i,edit dst:)
+		while ct_data_digit(s:,i:): i+=1
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		if not ct_data_digit(s:,i:): return ct_data_invalid(s:,path:,msg: b"expected digit in JSON number exponent",at: i,edit dst:)
+		while ct_data_digit(s:,i:): i+=1
+	let raw=s.tail(begin).take(i-begin)
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: raw,single: false,edit dst: bits.as_mut_slice())!=0: return 0xfffffffe00000000
+	let pos=cursor[1]
+	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000:
+		return ct_data_problem(path:,raw:,frames:,depth:,start: pos,code: 4,edit dst:)
+	if dst.len-pos<9: return 0xffffffffffffffff
+	dst[pos]=3
+	for j in 0..<8: dst[pos+1+j]=as_u8(bits[0]>>(8*j))
+	cursor[0]=i
+	cursor[1]=pos+9
+	return 0

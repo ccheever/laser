@@ -105,6 +105,59 @@
       "blocks/viewport_direction.lsrk",
       "blocks/writing_mode.lsrk",
       "blocks/calculated_width.lsrk"
+    ],
+    "columns": [
+      "columns/column_context.lsrk",
+      "columns/column_intrinsic.lsrk",
+      "columns/column_nested.lsrk",
+      "columns/column_overflow.lsrk",
+      "columns/column_row_height.lsrk",
+      "columns/column_short.lsrk",
+      "columns/columns.lsrk",
+      "columns/fragment_baseline.lsrk"
+    ],
+    "grid": [
+      "grid/grid_block_constraint.lsrk",
+      "grid/grid_fractions.lsrk",
+      "grid/grid_positioned_padded.lsrk",
+      "grid/grid_ratio_heights.lsrk",
+      "grid/grid_span_limits.lsrk",
+      "grid/grid_static_rtl.lsrk",
+      "grid/grid_stretch.lsrk",
+      "grid/grid_track_minimum.lsrk"
+    ],
+    "flex": [
+      "flex/flex_baseline.lsrk",
+      "flex/flex_column_ratio.lsrk",
+      "flex/flex_contribution.lsrk",
+      "flex/flex_items.lsrk",
+      "flex/flex_static_root.lsrk",
+      "flex/overflow_projection.lsrk",
+      "flex/scroll_alignment.lsrk",
+      "flex/scroll_flex.lsrk",
+      "flex/scroll_measure.lsrk",
+      "flex/translate_overflow.lsrk",
+      "flex/drawn.lsrk",
+      "flex/drawn_flex.lsrk"
+    ],
+    "position": [
+      "position/place_space.lsrk",
+      "position/static_alignment.lsrk",
+      "position/static_position.lsrk"
+    ],
+    "replaced": [
+      "replaced/cyclic_leaf.lsrk",
+      "replaced/cyclic_minimum.lsrk",
+      "replaced/cyclic_preferred.lsrk",
+      "replaced/positioned_ratio.lsrk",
+      "replaced/ratio_controls.lsrk",
+      "replaced/ratio_minimum.lsrk",
+      "replaced/replaced.lsrk",
+      "replaced/svg_default.lsrk"
+    ],
+    "equivalence": [
+      "equivalence/every_solver.lsrk",
+      "equivalence/equivalent.lsrk"
     ]
   },
   "checks": {
@@ -116,7 +169,13 @@
     "ledger": 0,
     "controls": 0,
     "inline": 0,
-    "blocks": 0
+    "blocks": 0,
+    "columns": 0,
+    "grid": 0,
+    "flex": 0,
+    "position": 0,
+    "replaced": 0,
+    "equivalence": 0
   },
   "mode": [
     "full"
@@ -228,7 +287,7 @@
       "006"
     ]
   },
-  "sha256": "7e28a06065c2d24f70ef52eb2b887738dc2034eb4e27038265d906657f6aa88e",
+  "sha256": "4392691ad91c1c95de1b19c5428d17a205d788bc865bf298c7c46f8b90afb92e",
   "shared": {
     "records": [
       "LcSpan",
@@ -274,14 +333,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 5421,
-    "total": 7542,
-    "residual": 2121
+    "approved": 8326,
+    "total": 10996,
+    "residual": 2670
   },
   "wasm32": {
-    "approved": 5421,
-    "total": 7542,
-    "residual": 2121
+    "approved": 8326,
+    "total": 10996,
+    "residual": 2670
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -295,19 +354,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 58,
+    "claimed": 102,
     "rungs": {
       "0": {
-        "files": 44,
-        "lines": 11070
+        "files": 1,
+        "lines": 12
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 58,
-        "lines": 18872
+        "files": 101,
+        "lines": 29930
       },
       "3": {
         "files": 0,
@@ -324,16 +383,12 @@
         "lines": 3838
       },
       "partial": {
-        "files": 40,
-        "lines": 14747
-      },
-      "untouched": {
-        "files": 44,
-        "lines": 11070
+        "files": 83,
+        "lines": 25804
       },
       "replayed": {
-        "files": 1,
-        "lines": 287
+        "files": 2,
+        "lines": 300
       }
     }
   },

@@ -1,0 +1,79 @@
+fn vfy_calls_case(late: bool,tickets: Slice[u8],releases,cancelled,outcomes: u64) -> bool:
+  var job: FixedArray[u64,6]=fixed_new()
+  for i in 0..<tickets.len:
+    let t=tickets[i]
+    let op=vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: late,b: (t&1)!=0,c: (t&2)!=0,n: 0)
+    if op==1: continue
+    if op!=2: return false
+    for j in 0..<4:
+      let k=vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: false,b: false,c: false,n: as_u64(j))
+      if k==1: break
+      if k!=j+5: return false
+      if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: true,b: false,c: false,n: 2)!=12: return false
+  return job[0]==releases and job[1]==outcomes and job[2]==cancelled and job[5]==2*outcomes
+
+@export_abi
+pub fn test_vfy_call_actions() -> bool:
+  var job: FixedArray[u64,6]=fixed_new()
+  if vfy_call_probe(edit job: job.as_mut_slice().take_mut(5),event: 0,a: true,b: true,c: true,n: 0)!=0: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: false,b: false,c: false,n: 3)!=2: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: true,b: false,c: false,n: 3)!=2: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: false,b: true,c: false,n: 3)!=2: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: true,b: true,c: false,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: false,b: false,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: true,b: false,c: true,n: 3)!=2: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: false,b: true,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 0,a: true,b: true,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 1,a: false,b: false,c: false,n: 3)!=4: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 1,a: true,b: false,c: false,n: 3)!=3: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 1,a: false,b: true,c: false,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 1,a: true,b: true,c: false,n: 3)!=3: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: true,b: false,c: false,n: 0)!=5: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: true,b: false,c: false,n: 1)!=6: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: true,b: true,c: false,n: 2)!=7: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: true,b: true,c: false,n: 3)!=7: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: true,b: false,c: true,n: 4)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: false,b: false,c: false,n: 3)!=8: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: true,b: false,c: false,n: 3)!=9: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: false,b: true,c: false,n: 3)!=8: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: true,b: true,c: false,n: 3)!=10: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: false,b: false,c: true,n: 3)!=8: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: true,b: false,c: true,n: 3)!=9: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: false,b: true,c: true,n: 3)!=8: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 3,a: true,b: true,c: true,n: 3)!=9: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: false,b: false,c: false,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: true,b: false,c: false,n: 3)!=12: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: false,b: true,c: false,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: true,b: true,c: false,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: false,b: false,c: true,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: true,b: false,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: false,b: true,c: true,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 4,a: true,b: true,c: true,n: 3)!=11: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 5,a: false,b: false,c: false,n: 3)!=13: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 5,a: true,b: false,c: false,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: false,b: false,c: false,n: 3)!=14: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: true,b: false,c: false,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: false,b: true,c: false,n: 3)!=14: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: true,b: true,c: false,n: 3)!=15: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: false,b: false,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: true,b: false,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: false,b: true,c: true,n: 3)!=1: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 6,a: true,b: true,c: true,n: 3)!=15: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 7,a: false,b: false,c: false,n: 3)!=0: return false
+  if vfy_call_probe(edit job: job.as_mut_slice(),event: 2,a: false,b: false,c: false,n: 3)!=1: return false
+  return job[0]==4 and job[1]==2 and job[2]==4 and job[3]==1 and job[4]==3 and job[5]==24
+
+@export_abi
+pub fn test_vfy_call_labels() -> bool:
+  var dst: FixedArray[u8,96]=fixed_new()
+  if vfy_call_text(op: 4,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=43 or not dst.as_slice().eq_at(0,b"app call s has no declared failure target t"): return false
+  if vfy_call_text(op: 8,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"the call did not replay"): return false
+  if vfy_call_text(op: 9,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=43 or not dst.as_slice().eq_at(0,b"the replay did not leave the same call live"): return false
+  if vfy_call_text(op: 11,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"failure delivery was s"): return false
+  if vfy_call_text(op: 14,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"s: t"): return false
+  if vfy_call_text(op: 5,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=52 or not dst.as_slice().eq_at(0,b"app call s (t) ticket 123 with UnknownSource after p"): return false
+  if vfy_call_text(op: 6,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=51 or not dst.as_slice().eq_at(0,b"app call s (t) ticket 123 with BadArguments after p"): return false
+  if vfy_call_text(op: 7,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=50 or not dst.as_slice().eq_at(0,b"app call s (t) ticket 123 with Unavailable after p"): return false
+  if vfy_call_text(op: 3,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=0: return false
+  if vfy_call_text(op: 10,source: b"s",target: b"t",path: b"p",ticket: 123,edit dst: dst.as_mut_slice())!=0: return false
+  return true

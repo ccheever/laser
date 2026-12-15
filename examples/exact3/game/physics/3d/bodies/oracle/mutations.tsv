@@ -1,0 +1,74 @@
+pose_translation@validate	if not gm_finite3(pose.t)	if false
+pose_scale@validate	if not gm_finite3(pose.s)	if false
+pose_quat@validate	if not p3_finite_q(pose.q)	if false
+pose_limit@validate	<=0.0001	<=0.00001
+pose_sign@validate	let q=pc_canonical_quat(pose.q)	let q=pose.q
+coefficient@validate	if value<0.0:	if value<=0.0:
+reserved@validate	reserved!=0 or b.flags>1	reserved!=0 and b.flags>1
+ccd@validate	0xffffff7f	0xffffffff
+body_mode@validate	b.motion>2	b.motion>3
+mobile@validate	b.mass.inv_mass<=0.0	b.mass.inv_mass<0.0
+target@validate	active!=1 or b.motion!=1	active!=1 and b.motion!=1
+force@validate	or not gm_finite3(b.force)	or false
+torque@validate	or not gm_finite3(b.torque)	or false
+invalid_inertia@validate	if not p3_finite_sym(i)	if false
+diag@validate	if x<0.0	if x<=0.0
+minor@validate	x*y<a*a	x*y<=a*a
+determinant@validate	+b*(a*c-b*y)<0.0	+b*(a*c-b*y)<=0.0
+locked@validate	if p3_diagonal(i):	if false:
+axis@validate	axis, k: gm_v3_dot(a: local, b: axis)	axis, k: gm_v3_dot(a: v, b: axis)
+normal@validate	a: local, b: normal	a: v, b: normal
+missing@motion	if not present:	if false:
+parent@motion	if parent:	if false:
+motion@motion	return b.motion==2	return b.motion==1
+awake@motion	(b.flags&1)==0	(b.flags&1)!=0
+prescribed@motion	return b.has_target and	return false and
+sync@motion	b.endpoint_moves=false	b.endpoint_moves=true
+centre@motion:0	b.p=gm_v3_add(a: b.pose.t	b.p=gm_v3_sub(a: b.pose.t
+linear@motion	if p3_dynamic(b): scale=1.0	if true: scale=1.0
+mass@motion	b.mass.inv_mass=0.0	b.mass.inv_mass=1.0
+target_same@motion	b.has_target=not gm_pose_eq	b.has_target=gm_pose_eq
+target_translation@motion	b.target.t, b: b.pose.t	b.pose.t, b: b.target.t
+target_delta@motion	let angle=2.0*gm_atan2	let angle=1.0*gm_atan2
+damping@motion	1.0+h*damping	1.0-h*damping
+gravity@motion	a: g, k: b.gravity_scale	a: g, k: 1.0
+add_force@motion	d: force, t: h	d: force, t: -h
+spin@motion	d: torque, t: h	d: torque, t: -h
+drift@motion	let authored=(b.ccd_mode&0xffffff7f)==1	let authored=false
+advance@motion	b.pose.t=pc_advance_origin(start: body.pose, end: b.pose.q	b.pose.t=pc_advance_origin(start: body.pose, end: body.pose.q
+drift_prescription@motion	angle: speed*h	angle: speed*(-h)
+finish@motion	b.angular=p3_turn_finish(turn:, body: b.angular)	b.angular=body.angular
+component@motion	gm_abs(v.z))	gm_abs(v.y))
+apply@bridge	if op==4:	if op==6:
+tag@bridge	axes: p3_axis_code(b.angular.axes)	axes: 0
+momentum@bridge	held: b.angular.held	held: false
+auth_mass@properties	motion==2 and mass.inv_mass<=0.0	motion==2 and mass.inv_mass<0.0
+auth_mass_centre@properties	not gm_finite3(mass.centre)	false
+free_three@properties	if u and v and w:	if false:
+block_xy@properties:1	x*y-a*a	x*y+a*a
+block_xz@properties:1	x*z-b*b	x*z+b*b
+block_yz@properties	let d=y*z-c*c	let d=y*z+c*c
+inverse@properties:0	if det>0.0:	if det>=0.0:
+cofactor@properties	let xy=f64_to_f32((b*c-a*z)/det)	let xy=f64_to_f32((b*c+a*z)/det)
+zero_inverse@properties	if not (det>0.0)	if not (det>=0.0)
+angle@properties	angle<f64_from_bits(0x400921fb54442d18)	angle<3.0
+prescribe@properties	let axis=GMV3(x: f64_to_f32(rate.x/speed)	let axis=GMV3(x: f64_to_f32(rate.y/speed)
+scale@assembly	let scale=p3_unscale(x: 1.0, exponent: k)	let scale=p3_unscale(x: 1.0, exponent: 0)
+sensor@assembly	if rows[i+27]!=0:	if false:
+short@assembly	n>tmp.len/10	n>=tmp.len/10
+weighted@assembly:0	k: scale)	k: 1.0)
+weighted_centre@assembly	t: m.volume	t: 1.0
+shift@assembly	xy: -x*y	xy: x*y
+inertia@assembly	let e=5*%k	let e=3*%k
+empty@assembly	if count==0:	if false:
+density@assembly	not (mass>0.0)	not (mass>=0.0)
+finite_inverse@assembly	if not p3_finite_sym(inverse)	if false
+pair@author	not gm_finite3(a) or not gm_finite3(b)	not gm_finite3(a) and not gm_finite3(b)
+normalize@author	second: p3_canonical_vec(b)	second: b
+joint@author	left:, right:, a: pair.first	left: right, right: left, a: pair.first
+static@author	c.motion!=0 and c.reference	false and c.reference
+mapped@author	r.status=16	r.status=1
+moment@author	gm_cross(a: arm, b: force)	gm_cross(a: force, b: arm)
+torque_response@author	p3_mul_vec(m: inertia, v: torque)	torque
+resources@author	if not present:	if false:
+effective@author	return false	return true

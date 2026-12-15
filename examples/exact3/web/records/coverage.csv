@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_record.rs,256,src,partial,2,build_record.lsrk,Build refusal only
-web/src/diagnostic.rs,132,src,partial,2,diagnostic.lsrk names.lsrk writer.lsrk,Host reads source and transports ABI result
-web/src/provenance.rs,474,src,partial,2,paths.lsrk ranges.lsrk,Key and indexed and ordinary locations
-web/src/provenance_tests.rs,223,test,untouched,0,,Pending
-web/tests/support/ratchets.rs,48,test,untouched,0,,Pending
-web/tests/support/record-index.rs,68,test,untouched,0,,Pending
-web/tests/support/records.rs,40,test,untouched,0,,Pending
+web/src/build_record.rs,256,src,partial,2,build_record.lsrk inputs.lsrk stage.lsrk reader.lsrk,Receipt checks and deltas. Rust retains paths and clock and staging and prior BuildRecord and BuildInput carriers
+web/src/diagnostic.rs,132,src,partial,2,diagnostic.lsrk names.lsrk writer.lsrk,Rust keeps Id constants and the source read and Diagnostic and Envelope carriers
+web/src/provenance.rs,474,src,partial,2,paths.lsrk names.lsrk ranges.lsrk provenance.lsrk reader.lsrk selections.lsrk input_error.lsrk,Range and site writers and selection expressions. Rust retains Provenance serde and source cache and table walks and program handles
+web/src/provenance_tests.rs,223,test,replayed,2,ranges.lsrk names.lsrk paths.lsrk selections.lsrk,All nine original cases called K including the ignored case
+web/tests/support/ratchets.rs,48,test,untouched,0,,Fixture helpers only. Full consuming suite blocked
+web/tests/support/record-index.rs,68,test,untouched,0,,Fixture helpers only. Full consuming suite blocked
+web/tests/support/records.rs,40,test,untouched,0,,Fixture helpers only. Full consuming suite blocked

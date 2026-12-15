@@ -1,0 +1,548 @@
+     Running tests/cli.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/c11bb88d0574ec97/out/cli-c11bb88d0574ec97)
+running 33 tests
+test a_false_claim_is_a_finding_with_the_commands_that_replay_it has been running for over 60 seconds
+test a_handle_answers_at_once_and_wait_takes_the_receipt has been running for over 60 seconds
+test seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch ... FAILED
+test seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs ... FAILED
+
+failures:
+
+---- seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch stdout ----
+
+thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (350877) panicked at session/verify/tests/cli.rs:217:5:
+assertion `left == right` failed: {
+  "artifacts": [],
+  "envelope": 1,
+  "exit_code": 1,
+  "findings": [
+    {
+      "actual": "termination: app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.",
+      "class": "finding",
+      "consequences": [],
+      "doc": "diag/REFERENCE.md#verify.incomplete",
+      "expected": null,
+      "fixes": [
+        {
+          "action": {
+            "argv": [
+              "exact",
+              "explain",
+              "verify.incomplete"
+            ],
+            "kind": "command"
+          },
+          "applicability": "none",
+          "title": "Read the rule for verify.incomplete"
+        }
+      ],
+      "host_fact": null,
+      "id": "verify.incomplete",
+      "lost": "The app is not verified until all open obligations are decided.",
+      "message": "verification coverage is incomplete (1 unknown)",
+      "range": null,
+      "related": [],
+      "severity": "error"
+    }
+  ],
+  "next": [
+    {
+      "applicability": "none",
+      "argv": [
+        "exact",
+        "explain",
+        "verify.incomplete"
+      ],
+      "why": "Read the rule for verify.incomplete"
+    }
+  ],
+  "receipt": {
+    "argv": [
+      "exact",
+      "verify",
+      "--json"
+    ],
+    "elapsed_ms": 690,
+    "input": {
+      "args": {
+        "depth": null,
+        "merge": null,
+        "states": null
+      },
+      "flags": {
+        "handle": false,
+        "help": false,
+        "json": true,
+        "strict": false
+      },
+      "host": null,
+      "target": null
+    },
+    "tool": "exact",
+    "version": "0.1.0"
+  },
+  "result": {
+    "app": "exact-verify-cli-lost-clear-4177218",
+    "claims": [
+      {
+        "assumes": [
+          "a turn refused by name is not a runtime error: the closed list of refusals a source declares (LLP 1172.024 step 3) does not exist yet",
+          "the hostless engine's runner is the one a host runs (LLP 1172.024 §1.2 item 3)"
+        ],
+        "detail": "no input the walk tried panicked the engine (5 inputs over 3 states)",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "HTTP answers (none arrives)"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch"
+            ]
+          }
+        },
+        "fact": "no-runtime-error",
+        "verdict": "held"
+      },
+      {
+        "assumes": [],
+        "detail": "The runner refuses an evaluation that exceeds 65,536 list steps. Entries checked by kind (1 main). Bodies visited / in plan:\nmain entry `app`: actions 6/6, derives 9/9, render bindings 99/99, render regions 10/10, render keys 2/2, handlers 8/8, arguments 3/3, timer expressions 0/0, sequence expressions 0/0, surface arguments 0/0, route guards 0/0, state initializers 3/3, page expressions 0/0, resources 2/2",
+        "fact": "termination",
+        "obligation": "app.contract:67:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The number of retained navigation visits). Each visit can render a separate row, even when visits share a route. A fixed bound requires a limit on how many visits the view can render.\napp.contract:85:7: main entry `app`: The compiler cannot bound the instances of render loop from this input (The reply to `list`). Cap the unbounded subjects of this loop and its enclosing loops. Cap each list before iterating, for example `items.slice(0, 1)`.",
+        "verdict": "unknown"
+      },
+      {
+        "assumes": [],
+        "detail": "all 3 reached states agree with a cold open on declared URL state",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "HTTP answers (none arrives)",
+              "URL projection: selected tab, destination, declared parent path parameters and declared query values; visit history, local state, requests, scene and node identities are omitted"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch",
+              "a cold open at every reached state's URL"
+            ]
+          }
+        },
+        "fact": "urls",
+        "verdict": "held"
+      },
+      {
+        "assumes": [
+          "each route parameter takes the value `1`",
+          "the scene's entry at a state's URL names the route on top of the selected stack",
+          "the hostless engine's runner is the one a host runs (LLP 1172.024 §1.2 item 3)"
+        ],
+        "detail": "every declared route is reached: notes by `open /`, note by `open /notes/1`, notfound by `open /no-declared-route/x/x`",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "HTTP answers (none arrives)"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch"
+            ]
+          }
+        },
+        "fact": "reachability",
+        "verdict": "held"
+      },
+      {
+        "assumes": [
+          "the scene's names and roles are what each host's accessibility tree exposes (V8; not device-qualified)",
+          "the hostless engine's runner is the one a host runs (LLP 1172.024 §1.2 item 3)"
+        ],
+        "detail": "3 controls across 3 states each have a role and a non-empty name; the compiler refuses a control with no name it can see (LLP 1172.024 V11), so what the walk adds is each name bound to state, read in the states it reached",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "HTTP answers (none arrives)"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch"
+            ]
+          }
+        },
+        "fact": "controls",
+        "verdict": "held"
+      },
+      {
+        "assumes": [],
+        "detail": "20 failure outcomes delivered for 4 live HTTP releases; 0 already cancelled at their release boundary",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "one failure per path; every other HTTP reply is withheld; inspect the settled scene before more input; a release already cancelled at the turn boundary gets no failure"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch",
+              "each live HTTP capability receives one Network, Timeout, Refused, Status or Decode failure in a separate fork"
+            ]
+          }
+        },
+        "fact": "requests",
+        "verdict": "held"
+      },
+      {
+        "assumes": [],
+        "detail": "4 late schedules, 4 duplicate deliveries, 1 newer-first pairs and 4 retired-capability deliveries",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 400,
+            "cut": 0,
+            "deepest": 0,
+            "depth": 6,
+            "elapsed_ms": 352,
+            "events": 5,
+            "fixed": [
+              "typed text",
+              "scroll positions short of an end",
+              "time",
+              "one preceding same-target request (otherwise the preceding release), one zero-time later turn if depth permits, and one pair of distinct root requests across a restore; synthetic shape samples, or a refusal for other source forms; all other replies withheld"
+            ],
+            "merge": "key",
+            "roots": [
+              "/",
+              "/notes/1",
+              "/no-declared-route/x/x"
+            ],
+            "states": 3,
+            "varied": [
+              "a press on each control that takes one",
+              "a scroll to the end of each list and scroll view",
+              "Back",
+              "each declared route's URL, opened from launch",
+              "late, duplicate, and newer-first delivery through the one-shot door"
+            ]
+          }
+        },
+        "fact": "single-results",
+        "verdict": "held"
+      }
+    ],
+    "coverage": "incomplete",
+    "execution": "zero-defects",
+    "properties": [
+      {
+        "assumes": [],
+        "detail": "the final tap released no HTTP requests",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 2,
+            "cut": 0,
+            "deepest": 1,
+            "depth": 1,
+            "elapsed_ms": 67,
+            "events": 1,
+            "fixed": [
+              "open /notes/1",
+              "press save"
+            ],
+            "merge": "path",
+            "roots": [
+              "/notes/1"
+            ],
+            "states": 2,
+            "varied": []
+          }
+        },
+        "fact": "Save before loading or editing releases no rename",
+        "verdict": "held"
+      },
+      {
+        "assumes": [],
+        "detail": "the final tap released PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"New title\"}",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 3,
+            "cut": 0,
+            "deepest": 2,
+            "depth": 2,
+            "elapsed_ms": 56,
+            "events": 2,
+            "fixed": [
+              "open /notes/1",
+              "type title \"New title\"",
+              "press save"
+            ],
+            "merge": "path",
+            "roots": [
+              "/notes/1"
+            ],
+            "states": 3,
+            "varied": []
+          }
+        },
+        "fact": "Saving an edit sends the note ID and the new title",
+        "verdict": "held"
+      },
+      {
+        "assumes": [],
+        "detail": "the final tap released PATCH https://notes.example/notes/1 {\"id\":\"1\",\"title\":\"\"}",
+        "evidence": {
+          "kind": "tested",
+          "walk": {
+            "budget": 4,
+            "cut": 0,
+            "deepest": 3,
+            "depth": 3,
+            "elapsed_ms": 82,
+            "events": 3,
+            "fixed": [
+              "open /notes/1",
+              "type title \"New title\"",
+              "type title \"\"",
+              "press save"
+            ],
+            "merge": "path",
+            "roots": [
+              "/notes/1"
+            ],
+            "states": 4,
+            "varied": []
+          }
+        },
+        "fact": "Saving a deliberate clear sends an empty title",
+        "verdict": "held"
+      }
+    ],
+    "scope": "hostless",
+    "verdict": "incomplete (hostless): 9 held, 0 false, 1 unknown",
+    "world": [
+      "the session's own engine, with no host, at a 390 x 844 viewport, text measured monospace",
+      "HTTP is withheld in the main walk; separate worlds inject failures and late, duplicate and newer-first HTTP replies",
+      "time does not move",
+      "hostless input eligibility and focus structure only (monospace measurer; visual pixel occlusion requires rendered-pixel or painted ID-pass oracle)",
+      "VM lowering partially validated (7 body/bodies outside Stage 2 fragment)"
+    ]
+  },
+  "verb": "verify",
+  "verdict": "findings"
+}
+  left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
+ right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs stdout ----
+
+thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (353709) panicked at session/verify/tests/cli.rs:189:60:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch
+    seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs
+
+test result: FAILED. 24 passed; 2 failed; 7 ignored; 0 measured; 0 filtered out; finished in 480.52s
+
+error: test failed, to rerun pass `-p exact-session-verify --test cli`
+     Running tests/exact_state.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/269cb76f4cadfe21/out/exact_state-269cb76f4cadfe21)
+running 16 tests
+test closed_statics_and_thread_local_inventory_covers_five_crates ... FAILED
+
+failures:
+
+---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----
+
+thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (420603) panicked at session/verify/tests/exact_state.rs:433:9:
+unlisted non-test statics in 5-crate runtime:
+engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    closed_statics_and_thread_local_inventory_covers_five_crates
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s
+
+error: test failed, to rerun pass `-p exact-session-verify --test exact_state`
+     Running tests/footprints_and_certify.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/428dc3e7c71bd783/out/footprints_and_certify-428dc3e7c71bd783)
+running 7 tests
+test q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier ... FAILED
+
+failures:
+
+---- q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier stdout ----
+
+thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (423815) panicked at session/verify/tests/footprints_and_certify.rs:308:52:
+property parses: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+error: test failed, to rerun pass `-p exact-session-verify --test footprints_and_certify`
+     Running tests/id_and_enum.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/571ec97883c102db/out/id_and_enum-571ec97883c102db)
+running 6 tests
+test notes_dropped_save_guards_are_caught ... FAILED
+
+failures:
+
+---- notes_dropped_save_guards_are_caught stdout ----
+
+thread 'notes_dropped_save_guards_are_caught' (424124) panicked at session/verify/tests/id_and_enum.rs:544:5:
+expected save guard line in apps/notes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    notes_dropped_save_guards_are_caught
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+error: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`
+     Running tests/verify.rs ($CARGO_TARGET_DIR/debug/build/exact-session-verify/2f95afae06bd03bb/out/verify-2f95afae06bd03bb)
+running 20 tests
+test notes_reaches_each_route_and_names_each_control ... FAILED
+
+failures:
+
+---- notes_reaches_each_route_and_names_each_control stdout ----
+
+thread 'notes_reaches_each_route_and_names_each_control' (428360) panicked at session/verify/tests/verify.rs:110:5:
+assertion `left == right` failed
+  left: "incomplete (hostless): 9 held, 0 false, 1 unknown"
+ right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    notes_reaches_each_route_and_names_each_control
+
+test result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 36.21s
+
+error: test failed, to rerun pass `-p exact-session-verify --test verify`
+   Doc-tests exact_session_verify
+error[E0463]: can't find crate for `exact_core_engine`
+ --> session/verify/src/authored.rs:7:5
+  |
+7 | use exact_core_engine::{Compiled, CoreEngine};
+  |     ^^^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `exact_session`
+ --> session/verify/src/authored.rs:9:5
+  |
+9 | use exact_session::api::{Answer, Handler, Input, Op, Range};
+  |     ^^^^^^^^^^^^^ can't find crate
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0463`.
+error: doctest failed, to rerun pass `-p exact-session-verify --doc`
+
+Caused by:
+  process didn't exit successfully: `$HOME/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustdoc --edition=2021 --crate-type lib --color auto --crate-name exact_session_verify --test session/verify/src/lib.rs --test-run-directory $TMPDIR/checkout/session/verify -L $TMPDIR -L native=$CARGO_TARGET_DIR/debug/build/brotlic-sys/c1789f0b54c68e0a/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-bc/ce812c7d9904b232/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-seam/8eb2d9f29d6cf572/out -L native=$CARGO_TARGET_DIR/debug/build/ibex-vm/4278237785048a9a/out -L native=$CARGO_TARGET_DIR/debug/build/ring/bc184dd860bcf524/out --extern caltrain_data=$CARGO_TARGET_DIR/debug/build/caltrain-data/869f6016b4c670b0/out/libcaltrain_data-869f6016b4c670b0.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/d110871f3b3d56e9/out/libcontract-d110871f3b3d56e9.rlib --extern contract_analyze=$CARGO_TARGET_DIR/debug/build/contract-analyze/e64c75798084c25f/out/libcontract_analyze-e64c75798084c25f.rlib --extern contract_certify=$CARGO_TARGET_DIR/debug/build/contract-certify/66a8a2dabb5fdba2/out/libcontract_certify-66a8a2dabb5fdba2.rlib --extern contract_certify_validator=$CARGO_TARGET_DIR/debug/build/contract-certify-validator/27d4ff94a6b6e8d3/out/libcontract_certify_validator-27d4ff94a6b6e8d3.rlib --extern contract_syntax=$CARGO_TARGET_DIR/debug/build/contract-syntax/a793fce0a714f0c2/out/libcontract_syntax-a793fce0a714f0c2.rlib --extern contract_validate=$CARGO_TARGET_DIR/debug/build/contract-validate/1c1ff22288f870a0/out/libcontract_validate-1c1ff22288f870a0.rlib --extern exact_apple_inputs=$CARGO_TARGET_DIR/debug/build/exact-apple-inputs/b94c6db9c278b45d/out/libexact_apple_inputs-b94c6db9c278b45d.rlib --extern exact_apple_session=$CARGO_TARGET_DIR/debug/build/exact-apple-session/fa8bdd16f9480c72/out/libexact_apple_session-fa8bdd16f9480c72.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/e039c210a5040ac5/out/libexact_core_engine-e039c210a5040ac5.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/08cd1303f41ca4c7/out/libexact_core_link-08cd1303f41ca4c7.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/45168b21b2753450/out/libexact_core_plan-45168b21b2753450.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/36a4d410118d9093/out/libexact_core_route-36a4d410118d9093.rlib --extern exact_data_actor_api=$CARGO_TARGET_DIR/debug/build/exact-data-actor-api/e5accce59bc0b8af/out/libexact_data_actor_api-e5accce59bc0b8af.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/96aacab1d2e36659/out/libexact_data_seam-96aacab1d2e36659.rlib --extern exact_diag=$CARGO_TARGET_DIR/debug/build/exact-diag/c13a6a96415afd61/out/libexact_diag-c13a6a96415afd61.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/fe71028372fdb644/out/libexact_engine_api-fe71028372fdb644.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/55d92f558569e980/out/libexact_engine_carrier-55d92f558569e980.rlib --extern exact_module_door=$CARGO_TARGET_DIR/debug/build/exact-module-door/3fc0afeffd598cc8/out/libexact_module_door-3fc0afeffd598cc8.rlib --extern exact_module_doubles=$CARGO_TARGET_DIR/debug/build/exact-module-doubles/2607d0f1ccd246fd/out/libexact_module_doubles-2607d0f1ccd246fd.rlib --extern exact_module_schema=$CARGO_TARGET_DIR/debug/build/exact-module-schema/058880a1dd583cf3/out/libexact_module_schema-058880a1dd583cf3.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/5fb661e3c2b3d49b/out/libexact_plan-5fb661e3c2b3d49b.rlib --extern exact_plan_observe=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/d38c1c84a404f60b/out/libexact_plan_observe-d38c1c84a404f60b.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/9efdd791b9fb8bc5/out/libexact_route-9efdd791b9fb8bc5.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/bdd0186eaf146388/out/libexact_scene-bdd0186eaf146388.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/b6071b5cecf59610/out/libexact_schema-b6071b5cecf59610.rlib --extern exact_session=$CARGO_TARGET_DIR/debug/build/exact-session/bf6ff44872933b10/out/libexact_session-bf6ff44872933b10.rlib --extern exact_session_host=$CARGO_TARGET_DIR/debug/build/exact-session-host/98952d6bf1ead844/out/libexact_session_host-98952d6bf1ead844.rlib --extern exact_session_verify=$CARGO_TARGET_DIR/debug/build/exact-session-verify/4ad8d899eb54a788/out/libexact_session_verify-4ad8d899eb54a788.rlib --extern exact_session_verify_api=$CARGO_TARGET_DIR/debug/build/exact-session-verify-api/82fd2e7529db6824/out/libexact_session_verify_api-82fd2e7529db6824.rlib --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/972b0c3915a27998/out/libexact_static_web-972b0c3915a27998.rlib --extern exact_style_api=$CARGO_TARGET_DIR/debug/build/exact-style-api/f0c9838c6ab3923f/out/libexact_style_api-f0c9838c6ab3923f.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/2aa566bde22c7964/out/libserde-2aa566bde22c7964.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/1f314f6f785e16ff/out/libserde_json-1f314f6f785e16ff.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out/libsha2-b9958f77e71b0bcd.rlib -L dependency=$CARGO_TARGET_DIR/debug/build/aho-corasick/54df8dc2e1d5dc7c/out -L dependency=$CARGO_TARGET_DIR/debug/build/allocator-api2/746ed0b9172242f2/out -L dependency=$CARGO_TARGET_DIR/debug/build/arcstr/8d22996222f1368f/out -L dependency=$CARGO_TARGET_DIR/debug/build/base64/0783fed6d43275e1/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/b4623ab04366bce3/out -L dependency=$CARGO_TARGET_DIR/debug/build/block-buffer/bf2bda349f3ed5ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/brotlic-sys/6ec41e834acfc0ec/out -L dependency=$CARGO_TARGET_DIR/debug/build/brotlic/ded78741fbb6aeb8/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytecount/e388be4d2bf8cdca/out -L dependency=$CARGO_TARGET_DIR/debug/build/castaway/05d4e4dfebe90318/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/37172c3f89336cbe/out -L dependency=$CARGO_TARGET_DIR/debug/build/compact_str/e5909e14a57e23f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/e64c75798084c25f/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-certify-validator/27d4ff94a6b6e8d3/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-certify/66a8a2dabb5fdba2/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-lower/8d2e70e100269d9f/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/a793fce0a714f0c2/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-types/5b04994a599167ec/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract-validate/1c1ff22288f870a0/out -L dependency=$CARGO_TARGET_DIR/debug/build/contract/d110871f3b3d56e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/cow-utils/1e852d92e8e61b0f/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/aad3fc269f0cc21d/out -L dependency=$CARGO_TARGET_DIR/debug/build/crypto-common/4239a0601cec77b3/out -L dependency=$CARGO_TARGET_DIR/debug/build/cssparser/64cac179f76375ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/digest/2412ea6ab791c362/out -L dependency=$CARGO_TARGET_DIR/debug/build/displaydoc/ac6d2c0f543a4d48/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/02333509391280fb/out -L dependency=$CARGO_TARGET_DIR/debug/build/dtoa/9e8edc372049d091/out -L dependency=$CARGO_TARGET_DIR/debug/build/either/520a30834d9267ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-apple-session/fa8bdd16f9480c72/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/324ff0c6c7eba58a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-collection-api/bb02e6aa73a464e4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-collection-door/10a3c1c6b5ed83c3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-collection/c5e8337166caae3f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-color/b75753ed8de19a3b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/45791b91c835bc48/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-engine/e039c210a5040ac5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/592e70c0b7343e24/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/10e1214fa94efe12/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-http/b1c57d6059f425e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/ff8047d6efe40589/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-link/08cd1303f41ca4c7/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-plan/45168b21b2753450/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/2ae836628ea9b729/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/36a4d410118d9093/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-core/2ea60410d8e4e4ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-data-crypto/33385327fdf272b6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-data-seam/96aacab1d2e36659/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-delivery/b58e0c11bf70e601/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-diag/c13a6a96415afd61/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-api/fe71028372fdb644/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/55d92f558569e980/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-origin-development/340a4b75fb91cffc/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-origin/2900de89b7d09ca8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-wire/f40ad5dd1da23c1a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-engine-worker/3498030bce2b31f6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-filesystem/a7a1035ef094372a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-forma/5cd295494eb0e0f2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-grants/bc3f4ea44f9940ed/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-image-api/c55be3b616c6f968/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-admit/2b40157461a42a48/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-api/e5bb3d6c589bd853/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-ibex-compile/61d2144c6ec379c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-ibex/091eadbf0e9ecbf9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-prelude/30c8caa4c95c860d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-ts-build/69597c51168e99cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-js-value/7d9c687ec1370d68/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bbf2a8743fc5b42a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/0fd65982f55b24f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/3b691352e203fdce/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/a040128f13a8b4a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/474f46b6402d16a4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-layout/e6290d40c2f379c1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-loader/50c713f31fdab8f6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-location/7d831eb05a45c12a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/cf32a4aa0a26b802/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-markdown/b8c04207fa9da32d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-model/4e4d0bf85c6b556b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-door/3fc0afeffd598cc8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-doubles/2607d0f1ccd246fd/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-module-schema/058880a1dd583cf3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-motion/0b410fb28c1fce43/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-num/8a18b3733d5f3e43/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-op/ea1b9478a8193e87/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-origin-start/b7e168579a684eb6/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-origin-state/fdf18f51770bec1f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-partition-writer/b30ecb48cad5eac2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-pkg-clipboard/54b4f735f5e75e50/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-analysis/6a458fd50405b8ab/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-kernel-helpers/ea50044d7091512e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/d38c1c84a404f60b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-plan/5fb661e3c2b3d49b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-route/9efdd791b9fb8bc5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-scene/bdd0186eaf146388/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-schema/b6071b5cecf59610/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-session-api/a40052770718f3c8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-session-host/98952d6bf1ead844/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-session-verify-api/82fd2e7529db6824/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-session/bf6ff44872933b10/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/626fd1c2984105a0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-store-api/84830927d144a1df/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-store-file-host/db5636e2e64cd3e3/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-store-files/2d543984c357a0cd/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-store-web/0614236bc0baf5f9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-studio-api/d7704d93567be001/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-studio/19465d6621982c9c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-style-api/f0c9838c6ab3923f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-style/78fa74d553c3dced/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/3db5fce77bd12f49/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/17bff1f5a6cca65a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/e95c73eda3dbd7b4/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/7fa07ddba40e254a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-text/47779a9a75a98535/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-trust/090f8cd7d19b3158/out -L dependency=$CARGO_TARGET_DIR/debug/build/fastrand/f9d873eee0f70848/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/3670492be37e2166/out -L dependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/5184c333f28ebcf3/out -L dependency=$CARGO_TARGET_DIR/debug/build/generic-array/e1b7412c4a87d0bd/out -L dependency=$CARGO_TARGET_DIR/debug/build/getrandom/6310f3dfa974fda3/out -L dependency=$CARGO_TARGET_DIR/debug/build/getrandom/cf82001f4a341174/out -L dependency=$CARGO_TARGET_DIR/debug/build/glob/d54a2848b3ddf893/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/080f802b7365bdd7/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-bc/227a91a5f8399510/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-compile/2ca4d742cad70272/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-heap/8b94ca1d1ac86631/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-seam/3c84ba4b41be5086/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-value/9c98ff826d4784c1/out -L dependency=$CARGO_TARGET_DIR/debug/build/ibex-vm/b546abebcc559eb2/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_casemap/def6360447e36882/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_casemap_data/5a39d7c6bee8854a/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_collections/68167bd3def9296c/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale/35a1e1ec46b1d69f/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/0146812a46dec5a8/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/1346431aa53c6777/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/d1ac058bc087a885/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/328801189fb22302/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer/5fd75331626d71d1/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer_data/b6397741fe3fd9c2/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties/22af8f0f7d1624ba/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_properties_data/82f7ea7d11e686f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_provider/fcc954d2280afd24/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter/35b9e76aa8d56cd6/out -L dependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter_data/b331e71e66299bdc/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna/20bedc5221333e4a/out -L dependency=$CARGO_TARGET_DIR/debug/build/idna_adapter/5ffb4c1ca9262eae/out -L dependency=$CARGO_TARGET_DIR/debug/build/itertools/aa7d7f6f1d0511ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/d096df9791dd496c/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/6e4bb4c54e7dec89/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/bd4b5c052da6c311/out -L dependency=$CARGO_TARGET_DIR/debug/build/linux-raw-sys/b3f19eb9e28dc5a0/out -L dependency=$CARGO_TARGET_DIR/debug/build/litemap/39932ba2c4dde519/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/98680cb01d2f96cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/nonmax/a700809b4865e3b1/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-bigint/c485ca4dce5ee37e/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-integer/1a074d9bdfe91e53/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-traits/97a7a93fad86bed0/out -L dependency=$CARGO_TARGET_DIR/debug/build/once_cell/eee8ec4ffaada24d/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_allocator/1720f75cec221143/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast/2f3d6ef786033fbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_macros/6900744fd3a3eeb8/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_visit/2432d975cf14fc93/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_data_structures/65ad14a035efd45c/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_diagnostics/35f0bf6959436e08/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_ecmascript/6879570ba3ebc42e/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_estree/80b170b45865f947/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_index/a507ff7368f8f220/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_parser/2e3687ebbbd7dcaa/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_regular_expression/a9272a997c6cadd6/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_semantic/79a21c098b7f73e7/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_span/f18b2f0e7676dc24/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_str/05682f34e6714a0e/out -L dependency=$CARGO_TARGET_DIR/debug/build/oxc_syntax/83751357f814dc60/out -L dependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/1e6f07d153b261b6/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf/40f414b81fb43f25/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf_macros/d28154ada8ab2087/out -L dependency=$CARGO_TARGET_DIR/debug/build/phf_shared/3dce4616daba55d3/out -L dependency=$CARGO_TARGET_DIR/debug/build/potential_utf/a886d84b8225204f/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex-automata/bd792d8cec35d595/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex-syntax/ac9d955dc59a1212/out -L dependency=$CARGO_TARGET_DIR/debug/build/regex/da8fdcb35f90d751/out -L dependency=$CARGO_TARGET_DIR/debug/build/ring/f9068bf2864f9e6d/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/07c6c3a0acb55a47/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustix/5d57d5695770bef9/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustversion/65030885bc7cf7a8/out -L dependency=$CARGO_TARGET_DIR/debug/build/same-file/aaf12e2583c30f6b/out -L dependency=$CARGO_TARGET_DIR/debug/build/self_cell/f5c8766d3bea4739/out -L dependency=$CARGO_TARGET_DIR/debug/build/semver/e518ca9708be3da1/out -L dependency=$CARGO_TARGET_DIR/debug/build/seq-macro/f417d85188207bf5/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde/2aa566bde22c7964/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/8d1afab046f5772e/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_derive/7d1f1842485e20a9/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/1f314f6f785e16ff/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_spanned/f47e290caa3d6176/out -L dependency=$CARGO_TARGET_DIR/debug/build/sha2/b9958f77e71b0bcd/out -L dependency=$CARGO_TARGET_DIR/debug/build/siphasher/bd5b43b9b1af1daa/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/ee20fc3d4d3f656c/out -L dependency=$CARGO_TARGET_DIR/debug/build/smawk/37b7dfae74bd0502/out -L dependency=$CARGO_TARGET_DIR/debug/build/smol_str/910816b7e8def7ad/out -L dependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/4d065ee39b4fa9b8/out -L dependency=$CARGO_TARGET_DIR/debug/build/static_assertions/12564ae926ae3141/out -L dependency=$CARGO_TARGET_DIR/debug/build/tempfile/97cd63e3d361fa42/out -L dependency=$CARGO_TARGET_DIR/debug/build/textwrap/99f7560617d6438a/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror-impl/66a7f715e3cbd828/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror/a3ad1033434fbee1/out -L dependency=$CARGO_TARGET_DIR/debug/build/tinystr/b3fad46d945e6ef8/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml/4302d3c81525a0e3/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_datetime/9f08b84e4c232354/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_parser/56f1439f7b894706/out -L dependency=$CARGO_TARGET_DIR/debug/build/toml_writer/0aabddcf6514d392/out -L dependency=$CARGO_TARGET_DIR/debug/build/triomphe/c0f6a77507146bb2/out -L dependency=$CARGO_TARGET_DIR/debug/build/typenum/0b26e86b14d90669/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-id-start/45a7c068c93df63b/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-segmentation/af3b060372db2dab/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-width/8371ac610ec8442e/out -L dependency=$CARGO_TARGET_DIR/debug/build/untrusted/3af66e61c5a65cde/out -L dependency=$CARGO_TARGET_DIR/debug/build/url/c59e5a46c3cc1499/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/8ecca7d2558bc9c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/utf_types/4fb8aaed8dc75a4b/out -L dependency=$CARGO_TARGET_DIR/debug/build/wasmparser/6891b9d261c18160/out -L dependency=$CARGO_TARGET_DIR/debug/build/winnow/fb1d6043b6ab35d1/out -L dependency=$CARGO_TARGET_DIR/debug/build/writeable/2540478d590d60b9/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/ff9532ea7d993ffd/out -L dependency=$CARGO_TARGET_DIR/debug/build/yoke/91db06497be1dfc9/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/37c08c14ae610edf/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerofrom/82ab2b6eadf02049/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerotrie/9c3eb2fcbb79f566/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/b139278f51e2afd0/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerovec/e78103e59eb78ead/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/1ca2ff3514ee8c58/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij_ecma/76594c7c6f33798c/out -C embed-bitcode=no --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' --error-format human` (exit status: 1)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+error: 6 targets failed:
+    `-p exact-session-verify --test cli`
+    `-p exact-session-verify --test exact_state`
+    `-p exact-session-verify --test footprints_and_certify`
+    `-p exact-session-verify --test id_and_enum`
+    `-p exact-session-verify --test verify`
+    `-p exact-session-verify --doc`

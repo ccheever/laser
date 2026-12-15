@@ -1,0 +1,4 @@
+file	line	was	became	reason
+geometry.lsrk	80	false	true	Unreachable after num_is_css_number and core_basis_points accept. A valid nonzero coefficient fits i32 hundredths. A zero mantissa remains zero regardless of the accepted exponent.
+geometry.lsrk	80	pct.status!=0 or (pct.bits&0x7ff0000000000000)==0x7ff0000000000000	false	The same two preceding checks imply a valid finite decimal in the inclusive range 0 to 21474836.47. The decimal reader succeeds on that domain.
+query.lsrk	103	op==1	true	Extra pure scan on validated rows. Every successful op 2 through 10 overwrites dst[0] before publishing and an allocation refusal publishes nothing.

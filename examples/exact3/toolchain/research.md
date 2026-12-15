@@ -517,3 +517,229 @@ Across the full transport suite Lean approved 2,211 sites and retained
 1,188. Nine million generated comparisons passed and all 70 targeted
 mutations were refused. The CLI returned the same fixture failure
 with 166 passes. All checked calls came from the actual bindings.
+
+## Staging and directory durability
+
+The K job keeps a temporary file private until the final sync. Tests
+cover short and interrupted writes, a zero write, cancellation, stale
+or repeated completions and cleanup after permission and sync failures.
+The live Unix oracle checks five lengths and modes, two missing parents
+and successful and failed directory sync. The temporary filename
+operation is still supplied by tempfile. Its errors include independently
+random names. The first exact text comparison failed on those six
+characters. Both suffixes now have to match the six-character alphanumeric
+grammar. Everything else, including the full path prefix, must match.
+
+A sampled edit accepting a repeated completion led to an additional
+terminal-state test. All six sampled edits to stage.lsrk then failed.
+The 364 fixed replays, private suite and nine million generated cases
+passed. The gate refused 79 targeted changes. Lean approved 2,246 sites
+and retained 1,191.
+
+## Verified archives
+
+K orders the fetch, unpack and accept effects and compares the full
+core manifest to every recorded part. The driver lends borrowed views
+of the published record and the extracted manifest. It retains bytes
+and unpacked files until transfer or failure. The archive group's
+unpack operation is still Rust. Until its parts_for interface arrives,
+xtc_release_wants in transport/archives.lsrk is a local stand-in for
+toolchain/src/parts.rs. It uses the existing API ordinals.
+
+The 25 scripted comparisons extract verify_selected_archives and
+check_manifest from the pin. They compare callback order and every
+error field. They exercise all seven use modes, all 11 part names and
+a core-only record. A mutation issued an extra pin request beyond the
+last entry. The first simulated response accepted it. The replay now
+checks each requested index before responding and counts all checks
+before publication. All six sampled changes to archives.lsrk failed
+on the rerun. The 389 fixed comparisons and 95 targeted edits passed
+their gates. Lean approved 2,291 sites and retained 1,198.
+
+## Origin routing
+
+The Rust fixture methods supplied 36 local and remote requests and
+12 development CA lookups. The adapters check lookup order as well
+as the result. A present empty setting suppresses the compatibility
+fallback. For archive downloads K chooses either the exact recorded
+size or the 512 MiB ceiling. The result distinguishes a failure to
+obtain bytes from a mismatched length. All 437 fixed cases replayed
+on native optimized, sanitizer, Pilot and Wasm. A sampled edit dropped
+the request ticket check. Each case now injects a stale completion
+before the real one. The replay rejected all six sampled routing
+changes on the rerun.
+
+With the original unpacker, the linked tests made 17 archive steps,
+3,885 staging calls, 234 route calls and 60,429 K calls in total.
+They passed all 96 cases and reached 53 of 55 entries. The audit gaps
+are still xtc_admit_step and xtc_release_read_reason. The loopback
+test alone made 92 calls, including 10 to choose and finish its five
+requests and five CA decisions. The compiled negative controls detected
+all 55 single omissions and one complete omission.
+
+With routing linked, Lean approved 2,323 sites and left 1,198
+checks in the transport library. Nine million generated inputs
+matched and the 107 targeted edits all failed. Of the 54 sampled
+changes, 52 failed. The two equivalent edits are in
+mutation-survivors.tsv. The original CLI still reports the single
+push.evolution-refused fixture failure with 166 passes.
+
+## HTTP client errors
+
+K maps library and nested I/O variants to the caller's exact refusal,
+including the Linux advice for an empty trust store. The adapter
+borrows the unclassified library display text. The oracle supplies
+18 concrete ureq errors and 44 configuration cases. The Linux cases
+simulate the platform selector and environment reads on macOS. They
+compare the original lookup and remedy code, including empty search
+path components, without accessing the machine's certificate store.
+The first sweep found a missed Protocol branch. A real
+BodyContentAfterFinish value from the pinned ureq-proto closes it.
+
+All 499 fixed comparisons and one private suite passed on the three
+K builds and Wasm. All 116 targeted edits and 58 of 60 sampled edits
+failed, with the two previously documented equivalents. Lean approved
+2,349 sites and left 1,199 runtime checks in the transport library.
+The preceding joined routing check at 8232e1d00 observed 60,417 calls
+and the same 53 of 55 entries as the earlier isolated integration.
+Retry counts vary with scheduling. The same CLI fixture still failed.
+
+## CA bundle decoder
+
+The parser's observable result includes the order of certificates,
+their original DER bytes and the first malformed recognized section.
+The K decoder validates other recognized section labels without
+publishing their bytes. The eight-symbol batch boundary matters.
+For instance, an invalid ninth character takes precedence over a pad
+in the first batch. The differential oracle uses the pinned rustls
+PEM iterator. No real private material or host store is an input.
+
+The 69 fixed cases include 33 successes, multiple certificates,
+non-UTF-8 markers, carriage returns and missing terminators. Of a
+million generated inputs, both implementations accepted 76,180
+and refused 923,820. The expanded suite passed 568 fixed tests, one
+private suite and all 132 targeted edits. All six new samples failed.
+Lean approved 2,397 sites and retained 1,261 checks. This evidence
+covers the PEM representation. X.509 and the TLS stack stay external.
+
+## CA file reads
+
+K asks for a nonblocking open, then at most 64 KiB per read. Only
+WouldBlock samples the clock and orders a sleep of at most 5 ms.
+Interruption retries at the same offset. After a successful open K
+orders close even on cancellation. The oracle substitutes the host
+file and clock around Rust's own read_to_end loop. It coalesces
+consecutive byte counts between observable events so the comparison
+does not depend on the standard library's Vec growth strategy.
+
+All 41 new cases matched, including 4 MiB plus one byte, partial
+reads followed by interruptions, a late clock and sub-millisecond
+waits. The 609 fixed comparisons and private suite passed across
+the three K builds and Wasm. The targeted runner now compiles in up
+to two independent scratch directories and records both the seed
+index and failed assertion. All 146 targeted changes failed. Of 72
+sampled changes, 70 failed and the two known equivalents survived.
+Ten million generated comparisons still match. Lean approved 2,445
+sites and retained 1,267 in this version of transport.
+
+With CA reads and the HTTP error mapper linked, all 96 original
+toolchain tests passed. The trace saw 60,511 completed K calls and
+58 of 60 required entries. It included 82 calls to xtc_bundle_step
+and one each to xtc_bundle_reason, xtc_pem_certificates, xtc_pem_error
+and xtc_http_error. The original FIFO deadline test passed. Only
+xtc_admit_step and xtc_release_read_reason remained unreached.
+The controls detected all 60 single omissions and a complete skip.
+The linked build approved 4,003 sites and retained 1,867. The CLI
+passed 166 tests and failed its same diagnostic fixture.
+
+## TLS root selection
+
+The 72 new cases cover both platform configurations and both URL
+schemes. An explicit path wins even if it is empty. On macOS, HTTPS
+still reads SSL_CERT_FILE first. A late read receives the selected
+variable's repair hint. An unrelated failure keeps the reader's own
+diagnostic. The reference extracts the pinned builder and records
+its environment and read operations, including the label and remedy.
+
+Three of six sampled changes survived by dropping parts of the
+output argument guard. New private tests reject invalid variable
+selectors, result tags and undersized length slices. All six changes
+failed on the rerun. The 681 fixed tests and private suite passed
+across the three K builds and Wasm. All 157 targeted changes and 76
+of 78 sampled changes failed. The same two equivalent edits remain.
+Lean approved 2,482 sites and retained 1,272 in transport.
+
+## Public key, epoch and work counters
+
+The presence of a compiled pin suppresses the debug environment
+lookup even if the pin cannot decode. The oracle tests that distinction
+with synthetic public values, measuring both lookup count and result.
+It also passes real SystemTime offsets on each side of the Unix epoch,
+including one nanosecond before it. The work counter cases check the
+operation, object kind and byte count through the largest host usize.
+
+All 793 fixed comparisons and a private suite passed on the three
+builds and Wasm. The 170 targeted edits failed, as did all six new
+samples. Across the 84 samples, only the two documented equivalents
+survived. Lean approved 2,492 sites and kept 1,272 in transport.
+
+To keep the full check practical, each of the earlier 157 changes must
+now fail on its observed input from the full Wasm replay at 964854725.
+The check maps a digest of the change to a committed input digest or
+the private suite. It requires that exact assertion and rejects an
+absent input, compilation error or trap. All 157 still failed at their
+expected assertions. New changes run the full Wasm suite until an
+assertion fails. Every baseline and independent kmutate sample still
+uses every input.
+
+## HTTP attempt ordering
+
+All 30 scripted attempts matched the pinned GET methods. The agent
+fixture records the four timeout selections, disabled proxy lookup,
+redirect limit and both implicit error switches. It compares early
+returns at each effect, clock overflow and the distinct required
+and optional responses to a miss. The implementation asks the host
+to do a single GET. HTTP and TLS libraries remain host code.
+
+All 823 fixed tests and a private suite passed on three builds and
+Wasm. The 178 targeted edits failed, including the 157 pinned inputs,
+as did 88 of 90 sampled edits. The two documented equivalents remain.
+Ten million generated cases matched. Lean approved 2,513 sites and
+retained 1,273 checks in transport.
+
+The HTTP overlay completed 61,488 K calls in 96 passing tests.
+The loopback fixture alone reached 142 calls, including 35 attempt
+steps and five root selections. The audit saw 63 of 66 bindings.
+It missed xtc_roots_text, xtc_release_read_reason and xtc_admit_step.
+The controls caught each of the 66 single omissions and a full bypass.
+The CLI made five calls across two entries. It passed 166 tests and
+failed the same diagnostic fixture. The linked build approved 4,071
+sites and retained 1,873. The full command exited 1.
+
+## Origin checkpoint codec
+
+At 49a000de2 there was no signing directory. Commit d32b46485
+took the group before implementation. The codec borrows the original
+signed bytes. It validates the 64 KiB cap before UTF-8, checks the
+first separator, preserves the exact field order, distinguishes two
+hex digit errors in the same pair, and limits the signature list
+before decoding it. It uses the shared XtcCheckpoint layout and
+base's text, number and radix modules. The adapter converts views
+into the types owned by the Rust caller. The pinned signer creates
+one genuine test envelope with deterministic synthetic keys.
+
+Of 202 fixed parses, 28 succeeded and 174 refused. Fourteen format
+cases and the private suite also passed with three arms and Wasm.
+The native comparison matched a million formatted payloads and
+a million parses, including 295,583 successes and 704,417 refusals.
+A change allowing A in one position survived when both digits
+were uppercase. Twelve cases isolate the first and last uppercase
+digits in each position across the three digest fields. All 30
+targeted edits and six sampled edits then failed. Lean approved
+307 sites and left 269 checked in this group. A fixed upper bound
+and an early exit resolved a cutpoint failure in the replay loop.
+The cap fixture needs a larger test stack on Wasm.
+
+The joined release build approved 4,148 sites and retained 1,949.
+This slice covers serialization and parsing only. Rust still decides
+whether any key, group of signatures or supplied floor is trusted.

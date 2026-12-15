@@ -42,11 +42,11 @@ fn gv_relative(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], root: u64
 	let a=gv_normal(edit p:, edit t:, edit b:, path: combined)
 	let x=gv_normal(edit p:, edit t:, edit b:, path: root)
 	if gv_same(b:, a:, z: x): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: 0)
+	if dg_len(a: x)==0:
+		if gv_eq(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: 0)
+		return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: a)
 	if gv_eq(b:, a: x, x: b"/") and gv_starts(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+1, hi: gv_end(a:)))
 	if gv_under(b:, a:, x:): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+dg_len(a: x)+1, hi: gv_end(a:)))
-	if dg_len(a: x)==0:
-		if gv_starts(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_view(lo: as_u32(a)+1, hi: gv_end(a:)))
-		return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: a)
 	return gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0)
 
 fn gv_root(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32) -> u32:
