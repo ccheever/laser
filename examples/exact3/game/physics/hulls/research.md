@@ -23,3 +23,12 @@ beyond the Rust comparison or integrated performance parity.
 
 See oracle/bench.csv for alternating optimized cube recipes including sealing
 and encoding. Peak RSS includes the process. This experiment retains Rust.
+
+The separate kmutate scan refused 31 of 40 changes. I replayed the six
+behavior-changing survivors against the new tests and each was refused.
+The remaining three keep the selected value or ordinal and are explained in
+mutation-survivors.tsv. The extra private-plane test puts a point exactly
+on the tolerance and checks which axis wins a tie. The outline fixture
+places two distinct points at the same projection to check stable ordering
+and minimum ring size. K requires named constructor fields in declaration
+order, even in a test. See oracle/km.tsv for scan results.

@@ -46,3 +46,8 @@ the 16-line face budget insertion at mesh.lsrk line 156. The new tests cover
 the exact axis and transport cutoffs, leaf clamping, individual storage
 shortages, incomplete index triples and exact degeneracy threshold. Lean
 refused a three-iteration test loop, so the three assertions are explicit.
+
+All three unmodified primitive tests and all three Storm tests passed.
+Storm builds a scene and validates shaders. Its original test returns on
+failure to create a device at fixtures/storm/tests/storm.rs lines 72–73.
+The host has no GPU adapter, so this pass gives no pixel evidence.
