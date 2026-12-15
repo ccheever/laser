@@ -6,7 +6,7 @@ from join import join
 from run import tests
 
 files = sorted(Path.cwd().glob("*.lsrk"))
-files.remove(Path.cwd()/"types.lsrk")
+if Path.cwd()/"types.lsrk" in files: files.remove(Path.cwd()/"types.lsrk")
 src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
 # Keep the transitive callees of this file's replay groups.
 import re
@@ -25,6 +25,12 @@ groups={
     'provenance':'why reader_guards',
     'writer':'diagnostic usage compiler bounds',
 }
+if which=="single":
+    from faults import faults
+    before,after,group=faults[int(sys.argv[2])]
+    groups[which]=group
+    assert before in src
+    src=src.replace(before,after,1)
 if which in groups:
     declarations=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) (\w+)', src, re.M))
     catalog={m[1]:src[m.start():declarations[i+1].start() if i+1<len(declarations) else len(src)] for i,m in enumerate(declarations)}

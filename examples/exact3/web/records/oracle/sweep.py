@@ -11,3 +11,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         result=Path(os.environ['TMPDIR'])/(str(name)+'.tsv')
         subprocess.run(['kmutate',root/name,'--root',root,'--run','python3 oracle/mutate.py '+str(name),'--out',result], check=False)
         if not result.is_file(): raise RuntimeError(name)
+if not sys.argv[1:]:
+    subprocess.run([sys.executable,'-B','oracle/summary.py'],check=True)

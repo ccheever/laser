@@ -45,9 +45,11 @@ nested paths, recording elapsed nanoseconds and peak RSS. After a run,
 `./check.sh controls` reruns just the native bypass probes. For test-only
 changes `./check.sh replay` checks the same K source and native hash,
 replays the previously harvested vectors and refreshes the K counts.
-It retains the existing integration results. Run `python3 -B oracle/sweep.py`
+It retains the existing integration results. Use `./check.sh seeds` to
+repeat the 23 independent Wasm mutations. Run `python3 -B oracle/sweep.py`
 with TMPDIR set for the independent kmutate sweeps. A list of K filenames
-restricts the sweep. The output TSVs are under TMPDIR.
+restricts the sweep. The output TSVs are under TMPDIR. A full sweep
+checks survivor rationales and writes mutations.json.
 
 ## Remaining Rust ownership
 
@@ -79,7 +81,7 @@ Keep the shipping Rust build. See [research](research.md),
 The handwritten adapter has 498 Rust lines including fields.rs and 179
 Python lines for installation and integration. The independent Rust
 harvest and generated-input harness have 600 lines, plus 49 benchmark
-lines. The other Python harness scripts total 620 lines. The K test
+lines. The other Python harness scripts total 676 lines. The K test
 helpers have 177 lines, and the two JavaScript helpers have 25.
 The generated Rust ABI, test-only source, dependency copies and
 scaffolding are excluded from coverage.

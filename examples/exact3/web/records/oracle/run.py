@@ -52,6 +52,9 @@ def main():
     run(['python3','../../base/refresh.py','vendor/base'])
     from join import integrated
     integrated()
+    if 'seeds' in sys.argv:
+        run(['python3','-B','oracle/seeds.py'])
+        return
     if 'controls' in sys.argv:
         data=json.loads(Path('evidence.json').read_text())
         assert data['native']['ir_hash'] in (work/'abi/records.rs').read_text()
