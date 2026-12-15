@@ -2,7 +2,7 @@
 
 The 13 assigned files reached differential evidence on macOS arm64 with
 Laser 378c10b8, Exact3 fa6a2bcc and rustc 1.100.1. The lane last merged
-port/exact3 at d45a2a5d3. The full integration check exits 1. Rung 3
+port/exact3 at 57ddbe47c. The full integration check exits 1. Rung 3
 remains blocked. The Rust reference and original tests are unchanged.
 
 | Highest rung | Files | Rust lines |
@@ -23,7 +23,11 @@ owns a numeric map with dense rows, canonical encodings, pruning and
 change detection. Paired walks now skip shared pages across unequal
 heights. The 65th distinct candidate switches to an ordered merge.
 For typed game maps K drives edit, poison, callback, shape and wire
-requests. Rust lends typed keys and rows and executes user effects.
+requests. It owns the 32-way retained row tree, including selection
+of 64 or 512 cells per leaf, reservations, first-write detachment,
+hash caching, paired comparisons and tail retirement. Rust lends the
+concrete Copy cells and executes the user effects. Only compile-time
+ids and INLINE are queried ahead of time.
 
 ## Verification
 
@@ -34,30 +38,32 @@ coverage.csv for individual rows and research.md for the methods and
 failed experiments.
 
 * The Pages join passed Lean verification and release builds on both
-  native64 and wasm32 with 577 approved and 686 residual sites each.
-  The ordered core join through Pages built on both targets with 1,079
-  approved and 1,105 residual. The store fixture had 73 approved and
+  native64 and wasm32 with 658 approved and 816 residual sites each.
+  The ordered core join through Pages built on both targets with 1,224
+  approved and 1,284 residual. The store fixture had 73 approved and
   28 residual sites.
 * All 54 public stock cases passed. The linked development run passed
   all 56 paging cases including both internal registration tests. All
   24 paging cases compiled for release passed in that profile.
-* Optimized native, ASan/UBSan and Pilot agreed on 46 Pages tests and
+* Optimized native, ASan/UBSan and Pilot agreed on 53 Pages tests and
   10 store fixture tests. The replay used 672 index edits, eight map
   histories and 685 ordered comparisons. Wasm matched 672 edits. The
   native numeric comparison matched 34,815 edits and a signed boundary
-  round trip. The final expanded tests were rerun with the same builds
-  and harvested vectors after adding private boundary observations.
-* All 36 focused Pages mutations and two fixture mutations triggered
-  test failures. Of 534 sampled production mutations, 494 initially
-  returned nonzero, including three cursor timeouts. On replay 26 of
-  the 40 survivors failed after test additions. The other 14 have
-  equivalence explanations in mutation-survivors.tsv. The separate
-  store fixture sweep refused 40 of 40 after adding its boundary test.
-* npm run check passed 22 budget tests and verified 1,522 references
+  round trip. The comparison with stock keyed PagedVec matched 36,876 typed
+  edits at both page widths. The separate Wasm row replay matched
+  18,438 edits on the same release module. After the boundary sweep,
+  all 53 tests passed again in a fresh workspace.
+* The native sweep refused 600 of 614 changes across all 16 K
+  implementation files and 40 of 40 store projection changes.
+  Nonzero exits include traps and nontermination. See mutation-sample.tsv
+  for counts and mutation-survivors.tsv for the 14 equivalences plus
+  one earlier equal-length tie. The separate focused runs observed
+  named failures on all 48 Pages seeds and two store seeds.
+* npm run check passed 22 budget tests and verified 1,538 references
   in 271 LLP documents.
 * Seven alternating pairs on 65,536 ascending keys gave first-run
-  medians of 5.96 ms Rust and 43.83 ms K. Median peak process memory
-  was 3,888 KiB Rust and 4,688 KiB K. K lost six pairs. This measures
+  medians of 4.10 ms Rust and 17.22 ms K. Median peak process memory
+  was 3,888 KiB Rust and 4,704 KiB K. K lost all seven pairs. This measures
   an index including ABI traffic on a busy machine. See bench.csv.
 
 ## Integration and blockers
@@ -65,6 +71,10 @@ failed experiments.
 The scratch build replaces all three assigned modules and uses the K
 store projection for the relevant comparisons and supported text.
 Cargo ran offline and locked with the unmodified test sources.
+An edit to the running check script caused Bash to print
+`./check.sh: line 86: -a: command not found` after Cargo. The mutation
+and receipt steps were run against those finished logs. The fresh
+run uses the final script from the beginning.
 
 | Package | Profile | Passed | Failed | Ignored |
 |---|---|---:|---:|---:|
@@ -83,8 +93,8 @@ error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/G
 
 2. The unassigned World column audit fails in release. The stock
    reproduction with bash oracle/reference.sh exited 101 with one pass
-   and the same failure. The owning group needs to resolve the release
-   work counter before this suite can pass.
+   and the same failure. game/store/src/work.rs disables counting
+   in release. The unmodified assertion still expects 16.
 
 ```
 test cow_paging_020::column_copy_stats_and_audit ... FAILED
@@ -94,27 +104,28 @@ assertion `left == right` failed
  right: 16
 ```
 
-3. The full 110-source core join failed outside Pages. Tree consumes
+3. The full 119-source core join failed outside Pages. Tree consumes
    the old return type in batch.lsrk:114 and frames.lsrk:57. NOTES.md
    gives the lead the two sites and the proposed field handling.
 
 ```
-LSR0105 line 11235:4 (374565..374663)
+LSR0105 line 11839:4 (393564..393662)
 type mismatch: expected `u64`, found `GcPoseCount`
 ```
 
-4. The generic map still needs typed storage, open game Ord, Data and
-   FnMut calls, shape construction and panic propagation. On this pin
-   separate probes still reject callable parameters, generic records
-   and try blocks. The adapter can copy its whole opaque key buffer on
-   the first structural edit after a fork, beyond the K page counter.
-   Typed specialization and explicit abort handling remain necessary.
-5. Store supplies directory and cursor helpers but lacks a joined
-   retained typed PagedVec, its complete work accounting and general
-   text rendering. The local K specialization uses 32-row leaves and
-   u32 or unit values. Rust still owns generic 512-row storage and
-   unsupported diagnostic shapes. Replace those loans when the typed
-   store provider is available and repeat both profiles.
+4. The remaining map capability is a generic typed field loan. The
+   probe repro/entry.lsrk produces `K line 1: expected fn or pub fn`.
+   The enclosing declarations and accessors account for 40 of 555
+   lines (7.2%). The ledger keeps the entire source partial. Callbacks
+   now use request and reply states, including poisoning on unwind.
+   K controls typed block ownership. Rust still provides the concrete
+   references, user codecs, effect delivery and general diagnostics.
+   The key buffer and the array of block bindings can copy on a first
+   fork edit outside the page work counts.
+5. The lead aggregate repeats all 13 Pages paths at 57ddbe47c and
+   includes stale rung claims. The group ledger lists them once.
+   NOTES.md asks the lead to change both aggregate readers and leave
+   only lead-owned rows in the root table.
 
-The lane root BLOCKERS.md includes minimal compiler probes, outputs
+The lane root BLOCKERS.md includes the compiler probe, affected ranges
 and authoring friction. No shared type changes are requested.
