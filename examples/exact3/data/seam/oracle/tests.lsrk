@@ -166,3 +166,23 @@ fn seam_test_reply(mode: u32,events,actions: Slice[u8]) -> bool:
 		if as_u8(next)!=actions[i]: return false
 		current=next>>8
 	return current==0
+
+fn seam_test_auth(op: u32,s,b,c,d,e: Slice[u8],x,y: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var a1: FixedArray[u8,1024]=fixed_new()
+	var a2: FixedArray[u8,1024]=fixed_new()
+	var a3: FixedArray[u8,1024]=fixed_new()
+	var a4: FixedArray[u8,1024]=fixed_new()
+	var a5: FixedArray[u8,1024]=fixed_new()
+	var a6: FixedArray[u8,1024]=fixed_new()
+	var f: FixedArray[u32,5]=fixed_new()
+	if op==0: return seam_auth_decode(s:,edit tmp: a1.as_mut_slice(),edit dst:)
+	if op==1: return seam_auth_accept(callback: s,state: b,got: c,code: x,edit tmp: a1.as_mut_slice(),edit key: a2.as_mut_slice(),edit value: a3.as_mut_slice(),edit dst:)
+	if op==2: return seam_auth_summary(url: s,callback: b,state: c,fixture: d,ephemeral: x,edit tmp: a1.as_mut_slice(),edit key: a2.as_mut_slice(),edit value: a3.as_mut_slice(),edit dst:)
+	if op==3: return seam_auth_check(url: s,callback: b,admitted: c,scope: d,web: e,scoped: x,browser: y,edit origin: a1.as_mut_slice(),edit spec: a2.as_mut_slice(),edit host: a3.as_mut_slice(),edit t: a4.as_mut_slice(),edit tmp: a5.as_mut_slice(),edit error: a6.as_mut_slice(),edit dst:)
+	if op==4: return seam_auth_refusal(spec: s,edit origin: a1.as_mut_slice(),edit dst:)
+	let status=seam_auth_load(s:,edit url: a1.as_mut_slice(),edit cb: a2.as_mut_slice(),edit state: a3.as_mut_slice(),edit message: a4.as_mut_slice(),edit fields: f.as_mut_slice(),edit dst:)
+	if status!=0: return status
+	var m=f[3]
+	if m==SEAM_NONE: m=0
+	return seam_auth_json(url: a1.as_slice().take(f[0]),callback: a2.as_slice().take(f[1]),state: a3.as_slice().take(f[2]),message: a4.as_slice().take(m),ephemeral: f[4]==1,has: f[3]!=SEAM_NONE,edit dst:)

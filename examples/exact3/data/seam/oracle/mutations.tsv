@@ -58,3 +58,14 @@ request	if event==2: return 2	if event==2: return 1
 request	if mode==2 and event==0: return 513	if mode==2 and event==0: return 1
 request	if chars==200:	if chars==199:
 request	b"HTTP "	b"Http "
+auth	if b==43: b=32	if b==43: b=43
+auth	if count==1 and ok:	if count>=1 and ok:
+auth	n==80 or n>65535	n==81 or n>65535
+auth	and not gr_eq(a: k,b: b"request_uri")	and not gr_eq(a: k,b: b"id_token_hint")
+auth	if seam_encoding_duplicate(s:	if false and seam_encoding_duplicate(s:
+auth	if not auth: return	if auth: return
+auth	if back: return 0	if not back: return 0
+auth	if not http: return n	if http: return n
+auth	if u.colon>0 and u.host==u.path:	if u.colon>0 and u.host!=u.path:
+auth	if a.len!=b.len: return false	if a.len==b.len: return false
+auth	if s[i]==64: start=i+1	if s[i]==64: start=i

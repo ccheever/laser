@@ -78,3 +78,16 @@ and byte limits, mapper identity and stale tickets. Full canonical
 projection, kept records, undo across other collections and host sharing
 are still outside this comparison. An initial WebAssembly Lean failure
 in the transaction replay cleared after extracting the iteration.
+
+## Authentication
+
+1004 observations, 84 replay groups, 71 mutations rejected and 88
+integrated replacements. URL boundaries are indices. Percent decoding
+uses base_scalar to replace malformed subsequences. Carrier selection
+and callback comparison operate on the original UTF-8 bytes. The
+diagnostic vectors check exact refusals and distinguish a fixture from
+another URL carrying an id_token_hint. The equality fold has no
+data-dependent exit in source. Timing properties of generated machine
+code are unverified. An early link failure, redefinition of
+laser_rom_replay_SEAM_AUTH_URL, was a duplicate constant in the join.
+The existing request constant is now the only definition.

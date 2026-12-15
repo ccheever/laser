@@ -74,6 +74,8 @@ import boundary
 boundary.install(replace)
 import state
 state.install(replace)
+import auth
+auth.install(replace)
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

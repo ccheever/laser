@@ -86,9 +86,20 @@
     "$LASER test $TMPDIR/mutant56.lsrk --json",
     "$LASER test $TMPDIR/mutant57.lsrk --json",
     "$LASER test $TMPDIR/mutant58.lsrk --json",
-    "$LASER test $TMPDIR/mutant59.lsrk --json"
+    "$LASER test $TMPDIR/mutant59.lsrk --json",
+    "$LASER test $TMPDIR/mutant60.lsrk --json",
+    "$LASER test $TMPDIR/mutant61.lsrk --json",
+    "$LASER test $TMPDIR/mutant62.lsrk --json",
+    "$LASER test $TMPDIR/mutant63.lsrk --json",
+    "$LASER test $TMPDIR/mutant64.lsrk --json",
+    "$LASER test $TMPDIR/mutant65.lsrk --json",
+    "$LASER test $TMPDIR/mutant66.lsrk --json",
+    "$LASER test $TMPDIR/mutant67.lsrk --json",
+    "$LASER test $TMPDIR/mutant68.lsrk --json",
+    "$LASER test $TMPDIR/mutant69.lsrk --json",
+    "$LASER test $TMPDIR/mutant70.lsrk --json"
   ],
-  "k_sha256": "629a7f19a07dabd66ed317bd10153e69c6f68c75526b27bb4898ce9768e260f5",
+  "k_sha256": "df44ba287dc3b6b0e86522b084ac0aeb2ff648edc5cc467127e112d089dba363",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -166,7 +177,20 @@
       "store/presence//adopt_occupancy",
       "store/socket//is_open",
       "store/socket//buffered_amount",
-      "store/socket//send"
+      "store/socket//send",
+      "auth//parse",
+      "auth//from_json",
+      "auth//to_json",
+      "auth//summary_with",
+      "auth//same",
+      "auth//decode",
+      "auth//declared_fixture",
+      "auth//loopback_callback",
+      "auth//accept",
+      "auth//one_code_or_error",
+      "auth//carrier_callback",
+      "auth//session_grant_refusal",
+      "auth//check_grants"
     ],
     "counts": [
       60,
@@ -178,25 +202,25 @@
   },
   "rung1": {
     "native64": {
-      "approved": 1965,
-      "residual": 1005,
-      "functions": 300
+      "approved": 2179,
+      "residual": 1094,
+      "functions": 318
     },
     "wasm32": {
-      "approved": 1965,
-      "residual": 1005,
-      "functions": 300
+      "approved": 2179,
+      "residual": 1094,
+      "functions": 318
     }
   },
   "rung2": {
-    "vectors": 815,
-    "tests": 68,
+    "vectors": 1004,
+    "tests": 84,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 68,
+    "wasm": 84,
     "refused": [
       [
         "request_http",
@@ -366,7 +390,7 @@
       [
         "grants",
         "if accepted==1: found=id",
-        6
+        10
       ],
       [
         "grants",
@@ -386,12 +410,12 @@
       [
         "encoding",
         "if found!=SEAM_NONE: return SEAM_NONE",
-        1
+        9
       ],
       [
         "encoding",
         "if gr_eq(a: a.take(n),b: b.take(m)): return SEAM_NONE",
-        2
+        10
       ],
       [
         "encoding",
@@ -401,7 +425,7 @@
       [
         "encoding",
         "p: b\"true\"",
-        1
+        5
       ],
       [
         "process",
@@ -496,6 +520,61 @@
       [
         "request",
         "b\"HTTP \"",
+        1
+      ],
+      [
+        "auth",
+        "if b==43: b=32",
+        9
+      ],
+      [
+        "auth",
+        "if count==1 and ok:",
+        2
+      ],
+      [
+        "auth",
+        "n==80 or n>65535",
+        1
+      ],
+      [
+        "auth",
+        "and not gr_eq(a: k,b: b\"request_uri\")",
+        7
+      ],
+      [
+        "auth",
+        "if seam_encoding_duplicate(s:",
+        1
+      ],
+      [
+        "auth",
+        "if not auth: return",
+        7
+      ],
+      [
+        "auth",
+        "if back: return 0",
+        7
+      ],
+      [
+        "auth",
+        "if not http: return n",
+        1
+      ],
+      [
+        "auth",
+        "if u.colon>0 and u.host==u.path:",
+        2
+      ],
+      [
+        "auth",
+        "if a.len!=b.len: return false",
+        2
+      ],
+      [
+        "auth",
+        "if s[i]==64: start=i+1",
         1
       ]
     ]

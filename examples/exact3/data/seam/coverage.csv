@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/seam/src/auth.rs,574,src,untouched,0,,Rust reference
+data/seam/src/auth.rs,574,src,partial,3,auth.lsrk types.lsrk,Sessions URL matching grants and redaction integrated. Host retains environment and callback list. Origin matching inherits grants gaps
 data/seam/src/canvas.rs,203,src,untouched,0,,Rust reference
 data/seam/src/canvas_capture.rs,597,src,partial,3,canvas_capture.lsrk,Path signature and encoding integrated. Shared jobs and wire transport outstanding
 data/seam/src/encoding.rs,295,src,partial,3,encoding.lsrk vendor/base/codec.lsrk,Base64 fields quoting and decoded duplicate detection. Plan Value serialization outstanding

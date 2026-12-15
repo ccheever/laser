@@ -18,6 +18,7 @@ fn main() {
     boundary::harvest();
     boundary::codecs();
     state::harvest();
+    session::harvest();
     let tests = include_str!(concat!(env!("LANE_ROOT"), "/rust/data/seam/src/request_tests.rs"));
     let section = tests.split("fn preload_names_follow").nth(1).unwrap().split("#[test]").next().unwrap();
     let mut cases: Vec<_> = section.split('"').skip(1).step_by(2)
@@ -47,3 +48,4 @@ fn bytes(call: String,expected: &[u8]){
 }
 mod boundary;
 mod state;
+mod session;
