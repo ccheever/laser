@@ -5,8 +5,8 @@ fn cs_decl_dispatch(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   if op==46: return cs_p_mutation(edit p:, tokens:, text:, edit a:, replies:)
   if op==165: return cs_p_tool(edit p:, tokens:, text:, edit a:, replies:)
   if op==156: return cs_p_sequence(edit p:, tokens:, text:, edit a:, replies:)
-  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:)
-  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:)
+  if op==52: return cs_p_task(edit p:, tokens:, text:, edit a:, replies:, edit state:)
+  if op==42: return cs_p_resource(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==71: return cs_p_property_decl(edit p:, tokens:, text:, edit a:, replies:, edit state:)
   if op==75: return cs_p_requires_clause(edit p:, tokens:, text:, edit a:, replies:)
   if op==49: return cs_p_action_body(edit p:, tokens:, text:, edit a:, replies:, edit state:)
@@ -57,6 +57,10 @@ fn cs_decl_start(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], replies:
     let restored=cs_decl_restore(edit p:, edit a:, state:)
     let begin=state[1]
     let parent=state[2]
+    if op==52: return cs_decl_more_task(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, mark: begin)
+    if op==42:
+      for i in 0..<7: a[root+7+i]=state[23+i]
+      return cs_decl_more_resource(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, with_args: true)
     if op==105: return cs_decl_more_routes(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, begin:, from_parent: parent)
     if op==39 or op==139:
       p.in_block=op==139

@@ -21,7 +21,7 @@ if [[ -z ${1:-} ]]; then
     faults=$!
 fi
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib "$here/libdecl.a" >build.log
-"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log
+"$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_decl_clause --wasm-export laser_cs_decl_step --wasm-export laser_cs_decl_parse --wasm-export laser_cs_decl_query | tee wasm.log
 if [[ ${1:-} == build ]]; then exit; fi
 (cd "$RUST_TREE"; cargo build --offline --locked --release -p contract-syntax --message-format=json >"$here/artifacts.json")
 python3 "$group/oracle/links.py" >links.sh
