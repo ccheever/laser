@@ -1103,3 +1103,31 @@ Published `catalogue_inputs::Settings` for the same 1,487-line catalogue_inputs.
 ## Compiler loader dispatcher
 
 Published `catalogue_inputs::Dispatcher` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 56 mutations refused. The combined `./check.sh targets` joined 375 files on native and wasm32, with 13938 Lean approvals and 7813 residuals on each. Five joined Wasm calls passed. A target-only case now rejects the original flag mutation from 4 to 5. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Update 7 verification, 3214567e
+
+The 371-file native and Wasm join passed with 13,920 approvals and
+7,809 residuals each. See joined-update7-371-build.json. The shared
+archive command gained one approval (548 to 549). Its unchanged
+mutation result retains the 335a4d45 toolchain identity.
+
+The first combined build passed 10 of 12 groups. The packages writer
+now takes verify for the archive, native, Wasm and fault checks. The
+former build argument produced only usage and exit 1. Routed the
+combined build to verify. Its isolated rerun passed 364 cases per
+target and rejected all 38 hand-seeded faults, including the writer's
+fixed Wasm runner. See joined-update7-packages-verify.json.
+
+The haptics check retained the unchanged Swift assertion. Both stock
+and linked builds report 23,066 lines against 23,000. Linked library
+counts were 423 passed, 1 failed, 43 ignored and the PID 1 case
+filtered. All 469 haptics replays, 11 library cases, 2 playback cases,
+13 macOS library cases and the complete 128-case macOS run passed.
+
+All lead-owned Laser test invocations previously named a single file.
+The updated checker requires a complete version 2 entry for that path,
+the expected count where known, and all three arms. Invalidated runs
+retry once. Negative controls require a failed test with the correct
+name prefix. Four report tests passed. Real one-case pass and failure
+programs were recognized, and the compiler's rejected empty file did
+not count as a detected fault. Long runs use a 3,600,000 ms timeout.

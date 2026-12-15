@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from check import env, work, root, vectors
+import native_report
 
 
 def focused(unit):
@@ -57,12 +58,8 @@ def replay(checks,pieces):
         folder = Path(directory)
         shutil.copyfile(root/"types.lsrk",folder/"types.lsrk")
         (folder/"focused.lsrk").write_text(text)
-        p = subprocess.run([env["LASER"],"test","focused.lsrk"],cwd=folder,env=env,
-                           capture_output=True,text=True)
-        log = p.stdout + p.stderr
-        if p.returncode or f"{len(checks)}/{len(checks)} passed" not in log or "3-arm parity" not in log:
-            raise SystemExit(log[:600])
-        print(log[:195])
+        native_report.run(folder, env, "focused.lsrk", len(checks))
+        print("focused.lsrk", len(checks), "passed on all three arms")
 
 
 if __name__ == "__main__":

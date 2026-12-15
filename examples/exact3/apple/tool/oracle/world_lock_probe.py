@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 import compiler_guard
+import native_report
 import shared_checks as shared
 
 fixture=shared.root/"shared/world-lock-vectors.tsv"
@@ -64,8 +65,7 @@ def verify(compare=False):
     assert len(rows)==36 and len(set(row[:3] for row in rows))==36
     source=program(rows)
     (folder/"lock_cases.lsrk").write_text(source)
-    native=shared.run(folder,[shared.env["LASER"],"test","lock_cases.lsrk"])
-    assert f"{len(rows)}/{len(rows)} passed" in native and "3-arm parity" in native
+    native_report.run(folder, shared.env, "lock_cases.lsrk", len(rows))
     log=shared.run(folder,[shared.env["LASER"],"build","lock_cases.lsrk","--release","--lean",
                            "--target=wasm32","-o","lock_cases.wasm"])
     a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())

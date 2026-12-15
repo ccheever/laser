@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 import compiler_guard
+import native_report
 import shared_checks as shared
 
 
@@ -51,8 +52,7 @@ def replay(suite,name,source,count):
     folder=shared.work_root/name
     shared.prepare(folder)
     (folder/'batch.lsrk').write_text(source)
-    native=shared.run(folder,[shared.env['LASER'],'test','batch.lsrk'])
-    assert f'{count}/{count} passed' in native and '3-arm parity' in native
+    native_report.run(folder, shared.env, "batch.lsrk", count)
     log=shared.run(folder,[shared.env['LASER'],'build','batch.lsrk','--release','--lean','--target=wasm32','-o','batch.wasm'])
     a,n=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     shared.run(folder,['node',shared.root/'oracle/wasm.js','batch.wasm',str(count)])

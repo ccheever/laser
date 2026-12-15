@@ -14,6 +14,7 @@ import tempfile
 root = Path.cwd().parent
 sys.path.insert(0, str(root / "oracle"))
 import compiler_guard
+import native_report
 from projections import selected
 import recipe_tests
 import store_tests
@@ -127,13 +128,9 @@ def native(folder, strict=True):
     shutil.copyfile(root / "types.lsrk", folder / "types.lsrk")
     stage_store(folder)
     (folder/"catalogue_test.lsrk").write_text(source()+"\n"+tests)
-    proc = subprocess.run([env["LASER"], "test", "catalogue_test.lsrk"], cwd=folder, env=env,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    native_report.run(folder, env, "catalogue_test.lsrk", n)
     if strict:
-        (folder/"native.log").write_text(proc.stdout)
-        print(proc.stdout[:700], flush=True)
-    if proc.returncode or f"{n}/{n} passed" not in proc.stdout or "3-arm parity" not in proc.stdout:
-        raise SystemExit(1)
+        print("catalogue_test.lsrk", n, "passed on all three arms", flush=True)
     return n
 
 
@@ -359,7 +356,7 @@ def main():
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
                    scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
-                   library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
+                   library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
                    linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)

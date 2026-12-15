@@ -337,6 +337,10 @@ def main():
             # Repeat every landed writer's check on a merge. The lead's
             # mutation sweeps run in the full check separately.
             args = ["build"] if group in ("controls", "selection", "catalogue") else []
+        elif mode == ["build"] and group == "packages":
+            # The package writer names the release archive, native
+            # parity, Wasm and hand-seeded fault checks "verify".
+            args = ["verify"]
         else:
             args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)

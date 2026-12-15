@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import compiler_guard
+import native_report
 
 root=Path(__file__).resolve().parents[1]
 work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
@@ -91,16 +92,13 @@ def run(folder, args):
 
 
 def native(folder):
-    log=run(folder,[env["LASER"],"test",entry])
-    if "3-arm parity" not in log or f"{count}/{count} passed" not in log:
-        raise RuntimeError(log[:1200])
-    return log
+    return native_report.run(folder,env,entry,count)
 
 
 def verify():
     pin=compiler_guard.identity()
     prepare(work)
-    (work/"native.log").write_text(native(work))
+    native(work)
     cmd=[env["LASER"],"build",entry,"--release","--lean","--target=wasm32","-o",suite+".wasm"]
     log=run(work,cmd)
     (work/"wasm.log").write_text(log)
