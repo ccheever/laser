@@ -323,3 +323,31 @@ pub fn test_web_viewport_gate_order() -> bool:
 	if web_viewport_gate(count: 2,completed: 1,failed: false)!=2: return false
 	if web_viewport_gate(count: 2,completed: 2,failed: true)!=3: return false
 	return web_viewport_gate(count: 2,completed: 2,failed: false)==0
+
+pub fn test_web_viewport_choices() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var ready: FixedArray[u8,2]=fixed_new()
+	var data: FixedArray[u8,17]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	let a=b"\x01\x01"
+	let b=b"\x02\x01\x00\x00\x00x"
+	let c=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if web_viewport_choices(id: 2,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	ends[0]=18
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	ends[0]=0
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: b"",edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=-3: return false
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice().tail_mut(1))!=-1: return false
+	if ends[1]!=0 or ready[0]!=0 or data[0]!=0: return false
+	if web_viewport_choices(id: 0,fine: a,coarse: b,none: c,edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=17: return false
+	if not data.as_slice().eq_at(0,a) or not data.as_slice().eq_at(2,b) or not data.as_slice().eq_at(8,c): return false
+	if web_viewport_choices(id: 1,fine: b"",coarse: b"",none: b"",edit ends: ends.as_mut_slice(),edit ready: ready.as_mut_slice(),edit data: data.as_mut_slice())!=17: return false
+	if web_viewport_choice(id: 1,sample: 0,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 0,sample: 3,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if web_viewport_choice(id: 0,sample: 2,used: 16,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if not web_viewport_choice(id: 0,sample: 2,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=8 or span[1]!=17: return false
+	if not web_viewport_choice(id: 0,sample: 1,used: 17,ends: ends.as_slice(),ready: ready.as_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=2 or span[1]!=8: return false
+	return not web_viewport_scalar(b"\x01\x02") and not web_viewport_scalar(b"\x02\x01\x00\x00\x00\xff")
