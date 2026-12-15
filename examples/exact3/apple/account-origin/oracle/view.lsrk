@@ -1,0 +1,18 @@
+pub fn test_ao_clock() -> bool:
+	if ao_base(now: 2.5,start: 5.0)!= -2.5: return false
+	if ao_due(base: 0.5,due: 10.0)!=10.5: return false
+	if ao_leeway(due_at: 0.0,now: 10.0,tolerance: -1.0)!=0.0: return false
+	if ao_leeway(due_at: 10.0,now: 0.0,tolerance: 0.5)!=1.0: return false
+	if ao_leeway(due_at: 10.0,now: 0.0,tolerance: 2.0)!=2.0: return false
+	if ao_wake(present: false,due: 0.0,cutoff: 1.0): return false
+	if ao_wake(present: true,due: 1.5,cutoff: 1.0): return false
+	if not ao_wake(present: true,due: 1.0,cutoff: 1.0): return false
+	return ao_wake(present: true,due: 0.5,cutoff: 1.0)
+
+pub fn test_ao_verdict_matrix() -> bool:
+	for i in 0..<5:
+		if ao_verdict(route: 0,verdict: i)!=(i==0): return false
+		if ao_verdict(route: 1,verdict: i)!=(i==1): return false
+		if ao_verdict(route: 2,verdict: i)!=(i==0 or i==2 or i==3): return false
+		if ao_verdict(route: 3,verdict: i)!=(i==0 or i==2): return false
+	return true

@@ -26,3 +26,10 @@ def tests(crate,work,cargo):
     assert len(names)==sum(int(n) for n,_,_ in counts)
     return dict(passed=len(names),ignored=sum(int(i) for _,_,i in counts),
                 reached=sum(bool(entries) for entries in cases.values()),calls=cases)
+
+def swift(work,cargo):
+    from swift import run_swift
+    output=run_swift(work,cargo)
+    cases=sorted(re.findall(r'^test (\S+) \.\.\. ok$',output,re.M))
+    assert cases
+    return cases

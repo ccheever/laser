@@ -1,0 +1,28 @@
+// Routes 0 single acceptance, 1 post, 2 run, 3 clock advance.
+// Verdict codes distinguish Accepted, Queued, Idle, Dropped and all errors.
+@export_abi
+pub fn ao_verdict(route,verdict: u32) -> bool:
+	if route==1: return verdict==1
+	if verdict==0: return true
+	if route==2: return verdict==2 or verdict==3
+	return route==3 and verdict==2
+
+@export_abi
+pub fn ao_base(now,start: f64) -> f64:
+	return now-start
+
+@export_abi
+pub fn ao_due(base,due: f64) -> f64:
+	return base+due
+
+@export_abi
+pub fn ao_leeway(due_at,now,tolerance: f64) -> f64:
+	let wait=due_at-now
+	var floor: f64=0.0
+	if wait>0.0: floor=wait/10.0
+	if tolerance>=floor: return tolerance
+	return floor
+
+@export_abi
+pub fn ao_wake(present: bool,due,cutoff: f64) -> bool:
+	return present and due<=cutoff

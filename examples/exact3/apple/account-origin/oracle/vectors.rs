@@ -5,6 +5,8 @@ fn main() {
     headers();
     lifecycle();
     startup();
+    view();
+    retirement();
     records();
     let epoch = Instant::now();
     let mut seed = 417u64;
@@ -187,4 +189,59 @@ fn startup(){
         if let Some(code)=read {println!("\tif ao_read(mode: 1,cached: {cached},held: false)!={code}: return false");}
         println!("\treturn true");
     }
+}
+
+fn view(){
+    use exact_apple_account_origin::{AccountOrigin,Startup,exact_account_view_free,exact_account_view_resize};
+    use exact_engine_api::{Engine,Verdict,Viewport};
+    let world=support::World::local();
+    for (i,width) in [390.0,0.0,-1.0,400.0].into_iter().enumerate(){
+        let mut direct=world.launch(Startup::Active);
+        let mut shown=world.launch(Startup::Active);
+        direct.settle();
+        shown.settle();
+        let viewport=Viewport{width,height:844.0,font:17.0};
+        let code=match direct.engine().resize(viewport){
+            Verdict::Accepted=>0,Verdict::Queued=>1,Verdict::Idle=>2,Verdict::Dropped=>3,_=>4
+        };
+        // The view borrows the second origin until this call returns.
+        let ok=unsafe{
+            let v=AccountOrigin::view((&mut shown.origin).into());
+            let result=exact_account_view_resize(v,width,844.0,17.0);
+            exact_account_view_free(v);
+            result
+        };
+        println!("pub fn test_ao_view_{i}() -> bool:\n\treturn ao_verdict(route: 0,verdict: {code})=={ok}");
+    }
+}
+
+fn retirement(){
+    use exact_apple_account_origin::Startup;
+    use std::sync::atomic::Ordering::SeqCst;
+    let world=support::World::new();
+    let mut host=world.launch(Startup::Active);
+    host.carrier.hold.store(true,SeqCst);
+    host.sign_in("acct-a");
+    let held=host.carrier.held_ids();
+    let generation=host.origin.generation();
+    let start=host.origin.cancelled();
+    let stale=host.origin.stale();
+    host.press("sign-out");
+    let end=host.origin.generation();
+    let cancels=host.carrier.cancels();
+    let count=host.origin.cancelled()-start;
+    let stale=host.origin.stale()-stale;
+    assert_eq!(held,cancels);
+    assert_eq!(held.len(),1);
+    let id=held[0];
+    println!("pub fn test_ao_activation_retirement() -> bool:
+\tvar f: FixedArray[u64,12]=fixed_new()
+\tvar rows: FixedArray[u64,2]=fixed_new()
+\tf[7]={}
+\tif ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: {generation})!={id}: return false
+\tif not ao_cancel(reason: 3,gen: rows[1],current: {end},ticket: false,attempt: false,same: false): return false
+\tif ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: {},cancel: true)!=0: return false
+\tif ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: {id},cancel: false)!= -1: return false
+\tao_verdict_stale(edit frame: f.as_mut_slice(),stale: true)
+\treturn f[9]=={count} and f[8]=={stale} and f[11]==0",id-1,cancels[0]);
 }

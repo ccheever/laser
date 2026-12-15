@@ -151,6 +151,24 @@ pub fn test_ao_startup_2() -> bool:
 	if ao_lease(mode: 1,primed: true,refused: false,blocking: false)!=3: return false
 	if ao_read(mode: 1,cached: false,held: false)!=3: return false
 	return true
+pub fn test_ao_view_0() -> bool:
+	return ao_verdict(route: 0,verdict: 0)==true
+pub fn test_ao_view_1() -> bool:
+	return ao_verdict(route: 0,verdict: 4)==false
+pub fn test_ao_view_2() -> bool:
+	return ao_verdict(route: 0,verdict: 4)==false
+pub fn test_ao_view_3() -> bool:
+	return ao_verdict(route: 0,verdict: 0)==true
+pub fn test_ao_activation_retirement() -> bool:
+	var f: FixedArray[u64,12]=fixed_new()
+	var rows: FixedArray[u64,2]=fixed_new()
+	f[7]=1
+	if ao_issue(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),generation: 1)!=2: return false
+	if not ao_cancel(reason: 3,gen: rows[1],current: 2,ticket: false,attempt: false,same: false): return false
+	if ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: 2,cancel: true)!=0: return false
+	if ao_retire(edit frame: f.as_mut_slice(),edit rows: rows.as_mut_slice(),id: 2,cancel: false)!= -1: return false
+	ao_verdict_stale(edit frame: f.as_mut_slice(),stale: true)
+	return f[9]==1 and f[8]==1 and f[11]==0
 pub fn test_ao_write_0() -> bool:
 	var dst: FixedArray[u8,154]=fixed_new()
 	var ends: FixedArray[u32,9]=fixed_new()

@@ -125,3 +125,15 @@ as an integer would require a separate identity map. The host still
 owns the typed HashMap, Try scope cleanup and synchronization. Each
 lookup takes an extra ABI call, and a through read now probes the
 answer map. These are unresolved overheads. No K syntax change proposed.
+
+## View and module boundary
+
+[observed] The direct engine and the reference view give the resize
+verdict and acceptance on fresh instances of the local test world.
+The K verdict matrix also checks posts, runs and wakes. The view clock
+uses f64 in the same order as view.rs. The time edge tests cover overdue,
+future and equal times, limited to ordinary finite values. There is no
+demonstrated timer performance win. Swift, raw pointer lifetimes,
+error buffers, input boxing, identifiers and revision transfer are
+host code. No new syntax needed for clock arithmetic. See the lane
+blocker for the failed use of the name when.

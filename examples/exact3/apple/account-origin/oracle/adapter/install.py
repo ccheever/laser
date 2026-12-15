@@ -80,4 +80,6 @@ def install(crate, work):
     (src/'launch.rs').write_text(launch)
     from .startup import adapt as startup
     (src/"startup.rs").write_text(startup((src/"startup.rs").read_text(),part))
+    from .view import adapt as view
+    (src/"view.rs").write_text(view((src/"view.rs").read_text()))
     return trace

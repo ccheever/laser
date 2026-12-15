@@ -73,6 +73,11 @@ assert build['ok'] and build['verification_mode']=='lean4'
 report['rung1']=dict(approved=build['lean_approved'],residual=build['lean_total']-build['lean_approved'],
                      source=hashlib.sha256(source.encode()).hexdigest())
 if mode==['build']: sys.exit()
+if mode==['swift']:
+    from integration import swift
+    env.update(AO_LIB=str(work/'abi'),AO_TRACE=str(work/'trace'))
+    print(swift(work,cargo))
+    sys.exit()
 overlay()
 if mode==['integrate']:
     from integration import tests
