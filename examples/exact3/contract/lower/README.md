@@ -403,15 +403,21 @@ dependent suites with failures at the pin.
 The current evidence header records targeted foundation, import and
 adapter runs on the compiler named in pins. The combined scope field
 distinguishes this checkpoint from a full group run. Each join entry
-identifies its own K source hash. The current inventory includes the
-collections and params update after the binding adapter run.
+identifies its own K source hash. The 277-file joins include expressions and values.
+Check each snapshot's own compiler, checker and suite records before
+using it to describe the current integration.
 
 ## Joined build
 
 The check discovers group drivers in [manifest order](GROUPS.tsv),
 runs each one, tests imported record calls on native and Wasm,
-and builds a single library for the adapter. The four foundation modules
-and four modules in [tags](tags/README.md) use that library. The original
+and builds a single library for the adapter. The four foundation modules,
+the four modules in [tags](tags/README.md), the eight partial
+[styles](styles/README.md) modules and the [values](values/README.md)
+adapter use the same library. Each stock suite must reach K through
+both the tag and values interfaces. The styles installer obtains the
+seven PAIRS from the values declaration so the remaining Rust callers
+see the same row order as K. The original
 tag match patterns remain input data for the unported Rust build script.
 A copy named patterns.txt in the scratch overlay keeps them outside the
 Rust module graph. K builds without the Rust tree. A projection of
@@ -430,18 +436,20 @@ The command checks each path against the pinned tree and [partition](GROUPS.tsv)
 It counts unpublished groups as untouched and follows the brief's newline
 split when a group uses physical lines. Each checked-in row has one writer.
 
-Excluded scaffolding at 74a884c05 plus the lead changes below is
+Excluded scaffolding at 0b618a2e6 plus the lead changes below is
 counted by physical lines in directly held source and driver files.
 Data, generated bindings and constant projections are excluded.
 
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
-| oracle | 824 | 848 | 220 | 36 | 26 |
-| oracle/adapter | 212 | 162 | 0 | 0 | 0 |
+| oracle | 824 | 858 | 220 | 36 | 26 |
+| oracle/adapter | 212 | 175 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,017 | 1,664 | 2,037 | 13 | 27 |
-| styles/oracle/adapter | 3,766 | 394 | 0 | 0 | 0 |
+| styles/oracle/adapter | 3,766 | 403 | 0 | 0 | 0 |
+| values/oracle | 360 | 243 | 185 | 13 | 8 |
+| values/oracle/adapter | 526 | 114 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

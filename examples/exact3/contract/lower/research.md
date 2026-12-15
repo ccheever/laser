@@ -944,3 +944,13 @@ The supplemental test now also projects a ternary over two different
 padding literals and requires both K paths. It checks each resulting
 row, condition, branch value and span. The two remaining probes
 passed separately on the same binary. A full rerun follows.
+
+## Joining the values adapter
+
+The combined harness now runs the values group's installer in an
+isolated Python namespace, after the tag and style projections.
+It reads the same seven two-row families from CL_VALUES_PAIRS
+for the static borrow in shorthands. A source scan found 138 distinct
+K calls in the resulting Rust modules, all present in the 277-file
+binding output. The driver requires a separate values trace for the
+lower and origin tests. Standalone group test counts remain separate.

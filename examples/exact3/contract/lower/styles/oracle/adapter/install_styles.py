@@ -241,6 +241,15 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn decoration(', '    crate::lower_style_k::decoration(text, span)')
     text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
     text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
+    # Rust borrows this constant outside the shorthand module too.
+    # Convert the same K row bytes used by cl_values_four_sided.
+    source=(group.parent/'values/style_syntax.lsrk').read_text()
+    pairs=ast.literal_eval(re.search(r'^const CL_VALUES_PAIRS: Slice\[u8\]=(.+)$',source,re.M)[1])
+    assert len(pairs)==14
+    items=[f'[StyleId::ALL[{a}],StyleId::ALL[{b}]]' for a,b in zip(pairs[::2],pairs[1::2])]
+    begin=text.index('pub(crate) const PAIRS:')
+    end=text.index('\n];',begin)+3
+    text=text[:begin]+'pub(crate) const PAIRS: [[StyleId; 2]; 7] = ['+','.join(items)+'];'+text[end:]
     choices=[]
     while tag_data:
         family,k=tag_data[:2]

@@ -1,6 +1,6 @@
 """Install forwarding modules into a private copy. Keep all test bytes."""
 from pathlib import Path
-import json, os, re, shutil, subprocess, sys
+import json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
 
@@ -29,6 +29,10 @@ install(lower)
 sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
 from install_styles import install_styles
 install_styles(lower,constant('tables','TAGS_DATA'))
+# Both groups have an install.py. Keep the values installer's module
+# namespace separate from the tag installer.
+values=adapter.parents[1]/'values/oracle/adapter/install.py'
+runpy.run_path(str(values))['install'](lower)
 ffi=work/"libcl_ffi.rlib"
 subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","cl_ffi",
                 work/"combined_abi/combined.rs","-O","-L",work,"-l","static=combined","-o",ffi],
@@ -44,6 +48,8 @@ def suite(name, args, *, binary=None):
     log=work/(name+".log")
     trace=work/(name+".trace")
     env["CL_LOOKUP_TRACE"]=str(trace)
+    values_trace=work/(name+".values")
+    env["CL_VALUES_TRACE"]=str(values_trace)
     with log.open("w") as out:
         p=subprocess.run(cmd,cwd=overlay if binary is None else lower.parent,
                          env=env,stdout=out,stderr=subprocess.STDOUT)
@@ -59,8 +65,15 @@ def suite(name, args, *, binary=None):
         assert (passed,failed,ignored)==(1,0,0), name
     reached=trace.read_text() if trace.exists() else None
     markers=sorted(f.read_text() for f in work.glob(name+".trace.*"))
+    values_calls=sorted(set(values_trace.read_text().splitlines())) if values_trace.exists() else []
     print("K calls",markers,flush=True)
+    print("Values calls",values_calls,flush=True)
     if name in ("dependent","integrated"):
+        expected_values={"prop"}
+        if name=="integrated":
+            expected_values.update({"arms","metric","overflow","positioned","syntax"})
+        if missing:=expected_values.difference(values_calls):
+            sys.exit(f"{name} did not reach values calls {sorted(missing)}")
         required={"tag","attr","valued","rows","roles","sides","sides_literal",
                   "computed_list","check_text_box","tokens_named","type_bindings"}
         required.update({"class_absolute","class_find","class_index"})
@@ -74,7 +87,7 @@ def suite(name, args, *, binary=None):
         if missing:
             sys.exit(f"{name} did not reach K calls {sorted(missing)}")
     command=" ".join(cmd) if binary is None else " ".join([*compile_probes,"&&","$TEST_BINARY",*cmd[1:]])
-    return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers)
+    return dict(command=command,passed=passed,failed=failed,ignored=ignored,style_trace=reached,tag_traces=markers,values_calls=values_calls)
 checks={}
 checks["lower"]=suite("integrated",["contract-lower"])
 checks["dependent"]=suite("dependent",["exact-engine-origin"])
