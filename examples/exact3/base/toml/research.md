@@ -307,3 +307,28 @@ mutation-survivors.tsv for unchanged behavior or unreachable paths on
 valid inputs. The named seeds in mutations.tsv, project.tsv, map.tsv,
 render.tsv and encode.tsv must compile and produce runtime test failures.
 The fixed seeds and random samples overlap. Their counts are separate.
+
+## Follow-up results
+
+The primary and encoder stages were run separately during development.
+The primary stage passed 488 K tests and the encoder stage passed 11,
+each on optimized native, ASan/UBSan, Pilot and wasm32. Sibling imports
+passed 2 and 11 tests respectively. All 111 named changes yielded runtime
+failures. Fifteen direct entry bypasses and both integration bypasses
+failed as intended. The overlay passed eight original units, nine
+doctests, one regression and six piece-table tests.
+
+For each target the main K assembly had 1,354 Lean-approved sites and
+986 residuals. The encoder assembly had 1,289 approved and 879 residuals.
+These assemblies overlap. The 17 main and three additional public
+functions passed no_alloc certification. The check now invokes both
+stages in sequence. The saved evidence combines both runs after checking
+each implementation hash and the runtime arms for agreement.
+
+The native comparisons reported no mismatch in 1,500,979 cases per
+reader and 1,260 tree files. Each of thirteen projection shapes passed
+one million generated cases. The typed set also included 794 real files.
+Document and inline writing, mutable operation sequences and ordered
+ledger plus dynamic manifest serialization each passed a million cases.
+Repeated templates and overlap between the corpora preclude treating
+these counts as distinct real applications or an exhaustive proof.
