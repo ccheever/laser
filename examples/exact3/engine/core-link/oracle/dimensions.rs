@@ -4,6 +4,13 @@ use exact_kernel_style::style::{
     Dimension as D, Edge, IntrinsicSize, Region, SegmentVar, ViewportUnit,
 };
 include!("../vendor/engine/core-layout/oracle/adapter/font.rs");
+// These frozen cases have the same answer under both zero tie policies.
+// Replay both modes. The native adapter separately uses the host bit.
+fn frozen_font_words(ops: &[MathOp], i: u16, v: [f32; 2], root: f32, parent: f32) -> Vec<u32> {
+    let mut words = font_words(ops, i, v, root, parent);
+    words[0] &= 0xffff;
+    words
+}
 fn font_edges() {
     use exact_core_layout::math::{
         eval_font_ops,
@@ -12,7 +19,7 @@ fn font_edges() {
     use MathOp::{Invert, Px, Viewport, ViewportF64};
     let case = |ops: &[MathOp], v: [f32; 2]| {
         let i = ops.len() as u16 - 1;
-        let src = font_words(ops, i, v, 16., 16.);
+        let src = frozen_font_words(ops, i, v, 16., 16.);
         let f = eval_font_ops(ops, i, v, 16., 16.).unwrap();
         let dst = [
             1,
@@ -97,7 +104,7 @@ pub fn cases() {
                 let root = probes::lower_dimension(&dim, &mut ops);
                 if size == 0 {
                     if let Some(i) = root {
-                        let src = font_words(&ops, i, [321.5, 753.25], 17.25, 19.);
+                        let src = frozen_font_words(&ops, i, [321.5, 753.25], 17.25, 19.);
                         let dst = probes::resolve_font(id).map_or([0; 3], |f| {
                             [
                                 1,

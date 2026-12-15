@@ -41,6 +41,12 @@ fn cp_paint_stop(data: Slice[u8], start: u32) -> u32:
 	if n>data.len-pos: return 0
 	return pos+n
 
+// Reject a truncated property block before computing its end. At the
+// maximum slice length even one missing byte would overflow the offset.
+fn cp_paint_easing_start(size, props: u32) -> u32:
+	if props>size or size-props<16: return 0
+	return props+16
+
 fn cp_paint_anim_entry(data: Slice[u8], start: u32) -> u32:
 	facets no_gc, fuel
 	if start>data.len: return 0
@@ -50,10 +56,11 @@ fn cp_paint_anim_entry(data: Slice[u8], start: u32) -> u32:
 	if n>data.len-name: return 0
 	if base_validate(data.tail(name).take(n))!=as_u64(n): return 0
 	let props=name+n
-	if data.len-props<16: return 0
+	let easing=cp_paint_easing_start(size: data.len, props:)
+	if easing==0: return 0
 	if data[props+12]>1 or data[props+13]>1: return 0
 	// Direction and fill mode are stored as raw bytes in AnimEntry.
-	let count_at=cp_paint_easing(data:, pos: props+16)
+	let count_at=cp_paint_easing(data:, pos: easing)
 	if count_at==0 or data.len-count_at<4: return 0
 	let count=data.read_u32_le(count_at)
 	var pos=count_at+4
