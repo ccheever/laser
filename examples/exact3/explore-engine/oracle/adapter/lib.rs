@@ -16,6 +16,8 @@ pub use prepared::{CannotTake, HostPolicy, Prepared, catalogue_replays, schedule
 
 use exact_model::{fixtures::Fixture, *};
 use host::{Effects, Host, TurnOutcome, Work};
+#[cfg(test)]
+use std::collections::{BTreeMap, BTreeSet};
 use storage::{Bindings, Pending};
 
 enum Driven {
