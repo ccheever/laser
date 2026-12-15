@@ -6,11 +6,11 @@ crate owns two synchronous operations. It has no state between calls.
 | Public Rust item | K counterpart | Ownership |
 | --- | --- | --- |
 | `Development: Sized` and its impl for `Collecting` | Closed open and trace request protocols in `development.lsrk` | K selects the operation. The caller owns the app and the collecting engine. |
-| `Development::compiled` | `eod_compiled`, `eod_open_next` | K requests open admission of the envelope, resolution of admitted links, selection and a normal selected open in order. Origin owns the admitted plan and links, including paging. |
+| `Development::compiled` | `eod_compiled`, `eod_open_next`, `eo_for_admitted_plan` | K requests open admission of the envelope, resolution of admitted links, selection and a normal selected open in order. Origin owns the admitted plan and links, including paging. |
 | `Development::compiled_selected` | `eod_compiled_selected` | K consumes the caller's existing selection without another admission and selects an ordinary development open. |
 | `compiled_with_application` | `eod_compiled_with_application`, `eod_open_next` | K requests a directory copy, the default viewport and a mapped inner engine. K selects ordinary, account or authored construction from the opened plan's classification. Origin takes the selection, session and origin, checks the resulting engine and publishes it. |
 | `Development::style_trace` | `eod_style_trace` | K starts the same trace protocol as the free function. The caller lends the engine exclusively for one call. |
-| `application_style_trace` | `eod_application_style_trace`, `eod_trace_next`, `eod_compare` | K requests the development read, names the source, requests recompilation and compares encoded running plans. It owns the changed-source refusal and authorizes selection and the final style read only on equality. Origin publishes owed work after that read. |
+| `application_style_trace` | `eod_application_style_trace`, `eod_trace_next`, `eod_compare_next`, `eod_compare` | K requests the development read, names the source, requests recompilation and compares encoded running plans. It owns the changed-source refusal and authorizes selection and the final style read only on equality. Origin publishes owed work after that read. |
 
 The adapter carries typed dependency values between requests. Core engine
 owns the plan and directory loan. Contract supplies the compiled map and
@@ -19,8 +19,10 @@ failure and returns the original error. The adapter releases temporaries on
 return and discards unpublished results on a trap. No retry cursor, work
 budget or asynchronous storage belongs to this crate.
 
-The first differential slice compares the encoded plans, including empty,
-unequal-length and single-byte changes. The baseline workload compares
+K compares encoded plans by exact bytes. It requests the next slice only
+if the previous one matched and both remaining byte counts agree. The Rust
+binding passes 64-bit counts and lends at most 65,536 bytes per slice.
+The baseline workload compares
 pairs of equal and changed encodings with optimized Rust and K, alternating
 order and retaining raw samples and process peak memory.
 
@@ -40,17 +42,20 @@ from passed rungs. See [research](research.md) for the pinned suite failures.
 
 * `./check.sh build` builds K alone on both targets.
 * `./check.sh replay` runs committed vectors on all three Laser test arms.
+* `./check.sh sweep` compares seeded byte pairs with Rust on the native ABI.
 * `./check.sh discover` checks single faults with kmutate.
 * `./check.sh record` leaves a candidate oracle under the target directory.
 * `./check.sh bench` prints paired timing samples and peak resident sizes.
 
 ## Scope and counts
 
-[Development](development.lsrk) has 117 K lines. The 12 lines in
-[origin](origin.lsrk) supply the temporary origin link selection and
-a session check for the one direct dependency test. Unchanged snapshots
-under vendor total 3,638 lines, of which 883 join the executable. The
-[research notes](research.md) identify the remaining dependency calls.
+[Development](development.lsrk) has 125 K lines. The unchanged vendor
+snapshots total 3,730 lines, of which 955 join the executable. The
+[origin link code](vendor/engine/origin/links.lsrk) chooses the callback
+mask from the seven admitted plan facts. The Rust adapter binds the
+corresponding typed constructors. The [origin session check](vendor/engine/origin/opening.lsrk)
+covers the direct origin fixture in replay. See [research](research.md)
+for the remaining dependency calls.
 
 Both rows in [coverage.csv](coverage.csv) reach rung 2. The unmodified
 session suite fails on the pin with both implementations. See the
@@ -60,14 +65,14 @@ The following scaffolding earns no port coverage.
 
 | Scaffolding | Lines |
 | --- | ---: |
-| Rust capture | 278 |
-| Adapter and link script | 243 + 7 |
-| K protocol tests | 102 |
-| Python check and integration drivers | 250 + 104 |
+| Rust capture and seeded comparison | 292 + 60 |
+| Adapter, slice loans and link script | 267 + 16 + 7 |
+| K protocol tests | 120 |
+| Python check and integration drivers | 264 + 114 |
 | Python adapter fault injection | 44 |
 | Shell and Node launchers | 4 + 13 |
-| Rust and Python benchmark | 38 + 37 |
-| Captured TSV and targeted edits | 59 + 23 |
+| Rust and Python benchmark | 46 + 41 |
+| Captured TSV and targeted edits | 59 + 25 |
 
 The driver derives the Rust request constants from the K declarations and
 uses compiler-generated FFI wrappers. It records which wrappers completed

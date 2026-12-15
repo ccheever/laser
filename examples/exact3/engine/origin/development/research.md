@@ -26,14 +26,17 @@ contract, core engine, plan and style interfaces from the same snapshot
 helper on a fabricated engine or copying the plan into a second owner would
 change those contracts.
 
-The origin snapshot at 9a723f226 supplies clocks and field numbering.
-Its planned eo_for_admitted_plan and open session guard have no K bodies
-yet. This leaves one local selection rule in [origin.lsrk](origin.lsrk).
-`eod_admitted_links` gives Notebook precedence, then adds paging when present.
-The admission reader, link constructors and checked selection are dependency
-calls. The fourth integration test calls origin directly. Its matching and
-mismatching inputs also run through the local `eod_same_session` predicate.
-That predicate supplies no runtime replacement for the origin crate.
+The first origin snapshot at 9a723f226 supplied only clocks and field
+numbering. The snapshot at aa1a78cb3 replaces both local helpers. The
+adapter now lends all seven facts in the origin ABI order. The shared
+[eo_for_admitted_plan](vendor/engine/origin/links.lsrk) computes the full
+link mask, including Notebook priority and the choice of paged decoder.
+The typed constructors and selection still belong to origin. The Rust
+capture records the actual admitted facts and selection outcome. The
+replay checks that result with eo_select. The fourth Rust test still
+calls origin directly. Both session identities also run through the
+shared [eo_matches](vendor/engine/origin/opening.lsrk) in the replay.
+No local origin implementation remains.
 
 [Development](development.lsrk) uses the request form from the port guide for
 the remaining dependency calls. Each request tag is the continuation for one
@@ -90,6 +93,43 @@ Both use the same allocated input slices and perform no per-pair allocation.
 One Rust control pair measured 156 ms and 53 ms. CPU contention dominates
 that pair. This workload cannot establish a benefit for opening or tracing
 a whole engine. Shipping Rust stays in place.
+
+### Measuring the whole comparison
+
+[Windowed comparison samples](oracle/window-bench.txt) include every
+native call in the adapter's comparison loop on the same 34 pairs.
+Across 13 rounds the median paired time rose 33.2% over Rust, with
+quartiles of +17.1% and +57.9%. Peak RSS was 2,324 KiB for K and
+2,388 KiB for Rust. A Rust control measured 40.9 ms and 30.0 ms.
+The extra calls are a cost even on the small single-window inputs.
+These timings omit compiler and engine work.
+
+## Compiler and binding audit
+
+The updated compiler accepts a dynamic needle in eq_at. The call in
+eod_compare checks equal lengths first. Empty, prefix, suffix and
+single-byte edits cover the guard and content checks. The earlier
+always-true behavior is the contents mutation. No joined name is
+duplicated and both target builds check undeclared calls. The joined
+viewport uses floating fields, with the three finite defaults compared
+by their bits. No local uses signed slices, arenas or a large stack
+array. The largest fixed array in the replay is 80 bytes. The adapter
+has no serializer or parser. Contract and plan own their formats.
+
+The generated native wrapper checks lengths with u32::try_from. A single
+loan of a longer Rust Vec would trap. [The adapter](oracle/adapter/compare.rs)
+now lends short windows. K keeps the decision on progress and failure,
+including remaining lengths above 2^32. K tests exercise synthetic counts
+through u64::MAX. The actual buffers used by [the sweep](oracle/sweep.rs)
+extend through 131,073 bytes plus one possible appended byte. The seeded
+native comparison runs 1,048,576 pairs through both direct and windowed
+calls. It covers every leading byte, arbitrary invalid UTF-8, zero bytes,
+different lengths, and edits at the first, last and window boundary
+positions. Rust equality accepted 262,144 pairs, including 768 spanning
+multiple loans, and refused 786,432. Both K paths agreed in every case.
+The first sweep build reported `error[E0603]: constant EOD_CHANGED is private`
+and the same error for EOD_COMPARE and EOD_TABLE. Including the generated
+constants at the call site fixed scope without changing visibility.
 
 ## Check development
 
