@@ -177,3 +177,94 @@ fn test_jv_source() -> bool:
 	if jv_project_source(spec: b"\x00\x00\x00\x00\x09\x00\x00\x00\xfe\x02\x00\x00\x00\x09\x00\x00\x00\x04\x00\x00\x00demo\x02\x00\x00\x00/x\x04\x00\x00\x00Enum\x0d\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00ok", body: b"{\x22x\x22:\x22other\x22}", edit dst: buf.as_mut_slice())!=17: return false
 	if not jv_strings(a: buf.as_slice().take(17), b: b"\x04string id 9 of 2"): return false
 	return true
+
+@export_abi
+fn test_jv_slab_calls() -> bool:
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let spec=b"\x01|\x9d\xf2\xb6C\xaboP\x01\x00\x01\x00\x00\x00x"
+	let slab=b"IBSL\x01\x00\x00\x00|\x9d\xf2\xb6C\xaboP\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"
+	if jv_slab(op: 0, row: 0, col: 0, spec: b"\x02\x05\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x", s: b"", edit dst: buf.as_mut_slice())!=28: return false
+	if not jv_strings(a: buf.as_slice().take(28), b: b"\x00|\x9d\xf2\xb6C\xaboP\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00x"): return false
+	if jv_slab(op: 1, row: 0, col: 0, spec: spec, s: b"", edit dst: buf.as_mut_slice())!=28: return false
+	if not jv_strings(a: buf.as_slice().take(28), b: b"\x00|\x9d\xf2\xb6C\xaboP\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00x"): return false
+	if jv_slab(op: 2, row: 0, col: 0, spec: spec, s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\x07\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf", edit dst: buf.as_mut_slice())!=97: return false
+	if not jv_strings(a: buf.as_slice().take(97), b: b"\x00IBSL\x01\x00\x00\x00|\x9d\xf2\xb6C\xaboP\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"): return false
+	if jv_slab(op: 3, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=22: return false
+	if not jv_strings(a: buf.as_slice().take(22), b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if jv_slab(op: 4, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=21: return false
+	if not jv_strings(a: buf.as_slice().take(21), b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if jv_slab(op: 4, row: 1, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=34: return false
+	if not jv_strings(a: buf.as_slice().take(34), b: b"\x01TypedSlab row index out of bounds"): return false
+	if jv_slab(op: 5, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=18: return false
+	if not jv_strings(a: buf.as_slice().take(18), b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if jv_slab(op: 6, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=18: return false
+	if not jv_strings(a: buf.as_slice().take(18), b: b"\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if jv_slab(op: 7, row: 1, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=32: return false
+	if not jv_strings(a: buf.as_slice().take(32), b: b"\x01TypedSlab column is not boolean"): return false
+	if jv_slab(op: 8, row: 1, col: 1, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=37: return false
+	if not jv_strings(a: buf.as_slice().take(37), b: b"\x01TypedSlab column index out of bounds"): return false
+	if jv_slab(op: 9, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=15: return false
+	if not jv_strings(a: buf.as_slice().take(15), b: b"\x00\x07\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"): return false
+	if jv_slab(op: 10, row: 0, col: 0, spec: spec, s: slab, edit dst: buf.as_mut_slice())!=19: return false
+	if not jv_strings(a: buf.as_slice().take(19), b: b"\x00\x0e\x00\x00\x00\x07\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"): return false
+	if jv_slab(op: 3, row: 0, col: 0, spec: spec, s: slab.take(63), edit dst: buf.as_mut_slice())!=27: return false
+	if not jv_strings(a: buf.as_slice().take(27), b: b"\x01truncated TypedSlab header"): return false
+	if jv_slab(op: 0, row: 0, col: 0, spec: b"\x01", s: b"", edit dst: buf.as_mut_slice())!=39: return false
+	if not jv_strings(a: buf.as_slice().take(39), b: b"\x01TypedSlab requires a flat record shape"): return false
+	let nan=b"IBSL\x01\x00\x00\x00|\x9d\xf2\xb6C\xaboP\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf8\x7f"
+	if jv_slab(op: 10, row: 0, col: 0, spec:, s: nan, edit dst: buf.as_mut_slice())!=28: return false
+	if not jv_strings(a: buf.as_slice().take(28), b: b"\x01non-finite TypedSlab number"): return false
+	var short: FixedArray[u8, 4]=fixed_new()
+	short[0]=99
+	if jv_slab(op: 3, row: 0, col: 0, spec:, s: slab, edit dst: short.as_mut_slice())!=22: return false
+	return short[0]==99
+
+@export_abi
+fn test_jv_parts() -> bool:
+	var buf: Arena[u8]=arena_new(0)
+	if jv_part(edit buf:, s: b"abc", at: 4, n: 0): return false
+	if jv_part(edit buf:, s: b"abc", at: 2, n: 2): return false
+	if not jv_part(edit buf:, s: b"abc", at: 3, n: 0): return false
+	if not jv_part(edit buf:, s: b"abc", at: 1, n: 2): return false
+	return buf.len==2 and buf[0]==98 and buf[1]==99
+
+// Deliberate bounded arenas check false returns at every byte boundary.
+@export_abi
+fn test_jv_budget() -> bool:
+	var tiny: Arena[u8]=arena_new(1)
+	if jv_float_text(edit buf: tiny, bits: f64_to_bits(0.1)): return false
+	if tiny.len!=1 or tiny[0]!=48: return false
+	if jv_num_text(edit buf: tiny, tag: JV_NEG, bits: 0xffffffffffffffff): return false
+	if jv_part(edit buf: tiny, s: b"a", at: 0, n: 1): return false
+	if jv_le(edit buf: tiny, x: 0, width: 1): return false
+	return not jv_bit(edit buf: tiny, flag: true) and not jv_bit(edit buf: tiny, flag: false)
+
+fn jv_short_call(op, cap: u32) -> bool:
+	let slab=b"IBSL\x01\x00\x00\x00|\x9d\xf2\xb6C\xaboP\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00@\x00\x00\x00X\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00`\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\xbf"
+	let spec=b"\x01|\x9d\xf2\xb6C\xaboP\x01\x00\x01\x00\x00\x00x"
+	var buf: Arena[u8]=arena_new(cap)
+	var why: Arena[u8]=arena_new(0)
+	return jv_slab_call(op:, row: 0, col: 0, spec:, s: slab, edit buf:, edit why:)
+
+@export_abi
+fn test_jv_slab_budget() -> bool:
+	let sizes=b"\x1b\x1b\x60\x15\x14\x11\x11\x00\x00\x0e\x12"
+	for op in 1..<11:
+		if op==2 or op==7 or op==8: continue
+		let n=as_u32(sizes[op])
+		for cap in 1..<n:
+			if jv_short_call(op:, cap:): return false
+	return true
+
+@export_abi
+fn test_jv_exact_capacity() -> bool:
+	var b: FixedArray[u8, 3]=fixed_new()
+	var c: FixedArray[u8, 2]=fixed_new()
+	var large: FixedArray[u8, 128]=fixed_new()
+	if jv_from_text(spec: b"\x01", s: b"true", edit dst: b.as_mut_slice())!=3: return false
+	if b[0]!=0 or b[1]!=1 or b[2]!=1: return false
+	if jv_edit(tag: JV_NULL, edit dst: c.as_mut_slice())!=2 or c[1]!=1: return false
+	let spec=b"\x05\x00\x00\x00\x00"
+	let s=b"{\x22extra\x22:false}"
+	let n=jv_from_text(spec:, s:, edit dst: large.as_mut_slice())
+	return n<128 and n>1 and large[0]==1
