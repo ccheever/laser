@@ -659,3 +659,26 @@ regular encoder checks the 24-bit row bound. The K writer now applies
 that refusal only in the latter path. Oversize structures can include
 high count bits in a table ID, exactly as with the original operation.
 No over-limit table allocation has been tested here.
+
+## Codec mutation follow-up on 2f0700f0
+
+The ten codec rows added to [the sweep table](mutation-results.tsv)
+record six seeds per file except layout, which had only two. The initial
+run refused 36 of 56 with no timeout. The private command used
+`kmutate codec/FILE.lsrk --root . --run "python3 -B codec/oracle/fault.py codec/FILE.lsrk" --max 6`
+with the stock and generated input streams. Replaying the same edits
+after adding tests caught 18 more. Four were in the mask suite.
+Two of the other fourteen terminated the native entry on an invalid
+index. Their unchanged controls passed. The first validation replay
+stopped at the missing DeriveOrder diagnostic in the projection.
+After mapping both indices the unchanged control passed and the
+forced unsettled bit failed test_plan_validate_44. The two remaining
+changes have [equivalence arguments](mutation-survivors.tsv).
+Together with the previous sweeps this accounts for 599 seeds,
+508 initial refusals, 70 more after replay, five timeouts and 16
+equivalent changes.
+
+The [new entry baseline](oracle/entry_2f0700f0.csv) ran the same
+15 pairs of 200,000 calls. The medians were 6,172,293 ns for Rust,
+3,297,233 ns for K and 6,299,614 ns for the Rust control. The wide
+spread persists. Neither predicate allocates.
