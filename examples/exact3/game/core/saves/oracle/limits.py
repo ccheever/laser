@@ -71,7 +71,7 @@ def parse_limits(lit):
     entries=word(3)+resource(1)+resource(2)+resource(1)
     for i,(src,scan,code,why,order) in enumerate([
         (one+bytes(8)+b'\xff',False,6,255,0),
-        (one+bytes(8),False,4,9,0),
+        (one,False,4,3,0),(one+bytes(8),False,4,9,0),
         (entries,True,7,0,2),(entries,False,4,10,2),
         (word(2)+resource(1)+resource(1),False,7,0,1),
         (word(3)+resource(1)+resource(2)+resource(3),True,0,0,3),
@@ -81,11 +81,24 @@ def parse_limits(lit):
         lines.append(f'if q{i}.code!={code} or q{i}.why!={why} or q{i}.order!={order}: return false')
     test('bounds',lines)
     lines=['let p=gc_saves_start(gc_saves_head(b""))','var rows: FixedArray[u32, 3]=fixed_new()']
-    for i,(src,code,why,at) in enumerate([(one,4,3,0),(one+b'x',3,0,5),(one+frame(b'\xff')+word(0),4,4,4),(one+word(9),4,2,4),(word(2)+frame(b'')+frame(b'')+frame(b''),9,0,16)]):
+    for i,(src,code,why,at) in enumerate([(word(2)+word(0)+word(9),4,2,8),(one,4,3,0),(one+b'x',3,0,5),(one+frame(b'\xff')+word(0),4,4,4),(one+word(9),4,2,4),(word(2)+frame(b'')+frame(b'')+frame(b''),9,0,16)]):
         lines.append(f'var r{i}=gd_reader()')
         lines.append(f'let c{i}=gc_saves_caps(src: {lit(src)}, p:, edit r: r{i}, edit rows: rows.as_mut_slice())')
         lines.append(f'if c{i}.code!={code} or c{i}.why!={why} or c{i}.at!={at}: return false')
+    lines.append('var short=gd_reader()')
+    lines.append(f'let ask=gc_saves_caps(src: {lit(one+word(0)+word(0))}, p:, edit r: short, edit rows: rows.as_mut_slice().take_mut(2))')
+    lines.append('if ask.code!=12 or ask.detail!=1 or ask.at!=4: return false')
     test('cap_priority',lines)
+    lines=['let p=gc_saves_start(gc_saves_head(b"EXACT3GS"))','var rows: FixedArray[u32, 12]=fixed_new()']
+    for i,(names,expected) in enumerate([([b'ab',b'ac',b'a'],0),([b'ab',b'ac',b'a',b'ab'],9),([b'',b''],9)]):
+        caps=word(len(names))+b''.join(frame(name)+frame(b'') for name in names)
+        lines.append(f'var r{i}=gd_reader()')
+        lines.append(f'let e{i}=gc_saves_caps(src: {lit(caps)}, p:, edit r: r{i}, edit rows: rows.as_mut_slice())')
+        if expected:
+            lines.append(f'if e{i}.code!=9 or e{i}.at!={len(caps)-4-len(names[-1])} or e{i}.why!={len(names[-1])}: return false')
+        else:
+            lines.append(f'if r{i}.code!=0 or e{i}.caps!={len(names)} or e{i}.code!=p.code: return false')
+    test('cap_name_bytes',lines)
     # A bad length followed by EOF must retain its own error and offset.
     header=b'EXACT3GS'+word(5)+bytes(20)+bytes.fromhex('4d02ef25039e8114')+b'\0'+word(0)
     base=header+word(0)+bytes(24)
@@ -94,6 +107,8 @@ def parse_limits(lit):
     for i,src in enumerate([sealed,base,base+bytes(4),base+bytes(8)]):
         lines.append(f'let e{i}=gc_saves_parse(src: {lit(src+one)}, scan: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice())')
         lines.append(f'if e{i}.code!=4 or e{i}.why!=2 or e{i}.at!={len(src)}: return false')
+    lines.append(f'let small=gc_saves_parse(src: {lit(base)}, scan: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(7))')
+    lines.append('if small.code!=13: return false')
     test('section_priority',lines)
 
 
@@ -103,6 +118,11 @@ def write_limits(lit):
         lines.extend([f'omit[0]={omitted}',f'entries[1]={kind}'])
         lines.append(f'let w{i}=gc_saves_write(logic: 0, content: 0, hz: 1, tick: 0, seed: 1, args_shape: b"", args: b"", sealed: b"", allocator: b"", columns: {columns}, entries: entries.as_slice(), shapes: {lit(word(0))}, values: {lit(values)}, omit: omit.as_slice(), compress: false, content_bytes: false, migrating: false, input: b"", messages: b"", cues: b"", digest: 0, caps: b"", edit tags: tags.as_mut_slice(), edit dst: dst.as_mut_slice())')
         lines.append(f'if w{i}.status!={want}: return false')
+        if want==0:
+            # Writer::bool(false) for the omitted resource. The other id
+            # and the column with the same id must keep their own byte.
+            byte=(0,ord('x'),ord('y'))[i]
+            lines.append(f'if w{i}.length!=110 or dst.as_slice().read_u32_le(81)!=1 or dst[85]!={byte}: return false')
     test('omitted_resource',lines)
     lines=['var dst: FixedArray[u8, 16]=fixed_new()']
     for flag,n in [('true',13),('false',4)]:

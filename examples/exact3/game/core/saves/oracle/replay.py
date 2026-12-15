@@ -14,7 +14,10 @@ def headers():
         print(f'pub fn test_gc_saves_head_{i}() -> bool:')
         print(f'\tlet h=gc_saves_head({literal(bytes.fromhex(raw))})')
         fields = ['code', 'version', 'logic', 'content', 'at']
-        print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, expected.split(), strict=True)))
+        values = expected.split()
+        if len(values) != len(fields):
+            raise ValueError(f'header row {i} has {len(values)} fields, expected {len(fields)}')
+        print('\treturn ' + ' and '.join(f'h.{k}=={v}' for k, v in zip(fields, values)))
 
 
 def inspect():

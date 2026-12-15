@@ -7,6 +7,7 @@ import platform
 import re
 import subprocess
 import sys
+from receipt import tools
 
 
 def lean(target):
@@ -54,11 +55,15 @@ for line in Path('generated.log').read_text().splitlines():
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
 assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest'}
 seeded=int(Path('seeded').read_text())
-assert seeded>0
+names=Path('seed-names').read_text().splitlines()
+assert seeded==len(names)==len(set(names)) and seeded>0
+fingerprints=json.loads(Path('tools.json').read_text())
+assert fingerprints==tools(), 'compiler or Lean checker changed during this run'
 evidence = dict(
     host=platform.platform(), rustc=subprocess.check_output(['rustc', '--version'], text=True).strip(),
     exact3=Path('exact3').read_text().strip(), compiler=Path('compiler').read_text().strip(),
-    laser_sha256=digest(os.environ['LASER']),
+    platform=[platform.system(), platform.machine()],
+    laser_sha256=fingerprints['LASER'], lean_sha256=fingerprints['LASER_LEAN_CHECK'],
     sha256={name:digest(name) for name in artifacts+['saves.wasm','vectors.lsrk']},
     rung1=dict(commands=['laser verify saves.lsrk --lean --target=TARGET --json',
                          'laser build saves.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsaves.a',
@@ -74,7 +79,7 @@ evidence = dict(
                generator_sha256=digest('generated.rs'),display_sha256=digest('display.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
-               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded))
+               passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded,mutation_names=names))
 if len(sys.argv)>2 and sys.argv[2]=='--differential':
     Path('differential.json').write_text(json.dumps(evidence, indent=2)+'\n')
     sys.exit(0)
@@ -98,7 +103,18 @@ extra_files=[f for f in extra_files if (integration/('extra_'+f)).is_file()]
 assert extra_files and len(extra_files)==(integration/'extra.log').read_text().count('test result: ok.')
 bypass=json.loads((integration/'bypass.json').read_text())
 assert bypass and set(bypass)==set((integration/'entries').read_text().splitlines())
-evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
+release = [json.loads(line) for line in (integration/'release.jsonl').read_text().splitlines()]
+assert release[-1]=={'reason':'build-finished','success':True}
+assert any(entry['reason']=='compiler-artifact' and entry['target']['name']=='exact_game_core' and
+           not entry['profile']['debug_assertions'] for entry in release)
+head_results=json.loads((integration/'head-results.json').read_text())
+assert head_results['rows']==len(lines('heads')) and all(head_results['changed'].values())
+assert digest(integration/'wide_stock.tsv')==digest(integration/'wide_integrated.tsv')
+wide=(integration/'wide_stock.tsv').read_text().splitlines()
+assert wide
+evidence['rung3']=dict(release_checked=release[-1]['success'],head_results=head_results,
+               wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),
+               commands=['cargo check --offline --locked --release -p exact-game-core']+['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',
                          'cmp adoption.tsv routes.tsv','bash oracle/adapter/extra.sh OUT','python3 oracle/adapter/bypass.py check OUT'],
                bun=(integration/'bun-version').read_text().strip(), core=results(core),
@@ -108,5 +124,5 @@ evidence['rung3']=dict(commands=['cargo test --offline --locked -p '+p for p in 
                extra_save_check=results((integration/'extra.log').read_text()),
                assigned=assigned, registration_and_adoption_rows=len(lines('routes')),
                candidate_results=len((integration/'probe_integrated.tsv').read_text().splitlines()),
-               scope='K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust.')
+               scope='K adoption requests and partial save and migration paths. Rust retains typed game hooks, segmented reads beyond the K slice width, world construction and publication.')
 Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')

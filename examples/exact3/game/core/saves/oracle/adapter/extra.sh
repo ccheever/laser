@@ -36,6 +36,13 @@ rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../
 "$out/messages_integrated" > "$out/messages_integrated.tsv"
 cmp "$out/messages.tsv" "$adapter/../messages.tsv"
 cmp "$out/messages.tsv" "$out/messages_integrated.tsv"
+for name in identity wide; do
+    rustc --edition 2021 -C overflow-checks=yes "${stock[@]}" "$adapter/../$name.rs" -o "$out/${name}_stock"
+    rustc --edition 2021 -C overflow-checks=yes -L "$out" "${libs[@]}" "$adapter/../$name.rs" -o "$out/${name}_integrated"
+done
+"$out/wide_stock" > "$out/wide_stock.tsv"
+"$out/wide_integrated" > "$out/wide_integrated.tsv"
+cmp "$out/wide_stock.tsv" "$out/wide_integrated.tsv"
 cd "$out"
 python3 "$adapter/../messages.py" > message_vectors.lsrk
 cat saves.lsrk message_vectors.lsrk > messages.lsrk

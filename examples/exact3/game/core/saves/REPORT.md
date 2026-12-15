@@ -1,70 +1,75 @@
-# Game core saves audit
+# Game core saves audit response
 
-The [seven assigned files](coverage.csv) total 3,250 Rust lines. All seven
-reach rung 3 for the listed paths. Three source files are partial
-(2,007 lines). Four test files are replayed (1,243 lines). No file has
-a highest rung of 0, 1, 2 or 4. The earlier adapter preserved const
-labels with a build-time table. The new adapter calls K on every
-invocation, so it only covers the runtime interface.
+Both independent reviews confirmed the [seven assigned rows](coverage.csv).
+Rung 3 covers all 3,250 Rust lines by file, with 2,007 lines in three
+partial source files and 1,243 in four replayed test files. No file has
+a highest rung of 0, 1, 2 or 4. All 20 assigned Rust tests ran unchanged.
 
-## Seven audit steps
+The [response](AUDIT-RESPONSE.md) maps each finding to its regression.
+K now resolves migration resource slots and orders migrated entries
+stably through Data. Tests detect the three missed writer and restore
+mutations and a Rust adapter that discards K's successful header.
+The release adapter compiles. The replay validates row widths before
+using Python 3.9's zip. Four dynamic byte comparisons now use an
+explicit loop. The check compares a new receipt with the committed one.
 
-1. **Compiler and toolchain** — The [full run](evidence.json) passed with compiler 2f0700f0 and rustc 1.100.1 (20ddd0171 2026-11-25). No silent finding named saves and no local f32 arithmetic needed changes.
-2. **Portable checkout** — The Linux x86-64 run used an archive of `74be6bf88` with fresh target and cache directories. All 30,207 archived file hashes matched afterward. macOS arm64 remains untested.
-3. **Standalone build** — With RUST_TREE and EXACT3_BASE unset, `./check.sh build` passed on both targets. The joined K, bindings and Wasm matched the full run byte for byte.
-4. **Runtime calls** — Labels now call K every time. All 40 [ABI entries](oracle/adapter/entries) passed their positive controls and failed when individually bypassed.
-5. **Coverage** — The ledger matches the seven assigned paths and their newline counts. Test files are replayed. The receipt reads the compiler pin and rustc version from the run.
-6. **Refusals and limits** — The formatter preserves 64-bit offsets. Checked counts, short buffers and competing errors have directed cases. All 25 [diagnostic strings](oracle/messages.tsv) matched stock Rust.
-7. **Mutations** — Two sweeps agreed across all eleven implementation files. Of [440 faults](mutation-audit.tsv), 433 were refused and [seven were equivalent](mutation-survivors.tsv). None timed out. The declaration file had no mutation candidates.
+## Results on Update 5
 
-## Checks
+The [receipt](evidence.json) names compiler 91ed8193, Rust 1.100.1
+and Exact3 fa6a2bcc. The comparison ran on Linux x86-64.
 
-- The isolated library approved 1,381 of 2,365 Lean sites with 984 runtime
-  checks on each target. The combined 171-source join approved
-  6,024 of 10,893 on both.
-- [Generated comparisons](oracle/generated.rs) matched 2,655,998 trials
-  per entry for identity, parse, inspection, capsule inspection, pending
-  input and digest. The writer matched 1,000,000 compact saves.
-- 17 Rust fixtures, 7 tables, 213 three-arm replay tests,
-  26 additional diagnostic tests and 2,090 Wasm comparisons passed.
-  All 28 named faults were rejected.
-- Core passed 887 cases with 19 ignored, including all 20 assigned
-  tests among the passes. Drift passed 16. The 11 supplemental
-  save-check files passed 45 cases. All 122 registration and adoption
-  rows and 6 candidate results matched.
-- The [archive benchmark](bench-audit.csv) measured medians of
-  47.66 ms Rust, 18.56 ms K and 43.05 ms Rust control per 500,000 identity
-  reads. The combined process peaked at 11,520 KiB. The benchmark ran
-  alongside other jobs. The control ranged from 24.52 to 68.22 ms.
-- The repository checks and the group ledger passed.
+| Check | Result |
+| --- | --- |
+| Native64 and wasm32 Lean | 1,419 of 2,415 approved, 996 residual per target |
+| Combined 200-source Core library | 6,813 of 12,412 Lean sites approved on both targets |
+| Stock Rust | 17 fixture tests and seven matching tables |
+| Generated comparisons | 2,655,998 trials for each of six entries and 1,000,000 complete rewrites |
+| Three-arm replay | 218 main and 26 diagnostic tests passed |
+| Wasm | 2,090 comparisons passed |
+| Integrated Core and Drift | Core 887 passed, 19 ignored. Drift 16 passed |
+| Additional save-check tests | 45 passed across eleven files |
+| Stock and integrated traces | 122 registration and adoption rows, six candidate traces, 25 diagnostics and 21 large-frame rows matched |
+| Adapter controls | 41 of 41 bypasses refused. Changes to each of three header fields reached all eight valid rows among 70 inputs |
+| Mutation tests | All 31 named faults refused. Two [440-edit sweeps](mutation-audit.tsv) agreed on 434 refusals and [six equivalent edits](mutation-survivors.tsv), with zero timeouts |
+
+The unedited default check passed from an archive of df76d39244 with
+fresh build and compiler caches. Its receipt matched the committed file
+byte for byte. All 51,205 archived file hashes matched afterward.
+The group ledger passed. Each assigned path occurs once across Exact3.
+
+The standalone build with both Rust source variables unset reproduced
+the joined K, bindings, native archive and Wasm byte for byte. The
+[identity benchmark](bench-update5.csv) measured medians of 26.06 ms
+for Rust, 9.64 ms for K and 26.63 ms for the Rust control across batches
+of 500,000 calls. Peak process RSS was 11,520 KiB. Concurrent builds
+and the small fixed header limit the scope of this measurement.
 
 ## Remaining work
 
-1. Save needs live resource codecs and capability owners for each
-   registered game. K sequences detached restore. History can accept a
-   sealed capture. Rust still produces the typed payloads, reconstructs
-   the World and runs the actual rebuild. Affected regions span 432 of
-   956 lines (45.2%).
-2. Migration needs the typed Old to New transforms and default providers
-   for each game. K selects the prior shape indices and rewrites header
-   steps. Rust retains shape evolution, conversion, recursive traversal,
-   column callbacks, registration storage and sorting. Affected regions
-   span 409 of 914 lines (44.7%). The lane blocker report includes both
-   minimized K examples. Each span includes some already ported work.
-3. Adoption still takes a description encoded by Rust Data. The scratch
-   adapter interns labels emitted by K. It cannot provide const as_str.
-   The reduced call to the generated ABI produces Rust E0015. These
-   affected regions span 12 of 137 lines (8.8%).
-4. The optional full save-check suite still needs ALSA metadata via its
-   Guide dependency. The host reports `Package 'alsa', required by
-   'virtual:world', not found`. The eleven standalone files exclude
-   guide.rs. Drift is the complete dependent.
+- **Save.** Registered games need K resource codecs, capability owners
+  and a live World provider. Rust constructs the simulation, settles
+  queued values and rebuilds derived state. Affected regions span
+  432 of 956 lines. The segmented Rust reader handles another 140 lines
+  for saves over u32::MAX bytes after K reads the header. Moving those
+  reads and supporting large writes need separate section loans with
+  a 64-bit cursor. The current writer requires each buffer to fit one
+  K slice.
+- **Migration.** Rust retains registration storage, typed transforms
+  and defaults, recursive shape traversal, conversion and column hooks.
+  Registered games must supply their K implementations. Affected
+  regions span 409 of 914 lines.
+- **Adoption.** Rust provides typed description encoding and interns
+  emitted labels. The generated runtime binding cannot supply the
+  original const as_str method. Rust reports E0015. These regions
+  span 12 of 137 lines. All region sizes include some work K performs.
+- **Host checks.** I checked the Python 3.9 grammar and malformed rows
+  on Linux. I had no macOS arm64 or Python 3.9 runtime. The optional
+  Guide test requires ALSA development metadata. The host reports
+  `Package 'alsa', required by 'virtual:world', not found`. Drift is
+  the complete dependent.
 
-An intermediate run was stopped during the redundant Cargo build after
-adding K error formatting. A restore adapter compile failed with E0308
-before discarding an unused revision. A mixed-profile trace differed at
-byte 307 because release omits the debug-only visited field. The final
-probe compares both debug reports with the field intact. The generator
-also exposed two early indexing errors in its own mutation phase.
-[Research](research.md) records these and the prior failures, including
-the Bun pin, allocation limit and corrected boundary fixtures. No original Rust test was edited.
+[Research](research.md) records the failed tests and probes, including
+the earlier large-frame refusal and a receipt reader that raised
+`KeyError: 'profile'` on a Cargo warning. The reader now inspects
+release artifact records. See [the lead requests](NOTES.md) for the
+remaining game-provider interfaces.

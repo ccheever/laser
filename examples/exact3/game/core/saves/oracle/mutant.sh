@@ -21,7 +21,7 @@ elif [[ $1 == write || $1 == digest ]]; then
     (cd "$SAVES_CORE"; xargs cat < base/join; xargs cat < base/data.join) > "$tmp/src.lsrk"
     cat "$1.lsrk" >> "$tmp/src.lsrk"
 elif [[ $1 == routes || $1 == adopt ]]; then
-    cat "$SAVES_CORE/vendor/game/data/text.lsrk" routes.lsrk adopt.lsrk > "$tmp/src.lsrk"
+    cat "$SAVES_CORE/vendor/game/data/text.lsrk" routes.lsrk plan.lsrk adopt.lsrk > "$tmp/src.lsrk"
 else
     python3 oracle/join.py "$tmp/src.lsrk"
 fi
