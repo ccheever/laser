@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/door/src/bytes.rs,74,src,complete,3,bytes.lsrk messages.lsrk values.lsrk session.lsrk,Typed entry and gate including duplicate detection and exact length failures. Host borrows the actual buffers
 modules/door/src/bytes_tests.rs,170,test,replayed,3,bytes.lsrk values.lsrk reply.lsrk,3 unmodified cases including the descriptor seed
-modules/door/src/handles.rs,162,src,partial,3,types.lsrk handles.lsrk messages.lsrk,Records and reference transitions in K. Rust projects borrowed records and retains serde traits
-modules/door/src/lease.rs,450,src,partial,3,lease.lsrk symbols.lsrk messages.lsrk,Reservation and queue state in K. Rust transfers coordinator rows and projects public epoch maps and serde types
+modules/door/src/handles.rs,162,src,complete,3,types.lsrk handles.lsrk messages.lsrk,All state and decisions in K. Stable index projects a borrowed Rust DTO with its original derives
+modules/door/src/lease.rs,450,src,complete,3,lease.lsrk symbols.lsrk messages.lsrk,Reservation and queue state in K. K rechecks the full suspension token. Rust transfers borrowed coordinator and epoch data
 modules/door/src/lib.rs,1376,src,partial,3,lib.lsrk owner.lsrk session.lsrk schema.lsrk schema_bridge.lsrk values.lsrk symbols.lsrk scope.lsrk messages.lsrk,Session state and validation in K. Rust schema dependency validation and public grants builder and reference projections and serde and trace Debug
 modules/door/src/reply.rs,135,src,complete,3,reply.lsrk session.lsrk values.lsrk messages.lsrk vendor/modules/schema/predicates.lsrk,Predicate registration and evaluation plus retry and single resolution and lease wake. Adapter transfers schema loans and projects outcomes
 modules/door/src/streams.rs,310,src,partial,3,types.lsrk streams.lsrk,Token ring and delivery state in K. Host owns arbitrary T and invokes its traits and callbacks
 modules/door/src/tests.rs,1086,test,replayed,3,owner.lsrk,12 unmodified cases through K
-modules/door/src/views.rs,228,src,partial,3,views.lsrk messages.lsrk values.lsrk,Journal and payloads and frozen snapshots in K. Rust exposes borrowed maps and slices and serde types
+modules/door/src/views.rs,228,src,complete,3,views.lsrk messages.lsrk values.lsrk,Journal and payloads and frozen snapshots in K. Rust only materializes indexed results as borrowed maps and slices

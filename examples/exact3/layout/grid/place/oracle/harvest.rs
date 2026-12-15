@@ -7,6 +7,29 @@ use exact_layout::*;
 mod placement {
     include!(concat!(env!("GRID_REF"), "/src/placement.rs"));
 
+    include!("cells.rs");
+
+    pub fn extents() {
+        for (first, end, start, span, limit) in [
+            (0, 2, 2, 3, 5), (0, 2, 2, 3, 4), (-1, 2, -4, 1, 6),
+            (-1, 2, -4, 1, 5), (0, 0, 0, 0, 0), (0, 0, 0, 1, 0),
+            (0, 7, 2, 1, 7), (0, 0, 0, 4096, 4096), (0, 0, 0, 4097, 4096),
+            (0, 0, 0, u32::MAX as i64, u32::MAX as usize),
+            (i64::MAX-1, i64::MAX-1, i64::MAX-1, 1, 1),
+            (i64::MIN, i64::MIN, i64::MIN, 1, 1),
+            (0, 0, i64::MAX, 1, 4096), (0, 0, i64::MIN, -1, 4096),
+            (i64::MIN, 0, 0, 0, 4096), (1, i64::MIN, 1, i64::MIN, 4096),
+            (i64::MAX, -2, i64::MAX, i64::MIN, 4096),
+        ] {
+            let (tag, value) = match extent_after(first,end,start,span,limit) {
+                Ok(high) => (1, high),
+                Err(LayoutRefusal::GridTrackLimit {maximum}) => (3, maximum as i64),
+                _ => unreachable!(),
+            };
+            println!("extent {first} {end} {start} {span} {limit} {tag} {value}");
+        }
+    }
+
     pub fn lines() {
         use GridLine::*;
         let mut p = Placement::new(
@@ -85,5 +108,7 @@ fn main() {
         placement::MAX_GRID_TRACKS
     );
     placement::lines();
+    placement::extents();
+    placement::cells();
     repeat::cases();
 }

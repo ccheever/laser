@@ -1,0 +1,85 @@
+pub fn test_cs_tree_vector_0() -> bool:
+  if not (base_compare(a: CS_PLACEHOLDER_COLOR, b: b"::placeholder color")==0): return false
+  if not (base_compare(a: CS_STATES, b: b"active\x00hover\x00focus-visible\x00disabled\x00checked\x00")==0): return false
+  if not (cs_state_of(b"")==4294967295): return false
+  if not (cs_state_of(b"--map-left")==4294967295): return false
+  if not (cs_state_of(b"--map-top")==4294967295): return false
+  if not (cs_state_of(b"--window-top")==4294967295): return false
+  if not (cs_state_of(b"-exact-press-background-color")==4294967295): return false
+  if not (cs_state_of(b"-exact-press-color")==4294967295): return false
+  if not (cs_state_of(b"-exact-press-scale")==4294967295): return false
+  if not (cs_state_of(b": hover")==4294967295): return false
+  if not (cs_state_of(b":")==4294967295): return false
+  if not (cs_state_of(b"::active x")==4294967295): return false
+  if not (cs_state_of(b"::placeholder color")==4294967295): return false
+  if not (cs_state_of(b":Active x")==4294967295): return false
+  if not (cs_state_of(b":active ")==7): return false
+  if not (cs_state_of(b":active -exact-press-color")==7): return false
+  if not (cs_state_of(b":active -exact-press-scale")==7): return false
+  if not (cs_state_of(b":active a b")==7): return false
+  if not (cs_state_of(b":active background-color")==7): return false
+  if not (cs_state_of(b":active color")==7): return false
+  if not (cs_state_of(b":active opacity")==7): return false
+  if not (cs_state_of(b":active scale")==7): return false
+  if not (cs_state_of(b":active! x")==4294967295): return false
+  if not (cs_state_of(b":active\x00 x")==4294967295): return false
+  return true
+pub fn test_cs_tree_vector_1() -> bool:
+  if not (cs_state_of(b":checked ")==8): return false
+  if not (cs_state_of(b":checked a b")==8): return false
+  if not (cs_state_of(b":disabled ")==9): return false
+  if not (cs_state_of(b":disabled a b")==9): return false
+  if not (cs_state_of(b":focus x")==4294967295): return false
+  if not (cs_state_of(b":focus-visible ")==14): return false
+  if not (cs_state_of(b":focus-visible a b")==14): return false
+  if not (cs_state_of(b":hover ")==6): return false
+  if not (cs_state_of(b":hover a b")==6): return false
+  if not (cs_state_of(b":hover scale")==6): return false
+  if not (cs_state_of(b":hover")==4294967295): return false
+  if not (cs_state_of(b":hover\x09x")==4294967295): return false
+  if not (cs_state_of(b"appearance")==4294967295): return false
+  if not (cs_state_of(b"class")==4294967295): return false
+  if not (cs_state_of(b"color")==4294967295): return false
+  if not (cs_state_of(b"height")==4294967295): return false
+  if not (cs_state_of(b"id")==4294967295): return false
+  if not (cs_state_of(b"keyboardDismissMode")==4294967295): return false
+  if not (cs_state_of(b"listStyle")==4294967295): return false
+  if not (cs_state_of(b"opacity")==4294967295): return false
+  if not (cs_state_of(b"padding")==4294967295): return false
+  if not (cs_state_of(b"padding-top")==4294967295): return false
+  if not (cs_state_of(b"position")==4294967295): return false
+  if not (cs_state_of(b"press")==4294967295): return false
+  return true
+pub fn test_cs_tree_vector_2() -> bool:
+  if not (cs_state_of(b"scale")==4294967295): return false
+  if not (cs_state_of(b"testId")==4294967295): return false
+  if not (cs_state_of(b"transition")==4294967295): return false
+  if not (cs_state_of(b"viewport-fit")==4294967295): return false
+  if not (cs_state_of(b"width")==4294967295): return false
+  if not (cs_state_of(b"xhover x")==4294967295): return false
+  if not (cs_tree_test_attr(mode: 0, a: b"", b: b"", expected: b" ")): return false
+  if not (cs_tree_test_attr(mode: 0, a: b"::placeholder", b: b"color", expected: b"::placeholder color")): return false
+  if not (cs_tree_test_attr(mode: 0, a: b"\xc3\xa9", b: b" a", expected: b"\xc3\xa9  a")): return false
+  if not (cs_tree_test_attr(mode: 0, a: b"x\x00", b: b"y", expected: b"x\x00 y")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b"", b: b"", expected: b" ")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b"::placeholder", b: b"color", expected: b"::placeholder color")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"-exact-press-color", expected: b":active -exact-press-color")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"-exact-press-scale", expected: b":active -exact-press-scale")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"\xc3\xa9", expected: b":active \xc3\xa9")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"background-color", expected: b":active background-color")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"color", expected: b":active color")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"opacity", expected: b":active opacity")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":active", b: b"scale", expected: b":active scale")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":checked", b: b"\xc3\xa9", expected: b":checked \xc3\xa9")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":disabled", b: b"\xc3\xa9", expected: b":disabled \xc3\xa9")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":disabled", b: b"opacity", expected: b":disabled opacity")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":focus-visible", b: b"\xc3\xa9", expected: b":focus-visible \xc3\xa9")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":focus-visible", b: b"opacity", expected: b":focus-visible opacity")): return false
+  return true
+pub fn test_cs_tree_vector_3() -> bool:
+  if not (cs_tree_test_attr(mode: 1, a: b":hover", b: b"\xc3\xa9", expected: b":hover \xc3\xa9")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":hover", b: b"opacity", expected: b":hover opacity")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b":hover", b: b"scale", expected: b":hover scale")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b"\xc3\xa9", b: b" a", expected: b"\xc3\xa9  a")): return false
+  if not (cs_tree_test_attr(mode: 1, a: b"x\x00", b: b"y", expected: b"x\x00 y")): return false
+  return true

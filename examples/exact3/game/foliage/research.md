@@ -1,3 +1,15 @@
-# First slice
+# Field producer
 
-Blade admission passed three-arm replay and a seeded mutation. The rest of the Rust interface is still live. See evidence.json.
+The 80 word row keeps unmodified float payloads as u32 and reserves two words for integer count and seed. The first replay caught the sign bit of a clamped negative zero in both lighting cases. The original encoding used positive zero, so fl_floor selects the low value on equality. Negative zero in the normalized directions is retained. Other cases exercise a NaN clamp, large random seeds, road and extent guards, stationary deadlines, duplicate owners, replacement and skipped views. The GPU test and Storm compare actual rendering and registration through the native adapter. Wasm checks admission and the assembled shader prefix. All three replay arms compare the full FNV-1a digest of each cascade variant with Rust. The embedded WGSL is an immutable K byte constant.
+
+Foliage consumes the original math normalization chain and base snapshot 003 UTF-8 validation. Joining all math functions also brought unrelated lerp certification failures. The join names complete declarations without changing vendor sources or shared types. Native record imports cannot carry GMV3. Imported core, render and device snapshots lack a complete renderer. Local fl_validate and fl_encode cover road validation and packing, fl_register and fl_draw describe registrar and pass commands. SceneLighting supplies the cloud uniforms and dependency shader parts. The Rust adapter maps public fields, opaque owner and payload handles, pipeline descriptors and diagnostics. K chooses every registration and publication and stores presence, motion, seed and payload lifetime in a five-word loan. It issues retirement first, keeps the payload for reuse and rejects a second owner before changing state.
+
+Each bench pair validates one default field at all 160,000 admitted counts. Conversion to a full row at the Rust boundary costs extra work. This does not measure GPU performance. Keep the production Rust path.
+
+## Recorded checks
+
+The compiled K passed 32 three-arm tests and the suite refused 51 seeded mutations. Lean approved 76 sites and left 40 residual. The reference and adapter each passed the same 7 tests including exact-game-storm. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
+
+The normal shader configuration ran against the renderer. Node checks Wasm cascade admission and the embedded shader prefix. The three-arm tests include short output loans, unchanged producer state after refused updates, and unsupported pass and sampling requests.
+
+Across seven alternating release pairs, Rust took a median 696,708 ns and K through the adapter took 1,788,375 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The paired digests matched. See bench.json for individual measurements.

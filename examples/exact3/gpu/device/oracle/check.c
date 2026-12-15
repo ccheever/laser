@@ -22,6 +22,17 @@ int main(void) {
     LaserMutSliceU8 out = {bytes, sizeof bytes};
     LaserMutSliceU8 buf = {temp, sizeof temp};
     uint32_t result = 0;
+    const char *files[] = {"ring/frame-schema.mjs", "ring/reply-schema.mjs", "ring/tests/frame-cases.hex"};
+    for (unsigned i = 0; i < 3; i++) {
+        LaserSliceU8 expected = load(files[i]);
+        assert(!laser_gd_file_bytes(w, buf, out, i+1, &result));
+        int differs = result != expected.len || memcmp(expected.ptr, out.ptr, result);
+        free((void*)expected.ptr);
+        if (differs) {
+            printf("%s mismatch\n", files[i]);
+            return 3;
+        }
+    }
     for (unsigned i = 0; i < 2; i++) {
         const char *path = i ? "sessions" : "vectors";
         LaserSliceU8 data = load(path);
@@ -31,17 +42,6 @@ int main(void) {
         assert(!trap);
         if (result) {
             printf("%s mismatch at %u\n", path, result);
-            return 3;
-        }
-    }
-    const char *files[] = {"ring/frame-schema.mjs", "ring/reply-schema.mjs", "ring/tests/frame-cases.hex"};
-    for (unsigned i = 0; i < 3; i++) {
-        LaserSliceU8 expected = load(files[i]);
-        assert(!laser_gd_file_bytes(w, buf, out, i+1, &result));
-        int differs = result != expected.len || memcmp(expected.ptr, out.ptr, result);
-        free((void*)expected.ptr);
-        if (differs) {
-            printf("%s mismatch\n", files[i]);
             return 3;
         }
     }

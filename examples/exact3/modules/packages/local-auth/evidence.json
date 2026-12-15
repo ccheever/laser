@@ -1,10 +1,15 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "environment_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
-    "rustc oracle/main.rs with Cargo artifacts",
     "clang -dumpversion",
+    "rustc --print sysroot",
+    "clang -dumpversion",
+    "git rev-parse --verify 378c10b8^{commit}",
+    "rustc --version",
     "laser build $WORK/package.lsrk --release --lean --emit-abi abi --static-lib libpkg.a",
     "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
     "laser test $WORK/replay.lsrk --lean",
@@ -42,18 +47,25 @@
     "node ./oracle/wasm.cjs seed.wasm",
     "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
     "node ./oracle/wasm.cjs seed.wasm",
+    "laser build seed.lsrk --target=wasm32 --release --lean -o seed.wasm",
+    "node ./oracle/wasm.cjs seed.wasm",
+    "kmutate lib.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/lib.tsv",
+    "kmutate native.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/native.tsv",
+    "kmutate schema.lsrk --root . --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay --seed 1 --max 40 --timeout 45 --out $WORK/schema.tsv",
     "cargo run --quiet --offline --locked -p exact-pkg-local-auth --example harvest",
     "cargo test --offline --locked -p exact-pkg-local-auth",
     "cargo test --offline --locked -p exact-module-registry"
   ],
+  "binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "kernel_sha256": "3212d3b64221620ca649cca650e3c5ff7c96e4dc340b41970ea9ad674e2a01c3",
   "rung1": {
-    "approved": 83,
-    "residual": 39
+    "approved": 125,
+    "residual": 78
   },
   "rung2": {
     "vectors": 68,
-    "parity": "69/69 passed (Native -O3 == ASan/UBSan == Pilot)",
-    "wasm": 69,
+    "parity": "78/78 passed (Native -O3 == ASan/UBSan == Pilot)",
+    "wasm": 78,
     "refused": [
       "strength==2 => strength==1",
       "not foreground => foreground",
@@ -70,8 +82,27 @@
       "invalid: return 4 => invalid: return 7",
       "if outcome==0: count => if outcome!=0: count",
       "count[0]=0 => count[0]=1",
-      "b\"BiometryLockedOut\" => b\"Changed\""
-    ]
+      "b\"BiometryLockedOut\" => b\"Changed\"",
+      "if n<0: return 0 => if n<0: return 1"
+    ],
+    "kmutate": {
+      "lib.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "native.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "schema.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      }
+    },
+    "adapted_vectors": 68
   },
   "rung3": {
     "exact-pkg-local-auth": {

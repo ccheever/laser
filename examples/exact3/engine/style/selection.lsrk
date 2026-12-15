@@ -90,16 +90,29 @@ fn es_order(names: Slice[u8], ends: Slice[u32], edit order: Slice[u32]) -> u32:
 
 // Resolve a row in phases. The program and candidates must be loaded
 // before the first eval. State [0..3) belongs to es_resolve, followed by
-// record, candidate tape offset, request offset/len and optional name.
+// record, candidate tape offset, request offset/len, optional name and
+// input result. 13..16 request reads and publication of one validated
+// input (condition false/true, state false/true). Event 13 acknowledges
+// its publication into the private result before the next evaluation.
 @export_abi
 fn es_select(b: Slice[u8], t: Slice[u32], key: u64, edit state: Slice[u32], event: u32, number: f64) -> u32:
-	if state.len<8: return 9
+	if state.len<9: return 9
 	if event==10:
 		let row=es_lookup(b:, t:, key:, token: false)
 		if row==0: return 10
 		state[3]=row
 		state[4]=es_field(b:, t:, a: row, key: b"candidates")
 		return 11
+	var result=event
+	if state[0]==2:
+		if event==13:
+			result=state[8]
+			state[8]=0
+		else:
+			if event!=2 and event!=3: return 8
+			state[8]=event
+			if state[7]==0: return 11+event
+			return 13+event
 	let row=state[3]
 	let guards=es_field(b:, t:, a: row, key: b"guards")
 	let inputs=es_field(b:, t:, a: row, key: b"inputs")
@@ -108,7 +121,7 @@ fn es_select(b: Slice[u8], t: Slice[u32], key: u64, edit state: Slice[u32], even
 	state[7]=0
 	if event!=11:
 		let count=es_length(b:, t:, a: state[4])
-		action=es_resolve(edit state:, count:, guards: es_length(b:, t:, a: guards), inputs: es_length(b:, t:, a: inputs), result: event, number:)
+		action=es_resolve(edit state:, count:, guards: es_length(b:, t:, a: guards), inputs: es_length(b:, t:, a: inputs), result:, number:)
 		if action==1:
 			code=style_nth(t:, a: guards, i: state[2])
 		else if action==2:
@@ -139,3 +152,23 @@ fn es_walk(code: Slice[u8], edit cursor: Slice[u32], edit seen: Slice[u8], edit 
 		cursor[1]=stack[stack[0]+1]
 		cursor[0]=0
 	return next
+
+// Program completion, including the difference between an absent row
+// and an existing row with no evaluation program. Failures of an external
+// evaluator or of read extraction carry their original diagnostic.
+@export_abi
+fn es_completion(found, failed: bool) -> u32:
+	if failed: return 18
+	if not found: return 17
+	return 11
+
+@export_abi
+fn es_selection_error(status: u32, edit dst: Slice[u8]) -> u32:
+	if status==3: return style_write(edit dst:, p: 0, s: b"invalid winning declaration; rebuild development sites")
+	if status==4: return style_write(edit dst:, p: 0, s: b"missing declaration guards; rebuild development sites")
+	if status==5: return style_write(edit dst:, p: 0, s: b"declaration guard is not boolean")
+	if status==6: return style_write(edit dst:, p: 0, s: b"losing declaration claimed as winner; rebuild development sites")
+	if status==7: return style_write(edit dst:, p: 0, s: b"missing selection inputs")
+	if status==8: return style_write(edit dst:, p: 0, s: b"selection condition is not boolean")
+	if status==17: return style_write(edit dst:, p: 0, s: b"missing development selection program")
+	return style_write(edit dst:, p: 0, s: b"invalid declaration selection code")

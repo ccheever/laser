@@ -52,7 +52,7 @@ integrated.update(command='bash oracle/adapter/'+('governs.sh' if piece else 'ru
                   dependent='exact-governs' if piece else 'exact-op', exit_code=int(sys.argv[2]))
 if piece:
     integrated.update(stock=suites('stock.log'), control='bash oracle/adapter/governs.sh stock')
-data = dict(compiler_pin=os.environ['COMPILER_PIN'], exact3_pin=os.environ['EXACT_PIN'],
+data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER_PIN'], exact3_pin=os.environ['EXACT_PIN'],
             host=platform.platform(), command='bash check.sh', rungs={
     '1': dict(commands=['laser build port.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libport.a --json',
                          'laser verify port.lsrk --lean --target={native64,wasm32} --json',

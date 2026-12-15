@@ -1,10 +1,12 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
+      "cd $LANE_ROOT/scratch/regions/reference && rustc --version",
       "cd $LANE_ROOT/scratch/regions/reference && cargo build --offline --locked -p exact-core-regions --features app-modules --example vectors",
       "$LANE_ROOT/scratch/target/debug/examples/vectors",
       "$LASER test $LANE_ROOT/scratch/regions/test.lsrk --json",
@@ -41,11 +43,44 @@
       "$LASER test $LANE_ROOT/scratch/regions/mutant30.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant31.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/regions/mutant32.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/regions/mutant33.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/regions/mutant33.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant34.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant35.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant36.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant37.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant38.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant39.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant40.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant41.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant42.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant43.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant44.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant45.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant46.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant47.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant48.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant49.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant50.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant51.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant52.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant53.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant54.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant55.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant56.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant57.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant58.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant59.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant60.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant61.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant62.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant63.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant64.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/regions/mutant65.lsrk --json",
+      "python3 oracle/recheck.py"
     ],
-    "vectors_sha256": "685dbf1f8ed3376f43def1ca653f352cb32775379978c43b1947c10da251589f",
-    "comparisons": 861,
-    "tests": 43,
+    "vectors_sha256": "13c94a5a2a84869c23a619084659ce614ad07aaedbeffc5c9aaac64a313911e0",
+    "comparisons": 879,
+    "tests": 75,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -255,28 +290,251 @@
         "if pos>as_u64(dst.len): return -3",
         "if pos>as_u64(dst.len): return -2",
         1
+      ],
+      [
+        "admission",
+        "fields==5 and (bits&16)!=0",
+        "fields>=5 and (bits&16)!=0",
+        1
+      ],
+      [
+        "admission",
+        "if not ok: return 0",
+        "if not ok: return 1",
+        1
+      ],
+      [
+        "admission",
+        "if not number: return CR_NONE",
+        "if not number: return 0",
+        1
+      ],
+      [
+        "enter_call",
+        "if done<row[2]: return 1",
+        "if done<=row[2]: return 1",
+        1
+      ],
+      [
+        "enter_call",
+        "if flags==2 or row[4]!=CR_NONE",
+        "if flags==2 and row[4]!=CR_NONE",
+        1
+      ],
+      [
+        "init_call",
+        "if phase==2: return 5",
+        "if phase==2: return 0",
+        1
+      ],
+      [
+        "enter_call",
+        "return as_u64(start+done)+1",
+        "return as_u64(start+done)+2",
+        1
+      ],
+      [
+        "record_args",
+        "if c==110: op=5",
+        "if c==110: op=4",
+        1
+      ],
+      [
+        "record_args",
+        "if n==size:",
+        "if n>=size+1:",
+        1
+      ],
+      [
+        "record_args",
+        "if c!=91: return 0",
+        "if c==91: return 0",
+        1
+      ],
+      [
+        "scalars",
+        "if c==116: payload[0]=1",
+        "if c==116: payload[0]=0",
+        1
+      ],
+      [
+        "scalars",
+        "if c!=110: return 0",
+        "if c==110: return 0",
+        1
+      ],
+      [
+        "edit_probe",
+        "state[2]=old-len",
+        "state[2]=0",
+        1
+      ],
+      [
+        "edit_probe",
+        "if kept: return false",
+        "if not kept: return false",
+        1
+      ],
+      [
+        "match_prefix",
+        "state[2]=1",
+        "state[2]=0",
+        1
+      ],
+      [
+        "scopes_frame",
+        "if depth>=64: return 4",
+        "if depth>64: return 4",
+        1
+      ],
+      [
+        "scopes_frame",
+        "if outer>=65535",
+        "if outer>65535",
+        1
+      ],
+      [
+        "scopes_frame",
+        "if refused: return 0",
+        "if refused: return 1",
+        1
+      ],
+      [
+        "visit_order",
+        "if size==0: state[1]=2",
+        "if size==2: state[1]=2",
+        1
+      ],
+      [
+        "visit_order",
+        "if initializing: return 1",
+        "if initializing: return 2",
+        1
+      ],
+      [
+        "walk_stack",
+        "words[at+7]=event-2",
+        "words[at+7]=0",
+        1
+      ],
+      [
+        "walk_stack",
+        "if depth+1>=cap: return 3",
+        "if depth+1>=cap: return 4",
+        1
+      ],
+      [
+        "walk_stack",
+        "if branch>=count or branch",
+        "if branch>count or branch",
+        1
+      ],
+      [
+        "walk_stack",
+        "pos: n, c: 47",
+        "pos: n, c: 48",
+        1
+      ],
+      [
+        "fill_tree",
+        "marked[arm]=1",
+        "marked[arm]=0",
+        1
+      ],
+      [
+        "fill_tree",
+        "if code[0]==6: return true",
+        "if code[0]==6: return false",
+        1
+      ],
+      [
+        "fill_tree",
+        "if kind==1: return count==2",
+        "if kind==1: return count==1",
+        1
+      ],
+      [
+        "leaf_plan",
+        "edges[e+1]==target",
+        "edges[e+1]!=target",
+        1
+      ],
+      [
+        "leaf_plan",
+        "if text: return 2",
+        "if text: return 1",
+        1
+      ],
+      [
+        "end_edits",
+        "if size<old: len=size",
+        "if size<old: len=0",
+        1
+      ],
+      [
+        "registration",
+        "if explicit: return occurrence",
+        "if not explicit: return occurrence",
+        1
+      ],
+      [
+        "registration",
+        "phase!=1 or not shown",
+        "phase!=1 or shown",
+        1
       ]
-    ]
+    ],
+    "kmutate": {
+      "sample_sha256": "3c4c3517e2b33f9881fdfb407a03fe7df6aca64c21c9aa84bdcb82484f3d3e68",
+      "reasons_sha256": "2122fa158a775d54797cb82c6d89227cf9c9b8364d23233b2191eef053bde2cd",
+      "original": {
+        "SURVIVED": 111,
+        "refused": 447,
+        "timeout": 2
+      },
+      "files": 14,
+      "equivalent": 15,
+      "newly_rejected": 96,
+      "token_replays": 106
+    }
   },
-  "source_sha256": "a5512196547d92f68dc1c35095165f89fff396d2da0551be7362d291814ecf75",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "4ed4c02782f2a8b74f46f6686dd5092265982c5ead5cf32ec30d77a5b2f7e47b",
+  "audit": {
+    "names": 265,
+    "calls": 274,
+    "methods": [
+      "as_mut_slice",
+      "as_slice",
+      "read_u16_le",
+      "read_u32_le",
+      "read_u64_le",
+      "tail",
+      "tail_mut",
+      "take",
+      "take_mut"
+    ],
+    "max_local_array_bytes": 1940
+  },
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/regions/regions.lsrk --lean --json",
       "$LASER build $LANE_ROOT/scratch/regions/regions.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/regions/abi --static-lib $LANE_ROOT/scratch/regions/abi/libregions.a"
     ],
-    "approved": 607,
-    "residual": 656
+    "approved": 915,
+    "residual": 861
   },
   "wasm32": {
     "commands": [
       "$LASER build $LANE_ROOT/scratch/regions/test.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/regions/regions.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/regions/regions.wasm"
     ],
-    "passed": 43
+    "passed": 75
   },
   "rung3": {
     "scope": "partial adapter",
     "commands": [
+      "cd $LANE_ROOT/scratch/regions/exact && rustc --version",
       "cd $LANE_ROOT/scratch/regions/exact && rustc --edition=2021 --crate-name regions_k --crate-type rlib $LANE_ROOT/scratch/regions/abi/regions.rs -L $LANE_ROOT/scratch/regions/abi -lstatic=regions -o $LANE_ROOT/scratch/regions/abi/libregions_k.rlib",
       "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-regions",
       "cd $LANE_ROOT/scratch/regions/exact && cargo test --offline --locked -p exact-core-products",
@@ -287,30 +545,44 @@
     "exact-core-regions": 3,
     "exact-core-products": 21,
     "exact-core-plan": 195,
-    "adapter_oracle_comparisons": 861
+    "adapter_oracle_comparisons": 879
   },
   "scaffolding_lines": {
-    "check.sh": 15,
+    "check.sh": 11,
+    "oracle/adapter/arm.rs": 50,
+    "oracle/adapter/calls.rs": 206,
+    "oracle/adapter/child.rs": 8,
     "oracle/adapter/compiler.py": 10,
     "oracle/adapter/components.rs": 39,
     "oracle/adapter/delivered.rs": 14,
+    "oracle/adapter/enclosing.rs": 40,
+    "oracle/adapter/forest.py": 96,
     "oracle/adapter/gate.rs": 58,
-    "oracle/adapter/landing.rs": 107,
-    "oracle/adapter/lib.rs": 66,
-    "oracle/adapter/mounted.rs": 126,
-    "oracle/adapter/named.rs": 33,
-    "oracle/adapter/overlay.py": 56,
+    "oracle/adapter/init.rs": 15,
+    "oracle/adapter/landing.rs": 184,
+    "oracle/adapter/lib.rs": 58,
+    "oracle/adapter/matching.rs": 253,
+    "oracle/adapter/mounted.rs": 138,
+    "oracle/adapter/named.rs": 102,
+    "oracle/adapter/overlay.py": 171,
     "oracle/adapter/plan.rs": 24,
     "oracle/adapter/projection.rs": 20,
+    "oracle/adapter/reads.rs": 27,
     "oracle/adapter/template.rs": 25,
     "oracle/adapter/topology.rs": 29,
+    "oracle/adapter/visit.rs": 21,
+    "oracle/adapter/walk.py": 39,
+    "oracle/adapter/walk.rs": 43,
+    "oracle/audit.py": 29,
     "oracle/bench.rs": 70,
     "oracle/integrate.py": 39,
-    "oracle/mutations.tsv": 34,
-    "oracle/private.lsrk": 162,
-    "oracle/run.py": 153,
-    "oracle/vectors.lsrk": 1476,
-    "oracle/vectors.rs": 899,
+    "oracle/join.py": 75,
+    "oracle/mutations.tsv": 66,
+    "oracle/private.lsrk": 699,
+    "oracle/recheck.py": 82,
+    "oracle/run.py": 164,
+    "oracle/vectors.lsrk": 1498,
+    "oracle/vectors.rs": 1004,
     "oracle/wasm.js": 11
   }
 }

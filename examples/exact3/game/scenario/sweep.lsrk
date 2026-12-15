@@ -58,3 +58,45 @@ pub fn sc_rank(errors,indices: Slice[u32], edit keys: Slice[u64], edit order: Sl
 	for i in 0..<errors.len:
 		keys[i]=(as_u64(sc_total(errors[i]))<<32)|as_u64(indices[i])
 	return base_sort64(keys:,edit p: order)
+
+@export_abi
+pub fn sc_sweep_message(code: u32, tick: u64, left,right: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if not gd_utf8(left) or not gd_utf8(right): return SC_NONE
+	if code==8: return sc_expand(pattern: b"sweep snapshot open refused: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	if code==9: return sc_expand(pattern: b"fork refused: \x03",a: tick,b: 0,key: left,detail: right,scope: b"",edit dst:)
+	return SC_NONE
+
+// phase, candidate, page baseline, copied pages. Workers share no mutable
+// state. Open once, fork, edit, read counters, sample, publish and release.
+@export_abi
+pub fn sc_worker(edit st: Slice[u64], n,first,stride: u32, ok: bool, pages: u64) -> u32:
+	if st.len!=4 or stride==0 or first>=stride: return SC_NONE
+	let phase=st[0]
+	if phase>7: return SC_NONE
+	if phase==0:
+		st[1]=as_u64(first)
+		st[0]=1
+		return 1
+	if not ok:
+		if phase==1: return 8
+		if phase==2: return 9
+		return SC_NONE
+	if phase==1 or phase==7:
+		if phase==7: st[1]=st[1]+as_u64(stride)
+		if st[1]>=as_u64(n):
+			st[0]=10
+			return 0
+		st[0]=2
+		return 2
+	if phase==4: st[2]=pages
+	if phase==5:
+		st[3]=0
+		if pages>st[2]: st[3]=pages-st[2]
+	st[0]=phase+1
+	return as_u32(phase+1)
+
+@export_abi
+pub fn sc_sample(start,done,ticks: u64, edit next: Slice[u64]) -> bool:
+	if next.len!=1 or done>=ticks: return false
+	next[0]=start+done+1
+	return true

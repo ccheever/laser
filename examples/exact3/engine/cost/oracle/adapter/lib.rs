@@ -81,8 +81,25 @@ pub fn same(a: &Sample, b: &Sample) -> Result<(), String> {
         }
         v
     }
+    let left = u32::try_from(a.frames.len()).unwrap();
+    let right = u32::try_from(b.frames.len()).unwrap();
+    let mut status = ffi::ec_frame(left, right, 0, true, b"", b"").unwrap();
+    for (i, ((ta, ua), (tb, ub))) in a.frames.iter().zip(&b.frames).enumerate() {
+        if status != 1 {
+            break;
+        }
+        status = ffi::ec_frame(
+            left,
+            right,
+            i as u32 + 1,
+            ta == tb,
+            ua.as_bytes(),
+            ub.as_bytes(),
+        )
+        .unwrap();
+    }
     message(
-        ffi::ec_same(a.frames == b.frames, &bytes(a), &bytes(b)).unwrap(),
+        ffi::ec_same(status == 0, &bytes(a), &bytes(b)).unwrap(),
         0,
         0,
     )

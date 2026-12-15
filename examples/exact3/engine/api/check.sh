@@ -8,11 +8,12 @@ if [[ ${1:-} == k ]]; then
 fi
 : "${RUST_TREE:?set RUST_TREE to the Exact3 checkout}"
 if [[ ${1:-} == bench ]]; then
-    if [[ ! -x "$s/compare" || oracle/main.rs -nt "$s/compare" || ! -f evidence.json ]]; then bash check.sh; fi
+    if [[ ! -x "$s/compare" || oracle/main.rs -nt "$s/compare" || ! -f "$s/evidence.json" ]]; then bash check.sh; fi
     "$s/compare" bench
     exit
 fi
-rm -f evidence.json
+rm -f "$s/evidence.json"
+python3 oracle/versions.py
 bash oracle/ignored.sh stock
 bash oracle/matrix.sh
 bash oracle/harvest.sh

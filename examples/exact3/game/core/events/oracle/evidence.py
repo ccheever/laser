@@ -66,6 +66,12 @@ def check():
         cases[module]=len(methods)
     cases['development_delivery']=rust('delivery')['passed']
     assert cases['development_delivery']==3
+    original_src=Path(os.environ['RUST_TREE'])/'game/core/src/input.rs'
+    inline=original_src.read_bytes().split(b'mod tools_tests {', 1)[1]
+    assert inline in Path('integrated/game/core/src/input.rs').read_bytes()
+    inline_count=inline.count(b'#[test]')
+    assert len(re.findall(r'^test input::tools_tests::\w+ \.\.\. ok$', core, re.M))==inline_count==3
+    assert vectors['admissions_per_arm']==len(runs)
     total=private['tests']+vectors['tests']
     coverage=list(csv.DictReader((root/'coverage.csv').read_text().splitlines()))
     assert len(coverage)==len(set(row['rust_path'] for row in coverage))==7
@@ -106,7 +112,7 @@ def check():
                 'cargo test --offline --locked -p exact-game-input',
                 'cargo test --offline --locked -p exact-game-core --release --test development_delivery -- --include-ignored',
                 'RUSTFLAGS="... --cfg exact_game_two_contacts" cargo test --offline --locked -p exact-game-core --test suite held::'],
-                assigned_cases=cases, core=rust('core'), dependent='exact-game-input',dependent_tests=rust('dependent'),
+                assigned_cases=cases, inline_input_tests=inline_count, core=rust('core'), dependent='exact-game-input',dependent_tests=rust('dependent'),
                 delivery=rust('delivery'),two_contacts=rust('slots'),
                 scope={r['rust_path']:r['notes'] for r in coverage if r['rung']=='3'})})
     (root/'evidence.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')

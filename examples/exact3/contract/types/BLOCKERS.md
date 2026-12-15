@@ -6,6 +6,13 @@ Compiler dc92ac9b imports integer layouts only. This works for CtTy
 projections. Native scalar and slice calls can import individual rows.
 Shared arena calls still need a join. Reproducer and evidence follow.
 
+### Literal messages
+
+The compiler reported LSR1013 on a rebindable slice selecting a
+diagnostic. I wanted to choose one of several static messages and then
+write it once. Calling the writer directly from each branch works.
+The six-file release and replay checks pass with this spelling.
+
 ### Layout imports
 
 Rust Frame::find and Scope::lookup share a Frame. The equivalent small
@@ -214,6 +221,22 @@ the same command with `--target=native64` printed
 The desired target builds consume the same graph as native.
 For now the joined build removes import lines and includes each
 provider exactly once.
+
+## Compiler update
+
+At 378c10b8 system ar can build static libraries. The solver still
+needs a local bound for a computed range such as rows.len/6. The
+strings scan first gave Lean cutpoint failures for functions 17, 20
+and 23. Binding count before each loop fixed all three. The silent
+findings report lists three unchecked invariants in vendored route
+sources. None of those files is in the current production manifest.
+Keep the snapshot unchanged until route supplies its corrections.
+
+The route snapshot at ff3c572c6 includes the invariant corrections.
+The placeholder replay initially failed the Wasm Lean cutpoint check
+in ct_ph_case and its callers. Moving the error loop from below the
+zero/materialize branch into ct_ph_check_errors fixed certification.
+The production code was unchanged.
 
 ## Group integration
 

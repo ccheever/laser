@@ -22,12 +22,12 @@ pub fn expected(outcome:&Outcome)->(u32,Vec<u8>){
             v.extend(s.last_commit.to_le_bytes());
             v.extend(s.reserved.unwrap_or_default().to_le_bytes());
             for n in [s.runs.len(),s.logs.len(),s.debris.len(),s.rows.len()] {
-                v.extend((n as u32).to_le_bytes());
+                v.extend((u32::try_from(n).unwrap()).to_le_bytes());
             }
             for id in s.runs.iter().chain(&s.logs).chain(&s.debris){v.extend(id.to_le_bytes());}
             for (k,val) in &s.rows {
-                v.extend((k.len() as u32).to_le_bytes());
-                v.extend((val.len() as u32).to_le_bytes());
+                v.extend((u32::try_from(k.len()).unwrap()).to_le_bytes());
+                v.extend((u32::try_from(val.len()).unwrap()).to_le_bytes());
                 v.extend(k);
                 v.extend(val);
             }
@@ -43,7 +43,7 @@ pub fn read(files:&Files)->Outcome{
     let (input,dir)=packed(files);
     let (code,bytes)=expected(&answer);
     let mut dst=STREAM.get_or_init(||Mutex::new(File::create(std::env::var("VECTORS").unwrap()).unwrap())).lock().unwrap();
-    for word in [dir.len() as u32,input.len() as u32,code,bytes.len() as u32].into_iter().chain(dir){
+    for word in [u32::try_from(dir.len()).unwrap(),u32::try_from(input.len()).unwrap(),code,u32::try_from(bytes.len()).unwrap()].into_iter().chain(dir){
         dst.write_all(&word.to_le_bytes()).unwrap();
     }
     dst.write_all(&input).unwrap();

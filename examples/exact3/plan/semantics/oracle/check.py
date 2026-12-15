@@ -78,7 +78,7 @@ def compile_rust(name,*flags):
 def prepare_tables():
     from adapter.project import projection,layouts
     tables=json.loads((rust/'plan/tables/format.json').read_text())['tables']
-    names=set('component_defs component_uses component_def_frames component_use_frames component_use_actions component_slots derives slots regions arms nodes'.split())
+    names=set('component_defs component_uses component_def_frames component_use_frames component_use_actions component_slots derives slots regions arms nodes sources modules fetch_parts fetches module_events views tools hatches route_guards types fields faces families stacks stack_members resources mutations args timers surface_args surfaces activity_slots looks routes texts locales list_maxima route_inspectors resource_pages'.split())
     fields=[(i,t['name'],j,f['name']) for i,t in enumerate(tables) for j,f in enumerate(t['fields'])]
     (work/'fields.rs').write_text('match (table,field){'+''.join(f'("{t}","{f}")=>({i},{j}),' for i,t,j,f in fields)+'_=>panic!()}')
     field='fn sem_field(table:&str,field:u8)->&\'static str{match (table,field){'+''.join(f'("{t}",{j})=>"{f}",' for i,t,j,f in fields)+'_=>panic!()}}'
@@ -94,10 +94,27 @@ def component_tests(code):
     shutil.copy(src/'oracle/components.rs',work)
     compile_rust('components')
     lines=run(2,'./components').splitlines()
+    lines += [re.sub(r'op: (\d),',r'op: 1\1,',s) for s in lines]
     vectors=''.join(f'pub fn test_plan_components_{i}() -> bool:\n\treturn {s}\n' for i,s in enumerate(lines))
     result['components']=len(lines)
+    result['private_component_checks']=sum('op: 6,' in s or 'op: 16,' in s for s in lines)
     result['component_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
-    replay('components',code,vectors,[('top>=16','top>=15'),('u.args.len!=d.props.len','u.args.len<d.props.len'),('entry.visited==walk','entry.visited!=walk'),('action>=r.start','action>r.start'),('derive>=r.start','derive>r.start')])
+    replay('components',code,vectors,[('top>=16','top>=15'),('u.args.len!=d.props.len','u.args.len<d.props.len'),('entry.visited==walk','entry.visited!=walk'),('action>=r.start','action>r.start'),('derive>=r.start','derive>r.start'),
+        ('if child.best>=16:', 'if child.best>16:'),
+        ('if slot.owner!=d.arm:', 'if slot.owner==d.arm:'),
+        ('if not p.unsettled or p.owner!=d.arm:', 'if not p.unsettled:'),
+        ('if f.action_args.len!=expected:', 'if f.action_args.len==expected:'),
+        ('if found!=a.region:', 'if found==a.region:'),
+        ('if r.parent!=PLAN_NONE or r.arm!=PLAN_NONE:', 'if r.arm!=PLAN_NONE:'),
+        ('or not framed: return plan_semantics_bad', 'or framed: return plan_semantics_bad'),
+        ('if f.def==def:', 'if f.def!=def:'),('if f.use_id==use_id:', 'if f.use_id!=use_id:'),
+        ('if a.region==region: return true','if a.region!=region: return true'),
+        ('let limit=PLAN_MAX_SITE_DEPTH+1','let limit=PLAN_MAX_SITE_DEPTH'),
+        ('let limit=PLAN_MAX_SITE_DEPTH+1','let limit=PLAN_MAX_SITE_DEPTH+2'),
+        ('edges[last].following=next','edges[last].following=PLAN_NONE'),
+        ('if child.color==1:', 'if child.color==3:'),
+        ('row: i, field: 2)\n\t\tlet rid=a.region','row: i, field: 1)\n\t\tlet rid=a.region'),
+        ('not p.unsettled or p.owner!=d.arm','p.owner!=d.arm')])
     shutil.copy(src/'oracle/chain.rs',work)
     compile_rust('chain','-L'+str(work),'-lstatic=sem')
     run(2,'./chain')
@@ -114,20 +131,83 @@ def integrated():
             assert (passed,ignored)==((164,3) if crate=='exact-plan' else (28,0))
             result['rungs']['3'][-1].update(passed=passed,ignored=ignored)
 
+    shutil.copy(src/'oracle/adapter/probes.rs',work)
+    compile_rust('probes')
+    expected=run(2,'./probes')
+    (tree/'plan/examples').mkdir(exist_ok=True)
+    shutil.copy(work/'probes.rs',tree/'plan/examples')
+    actual=run(3,'cargo','run','--offline','--locked','--quiet','-p','exact-plan','--example','probes',cwd=tree)
+    assert actual.endswith(expected)
+    result['extra_output_lines']=len(expected.splitlines())
+    result['extra_sha256']=hashlib.sha256(expected.encode()).hexdigest()
+
+def edit_tests(code):
+    shutil.copy(src/'oracle/edits.rs',work)
+    compile_rust('edits')
+    cases=run(2,'./edits').split('---\n')[1:]
+    vectors=''.join(f'pub fn test_plan_edits_{i}() -> bool:\n{s}' for i,s in enumerate(cases))
+    result['edits']=len(cases)
+    result['edits_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    replay('edits',code,vectors+join('oracle/state'),[
+        ('if borrow: return 1','if borrow: return 0'),
+        ('sources[i%n]>=2','sources[i%n]>2'),
+        ('if seen.at(j)==range:', 'if seen.at(j)!=range:'),
+        ('else if previous!=PLAN_NONE: id=previous','else if previous!=PLAN_NONE: id=0')])
+
+def validation_tests(code):
+    text=(rust/'plan/tests/format.rs').read_text()
+    sample=text[text.index('fn sample()'):].split('#[test]')[0]
+    (work/'sample.rs').write_text(sample)
+    waits=text.split('for (wait, maximum, frame, tolerance) in ')[1].split('] {')[0]+']'
+    (work/'waits.rs').write_text(waits)
+    query=(rust/'plan/tests/query.rs').read_text().split('fn component_slot_cycles')[1]
+    helpers=query[query.index('{'):query.index('// Case 1:')]
+    (work/'settled_case.rs').write_text(helpers+'let (p,_,_,_,_)=include!("settled.rs"); vector(&p);}')
+    shutil.copy(src/'oracle/settled.rs',work)
+    shutil.copy(src/'oracle/validate.rs',work)
+    compile_rust('validate')
+    cases=run(2,'./validate').split('---\n')[1:]
+    vectors=''.join(f'pub fn test_plan_validation_{i}() -> bool:\n{s}' for i,s in enumerate(cases))
+    result['validation']=len(cases)
+    result['validation_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    replay('validation',code,vectors,[('t.wait>4','t.wait>5'),('color==1: return plan_semantics_issue','color==3: return plan_semantics_issue'),('if below==PLAN_NONE:', 'if below!=PLAN_NONE:')])
+
+def source_tests(code):
+    shutil.copy(src/'oracle/sources.rs',work)
+    compile_rust('sources')
+    words=run(2,'./sources').split('let w=')[1:]
+    vectors=''.join(f'pub fn test_plan_words_{i}() -> bool:\n\tlet w={s}' for i,s in enumerate(words))
+    result['words']=len(words)
+    result['words_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
+    replay('words',code,vectors,[('revert-layer','revert_layer'),('exactAccount','exactAccounts'),('exactMIDI','exactMidi'),('1<<i','2<<i'),('state subject error','state wrong error')])
+
 def full():
     lead=join('../types','../entry','../vendor/base/text','../reader','../writer','../debug','../pool')
     rows=join('../schema/rows','oracle/typed')
-    code=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
+
+    deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/slots values/scalar values/shared values/text values/value texts/hour texts/common texts/strings texts/locales'
+    code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design')
+    if sys.argv[1:]!=['build']:
+        code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits')
+    code=re.sub(r'(?m)^from .*\n','',code)
+    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',code)
+    assert len(names)==len(set(names))
+    missing=set(re.findall(r'\b((?:base|plan)_\w+)\(',code)).difference(names)
+    assert not missing,missing
     build('sem',code)
     run(1,'python3',src.parent/'oracle/records.py',work/'sem.lsrk')
     run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
-    component_tests(code)
+    if sys.argv[1:]==['build']: return
+    narrow=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
+    edit_tests(code)
+    validation_tests(code)
+    component_tests(narrow)
     integrated()
 
 def main():
-    narrow=join('../vendor/base/text','paths')
+    narrow=join('../types','../vendor/base/text','paths','sources')
     build('narrow',narrow,True)
-    if sys.argv[1:]==['build']: return
+    if sys.argv[1:]==['build']: return full()
     run(2,'cargo','build','--offline','--locked','--release','-p','exact-plan',cwd=rust)
     tests=(rust/'plan/tests/format.rs').read_text().split('fn font_sources_are_portable_local_relative_paths()')[1].split('///')[0]
     cases=re.findall(r'build\((".*?")\)',tests)+re.findall(r'^        (".*"),$',tests,re.M)
@@ -144,7 +224,13 @@ def main():
     result['paths']=vectors.count('pub fn')
     result['paths_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('paths',narrow,vectors,[('b==37','b==1'),('source.len!=2','source.len!=1')])
+    source_tests(narrow)
+    checks=int(run(2,'node',src/'oracle/wasm.js'))
+    assert checks==result['paths']+result['words']*6
+    result['wasm']=checks
     full()
+    result['files']={'plan/src/components.rs':3,'plan/src/lib.rs':3}
+    result['mutations_rejected']=sum('edit' in x for x in result['rungs']['2'])
     result['ok']=True
 
 try:

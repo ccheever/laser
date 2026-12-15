@@ -4,7 +4,7 @@ root="$S/integrate-$id"
 mkdir -p "$root/store"
 for pkg in "$@"; do
     mkdir -p "$root/store/$pkg"
-    cp -Rp "$LANE_ROOT/rust/store/$pkg/." "$root/store/$pkg/"
+    cp -Rp "$RUST_TREE/store/$pkg/." "$root/store/$pkg/"
 done
 cd "$root"
 cat >Cargo.toml <<'TOML'

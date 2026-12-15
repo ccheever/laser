@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/builtins-parity/src/lib.rs,159,src,complete,3,lib.lsrk codec.lsrk,K owns dispatch wake share and wire codecs. Host lends storage and invokes callbacks
-modules/builtins-parity/src/tests.rs,74,test,replayed,3,lib.lsrk codec.lsrk,2 crate and 10 registry tests
+modules/builtins-parity/src/lib.rs,158,src,complete,3,lib.lsrk codec.lsrk,K owns dispatch wake share and wire codecs. Host lends storage and invokes callbacks
+modules/builtins-parity/src/tests.rs,73,test,replayed,3,lib.lsrk codec.lsrk,2 crate and 10 registry tests

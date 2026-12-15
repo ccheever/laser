@@ -1,0 +1,29 @@
+// Short allocations cannot return a node, overwrite reserved words or
+// add entries to the hash index. These are private image invariants.
+pub fn test_vl_node_full() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 337]=fixed_new()
+	h[1]=80
+	let init=vl_new(edit h: h.as_mut_slice(), sharing: 1)
+	let v=vl_leaf(edit h: h.as_mut_slice(), tag: 2, x: 1)
+	return v==0 and h[2]==1 and h[7]==0
+
+pub fn test_vl_values_refusal() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 82]=fixed_new()
+	h[1]=82
+	h[80]=1
+	h[81]=0
+	let v=vl_values(edit h: h.as_mut_slice(), xs: 80)
+	return h[2]==1 and v==0 and h[32]==0
+
+pub fn test_vl_switch_sharing() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 384]=fixed_new()
+	h[1]=80
+	let init=vl_new(edit h: h.as_mut_slice(), sharing: 0)
+	let first=vl_leaf(edit h: h.as_mut_slice(), tag: 5, x: 7)
+	h[4]=1
+	let shared=vl_leaf(edit h: h.as_mut_slice(), tag: 5, x: 7)
+	let again=vl_leaf(edit h: h.as_mut_slice(), tag: 5, x: 7)
+	return first!=shared and shared==again and h[5]==2

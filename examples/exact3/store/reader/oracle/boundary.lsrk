@@ -1,0 +1,29 @@
+// Name bytes arrive in map order. A malformed later entry must refuse
+// the complete transport even after a foreign store has been recognized.
+pub fn test_sr_directory_order() -> bool:
+	facets no_gc, fuel
+	var sizes: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=92
+	sizes[0]=8
+	sizes[1]=0
+	sizes[2]=12
+	sizes[3]=0
+	if sr_directory(input: b"",names: b"selectorstore.sqlite",sizes: sizes.as_slice(),edit dst: dst.as_mut_slice())!=SR_NATIVE: return false
+	if sr_directory(input: b"",names: b"selectorstore.sqlit",sizes: sizes.as_slice(),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	sizes[2]=1
+	if sr_directory(input: b"",names: b"selector\xff",sizes: sizes.as_slice(),edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	sizes[0]=12
+	if sr_directory(input: b"",names: b"store.sqlite",sizes: sizes.as_slice().take(2),edit dst: dst.as_mut_slice())!=SR_SQLITE: return false
+	return dst[0]==92
+
+pub fn test_sr_log_limits() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	result[0]=89
+	dst[0]=77
+	if sr_native_log_end(lo: 0,hi: 0,file: 1,from: 0,input: b"",edit result: short.as_mut_slice(),edit first: dst.as_mut_slice())!=SR_INVALID: return false
+	if sr_native_log_end(lo: 0,hi: 0,file: 1,from: 4294836224,input: b"",edit result: result.as_mut_slice(),edit first: dst.as_mut_slice())!=SR_INVALID: return false
+	return result[0]==89 and dst[0]==77

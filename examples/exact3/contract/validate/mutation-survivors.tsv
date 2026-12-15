@@ -1,0 +1,4 @@
+file	line	was	became	reason
+dag.lsrk	46	<	<=	At exactly 1000000 one extra child adds at most 1000000. The value is capped at 1000000 on line 55 or set to 1 in shared mode. No overflow is possible.
+dag.lsrk	55	>	>=	At equality the additional assignment writes the same value of 1000000.
+compare.lsrk	108	and	or	When just one list ends its sentinel fields are h[0]=0 and h[1]=the next free offset. The other row holds an allocated node strictly below that offset. The extra comparison returns false just as the original length check does.

@@ -3,9 +3,24 @@
   "crate": "exact-text-tables",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
   "command": "bash check.sh",
-  "official_ucd": false,
+  "official_ucd": true,
+  "official_ucd_sha256": {
+    "BidiBrackets.txt": "4b3b62e4a14b84ee752808c810c602534921c09a4a1bf78cfbee566d66c125b3",
+    "BidiMirroring.txt": "cd54810ebf52f0e61a730c8b9cb25975de6c85f6d788a559b416afd548923fd6",
+    "DerivedBidiClass.txt": "d9e23222522551348ea1ccfbb4f62efbf98982afb95840f8959c08ed992c5607",
+    "DerivedCoreProperties.txt": "09c928886a178fcafd93c29e4bd59073a058e5a100b716d425cb563ab50f68c9",
+    "DerivedGeneralCategory.txt": "d6b151d2d40ee9b1876d26f417980f45ffae47b6055ccf7203cb31f07a030f94",
+    "EastAsianWidth.txt": "a0cf29eacd00cfcaec4381c6b7c281685f18dbb4e7ff82b4076ccb342ca839aa",
+    "GraphemeBreakProperty.txt": "0839dcb79e4ac639ecd538b1abf7c9d22e3f9dd265b7e182d33627aa4d75b45a",
+    "LineBreak.txt": "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de",
+    "PropertyValueAliases.txt": "06c4c8eaf7b0bf34abe73b113da1215bd784ac254d4c223600b90267caa4bbbd",
+    "ScriptExtensions.txt": "5c9d34a922f687726f2a8bcf57d49f905987e51f1b21b58c95a00fbe255cec23",
+    "Scripts.txt": "0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a",
+    "emoji-data.txt": "80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1"
+  },
   "rungs": {
     "1": {
       "commands": [
@@ -121,12 +136,67 @@
         "m17"
       ],
       "corrupt_glyphs": [
-        "0xd800",
-        "0x110000"
+        {
+          "cp": "0x28",
+          "target": "0xd800",
+          "kind": 1
+        },
+        {
+          "cp": "0x29",
+          "target": "0x110000",
+          "kind": 2
+        },
+        {
+          "cp": "0x3c",
+          "target": "0xd800",
+          "kind": 0
+        },
+        {
+          "cp": "0x3e",
+          "target": "0x110000",
+          "kind": 0
+        },
+        {
+          "cp": "0x5b",
+          "target": "0xdfff",
+          "kind": 1
+        },
+        {
+          "cp": "0x5d",
+          "target": "0x110000",
+          "kind": 1
+        },
+        {
+          "cp": "0xab",
+          "target": "0xdfff",
+          "kind": 3
+        },
+        {
+          "cp": "0xbb",
+          "target": "0xdfff",
+          "kind": 0
+        }
+      ],
+      "glyph_mutations_refused": [
+        "n3",
+        "n3b",
+        "n3c"
       ],
       "regenerated_files": 5,
+      "official_regenerated_files": 5,
       "native_audit_sweeps": true,
       "ucd_variants": {
+        "overwritten": "0x0",
+        "overwritten-default": "0x0",
+        "unknown-default": "0x110004",
+        "straddling": "0x0",
+        "straddling-bad": "0x110005",
+        "surrogate-pict": "0x0",
+        "surrogate-mirror": "0x0",
+        "descending": "0x110005",
+        "empty-unknown": "0x0",
+        "restored": "0x0",
+        "unused-script": "0x0",
         "empty-extensions": "0x0",
         "surrogate-no-alias": "0x0",
         "empty-inclusive": "0x0",
@@ -182,6 +252,10 @@
           "ignored": 7
         },
         "reconstructed": {
+          "passed": 1,
+          "ignored": 0
+        },
+        "official": {
           "passed": 1,
           "ignored": 0
         }

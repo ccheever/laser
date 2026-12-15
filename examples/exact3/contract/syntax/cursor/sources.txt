@@ -1,5 +1,6 @@
 parser.lsrk
 blocks.lsrk
+declarations.lsrk
 names.lsrk
 cst_build.lsrk
 cst.lsrk

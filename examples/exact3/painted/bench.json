@@ -1,9 +1,9 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-painted",
-  "sha256": "1b804c3665ffffef4bef471140371498c3651ad5d7351161946c6cd2c077f9b6",
+  "sha256": "0e236949ec36c6a51ae4c0cbb0483c5370b08b4210e82c7d9a81e2b24309810f",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/exact3-proofs/painted --static-lib $CARGO_TARGET_DIR/exact3-proofs/painted/libpainted.a"
     ],
     "native64": {
-      "approved": 409,
-      "residual": 445
+      "approved": 453,
+      "residual": 523
     },
     "wasm32": {
-      "approved": 409,
-      "residual": 445
+      "approved": 453,
+      "residual": 523
     }
   },
   "bench": {
@@ -29,27 +29,27 @@
     "rust": {
       "max_rss_bytes": 2031616,
       "samples": [
-        "958416"
+        "959000"
       ]
     },
     "k": {
       "max_rss_bytes": 2048000,
       "samples": [
-        "1769000"
+        "2107666"
       ]
     },
     "paired": {
-      "max_rss_bytes": 2031616,
+      "max_rss_bytes": 2048000,
       "samples": [
-        "958625 1762167",
-        "958750 1755291",
-        "958250 1756125",
-        "958250 1757833",
-        "1159500 2358916",
-        "1022209 2358500",
-        "1030958 2358583",
-        "1046791 2367834",
-        "1022125 2358500"
+        "891250 2080833",
+        "929042 2047541",
+        "952375 1768209",
+        "869667 2038625",
+        "870208 2075625",
+        "856583 2032875",
+        "862833 2036875",
+        "971708 2022459",
+        "869667 2035625"
       ]
     }
   }

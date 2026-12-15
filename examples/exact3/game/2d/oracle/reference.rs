@@ -34,7 +34,7 @@ fn order_case(b:u32, l:i16, mode:u32, w:u32, next:u32) {
 #[cfg(not(benchmark))]
 fn main(){
     std::panic::set_hook(Box::new(|_|{}));
-    let mut seed=2031; encodings(&mut seed); fonts(&mut seed);
+    generations(); clip_cases(); set_cases(); let mut state=705; physics(&mut state); records(&mut state); layers::checks(); let mut seed=2031; encodings(&mut seed); fonts(&mut seed); hud::checks(); pending_cases(); layouts(); atlases(); geometry_cases(&mut seed);
     for i in 0..2 {
         let (key,y)=fixture(i);
         order_case(0,0,0,y.to_bits(),0);
@@ -139,4 +139,130 @@ fn formatted(n:Number,ignore:bool){
         v.push(g as u32);
     }
     row("format",&v);
+}
+
+fn glyph_words(v:&mut Vec<u32>,g:&Glyph){
+    v.push(g.character as u32);
+    v.extend(g.cell);
+    v.extend([g.advance.to_bits(),g.offset.x.to_bits(),g.offset.y.to_bits()]);
+}
+
+fn layouts(){
+    let prepared=text::prepare(&[font::ascii_set(),custom_set()]);
+    for (idx,set) in prepared.sets.iter().enumerate() {
+        for align in [Alignment::Start,Alignment::Center,Alignment::End] {
+            for input in ["","\n","A\nBC\nD","AV\nA?~","Aλ🚀V\n","0123456789ABCDEF","AVAVA"," AV\n\nV"] {
+                let value=Text::new(input,7.25,[255;4]).alignment(align).line_gap(1.5).set(set.id);
+                let layout=text::layout(&value,&prepared.sets);
+                let mut words=vec![idx as u32,align as u32,input.len() as u32];
+                words.extend(layout.rect.map(f32::to_bits));
+                words.extend([layout.lines as u32,layout.characters as u32,layout.replaced as u32]);
+                for g in &layout.glyphs {
+                    words.push(g.part);
+                    glyph_words(&mut words,&g.glyph);
+                    words.extend([g.at.x.to_bits(),g.at.y.to_bits(),g.replacement as u32]);
+                }
+                let mut bytes=input.as_bytes().to_vec();
+                while bytes.len()%4!=0{bytes.push(0);}
+                words.extend(bytes.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+                row("layout",&words);
+            }
+        }
+    }
+    row("digest",&halves(exact_game_2d::text_layout_digest()));
+}
+
+fn shape_case(kind:ShapeKind){
+    let (tag,args)=match kind {
+        ShapeKind::Circle{radius:r}=>(KIND_CIRCLE,[r,0.,0.,0.]),
+        ShapeKind::Ring{radius:r,width:w}=>(KIND_RING,[r,w,0.,0.]),
+        ShapeKind::Arc{radius:r,width:w,from,to}=>(KIND_ARC,[r,w,from,to]),
+        ShapeKind::Box{half,corner}=>(KIND_BOX,[half.x,half.y,corner,0.]),
+        ShapeKind::Line{to,width}=>(KIND_LINE,[to.x,to.y,width,0.]),
+        ShapeKind::Capsule{to,radius}=>(KIND_CAPSULE,[to.x,to.y,radius,0.]),
+    };
+    let mut v=vec![tag];
+    v.extend(args.map(f32::to_bits));
+    match std::panic::catch_unwind(||shapes::geometry(kind)){
+        Ok((id,bbox,params))=>{assert_eq!(id,tag);v.push(0);v.extend(bbox.map(f32::to_bits));v.extend(params.map(f32::to_bits));}
+        Err(_)=>v.push(203+tag),
+    }
+    row("shape",&v);
+}
+fn geometry_cases(seed:&mut u32){
+    for kind in fields_fixture(){shape_case(kind);}
+    for n in [0.,-1.,1.,f32::from_bits(1),f32::INFINITY,f32::NAN] {
+        shape_case(ShapeKind::Circle{radius:n});
+        shape_case(ShapeKind::Ring{radius:1.,width:n});
+        shape_case(ShapeKind::Arc{radius:1.,width:2.,from:n,to:1.});
+        shape_case(ShapeKind::Arc{radius:1.,width:2.,from:0.,to:n});
+        shape_case(ShapeKind::Box{half:Vec2::new(2.,1.),corner:n});
+        shape_case(ShapeKind::Line{to:Vec2::new(n,-n),width:1.});
+        shape_case(ShapeKind::Capsule{to:Vec2::ZERO,radius:n});
+    }
+    shape_case(ShapeKind::Box{half:Vec2::ONE,corner:2.});
+    shape_case(ShapeKind::Line{to:Vec2::ONE,width:0.});
+    for _ in 0..32 {
+        let mut f=|| (random(seed) as i32 as f32)/65536.;
+        let to=Vec2::new(f(),f());
+        shape_case(ShapeKind::Line{to,width:f().abs()});
+        shape_case(ShapeKind::Capsule{to,radius:f().abs()});
+    }
+}
+
+fn atlases(){
+    for [w,h,c,r,n] in [[64,64,4,4,12288],[64,64,5,4,16384],[0,1,1,1,0],[1,1,0,1,4],[1,1,1,0,4],[2,3,1,2,24],[2,3,2,3,24],[2,3,2,3,25]]{
+        let result=std::panic::catch_unwind(||exact_game_2d::Atlas::new([w,h],[c,r],vec![0;n as usize]));
+        let code=if let Err(e)=result{let msg=e.downcast_ref::<String>().unwrap();if msg.contains("grid"){201}else{200}}else{0};
+        row("admit",&[w,h,c,r,n,code]);
+    }
+    for n in 0..=6 {
+        let colours:Vec<_>=(0..n).map(|i|[i,1,2,255]).collect();
+        let atlas=Atlas::flat(2,3,&colours);
+        let mut v=vec![n as u32,atlas.size[0],atlas.size[1],atlas.cells()];
+        v.extend(colours.iter().copied().map(u32::from_le_bytes));
+        v.extend(atlas.rgba.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())));
+        row("flat",&v);
+    }
+    let atlas=Atlas::new([7,5],[7,5],(0..140).collect());
+    for (kind,cell,[x,y,w,h]) in [(0,0,[0;4]),(0,34,[0;4]),(0,35,[0;4]),(1,0,[6,0,4,4]),(1,0,[2,1,5,4]),(1,0,[0,0,0,1]),(1,0,[5,4,1,0]),(1,0,[2,1,u32::MAX,4]),(1,0,[0,4,1,2])] {
+        let region=if kind==0{Region::Cell(cell)}else{Region::Rect{x,y,width:w,height:h}};
+        for flip in 0..4 {
+            let mut v=vec![kind,cell as u32,x,y,w,h,flip];
+            match std::panic::catch_unwind(||atlas.region_uv_and_colour(region,[flip&1!=0,flip&2!=0])){
+                Ok((uv,colour))=>{v.push(0);v.extend(uv.map(f32::to_bits));v.push(u32::from_le_bytes(colour));}
+                Err(_)=>v.push(202+kind),
+            }
+            row("region",&v);
+        }
+    }
+}
+
+fn pending_cases(){
+    use exact_game_fx::{Frame,Picture};
+    let pending=pictures::pending_particle();
+    let words:Vec<_>=pending.chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap())).collect();
+    row("placeholder",&words);
+    for count in pending_counts(){
+        for seed in [false,true] {
+            let mut held:Vec<_>=(0..count).map(|i|(i,Frame::Picture{picture:Picture(42),frame:0})).collect();
+            let mut bytes=vec![[0;48];count*64];
+            let mut writes=0;
+            let mut words=vec![count as u32,seed as u32];
+            let mut stale=vec![];
+            for round in 0..10 {
+                if round==1 {stale=held.clone();}
+                if round==2 && seed {held=stale.clone();}
+                let mut visits=0;
+                pictures::resolve_pending(&mut held,&mut bytes,|_|{ visits+=1;(round>0).then_some([7;48]) },|_,_|writes+=1);
+                words.extend([visits,writes,held.len() as u32]);
+                assert!(bytes[count..].iter().flatten().all(|&v|v==0));
+                for payload in &bytes[..count] {
+                    assert!(payload.iter().all(|&v|v==payload[0]));
+                    words.push(payload[0] as u32);
+                }
+            }
+            row("pending",&words);
+        }
+    }
 }

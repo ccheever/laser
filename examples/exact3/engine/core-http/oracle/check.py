@@ -9,14 +9,14 @@ rel=Path(*here.parts[-2:])
 pkg='exact-'+'-'.join(rel.parts[-1:] if rel.parts[0]=='engine' else rel.parts)
 target_dir=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 d=target_dir/'exact3-k'/pkg
+if 'mutate' in sys.argv: d=here/'.mutation'
 d.mkdir(parents=True,exist_ok=True)
 os.environ['TMPDIR']=str(d)
 os.environ['CARGO_TARGET_DIR']=str(target_dir)
 os.environ['CARGO_NET_OFFLINE']='true'
 rust=Path(os.getenv('RUST_TREE','.')).resolve()
-pin=os.environ.get('LASER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')
 def portable(s):
-    for name,value in [('LASER',laser),('CRATE',here),('K_OUT',d),('CARGO_TARGET_DIR',target_dir),('RUST_TREE',rust)]:
+    for name,value in [('LASER',laser),('LASER_BIN',Path(shutil.which(laser)).resolve().parent),('CRATE',here),('K_OUT',d),('CARGO_TARGET_DIR',target_dir),('RUST_TREE',rust)]:
         s=s.replace(str(value),'$'+name)
     return s
 commands=[]
@@ -32,8 +32,7 @@ def run(*args,cwd=None,expect=True):
     if expect is False:
         assert p.returncode and 'FAIL test_' in p.stdout,p.stdout[-900:]
     return p.stdout
-# The current compiler accepts missing condition calls and nonliteral eq_at
-# needles. Check the flattened source, including generated replay functions.
+# Check the flattened source, including generated replay functions.
 def audit(program):
     clean=re.sub(r'b"(?:\\.|[^"\\])*"|//[^\n]*',lambda m:'LITERAL' if m[0].startswith('b') else '',program)
     names=re.findall(r'^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',clean,re.M)
@@ -61,6 +60,29 @@ code=join()
 src=d/'port.lsrk'
 audit(code)
 src.write_text(code)
+if 'mutate' in sys.argv:
+    # Run only against the committed reference. kmutate gives each K
+    # variant its own directory. Build with Lean and call every test ABI.
+    vectors=Path('oracle/vectors.txt').read_text()
+    suite=code+'\n'+'\n'.join(replay.replay(vectors.splitlines()))
+    audit(suite)
+    test=d/'suite.lsrk'
+    test.write_text(suite)
+    build=run(laser,'build',test,'--dev','--lean','--emit-abi',d)
+    obj=Path(re.search(r'^  obj: (.+)$',build,re.M)[1])
+    names=re.findall(r'^uint32_t (laser_test_\w+)\(bool \*out_ret\);',(d/'suite.h').read_text(),re.M)
+    assert names and len(names)==suite.count('pub fn test_')
+    main=['#include "suite.h"', '#include <stdio.h>', 'int main(void) { bool yes;']
+    for name in names:
+        main.append(f'yes=false; if ({name}(&yes) || !yes) {{ puts("FAIL {name}"); return 1; }}')
+    main.append('return 0; }')
+    (d/'main.c').write_text('\n'.join(main))
+    run('clang','-O0',d/'main.c',obj,'-o',d/'replay')
+    try:
+        p=subprocess.run([d/'replay'],timeout=4)
+    except subprocess.TimeoutExpired:
+        sys.exit('K replay did not terminate')
+    sys.exit(p.returncode)
 if 'build' in sys.argv:
     for target in ('native64','wasm32'):
         run(laser,'build',src,'--lean','--release','--target='+target,*(['--emit-abi',d] if target=='native64' else ['-o',d/'port.wasm']))
@@ -70,6 +92,19 @@ if 'dev' in sys.argv:
     sys.exit()
 if not (rust/rel/'Cargo.toml').is_file(): sys.exit('Set RUST_TREE to the Exact3 checkout')
 os.environ['RUST_TREE']=str(rust)
+# Use the actual compiler checkout. The environment pin can predate an
+# upgrade. A standalone distribution may supply its build revision.
+compiler_root=Path(shutil.which(laser)).resolve().parent
+if any((p/'.git').exists() for p in compiler_root.parents):
+    pin=run('git','--no-optional-locks','rev-parse','HEAD',cwd=compiler_root).strip()
+else:
+    pin=os.environ['LASER_PIN']
+assert re.fullmatch('[a-f0-9]{40}',pin)
+rustc=run('rustc','--version',cwd=rust).strip()
+if (rust/'.git').exists():
+    reference=run('git','--no-optional-locks','rev-parse','HEAD',cwd=rust).strip()
+else:
+    reference=os.environ['EXACT3_PIN']
 def stock():
     log=run('cargo','build','--release','--offline','--locked','--message-format=json','-p',pkg,'-p','exact-core-layout',cwd=rust)
     names={}; paths=set()
@@ -80,10 +115,13 @@ def stock():
             if f.endswith(".dylib"): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+import integrate
+if 'cost' in sys.argv:
+    print(integrate.cost_inputs(d,rust,rel,pkg,run))
+    sys.exit()
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
-import integrate
 def bench():
     integrate.link(d,run)
     run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
@@ -126,7 +164,7 @@ for seed in seeds:
     result=run(laser,'test',mutant,expect=False)
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
-evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=pin,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds),killed=killed),commands=commands)
+evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
@@ -138,5 +176,6 @@ run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','http_
 shutil.copyfile('oracle/probe.rs',w/rel/'examples/k_http_decoder_size.rs')
 run('cargo','run','--offline','--locked','--release','-p',pkg,'--example','k_http_decoder_size',cwd=w)
 evidence['examples']=2
+evidence['cost_comparisons']=integrate.cost_inputs(d,rust,rel,pkg,run)
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

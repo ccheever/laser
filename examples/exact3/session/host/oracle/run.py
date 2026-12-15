@@ -12,10 +12,13 @@ target_dir = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 tmp = target_dir / "exact3-proofs"
 dest = tmp / module
 dest.mkdir(parents=True, exist_ok=True)
-workspace = tmp / "reference"
+workspace = tmp / "host-reference"
 laser = os.environ["LASER"]
 src = dest / (module + ".lsrk")
 os.environ["EXACT_ORACLE"] = str(root / "oracle")
+# Use the short caller-provided temporary directory for session sockets.
+# With long checkout paths keep them relative to the disposable crate.
+socket_tmp = os.environ.get("TMPDIR", str(dest))
 os.environ["TMPDIR"] = str(dest)
 os.environ["CARGO_TARGET_DIR"] = str(target_dir)
 archiver = shutil.which("llvm-ar")
@@ -34,7 +37,7 @@ def pin(name, expected):
 
 
 report = dict(rust_pin=pin("exact3-pin","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
-              compiler_pin=pin("compiler-pin","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
+              compiler_pin=pin("compiler-pin","378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe"),
               host=platform.platform(), crate=package)
 os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 bench = sys.argv[1:] == ["bench"]
@@ -94,8 +97,7 @@ def audit(text):
 
 def main():
     global phase
-    # The three overlays borrow one Cargo workspace. Serialize restoration
-    # as well as compilation so a dependent never sees an unrelated patch.
+    # Serialize Cargo users of a shared target, including doctests.
     lock = (tmp / "workspace.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     raw = "\n".join(p.read_text() for p in sorted(root.glob("*.lsrk")))
@@ -191,6 +193,7 @@ def main():
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
     phase="integration"
+    os.environ["TMPDIR"] = socket_tmp if len(os.fsencode(socket_tmp)) <= 55 else "."
     from adapter.integrate import integrate
     report[phase]={}
     integrate(cargo,workspace,tree,crate,dest,report[phase])

@@ -45,9 +45,66 @@ or response. The caller owns the 20-word backing and provides answers
 at the selected chunk and slot. K owns both partition searches, the
 endpoint shortcuts and work counts. The Rust fixture supplies actual
 size and keys. The replay also checks the seed that forces a search
-of every full chunk. Insert, removal, rekeying and chunk allocation
-remain Rust until replaced.
+of every full chunk.
 
-Scaffolding counts exclude program sources and vectors. The Rust
-oracle and fixture accessors use 212 lines, K replay 230, Rust
-adapters 224, Rust benchmark 127 and scripts 205.
+## Directory edits and sparse slots
+
+rc_order_seek drives partition probes and rc_order_cmp handles the
+canonical owner, part and sort tuple. rc_list_insert, rc_list_remove
+and rc_list_rekey emit triples in execution order for the loan holder.
+The adapter moves Rust owners, borrows adjacent entries for rekey,
+notifies observers and writes one contiguous run per changed suffix.
+K selects the first available chunk, split point, continuation slot,
+join and reseed behavior. The adapter still iterates Rust storage.
+
+rc_page_span lends a page of 64 words. rc_page_edit returns an edit
+code for the directory, its new population and the changed count.
+rc_page_first returns the first present slot and its run length.
+The page map is still the upstream Rust KeyMap.
+
+## Pose and payload slots
+
+The free prefix packs a start and count in one u64 per hole. Single
+slots stay distinct until rc_runs_activate compacts adjacent holes
+in place. rc_runs_give uses one predecessor search and checks both
+neighbors before inserting, joining or lowering high water. Supply
+one spare word on give. rc_runs_take returns the lowest fitting run,
+then splits or erases that hole. Outputs include actual search counts.
+The adapter keeps debug fault switches, the one-time activation flag,
+the free buffer and the last high water published by K.
+
+A predecessor lookup takes logarithmic comparisons. A packed array
+can move a linear suffix when editing interior holes. The work counter
+measures searches and excludes such moves, just as the tested Rust
+contract measures comparisons. Measure fragmented workloads separately.
+
+## Pose endpoints
+
+rc_pose_encode and rc_pose_decode move ten raw binary32 words per pose.
+Decode zero-fills missing whole words. rc_pose_admit and rc_pose_mix call
+the math provider with a nested GMPose value inside the join. Only raw
+integer words cross the boundary. oracle/providers.py in the crate root
+imports the provider's unchanged type declarations, constants and the
+27 functions reachable from gm_admitted and gm_pose_lerp. This includes
+the exact generated lerp definition and its shader select helper.
+
+## Generations
+
+rc_poses_set chooses the two addressed mirrors, encodes the first-write
+break, and determines unsettled membership and work. rc_poses_turn and
+rc_poses_finish control rotation, pending copies and identity writes.
+rc_pose_read resolves the visible endpoint before settlement. The
+adapter transports the writer callback and directory loans. rc_pose_use,
+rc_pose_next and rc_pose_named validate reference and generation tokens.
+Scope lookup, key ownership, sparse page indexing and physical backing
+are still provided by Rust. The native differential harness also hashes
+512 frames of churn and checks stale range tokens and reference release.
+
+## Scaffolding counts
+
+| Source | Lines |
+|---|---:|
+| Rust adapter | 1007 |
+| Rust oracle and benchmark sources | 918 |
+| K replay | 794 |
+| Driver and scripts | 366 |

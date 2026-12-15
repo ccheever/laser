@@ -27,7 +27,7 @@ the Rust sorted index for less storage. No speed claim. The host still
 owns the original tests. The replay includes all 29 hostile cases.
 An early join mixed two snapshots of game/data and a complete copy of
 core chance. Certification failed for unused functions. The final join uses
-the current game/data types, codec, shape, digest and text and only the
+the vendored game/data types, codec, shape, digest and text and only the
 three required functions from core chance. GPU tags come from the device schema.
 
 ## Models
@@ -46,21 +46,40 @@ K allocates slots by catalogue index and keeps a separate ordered list.
 A refusal leaves the current record unpublished. Taking model bytes is
 gated by sealing the entire group. The write callback is a request and
 acknowledgement pair. The host lends storage, implements the allocation
-requests, and keeps foreign buffer identities stable. The portable ABI
-does not transfer Rust allocations. See lane BLOCKERS.md. Family and
+requests, and keeps foreign buffer identities stable. Animation owners keep a slot and byte count, reject repeated opens and
+lend 14 validated ranges. Rigid models copy additional aliases before
+taking the original. Animated records and pictures copy every matching slot.
+The portable ABI passes slot numbers across the allocation boundary. Family and
 record descriptors are triples sharing a byte store. This can add copies
 relative to Rust. The dependency search and metric deduplication can take
 quadratic time. Base snapshot 002 supplies the fact permutation.
+
+## Silent results and verification
+
+The first review found a 36 KiB motion-count temporary in the example.
+Immutable case inputs replaced that local. The test calls the example
+again after the count check to catch overwritten data. I bound float
+operands to typed locals and added matrix threshold cases. The join
+rejects oversized fixed arrays, nonliteral byte needles, unknown calls,
+duplicate names, unbound float operands and signed 64-bit slices in this
+source style. No signed slice or dynamic needle was needed. This scan
+checks source patterns and cannot replace a compiler diagnostic.
+
+The first full wasm replay failed with `error: wasm32 Lean certify gate
+failed (1801/3917 sites Lean-certified)`. The detailed verifier named
+the transfer and fact replays. Separating the alias loop, two transfer
+rounds and row reader kept the same inputs and added a cancellation
+assertion. The rebuilt suite passed with 1,858 of 3,923 sites approved.
+The library counts below exclude replay code.
 
 ## What the tests establish
 
 [Evidence](evidence.json) records the Exact3 pin, compiler pin, host, joined
 library digest and replay digest. The [file inventory](coverage.csv) covers
-7,021 physical Rust lines. 24 files have integration evidence and three stop
-at differential evidence. Six are complete, eight partial and thirteen Rust
-test files replayed. Rung and status measure different things.
+7,021 lines by the brief’s count, including one final empty line per file. All 27 files have integration evidence. The 13 source files and the
+example have K counterparts. The 13 test and fixture files stay Rust.
 
-The 1,148 vectors include regular and seeded refusals, all 384 truncated
+The 1,707 vectors include regular and seeded refusals, all 384 truncated
 triangle lengths, motion count attacks, exact writer bytes, metadata, raw
 matrix bits, palette and PCM outputs, bundle prefixes and sixteen variants
 of the device mask. The small delivery traces use zero, one, two and eight
@@ -70,12 +89,12 @@ row progress, completion, readiness and lookup visibility. K-only checks
 also cover remaining credit and the cancellation release list. The Rust
 owner's drop is implicit. There is no Rust cancellation-event API.
 
-All 63 groups passed optimized native, forced checks with ASan and UBSan,
+All 71 groups passed optimized native, forced checks with ASan and UBSan,
 Pilot and Node wasm32. The Rust wasm example and K returned identical
 hostile and model hashes and three count refusals. Node displays the model
-hash as a signed i64. The 29 independent mutations all yielded false in
-all three native arms. Lean approved 1,061 of 2,459 library sites on each
-target. The remaining 1,398 sites limit the proof. No assembly verification
+hash as a signed i64. The 44 independent mutations all yielded false in
+all three native arms. Lean approved 1,213 of 2,771 library sites on each
+target. The remaining 1,558 sites limit the proof. No assembly verification
 or timing equivalence follows.
 
 For complete case coverage the stock and overlay Cargo runs use the test
@@ -89,6 +108,11 @@ messages and callbacks are exercised in native integration. The portable
 vectors cover selected operations on those inputs and compact analogues.
 They do not serialize every call made by every Rust test. A passing
 case transcript alone does not imply byte equality for unobserved fields.
+
+Changing the array target to a producer target at first passed the
+selected test. That case already sent a producer write. The replacement
+selection covers the array path with zero registered keepers. The test
+also verifies termination of the callback sequence.
 
 A useful miss was the truncation seed. The original Rust test accepts
 any result that differs from the original refusal. The first K reader
@@ -114,11 +138,32 @@ RollKey words and declaration metadata, canonical scalar and sequence bytes,
 six record shapes and field tags, name and ownership metadata, skip via
 game/data, and the list id with a single supplied Facts resource. The
 shape test compares every field name and the actual encoded Shape against
-the derived Rust types. The K registration descriptor is the local
-stand-in for the missing game/core registry. The Rust overlay still needs
-the typed registry, const functions, assets! source expansion and Data
-implementations. Rust's evolving Reader and tool descriptions remain in
-that host path. The K codec covers the canonical encodings here.
+the derived Rust types. The adapter constructs the closed table of typed
+callbacks from K field tags. An extra client compares 190 output lines
+from the two libraries, including short reads, reordered or missing fields,
+shapes, compile-time uses, refusal arguments and supplied ids. The 129
+cursor vectors compare positions and refusals separately in portable K.
+The adapter uses core's existing Cursor for reading an evolved save, just
+as it uses core's registration object to accept the ordered K requests.
+
+The core registry helper comes from `game/core/schema/registry.lsrk`.
+It consumes four-word rows. This replaced the missing-registry stand-in.
+The unchanged data codec and text snapshots correspond to `5d29ef6f` and
+`2c09ebf9` respectively. The base text and ordering files are from 002.
+No dependency types file was forked. Local helpers such as `ga_order`
+and `ga_insert` implement the digest ordering that used a Rust tree.
+A bounded scan implements palette lookup. No external package is required
+by the K library.
+
+Rust constant evaluation cannot call the generated ABI. The native scratch
+adapter enables the pinned compiler's internal `const_eval_select` only
+for `exact_game_asset`. This keeps compile-time calls valid and forwards
+runtime invocations to K. The `assets!` bridge takes its syntax parser
+from game/derive and calls K to produce the declared handles and text
+ranges, including file and line. Rust resolves names and attaches the
+static types. Alias names unknown to the macro use the type's Rust const
+constructor. The adapter targets the pinned native tests. It would need
+a stable constant-evaluation interface to serve as a production binding.
 
 A native equivalent would need access to type declarations, variant and
 field order, explicit names, module identity, file and line, ownership
@@ -131,8 +176,8 @@ an invalid rectangle or a field that cannot be saved.
 ## Costs and limits
 
 The [final benchmark](oracle/final-bench.txt) again has 11 measured pairs.
-Median Rust time was 2.368 ms, K 3.348 ms and median paired excess 0.980 ms.
-The combined process high water was 2,568 KiB. Both checksums were
+Median Rust time was 2.440 ms, K 3.424 ms and median paired excess 0.997 ms.
+The combined process high water was 2,624 KiB. Both checksums were
 191147861056 in every pair. This scalar measurement includes the binding
 call and ran on a shared host. It says little about whole-game delivery.
 The linear palette lookup, repeated catalogue validation on construction,

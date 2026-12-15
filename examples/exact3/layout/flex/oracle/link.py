@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from schema import probe
+from schema import probe, projections
 from workspace import LASER, OUT, run
 
 
@@ -109,6 +109,7 @@ def link(checks):
     data = dict(assignments=groups, targets={}, imports=probe())
     if checks:
         data["checks"] = check_groups(groups)
+        data["projections"] = projections()
     errors = []
     for target in ("native64", "wasm32"):
         try:
@@ -125,4 +126,6 @@ def link(checks):
 
 
 if __name__ == "__main__":
-    Path("vendor/link.json").write_text(json.dumps(link("--checks" in sys.argv), indent=2) + "\n")
+    checks = "--checks" in sys.argv
+    report = Path("vendor/link.json") if checks else OUT / "build-link.json"
+    report.write_text(json.dumps(link(checks), indent=2) + "\n")

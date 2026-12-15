@@ -81,3 +81,31 @@ pub fn test_gc_content_private_retry() -> bool:
 	let c=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: b.count, used: b.used, digest: 7, bytes: b"abd")
 	let d=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: data.as_mut_slice(), count: c.count, used: c.used, digest: 7, bytes: b"abc")
 	return b.code==0 and c.code==499 and d.code==0 and d.used==3 and d.count==1 and data[2]==99
+
+pub fn test_gc_content_private_world_order() -> bool:
+	var source=GcContent(count: 0, used: 0, worlds: 0, duplicate: false)
+	var store: FixedArray[u32, 48]=fixed_new()
+	store[0]=27
+	var result=GcContentValue(id: 1, digest: 1, actual: 0, code: 493, first: 0, count: 0, slot: 0)
+	if gc_content_construct(edit source:, result:, edit store: store.as_mut_slice())!=493: return false
+	if store[0]!=27 or gc_content_world_constructions(source)!=0: return false
+	result.code=0
+	if gc_content_construct(edit source:, result:, edit store: store.as_mut_slice())!=0: return false
+	return gc_content_world_constructions(source)==1 and store[0]==0
+
+pub fn test_gc_content_private_provider() -> bool:
+	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: true)!=2: return false
+	if gc_content_provider(delivery: true, overrides: true, listing: true, constants: false)!=0: return false
+	if gc_content_provider(delivery: false, overrides: true, listing: true, constants: false)!=3: return false
+	if gc_content_provider(delivery: false, overrides: false, listing: true, constants: false)!=1: return false
+	return gc_content_read_complete(code: 0, decoded: false)==751 and gc_content_read_complete(code: 0, decoded: true)==0
+
+pub fn test_gc_content_private_intern() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=5
+	ends[1]=10
+	let nodes=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x02"
+	if gc_content_intern(nodes:, candidate: nodes.tail(5), ends: ends.as_slice())!=1: return false
+	if gc_content_intern(nodes:, candidate: b"\x00\x00\x00\x00\x03", ends: ends.as_slice())!=2: return false
+	ends[1]=11
+	return gc_content_intern(nodes:, candidate: nodes.tail(5), ends: ends.as_slice())==GC_CONTENT_NONE

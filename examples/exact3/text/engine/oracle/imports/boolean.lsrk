@@ -1,0 +1,3 @@
+from "flag.lsrk" import Option
+fn demo(m: Option) -> bool:
+	return m.present

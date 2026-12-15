@@ -18,3 +18,24 @@ fn ce_test_tint(words: Slice[u8]) -> bool:
 	for i in 0..<3:
 		if dst[i]!=words.read_u32_le(32+4*i): return false
 	return true
+
+@export_abi
+fn test_ce_parent_partial_channels() -> bool:
+	facets fuel
+	var src: FixedArray[u32,18]=fixed_new()
+	var dst: FixedArray[u32,11]=fixed_new()
+	src[2]=1
+	src[9]=3
+	src[10]=23
+	src[11]=42
+	if not ce_parent(src.as_slice().take(12)): return false
+	src[12]=3
+	src[13]=7
+	src[14]=9
+	if ce_parent(src.as_slice()): return false
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	if dst[6]!=7 or dst[7]!=9 or dst[9]!=23 or dst[10]!=42: return false
+	src[6]=5
+	if ce_vector(src:src.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	src[2]=0
+	return not ce_parent(src.as_slice())
