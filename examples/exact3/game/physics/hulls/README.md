@@ -10,3 +10,9 @@ and LASER_CACHE_DIR set. The test overlay uses exact-game-cairn.
 Run `./check.sh bench` for six alternating optimized pairs measuring cube hull
 with matching checksums and process peak RSS. Compare medians descriptively.
 See coverage.csv for implementation status. A trap discards unpublished work.
+
+The caller lends 4,354 words and four work counters. K writes a recipe or a
+refusal. The adapter transfers successful recipes to the real 3D dependency
+for sealing and passes the result to hu_sealed. The caller drops all scratch
+and any refused result. world_sources.rs tests unrelated 2D dependencies
+and makes zero hull calls. The work unit and Cairn exercise this library.

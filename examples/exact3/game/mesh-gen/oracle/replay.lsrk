@@ -114,3 +114,13 @@ pub fn test_frame() -> bool:
 	let e=mg_transport(prev: GMV3(x: -1.0,y: -1.0,z: 0.0),t:,u:)
 	let f=mg_transport(prev: GMV3(x: -2.0,y: -1.0,z: 0.0),t:,u:)
 	return c.y==d.y and e.y==f.y and c.y>0.0 and e.y<0.0
+
+@export_abi
+pub fn test_lobe_limits() -> bool:
+	if mg_blend(lo: 0,hi: 255,t: 2.0)!=255: return false
+	if mg_blend(lo: 255,hi: 0,t: -1.0)!=255: return false
+	var rng=MgRng(state: 30)
+	let p=mg_lobe(s: mg_fixture(6),i: 0,edit rng:)
+	let cap: f32=0.94
+	let gain: f32=0.66
+	return p.y==cap*gain

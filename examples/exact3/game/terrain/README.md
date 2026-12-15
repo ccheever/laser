@@ -14,3 +14,9 @@ and LASER_CACHE_DIR set. The test overlay uses exact-game-foliage.
 Run `./check.sh bench` for six alternating optimized pairs measuring road elevation
 with matching checksums and process peak RSS. Compare medians descriptively.
 See coverage.csv for implementation status. A trap discards unpublished work.
+
+tr_mesh and tr_encode fill caller loans. tr_shader joins the dependency
+fragments with K's committed shader bytes. The adapter executes registration
+requests, maps external IDs and retains the renderer's resource handles.
+The component list macro is Rust type registration. An unavailable WGPU
+adapter causes check.sh to exit nonzero after recording evidence.

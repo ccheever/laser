@@ -16,3 +16,10 @@ and LASER_CACHE_DIR set. The test overlay uses exact-game-storm.
 Run `./check.sh bench` for six alternating optimized pairs measuring oriented box
 with matching checksums and process peak RSS. Compare medians descriptively.
 See coverage.csv for implementation status. A trap discards unpublished work.
+
+mg_plan requests exact detached tails. mg_emit writes them, advancing
+both counts together. Short backing can retry. mg_finish validates the
+published prefix and returns an error with the first offending ordinal.
+The adapter supplies resizable storage, renders status messages and calls
+the 3D heightfield dependency and user closures. Imported shape loans
+must fit in a u32 count of words, with seven words per vertex.

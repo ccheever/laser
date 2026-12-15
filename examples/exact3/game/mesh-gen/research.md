@@ -21,3 +21,16 @@ staged some faces. Per-face reservation order preserves the first error.
 Debug formatting differs. Single contiguous word loans have u32 lengths,
 limiting a seven-word vertex slice to 613,566,756 vertices. This is above
 the primitive budget but below the theoretical limit for imported shapes.
+
+The stock tests include composite construction, painting and callback
+failures. Extra cases include zero rotations, malformed triangles,
+nonfinite positions, degenerate output, narrow sizes and random cylinder
+counts (seed 2026). Very large arch, wire, cylinder and foliage requests
+fail before allocation. The initial whole-solid budget logic could report
+the wrong face label on a gable. The planner now checks the three quads
+before the two triangles. test_faces covers both dimensions and ordering.
+The transport helper has tests at the axis selection and rotation thresholds
+and synthetic nonunit inputs to exercise both dot product clamps.
+
+The paired workload builds oriented boxes. It includes adapter traffic and
+validation and excludes foliage, callback time and large imported shapes.

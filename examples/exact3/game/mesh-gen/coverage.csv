@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/mesh-gen/src/lib.rs,874,src,partial,2,mesh.lsrk,linear_rgba only
-game/mesh-gen/tests/primitives.rs,292,test,untouched,0,,Interface only
+game/mesh-gen/src/lib.rs,874,src,complete,1,mesh.lsrk solids.lsrk foliage.lsrk compose.lsrk,Full builder. Both targets verified. Wider mutation pass pending
+game/mesh-gen/tests/primitives.rs,292,test,replayed,1,oracle/vectors.rs,All fixture inputs harvested. Integrated run pending
