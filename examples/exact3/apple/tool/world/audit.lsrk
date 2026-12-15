@@ -1,0 +1,125 @@
+const AT_WORLD_GUARDS: Slice[u8]=b"\x2c\x00\x00\x00exact_game_core::development::topic_reserved\x26\x00\x00\x00exact_game_core::development::reserved\x2b\x00\x00\x00exact_game_core::development::capsule_input\x26\x00\x00\x00exact_game_core::development::delivery\x27\x00\x00\x00exact_game_core::development::recording\x2e\x00\x00\x0015exact_game_core11development14topic_reserved\x27\x00\x00\x0015exact_game_core11development8reserved\x2d\x00\x00\x0015exact_game_core11development13capsule_input\x27\x00\x00\x0015exact_game_core11development8delivery\x28\x00\x00\x0015exact_game_core11development9recording"
+const AT_WORLD_SYMBOLS: Slice[u8]=b"\x06\x00\x00\x00naga::\x05\x00\x00\x004naga\x07\x00\x00\x00libnaga\x0f\x00\x00\x00::development::\x0e\x00\x00\x00_development::\x0d\x00\x00\x0011development\x0c\x00\x00\x00agent_driver\x0a\x00\x00\x00dev_driver\x1a\x00\x00\x00exact_session::test_driver"
+const AT_WORLD_WGSL: Slice[u8]=b"\x07\x00\x00\x00@vertex\x09\x00\x00\x00@fragment\x08\x00\x00\x00@compute\x0f\x00\x00\x00@workgroup_size\x0a\x00\x00\x00fn vs_main\x0a\x00\x00\x00fn fs_main\x07\x00\x00\x00@group(\x09\x00\x00\x00@binding(\x0c\x00\x00\x00var<uniform>\x0b\x00\x00\x00var<storage\x1c\x00\x00\x00fn exact_cloud_transmittance\x12\x00\x00\x00fn fx_translucency\x17\x00\x00\x00fn exact_road_elevation\x13\x00\x00\x00fn particle_picture\x0a\x00\x00\x00fn sdf_box\x0d\x00\x00\x00lit_payloads["
+
+fn at_world_pattern(s, patterns: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	while p<patterns.len:
+		let end=at_world_end(s: patterns, p:)
+		if base_find(s:, needle: patterns.take(end).tail(p+4), start: 0)>=0: return p+4
+		p=end
+	return 0
+
+fn at_world_symbol(s: Slice[u8]) -> u32:
+	facets fuel
+	let end=at_world_skip(s:, start: 0, spaces: false)
+	if end==s.len: return 0
+	let typ=at_world_skip(s:, start: end, spaces: true)
+	for i in 0..<end:
+		let c=s[i]
+		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)):
+			if end==1 and at_world_alpha(s[0]): return typ
+			return 0
+	if typ<s.len and at_world_alpha(s[typ]) and at_world_skip(s:, start: typ, spaces: false)==typ+1:
+		return at_world_skip(s:, start: typ+1, spaces: true)
+	return 0
+
+@export_abi
+pub fn at_world_symbols(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -4294967296
+	var n: u32=0
+	var count: u32=0
+	var hits: u32=0
+	var p: u32=0
+	while p<s.len:
+		let start=p
+		while p<s.len and s[p]!=10: p+=1
+		let line=s.take(p).tail(start)
+		if p<s.len: p+=1
+		let end=at_world_trim(line)
+		if end==0 or line[end-1]==58: continue
+		let clean=line.take(end).tail(at_world_skip(s: line, start: 0, spaces: true))
+		let sym=clean.tail(at_world_symbol(clean))
+		if sym.len==0: continue
+		count+=1
+		if at_world_pattern(s: sym, patterns: AT_WORLD_GUARDS)!=0: continue
+		let hit=at_world_pattern(s: sym, patterns: AT_WORLD_SYMBOLS)
+		if hit==0: continue
+		if hits==0: at_world_put(edit d:, edit n:, s: b"pre-link world archive contains forbidden symbols (LLP 1225.002 D2): ")
+		else: at_world_put(edit d:, edit n:, s: b"; ")
+		let stop=at_world_end(s: AT_WORLD_SYMBOLS, p: hit-4)
+		at_world_put(edit d:, edit n:, s: AT_WORLD_SYMBOLS.take(stop).tail(hit))
+		at_world_put(edit d:, edit n:, s: b" in ")
+		at_world_put(edit d:, edit n:, s: sym)
+		hits+=1
+		if hits==8: break
+	if count==0: at_world_put(edit d:, edit n:, s: b"pre-link world archive symbol audit parsed zero defined symbols; refusing empty or heading-only nm output")
+	if count!=0 and hits==0: at_world_number(edit d:, edit n:, v: as_u64(count), radix: 10)
+	return at_world_done(n:, limit: d.len, bad: hits!=0 or count==0)
+
+@export_abi
+pub fn at_world_ranges(s, blobs: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	var p: u32=0
+	while p<blobs.len:
+		let stop=at_world_end(s: blobs, p:)
+		if stop==0: return -4294967296
+		let blob=blobs.take(stop).tail(p+4)
+		p=stop
+		if blob.len==0: continue
+		var start: u32=0
+		while true:
+			let found=base_find(s:, needle: blob, start:)
+			if found<0: break
+			let a=as_u32(found)
+			start=a+blob.len
+			at_world_word(edit d:, edit n:, v: a)
+			at_world_word(edit d:, edit n:, v: start)
+	return at_world_done(n:, limit: d.len, bad: false)
+
+fn at_world_overlaps(ranges: Slice[u8], a,b: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<ranges.len:
+		if a<ranges.read_u32_le(i+4) and ranges.read_u32_le(i)<b: return true
+		i+=8
+	return false
+
+fn at_world_scan(s, ranges, patterns: Slice[u8], dev: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	while p<patterns.len:
+		let end=at_world_end(s: patterns, p:)
+		if end==0: return -4294967296
+		let marker=patterns.take(end).tail(p+4)
+		p=end
+		if marker.len==0: continue
+		if dev and base_validate(marker)!=as_u64(marker.len): return -4294967296
+		var start: u32=0
+		while true:
+			let hit=base_find(s:, needle: marker, start:)
+			if hit<0: break
+			let a=as_u32(hit)
+			if not at_world_overlaps(ranges:, a:, b: a+marker.len):
+				var n: u32=0
+				at_world_put(edit d:, edit n:, s: b"release world object contains ")
+				if dev: at_world_put(edit d:, edit n:, s: b"development command marker ")
+				else: at_world_put(edit d:, edit n:, s: b"raw WGSL marker ")
+				at_world_debug(edit d:, edit n:, s: marker)
+				at_world_put(edit d:, edit n:, s: b" at byte offset ")
+				at_world_number(edit d:, edit n:, v: as_u64(a), radix: 10)
+				at_world_put(edit d:, edit n:, s: b" (LLP 1225.002 D2)")
+				return at_world_done(n:, limit: d.len, bad: true)
+			start=a+1
+	return 0
+
+@export_abi
+pub fn at_world_audit(s, ranges, markers: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if ranges.len%8!=0: return -4294967296
+	let r=at_world_scan(s:, ranges:, patterns: AT_WORLD_WGSL, dev: false, edit d:)
+	if r!=0: return r
+	return at_world_scan(s:, ranges:, patterns: markers, dev: true, edit d:)

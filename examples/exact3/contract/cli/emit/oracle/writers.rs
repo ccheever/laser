@@ -20,6 +20,7 @@ fn main() {
     let mut refused = [0usize; 6];
     let mut checks = 0;
     let mut inputs = 0;
+    let mut anonymous_refusals = 0;
     for i in 0..limit {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let byte = (i & 255) as u8;
@@ -89,10 +90,13 @@ fn main() {
         if seed & 16 != 0 {
             ty = b.list(ty);
         }
-        let shape = if i % 41 == 0 {
-            "ContractValue"
-        } else {
-            "Input"
+        let shape = match i % 41 {
+            0 => "ContractValue",
+            1 => "ContractJson",
+            2 => "dispatch_source",
+            3 => "Sources",
+            4 => "Dup",
+            _ => "Input",
         };
         let row = b.record(shape, &[(key, ty)]);
         let source = b.source("invoke", &[row], row);
@@ -136,10 +140,32 @@ fn main() {
             "",
             &value,
         );
-        b.source(&format!("read{seed}"), &[ty], row);
-        let p = b.plan();
+        let flags = if i % 5 == 0 {
+            // Distinct anonymous rows that normalize to the same spelling.
+            // Alternate return-only, competing and wrapped failures.
+            let ret = b.record("", &[(key, ty)]);
+            let arg = b.record("", &[("other", ty)]);
+            let nested = b.list(ret);
+            let result = if i % 3 == 2 { nested } else { ret };
+            let first = if i % 3 == 0 { ty } else { arg };
+            b.source(&format!("read{seed}"), &[first], result);
+            [6, 7, 14, 15][(seed >> 8) as usize % 4]
+        } else {
+            b.source(&format!("read{seed}"), &[ty], row);
+            seed & 15
+        };
+        if i % 41 == 4 {
+            b.record("Dup", &[("other", ty)]);
+        }
+        if i % 7 == 0 {
+            for token in ["param", "param.", "accent", "accent", &word] {
+                b.theme_entry(token, "", "#ffffff");
+            }
+        }
+        let ready = b.finish().unwrap();
+        let p = &ready;
         let extras = [word.clone()];
-        for (index, mode) in [18, 19, seed & 15, 16, 17, 20].into_iter().enumerate() {
+        for (index, mode) in [18, 19, flags, 16, 17, 20].into_iter().enumerate() {
             let opts = RustOptions {
                 value_crate: if mode & 1 == 1 {
                     ValueCrate::Plan
@@ -168,6 +194,9 @@ fn main() {
                 Ok(s) => s,
                 Err(s) => {
                     refused[index] += 1;
+                    if s.ends_with(" is a record with no shape name") {
+                        anonymous_refusals += 1;
+                    }
                     s
                 }
             };
@@ -204,5 +233,7 @@ fn main() {
             eprintln!("checked {inputs} plans");
         }
     }
+    assert!(inputs < 1000 || anonymous_refusals > 0);
+    println!("anonymous refusals {anonymous_refusals}");
     println!("refusals {refused:?}\nwriter calls {checks}\nplans {inputs}");
 }

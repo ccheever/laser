@@ -3,8 +3,12 @@
 The interface follows the [core plan](../PLAN.md). See [coverage](coverage.csv) for implemented scope. Use
 `RUST_TREE=... ./check.sh` with the Laser and Cargo environment from
 [PORTING](../../../PORTING.md). Use `./check.sh build` without Rust or
-`./check.sh bench` for paired timing. The full check includes the five
-default kmutate samples. Run just those with `./check.sh mutations`.
+`./check.sh bench` for paired timing. The full check reruns the default
+40-fault kmutate sample of all 13 K files (`./check.sh mutations` runs
+just those) and requires the committed tables of every possible fault
+in [oracle/mutations/full](oracle/mutations/full) to match the current
+sources, with survivors exactly [the ledger](mutation-survivors.tsv).
+See [the audit response](AUDIT-RESPONSE.md).
 
 | Rust | K | Owner |
 |---|---|---|
@@ -123,8 +127,10 @@ is confined to InputKind tag operations. The adapter checks Rust test
 sources against the reference. See [the receipt](evidence.json) for pins,
 host, vector digests, test totals and mutation names.
 
-The oracle and benchmark drivers contain 1,939 lines including 331
-committed K vector lines. The adapter has 959 lines and check.sh has 69.
-These counts exclude tabular data and generated bindings. None contributes
-to ported coverage. The kmutate results are under [mutations](oracle/mutations).
-Each accepted change must match [the ledger](mutation-survivors.tsv).
+The oracle, generators and benchmark drivers contain 2,683 lines of
+Python, shell, Rust and JavaScript, and 1,430 lines of hand-written K
+tests and table drivers. The adapter has 1,102 lines and check.sh has 79.
+These counts exclude generated tables (`vectors`, `admissions`,
+`pending_cases` and the four `*corpus.lsrk` files) and bindings. None
+contributes to ported coverage. Each generated table is regenerated from
+the pinned Rust by the check and must equal the committed file.

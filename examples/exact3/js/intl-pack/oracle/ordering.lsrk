@@ -1,0 +1,19 @@
+// The first optional marker sorts before all mandatory ones. Both the
+// count and the ordered scan must exclude it with an empty calendar mask.
+fn test_jp_pack_optional_order() -> bool:
+	facets no_gc, fuel
+	var index: FixedArray[u8, 1800]=fixed_new()
+	index[0]=56
+	for i in 0..<55:
+		index[8+i*32]=as_u8(i+1)
+	var keep: FixedArray[u8, 545]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 400]=fixed_new()
+	if not jp_sink(index: index.as_slice(), edit order: order.as_mut_slice(), start: 0, n: 1): return false
+	let n=jp_pack(index: index.as_slice(), bank: b"", coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=395 or dst[9]!=55 or dst[10]!=1: return false
+	// A duplicate mandatory key exhausts the ordered scan before the count.
+	index[0]=2
+	index[8]=2
+	return jp_pack(index: index.as_slice(), bank: b"", coll: false, all: true, calendar: 0, keep: keep.as_slice(), edit ids: ids.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())==0

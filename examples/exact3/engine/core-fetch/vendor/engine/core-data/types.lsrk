@@ -118,6 +118,7 @@ record CdPoll:
 	period: u64
 	next: u64
 	seq: u64
+	has_marker: bool
 	marker: u64
 	timestamp: u64
 

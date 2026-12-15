@@ -15,7 +15,7 @@ The table identifies the K portions. See coverage.csv for the limits on each row
 
 | Rust item | K counterpart | State |
 |---|---|---|
-| viewport_list::enabled, retained | enabled, retained | Borrow platform and region/window facts |
+| viewport_list::enabled, retained | enabled, retained, ancestry | Walk parent and enclosing-arm tables and borrow pitch facts |
 | TOP, STABLE_CURSOR | WEB_VIEWPORT_TOP, WEB_VIEWPORT_STABLE_CURSOR | Immutable program bytes |
 | region | region_action, dependencies, region | Build computation and call, census interns flat functions |
 | dom, finish, preserve, adopt_rows | list_emit | Own ordered edits, hook refusals, adoption and journal program |
@@ -23,12 +23,12 @@ The table identifies the K portions. See coverage.csv for the limits on each row
 | Watches, new, is_empty, install, close, refresh | watches, topology_emit | Ordered set as a mask, own browser listener lifetimes in JS |
 | viewport_comparison, paint_guard | paint_source, query, comparison, paint_guard | Own operator selection, difference tests and reveal script |
 | viewport_rows::viewport_admit | admit | First rejected declaration and diagnostic, wall clock facts from timers |
-| preserve_viewport_rows | snapshot, resume | Retain original declaration by name across successful specialization |
-| platform_row | row_request, isolate, shared, row | Own shape, keys, validation and gate rendering |
+| preserve_viewport_rows | snapshot, resume, slot | Retain original declaration by name across successful specialization |
+| platform_row | row_request, isolate, shared, row, gate | Own shape, keys, validation and order of gate requests |
 | platform_wire | refresh, gated, wire | Own replay, sampling, transactional edits, delivery and retirement |
 | viewport_pointer::declared | declared | Borrow resource shape and source |
 | Sheet, css, marks, binding, style | pointer_emit, insert, membership | Own ordered CSS, marked sites, bindings and site/style pairs |
-| lower | resource, accept, passive, lower, relocate, bake, literal | Encode evaluator replies and plan visibility and baking deltas |
+| lower | resource, accept, choices, choice, passive, lower, relocate, bake, literal | Encode evaluator replies and plan visibility and baking deltas |
 | subscriber | subscriber | Own keyword selection, fallback and subscription program |
 | tests/support/repeated::app, reply, trace | Rust fixtures | Test owns files, response and engine trace |
 
@@ -43,20 +43,21 @@ executes the admitted pointer expressions. Both are K libraries in the
 native bypass. Their independent checks belong to their source crates.
 
 The Rust adapter owns the plan objects, Vec backing, field and comparison
-packing, the three sets of evaluator inputs and their derived values.
+packing and the evaluator call loop. K validates, appends and looks up
+the three encoded scalar replies for each derive in the lent storage.
 It still walks bindings, calls the kernel style bridge and declaration
 printer, applies plan changes, and runs the specialization closure.
-The windows K predicates decide membership and containment from Rust
-ancestry, pitch and prop inputs. The native bypass calls the shapes K
+K follows the packed parent and arm links. The windows K predicates
+use the resulting sites with the pitch and prop facts supplied by Rust. The native bypass calls the shapes K
 writer and the timers K wall-time functions. Rust still supplies scope
 inputs, census interning, source facts, gate expressions and baked values.
 The external painted set crosses the boundary through the public read
 accessors. K selects the read set, comparison or media request, and
 whole-value fallback. Browser consumption is outside this evidence.
 
-Production viewport code has 1,462 lines excluding dependencies. Scaffolding
-has 620 lines of adapter Rust, 183 of other Rust, 1,232 of Python, JavaScript
-and shell together, and 506 of oracle K. These counts exclude reproducers,
+Production viewport code has 1,589 lines excluding dependencies. Scaffolding
+has 680 lines of adapter Rust, 316 of other Rust, 1,423 of Python, JavaScript
+and shell together, and 668 of oracle K. These counts exclude reproducers,
 the temporary decimal compatibility helper, generated files, evidence,
 vectors and other groups' adapters read at build time.
 
@@ -87,15 +88,16 @@ never alternate linked and stock builds in one target directory.
   22 writer operations in turn to check that the comparison catches it.
 * `./check.sh mutations` samples three changes per production file with
   seed 1879. Each trial builds the changed module for Wasm and compares
-  the byte corpus, repeated inputs, field inputs and 21 private tests.
+  the byte corpus, repeated inputs, field inputs and 37 private tests.
   The full run also changes individual rejection tags in scratch and checks
-  them with all 21 private tests and the same Wasm inputs. See
+  them with all 26 private tests and the same Wasm inputs. See
   oracle/refusals.py for the scope and oracle/refusal-faults.json for
   source, line, original tag, replacement and outcome.
 * `./check.sh audit` runs the default kmutate sample on all nine modules
   with the strengthened private tests. `./check.sh recheck` replays the
   original survivors from oracle/audit, including each equivalent change
-  listed in mutation-survivors.tsv. It also runs the private K cases and
+  in the original sample. It separately seeds the ten changes described
+  in AUDIT-RESPONSE.md. It also runs the private K cases and
   three integration examples under repro on optimized, sanitizer, Pilot
   and Wasm builds. See oracle/audit.json for results.
 * `./check.sh harvest` replaces the corpus using the differential Rust
@@ -130,7 +132,9 @@ for each combination of flags, ID, extra bytes, metadata and refusal.
 This bounds the portable replay. Another 119 records exercise Rust
 fragments directly, including duplicate markers in retirement text.
 One additional whole-color guard comes from a stock Rust publication of
-oracle/color.contract. The 166 field strings are batched into one test. The full native run sees
+oracle/color.contract. Six further guards from the stock publisher and 29 comparison calls
+from the Rust formatter exercise the audit boundaries. The 198 field
+inputs are batched into one test. The full native run sees
 inputs outside these retained records. Neither this selection nor a
 bounded mutation sample proves all possible inputs.
 

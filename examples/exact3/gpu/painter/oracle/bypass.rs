@@ -1,9 +1,34 @@
 // These calls use the adapted crate's Rust API. The generated bindings
 // report a name only after the actual K invocation returned successfully.
 fn main() {
-    let red = Color { r: 255, g: 0, b: 0, a: 255 };
+    compare_atlas();
+    let red = Color {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
     assert_eq!(gpu_blur::premul_color(red), [1., 0., 0., 1.]);
     assert_eq!(glyph::run_premul_color(0, red), [1., 0., 0., 1.]);
+    let mut p = Painter::new(
+        exact_gpu_device::ShaderKey([7; 32]),
+        16,
+        exact_gpu_device::SubmissionId(1),
+    );
+    let mut replies = exact_gpu_device::reply_examples();
+    replies.push(exact_gpu_device::Reply {
+        submission: exact_gpu_device::SubmissionId(u64::MAX),
+        generation: u32::MAX,
+        body: exact_gpu_device::ReplyBody::PresentSkipped {
+            surface: exact_gpu_device::SurfaceId(97),
+        },
+    });
+    let _ = p.observe_replies(replies.clone());
+    assert_eq!(p.take_other_replies(), replies);
+    assert!(p.take_other_replies().is_empty());
+    let _ = p.observe_replies(replies);
+    p.reset_for_generation();
+    assert!(p.take_other_replies().is_empty());
     let path = Path::rect(-10., -10., 5e9, 5e9);
     assert_eq!(
         blur_samples(&path, 0., 4294967289, 4294967291),
@@ -117,16 +142,72 @@ fn main() {
         }),
     };
     let mut atlas = GlyphAtlasCache::new(32);
+    assert_eq!(glyph::glyph_upload_staging_bytes(&g.bitmap), 512);
     let _ = atlas.place(key, &g.bitmap, 1, &[]);
     assert!(atlas.insert_with(key, &mut Empty, 2, &[]).is_some());
     let mut raster_cache = std::collections::HashMap::from([(key, Some(g.bitmap.clone()))]);
     let (placed, decos) = glyph::prepare_doc([0., 0.], &doc, red, &mut Empty, &mut raster_cache);
     assert!(placed.is_empty() && decos.is_empty());
-    assert_eq!(raster_cache[&key].as_ref().unwrap().pixels, [255, 0, 255, 255]);
+    assert_eq!(
+        raster_cache[&key].as_ref().unwrap().pixels,
+        [255, 0, 255, 255]
+    );
     let clip = rasterize(&path, FillRule::NonZero, id, 4, 4);
     let Some(glyph::ClippedGlyph::Color { shade, .. }) = glyph::clip_glyph_to_mask(&g, &clip, 4, 4)
     else {
         panic!("missing color glyph")
     };
     assert_eq!(shade.sample(0, 0), [1., 0., 1., 1.]);
+}
+
+// Compare the public cache plus the encoder's admission and placement API.
+// Preserve every byte of the uploads. The size is an opaque float bit pattern.
+fn compare_atlas() {
+    struct Raster(GlyphBitmap);
+    impl GlyphRasterizer for Raster {
+        fn rasterize(&mut self, _: u32, _: u16, _: u32) -> Option<GlyphBitmap> {
+            Some(self.0.clone())
+        }
+    }
+    let mut atlas = GlyphAtlasCache::new(32);
+    let mut seed = 0xc481_12a3u32;
+    let sizes = [
+        0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc00001, 1, 0x41200000,
+    ];
+    let dims = [0, 1, 2, 7, 14, 16, 29, 30, 31, 32, 63, 64];
+    for i in 1u64..=512 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let key = GlyphKey {
+            face_index: seed % 3,
+            gid: ((seed >> 12) % 4) as u16,
+            size_bits: sizes[i as usize % sizes.len()],
+        };
+        let width = dims[(seed >> 24) as usize % dims.len()];
+        let height = dims[(seed >> 16) as usize % 10];
+        let color = seed & 2 != 0;
+        let mut raster = Raster(GlyphBitmap {
+            width,
+            height,
+            bearing_x: seed as i16,
+            bearing_y: (seed >> 16) as i16,
+            format: if color {
+                GlyphFormat::Rgba8
+            } else {
+                GlyphFormat::Alpha8
+            },
+            pixels: (0..width * height * if color { 4 } else { 1 })
+                .map(|j| (j ^ seed) as u8)
+                .collect(),
+        });
+        let flight = [i - 1, i.saturating_sub(2)];
+        let budget = atlas.planned_upload_bytes(key, &raster.0);
+        let first = atlas.place(key, &raster.0, i, &flight);
+        let second = atlas.insert_with(key, &mut raster, i, &flight);
+        let count = atlas.cached_count();
+        let uploads = atlas.take_uploads();
+        println!("atlas {i} {budget} {first:?} {second:?} {count} {uploads:?}");
+        if i % 91 == 0 {
+            atlas.clear();
+        }
+    }
 }

@@ -52,3 +52,50 @@ pub fn test_gc_events_state_legacy_release() -> bool:
 		if not gc_events_apply_pointer(src: sample, edit rows: a.as_mut_slice(), edit state: s, pl: 2, p: 0, slot: false): return false
 		if s.used!=0: return false
 	return true
+
+// The work counter: a shift charges each row moved, a search each probe
+// and the held reader each action or axis.
+pub fn test_gc_events_state_visits() -> bool:
+	var s=gc_events_fresh()
+	var rows: FixedArray[u32, 50]=fixed_new()
+	for i in 0..<8:
+		if not gc_events_append(edit rows: rows.as_mut_slice(), edit state: s, v: gc_events_row(kind: 0, pl: i, p: 0)): return false
+	if s.used!=40 or s.visits!=0: return false
+	if not gc_events_insert(edit rows: rows.as_mut_slice(), edit state: s, i: 5, v: gc_events_row(kind: 0, pl: 9, p: 0)): return false
+	if s.used!=45 or s.visits!=7 or rows[5]!=0 or rows[6]!=9 or rows[11]!=1: return false
+	if not gc_events_remove(edit rows: rows.as_mut_slice(), edit state: s, i: 5): return false
+	if s.used!=40 or s.visits!=14 or rows[6]!=1: return false
+	let miss=gc_events_find(src: b"", edit rows: rows.as_mut_slice(), edit state: s, v: gc_events_row(kind: 0, pl: 9, p: 0))
+	if miss.found or miss.i!=40 or s.visits!=17: return false
+	let hit=gc_events_find(src: b"", edit rows: rows.as_mut_slice(), edit state: s, v: gc_events_row(kind: 0, pl: 4, p: 0))
+	if not hit.found or hit.i!=20 or s.visits!=18: return false
+	var h=gc_events_fresh()
+	var r=gc_events_start()
+	var held: FixedArray[u32, 30]=fixed_new()
+	let src=b"\x01\x00\x00\x00P\x01\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x00\x00\x00"
+	if not gc_events_held(src:, edit r:, edit rows: held.as_mut_slice(), edit state: h): return false
+	return h.visits==2 and h.used==15 and r.pos==src.len
+
+// Held and buffered names are text: a frame with an invalid UTF-8 action,
+// axis or press name is refused at the name's length prefix.
+fn gc_events_test_bad_name(frame: Slice[u8], at: u32) -> bool:
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var order: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let res=gc_input_admit(src: frame, tick: 0, fold: false, fault: 0, queued: 0, cleared: 0, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if res.status!=3 or res.at!=at or res.length!=0: return false
+	return gc_sim_holding(src: frame, tick: 0, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==GC_EVENTS_BAD
+
+pub fn test_gc_events_state_text_names() -> bool:
+	// Held: one player with action "\xff"; no presses, contacts, anchors or queue.
+	if not gc_events_test_bad_name(frame: b"\x01\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", at: 9): return false
+	// Held: one player with axis "\x80" at (0, 0).
+	if not gc_events_test_bad_name(frame: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x80\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", at: 13): return false
+	// Presses: player 0 pressed "\xc0" at tick 0.
+	if not gc_events_test_bad_name(frame: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\xc0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", at: 9): return false
+	// The same frames with valid names are admitted.
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var order: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let ok=gc_input_admit(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x61\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", tick: 0, fold: false, fault: 0, queued: 0, cleared: 0, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return ok.status==0

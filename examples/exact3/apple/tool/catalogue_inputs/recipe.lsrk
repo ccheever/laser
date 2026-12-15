@@ -1,0 +1,49 @@
+// The sizing pass leaves the output private even on a short loan.
+record AtCiCursor:
+	n: u64
+	write: bool
+
+fn at_ci_add(edit c: AtCiCursor, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	if c.write:
+		let pos=as_u32(c.n)
+		for i in 0..<s.len: dst[pos+i]=s[i]
+	c.n+=as_u64(s.len)
+
+fn at_ci_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len>dst.len: return -as_i64(s.len)
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+fn at_ci_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn at_ci_prefix(a, b: Slice[u8]) -> bool:
+	return a.len>=b.len and a.eq_at(0,b)
+
+const AT_CI_RELEASE: Slice[u8]=b"toolchain/device/release.toml"
+const AT_CI_REMAP: Slice[u8]=b"toolchain/device/remap-rustc"
+const AT_CI_LOADER: Slice[u8]=b"DYLD_FALLBACK_LIBRARY_PATH"
+const AT_CI_DEVICE: Slice[u8]=b"aarch64-apple-ios"
+const AT_CI_SIM: Slice[u8]=b"aarch64-apple-ios-sim"
+
+@export_abi
+pub fn at_catalogue_literal(index: u32, edit dst: Slice[u8]) -> i64:
+	if index==0: return at_ci_copy(AT_CI_RELEASE, edit dst:)
+	if index==1: return at_ci_copy(AT_CI_REMAP, edit dst:)
+	if index==2: return at_ci_copy(AT_CI_LOADER, edit dst:)
+	if index==3: return at_ci_copy(b"set CARGO_BUILD_JOBS to a nonzero integer or default", edit dst:)
+	return 0
+
+@export_abi
+pub fn at_catalogue_target(simulator: bool, edit dst: Slice[u8]) -> i64:
+	if simulator: return at_ci_copy(AT_CI_SIM, edit dst:)
+	return at_ci_copy(AT_CI_DEVICE, edit dst:)
+
+@export_abi
+pub fn at_catalogue_declared(name: Slice[u8]) -> bool:
+	if at_ci_equal(a: name,b: b"ICU4X_DATA_DIR"): return true
+	if at_ci_equal(a: name,b: b"LIBC_BUILD_VERBOSE"): return true
+	if at_ci_equal(a: name,b: b"RUSTC_BOOTSTRAP"): return true
+	return at_ci_equal(a: name,b: b"RUST_LIBC_UNSTABLE_FREEBSD_VERSION")

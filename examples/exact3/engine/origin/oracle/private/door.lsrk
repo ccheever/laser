@@ -52,3 +52,24 @@ pub fn test_eo_ticket_width_and_precedence() -> bool:
 	if eo_admit(log: log.as_slice(), ticket: t+1, owner: 0, kind: 3, answer: 1, has_op: true, epoch: 0, counter: 0)!=1: return false
 	if eo_admit(log: log.as_slice(), ticket: t, owner: 0, kind: 3, answer: 1, has_op: true, epoch: 0, counter: 0)!=2: return false
 	return eo_admit(log: log.as_slice(), ticket: t, owner: 1, kind: 3, answer: 1, has_op: true, epoch: 0, counter: 0)==3
+
+@export_abi
+pub fn test_eo_ticket_pages() -> bool:
+	if eo_ticket_page(EO_FIRST-1)!=0xffffffffffffffff or eo_local(EO_FIRST-1)!=0: return false
+	if eo_ticket_page(EO_FIRST)!=0 or eo_local(EO_FIRST)!=EO_FIRST: return false
+	if eo_ticket_page(EO_FIRST+255)!=0 or eo_ticket_page(EO_FIRST+256)!=1: return false
+	if eo_local(EO_FIRST+256)!=EO_FIRST or eo_global(page: 1, local: EO_FIRST)!=EO_FIRST+256: return false
+	if eo_global(page: 0, local: EO_FIRST-1)!=0 or eo_global(page: 0, local: EO_FIRST+256)!=0: return false
+	if eo_global(page: 0xffff0000000000, local: EO_FIRST)!=0: return false
+	if eo_global(page: 0xfffeffffffffff, local: EO_FIRST+255)!=0xffffffffffffffff: return false
+	let n=EO_FIRST+858993460
+	return eo_global(page: eo_ticket_page(n), local: eo_local(n))==n
+
+@export_abi
+pub fn test_eo_unpublished_slot() -> bool:
+	var log: FixedArray[u64, 11]=fixed_new()
+	log[0]=6
+	log[6]=3
+	if eo_lookup(log: log.as_slice(), ticket: EO_FIRST+1)!=0: return false
+	log[0]=11
+	return eo_lookup(log: log.as_slice(), ticket: EO_FIRST+1)==6

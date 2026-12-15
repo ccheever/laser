@@ -129,3 +129,19 @@ pub fn ibx_actor_closed(edit state: Slice[u64]) -> bool:
 pub fn ibx_actor_meta(state: Slice[u64], field: u32) -> u64:
 	if state.len!=6 or field>=6: return 18446744073709551615
 	return state[field]
+
+// Retire a one-shot label when its timer leaves the active set. Repeating
+// timers lend the same label again, even when the clock is saturated.
+pub record IbxDelivery:
+	slot: u64
+	id: u64
+	deadline: i64
+	period: i64
+	keep: u32
+
+@export_abi
+pub fn ibx_delivery(due: Slice[u64]) -> IbxDelivery:
+	if due.len!=4: return IbxDelivery(slot: 0,id: 0,deadline: 0,period: 0,keep: 0)
+	var keep: u32=0
+	if due[3]!=0: keep=1
+	return IbxDelivery(slot: due[0],id: due[1],deadline: as_i64(due[2]),period: as_i64(due[3]),keep:)

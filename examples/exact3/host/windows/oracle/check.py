@@ -1,7 +1,7 @@
 import os, json, platform, subprocess, re, shutil, sys
 from pathlib import Path
 from startup import startup
-from bypass import bypass
+from bypass import bypass, trace_calls
 from recheck import joined, suite
 d = Path(os.environ["TMPDIR"])
 laser = os.environ["LASER"]
@@ -63,6 +63,7 @@ results["vectors"]=len(vectors)
 samples = startup(window,tree,d,run)
 assert samples==json.loads(Path("oracle/startup.json").read_text()), "startup traces changed"
 results["startup"]=len(samples)
+results["stock_missing_calls"]=trace_calls(window,tree,d,run,samples,baseline,stock=True)
 code=joined()
 (d/"win.lsrk").write_text(code)
 replay=suite(vectors,samples)
@@ -77,7 +78,10 @@ build=json.loads(run(laser,"build",d/"win.lsrk","--static-lib",d/"libwin.a","--r
 results["rung1"]={"approved":build["lean_approved"],"residual":build["lean_total"]-build["lean_approved"]}
 run(laser,"build",d/"cases.lsrk","--release","--lean","--target=wasm32","-o",d/"win.wasm")
 results["wasm"]=int(run("node","oracle/wasm.js",d/"win.wasm"))
+assert results["wasm"]==results["rung2"]["passed"]
 seeds=[("return 16","return 10"),("if not windows","if windows"),("prev==6 and leave","prev==5 and leave"),("return 11","return 10"),("flags&2","flags&4"),("return 12","return 10"),("return 18","return 10"),("a!=0","a==0"),("i32_to_f64(value)","i32_to_f64(0)")]
+seeds += [("and not stale and visible:", "and not stale:"),
+          ("i32_to_f64(value)", "u32_to_f64(as_u32(value))")]
 seeds += [("cannot read ", "read "), ("usage:", "usage!"), ("rebuild ", "build "),
           ("on Windows", "on Linux"), ("return 6+prev","return 5+prev")]
 for a,b in seeds:
@@ -94,6 +98,7 @@ assert startup(window,tree,d,run)==samples
 log=cargo()
 results["integration"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",log)))
 assert passing(log)==baseline and results["integration"]==len(baseline)
+results["ffi_returns"]=trace_calls(window,tree,d,run,samples,baseline)
 results["bypass"]=bypass(window,tree,d,run,samples)
 (d/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 print("Evidence written to", d/"evidence.json", flush=True)

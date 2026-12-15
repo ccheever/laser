@@ -194,3 +194,37 @@ The three small probes still fail on this pin. The loan, callback and
 import checks exit with codes 1, 2 and 2 respectively and the same
 diagnostics as on 378c10b8. New support for cross-file calls does
 not extend the public record form to the boolean field in this probe.
+
+## Audit follow-up on 91ed8193
+
+The packed standalone session still lends one u32-indexed array of
+56-word rows. The new row check prevents overflow, and insert refuses
+a full loan before writing the row. The integrated order path uses
+sibling ordinals independently of the size and sparsity of that array.
+The algorithm needs only a projection of the current list. It no
+longer allocates a packed row for every unrelated slot.
+
+### style/state.rs
+
+The K cursor controls the slot sequence, field order and scalar text.
+The adapter still calls Rust Debug for six values in oracle/adapter/state.rs.
+Those are the dependency record, keyword counts, refusal, text string,
+box style and text style. The output must match the pinned Rust Debug
+implementations byte for byte, including escapes and nested fields.
+The K session has compact contributions and handles for those values,
+so a complete writer also needs access to the full nested fields and
+the formatter for every type reached through them. The 35-line file
+stays partial. The stable pointer vectors in oracle/tree.rs and the
+public trace in oracle/adapter/calls.rs check the current division.
+
+### Update 5 probe results
+
+On 91ed8193 the stored slice, callback and imported boolean record
+still fail with exit codes 1, 2 and 2. The stored view now also emits
+LSR0105 at line 7, followed by LSR1001 at line 2. The import diagnostic
+now permits f32 and f64 alongside fixed-width integers. The boolean
+probe still fails with the diagnostic below.
+
+```
+consumer.lsrk: K line 1: $SCRATCH/repros/fields.lsrk: K line 2: public record fields require a fixed-width integer, f32 or f64
+```

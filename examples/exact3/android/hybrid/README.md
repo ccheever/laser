@@ -7,6 +7,20 @@ covers the field group. [Navigation](navigation/coverage.csv) and
 each other group track their own rows. The coordinator combines these
 files by Rust path.
 
+## Verified scope
+
+All 14 groups passed the combined check on compiler `335a4d45`.
+Of 74 files, 36 reached rung 2. These include six complete source
+files, 24 partial source files and six replayed test files. The
+remaining two platform bridges and 36 test files are at rung 0.
+The [results by group](research.md#combined-results-on-compiler-update-6)
+separate the portable comparisons from the Rust adapter tests.
+
+The complete sources cover fields, clipboard, navigation entries,
+JNI measurement, layout motion and symbols. The session, engine,
+snapshot and platform owners still supply parts of the other paths.
+There is no Cargo dependent to exercise this package at rung 3.
+
 ## Public interface
 
 The table is the target interface across all build selections. Only the
@@ -174,16 +188,16 @@ The mapped K functions decide how to service the calls.
 | flight | `FlightState` | `AhFlightState` | Single publication loan |
 | flight | `FlightState::is_in_flight` | `ah_flight_is_in_flight` | Single publication loan |
 | flight | `FlightState::seq` | `ah_flight_seq` | Single publication loan |
-| flight | `Session::flight_state` | `ah_flight_flight_state` | Single publication loan |
-| flight | `Session::in_flight_seq` | `ah_flight_in_flight_seq` | Single publication loan |
+| flight | `Session::flight_state` | `AhFlightState` | Single publication loan |
+| flight | `Session::in_flight_seq` | `ah_flight_step` operation 10 | Single publication loan |
 | flight | `Session::has_pending_revision` | `ah_flight_has_pending_revision` | Single publication loan |
 | flight | `Session::acknowledge_delta` | `ah_flight_acknowledge_delta` | Single publication loan |
 | flight | `Session::refuse_delta` | `ah_flight_refuse_delta` | Single publication loan |
-| flight | `Session::acknowledge_in_flight` | `ah_flight_acknowledge_in_flight` | Single publication loan |
+| flight | `Session::acknowledge_in_flight` | `ah_flight_step` operations 5 and 2 | Single publication loan |
 | flight | `Session::take_delta` | `ah_flight_take_delta` | Single publication loan |
-| flight | `Session::take_and_acknowledge_delta` | `ah_flight_take_and_acknowledge_delta` | Single publication loan |
-| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_set_seed_eager_ack_for_test` | Single publication loan |
-| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_set_seed_skip_encoder_reset_on_refuse_for_test` | Single publication loan |
+| flight | `Session::take_and_acknowledge_delta` | `ah_flight_step` operations 1, 5 and 2 | Single publication loan |
+| flight | `Session::set_seed_eager_ack_for_test` | `ah_flight_step` operation 6 | Single publication loan |
+| flight | `Session::set_seed_skip_encoder_reset_on_refuse_for_test` | `ah_flight_step` operation 7 | Single publication loan |
 | core_engine | `check_colour_boot_admission` | `ah_core_engine_check_colour_boot_admission` | Session engine, loader and shown identity |
 | lib | `deadlines` | `ah_deadlines_*` | Session engine, loader and shown identity |
 | lib | `dialogs` | `ah_dialogs_*` | Session engine, loader and shown identity |
@@ -402,7 +416,9 @@ check recreates its scratch package under CARGO_TARGET_DIR, verifies the
 Rust vectors and writes [evidence.json](evidence.json) on success.
 Run one mode at a time per target directory. The combined check
 probes the shared declarations, builds the groups in manifest order
-and runs each landed group's check in a scratch copy. Group evidence
+and runs each landed group's check in a scratch copy. Two checks
+can overlap. The Cargo workspace is locked throughout its use and
+results are collected in manifest order. Group evidence
 belongs to the group's writer. Type requests and integration failures
 are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 
@@ -418,8 +434,10 @@ are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 The JVM mode needs Java 17 or newer, Kotlin with its standard library,
 and Android platform 36. Set ANDROID_HOME to the SDK root and KOTLINC
 to the compiler executable. It writes the Cargo log and results under
-`$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and jvm.json. No
-device test is selected in this mode.
+`$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and, on success, jvm.json. No
+device test is selected in this mode. The [disabled Back fixture](research.md#disabled-back-control)
+fails in the pinned Rust package and stops the optional JVM check
+before the predictive Back Kotlin assertions.
 
 The oracle uses the Android image flags plus the Shop configuration in
 `build.sh`. Cargo examples link the original library. Only the adapter
@@ -436,7 +454,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,142 Python,
+script. Replay tests use 226 K lines. The parent driver uses 1,169 Python,
 95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
 credit. The four field implementation files total 222 K lines.

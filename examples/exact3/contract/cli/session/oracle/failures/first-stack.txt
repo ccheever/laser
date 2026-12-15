@@ -1,0 +1,5 @@
+
+running 1 test
+test stack_depth::deep_whens_fit_a_small_stack ...
+thread '<unknown>' (1027629802) has overflowed its stack
+fatal runtime error: stack overflow, aborting

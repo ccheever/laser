@@ -101,4 +101,6 @@ def install(src):
     span('        if !self.closed {\n            if self\n                .exchange(', '\n    }\n}\n\n#[cfg(test)]','''        let _=self.sw_retire(true,true);''')
     from .state import session,exchange
     from .wire import wire,receive,restart
-    return restart(receive(wire(exchange(session(src,here),here),here),here),here)
+    src=restart(receive(wire(exchange(session(src,here),here),here),here),here)
+    # Project the K record at the call site. The host retains no mirror.
+    return src.replace('self.at,','self.live(),').replace('self.replaying','self.session.replay != 0')

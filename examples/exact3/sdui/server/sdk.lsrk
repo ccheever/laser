@@ -107,3 +107,10 @@ pub fn ss_validate_first_party_url(url: Slice[u8], dev: bool) -> u32:
 	if dev and loopback:
 		if base_compare(a: scheme, b: b"http")==0 or base_compare(a: scheme, b: b"ws")==0: return 0
 	return 2
+
+@export_abi
+pub fn ss_url_message(code: u32,edit dst: Slice[u8]) -> u32:
+	if code==1: return vector_copy(edit dst:,pos: 0,s: b"invalid URL characters")
+	if code==2: return vector_copy(edit dst:,pos: 0,s: b"FirstParty X3RS requires https:// or wss:// in production")
+	if code==3: return vector_copy(edit dst:,pos: 0,s: b"invalid or missing host")
+	return 0

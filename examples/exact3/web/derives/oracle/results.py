@@ -4,16 +4,32 @@ import os
 from pathlib import Path
 import re
 
+def targets(output):
+    return re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]
+
 def totals(output):
-    parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]
     counts=[]
-    for part in parts:
+    for part in targets(output):
         sums=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
         if sums:counts.append(tuple(map(int,sums[-1])))
     return dict(zip(('passed','failed','ignored'),map(sum,zip(*counts)))) if counts else {}
 
 def names(log):
-    return sorted(set(re.findall(r'(?m)^test (.+) \.\.\. FAILED$',log)))
+    # Trace writes from a second test can split a progress line mid-name.
+    # The terminal failure lists are emitted after all workers have joined.
+    cases=set()
+    for part in targets(log) or [log]:
+        summaries=list(re.finditer(r'(?m)^test result: (\w+)\. \d+ passed; (\d+) failed;',part))
+        if summaries and int(summaries[-1][2])==0:
+            continue
+        if summaries:
+            part=part[:summaries[-1].start()]
+        block=re.search(r'(?m)^failures:\n((?:    [^\n]+\n)+)\n\Z',part)
+        if block:
+            cases.update(name.strip() for name in block[1].splitlines())
+        else:
+            cases.update(re.findall(r'(?m)^test (.+) \.\.\. FAILED$',part))
+    return sorted(cases)
 
 def collect(work):
     summary={}
@@ -31,6 +47,10 @@ def collect(work):
             calls=entry.pop('calls')
             trace.write_text(json.dumps(calls,indent=2,sort_keys=True)+'\n')
             entry['trace']=str(trace)
+            if name in ('focused','fixtures'):
+                tests=set(re.findall(r'(?m)^test (\S+) \.\.\. ',log))
+                assert len(tests)==entry['passed'] and entry['ignored']==0,(name,tests)
+                entry['no_direct_call']=sorted(tests-set(calls))
             entry['observed']=len(calls)
             entry['invocations']=sum(sum(row.values()) for row in calls.values())
     return summary
@@ -42,6 +62,9 @@ def verify(summary):
     for name in ['focused','fixtures']:
         calls=json.loads(Path(summary[name]['trace']).read_text())
         if name=='focused':
+            assert summary[name]['no_direct_call']==[
+                'derive::tests::cache_leaves_distinguish_signed_zero_and_retain_nan',
+                'leaf_updates::tests::only_passive_resource_items_elide_scopes_in_release']
             expected={
                 'derives_reference::cache_template':'web_derive_emit',
                 'derives_reference::modal_plan':'web_derives_validation',
@@ -52,14 +75,44 @@ def verify(summary):
             }
             for test,fn in expected.items():assert calls[test][fn]>0,(test,fn)
         else:
+            assert summary[name]['no_direct_call']==[
+                'runner_refuses_the_derive_before_releasing_a_command']
             for case in ['modal_and_root_numeric_derive_publish','initializer_helper_bytes_are_selected_only_with_activation_inputs','activation_initializers_publish_in_runner_order']:
                 assert calls[case],case
     return [name for name,entry in summary.items() if entry['exit'] or entry['failed']]
+
+def compare_failures(summary):
+    lead=Path('../oracle/failures/stock-exact-static-web.txt')
+    web=[e for name,e in summary.items() if name.startswith('web')]
+    totals={k:sum(e[k] for e in web) for k in ('passed','failed','ignored')}
+    totals['targets']=sum(e['command'].count('--test ') for e in web)
+    failed=set(case for e in web for case in e.get('failures',[]))
+    info=dict(integration_tests=totals)
+    if lead.is_file():
+        known=set(names(lead.read_text()))
+        info.update(lead_log=str(lead), also_in_lead_stock=len(failed & known),
+                    absent_from_lead_stock=sorted(failed-known))
+    if 'stock-routes' in summary:
+        info['same_routes_failures']=summary['dependent']['failures']==summary['stock-routes'].get('failures',[])
+        def diagnostics(run):
+            log=Path(summary[run]['failure']).read_text()
+            matches=dict(re.findall(r"(?m)^thread '([^']+)' .*panicked at ([^\n]+\n[^\n]+)",log))
+            return {case:matches.get(case) for case in summary[run]['failures']}
+        if summary['stock-routes']['exit']:
+            stock=diagnostics('stock-routes')
+            linked=diagnostics('dependent')
+            info['same_routes_panic_sites_and_first_lines']=all(stock.values()) and stock==linked
+    return info
 
 if __name__=='__main__':
     work=Path(os.environ['TMPDIR'])
     evidence=Path('evidence.json')
     data=json.loads(evidence.read_text())
+    import compare
+    data['rung2']['stock_crate']=json.loads((work/'stock-vectors.json').read_text())
+    data['publications']=compare.verify()
     data['rung3']=collect(work)
+    data['comparison']=compare_failures(data['rung3'])
+    print(data['comparison'])
     evidence.write_text(json.dumps(data,indent=2)+'\n')
     print('Nonzero runs',verify(data['rung3']))

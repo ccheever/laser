@@ -6,6 +6,7 @@ fn draft(capacity: usize, mut fill: impl FnMut(&mut [u8]) -> i64) -> Checked<Str
         match fill(&mut dst) {
             -1 => dst.resize(dst.len().max(8).checked_mul(2).unwrap(), 0),
             n if n >= 0 => {
+                observe_call();
                 dst.truncate(n.try_into().unwrap());
                 return Ok(String::from_utf8(dst).unwrap());
             }
@@ -42,36 +43,32 @@ pub(crate) fn each_runtime(plan: &Plan, source: &str, flat: bool) -> Checked<Str
     let mut dst = vec![0; source.len() + 128];
     let n =
         web_resource_each_runtime(source.as_bytes(), flat as u8, scoped as u8, &mut dst).unwrap();
+    observe_call();
     if n < 0 {
-        let anchor = [
-            "rows,key,emit)",
-            "key(v)",
-            "return emit(v,id+':'+ordinal);",
-            "function each(",
-            "return emit(v,id+':'+ordinal,site);",
-        ][(-4 - n) as usize];
-        return Err(format!(
-            "event attachment needs exactly one {anchor:?} hook; restore the DOM attachment seam"
-        ));
+        return Err(draft(140, |dst| {
+            web_resource_hook_error((-n).try_into().unwrap(), dst).unwrap()
+        })?);
     }
     dst.truncate(n.try_into().unwrap());
     Ok(String::from_utf8(dst).unwrap())
 }
 
 pub(crate) fn repeat_keys_qualified(plan: &Plan, instances: bool, session_selection: bool) -> bool {
-    let owned = plan.slots.iter().filter(|s| s.owner.is_some());
-    web_resource_repeat_keys_qualified(
-        instances as u8,
-        session_selection as u8,
-        (!plan.component_uses.is_empty()) as u8,
-        crate::routes::joined(plan) as u8,
-        crate::expr::indexed(plan) as u8,
-        crate::bindings::scoped(plan) as u8,
-        plan.component_def_frames.iter().any(|f| f.slots.len > 0) as u8,
-        owned.clone().next().is_some() as u8,
-        owned.clone().any(|s| sources::delayed(plan, s)) as u8,
-    )
-    .unwrap()
+    probe(3, |i| match i {
+        0 => instances,
+        1 => session_selection,
+        2 => !plan.component_uses.is_empty(),
+        3 => crate::routes::joined(plan),
+        4 => crate::expr::indexed(plan),
+        5 => crate::bindings::scoped(plan),
+        6 => plan.component_def_frames.iter().any(|f| f.slots.len > 0),
+        7 => plan.slots.iter().any(|s| s.owner.is_some()),
+        8 => plan
+            .slots
+            .iter()
+            .any(|s| s.owner.is_some() && sources::delayed(plan, s)),
+        _ => unreachable!(),
+    })
 }
 
 fn runtime_patch(phase: u8, src: &str, action: &str) -> Checked<String> {
@@ -91,4 +88,36 @@ fn pack(args: &[&str]) -> Vec<u8> {
 
 pub(crate) fn resource_failure(code: u32) -> String {
     draft(96, |dst| web_resource_failure(code, dst).unwrap()).unwrap()
+}
+
+fn fragment(code: u32, args: &[&str]) -> Checked<String> {
+    let fields = pack(args);
+    draft(fields.len() + 64, |dst| {
+        web_resource_fragment(code, &fields, dst).unwrap()
+    })
+}
+
+// Test-only evidence. Write at most one observation per test thread
+// after a successful call into the generated ABI.
+pub(crate) fn observe_call() {
+    thread_local! {
+        static FIRST: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    }
+    if !FIRST.with(|v| v.replace(false)) {
+        return;
+    }
+    let Some(path) = std::env::var_os("RESOURCE_TRACE") else {
+        return;
+    };
+    let thread = std::thread::current();
+    let Some(name) = thread.name() else {
+        return;
+    };
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .unwrap();
+    file.write_all(format!("{name}\n").as_bytes()).unwrap();
 }

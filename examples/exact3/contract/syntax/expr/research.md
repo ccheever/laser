@@ -262,3 +262,18 @@ the second archive. The native and Wasm build without RUST_TREE
 produced identical joined source and Wasm bytes to the full check.
 All 382 three-arm tests passed. Wasm matched 2,165 observations,
 215 grammar cases, 88 surface cases and 1,016 seeded cases.
+
+The full check retained the hashes of all 66 archived group files.
+All 33 targeted mutations failed their required cases. The native
+audit matched 82 directed cases and 1,200,000 mixed inputs including
+998,354 refusals. The original Rust header substitution was detected
+directly and inside view_rest_let. All 38 probes passed one million
+comparisons apiece and detected their early returns. The additional
+million UTF-8 comparisons passed. Cargo passed 167 syntax tests and
+one contract-validate test, with all ten test files and the inline
+module unchanged from the pin.
+
+The separate kmutate sweep rejected two samples per file, 32 in
+total with zero timeouts. Its sample in flow.lsrk at line 85
+independently caught the differing-byte mutation at surface_82.
+The per-file record is in oracle/mutations.tsv.

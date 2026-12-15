@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export CARGO_PROFILE_RELEASE_LTO=false
 cd "$(dirname "$0")"
 : "${CARGO_TARGET_DIR:?Set CARGO_TARGET_DIR to a build directory outside the sources}"
 mkdir -p "$CARGO_TARGET_DIR/delivery/tmp"

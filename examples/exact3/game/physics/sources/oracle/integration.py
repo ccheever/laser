@@ -50,6 +50,8 @@ def integrated(run,evidence):
             for status in ['ok','FAILED','ignored']} for tier in sorted(set(t for t,_,_,_ in cases))}
         print(label,'failures',list(failures),flush=True)
         return cases,failures
+    from binding_probe import observe
+    expected=observe(overlay.game,run)
     overlay.adapter()
     game=overlay.game
     for sub in ('2d','3d','sources'):
@@ -70,6 +72,15 @@ def integrated(run,evidence):
     evidence['same_outcomes_and_assertions']=bool(stock[0]) and stock==bridged
     from skip import challenges
     challenges(game,overlay.base/"target/ps_audit/adapter.log",evidence)
+    assert observe(game,run)==expected
+    evidence['binding_reference']=expected
+    scratch={key for key in expected if key.startswith("scratch_")}
+    assert len(scratch)==3 and len(expected)==11
+    for entry,affected in [('ps_check_binding',set(expected)-scratch-{'valid'}),('ps_scratch',scratch)]:
+        skipped=observe(game,run,skip=entry)
+        changed=[key for key in expected if expected[key]!=skipped[key]]
+        assert set(changed)==affected,(entry,changed)
+        evidence['skip'][entry]=dict(binary='ps_binding',failed=changed)
     print('Matching cases and assertions:',evidence['same_outcomes_and_assertions'])
     return evidence['same_outcomes_and_assertions'] and all(
         row['exit']==0 and row['passed'] for row in evidence['commands'] if 'suite' in row)

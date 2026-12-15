@@ -135,3 +135,78 @@ pub fn test_cs_walk_slots_and_end() -> bool:
   var tmpl=cs_scoped_operands(root: 5)
   let lit=cs_walk_next(edit cur: tmpl, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice().take(1))
   return not lit.present and tmpl.front==1
+
+// Only a Variant pattern (tag 0) binds names; a Wildcard arm does not,
+// whatever cell follows its row.
+pub fn test_cs_walk_arm_pattern_kind() -> bool:
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 13]=fixed_new()
+  for i in 0..<13: cells[i]=44
+  rows[0]=81
+  rows[2]=0
+  rows[3]=3
+  cells[0]=1
+  cells[1]=9
+  rows[4]=80
+  rows[5]=2
+  rows[6]=3
+  rows[7]=3
+  rows[8]=80
+  rows[9]=0
+  rows[10]=6
+  rows[11]=9
+  cells[6]=4294967295
+  cells[7]=5
+  cells[8]=12
+  rows[12]=81
+  rows[14]=9
+  rows[15]=12
+  cells[9]=2
+  cells[10]=9
+  let wild=cs_walk_arm(arm: 0, rows: rows.as_slice(), cells: cells.as_slice())
+  if not wild.present or wild.value!=9 or wild.slot!=1 or wild.binds.names!=CS_NONE: return false
+  let named=cs_walk_arm(arm: 3, rows: rows.as_slice(), cells: cells.as_slice())
+  return named.value==9 and named.slot==10 and named.binds.names==12 and named.binds.index==CS_NONE
+
+// Expr::Match (tag 15) yields subject, then some with var bound, then
+// none with nothing bound.
+pub fn test_cs_walk_match_operands() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  rows[0]=58
+  rows[1]=15
+  rows[3]=5
+  cells[0]=1
+  cells[1]=7
+  cells[2]=2
+  cells[3]=3
+  var cur=cs_scoped_operands(root: 0)
+  let a=cs_walk_next(edit cur:, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  let b=cs_walk_next(edit cur:, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  let c=cs_walk_next(edit cur:, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  let d=cs_walk_next(edit cur:, reverse: false, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice())
+  if a.value!=1 or a.single!=CS_NONE or b.value!=2 or b.slot!=2 or b.single!=7: return false
+  return c.value==3 and c.single==CS_NONE and not d.present
+
+// The root list is ID 2 and lists are not laid out contiguously, so the
+// preorder stack must read exactly that list's range.
+pub fn test_cs_walk_node_root_range() -> bool:
+  var ranges: FixedArray[u32, 6]=fixed_new()
+  var edges: FixedArray[u32, 7]=fixed_new()
+  var stack: FixedArray[u32, 4]=fixed_new()
+  edges[0]=9
+  edges[1]=8
+  edges[2]=21
+  edges[3]=22
+  edges[4]=7
+  edges[5]=30
+  edges[6]=31
+  ranges[1]=1
+  ranges[2]=5
+  ranges[3]=7
+  ranges[4]=2
+  ranges[5]=4
+  let w=cs_node_walk(root: 2, ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice())
+  return w.stack==2 and stack[0]==22 and stack[1]==21

@@ -1,0 +1,60 @@
+0 0 0 255 n0
+0 0 1 255 n0
+0 0 2 0 ssealed content has a digest
+0 0 3 0 n5169829891753205264
+0 0 4 0 n5169829891753205264
+0 1 0 0 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+0 1 1 0 bcontent uses its initialiser
+0 1 2 0 n12445157815893341432
+0 1 3 0 n12445157815893341432
+0 1 4 0 n12445157815893341432
+0 2 0 0 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+0 2 1 0 bcontent uses its initialiser
+0 2 2 0 ssealed content has a digest
+0 2 3 0 ssealed content has a digest
+0 2 4 0 ssealed content has a digest
+0 3 0 0 scontent initialisers
+0 3 1 0 bcontent uses its initialiser
+0 3 2 0 n12445157815893341432
+0 3 3 0 n12445157815893341432
+0 3 4 0 n12445157815893341432
+41 0 0 214 n0
+41 0 1 214 n0
+41 0 2 41 ssealed content has a digest
+41 0 3 41 n4043214357670791369
+41 0 4 41 n4043214357670791369
+41 1 0 41 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+41 1 1 41 bcontent uses its initialiser
+41 1 2 41 n14168237279122550638
+41 1 3 41 n14168237279122550638
+41 1 4 41 n14168237279122550638
+41 2 0 41 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+41 2 1 41 bcontent uses its initialiser
+41 2 2 41 ssealed content has a digest
+41 2 3 41 ssealed content has a digest
+41 2 4 41 ssealed content has a digest
+41 3 0 41 scontent initialisers
+41 3 1 41 bcontent uses its initialiser
+41 3 2 41 n14168237279122550638
+41 3 3 41 n14168237279122550638
+41 3 4 41 n14168237279122550638
+255 0 0 0 n0
+255 0 1 0 n0
+255 0 2 255 ssealed content has a digest
+255 0 3 255 n4752625398213991173
+255 0 4 255 n4752625398213991173
+255 1 0 255 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+255 1 1 255 bcontent uses its initialiser
+255 1 2 255 n913355416354450053
+255 1 3 255 n913355416354450053
+255 1 4 255 n913355416354450053
+255 2 0 255 sthe content resource `seal.Sample` is initialised by `computed` or `supplied`; remove its `insert_resource`
+255 2 1 255 bcontent uses its initialiser
+255 2 2 255 ssealed content has a digest
+255 2 3 255 ssealed content has a digest
+255 2 4 255 ssealed content has a digest
+255 3 0 255 scontent initialisers
+255 3 1 255 bcontent uses its initialiser
+255 3 2 255 n913355416354450053
+255 3 3 255 n913355416354450053
+255 3 4 255 n913355416354450053

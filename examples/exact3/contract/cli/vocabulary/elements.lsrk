@@ -1,0 +1,369 @@
+// Each opening token starts an empty container. Closing a child leaves
+// the parent nonempty, so a single fresh flag suffices at every depth.
+fn cli_v_start_json(edit dst: Slice[u8], edit w: CliVWriter, c: u8) -> unit:
+	cli_v_byte(edit dst:, edit w:, c:)
+	w.depth+=1
+	w.fresh=true
+
+fn cli_v_stop(edit dst: Slice[u8], edit w: CliVWriter, c: u8) -> unit:
+	w.depth=w.depth-1
+	if not w.fresh:
+		cli_v_line(edit dst:, edit w:, more: 0)
+	cli_v_byte(edit dst:, edit w:, c:)
+	w.fresh=false
+
+fn cli_v_next(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	if not w.fresh:
+		cli_v_byte(edit dst:, edit w:, c: 44)
+	cli_v_line(edit dst:, edit w:, more: 0)
+	w.fresh=false
+
+fn cli_v_key(edit dst: Slice[u8], edit w: CliVWriter, k: Slice[u8]) -> unit:
+	cli_v_next(edit dst:, edit w:)
+	cli_v_quote(edit dst:, edit w:, s: k)
+	cli_v_put(edit dst:, edit w:, s: b": ")
+
+fn cli_v_str(edit dst: Slice[u8], edit w: CliVWriter, k, s: Slice[u8]) -> unit:
+	cli_v_key(edit dst:, edit w:, k:)
+	cli_v_quote(edit dst:, edit w:, s:)
+
+fn cli_v_member(edit dst: Slice[u8], edit w: CliVWriter, k, t: Slice[u8], id: u32) -> unit:
+	let value_id=id
+	let value=t.tail(cli_v_start(t: t, id: value_id)).take(cli_v_size(t: t, id: value_id))
+	if value.len!=0:
+		cli_v_str(edit dst:, edit w:, k:, s: value)
+
+fn cli_v_nullable(edit dst: Slice[u8], edit w: CliVWriter, s: Slice[u8]) -> unit:
+	if s.len==0:
+		cli_v_put(edit dst:, edit w:, s: b"null")
+	else:
+		cli_v_quote(edit dst:, edit w:, s:)
+
+fn cli_v_is(a, b: Slice[u8]) -> bool:
+	return cli_v_eq(a:, b:)
+
+fn cli_v_has(list, name: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<list.len:
+		let end=cli_v_end(s: list, at: pos, c: 9)
+		if end-pos==name.len and list.eq_at(pos,name): return true
+		pos=end+1
+	return false
+
+fn cli_v_list(edit dst: Slice[u8], edit w: CliVWriter, s, sep: Slice[u8], json: bool) -> unit:
+	facets fuel
+	var pos: u32=0
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	while pos<s.len:
+		let end=cli_v_end(s:, at: pos, c: 9)
+		let word=s.tail(pos).take(end-pos)
+		if json:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_quote(edit dst:, edit w:, s: word)
+		else:
+			if pos!=0:
+				cli_v_put(edit dst:, edit w:, s: sep)
+			cli_v_put(edit dst:, edit w:, s: word)
+		pos=end+1
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+
+fn cli_v_words(edit dst: Slice[u8], edit w: CliVWriter, t, sep: Slice[u8], json: bool) -> unit:
+	let count=cli_v_start(t:, id: 0)/4-1
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	for i in 0..<count:
+		let word_id=i
+		let word=t.tail(cli_v_start(t: t, id: word_id)).take(cli_v_size(t: t, id: word_id))
+		if json:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_quote(edit dst:, edit w:, s: word)
+		else:
+			if i!=0:
+				cli_v_put(edit dst:, edit w:, s: sep)
+			cli_v_put(edit dst:, edit w:, s: word)
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+
+fn cli_v_pairs(edit dst: Slice[u8], edit w: CliVWriter, s, key, val, sep: Slice[u8], json: bool) -> unit:
+	facets fuel
+	var pos: u32=0
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 91)
+	while pos<s.len:
+		let end=cli_v_end(s:, at: pos, c: 9)
+		let mid=cli_v_end(s:, at: pos, c: 31)
+		let a=s.tail(pos).take(mid-pos)
+		let b=s.tail(mid+1).take(end-mid-1)
+		if json:
+			cli_v_next(edit dst:, edit w:)
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: key, s: a)
+			cli_v_str(edit dst:, edit w:, k: val, s: b)
+			cli_v_stop(edit dst:, edit w:, c: 125)
+		else:
+			if pos!=0:
+				cli_v_put(edit dst:, edit w:, s: b", ")
+			cli_v_put(edit dst:, edit w:, s: a)
+			cli_v_put(edit dst:, edit w:, s: sep)
+			cli_v_put(edit dst:, edit w:, s: b)
+		pos=end+1
+	if json:
+		cli_v_stop(edit dst:, edit w:, c: 93)
+
+fn cli_v_heading(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8]) -> unit:
+	let level=name.tail(1)
+	cli_v_put(edit dst:, edit w:, s: b"a heading of level ")
+	cli_v_put(edit dst:, edit w:, s: level)
+	cli_v_put(edit dst:, edit w:, s: b": `")
+	cli_v_put(edit dst:, edit w:, s: name)
+	cli_v_put(edit dst:, edit w:, s: b" \"Title\"` is `text \"Title\" role=\"heading\" aria-level=")
+	cli_v_put(edit dst:, edit w:, s: level)
+	cli_v_put(edit dst:, edit w:, s: b"`; a level the app computes is written that way")
+
+fn cli_v_tag(edit dst: Slice[u8], edit w: CliVWriter, name: Slice[u8], id: u32, heading, json, listing: bool) -> unit:
+	let node_id=id+1
+	let node=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: node_id)).take(cli_v_size(t: CLI_V_TAGS, id: node_id))
+	let arg_id=id+2
+	let arg=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: arg_id)).take(cli_v_size(t: CLI_V_TAGS, id: arg_id))
+	let note_id=id+3
+	let note=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: note_id)).take(cli_v_size(t: CLI_V_TAGS, id: note_id))
+	let styles_id=id+4
+	let styles=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: styles_id)).take(cli_v_size(t: CLI_V_TAGS, id: styles_id))
+	let props_id=id+5
+	let props=CLI_V_TAGS.tail(cli_v_start(t: CLI_V_TAGS, id: props_id)).take(cli_v_size(t: CLI_V_TAGS, id: props_id))
+	let svg=node.len>=3 and node.eq_at(0,b"Svg")
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		if svg:
+			cli_v_str(edit dst:, edit w:, k: b"family", s: b"svg")
+		else:
+			cli_v_str(edit dst:, edit w:, k: b"family", s: b"html")
+		cli_v_key(edit dst:, edit w:, k: b"fixedProps")
+		if heading:
+			cli_v_start_json(edit dst:, edit w:, c: 91)
+			cli_v_next(edit dst:, edit w:)
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: b"prop", s: b"accessibilityRole")
+			cli_v_str(edit dst:, edit w:, k: b"value", s: b"heading")
+			cli_v_stop(edit dst:, edit w:, c: 125)
+			cli_v_next(edit dst:, edit w:)
+			cli_v_start_json(edit dst:, edit w:, c: 123)
+			cli_v_str(edit dst:, edit w:, k: b"prop", s: b"accessibilityHeadingLevel")
+			cli_v_str(edit dst:, edit w:, k: b"value", s: name.tail(1))
+			cli_v_stop(edit dst:, edit w:, c: 125)
+			cli_v_stop(edit dst:, edit w:, c: 93)
+		else:
+			cli_v_pairs(edit dst:, edit w:, s: props, key: b"prop", val: b"value", sep: b"=", json:)
+		cli_v_key(edit dst:, edit w:, k: b"fixedStyles")
+		cli_v_pairs(edit dst:, edit w:, s: styles, key: b"row", val: b"value", sep: b": ", json:)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		cli_v_str(edit dst:, edit w:, k: b"node", s: node)
+		if heading:
+			cli_v_key(edit dst:, edit w:, k: b"note")
+			cli_v_open_quote(edit dst:, edit w:)
+			cli_v_heading(edit dst:, edit w:, name:)
+			cli_v_close_quote(edit dst:, edit w:)
+		else:
+			cli_v_member(edit dst:, edit w:, k: b"note", t: CLI_V_TAGS, id: id+3)
+		cli_v_key(edit dst:, edit w:, k: b"positional")
+		cli_v_nullable(edit dst:, edit w:, s: arg)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+		return
+	if heading:
+		if not listing:
+			cli_v_put(edit dst:, edit w:, s: name)
+			cli_v_put(edit dst:, edit w:, s: b": ")
+		cli_v_heading(edit dst:, edit w:, name:)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+		return
+	if not listing:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": tag, ")
+	cli_v_put(edit dst:, edit w:, s: node)
+	if svg:
+		cli_v_put(edit dst:, edit w:, s: b" (svg)")
+	else:
+		cli_v_put(edit dst:, edit w:, s: b" (html)")
+	if styles.len!=0 or props.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"; sets ")
+		cli_v_pairs(edit dst:, edit w:, s: styles, key: b"", val: b"", sep: b": ", json:)
+		if styles.len!=0 and props.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b", ")
+		cli_v_pairs(edit dst:, edit w:, s: props, key: b"", val: b"", sep: b"=", json:)
+	if arg.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"; positional ")
+		cli_v_put(edit dst:, edit w:, s: arg)
+	if not listing and note.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: note)
+	cli_v_put(edit dst:, edit w:, s: b"\n")
+
+fn cli_v_open_quote(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	cli_v_byte(edit dst:, edit w:, c: 34)
+	w.escape=true
+
+fn cli_v_close_quote(edit dst: Slice[u8], edit w: CliVWriter) -> unit:
+	w.escape=false
+	cli_v_byte(edit dst:, edit w:, c: 34)
+
+fn cli_v_compile_attr(edit dst: Slice[u8], edit w: CliVWriter, id: u32, json: bool) -> unit:
+	let name_id=id
+	let name=CLI_V_COMPILE.tail(cli_v_start(t: CLI_V_COMPILE, id: name_id)).take(cli_v_size(t: CLI_V_COMPILE, id: name_id))
+	let accepts_id=id+1
+	let accepts=CLI_V_COMPILE.tail(cli_v_start(t: CLI_V_COMPILE, id: accepts_id)).take(cli_v_size(t: CLI_V_COMPILE, id: accepts_id))
+	let only_id=id+2
+	let only=CLI_V_COMPILE.tail(cli_v_start(t: CLI_V_COMPILE, id: only_id)).take(cli_v_size(t: CLI_V_COMPILE, id: only_id))
+	let note_id=id+3
+	let note=CLI_V_COMPILE.tail(cli_v_start(t: CLI_V_COMPILE, id: note_id)).take(cli_v_size(t: CLI_V_COMPILE, id: note_id))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_str(edit dst:, edit w:, k: b"accepts", s: accepts)
+		cli_v_str(edit dst:, edit w:, k: b"kind", s: b"compile-time")
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		cli_v_str(edit dst:, edit w:, k: b"note", s: note)
+		cli_v_str(edit dst:, edit w:, k: b"only", s: only)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+	else:
+		cli_v_put(edit dst:, edit w:, s: name)
+		cli_v_put(edit dst:, edit w:, s: b": compile-time attribute\n  ")
+		cli_v_put(edit dst:, edit w:, s: accepts)
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: note)
+		cli_v_put(edit dst:, edit w:, s: b"\n  only on ")
+		cli_v_put(edit dst:, edit w:, s: only)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+
+// Attribute declaration columns: name, kind, prop, type, accepts, event,
+// signature, parameters, event record, style IDs, record props, scope, note.
+fn cli_v_attr(edit dst: Slice[u8], edit w: CliVWriter, id: u32, json, listing: bool) -> unit:
+	let name_id=id
+	let name=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: name_id)).take(cli_v_size(t: CLI_V_ATTRS, id: name_id))
+	let kind_id=id+1
+	let kind=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: kind_id)).take(cli_v_size(t: CLI_V_ATTRS, id: kind_id))
+	let prop_id=id+2
+	let prop=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: prop_id)).take(cli_v_size(t: CLI_V_ATTRS, id: prop_id))
+	let ty_id=id+3
+	let ty=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: ty_id)).take(cli_v_size(t: CLI_V_ATTRS, id: ty_id))
+	let accepts_id=id+4
+	let accepts=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: accepts_id)).take(cli_v_size(t: CLI_V_ATTRS, id: accepts_id))
+	let event_id=id+5
+	let event=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: event_id)).take(cli_v_size(t: CLI_V_ATTRS, id: event_id))
+	let calls_id=id+6
+	let calls=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: calls_id)).take(cli_v_size(t: CLI_V_ATTRS, id: calls_id))
+	let params_id=id+7
+	let params=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: params_id)).take(cli_v_size(t: CLI_V_ATTRS, id: params_id))
+	let refs_id=id+9
+	let refs=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: refs_id)).take(cli_v_size(t: CLI_V_ATTRS, id: refs_id))
+	let props_id=id+10
+	let props=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: props_id)).take(cli_v_size(t: CLI_V_ATTRS, id: props_id))
+	let only_id=id+11
+	let only=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: only_id)).take(cli_v_size(t: CLI_V_ATTRS, id: only_id))
+	let note_id=id+12
+	let note=CLI_V_ATTRS.tail(cli_v_start(t: CLI_V_ATTRS, id: note_id)).take(cli_v_size(t: CLI_V_ATTRS, id: note_id))
+	let button=cli_v_eq(a: name, b: b"buttonStyle")
+	let inverse=cli_v_eq(a: kind, b: b"inverted-prop")
+	if listing:
+		if refs.len!=0:
+			cli_v_styles(edit dst:, edit w:, refs:, name:, kind:, json:, listing:)
+		else if inverse:
+			cli_v_put(edit dst:, edit w:, s: b"bool (inverse of ")
+			cli_v_put(edit dst:, edit w:, s: prop)
+			cli_v_put(edit dst:, edit w:, s: b")")
+		else if ty.len!=0:
+			cli_v_put(edit dst:, edit w:, s: ty)
+		else:
+			cli_v_put(edit dst:, edit w:, s: b"surface=name(args), on `canvas`")
+		if only.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b"; only on ")
+			cli_v_put(edit dst:, edit w:, s: only)
+		cli_v_put(edit dst:, edit w:, s: b"\n")
+		return
+	var buf: FixedArray[u8, 1536]=fixed_new()
+	let frame=cli_frame_note(name:, edit dst: buf.as_mut_slice())
+	let suffix=buf.as_slice().take(as_u32(frame))
+	if json:
+		cli_v_start_json(edit dst:, edit w:, c: 123)
+		cli_v_member(edit dst:, edit w:, k: b"accepts", t: CLI_V_ATTRS, id: id+4)
+		cli_v_member(edit dst:, edit w:, k: b"calls", t: CLI_V_ATTRS, id: id+6)
+		cli_v_member(edit dst:, edit w:, k: b"event", t: CLI_V_ATTRS, id: id+5)
+		if suffix.len!=0 and note.len!=0:
+			cli_v_str(edit dst:, edit w:, k: b"iframe", s: suffix)
+		cli_v_str(edit dst:, edit w:, k: b"kind", s: kind)
+		cli_v_str(edit dst:, edit w:, k: b"name", s: name)
+		if note.len!=0:
+			cli_v_str(edit dst:, edit w:, k: b"note", s: note)
+		else if suffix.len!=0:
+			cli_v_str(edit dst:, edit w:, k: b"note", s: suffix)
+		cli_v_member(edit dst:, edit w:, k: b"only", t: CLI_V_ATTRS, id: id+11)
+		if calls.len!=0:
+			cli_v_key(edit dst:, edit w:, k: b"params")
+			cli_v_pairs(edit dst:, edit w:, s: params, key: b"name", val: b"type", sep: b"", json:)
+		cli_v_member(edit dst:, edit w:, k: b"prop", t: CLI_V_ATTRS, id: id+2)
+		if props.len!=0:
+			cli_v_key(edit dst:, edit w:, k: b"props")
+			cli_v_list(edit dst:, edit w:, s: props, sep: b"", json:)
+		if calls.len!=0:
+			cli_v_member(edit dst:, edit w:, k: b"record", t: CLI_V_ATTRS, id: id+8)
+		if refs.len!=0:
+			cli_v_styles(edit dst:, edit w:, refs:, name:, kind:, json:, listing:)
+		cli_v_member(edit dst:, edit w:, k: b"type", t: CLI_V_ATTRS, id: id+3)
+		if button:
+			cli_v_key(edit dst:, edit w:, k: b"values")
+			cli_v_words(edit dst:, edit w:, t: CLI_V_BUTTONS, sep: b"", json:)
+		cli_v_stop(edit dst:, edit w:, c: 125)
+		return
+	cli_v_put(edit dst:, edit w:, s: name)
+	cli_v_put(edit dst:, edit w:, s: b": ")
+	cli_v_put(edit dst:, edit w:, s: kind)
+	cli_v_put(edit dst:, edit w:, s: b" attribute\n  ")
+	if refs.len!=0:
+		cli_v_styles(edit dst:, edit w:, refs:, name:, kind:, json:, listing:)
+	else if inverse:
+		cli_v_put(edit dst:, edit w:, s: b"prop ")
+		cli_v_put(edit dst:, edit w:, s: prop)
+		cli_v_put(edit dst:, edit w:, s: b", bool, set to the inverse")
+	else if prop.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"prop ")
+		cli_v_put(edit dst:, edit w:, s: prop)
+		cli_v_put(edit dst:, edit w:, s: b", ")
+		cli_v_put(edit dst:, edit w:, s: ty)
+		if accepts.len!=0:
+			cli_v_put(edit dst:, edit w:, s: b", accepts ")
+			cli_v_put(edit dst:, edit w:, s: accepts)
+		if button:
+			cli_v_put(edit dst:, edit w:, s: b", one of ")
+			cli_v_words(edit dst:, edit w:, t: CLI_V_BUTTONS, sep: b"|", json:)
+	else if event.len!=0:
+		if calls.len!=0 and not cli_v_eq(a: name, b: b"contextmenu") and not cli_v_eq(a: name, b: b"navigate"):
+			cli_v_put(edit dst:, edit w:, s: calls)
+			cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: b"event ")
+		cli_v_put(edit dst:, edit w:, s: event)
+	else if props.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"record ")
+		cli_v_put(edit dst:, edit w:, s: ty)
+		if cli_v_eq(a: name, b: b"metadata"):
+			cli_v_put(edit dst:, edit w:, s: b"\n  props mediaTitle, mediaArtist, mediaAlbum, mediaArtwork, its fields\n  claims the media session (LLP 1098 D1)")
+	else:
+		cli_v_put(edit dst:, edit w:, s: b"a canvas's surface binding: surface=name(args)")
+	if cli_v_eq(a: name, b: b"accept"):
+		cli_v_put(edit dst:, edit w:, s: b"\n  on input type=file: omit, leave empty, or use */* for any file; specific types are media or app file_handlers types")
+	else if note.len!=0 and not cli_v_has(list: b"type\tnavigationDetent\treachstart\treachend", name:):
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: note)
+	if suffix.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"\n  ")
+		cli_v_put(edit dst:, edit w:, s: suffix)
+	if only.len!=0:
+		cli_v_put(edit dst:, edit w:, s: b"\n  only on ")
+		cli_v_put(edit dst:, edit w:, s: only)
+	for i in 0..<CLI_V_EXTRA_COUNT:
+		let key_id=i*2
+		let key=CLI_V_EXTRA.tail(cli_v_start(t: CLI_V_EXTRA, id: key_id)).take(cli_v_size(t: CLI_V_EXTRA, id: key_id))
+		if cli_v_eq(a: key, b: name):
+			cli_v_put(edit dst:, edit w:, s: b"\n  ")
+			cli_v_field(edit dst:, edit w:, t: CLI_V_EXTRA, id: i*2+1)
+	cli_v_put(edit dst:, edit w:, s: b"\n")

@@ -1,5 +1,29 @@
 """Install the generated ABI and projection in an isolated copy of Exact3."""
 import os, shutil, re, sys, subprocess
+
+# Each safe K wrapper records its name once per process in TERM_CALLS, so
+# the check can require that Rung 3 reached every entry the adapter names.
+TRACE='''
+#[doc(hidden)]
+pub fn called(name: &'static str) {
+    use std::io::Write;
+    static SEEN: std::sync::Mutex<std::collections::BTreeSet<&'static str>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let Some(path) = std::env::var_os("TERM_CALLS") else { return };
+    if SEEN.lock().unwrap().insert(name) {
+        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        writeln!(file, "{name}").unwrap();
+    }
+}
+'''
+
+def traced(abi):
+    out,n=re.subn(r'^(pub fn (cl_termination_\w+)\(.*\{)$',r'\1\n    crate::called("\2");',abi,flags=re.M)
+    assert n>0
+    return out+TRACE
+
+def entries():
+    return sorted(set(re.findall(r'k::(cl_termination_\w+)',(oracle/'adapter/bridge.rs').read_text())))
 from pathlib import Path
 oracle=Path(__file__).resolve().parent
 def prepare(tree,work):
@@ -25,8 +49,8 @@ def prepare(tree,work):
     abi=crate/'term_abi'
     abi.mkdir()
     (abi/'Cargo.toml').write_text('[package]\nname="term-abi"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="lib.rs"\n')
-    (abi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=term");}\n')
-    shutil.copyfile(work/'abi/term.rs',abi/'lib.rs')
+    (abi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));println!("cargo:rustc-link-lib=static=term");println!("cargo:rerun-if-changed=libterm.a");}\n')
+    (abi/'lib.rs').write_text(traced((work/'abi/term.rs').read_text()))
     shutil.copyfile(work/'libterm.a',abi/'libterm.a')
     file=crate/'Cargo.toml'
     file.write_text(file.read_text().replace('[dependencies]','[dependencies]\nterm-abi={path="term_abi"}'))

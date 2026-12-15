@@ -24,7 +24,16 @@ and trust/threshold, and imports trust_verify. When linked, the
 transport and storage callers import their URL and digest functions
 from this module. The original files are byte-identical.
 
-The filesystem copy was refreshed from 513a16a27. It includes the
-updated order, API tests and the port's own vendor/base modules,
+The filesystem copy was refreshed from 7ed7c602a. It includes the
+updated traversal, order, API tests and the port's own vendor/base modules,
 all byte-identical to base snapshot 006. Its Windows entry points
 remain unimplemented in the upstream port.
+The latest protocol passes a Darwin flag and introduces requests
+21 and 22 for opening and closing directory streams. These sources
+remain separate from toolchain's own filesystem drivers. Compiler
+reductions under repro are outside the published build order.
+
+The archive reader uses types, message, inflate and deflate from
+../game/asset-bake at 7ed7c602a. The four files are byte-identical.
+The join provides private bit and Huffman helpers. The public zlib
+reader expects an exact length and a different header and trailer.
