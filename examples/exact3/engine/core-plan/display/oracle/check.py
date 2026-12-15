@@ -98,12 +98,13 @@ def rust():
     (WORK/'deps').write_text('\n'.join('-Ldependency='+str(d) for d in sorted(deps)))
     if MODE!=['bench']:
         import adapter_probe
-        adapter_probe.build(run,RUST,WORK,paths,out)
+        entries = adapter_probe.build(run,RUST,WORK,paths,out)
         for mode in ("mixed","shared","caption","unread","scope","depth"):
             run(2,"./audit",mode)
         run(2,"./audit","grammar",seed="0x1258",operations=[23,35,36,39,59,43,51,46,56])
-        for mode in ("skip-unread","skip-scope"):
-            run(2,"./audit",mode,refusal=True,mutation=mode)
+        for name in entries:
+            run(2,"./audit","entry",name)
+            run(2,"./audit","skip",name,refusal=True,mutation="skip-"+name)
     return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 
@@ -243,6 +244,8 @@ def main():
         return
     if MODE==['build']:
         return
+    if MODE!=['bench']:
+        run(2,"python3","-B",ROOT/"oracle/integration_test.py")
     flags=rust()
     if MODE==['bench']:
         run(0,'rustc','--edition=2024','-O',*flags,'-Lnative=abi','-lstatic=display',
@@ -286,6 +289,7 @@ def main():
         run(2,LASER,'test','seed.lsrk',refusal=True,mutation=[old,new])
     from audit_faults import FAULTS
     run(2,"python3","-B","oracle/mutation.py","native",cwd=ROOT)
+    run(2,"python3","-B","oracle/mutation.py",cwd=ROOT)
     for name,(old,new) in FAULTS.items():
         run(2,"python3","-B","oracle/mutation.py","native",name,cwd=ROOT,
             refusal=True,mutation=[old,new])
@@ -312,11 +316,13 @@ if __name__=='__main__':
         raise
     else:
         if future:
-            entries=E["rungs"]["3"]
-            if not entries[1].get('matches') or not entries[2]['same_ledger'] or any(row['exit'] for row in entries):
-                E['failure']='Integration did not pass. See rung 3.'
-                print(E['failure'],flush=True)
-                raise SystemExit(1)
+            from integration import verdict
+            code,message=verdict(E["rungs"]["3"])
+            E["integration"]=dict(exit=code,message=message)
+            print(message,flush=True)
+            if code:
+                E['failure']=message
+                raise SystemExit(code)
         if MODE==['build']: print(WORK/'abi')
         else: shutil.rmtree(WORK)
     finally:

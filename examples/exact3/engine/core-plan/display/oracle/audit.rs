@@ -9,12 +9,8 @@ use std::{
 };
 
 static CALLS: [AtomicU32; 62] = [const { AtomicU32::new(0) }; 62];
-static SKIP: AtomicU32 = AtomicU32::new(0);
 pub fn called(op: u32) {
     CALLS[op as usize].fetch_add(1, Relaxed);
-}
-pub fn bypass(mode: u32) -> bool {
-    SKIP.load(Relaxed) == mode
 }
 fn seen(op: usize) -> bool {
     CALLS[op].load(Relaxed) != 0
@@ -220,6 +216,7 @@ fn scope<const COMPONENTS: bool>() -> bool {
     ok && seen(10) && seen(11)
 }
 include!("grammar.rs");
+include!("entries.rs");
 
 pub fn probe() {
     let mode = std::env::args().nth(1).unwrap();
@@ -231,13 +228,14 @@ pub fn probe() {
         "caption" => caption(),
         "unread" => unread(),
         "scope" => scope::<true>() & scope::<false>(),
-        "skip-unread" => {
-            SKIP.store(1, Relaxed);
-            unread()
-        }
-        "skip-scope" => {
-            SKIP.store(2, Relaxed);
-            scope::<true>() & scope::<false>()
+        "entry" | "skip" => {
+            let name = std::env::args().nth(2).unwrap();
+            if mode == "skip" {
+                SKIP.set(name.clone()).unwrap();
+            }
+            let passed = entry(&name);
+            assert_eq!(INJECTED.load(Relaxed), mode == "skip", "control {name}");
+            passed
         }
         _ => panic!("unknown probe"),
     };
