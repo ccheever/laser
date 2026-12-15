@@ -4,7 +4,9 @@ mod build;
 extern crate exact_session_web;
 use serde_json::{json, Value};
 
+include!("changes.rs");
 fn main() {
+    changes();
     let mut values = vec![Value::Null, json!({}), json!(123), json!("")];
     for n in [63, 64, 65] {
         for c in ["a", "b", "A", "0", "9", "f", "F"] {

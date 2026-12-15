@@ -20,3 +20,15 @@ inputs. A length mutation failed the replay. The first timing medians were
 3,536,125 ns for Rust and 3,042,792 ns for K. Capacities were 64, 64, 69
 and 69 bytes in each arm. These are output capacities, not peak RSS.
 No speed conclusion follows from one section on a shared machine.
+
+## Build transitions
+
+The receipt header records the key split and step count. Input handles
+keep the original file and range together. K selects which handle to
+publish, copies the keys and names and orders rebuild and reuse. The
+Rust projection retains the target and converts slots to host types.
+The old extent comes from session/host's host_changed. Its source,
+writer and dependencies are vendored unchanged. The join selects only
+reachable declarations. The full host stage reader uses a retired
+base_json_number entry point. Unrelated host entry points stay out of
+this library. Base files come from snapshot 006.

@@ -1,5 +1,8 @@
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from deps import join
+from mutations import mutations
+from replay import literal,build_cases
 
 root = Path.cwd()
 env = os.environ
@@ -42,7 +45,7 @@ def rust():
             file=Path(name)
             if file.suffix in ('.rlib','.so','.dylib'):
                 dirs.add(file.parent)
-                link[row['target']['name']]=name
+                if row.get('profile',{}).get('opt_level','3')=='3': link[row['target']['name']]=name
     args=['rustc','--edition=2021','-Cpanic=abort','-O']
     for d in sorted(dirs): args.extend(['-L','dependency='+str(d)])
     for lib in ('exact_session_web','exact_session_host','serde_json'):
@@ -58,23 +61,22 @@ def rust():
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
     report[phase]['generated_receipts']=int(run(work/'fuzz').stdout)
+    shutil.copyfile('oracle/changes.rs',work/'changes.rs')
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
     return run(work/'reference').stdout
 
-def literal(s):
-    return 'b'+json.dumps(s,ensure_ascii=False)
 
 def replay(vectors):
     rows=[json.loads(line) for line in vectors.splitlines()]
     lines=['pub fn test_sw_receipt() -> bool:', '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,96]=fixed_new()']
-    for v,res in rows:
+    for v,res in (r for r in rows if len(r)==2):
         s=v if isinstance(v,str) else ''
         answer=next(iter(res.values()))
         n=len(answer) if 'Ok' in res else -len(answer)
         lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])
+    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
@@ -82,7 +84,7 @@ def test(src, tests, path):
 
 def main():
     global phase
-    src=Path('build.lsrk').read_text()
+    src=join('\n'.join(p.read_text() for p in sorted(root.glob('*.lsrk'))))
     path=work/'sw.lsrk'
     path.write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
@@ -112,10 +114,13 @@ def main():
     run(laser,'build',work/'cases.lsrk','--lean','--release','--target=wasm32',*exports,'-o',work/'test.wasm')
     report[phase]['wasm_passed']=int(run('node','oracle/wasm.mjs',work/'test.wasm').stdout)
     assert report[phase]['wasm_passed']==report[phase]['result']['passed']
-    bad=src.replace('value.len!=64','value.len!=63')
-    rejected=test(bad,tests,work/'broken.lsrk')
-    assert bad!=src and rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0
-    report[phase]['mutations_refused']=1
+    refused=[]
+    for name,before,after in mutations():
+        assert src.count(before)==1, before
+        rejected=test(src.replace(before,after),tests,work/'broken.lsrk')
+        assert rejected.returncode!=0 and json.loads(rejected.stdout)['failed']>0, name
+        refused.append(name)
+    report[phase]['mutations_refused']=refused
 
 if __name__=='__main__':
     try:

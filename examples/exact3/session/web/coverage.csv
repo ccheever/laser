@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/web/src/build.rs,61,build,partial,2,build.lsrk,Receipt validation and error bytes only. Rust owns build transitions.
-session/web/src/build_tests.rs,38,test,untouched,0,,Interface only
+session/web/src/build.rs,61,build,complete,2,build.lsrk,K emits receipt bytes and ordered steps with input handles. Adapter projects host records.
+session/web/src/build_tests.rs,38,test,replayed,2,build.lsrk vendor/host/build.lsrk,Both input sets including the wrong file and all changed ranges. Rust owns the acceptance predicate.
 session/web/src/lib.rs,1368,src,untouched,0,,Interface only
 session/web/src/lookup_tests.rs,47,test,untouched,0,,Interface only
 session/web/src/undo.rs,138,src,untouched,0,,Interface only

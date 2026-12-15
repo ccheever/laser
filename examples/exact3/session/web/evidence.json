@@ -3,32 +3,36 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "2093a244f0bf15269688a00a87741e3d870ab274cfbae83c745f6c859d834f96",
+  "source_sha256": "f7b36704dc033ceb8d731ba06bcb717db65adf1d7a9c027ea0bad692df41299a",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/session-web --static-lib $CARGO_TARGET_DIR/session-web/libsw.a"
     ],
-    "approved": 5,
-    "residual": 2
+    "approved": 53,
+    "residual": 28
   },
   "rung2": {
     "artifact_source": "reusing release paths from earlier cargo build --offline --locked --release --message-format=json -p exact-session-web",
     "commands": [
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/90ddff7150c53c98/out/libserde_json-90ddff7150c53c98.rlib $CARGO_TARGET_DIR/session-web/fuzz.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/fuzz",
+      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib $CARGO_TARGET_DIR/session-web/fuzz.rs -L $CARGO_TARGET_DIR/session-web -lstatic=sw -o $CARGO_TARGET_DIR/session-web/fuzz",
       "$CARGO_TARGET_DIR/session-web/fuzz",
-      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/90ddff7150c53c98/out/libserde_json-90ddff7150c53c98.rlib $CARGO_TARGET_DIR/session-web/keys.rs -o $CARGO_TARGET_DIR/session-web/reference",
+      "rustc --edition=2021 -Cpanic=abort -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/libexact_session_web.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/2d929253d4b5824e/out/libexact_session_host-2d929253d4b5824e.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/7a3b66bdf258941e/out/libserde_json-7a3b66bdf258941e.rlib $CARGO_TARGET_DIR/session-web/keys.rs -o $CARGO_TARGET_DIR/session-web/reference",
       "$CARGO_TARGET_DIR/session-web/reference",
       "$LASER test $CARGO_TARGET_DIR/session-web/cases.lsrk --json",
-      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_capacity -o $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_ranges --wasm-export laser_test_sw_steps --wasm-export laser_test_sw_capacity --wasm-export laser_test_sw_records -o $CARGO_TARGET_DIR/session-web/test.wasm",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json"
     ],
     "generated_receipts": 1000000,
-    "vectors": 53,
+    "vectors": 72,
     "result": {
       "ok": true,
-      "passed": 2,
+      "passed": 5,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -38,10 +42,16 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 456.139
+      "elapsed_ms": 868.124
     },
-    "wasm_passed": 2,
-    "mutations_refused": 1
+    "wasm_passed": 5,
+    "mutations_refused": [
+      "receipt length",
+      "launch rotation",
+      "page status",
+      "input transfer",
+      "reuse"
+    ]
   },
   "native_test_linker": "Apple ld"
 }
