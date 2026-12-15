@@ -1,0 +1,38 @@
+// Feed the producer's pending warning through the slot's containing
+// element and settle it using the actual ButtonSite decision.
+fn cl_controls_pending(packet: Slice[u8], native: bool) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,6]=fixed_new()
+  nodes[0]=CL_NONE
+  nodes[1]=1
+  nodes[4]=2
+  var path: FixedArray[u32,1]=fixed_new()
+  var errors: FixedArray[u32,2]=fixed_new()
+  let chain=cl_anatomy_slot_chain(nodes: nodes.as_slice(), edit path: path.as_mut_slice(), edit errors: errors.as_mut_slice())
+  if chain!=4294967296: return false
+  var kinds: FixedArray[u8,4]=fixed_new()
+  let count=cl_anatomy_library_control(tag: 5, kinds: b"", attrs: 0, role: true, bare: false, edit dst: kinds.as_mut_slice())
+  if count!=1 or kinds[0]!=10: return false
+  // Handle zero indexes the only pending pair in this generation.
+  let lists=ClControls(refused: CL_NONE, buttons: 0)
+  var pending: FixedArray[u32,2]=fixed_new()
+  pending[0]=path[0]
+  pending[1]=as_u32(kinds[0])
+  var response: FixedArray[u8,1024]=fixed_new()
+  let n=cl_controls_run(op: 37, q: packet, edit dst: response.as_mut_slice())
+  if n==0 or n>response.len: return false
+  let chosen=(response[0]&1)==1
+  if chosen!=native: return false
+  let error=cl_button_part(edit pending: pending.as_mut_slice().tail_mut(lists.buttons), node: path[0], native: chosen)
+  if native: return error==CL_NONE
+  return error==10
+
+pub fn test_cl_controls_anatomy() -> bool:
+  facets no_gc, fuel
+  if not cl_controls_pending(packet: NATIVE_PACKET, native: true): return false
+  if not cl_controls_pending(packet: BARE_PACKET, native: false): return false
+  for i in 0..<256:
+    let row=cl_controls_native_row(i)
+    let accepted=cl_anatomy_control_rows(button: true, id: i, native_row: row)
+    if accepted!=(row or i==145): return false
+  return true

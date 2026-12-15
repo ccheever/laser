@@ -13,8 +13,8 @@ def replay(directory):
     return subprocess.run(['bash','check.sh','fault'],cwd=directory,
                           text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 
-if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit']):
-    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit]')
+if not __debug__ or sys.argv[1:] not in ([],['steer'],['audit'],['update6']):
+    raise RuntimeError('Usage: python3 oracle/recheck.py [steer|audit|update6]')
 root=Path('oracle')/(sys.argv[1] if len(sys.argv)>1 else 'audit')
 samples=sorted(root.glob('*.tsv'))
 assert samples
@@ -23,6 +23,7 @@ known=[key(row) for row in read(Path('mutation-survivors.tsv'))]
 report=[]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
     copy=Path(tmp)/'process'
+    shutil.copy('../types.lsrk',tmp)
     shutil.copytree('.',copy)
     control=replay(copy)
     if control.returncode: raise RuntimeError(control.stdout)
@@ -33,6 +34,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
             if key(row) in known:
                 report.append([name,line,old,new,'equivalent'])
                 continue
+            name=name.removeprefix('process/')
             data=Path(name).read_text()
             lines=data.splitlines(keepends=True)
             i=int(line)-1

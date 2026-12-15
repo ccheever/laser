@@ -1,0 +1,18 @@
+fn cl_rows_place_plain(span: u32) -> ClPlace:
+  return ClPlace(row: span, at: span, literal: span, element: 0, order: 0, index: 0)
+
+@export_abi
+pub fn cl_rows_plain(span: u32, edit dst: Slice[u32]) -> u32:
+  if dst.len<6: return CL_NONE
+  let p=cl_rows_place_plain(span)
+  dst[0]=p.row
+  dst[1]=p.at
+  dst[2]=p.literal
+  dst[3]=p.element
+  dst[4]=p.order
+  dst[5]=p.index
+  return 6
+
+@export_abi
+pub fn cl_rows_font_row(name: Slice[u8]) -> bool:
+  return cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-family") or cl_same(a: name,b: b"font-weight") or cl_same(a: name,b: b"font-style")

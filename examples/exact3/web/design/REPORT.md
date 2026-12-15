@@ -1,7 +1,8 @@
 # Web design lane
 
 The final run used compiler 335a4d45 and Exact3 fa6a2bcc.
-The native K owner now holds script bytes and the verdict map.
+The native link now retains imported-path rows and shape data in K
+in addition to the script and verdict stores. No row changed rung.
 Keep shipping Rust. All three assigned files have evidence. The port is
 partial and cannot advance to rung 3.
 
@@ -12,21 +13,40 @@ partial and cannot advance to rung 3.
 | 2, 3 and 4 | 0 | 0 | Unclaimed |
 | Total | 3 | 1,691 | No complete source file |
 
-## What passed
+## What moved in web/src/tokens.rs
 
-* The design module has 249 approved Lean sites and 159 residual checks.
-  Each of native O3, ASan/UBSan, Pilot and wasm32 passed 210 tests.
-  The oracle includes 290 private vectors. The seeded native comparisons
-  passed 1,000,000 dial cases and 1,000,000 script sequences. Replay
-  refused 90 of 90 sampled K mutations across nine files.
-* The lead's embed, edits, publication and design join passed on native64
-  and wasm32 with 2,863 approved and 1,757 residual checks each. All 25
-  design exports were present. The 189 embed calls passed on wasm32.
-* The extended paint, Forma and design link and the native owner variant
-  each passed 11 enabled token unit tests with one ignored.
-  All 169 recorded observations matched across stock Rust and both
-  extended links. Removing the K source decision caused
-  the expected failure at token_shape.rs line 25.
+* WebDesignImports replaces the retained import BTreeMap and host search
+  in the native link. K orders Unix paths, selects checked edits, moves
+  bytes and updates spans. The host retains one allocation for borrowed
+  strings. Bulk collection and checked edits preserve different spellings
+  on equivalent paths.
+* WebDesignStyles owns mode CSS, document sheets, paired names,
+  environment bytes and shadow alternatives in K arenas. It compares
+  snapshots, forks paired schemes and emits document CSS. The two
+  native owners import one shared numeric row from design_rows.lsrk.
+* web_design_error renders 31 reference message forms. Host formatting
+  remains for dependency diagnostics and file errors.
+
+## Checks
+
+* The pre-change rerun is committed as 298e89b47. The broad K input and
+  adapter were unchanged. The local and supplemental links were rerun.
+  The latest joined build passed on native64 and wasm32 with 6,579 approved
+  and 3,804 residual sites on each. It includes 26 design exports,
+  39 publication exports and 189 passing embed calls.
+* One million checked updates and two million import reads matched Rust.
+  One million generated shape comparisons and one million paired edits
+  matched, as did 155 error strings. The import and style probes reject
+  ten skipped calls even with the right Rust answers. The error probe
+  rejects one more. The source decision bypass still fails token_shape.
+* The extended paint and Forma link and the native owner variant each
+  passed 11 enabled token unit tests with one ignored. All 169 public
+  observations matched stock Rust exactly.
+* Each of native O3, ASan/UBSan, Pilot and wasm32 passed 252 cases.
+  Lean approved 414 sites and kept 306 runtime checks. The 290 original
+  private vectors, one million dial cases and one million script sequences
+  still match. Replay rejected all 120 sampled mutations, including
+  30 new samples and 90 retained results with their original pin.
 
 ## What failed
 
@@ -53,21 +73,30 @@ partial and cannot advance to rung 3.
 
 All four constituent checks passed separately. Seven budget categories
 were within their caps, 22 budget tests passed, issue format passed and
-ref-check validated 2,169 references in 49,183 files and 328 LLP
+ref-check validated 2,233 references in 54,196 files and 328 LLP
 documents with zero errors and zero unchecked. The combined npm run
-check exceeded its 60-second limit on both compiler revisions. The
-output is in oracle/failures/repository.txt.
+check exceeded its 60-second limit before and after the merge. The latest
+combined run timed out in ref-check. The output is in oracle/failures/repository.txt.
 
 ## Remaining ownership
 
-Publication does not expose the K prepare_checked and build_for jobs.
-Contract session compilation, graph loading, census data and complete
-payload owners are missing from this link. Rust still pins the Arc
-generations, performs file operations and dependency calls, holds the
-large payloads, converts JSON and formats errors. The K record transitions
-need an owner that allocates fresh revisions across copies. Complete that
-handoff before attempting a full public three-arm replay. The sampled
-mutations and one bypass control do not establish whole-file coverage.
+A native K owner cannot return a borrowed slice. The direct Rust
+surface is 18 lines across five accessors in the 1,110-line source file.
+See repro/source_borrow.lsrk and the lane BLOCKERS.md. The adapter pins
+path and text bytes. The generated owner binding limits individual byte
+loans to i32::MAX. The path comparator targets Unix.
+
+Publication now exports web_build_for to initialize an attempt. Contract
+compilation and rendering, complete prepare_checked outputs, census and
+paint ownership are still missing. Rust retains Arc revisions, file and
+timing calls, asset and paint handles, sibling serialization and the
+serde_json::Value result. The broad suites use a smaller bridge. Full
+three-arm public equivalence and whole-page timing remain open.
+
+The 32-path import workload took 5.27 times Rust at the paired median.
+K took 18.35% less time in the final installed-style sample, but the
+earlier comparison was inconclusive. That workload excludes census
+conversion. See research.md for paired intervals and peak resident memory.
 
 The paired median for the allocating retained adapter was 51.66% lower
 than the shipping formatter. K took 77.51% longer in the borrowed
@@ -77,5 +106,5 @@ There is no whole-page timing or evidence of parity. The lane fence
 excluded outside reviews. The Astra 6.3, Fable and Neon seats stayed open.
 
 See examples/exact3/web/design for coverage.csv, evidence.json, README.md,
-NOTES.md, research.md, baseline.json, routes.json and oracle/failures.
+NOTES.md, research.md, baseline.json, routes.json, imports.json, styles.json and oracle/failures.
 The lane root also contains BLOCKERS.md.

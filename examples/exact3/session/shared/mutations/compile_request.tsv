@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/compile_request.lsrk	22	1	or	and	refused	2	if held.len%2!=0 or op.len<5 or dst.len<2: return false
+shared/compile_request.lsrk	22	1	!=	==	refused	2	if held.len%2!=0 or op.len<5 or dst.len<2: return false
+shared/compile_request.lsrk	24	1	<	<=	refused	0	for i in 0..<held.len/2:
+shared/compile_request.lsrk	25	1	held[i*2]==path	true	refused	2	if held[i*2]==path: continue
+shared/compile_request.lsrk	26	1	>	>=	refused	2	if pos>dst.len-2: return false
+shared/compile_request.lsrk	26	1	pos>dst.len-2	true	refused	1	if pos>dst.len-2: return false
+shared/compile_request.lsrk	36	1	!=	==	refused	2	requires entry!=0 and path!=0 and after!=0
+shared/compile_request.lsrk	41	1	!=	==	refused	2	requires entry!=0 and path!=0 and after!=0

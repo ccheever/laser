@@ -49,6 +49,11 @@ def campaigns(s, commands):
     counts = {}
     for name in Path("core/join.txt").read_text().splitlines():
         group = Path(name).stem
+        from sweeps import previous
+        saved=previous("core",group)
+        if saved:
+            counts[group]=saved
+            continue
         root = "core/"+name
         out = s/(group+".tsv")
         out.unlink(missing_ok=True)

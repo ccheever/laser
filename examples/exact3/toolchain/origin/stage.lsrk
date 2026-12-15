@@ -1,3 +1,6 @@
+from "types.lsrk" import XtcPrepared
+from "xtc_prepared.lsrk" import xtc_prepared_open, xtc_prepared_take
+
 // A successful lock transfers the descriptor into the prepared handle.
 // On a later error the handle still owns every successfully created
 // file. Leave the stage set unchanged for Drop and forward recovery.
@@ -29,19 +32,29 @@ pub fn xtc_origin_stage(action,flags: u32, edit job: Slice[u64], ticket: u64, ok
 		job[2]=op
 		return 0
 	if op==1: return xtc_origin_next(edit job:,op: 2)
+	if job[4]>15: return 255
+	var owned=xtc_prepared_open(flags:,held: as_u32(job[4]))
 	if op==2:
-		job[4]=1
+		let held2=xtc_prepared_take(edit row: owned,op: 2)
+		if held2==255: return 255
+		job[4]=as_u64(held2)
 		if (flags&2)!=0: return xtc_origin_next(edit job:,op: 4)
 		return xtc_origin_next(edit job:,op: 3)
 	if op==3:
-		job[4]=job[4]|2
+		let held3=xtc_prepared_take(edit row: owned,op: 3)
+		if held3==255: return 255
+		job[4]=as_u64(held3)
 		return xtc_origin_next(edit job:,op: 4)
 	if op==4:
-		job[4]=job[4]|4
+		let held4=xtc_prepared_take(edit row: owned,op: 4)
+		if held4==255: return 255
+		job[4]=as_u64(held4)
 		if (flags&4)==0: return xtc_origin_next(edit job:,op: 6)
 		return xtc_origin_next(edit job:,op: 5)
 	if op==5:
-		job[4]=job[4]|8
+		let held5=xtc_prepared_take(edit row: owned,op: 5)
+		if held5==255: return 255
+		job[4]=as_u64(held5)
 		return xtc_origin_next(edit job:,op: 6)
 	if op==6: return xtc_origin_next(edit job:,op: 7)
 	job[0]=0

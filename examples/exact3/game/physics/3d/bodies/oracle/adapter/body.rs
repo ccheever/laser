@@ -34,12 +34,18 @@ fn project_spin(q:Quat,i:Mat3Sym,v:V)->V{
     rv(kb::p3_project_spin(kq(q),&ks(i),kv(v)).unwrap())
 }
 pub(crate) fn read<C:Stored+Copy+Default>(w:&World,e:Entity)->C{
-    w.get::<C>(e).map(|v|*v).unwrap_or_default()
+    let supplied=w.get::<C>(e).map(|v|*v);
+    let index=component_slot(supplied.is_some());
+    [Some(C::default()),supplied][index].unwrap()
+}
+fn component_slot(present:bool)->usize{
+    kb::p3_component_slot(present).unwrap() as usize
 }
 fn kt(rate:V,m:Option<wide::Point>)->kb::P3Turn{
     let [x,y,z]=m.map_or([0.;3],|p|p.0);
     kb::P3Turn{rate:kv(rate),held:m.is_some(),momentum:kb::PcPoint{x,y,z}}
 }
+fn raw(v:kb::GMV3)->[f32;3]{[v.x,v.y,v.z]}
 impl Body{
     fn loan(&self)->kb::P3BodyFrame{
         let r=self.rigid;
@@ -59,6 +65,13 @@ impl Body{
     fn accept(&mut self,r:kb::P3BodyReply)->Result<(),StepError>{
         status(r.status)?;
         let f=r.frame;
+        self.id=EntityKey{index:f.id as u32,generation:(f.id>>32) as u32};
+        self.rigid=RigidBody3D{motion_kind:f.motion as _,ccd_mode:f.ccd_mode as _,
+            reserved:(f.reserved as u16).to_le_bytes(),gravity_scale:f.gravity_scale,
+            linear_damping:f.linear_damping,angular_damping:f.angular_damping};
+        self.saved=Velocity3D{linear:raw(f.saved_linear),angular:raw(f.saved_angular),
+            flags:f.flags as _,quiet_ticks:f.quiet as _};
+        self.force=Forces3D{force:raw(f.force),torque:raw(f.torque)};
         self.pose=rp(f.pose);
         self.target=(f.active==1).then(||rp(f.target));
         self.mass=rm(f.mass);
@@ -76,14 +89,31 @@ impl Body{
     }
     fn inspect(&self)->kb::P3BodyReply{self.op(5,V::ZERO,0.,Default::default())}
     pub fn read(w:&World,e:Entity,dt:f32)->Result<Self,StepError>{
-        let transform=w.get::<Transform>(e).map(|p|p.0);
-        let mut b=Self{id:EntityKey::from_entity(e),pose:transform.unwrap_or_default(),
-            rigid:read(w,e),saved:read(w,e),force:read(w,e),mass:read(w,e),..Default::default()};
-        let target=read::<KinematicTarget>(w,e);
-        let mut frame=b.loan();
-        frame.active=target.active;
-        frame.target=kp(target.pose);
-        b.accept(kb::p3_body_apply(&frame,0,transform.is_some(),w.parent(e).is_some(),kv(V::ZERO),dt,&kt(V::ZERO,None)).unwrap())?;
+        let mut f=kb::P3BodyFrame::default();
+        f.id=u64::from(e.index)|(u64::from(e.generation)<<32);
+        let transform=w.get::<Transform>(e);
+        if let Some(p)=transform.as_ref(){f.pose=kp(p.0);}
+        let mut columns=0;
+        if let Some(r)=w.get::<RigidBody3D>(e){
+            columns|=1;
+            f.motion=r.motion_kind.into();f.ccd_mode=r.ccd_mode.into();
+            f.reserved=u16::from_le_bytes(r.reserved).into();
+            f.gravity_scale=r.gravity_scale;f.linear_damping=r.linear_damping;f.angular_damping=r.angular_damping;
+        }
+        if let Some(v)=w.get::<Velocity3D>(e){
+            columns|=2;
+            f.saved_linear=kv(vec3(v.linear));f.saved_angular=kv(vec3(v.angular));
+            f.flags=v.flags.into();f.quiet=v.quiet_ticks.into();
+        }
+        if let Some(v)=w.get::<Forces3D>(e){
+            columns|=4;
+            f.force=kv(vec3(v.force));f.torque=kv(vec3(v.torque));
+        }
+        if let Some(m)=w.get::<MassProps3D>(e){columns|=8;f.mass=km(*m);}
+        if let Some(t)=w.get::<KinematicTarget>(e){columns|=16;f.active=t.active;f.target=kp(t.pose);}
+        let result=kb::p3_body_load(&f,columns,transform.is_some(),w.parent(e).is_some(),dt).unwrap();
+        let mut b=Self::default();
+        b.accept(result)?;
         Ok(b)
     }
     pub fn sync(&mut self){self.accept(self.op(1,V::ZERO,0.,Default::default())).unwrap()}

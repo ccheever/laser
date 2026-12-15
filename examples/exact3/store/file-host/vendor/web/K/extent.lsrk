@@ -1,0 +1,61 @@
+// An extent becomes visible only after the published end is checked.
+// A later observation may increase either high-water mark independently.
+@export_abi
+pub fn sw_extent_measure(edit known: Slice[u64], published, length, allocated: u64) -> bool:
+	facets no_gc, fuel
+	if known.len!=2 or length<published: return false
+	if length>known[0]: known[0]=length
+	if allocated>known[1]: known[1]=allocated
+	return true
+
+// Kind is 0 for an untyped tail check, 1 for parts, 2 for values.
+// Return 1 measure, 2 read header, 3 verify, 4 publish, 5 unknown,
+// 6 wrong kind. Failed operations discard the caller's private state.
+// A previously checked header never excuses a subsequent kind mismatch.
+@export_abi
+pub fn sw_extent_check(edit c: Slice[u64], named, values: bool, kind: u32, measuring, measured, checked: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=2 or kind>2: return SW_NONE
+	if c[0]==0:
+		if not named: return 5
+		if kind!=0 and (kind==2)!=values: return 6
+		if measuring and not measured:
+			c[0]=1
+			return 1
+	if c[0]<2:
+		if checked: return 0
+		c[0]=2
+		return 2
+	if c[0]==2:
+		c[1]+=as_u64(SW_RUN_HEADER)
+		c[0]=3
+		return 3
+	if c[0]==3:
+		c[0]=4
+		return 4
+	return 0
+
+// A pass uses one extra descriptor to name the next call. The owner
+// publishes that file only after all the earlier host calls succeed.
+// 0 done, 1 skip, 2 measure, 3 check header too, 4 resume next call.
+@export_abi
+pub fn sw_extent_next(edit pass: Slice[u32], number: u32, present: bool, references: u64, measured, whole: bool) -> u32:
+	facets no_gc, fuel
+	if pass.len!=2: return SW_NONE
+	if not present: return 0
+	if not whole and pass[0]>=64:
+		pass[1]=number
+		return 4
+	pass[0]+=1
+	if references==0: return 3
+	if measured: return 1
+	return 2
+
+// A missing new log waits for file creation. Other host errors pass
+// through unchanged and an existing nonempty file is damage.
+@export_abi
+pub fn sw_extent_ready(error: u32, length: u64) -> u32:
+	if error==1: return 0
+	if error!=0: return 3
+	if length!=0: return 2
+	return 1

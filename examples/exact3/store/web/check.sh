@@ -15,7 +15,18 @@ else
 fi
 cd "$(dirname "$0")"
 export TMPDIR="$LANE_ROOT/scratch"
+if [[ ${1:-} == shared ]]; then
+    shift
+    exec python3 -B oracle/shared.py "$@"
+fi
+if [[ ${1:-} == groups ]]; then
+    shift
+    if [[ $# == 0 ]]; then set -- A B C D E F G H I J K; fi
+    exec python3 -B oracle/group.py "$@"
+fi
+if [[ $# == 0 ]]; then python3 -B oracle/shared.py; fi
 python3 -B oracle/run.py "$@"
 if [[ $# == 0 ]]; then
     python3 -B oracle/extended.py
+    python3 -B oracle/group.py A B C D E F G H I J K
 fi

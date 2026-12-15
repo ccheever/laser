@@ -6,3 +6,9 @@ bind.lsrk
 scheme.lsrk
 roles.lsrk
 literals.lsrk
+index.lsrk
+read.lsrk
+origins.lsrk
+messages.lsrk
+mentions.lsrk
+conditions.lsrk

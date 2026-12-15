@@ -1,0 +1,39 @@
+from "shared.lsrk" import TeItem, TeAtomicCell
+from "item_rows.lsrk" import te_atomic_add, te_item_add, te_item_atomic
+
+@export_abi
+fn test_te_item_rows() -> bool:
+	var rows: Arena[TeItem]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	var item=TeItem(kind: 4, payload: 0, start: 0, end: 3, source_start: 4, source_end: 5, style: 1)
+	if te_item_add(edit rows:, cells:, item:): return false
+	var cell=TeAtomicCell(node_index: 6, node_generation: 2, width: 7, height: 8, baseline: 5, vertical_align: 0, out_of_flow: 2)
+	if te_atomic_add(edit cells:, cell:): return false
+	cell.out_of_flow=1
+	if not te_atomic_add(edit cells:, cell:): return false
+	if not te_item_add(edit rows:, cells:, item:): return false
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.start=3
+	item.kind=3
+	item.payload=2
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.payload=1
+	if not te_item_add(edit rows:, cells:, item:): return false
+	item.kind=9
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.kind=8
+	item.payload=0xd800
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.payload=0xdfff
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.payload=0x110000
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.payload=0x10ffff
+	if not te_item_add(edit rows:, cells:, item:): return false
+	item.source_end=3
+	if te_item_add(edit rows:, cells:, item:): return false
+	item.source_end=4
+	item.start=4
+	if te_item_add(edit rows:, cells:, item:): return false
+	if te_item_atomic(rows:, cells:, index: 0)!=0 or te_item_atomic(rows:, cells:, index: 1)!=1: return false
+	return te_item_atomic(rows:, cells:, index: 4294967296)==1

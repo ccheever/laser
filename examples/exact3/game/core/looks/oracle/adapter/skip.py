@@ -6,7 +6,18 @@ import os, re, subprocess, json
 reader=('suite','publications::seeded_reader_reports_the_publication_and_both_shapes')
 work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max_through_the_reader')
 hints=('suite','hints::')
+handoffs=('exact_game_core','handoffs_use_the_completed_set_in_both_orders')
 queries={
+    'gc_looks_enqueue':reader,
+    'gc_looks_dequeue':reader,
+    'gc_looks_diagnostic':reader,
+    'gc_looks_refusal_path':('exact_game_core','publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings'),
+    'gc_looks_shape_equal':reader,
+    'gc_looks_touch':handoffs,
+    'gc_looks_claimed':handoffs,
+    'gc_looks_arrive':('exact_game_core','duplicate_ownership_abandons_the_dense_arrival_before_the_swap'),
+    'gc_looks_commit':hints,
+    'gc_looks_buffer':('exact_game_core','a_retried_present_releases_what_the_aborted_preparation_cloned'),
     'gc_looks_restart_step':('exact_game_core','restarts::tests::a_load_between_restores_keeps_another_history'),
     'gc_publish_names_work':work,
     'gc_looks_seed_publication_name_work':work,
@@ -38,6 +49,7 @@ def instrument(work,src):
     for name in queries:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='1' if name=='gc_looks_cursor' else 'Default::default()'
+        if name=='gc_looks_claimed': value='GcLooksStamp { present:1, space:0, ..Default::default() }'
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]

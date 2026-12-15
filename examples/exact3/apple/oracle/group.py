@@ -121,6 +121,11 @@ def challenge(code,tests):
 def exercise():
     code=source()
     build(code)
+    if 'supplement' in unit:
+        report['controller']=unit['supplement'](work,src,mode)
+        if os.environ.get('APPLE_LIBRARIES'):
+            with Path(os.environ['APPLE_LIBRARIES']).open('a') as manifest:
+                manifest.write(str(work/'control/libapple_control.a')+'\n')
     if mode==['build']:return
     report['rustc']=run(['rustc','--version']).strip()
     path=here/'oracle/vectors.txt'

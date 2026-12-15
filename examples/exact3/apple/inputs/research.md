@@ -334,7 +334,7 @@ Variation on the shared machine prevents a reliable throughput claim.
 500000 3348875 49778542 17700575094605021184
 ```
 
-## Latest integrated results
+## Historical update 5 results
 
 The full ./check.sh ran on macOS-27.2.1-arm64-arm-64bit with compiler 91ed8193
 and rustc 1.100.1 (20ddd0171 2026-11-25). The main and companion suites passed 335 and
@@ -374,3 +374,82 @@ the parent log and raised KeyError for INPUTS_CALL_LOG. The corrected
 driver restores the previous log after each comparison. Both the
 standalone integration run and the full run passed. The extra process
 does not contribute to the count of test threads.
+
+## Audit from the clean archive
+
+The full `./check.sh` passed on macOS-27.2.1-arm64-arm-64bit with compiler
+`335a4d45` and rustc 1.100.1 (20ddd0171 2026-11-25). The archive came from
+`02d440131`. Its 100 crate files kept the same contents and
+modification times through the no-Rust build and the full run. The
+driver writes only to scratch. The committed evidence was copied
+separately after verification. Linux x86-64 execution remains unverified.
+
+Optimized native, ASan/UBSan, Pilot and Wasm each passed 348 main and
+54 companion cases. Lean approved 179/294 sites in the main library
+and 921/1597 in the companion. The remaining 115 and 676 checks stay
+active at runtime. The harness compared 291 isolated private
+observations. Linked Rust matched 50 deadline vectors, 1,000,017 JSON documents
+(134,686 accepted), one million each of URL, field and image inputs,
+and 24 debug encodings. The private fixture parser still groups syntax
+errors by class.
+
+Stock and mixed builds both passed 34 input and 14 dependent tests,
+with two ignored in each package. Successful K calls were logged on
+32 and 13 test threads respectively. The other two input tests use
+Loaded directly. The ordinary mixed run and the separate deadline
+driver reached 54 local exports. The other 21 have no integration
+claim. Two configurations matched the six independent deadline identity
+checks. The deliberate arm refusal broke the leeway assertion as expected.
+
+The paired K worker passed 34 unit tests with one ignored and logged
+23 operation codes. The clipboard and haptics configuration passed 34
+unit tests with one ignored. All 512 callback traces and eight poisoned
+lock traces matched. Six of the eight reproduced the Rust panic before
+publication. Two empty batches skipped the lock. The six entry bypasses
+and the independent lock bypass all changed results.
+
+The initial default sweep rejected 443 of 450 faults. The accepted
+changes included a successful AppKit scroll, resetting recovery, geometry
+failure and a missing module count. The new cases exercise all four.
+The final sweep ran the default sample on each of 13 local implementation
+files. It rejected 458 of 461 changes with no timeouts. The three
+equivalent changes and their reasoning are in mutation-survivors.tsv.
+The digit count and completed header cursor are positive on success.
+The JSON reader has validated the string and reserved its maximum
+decoded length before the checked decode.
+
+The fresh sweep used the default kmutate limit and seed 1 in the
+archive. For each local implementation file F the command was
+`kmutate F --root . --run './check.sh mutant F' --seed 1 --out OUTPUT`.
+The driver now retains the pin and raw reports in oracle/mutations.json.
+It always checks the exact survivor sites and reruns a sweep on changed
+inputs. To test reuse, changing the deadline vectors invalidated just
+entries. Changing worker_lock invalidated both worker_lock and
+worker_haptics. A change to the Wasm runner invalidated all 13 files.
+
+The worker keeps the sorted node prefix across calls. Rust lends the
+backing vector and stores opaque payloads. K updates the prefix in
+place, including clearing a whole revision and applying removals before
+insertions. The generated Rust bindings check slice lengths before
+crossing the ABI. The caller now checks counts used to construct
+projections, notices, cursors and observations. Boundary tests cover
+an overflowing u64 queue sum and the effect of closure before growth.
+No local K expression performs arithmetic on an f32 literal.
+
+The latest deadline measurement used the same four columns as above.
+The RSS number is the maximum reported by getrusage for children of
+the benchmark driver, including build steps. These timings include
+shared-host scheduling delays.
+
+```
+500000 85808666 4843334 17700575094605021184
+500000 62007958 16679250 17700575094605021184
+500000 12031916 52556000 17700575094605021184
+500000 99017875 4864584 17700575094605021184
+500000 23175834 118381958 17700575094605021184
+500000 58638084 63835084 17700575094605021184
+500000 57821250 151322875 17700575094605021184
+500000 75396000 4834833 17700575094605021184
+500000 48816416 49514083 17700575094605021184
+Child peak RSS bytes 122912768
+```

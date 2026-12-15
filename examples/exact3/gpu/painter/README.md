@@ -19,24 +19,25 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 | STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
 | ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
 | BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
-| SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination | Copy planner charges regions and breaks, closes groups before conflicting draws |
+| SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination, refusal | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
 | GLYPH_ATLAS_DIM, GlyphFormat, GlyphBitmap, GlyphRasterizer::rasterize, GlyphKey, CachedGlyph, GlyphUpload | GLYPH_ATLAS_DIM, format tag, bitmap, raster request, key, location, upload | Host supplies requested bitmap, job retains shared pixels |
-| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | bank_init, find, place, bank_rebind, pad, pending_push, pending_next, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
+| GlyphAtlasCache, default, new, dim, clear, cached_count, take_uploads, insert_with | GlyphInput, Packing, bank_init, find, pack_cache, cache_count, cache_budget, bank_rebind, pad, pending_push, pending_next, uploads | Cache owns two shelf sets and pending uploads, in-flight shelves pinned until completion |
 | BLUR_MAX_RADIUS, BLUR_TILE_DIM, BLUR_UNIFORM_STRIDE, gaussian_weights | same constants, gaussian_weights | Tile planner owns ordered halos and weights |
 | PAINTER_WGSL, DESTINATION_WGSL, GLYPH_WGSL, BLUR_WGSL, vertex_layout | shader, vertex_layout | Immutable shader assets, device consumes descriptors |
 | PAINTER_MEMORY_CAP_BYTES, SUBMISSION_STAGING_BYTES, Shade::sample, Ink (Solid, Shaded, Floored) | named constants, sample request, ink tag and payload | Host samples shader, encoder requests covered pixels only |
 | Replay, new, new_with_rasterizer, new_overlay | list and job loans, admit, route, raster_key | Job owns remaining batches, first refusal and last submission |
 | Progress (Submitted, Pending, Complete), Painter, new, with_target_format, target_format, with_destination, with_glyph_shader, with_blur_shader, with_glyph_atlas_dim, glyph_cache | progress code, state words, setup, dimension and bank view | Session owns keys, handle range, two slots and cache |
-| charged_bytes, peak_charged_bytes, take_other_replies, observe_replies, observe_embedded_replies, rebind_external_submission, reset_for_generation, can_encode | charged, peak slot, forwarded replies, observe with mode, rebind, reset, can_encode | Session retires by id, undoes refused creations and drops generation state on loss |
-| encode_step, encode_trim_step, step, replay, replay_with_rasterizer, trim_step, trim | begin, work, placed, passes, commit, trim, turn | One frame per step, session reserves id and resources, host owns executor and waits |
+| charged_bytes, peak_charged_bytes, take_other_replies, observe_replies, observe_embedded_replies, rebind_external_submission, reset_for_generation, can_encode | charged, peak slot, Inbox, Message, enqueue, dequeue, forget, observe with mode, rebind, reset, can_encode | Session retires by id, undoes refused creations and drops generation state on loss |
+| encode_step, encode_trim_step, step, replay, replay_with_rasterizer, trim_step, trim | begin, work, placed, compile_steps, stage_tile, passes, region, view, commit, trim, turn | One frame per step, session reserves id and resources, host owns executor and waits |
 
 ## Ownership in this build
 
 The table describes the desired ownership. [Coverage](coverage.csv)
-records the achieved subset. The five native libraries share only scalar
-and slice arguments. The join order and exported ABI are in
+records the achieved subset. The five native libraries accept scalars, numeric
+records and slices. The engine imports [payload.lsrk](payload.lsrk)
+and emits Rust bindings from those same record definitions. The join order and exported ABI are in
 [check.py](oracle/check.py) and the modules it calls.
 
 * K owns path and raster work arenas, mask operations, clip snapshots,
@@ -53,12 +54,23 @@ and slice arguments. The join order and exported ABI are in
   driver phases, retries, resets and trim.
   The host lends slabs, forwards status codes, polls and submits to the
   device and supplies shader or raster results by key.
-* Three rows retain Rust state. Public commands and Arc objects
-  live alongside the packed list. Rust assembles replay batches, holds
-  the backing loans and command buffers, dispatches requests, mirrors
-  session fields and keeps error strings and unrelated replies. The
-  adapter replaces the body of encode but still owns the frame and step
-  vectors. This is a partial integration trial.
+* [inbox.lsrk](inbox.lsrk) writes the messages and bytes, manages FIFO
+  delivery and releases the live prefix. The pending creation triples
+  stay in the session slab. Rust translates device enum values and
+  mirrors public scalar fields. Fill opacity enters `gp_ink` as u32 bits
+  so K preserves signed zero and the sign and payload of a quiet NaN.
+* [cache.lsrk](cache.lsrk) selects the bank, computes the space needed
+  for a new entry, places the glyph and returns its upload geometry and
+  staging charge. A hit returns its original dimensions and no upload.
+  The host retains Arc bitmap identity and calls the supplied rasterizer.
+* [journal.lsrk](journal.lsrk) converts the merged step rows directly
+  into pass inputs. It stages each tile's copy ranges and supplies the
+  scissor and region for each transfer. No Rust vector of reconstructed
+  steps or retained per-submission BlurTile objects intervenes.
+* The three partial rows still require Rust to assemble typed batches,
+  hold incoming glyph and blur loans, dispatch open host operations,
+  and construct the device's Frame and Command objects. Rust owns the
+  allocation of the backing slabs. K owns the indices and live contents.
 
 ## Reproduction
 
@@ -86,16 +98,21 @@ base snapshots, builds the Rust oracles, refreshes the vectors and runs
 native, sanitizer, Pilot and portable Wasm cases. It creates a disposable
 Rust copy under `CARGO_TARGET_DIR/gp-oracle`, runs the painter and
 exact-canvas-painter suites, checks runtime calls and compares encoded frames.
+It compares 20 formatted refusals, 512 atlas operations and 256 submissions
+against unmodified Rust in addition to the fixed cases. The latter include
+whole encoded frames, errors and reply state. Nine extra record and color
+boundary tests run on Wasm.
 
 [Evidence](evidence.json) records commands, pins, counts, generated
 differentials and diagnostics. The [audit response](AUDIT-RESPONSE.md)
 maps the findings to tests. To rerun the independent mutation sample
-with `kmutate` installed, use the same tool environment and run the
-following loop from here. Each command tests the temporary copy.
+for changed files with `kmutate` installed, replace the list below with
+the modified units. Each command tests a temporary copy. Keep the
+[compiler pin per file](oracle/mutation-counts.csv) for retained results.
 
 ```bash
 mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
-for file in *.lsrk; do
+for file in atlas.lsrk cache.lsrk color.lsrk gpu.lsrk inbox.lsrk journal.lsrk payload.lsrk refusal.lsrk; do
     kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
         --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
 done
@@ -110,7 +127,7 @@ math comparison checks NaNs by class and distinguishes signed zeros.
 The harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
-The adapter has 2,306 physical Rust and Python lines. The rest of the
-harness has 5,923 source lines in oracle and check.sh including the K
+The adapter has 2,470 physical Rust and Python lines. The rest of the
+harness has 6,576 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.

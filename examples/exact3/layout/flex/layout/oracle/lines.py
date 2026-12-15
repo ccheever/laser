@@ -46,9 +46,7 @@ let q=call_line(19,&self.add_input(parent,s));
 self.natural_main=u(q[23]);
 let line=decode_line(&q);
 if q[24] as usize!=self.lines.len(){self.lines.push(line)}else{*self.lines.last_mut().unwrap()=line}
-let mut t=Target::new(exact_layout_unit::FlexItem{base:u(q[25]),min:u(q[26]),max:u(q[27]),grow:f32::from_bits(q[28]),shrink:f32::from_bits(q[29])});
-t.through=f64::from_bits(read_long(&q,30) as u64);
-self.targets.push(t);
+self.targets.append(&q[25..30],read_long(&q,30) as u64);
 debug_assert_eq!(self.targets.len(),q[32] as usize);
 """,
         "collect_cross":"""

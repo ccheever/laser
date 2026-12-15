@@ -1,0 +1,21 @@
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+
+@export_abi
+fn test_te_safety() -> bool:
+	var words: Arena[TeSafetyWord]=arena_new(0)
+	var row=te_safety(run: 7, tag: 0, inline_bits: 1, first: 0, count: 0)
+	if te_safety_at(words:, row:, idx: 0): return false
+	row.tag=1
+	if not te_safety_at(words:, row:, idx: 4294967296): return false
+	row.tag=2
+	if not te_safety_at(words:, row:, idx: 0) or te_safety_at(words:, row:, idx: 64): return false
+	if te_safety_at(words:, row:, idx: 1): return false
+	row=te_safety(run: 8, tag: 3, inline_bits: 0, first: 1, count: 2)
+	if te_safety_at(words:, row:, idx: 1): return false
+	if not te_word_append(edit words:, bits: 0): return false
+	if not te_word_append(edit words:, bits: 2): return false
+	if te_safety_at(words:, row:, idx: 1): return false
+	if not te_word_append(edit words:, bits: 9223372036854775809): return false
+	if not te_safety_at(words:, row:, idx: 1) or te_safety_at(words:, row:, idx: 0): return false
+	if not te_safety_at(words:, row:, idx: 64) or not te_safety_at(words:, row:, idx: 127): return false
+	return not te_safety_at(words:, row:, idx: 128) and not te_safety_at(words:, row:, idx: 274877906945)

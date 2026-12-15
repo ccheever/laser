@@ -472,3 +472,69 @@ cs_p_action_line. Status 201 identifies a collection write anywhere
 in the statement. In that case the input state stays unchanged and
 the entire statement still needs a collection-aware caller. Existing
 cs_p_action_line callers retain the original dispatch behavior.
+
+## Shared parser session on compiler 335a4d45
+
+### cursor
+
+Import CsParseSession, cs_session_open, cs_session_request,
+cs_session_resume, cs_session_write and cs_session_read from
+shared/session.lsrk. The imported production graph and the standalone
+replay both use this file. Keep the existing CsParser layout.
+
+Replace the Rust parser entry and reply decisions in parser/migration.rs
+with cs_p_session_open and cs_p_session_finish. Use the resulting phase
+to dispatch to grammar owners, merge errors, retain canonical edits
+or return the final attribute span. In parser.rs use the original
+token count and source ID when scheduling the entry and pass the
+completed document handle back. In parser/blocks.rs preserve the
+enclosing session on discards and return child progress separately.
+A saved session is a value copy. These three rows total 2,157 lines
+with overlapping dependencies. No row rises on the interface alone.
+See EXPORTS.md for the request and outcome tags.
+
+### cursor
+
+The migration entry now uses shared/session.lsrk in cursor/entry_session.lsrk.
+cs_p_boot constructs the CsParser defaults. cs_p_file_request selects
+file_all or file_all_raw. cs_p_session_open and cs_p_session_finish drive
+the canonical and attribute requests. In parser/migration.rs these
+replace the entry and exit decisions, including publication after
+partial recovery. Only the requested grammar calls cross to parser.rs.
+One file session owns the original lexer count, even if a grammar
+temporarily swaps tokens.
+
+Import CsSpanEntry and cs_span_set from shared/locations.lsrk for
+name tables in parser.rs and parser/blocks.rs. Use cs_span_find in
+place of get. The key stays with its document. cs_p_margin_map already
+uses this for parser/migration.rs. Keep the final Rust BTreeMap solely
+as the caller's result conversion. Import CsRepairRange and
+cs_repair_insert from shared/edits.lsrk for an ordered edit stream.
+cs_p_apply_optional uses them in place of migrate::apply_edits for
+the parser's canonical option pass. cs_p_retired_id replaces the
+Rust predicate in the lexical and file closure adapters.
+
+The first waiting row is parser/migration.rs (315 lines). Its Rust
+test module is copied byte for byte. The other parser rows still
+depend on grammar callbacks and side state. The map and edit arena
+are shared primitives for these rows. Their publication alone does
+not finish either parser.rs or parser/blocks.rs.
+
+### migrate
+
+For migrate.rs, import CsRepairRange, cs_repair_after and
+cs_repair_insert from shared/edits.lsrk. The canonical pass in
+cursor/entry_session.lsrk exercises offset calculation, ordered
+insertion and output. For apply_edits_with, add the boundary
+visitor at each copy point and retain original source offsets.
+The no-visitor path in the parser does not cover that visitor.
+
+## Live File, Expr and Attr exports
+
+The four external requests are in SEAMS.tsv. Vendor shared/document.lsrk
+and see EXPORTS.md. Published means the K carrier and its operations are
+available. Only a consumer can confirm adoption. The CLI File producer
+accepts parser results in source order. The top-level declaration loop,
+unmerged step grammar and normalization still prevent producing an
+arbitrary normalized file directly from source in K. No dependent
+coverage is inferred from this interface.

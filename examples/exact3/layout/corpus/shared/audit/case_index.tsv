@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/case_index.lsrk	8	1	<	<=	refused	0	for i in 0..<slots.len: slots[i]=0
+shared/case_index.lsrk	9	1	<	<=	refused	0	for i in 0..<rows.len:
+shared/case_index.lsrk	12	1	>	>=	refused	3	if (status>>32)>2:

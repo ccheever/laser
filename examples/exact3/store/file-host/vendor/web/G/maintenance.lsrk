@@ -1,0 +1,98 @@
+// A call first retires old inputs or publishes a written merge. Only
+// a route that might start a job may ask for a fresh allowance. Retry
+// that route once, even when both jobs disappear on the new figure.
+// 0 clear pressure, 1 retire, 2 merge step, 3 flush step, 4 route,
+// 5 refresh, 6 freeze, 7 abandon, 8 check room, 9 start merge,
+// 10 file exhaustion, 11 idle. State is previous request and debt.
+@export_abi
+pub fn sw_mt_action(edit s: Slice[u32], force, work, retired, rewrite, merging, written, owed, block, flush, merge: bool, ahead: u32) -> u32:
+	facets no_gc, fuel
+	if s.len!=2: return SW_NONE
+	if s[0]==0:
+		if not force and not work: return 0
+		if retired: return 1
+		if not rewrite and written: return 2
+		if rewrite: return 3
+		if (force or owed) and not (block and merging): s[1]=1
+		s[0]=4
+		return 4
+	if s[0]==4 and (flush or merge):
+		s[0]=5
+		return 5
+	if flush: return 6
+	if s[0]==5 and merge:
+		s[0]=7
+		return 7
+	if merging: return 2
+	if not merge: return 11
+	if s[0]==7:
+		s[0]=8
+		return 8
+	if ahead>4294967293: return 10
+	return 9
+
+// The live output requests precede the next two files. File zero
+// belongs to a manifest slot and cannot be a job output.
+@export_abi
+pub fn sw_mt_ask(edit files_out: Slice[u32], rewrite, merge, ahead: u32) -> u32:
+	facets no_gc, fuel
+	if files_out.len!=4: return SW_NONE
+	var i: u32=0
+	if rewrite!=0:
+		files_out[i]=rewrite
+		i+=1
+	if merge!=0:
+		files_out[i]=merge
+		i+=1
+	return i+sw_upcoming(ahead:, edit files: files_out.tail_mut(i).take_mut(2))
+
+@export_abi
+pub fn sw_mt_short(fits, awaits: bool) -> u32:
+	if fits: return 0
+	if awaits: return 2
+	return 3
+
+// Keep the probe list separate from the queue until all lengths
+// have returned. If a probe fails, neither the queue nor its cursor
+// has moved. The final eight words hold missing indices plus one.
+@export_abi
+pub fn sw_mt_probe(edit s: Slice[u32], count, retired: u32, absent: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=11 or retired>8: return SW_NONE
+	if count==0: return SW_NONE
+	var n=retired
+	if n<2: n=2
+	if n>count: n=count
+	if s[1]>0 and s[1]<=n and absent:
+		s[s[1]+2]=s[2]+1
+	if s[1]>=n: return SW_NONE
+	s[2]=(s[0]+s[1])%count
+	s[1]+=1
+	return s[2]
+
+// The discarded suffix contains the retired numbers in reverse
+// removal order. Forget their charges before releasing that suffix.
+@export_abi
+pub fn sw_mt_remove(edit s: Slice[u32], edit files: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if s.len!=11: return SW_NONE
+	var n=files.len
+	if n==0: return 0
+	for i in 0..<8:
+		var at: u32=3
+		for j in 3..<11:
+			if s[j]>s[at]: at=j
+		let k=s[at]
+		if k==0: break
+		if k>n: return SW_NONE
+		s[at]=0
+		n-=1
+		let dropped=files[k-1]
+		files[k-1]=files[n]
+		files[n]=dropped
+	s[0]+=s[1]
+	if n==0:
+		s[0]=0
+	else:
+		s[0]=s[0]%n
+	return n

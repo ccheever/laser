@@ -30,12 +30,21 @@ pub fn observed(entry: &str) {
             std::thread::current().name().unwrap_or("-"),
             entry
         );
-        let mut file = std::fs::OpenOptions::new()
-            .append(true)
-            .create(true)
-            .open(path)
-            .unwrap();
-        file.write_all(line.as_bytes()).unwrap();
+        // MODULES_TRACE is constant for the lifetime of a test executable.
+        // Keep one descriptor per thread. Emit every call in one append.
+        thread_local! {
+            static TRACE: std::cell::OnceCell<std::fs::File> = const { std::cell::OnceCell::new() };
+        }
+        TRACE.with(|slot| {
+            let mut file = slot.get_or_init(|| {
+                std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(path)
+                    .unwrap()
+            });
+            file.write_all(line.as_bytes()).unwrap();
+        });
     }
 }
 

@@ -1,0 +1,41 @@
+pub record TeExclusionBand:
+	left: i32
+	right: i32
+
+pub record TeBandProbe:
+	index: u32
+	pending: u32
+
+sum TeBandPhase:
+	Scan
+	Measure
+
+fn te_band_phase(pending: u32) -> TeBandPhase:
+	if pending==0: return TeBandPhase.Scan
+	return TeBandPhase.Measure
+
+fn te_band_full(delta: i64) -> bool:
+	return delta>=0
+
+fn te_band_check(delta: i64, accept: fn(i64) -> bool) -> bool:
+	return accept(delta)
+
+pub fn te_band_add(edit rows: Arena[TeExclusionBand], left, right: i32) -> bool:
+	return rows.push(TeExclusionBand(left:, right:))
+
+pub fn te_band_probe(rows: Arena[TeExclusionBand], edit probe: TeBandProbe, width: i32) -> u32:
+	if probe.index>=rows.len: return 2
+	let phase=te_band_phase(probe.pending)
+	match phase:
+		TeBandPhase.Measure: return 1
+		TeBandPhase.Scan:
+			let b=rows.at(probe.index)
+			if te_band_check(as_i64(b.right)-as_i64(b.left)-as_i64(width), te_band_full): return 0
+			probe.pending=1
+			return 1
+
+pub fn te_band_reply(edit probe: TeBandProbe, fits: bool) -> bool:
+	if probe.pending!=1 or probe.index==0xffffffff: return false
+	probe.pending=0
+	if not fits: probe.index+=1
+	return true

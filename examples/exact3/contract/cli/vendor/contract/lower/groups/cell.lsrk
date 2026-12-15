@@ -1,0 +1,169 @@
+// Each branch frame accumulates a range over finished arms. A sequence
+// adds its children's ranges, a choice takes the union of the arms.
+record ClGroupsRange:
+  low: u32
+  high: u32
+  next: u32
+  end: u32
+  choice: u32
+
+fn cl_g_range(x: Slice[u8], p: u32) -> ClGroupsRange:
+  let k=cl_g_kind(x:, p:)
+  var start=cl_g_body(x:, p:)
+  if k==2: start=cl_g_end(x:, p: start)
+  var low:u32=0
+  if k!=0: low=CL_NONE
+  return ClGroupsRange(low:, high: 0, next: start, end: cl_g_end(x:, p:), choice: k)
+
+// skip1 and skip2 are the optional leading/trailing symbols in the outer list.
+fn cl_g_lines(x: Slice[u8], nodes, skip1, skip2: u32, filtered: bool) -> u64:
+  var stack:Arena[ClGroupsRange]=arena_new(0)
+  var frame=cl_g_range(x:, p: nodes)
+  while true:
+    if frame.next==frame.end:
+      if frame.low==CL_NONE: frame.low=0
+      if stack.len==0: return (as_u64(frame.low)<<32)|as_u64(frame.high)
+      var parent=stack.at(stack.len-1)
+      stack.pop()
+      if parent.choice==0:
+        parent.low+=frame.low
+        parent.high+=frame.high
+      else:
+        if frame.low<parent.low: parent.low=frame.low
+        if frame.high>parent.high: parent.high=frame.high
+      frame=parent
+      continue
+    let i=frame.next
+    frame.next=cl_g_end(x:, p: i)
+    if i==skip1 or i==skip2: continue
+    let k=cl_g_kind(x:, p: i)
+    if k==0 or k==2 or k==3 or k==4:
+      if not stack.push(frame): return 0xfffffffffffffffe
+      frame=cl_g_range(x:, p: i)
+      continue
+    let hidden=cl_grouped_hidden(x:, node: i)
+    if hidden and filtered and stack.len==0: continue
+    if not cl_g_tag(x:, p: i, s: b"text"): return 0xffffffffffffffff
+    if not hidden:
+      frame.low+=1
+      frame.high+=1
+  return 0xffffffffffffffff
+
+pub fn cl_grouped_text_lines(x: Slice[u8], nodes: u32) -> u64:
+  return cl_g_lines(x:, nodes:, skip1: CL_NONE, skip2: CL_NONE, filtered: false)
+
+fn cl_g_cell_counts(pair: u64) -> bool:
+  return as_u32(pair>>32)>=1 and as_u32(pair)<=2
+
+pub fn cl_grouped_cell(x: Slice[u8], nodes: u32) -> bool:
+  return cl_g_cell_counts(cl_grouped_text_lines(x:, nodes:))
+
+pub fn cl_grouped_one_line(x: Slice[u8], node: u32) -> bool:
+  if cl_grouped_hidden(x:, node:) or not cl_grouped_column_row(x:, node:): return false
+  return cl_grouped_text_lines(x:, nodes: cl_g_at(x:, p: node, index: 2))==4294967297
+
+pub fn cl_grouped_stacks(x: Slice[u8], node: u32) -> bool:
+  if cl_grouped_hidden(x:, node:) or not cl_grouped_column_row(x:, node:): return false
+  return cl_g_last_shown(x:, children: cl_g_at(x:, p: node, index: 2), single: true)==CL_NONE-1
+
+fn cl_g_trailing(x: Slice[u8], node: u32, leading: bool) -> bool:
+  if leading: return cl_g_accessory(x:, node:)==0
+  if cl_g_tag(x:, p: node, s: b"image"):
+    let a=cl_g_accessory(x:, node:)
+    return a==1 or a==2
+  if cl_g_tag(x:, p: node, s: b"button"):
+    let one=cl_g_only(x:, p: cl_g_at(x:, p: node, index: 2))
+    let sym=cl_g_symbol(x:, node: one)
+    return cl_g_is(x:, p: sym, s: b"info.circle") or cl_g_is(x:, p: sym, s: b"info.circle.fill")
+  if not cl_g_tag(x:, p: node, s: b"input"): return false
+  let attrs=cl_g_first(x:, p: node)
+  var j=cl_g_body(x:, p: attrs)
+  while j<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: j, s: b"type"):
+      let v=cl_g_first(x:, p: j)
+      if cl_g_kind(x:, p: v)==12 and cl_g_body(x:, p: v)-v-9==8:
+        var same=true
+        let check=b"checkbox"
+        for i in 0..<8:
+          if cl_g_lower(x[v+9+i])!=check[i]: same=false
+        if same: return true
+    j=cl_g_end(x:, p: j)
+  return false
+
+fn cl_g_either(x: Slice[u8], node: u32, leading: bool) -> bool:
+  if cl_g_kind(x:, p: node)!=2: return cl_g_trailing(x:, node:, leading:)
+  for i in 1..<3:
+    let arm=cl_g_at(x:, p: node, index: i)
+    if cl_g_first(x:, p: arm)!=CL_NONE:
+      let one=cl_g_only(x:, p: arm)
+      if one==CL_NONE or not cl_g_trailing(x:, node: one, leading:): return false
+  return true
+
+fn cl_g_standard(x: Slice[u8], children: u32, stack_only: bool) -> bool:
+  var j=cl_g_body(x:, p: children)
+  var n:u32=0
+  var left=CL_NONE
+  var right=CL_NONE
+  var middle=CL_NONE
+  while j<cl_g_end(x:, p: children):
+    if not cl_grouped_hidden(x:, node: j):
+      if n==0 and left==CL_NONE and cl_g_either(x:, node: j, leading: true):
+        left=j
+      else:
+        if n==0: middle=j
+        right=j
+        n+=1
+    j=cl_g_end(x:, p: j)
+  if n>0 and cl_g_either(x:, node: right, leading: false):
+    n-=1
+  else:
+    right=CL_NONE
+  if n==1 and cl_g_tag(x:, p: middle, s: b"column"):
+    return cl_grouped_cell(x:, nodes: cl_g_at(x:, p: middle, index: 2))
+  if stack_only: return false
+  return cl_g_cell_counts(cl_g_lines(x:, nodes: children, skip1: left, skip2: right, filtered: true))
+
+pub fn cl_grouped_standard(x: Slice[u8], children: u32) -> bool:
+  return cl_g_standard(x:, children:, stack_only: false)
+
+pub fn cl_grouped_text_stack(x: Slice[u8], children: u32) -> bool:
+  return cl_g_standard(x:, children:, stack_only: true)
+
+// Walk outward-to-inward only on the path containing the first stray.
+pub fn cl_grouped_stray_label(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  var i=node
+  let end=cl_g_end(x:, p: node)
+  while i<end:
+    let k=cl_g_kind(x:, p: i)
+    if k==1 and (cl_g_is(x:, p: i, s: b"header") or cl_g_is(x:, p: i, s: b"footer")):
+      var flow:u32=0
+      var j=node
+      while j<i:
+        if cl_g_end(x:, p: j)<=i:
+          j=cl_g_end(x:, p: j)
+        else:
+          let parent=cl_g_kind(x:, p: j)
+          if parent>=2 and parent<=7: flow=parent
+          j=cl_g_body(x:, p: j)
+      if flow==4: flow=3
+      let pos=cl_g_put(edit dst:, pos: 0, v: i)
+      return cl_g_put(edit dst:, pos:, v: flow)
+    if k==1 or k==8 or k==9 or k==10:
+      i=cl_g_end(x:, p: i)
+    else:
+      i=cl_g_body(x:, p: i)
+  return 0
+
+// One call site per frontier element. Preserve region and arm order,
+// never visit an element's children or an unexpanded component body.
+pub fn cl_grouped_over(x: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+  var p=root
+  var pos:u32=0
+  while p<cl_g_end(x:, p: root):
+    let k=cl_g_kind(x:, p:)
+    if k==1: pos=cl_g_put(edit dst:, pos:, v: p)
+    if k==0 or (k>=2 and k<=7):
+      p=cl_g_body(x:, p:)
+    else:
+      p=cl_g_end(x:, p:)
+  return pos

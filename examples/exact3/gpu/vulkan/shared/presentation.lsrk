@@ -1,0 +1,36 @@
+// Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view.
+pub record GvPictureEntry:
+	view: u32
+	ordinal: u32
+	image: u64
+	image_view: u64
+	index: u32
+	wait: u64
+	signal: u64
+	command: u32
+	format: u32
+	width: u32
+	height: u32
+	rotation: u32
+	readback: u32
+	consumed: u32
+
+pub fn gv_presentation_find(rows: Arena[GvPictureEntry], view: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.view==view: return i
+	return rows.len
+
+pub fn gv_presentation_store(edit rows: Arena[GvPictureEntry], item: GvPictureEntry) -> bool:
+	facets fuel
+	requires item.consumed<2
+	let i=gv_presentation_find(rows:, view: item.view)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_presentation_take(edit row: GvPictureEntry, command: u32) -> bool:
+	if row.consumed!=0 or row.command!=command: return false
+	row.consumed=1
+	return true

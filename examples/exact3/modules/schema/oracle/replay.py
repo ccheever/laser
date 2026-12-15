@@ -8,7 +8,7 @@ def literal(data):
 
 def replay(i,v):
     name,src,ok,value = v
-    b = bytes.fromhex(value) if name=='materialize' else value.encode()
+    b = bytes.fromhex(value) if name=='materialize' or (name=='add_sources' and ok and src[9]==7) else value.encode()
     # A null outcome records a Rust panic. K refuses it without publishing.
     n = -2 if ok is None else (len(b) if ok else -3-len(b))
     size=max(1,len(b))
@@ -29,7 +29,7 @@ def replay(i,v):
         prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), '
     if name.endswith('_from_toml'):
-        words=13*(8+sum(src.count(c) for c in b'=,[.['))
+        words=16*(8+sum(src.count(c) for c in b'=,[.['))
         size+=512
         prep=f'  var work: FixedArray[u8, {max(1,len(src))}]=fixed_new()\n  var tape: FixedArray[u32, {words}]=fixed_new()\n'
         extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '

@@ -53,3 +53,11 @@ fn list_kind(t:&Ty)->u32{
         _=>0
     }
 }
+
+fn message(code:u32,row:bool,name:&str,tag:&str,ty:&str,key:u32,keep:u32)->String{
+    let mut dst=vec![0;512+name.len()+tag.len()+ty.len()];
+    let n=k::cl_col_refusal(code,row,name.as_bytes(),tag.as_bytes(),ty.as_bytes(),key,keep,&mut dst).unwrap();
+    assert_ne!(n,u32::MAX);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}

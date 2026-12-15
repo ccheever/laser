@@ -1,0 +1,66 @@
+from "api.lsrk" import KsStyleLink, KsStyleValue, ks_style_value_new, ks_style_value_set, ks_style_value_find, ks_style_value_store, ks_style_value_read, ks_style_validate, ks_style_css
+
+fn ks_client_value(id: u32,v: KsStyleValue,s: Slice[u8],ready: bool) -> KsStyleLink:
+	var motion: FixedArray[f64,1160]=fixed_new()
+	return ks_style_validate(id:,value: v,text: s,linked: ready,edit motion: motion.as_mut_slice())
+
+fn ks_client_css(id: u32,s,want: Slice[u8]) -> bool:
+	var v=ks_style_value_new()
+	if not ks_style_value_set(edit value: v,tag: 1,bits: 0,text: 1,x: 0,y: 0): return false
+	let link=ks_client_value(id:,v:,s:,ready: true)
+	if link.status!=0 or link.style!=id: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=ks_style_css(value: link,text: s,edit dst: dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_link_length() -> bool:
+	if not ks_client_css(id: 0,s: b"1in",want: b"96px"): return false
+	if not ks_client_css(id: 0,s: b"12.5%",want: b"12.5%"): return false
+	if not ks_client_css(id: 0,s: b"1.5em",want: b"1.5em"): return false
+	if not ks_client_css(id: 1,s: b"5px",want: b"5px"): return false
+	return ks_client_css(id: 0,s: b"MIN-content",want: b"min-content")
+
+@export_abi
+pub fn test_link_color() -> bool:
+	if not ks_client_css(id: 47,s: b"red",want: b"#ff0000ff"): return false
+	if not ks_client_css(id: 75,s: b"#0000",want: b"#00000000"): return false
+	if not ks_client_css(id: 47,s: b"light-dark(red, blue)",want: b"light-dark(red, blue)"): return false
+	return ks_client_css(id: 31,s: b"flex",want: b"flex")
+
+@export_abi
+pub fn test_link_motion() -> bool:
+	if not ks_client_css(id: 111,s: b"fade 1s linear",want: b"fade 1s linear"): return false
+	if not ks_client_css(id: 76,s: b"opacity 0.2s",want: b"opacity 0.2s"): return false
+	var v=ks_style_value_new()
+	if not ks_style_value_set(edit value: v,tag: 1,bits: 0,text: 0,x: 0,y: 0): return false
+	if ks_client_value(id: 111,v:,s: b"fade 1s",ready: false).status!=5: return false
+	return ks_client_value(id: 142,v:,s: b"fade 1s paused",ready: true).status==5
+
+@export_abi
+pub fn test_link_errors() -> bool:
+	var v=ks_style_value_new()
+	if ks_client_value(id: 256,v:,s: b"",ready: true).status!=1: return false
+	if ks_client_value(id: 6,v:,s: b"",ready: true).status!=3: return false
+	if ks_style_value_set(edit value: v,tag: 5,bits: 0,text: 0,x: 0,y: 0): return false
+	if v.tag!=3: return false
+	if not ks_style_value_set(edit value: v,tag: 0,bits: 0xbff0000000000000,text: 0,x: 0,y: 0): return false
+	if ks_client_value(id: 6,v:,s: b"",ready: true).detail!=3: return false
+	if ks_client_value(id: 10,v:,s: b"",ready: true).status!=0: return false
+	if not ks_style_value_set(edit value: v,tag: 1,bits: 0,text: 55,x: 0,y: 0): return false
+	if ks_client_value(id: 75,v:,s: b"#no",ready: true).status!=4: return false
+	if ks_client_value(id: 75,v:,s: b"\xff",ready: true).status!=6: return false
+	if ks_client_value(id: 31,v:,s: b"bad",ready: true).status!=7: return false
+	return ks_client_value(id: 0,v:,s: b"bogus",ready: true).status==2
+
+@export_abi
+pub fn test_link_find() -> bool:
+	var values: FixedArray[u64,6]=fixed_new()
+	var v=ks_style_value_new()
+	if not ks_style_value_store(edit data: values.as_mut_slice(),at: 0,value: v): return false
+	if not ks_style_value_set(edit value: v,tag: 4,bits: 0,text: 55,x: 1,y: 2): return false
+	if not ks_style_value_store(edit data: values.as_mut_slice(),at: 1,value: v): return false
+	if ks_style_value_find(values: values.as_slice(),value: v)!=1: return false
+	if ks_style_value_read(data: values.as_slice(),at: 1).text!=55: return false
+	v.yBits=1
+	return ks_style_value_find(values: values.as_slice(),value: v)==2

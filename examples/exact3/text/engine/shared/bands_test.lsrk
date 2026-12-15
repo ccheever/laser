@@ -1,0 +1,22 @@
+from "bands.lsrk" import TeExclusionBand, TeBandProbe, te_band_add, te_band_probe, te_band_reply
+
+@export_abi
+fn test_te_bands() -> bool:
+	var rows: Arena[TeExclusionBand]=arena_new(0)
+	var probe=TeBandProbe(index: 0, pending: 0)
+	if te_band_probe(rows:, edit probe:, width: 5)!=2: return false
+	if not te_band_add(edit rows:, left: -1, right: 3): return false
+	if not te_band_add(edit rows:, left: 6, right: 11): return false
+	if not te_band_add(edit rows:, left: -2147483647, right: 2147483647): return false
+	if te_band_reply(edit probe:, fits: true): return false
+	if te_band_probe(rows:, edit probe:, width: 5)!=1 or probe.pending!=1: return false
+	if te_band_probe(rows:, edit probe:, width: 4)!=1: return false
+	if not te_band_reply(edit probe:, fits: false) or probe.index!=1: return false
+	if te_band_probe(rows:, edit probe:, width: 5)!=0 or probe.pending!=0: return false
+	if te_band_probe(rows:, edit probe:, width: 6)!=1: return false
+	if not te_band_reply(edit probe:, fits: true) or probe.index!=1: return false
+	probe.index=2
+	if te_band_probe(rows:, edit probe:, width: 2147483647)!=0: return false
+	probe.index=0xffffffff
+	probe.pending=1
+	return not te_band_reply(edit probe:, fits: false)

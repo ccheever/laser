@@ -1,0 +1,43 @@
+from "types.lsrk" import XtcOrigin
+from "xtc_origin.lsrk" import xtc_origin_new, xtc_origin_bind, xtc_origin_route_op, xtc_origin_release
+
+pub fn test_origin_route() -> bool:
+	facets no_gc, fuel
+	var row=xtc_origin_new()
+	if xtc_origin_route_op(row:,object: 0)!=255: return false
+	if xtc_origin_bind(edit row:,remote: true,location: 2,deadline: 0,policy: 2): return false
+	for i in 0..<2:
+		if not xtc_origin_bind(edit row:,remote: i==1,location: 1,deadline: 0x100000001,policy: 3): return false
+		if xtc_origin_bind(edit row:,remote: false,location: 4,deadline: 7,policy: 0): return false
+		if row.kind!=1+i or row.location!=1 or row.deadline!=0x100000001 or row.policy!=3: return false
+		for obj in 0..<8:
+			var want: u32=255
+			if obj==0: want=1
+			if obj==3 or obj==4: want=2
+			if obj==5: want=3
+			if obj==6: want=4
+			if i==1 and want!=255:
+				if want==2: want=6
+				else: want=5
+			if xtc_origin_route_op(row:,object: obj)!=want: return false
+		if xtc_origin_release(edit row:,location: 2,deadline: 0x100000001): return false
+		if xtc_origin_release(edit row:,location: 1,deadline: 1): return false
+		if not xtc_origin_release(edit row:,location: 1,deadline: 0x100000001): return false
+		if row.kind!=0 or row.location!=0 or row.deadline!=0 or row.policy!=0: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_origin_route(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_origin_contract(op,location,policy: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_origin_new()
+	if op==0:
+		if xtc_origin_bind(edit row:,remote: true,location:,deadline: 1,policy:): return 1
+		return 0
+	if xtc_origin_release(edit row:,location:,deadline: 1): return 1
+	return 0

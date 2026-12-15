@@ -54,6 +54,15 @@ def cases(oracle):
         args[4]='write failed'
         yield args[:-1]+[[6]+v[1:]],words(4)+string('cannot write `'+args[0]+'`: write failed')
 
+    # Inject private formatter completions outside the parser's usual
+    # output. A foreign file or absent line cannot identify a local span.
+    args,result=data[57]
+    assert args[-1][0]==3 and result[2][0]['range']
+    yield args[:7]+[args[6],args[-1][:5]+[1]+args[-1][6:]],transfer((args,result))
+    result[2][0]['range']=None
+    for name,line in [('foreign.contract',1),(args[6],0),(args[6],5)]:
+        yield args[:7]+[name,args[-1][:5]+[1,line]+args[-1][7:]],transfer((args,result))
+
 def traces():
     # Pairs below describe host replies. The exact request list includes
     # the terminal return and must have no extra write, rename or unlink.

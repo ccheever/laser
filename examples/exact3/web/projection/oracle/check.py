@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, subprocess, sys
 from pathlib import Path
 
 env = os.environ
@@ -105,16 +105,21 @@ def prepare():
     base = Path("vendor/base",version,"text.lsrk")
     assert base.read_bytes()==Path("../../base/snapshot",version,"text.lsrk").read_bytes()
     stage["base"]=version
-    shutil.copy(base,work/"text.lsrk")
-    shutil.copy("../types.lsrk",work/"types.lsrk")
-    nodes=Path("../nodes")
-    for dep in (nodes/"vendor/base"/version).glob("*.lsrk"):
-        assert dep.read_bytes()==Path("../../base/snapshot",version,dep.name).read_bytes()
-        shutil.copy(dep,work/dep.name)
-    shutil.copy("../sanitize/sanitize.lsrk",work/"sanitize.lsrk")
-    for dep in (nodes/"vendor/contract").glob("*.lsrk"):
-        shutil.copy(dep,work/dep.name)
-    (work/"webnodes.lsrk").write_text("\n".join(f.read_text() for f in sorted(nodes.glob("*.lsrk"))))
+    # Use the producer's order and complete dependencies, including
+    # the image writers, Kernel schema, contract and sanitize modules.
+    import runpy
+    here=Path.cwd()
+    directory=work.resolve()
+    try:
+        os.chdir("../nodes")
+        producer=runpy.run_path("oracle/stage.py")
+        producer["stage_modules"](directory)
+        graph=producer["sources"]()
+    finally:
+        os.chdir(here)
+    assert base.read_bytes()==(work/"text.lsrk").read_bytes()
+    (work/"webnodes.lsrk").write_text(graph)
+    stage["nodes_sha256"]=hashlib.sha256(graph.encode()).hexdigest()
     src = work/"projection.lsrk"
     lines=[line for p in sorted(Path(".").glob("*.lsrk")) for line in p.read_text().splitlines()]
     src.write_text("\n".join(sorted(lines,key=lambda line:not line.startswith("from ")))+"\n")

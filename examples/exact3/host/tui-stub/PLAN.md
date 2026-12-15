@@ -11,16 +11,21 @@ subset and BLOCKERS.md for the missing providers.
 
 ## Shared contract
 
-[types.lsrk](types.lsrk) is the only shared declaration file. Use Tui names,
+[types.lsrk](types.lsrk) holds the frozen numeric descriptors. The
+additional shared rows and their owners are in [shared](shared/README.md).
+Follow [EXPORTS.md](EXPORTS.md) when importing them. Keep published
+names and layouts fixed. Changes require a new record. Use Tui names,
 tui_ functions, TUI_ constants and test_tui_ tests. Tagged alternatives
 have explicit integer codes there. Keep private invariants inside each
 owner. Copy the file unchanged beside consumers in scratch and import
 by name, for example `from "types.lsrk" import TuiStatus`. Fixed integer
 record declarations and calls can use native sibling imports on compiler
-updates 3 and 4. All 20 records passed a real sibling function round trip including every
+updates 3 through 6. All 20 records passed a real sibling function round trip including every
 field, under all three K test arms and Wasm. The root check regenerates
-this probe. Import each needed name from the single types.lsrk sibling,
-including for the joint archive. Use scalar and slice exports at the Rust ABI.
+this probe. Import a name from its defining sibling, including for
+the joint archive. Update 6 supports borrowed rows, edits across calls
+and functions passed to a named operation. The joint test links the
+published storage modules and invokes every row test on both targets. Use scalar and slice exports at the Rust ABI.
 Join a private owner and its private helpers, nonimportable sum or nested
 record consumers, or a single-archive replay, in this order in scratch only.
 Include unchanged dependency sources once in dependency order, then the needed groups in TSV order, then the entry. The root keeps
