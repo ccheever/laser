@@ -3,6 +3,9 @@ fn surfaces(root: &Path) {
     fs::create_dir_all(root.join(".shells")).unwrap();
     for doc in [
         "{}",
+        "{\n\t\"\" [ [ ]\r\n}",
+        "{\n\t\"\": []\r\n}",
+        r#"{"a":{"b":[[]]}}"#,
         "null",
         "[]",
         r#"{"bad":{}}"#,

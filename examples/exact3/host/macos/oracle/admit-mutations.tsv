@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-admit.lsrk	7	1	base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0	false	refused	1	if base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0:
+admit.lsrk	7	1	base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0	false	refused	2	if base_find(s:raw,needle:b"value.style.field_sizing",start:0)>=0:
 admit.lsrk	17	1	base_find(s:raw,needle:b"value.prop.navigationDetent",start:0)>=0	false	refused	1	if base_find(s:raw,needle:b"value.prop.navigationDetent",start:0)>=0:
 admit.lsrk	36	1	tracks[i]!=0	false	refused	1	if tracks[i]!=0: return false
-admit.lsrk	46	1	press!=0	true	refused	1	if press!=0:
+admit.lsrk	46	1	press!=0	true	refused	2	if press!=0:
 admit.lsrk	46	1	!=	==	refused	1	if press!=0:
-admit.lsrk	47	1	<	<=	refused	2	if n<dst.len: dst[n]=2
-admit.lsrk	61	1	and	or	refused	2	if previous>=1 and previous<=7 and failed: return 11
-admit.lsrk	71	1	origin	false	refused	2	if origin: return 1
+admit.lsrk	47	1	<	<=	refused	1	if n<dst.len: dst[n]=2
+admit.lsrk	61	1	and	or	refused	1	if previous>=1 and previous<=7 and failed: return 11
+admit.lsrk	71	1	origin	false	refused	1	if origin: return 1

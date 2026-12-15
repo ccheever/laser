@@ -1,0 +1,10 @@
+
+pub fn test_web_publication_no_copy() -> bool:
+	// A skipped pass may not clear the previous scratch or replace the source.
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.push(17): return false
+	var seen: FixedArray[u8, 256]=fixed_new()
+	if web_publication_pass(src: b"const shapeData=document.currentScript", shape: b"", step: 2, seen: seen.as_slice(), edit dst: buf)!=1: return false
+	if web_publication_pass(src: b"x", shape: b"<x>1</script>", step: 2, seen: seen.as_slice(), edit dst: buf)!=1: return false
+	if web_publication_pass(src: b"x", shape: b"", step: 20, seen: seen.as_slice(), edit dst: buf)!=1: return false
+	return buf.len==1 and buf.as_slice().eq_at(0,b"\x11")

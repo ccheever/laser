@@ -12,12 +12,16 @@ def stock(work,stage):
     for package,name,args in [
         ('exact-static-web','grouped_list',['--ignored']),
         ('exact-static-web','keyed-stack',['--ignored']),
-        ('exact-painted','pixels',['--exact','display_lists_draw_exact2s_pixels'])]:
+        ('exact-painted','pixels',['--exact','display_lists_draw_exact2s_pixels']),
+        ('exact-web-routes-check','routes',['--exact','declared_split::declared_split_byte_record'])]:
         cmd=runner+['cargo','test','--offline','--locked','--manifest-path',str(rust/'Cargo.toml'),
               '-p',package,'--test',name,'--']+args
         path=work/('stock-'+name+'.log')
         with path.open('w') as log:
-            result=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
+            case_env=env
+            if name=='routes':
+                case_env=dict(env,NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve()))
+            result=subprocess.run(cmd,env=case_env,stdout=log,stderr=subprocess.STDOUT)
         data=path.read_text(errors='replace')
         summary=re.findall(r'(?m)^test result: .*',data)
         print('stock',name,summary[-1:] or data[-400:],flush=True)
@@ -37,6 +41,25 @@ def stock(work,stage):
             assert products==json.loads(Path('oracle/products.json').read_text())
             assert compared==Path('oracle/sheets.json').read_text()
             stage[name]['files']=len(products)
+
+    # Reproduce failures from the linked batch logs independently.
+    names=['every_browser_fixture_script_parses_without_a_browser','control_publication_matches_main_bytes',
+           'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic',
+           'static_long_list_emits_declarations_and_zero_script']
+    cmd=runner+['cargo','test','--manifest-path',str(rust/'Cargo.toml'),'--offline','--locked',
+                '--no-fail-fast','-p','exact-static-web','--test','authored_data','--test','list_decl','--']+names
+    with (work/'stock-list-browser.log').open('w') as fp:
+        result=subprocess.run(cmd,env=dict(os.environ,RUST_TEST_THREADS='2',
+            NODE_OPTIONS='--require='+str(Path('../oracle/tempdir.cjs').resolve())),stdout=fp,stderr=subprocess.STDOUT)
+    control=(work/'stock-list-browser.log').read_text(errors='replace')
+    stage['list-browser']=dict(command=shlex.join(cmd).replace(str(rust),'$RUST_TREE'),exit=result.returncode,
+                             summary=re.findall(r'^test result: .*',control,re.M))
+    if result.returncode:
+        control=control.replace(str(rust),'$RUST_TREE').replace(str(work),'$TMPDIR')
+        control=control.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')
+        start=control.find('     Running tests/')
+        report=control[max(0,start):]
+        Path('oracle/failures/stock-list-browser.txt').write_text('\n'.join(line.rstrip() for line in report.splitlines())+'\n')
 
 if __name__=='__main__':
     work=Path(os.environ['TMPDIR']).resolve()

@@ -904,3 +904,150 @@ pooled-input, timing declaration and census tests. The original
 workspace failure test also failed with the manifest loop disabled.
 This probe preceded the last extra timing inputs and copy overflow
 guards. The previous evidence file describes the earlier group.
+
+## Scaling the live directory replay
+
+The reader and census harvest produced 32,853 live lookup observations.
+The original file repeated its directory tables and occupied 435,618,795
+bytes. After the K runs the Wasm comparison terminated at lookup.js
+line 61 with the following output.
+
+```
+Error: Script execution timed out after 5000ms
+code: 'ERR_SCRIPT_EXECUTION_TIMEOUT'
+```
+
+With a tag for consecutive uses of a table, the same observations took
+1,786,924 bytes. Decoding the two formats and comparing every distinct
+table, path, result and visit count produced identical sets. Keeping
+486 fixed observations as well gave 15,430 distinct inputs. The Wasm
+harness matched all 33,339 calls with five seconds per 256 records.
+
+The first compact generator let a K test visit up to 2,048 paths.
+The native runs agreed. Pilot returned `Trap(FuelExhausted)` in seven
+of 28 tests. Sharing the table literal through a helper instead puts
+the original bound of 16 paths on each test. The Pilot fuel limit
+remains 5,000,000. Each path still builds the short and full indexes.
+The compact lookup replay passed all 967 tests in all three modes.
+
+## A longer workspace member trapped the path comparison
+
+A member component longer than the rest of the manifest path made
+`path.eq_at` in lo_units_member_path read past the path and trap.
+Rust's Path equality returns false there and goes on to the next
+member. The Wasm replay of a 23-byte member reported `1 !== 0` from
+membership.js. lo_units_member_path now refuses a component longer
+than the remaining path before comparing. The Rust sampler gained two
+layouts, a 13-byte member followed by the matching one and a lone
+21-byte member, for both packages. The targeted Rust harvest added
+four rows to oracle/membership.jsonl (429 lines, 398 distinct). The
+committed K before the fix fails that file. The fixed K passes all
+429 calls, and the named sweep refuses all 11 changes, including
+`too_long` and `suffix`, which only the new rows distinguish.
+
+## Declaration decoding in K
+
+lo_units_decode in decode.lsrk replaces `toml::from_str::<Unit>` and
+the `requires` key probe in parse_unit. It reads the file with the
+vendored base TOML reader (../vendor/toml, 16-word events), projects
+it with base_toml_project schema 4 and maps the rows into 26 header
+words plus list words. Refusals are the Rust table_error bytes,
+including the extension advice after an unknown field or variant.
+The caller lends events, text, rows, dst and unit words. A zero
+result asks for larger loans and publishes nothing.
+
+One Rust case differed from the vendored projection: an `awaited`
+array. serde's derived Awaited visitor accepts a sequence of reason,
+until and diagnostic, ignores extra elements, and reports a short
+sequence as `invalid length N, expected struct Awaited with 3
+elements`. The projection reports `invalid type: sequence, expected
+struct Awaited`. decode.lsrk recognizes that refusal, applies the
+sequence rules itself, removes the key with base_toml_remove when the
+sequence is accepted and projects again. Projection order is sorted,
+so an earlier refusal still wins, as in Rust. 28 targeted Rust
+samples pin this down. The difference belongs to base/toml and is
+reported there; no vendored file was changed.
+
+The Rust harvest (units::lo_decode_cases plus every units:: test)
+gave 1,484 distinct observations: all 786 declarations in the pinned
+tree, 670 fixture and sample tables and 28 sequence cases. The Wasm
+replay matched all of them and 5,879 short-loan retries. 1,373 cases
+with at most 1,024 source bytes run as 344 K tests in all three modes.
+All 16 named changes are refused.
+
+The vendored modules certify no_alloc on functions that call text and
+number. Imported from separate modules they fail the Lean gate under
+335a4d45 (`base_toml_sorted failed certify no_alloc`). The unit build
+and the combined driver therefore stage one base.lsrk joining fields,
+number, text and the six TOML modules, and rewrite those imports.
+
+## Mutation triage of the validation, settings and selection slices
+
+The first kmutate sweeps of the twelve new slices left 56 survivors.
+Retesting each one against the strengthened harness refused 23. The
+harness had four real gaps:
+
+* No test called the message functions with a code outside their table.
+  definition.js, settings.js and limits.js now require 0 and an
+  untouched buffer for codes such as 0, 8, 23 and 4.
+* A path or command that is not UTF-8 has no Rust debug spelling.
+  definition.js and settings.js now require the refusal word for one.
+* The reply-3 owner loop in declared.lsrk ran even without an owner. A
+  Rust row with an empty package name and no owner now distinguishes it.
+* Selection used exact timing names, but no changed path was spelled
+  with a leading `./`. 32 harvested rows add that spelling.
+
+Five more definition rows and one settings row (a blank build reason
+after a valid one) came from the pinned Rust. After fresh sweeps, 33
+survivors remain over 1,538 seeded faults. Each has a reason in
+mutation-survivors.tsv. Gate tags never take the value 3, and bit 0 is
+clear under a true gate. A binary search tolerates any midpoint. Some
+fixed buffers are larger than their contents. The reply-0 reset makes
+some stores redundant. A missing budget is projected as 0. The two
+Awaited words are absent together. The pinned browser limit and early
+target count are both 4. Two mutants turn a binary search into an
+endless loop, and one moves a span start out of range so the scan never
+ends. oracle/retry.py reruns these three. Each was stopped after 120 s,
+while the unchanged check finished in about one second.
+
+## Decoding under one million mutated declarations
+
+The first decode sweep refused 397 of 500 seeded faults. Most of the
+102 survivors were capacity guards. A precheck that reserved
+`2*s.len+512` bytes of dst made those guards unreachable. The precheck
+now reserves only the refusal prefix. The Wasm replay searches each
+row's least events, text, rows, dst and unit loans. It requires the
+full answer at that size and a retry request one below. A refusal must
+not need unit words. Two samples that set every Unit field, in both
+orders, make sure a defaulted row no longer ends every projection.
+
+oracle/decode_compare.rs takes the 786 pinned declarations and the
+samples and applies one to three edits at character boundaries:
+deleted ranges, inserted TOML tokens, and repeated or dropped lines.
+It then compares parse_unit with the K decoder on one million inputs.
+The first runs found three behaviors of the vendored TOML modules that
+differ from serde:
+
+* A unit variant given as a table, such as `platform.linux = "p"`, was
+  accepted. serde wants an empty table or array and otherwise reports
+  `expected table, found string` or `expected empty table`. decode.lsrk
+  now retags such a platform table as an integer before projecting, so
+  the projection refuses it exactly where serde visits it in sorted
+  key order. It then writes serde's message for the value.
+* An unknown variant given as a table was located at its value. serde
+  names the key. The reader keeps each key's source span in event
+  words 2 and 3, so decode.lsrk moves the excerpt there. Mutations
+  found dotted keys, headers, arrays, quoted keys with `]`, newlines
+  before `=` and comments. An earlier byte scanner missed several of
+  them. The event span handles all of them.
+* The reader converts integers and floats while reading. toml 1.x
+  converts them only when a field is deserialized, so an unknown or
+  missing field can win. 172 of the million inputs are refusals of
+  this kind. Fixing it needs scalar text in the events, which belongs
+  to base/toml (BLOCKERS.md). The comparison counts these refusals
+  separately and fails on any other difference. lo_decode_numbers
+  keeps 28 Rust cases, and the replay lists the 14 that differ.
+
+The final comparison found no other difference in one million
+inputs. 67 new Rust rows from these classes are in oracle/decode.jsonl
+(1,551 lines).

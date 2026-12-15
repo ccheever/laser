@@ -41,7 +41,7 @@ fn binding(p: &mut Plan, id: u16, s: &str) {
         written: true,
     });
 }
-fn shared() -> bool {
+fn with_stacks() -> Plan {
     use exact_plan::{StackMemberKind::*, StackMembersRange, StackMembersRow, StacksRow};
     let mut p = Plan::default();
     for kind in [
@@ -60,6 +60,105 @@ fn shared() -> bool {
             members: StackMembersRange { start, len: 1 },
         });
     }
+    p
+}
+
+// Harvest the private Rust guard and the validated repeated-display plans.
+// The packets are replayed by the K-only builds as well as the adapter.
+fn audit_edges() -> bool {
+    use exact_plan::*;
+    let mut vectors = Vec::new();
+    for (first, second) in [
+        ("inline", "block"),
+        ("block", "inline"),
+        ("block", "block"),
+        ("inline", "inline"),
+    ] {
+        let mut p = with_stacks();
+        binding(&mut p, 31, first);
+        binding(&mut p, 31, second);
+        binding(&mut p, 6, "1px");
+        node(&mut p, 1, None, 0, 3);
+        p.validate().unwrap();
+        let skip = BTreeSet::new();
+        let want = tier2::tier2_text_promotions(&p, &skip);
+        let got = k_tier::tier2_text_promotions(&p, &skip);
+        assert_eq!(
+            want.len(),
+            usize::from(first == "inline" || second == "inline")
+        );
+        let mut words = Vec::new();
+        for r in &want {
+            assert_eq!(
+                (r.node, r.property, r.reason),
+                (0, "padding_top", "non-atomic inline box edges")
+            );
+            words.extend([r.node, 6, 256]);
+        }
+        assert!(
+            want.iter()
+                .map(|r| (r.node, r.property, r.reason))
+                .eq(got.iter().map(|r| (r.node, r.property, r.reason))),
+            "display {first}, {second}"
+        );
+        let need = tier2::needs_tier2_text(&p);
+        assert_eq!(need, k_tier::needs_tier2_text(&p));
+        let q = Query::tier2(&p, &skip);
+        vectors.push(q.vector(1, words.len() as u32, &words, &[]));
+        vectors.push(q.vector(2, need as u32, &[], &[]));
+    }
+
+    // After depth parent transitions, fills A -> [B,D], B -> [C,D],
+    // D -> [E] reach D twice at equal depth with different budgets.
+    // The longer path visits depth+4 arms. The last legal visit is 257.
+    for depth in [253u32, 254, 255] {
+        let mut p = Plan::default();
+        for i in 0..depth + 5 {
+            p.arms.push(ArmsRow {
+                region: RegionsId(i),
+            });
+            p.regions.push(RegionsRow {
+                kind: RegionKind::Each,
+                parent: None,
+                arm: (i < depth).then_some(ArmsId(i + 1)),
+                order: 0,
+                subject: Default::default(),
+                key: Default::default(),
+                arms: ArmsRange { start: i, len: 1 },
+            });
+        }
+        let [a, b, c, d, e] = [0, 1, 2, 3, 4].map(|i| ArmsId(depth + i));
+        let fills = std::collections::BTreeMap::from([
+            (a, vec![Some(b), Some(d)]),
+            (b, vec![Some(c), Some(d)]),
+            (d, vec![Some(e)]),
+        ]);
+        let start = Some(ArmsId(0));
+        let op = Opcode::LoadItem;
+        let want =
+            display_scope::guard_payload::<true>(&p, Some(&fills), start, depth as usize, op);
+        assert_eq!(want, depth == 253);
+        assert_eq!(
+            want,
+            k_scope::guard_payload::<true>(&p, Some(&fills), start, depth as usize, op),
+            "fill depth {depth}"
+        );
+        let mut q = Query::frames(&p, true, false);
+        for (fill, callers) in fills {
+            for caller in callers {
+                q.a.extend([fill.0, 1, fill.0, caller.unwrap().0]);
+                q.a[3] += 1;
+            }
+        }
+        q.guard(start, depth, op as u32);
+        vectors.push(q.vector(14, want as u32, &[], &[]));
+    }
+    std::fs::write("edges.tsv", vectors.join("\n") + "\n").unwrap();
+    seen(1) && seen(2) && seen(14)
+}
+
+fn shared() -> bool {
+    let mut p = with_stacks();
     binding(&mut p, 204, "balance");
     node(&mut p, 1, None, 0, 1);
     node(&mut p, 1, None, 0, 1);
@@ -223,18 +322,20 @@ pub fn probe() {
     let ok = match mode.as_str() {
         "grammar" => return grammar(),
         "depth" => depth(),
+        "edges" => audit_edges(),
         "mixed" => mixed(),
         "shared" => shared(),
         "caption" => caption(),
         "unread" => unread(),
         "scope" => scope::<true>() & scope::<false>(),
-        "entry" | "skip" => {
+        "entry" | "skip" | "reply" => {
+            CHANGE.store(mode == "reply", Relaxed);
             let name = std::env::args().nth(2).unwrap();
             if mode == "skip" {
                 SKIP.set(name.clone()).unwrap();
             }
             let passed = entry(&name);
-            assert_eq!(INJECTED.load(Relaxed), mode == "skip", "control {name}");
+            assert_eq!(INJECTED.load(Relaxed), mode != "entry", "control {name}");
             passed
         }
         _ => panic!("unknown probe"),

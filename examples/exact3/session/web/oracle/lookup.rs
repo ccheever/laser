@@ -60,8 +60,25 @@ fn lookups(root: &Path) {
         );
         docs.push(Some(v));
     }
+    // Only a direct member is a digest. A later sibling may not supply
+    // the value or replace an already read digest under another name.
+    let other = "b".repeat(64);
+    let direct = json!({"sha256": hash});
+    let first_shape = docs.len();
+    for browser in [
+        json!({"x": direct}),
+        json!([direct]),
+        json!({"sha256": null, "x": hash}),
+        json!({"sha256": hash, "x": other}),
+        json!({"sha256": hash, "x": {"sha256": other}}),
+        json!({"sha256": [hash]}),
+        json!({"sha256": {"x": hash}}),
+        json!({"sha256": false, "x": hash}),
+    ] {
+        docs.push(Some(json!({"parts": {"browser": browser}}).to_string()));
+    }
     for (i, doc) in docs.iter().enumerate() {
-        if i == 1 || i == 3 {
+        if i == 1 || i == 3 || i == first_shape {
             fs::write(&installed, "installed").unwrap();
         }
         if i == 2 {

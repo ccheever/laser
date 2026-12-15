@@ -9,6 +9,24 @@ pub fn build(
     draw: &str,
     sections: &str,
 ) -> Vec<u8> {
+    with_heap(
+        signature,
+        id,
+        pages,
+        &format!(r#"(global (export "__heap_base") i32 (i32.const {heap}))"#),
+        draw,
+        sections,
+    )
+}
+
+fn with_heap(
+    signature: &[u8],
+    id: u32,
+    pages: u32,
+    global: &str,
+    draw: &str,
+    sections: &str,
+) -> Vec<u8> {
     let mut quoted = String::new();
     for b in signature {
         write!(&mut quoted, "\\{b:02x}").unwrap();
@@ -17,7 +35,7 @@ pub fn build(
         r#"(module
         (@custom "exact.drawer.layout" "{quoted}")
         (memory (export "memory") {pages} {pages})
-        (global (export "__heap_base") i32 (i32.const {heap}))
+        {global}
         (func (export "draw_layout") (result i32) i32.const {id})
         {draw} {sections})"#
     ))
@@ -39,9 +57,43 @@ pub fn vectors() {
     };
     let run = r#"(func (export "draw_run") (param i32 i32 i32) (result i32) i32.const 0)"#;
     let rgba = r#"(func (export "draw_rgba") (param i32 i32 i32 i32) (result i32) i32.const 0)"#;
+    for heap in [8, 16] {
+        for offset in [
+            "(i32.add (i32.const -1) (i32.const 9))",
+            "(i32.sub (i32.const 0) (i32.const -8))",
+            "(i32.mul (i32.const -2147483644) (i32.const 2))",
+        ] {
+            check(
+                &build(
+                    &sig,
+                    id,
+                    1,
+                    heap,
+                    run,
+                    &format!(r#"(data {offset} "12345678")"#),
+                ),
+                1,
+            );
+        }
+        // WAT folds memory zero to the implicit form. Force the flag-2 encoding.
+        let mut bytes = build(&sig, id, 1, heap, run, "");
+        bytes.extend([11, 15, 1, 2, 0, 0x41, 4, 0x0b, 8]);
+        bytes.extend(b"12345678");
+        check(&bytes, 1);
+    }
+    for global in [
+        r#"(global (export "__heap_base") i32 (i32.add (i32.const 8) (i32.const 8)))"#,
+        r#"(global $a i32 (i32.const 16)) (global (export "__heap_base") i32 (global.get $a))"#,
+    ] {
+        check(&with_heap(&sig, id, 1, global, run, ""), 1);
+    }
+    for raw in malformed() {
+        check(&build(raw.as_bytes(), id, 1, 256, run, ""), 1);
+    }
     for (heap, draw) in [
         (0, run),
         (4, run),
+        (12, run),
         (8, run),
         (9, run),
         (256, run),
@@ -123,4 +175,18 @@ pub fn vectors() {
             1,
         );
     }
+}
+
+pub fn malformed() -> &'static [&'static str] {
+    &[
+        r#"{"version":-1,"args":[{"Scalar":"Number"}]}"#,
+        r#"{"version":4294967296,"args":[]}"#,
+        r#"{"version":3,"args":[{"Scalar":"Number"0]}"#,
+        r#"{"version":3,"args":["args"]}"#,
+        r#"{"version":3,"args":[{"args":"Number"}]}"#,
+        r#"{"version":3,"args":[{"Scalar":"\ud800"}]}"#,
+        r#"{"version":3,"args":[{"Scalar":"\udfff"}]}"#,
+        r#"{"version":3,"args":[{"Scalar":{"bad":1}}]}"#,
+        r#"{"version":3,"args":[{"List":{"Record":[["x"]]}}]}"#,
+    ]
 }

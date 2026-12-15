@@ -1,0 +1,20 @@
+fn session_matches(dst: Slice[u8], expected: Slice[u8], n: i64) -> bool:
+	facets no_gc, fuel
+	if n!=as_i64(expected.len) or expected.len>dst.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	return true
+
+fn session_case(s: Slice[u8], exact: u64, printed: Slice[u8], parsed: u64, canonical: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bits: FixedArray[u64, 1]=fixed_new()
+	if base_float(s:, single: false, edit dst: bits.as_mut_slice())!=0 or bits[0]!=exact: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let direct=base_display(bits: exact, single: false, json: true, edit dst: dst.as_mut_slice())
+	if not session_matches(dst: dst.as_slice(), expected: printed, n: direct): return false
+	var state: FixedArray[u32, 8]=fixed_new()
+	if base_read_number(s:, start: 0, edit state: state.as_mut_slice())!=11 or state[0]!=s.len: return false
+	if (as_u64(state[5])|(as_u64(state[6])<<32))!=parsed: return false
+	var tape: FixedArray[u32, 128]=fixed_new()
+	let n=base_json(s:, edit tape: tape.as_mut_slice().take_mut(s.len), edit dst: dst.as_mut_slice())
+	return session_matches(dst: dst.as_slice(), expected: canonical, n:)

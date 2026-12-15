@@ -32,3 +32,39 @@ ranking and the global cap. No visitor suspends or holds a loan after return.
 
 See coverage.csv for actual progress. Run ./check.sh with RUST_TREE pointing
 at the pinned checkout and compiler and scratch variables from PORTING.md.
+
+## Harness
+
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN
+set as in the port environment. Cargo uses the pinned lockfile offline.
+Run `./check.sh bench` for four paired timing and peak RSS samples.
+`./check.sh k` replays the committed vectors without building Rust.
+`./check.sh record` writes freshly harvested vectors into the scratch
+directory for comparison. `./check.sh mutate` and `./check.sh integrate`
+exercise the two remaining gates separately. Integration installs into
+a scratch copy. Leave the original Exact3 checkout unchanged.
+
+There are two tab-separated corpora. Each line carries the operation,
+little endian input words, string pool, expected output words and output
+bytes. All four slices use hexadecimal. Empty fields denote empty slices.
+`oracle/stock.tsv` covers the crate's own tests and
+`oracle/vectors.tsv` supplies positive diagnostics, boundaries, individual
+operations and generated cases. The suites overlap on six records. The
+standalone `./check.sh stock` runs the stock corpus through K and Wasm.
+
+The native export, argument order, row layout, refusal codes and loan
+lifetime are described in [NOTES.md](NOTES.md). See [research.md](research.md)
+for what the tests measure. The ABI is a projection of producer-owned
+syntax, tags, lexical scopes and route lookups. The Rust bridge encodes
+those inputs and restores the selected spans. It also translates ID ranges
+to the static strings the Rust error type requires. It does not rank,
+suppress or construct warnings. In the joined job the parent still owns
+scheduling and ranking. The test-only switch disables one operation at a
+time to verify that all eleven results depend on real K calls.
+
+The test and adapter sources are scaffolding. The 647 lines in
+`oracle/adapter/` include the borrowed tree projection, installation
+and forwarding. The other harness sources including check.sh take 870
+lines. Neither count includes generated bindings, vector data, the
+implementation, or copied K dependencies.

@@ -432,6 +432,8 @@ def install(lane,work):
     change_clean(src,forward,replace)
     from adapter.movement import change_movement
     change_movement(src,forward,replace)
+    from adapter.walking import change_walking
+    change_walking(src,replace)
     from adapter.victim import select_victim
     select_victim(src,forward)
     from adapter.holder import change_holder

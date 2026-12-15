@@ -1,6 +1,11 @@
 file	line	was	became	equivalence
-axis.lsrk	116	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
+axis.lsrk	126	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
 groups.lsrk	132	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
-axis.lsrk	237	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
-flex.lsrk	15	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	Previous seed. At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR).
+axis.lsrk	251	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
+flex.lsrk	14	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	Previous seed. At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR).
 spread.lsrk	103	>	>=	Previous seed. When the increment equals the available room the additional assignment preserves its value.
+flex.lsrk	23	x<0	x<=0	In gd_sz_cross the sign only differs at x equal to zero. The magnitude and its product are then zero, and the 128-bit negation of zero is zero.
+flex.lsrk	34	x<0	x<=0	This comparison is reached only when the product magnitude has its high limb at 2^63. At x equal to zero the product is zero, so the branch is never reached.
+groups.lsrk	148	len>1	len>=1	A nonflexible single-track span reaches this search only on its first contribution, when the slot has no single item. Every earlier item of group 1 has a different start, so the recent-span search finds no match and pushes as before.
+spread.lsrk	53	>	>=	When the value equals the stored proposal the extra assignment stores the same value.
+spread.lsrk	80	replace: false	replace: true	At stages 4 and 5 a track without a limit has size equal to its base. Every earlier proposal for that row in the same spread or group is its base plus a nonnegative increase, so the maximum with the base is the stored proposal.

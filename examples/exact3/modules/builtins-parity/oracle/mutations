@@ -6,7 +6,7 @@ if c==58|if c==59
 grant): return 0|grant): return 1
 if ok: return 0|if ok: return 1
 state[2]+1|state[2]+2
-state[j+4]==arg|state[j+4]!=arg
+state[4+slot]!=arg|state[4+slot]==arg
 if state[3]>0|if state[3]>1
 state[1]=1|state[1]=0
 apple-idle-timer|apple-idle-times
@@ -17,3 +17,5 @@ state[1]==0 and state[3]|state[1]!=0 and state[3]
 png.len<8|png.len<9
 (c>=48 and c<=57)|(c>=48 and c<=56)
 i-start>dst.len|i-start>=dst.len
+home<=hole or home>i|home<=hole and home>i
+if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295

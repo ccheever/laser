@@ -41,6 +41,17 @@ fn main() {
             hosts.push((format!("{h}{end}"), 1));
         }
     }
+    // A colon treated as a digit contributes ten to the port.
+    for (authority, port) in [
+        ("localhost::", 10),
+        ("127.0.0.1:8:", 90),
+        ("[::1]:1:", 20),
+        ("localhost:09", 9),
+        ("127.0.0.1:89", 89),
+        ("[::1]:19", 19),
+    ] {
+        hosts.push((authority.to_owned(), port));
+    }
     let mut seed = 9137u32;
     for _ in 0..24 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

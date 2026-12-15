@@ -1,0 +1,49 @@
+file	line	class	was	became	result	seconds	source
+publish/ledger.lsrk	4	1	sequence==0xffffffffffffffff	false	refused	2	if sequence==0xffffffffffffffff: return 0
+publish/ledger.lsrk	20	1	sequence==0 or sequence!=xtc_ledger_next(sequence: rows)	false	refused	2	if sequence==0 or sequence!=xtc_ledger_next(sequence: rows): return false
+publish/ledger.lsrk	20	1	!=	==	refused	2	if sequence==0 or sequence!=xtc_ledger_next(sequence: rows): return false
+publish/ledger.lsrk	20	1	or	and	refused	2	if sequence==0 or sequence!=xtc_ledger_next(sequence: rows): return false
+publish/ledger.lsrk	21	1	rows==0	true	refused	2	if rows==0: return true
+publish/ledger.lsrk	21	1	rows==0	false	refused	2	if rows==0: return true
+publish/floor.lsrk	7	1	!=	==	refused	2	if prev.len!=4 or next.len!=4: return 255
+publish/floor.lsrk	7	1	prev.len!=4 or next.len!=4	true	refused	2	if prev.len!=4 or next.len!=4: return 255
+publish/floor.lsrk	9	1	!=	==	refused	2	if new_hashes.len!=64 and new_hashes.len!=96: return 255
+publish/floor.lsrk	10	1	domain.len!=new_domain.len or not domain.eq_at(0,new_domain)	false	refused	2	if domain.len!=new_domain.len or not domain.eq_at(0,new_domain): return 1
+publish/floor.lsrk	12	1	<	<=	refused	0	for i in 0..<3:
+publish/floor.lsrk	16	1	next[3]<prev[3]	false	refused	2	if next[3]<prev[3]: return 8
+publish/policy.lsrk	17	1	!=	==	refused	2	if seconds.len!=1: return 255
+publish/policy.lsrk	30	1	!=	==	refused	2	if as_u64(value.len)!=size: return false
+publish/policy.lsrk	50	1	or	and	refused	2	if scratch.len<=domain.len or scratch.len-domain.len-1!=channel.len or digest.len!=32: return false
+publish/policy.lsrk	50	1	scratch.len<=domain.len or scratch.len-domain.len-1!=channel.len or digest.len!=32	false	refused	2	if scratch.len<=domain.len or scratch.len-domain.len-1!=channel.len or digest.len!=32: return false
+publish/policy.lsrk	61	1	or	and	refused	2	if id.len!=16 or dst.len!=41: return false
+publish/policy.lsrk	61	1	id.len!=16 or dst.len!=41	false	refused	2	if id.len!=16 or dst.len!=41: return false
+publish/dispatch.lsrk	6	1	and	or	refused	2	return ends[index]-off==word.len and args.eq_at(off,word)
+publish/dispatch.lsrk	17	1	or	and	refused	2	if n==7 or n==8:
+publish/dispatch.lsrk	18	1	xtc_publish_arg(args:,ends:,index: 0,word: b"--trust-init")	false	refused	2	if xtc_publish_arg(args:,ends:,index: 0,word: b"--trust-init"): return n-6
+publish/dispatch.lsrk	20	1	and	or	refused	3	if n==2 and xtc_publish_arg(args:,ends:,index: 0,word: b"--backup"): return 5
+publish/dispatch.lsrk	24	1	not	(removed)	refused	2	if n==4 and not bridge: return 7
+publish/dispatch.lsrk	30	1	xtc_publish_arg(args:,ends:,index: 0,word: b"--withdraw")	true	refused	3	if xtc_publish_arg(args:,ends:,index: 0,word: b"--withdraw"): return tag+1
+publish/receipts.lsrk	7	1	base_sha256(s: raw,edit dst: bytes.as_mut_slice())!=32	false	refused	2	if base_sha256(s: raw,edit dst: bytes.as_mut_slice())!=32: return false
+publish/receipts.lsrk	44	1	<	<=	refused	0	for i in 0..<64:
+publish/receipts.lsrk	52	1	==	!=	refused	2	if numbers.len==0: return 3
+publish/receipts.lsrk	53	1	or	and	refused	2	if numbers.len!=4 or dc.len!=32 or (hashes.len!=64 and hashes.len!=96): return 255
+publish/receipts.lsrk	53	1	!=	==	refused	2	if numbers.len!=4 or dc.len!=32 or (hashes.len!=64 and hashes.len!=96): return 255
+publish/receipts.lsrk	61	1	n!=numbers[i]	true	refused	3	if n!=numbers[i]: same=false
+publish/stage.lsrk	21	1	or	and	refused	2	if job.len!=7 or event>5 or ticket!=job[1] or ticket==0xffffffffffffffff: return 255
+publish/stage.lsrk	35	1	event!=0	true	refused	2	if event!=0: return 255
+publish/stage.lsrk	42	1	==	!=	refused	2	if event==3: return xtc_publish_finish(code: 4,edit job:)
+publish/stage.lsrk	47	1	!=	==	refused	2	if event!=0 and event!=4: return xtc_publish_finish(code: 1,edit job:)
+publish/stage.lsrk	60	1	op==3	true	refused	2	if op==3:
+publish/stage.lsrk	68	1	<	<=	refused	3	if job[4]<job[3]: return xtc_publish_request(op: 3,edit job:)
+publish/backup.lsrk	10	1	<	<=	refused	0	for i in 0..<8:
+publish/backup.lsrk	30	1	rows<1	false	refused	3	if rows<1: return 3
+publish/backup.lsrk	62	1	or	and	refused	2	if truncated or data.len>65536 or hash.len!=64: return false
+publish/backup.lsrk	72	1	==	!=	refused	2	else if start==at:
+publish/backup.lsrk	76	1	end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash)	true	refused	2	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
+publish/backup.lsrk	76	1	==	!=	refused	3	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
+publish/legs.lsrk	25	1	cmp==0	false	SURVIVED	3	if cmp==0: return false
+publish/legs.lsrk	26	1	>	>=	SURVIVED	3	if cmp>0: return true
+publish/legs.lsrk	37	1	!=	==	refused	3	if not passed or status.len!=8 or not status.eq_at(0,b"complete"): return false
+publish/legs.lsrk	42	1	commands[i]!=1	false	refused	3	if commands[i]!=1: return false
+publish/legs.lsrk	43	1	!=	==	refused	3	if commands.len==0 or order.len==0 or ranges.len%4!=0 or ranges.len/4!=order.len: return false
+publish/legs.lsrk	59	1	not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:)	true	refused	3	if not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:): return false

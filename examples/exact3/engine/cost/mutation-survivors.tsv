@@ -6,8 +6,10 @@ stats.lsrk	8	>	>=	The two child values are equal on the changed branch. Either c
 stats.lsrk	86	<	<=	An equal wall minimum writes the value already in the accumulator. No winning sample index is recorded.
 stats.lsrk	89	field==1	true	The field-zero minimum would be overwritten by the field-one minimum before the result is read or published.
 summary.lsrk	9	<	<=	base_quote writes both quotation marks even for an empty string. Its length is at least two on success and negative on failure.
-text.lsrk	19	>=	>	At equality base_display sees an empty destination and returns -1 without writing because every number needs at least one byte. Both paths return EC_SHORT.
-text.lsrk	21	<	<=	base_display always produces a nonempty decimal or special value on success and a negative status on failure.
 resident.lsrk	11	<=	<	At n=16 the general expression gives 60-clz64(15) = 0, the same class as the fast path.
 resident.lsrk	63	>	>=	Reassigning the same high-water value under the exclusive loan leaves all 47 words unchanged.
 resident.lsrk	126	false	true	At completed=0 the request depends only on alignment. Acquired is first inspected after an acquire completion.
+text.lsrk	14	<	<=	base_digits always writes one or more decimal digits on success and returns a negative code on failure. Zero is unreachable.
+text.lsrk	49	>	>=	At q equal to one, assigning q and taking its integral ceiling leave lines at its initial value of one.
+text.lsrk	51	<	<=	At q equal to 8388608 the i32 truncation is exact and the increment is skipped. Both paths leave lines equal to q.
+text.lsrk	57	<	<=	Equal nonzero operands have identical bits. Zero ties are explicitly resolved below, overriding this selection. NaNs never compare equal.

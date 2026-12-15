@@ -182,6 +182,11 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
+        "test_hf_shape_one",
+        "test_hf_shape_one_flat",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square",
         "test_hf_saved_capacity"
       ]
     },
@@ -191,6 +196,11 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
+        "test_hf_shape_one",
+        "test_hf_shape_one_flat",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square",
         "test_hf_narrow_grid",
         "test_hf_saved_capacity"
       ]
@@ -199,7 +209,8 @@
       "command": "$LASER test mutant11.lsrk",
       "exit": 1,
       "detected_by": [
-        "test_hf_mesh1"
+        "test_hf_mesh1",
+        "test_hf_shape_one_flat"
       ]
     },
     {
@@ -207,7 +218,12 @@
       "exit": 1,
       "detected_by": [
         "test_hf_mesh0",
-        "test_hf_mesh1"
+        "test_hf_mesh1",
+        "test_hf_shape_one",
+        "test_hf_shape_one_flat",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square"
       ]
     },
     {
@@ -215,6 +231,9 @@
       "exit": 1,
       "detected_by": [
         "test_hf_mesh0",
+        "test_hf_shape_one",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
         "test_hf_window_capacity"
       ]
     },
@@ -224,6 +243,11 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
+        "test_hf_shape_one",
+        "test_hf_shape_one_flat",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square",
         "test_hf_window_loan",
         "test_hf_window_capacity"
       ]
@@ -239,6 +263,10 @@
       "command": "$LASER test mutant16.lsrk",
       "exit": 1,
       "detected_by": [
+        "test_hf_shape_one",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square",
         "test_hf_window_loan"
       ]
     },
@@ -246,6 +274,7 @@
       "command": "$LASER test mutant17.lsrk",
       "exit": 1,
       "detected_by": [
+        "test_hf_shape_one_flat",
         "test_hf_window_loan"
       ]
     },
@@ -311,6 +340,11 @@
       "detected_by": [
         "test_hf_mesh0",
         "test_hf_mesh1",
+        "test_hf_shape_one",
+        "test_hf_shape_one_flat",
+        "test_hf_shape_column",
+        "test_hf_shape_row",
+        "test_hf_shape_square",
         "test_hf_index_loans"
       ]
     },
@@ -425,10 +459,10 @@
         "seeded_wrong_ray_position_and_smaller_sphere_are_refused_by_the_reference",
         "the_fourth_lantern_falls_across_the_save_and_settles_on_the_slope",
         "rays_and_spheres_agree_with_all_triangles_before_a_step_after_a_step_and_after_load",
-        "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
         "seeded_reload_losing_the_lantern_velocity_fails_the_three_histories - should panic",
-        "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
+        "continuous_reloaded_and_fresh_games_pin_the_same_world_and_save",
         "seeded_wrong_endpoint_fails_the_final_scenario_line",
+        "the_sixty_tick_survey_resumes_at_its_midpoint_pin",
         "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
         "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
       ],
@@ -447,17 +481,17 @@
       ]
     }
   ],
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+  "compiler_sha256": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
   "k_sha256": "d6e6a2f5f6f801d6be4da6e8504dd43774afbb49b271b8aa595d8f5cdad1cbf3",
   "lean": {
     "approved": 58,
     "residual": 59
   },
-  "vectors_sha256": "b7fdf0b21a2220ee6d893810812ac015edd533e117bb3fadb813ef566ade464a",
-  "three_arm_tests": 42,
+  "vectors_sha256": "ece083c000ecd80d482aca16bf2810a6a99af0e809c0e23be49257886852db55",
+  "three_arm_tests": 48,
   "refused_mutations": 34,
   "integrated": {
     "dependent": "exact-game-lantern-isle",
@@ -469,6 +503,103 @@
     "failed": [
       "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
       "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
+    ]
+  },
+  "k_sites": {
+    "sites": 6,
+    "poisoned": 9,
+    "results": [
+      {
+        "file": "field.rs",
+        "entry": "hf_count",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_registration",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "the_level_and_crate_are_the_current_scene_and_model_bakes"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_mesh",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_mesh",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_read",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_axes",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_axes",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_window",
+        "occurrence": 0,
+        "variant": "ret",
+        "runner": "@suite",
+        "failed": [
+          "tests::seeded_missing_cells_are_refused_at_both_sides_of_a_grid_line",
+          "tests::the_largest_admitted_grid_seals_and_one_extra_cell_is_refused"
+        ]
+      },
+      {
+        "file": "field.rs",
+        "entry": "hf_window",
+        "occurrence": 0,
+        "variant": "out",
+        "runner": "@suite",
+        "failed": [
+          "seeded_rewriting_a_rock_is_visible_in_the_idle_work_bound"
+        ]
+      }
     ]
   }
 }

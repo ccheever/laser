@@ -83,3 +83,37 @@ pub fn test_gc_res_guards() -> bool:
 	if gc_resource_hold(edit pool:, handle: h): return false
 	let outside=GcResourceCapture(row: 3, generation: 1, digest: 0)
 	return not gc_resource_release(edit pool:, handle: outside)
+
+pub fn test_gc_res_public_guards() -> bool:
+	facets no_gc
+	let r=gc_resource_open(holds: 0, write: false, frozen: true, content: true, available: true, present: true)
+	if r.status!=0 or r.holds!=1: return false
+	let rr=gc_resource_open(holds: r.holds, write: false, frozen: false, content: false, available: true, present: true)
+	if rr.status!=0 or rr.holds!=2: return false
+	let busy=gc_resource_open(holds: rr.holds, write: true, frozen: false, content: false, available: true, present: false)
+	if busy.status!=2 or busy.holds!=2: return false
+	let wrong=gc_resource_close(holds: rr.holds, write: true)
+	if wrong.status!=2 or wrong.holds!=2: return false
+	let one=gc_resource_close(holds: rr.holds, write: false)
+	if one.status!=0 or one.holds!=1: return false
+	let free=gc_resource_close(holds: one.holds, write: false)
+	if free.status!=0 or free.holds!=0: return false
+	if gc_resource_close(holds: free.holds, write: false).status!=2: return false
+	let w=gc_resource_open(holds: free.holds, write: true, frozen: false, content: false, available: true, present: true)
+	if w.status!=0 or w.holds!=18446744073709551615: return false
+	if gc_resource_close(holds: w.holds, write: false).status!=2: return false
+	let done=gc_resource_close(holds: w.holds, write: true)
+	return done.status==0 and done.holds==0
+
+pub fn test_gc_res_precedence() -> bool:
+	facets no_gc
+	let frozen=gc_resource_open(holds: 1, write: true, frozen: true, content: true, available: false, present: false)
+	if frozen.status!=3 or frozen.holds!=1: return false
+	let sealed=gc_resource_open(holds: 1, write: true, frozen: false, content: true, available: false, present: false)
+	if sealed.status!=4 or sealed.holds!=1: return false
+	let outside=gc_resource_open(holds: 0, write: false, frozen: false, content: false, available: false, present: false)
+	if outside.status!=2 or outside.holds!=0: return false
+	let high=gc_resource_open(holds: 18446744073709551613, write: false, frozen: false, content: false, available: true, present: true)
+	if high.status!=0 or high.holds!=18446744073709551614: return false
+	let full=gc_resource_open(holds: high.holds, write: false, frozen: false, content: false, available: true, present: true)
+	return full.status==5 and full.holds==high.holds

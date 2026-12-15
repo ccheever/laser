@@ -1,0 +1,13 @@
+file	seeded	refused_first	accepted_first	refused_final	refused_by_regmut	equivalent
+assemble.lsrk	240	209	31	226	0	14
+capture.lsrk	279	257	22	273	0	6
+compaction.lsrk	92	83	9	87	0	5
+effects.lsrk	117	114	3	116	0	1
+format.lsrk	629	539	90	594	6	35
+frozen.lsrk	233	197	36	221	0	12
+names.lsrk	156	148	8	152	0	4
+saver.lsrk	247	217	30	235	0	12
+session.lsrk	91	86	5	88	0	3
+tracker.lsrk	237	204	33	225	0	12
+writer.lsrk	456	420	36	446	0	10
+total	2777	2474	303	2663	6	114
