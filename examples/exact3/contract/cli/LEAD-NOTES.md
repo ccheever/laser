@@ -588,6 +588,12 @@ the file and span of each error on the same lease as the compiled text.
 
 ## agent
 
+For src/agent_manifest.rs import `shared/tool_entry.lsrk` and run
+`cli_tool_extract` on each successful append before committing the
+transport cursor. Replace Rust tool tuple selection in K consumers
+with the resulting typed row. Retain the immutable six-word tree
+while any of its schema, annotation or text offsets are in use.
+
 For src/agent_manifest.rs import `shared/manifest_tools.lsrk`.
 Use `cli_tools_begin`, `cli_tools_add` and `cli_tools_find` for the
 manifest tools field. Wrap cli_append_tool with `cli_tools_stage`
@@ -736,3 +742,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `manifest_tools.lsrk` join on 335a4d45 passed 81 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `tool_entry.lsrk` join on 335a4d45 passed 84 cases on each target.
+The audit rejected 37 of 40 changes with no timeouts. See the shared ledger.

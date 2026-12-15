@@ -16,3 +16,6 @@ provenance.lsrk	38	end==path.len	false	At the byte limit cli_segment returns the
 at_rows.lsrk	33	>	>=	The column comparison runs only for equal lines. Equal columns on the same line are duplicates rejected before sorting. The test with four distinct columns rejects the corresponding change to the line comparison.
 param_lines.lsrk	35	>	>=	The preceding equality check returns false for duplicate keys. Both comparisons therefore select the same insertion point.
 with_context.lsrk	34	>=	>	At equality active.len minus policy is zero. The following test requires exactly one row and rejects it. A larger index still exits before subtraction.
+tool_entry.lsrk	9	>	>=	When start equals the length there are zero words. The immediately following six-word minimum rejects the same input.
+tool_entry.lsrk	9	<	<=	A six-word loan holds only the header. No child fits before the validated end, so the first iteration refuses it.
+tool_entry.lsrk	15	>	>=	At equality the remaining length is zero, below the six words required by the other half of the same disjunction.

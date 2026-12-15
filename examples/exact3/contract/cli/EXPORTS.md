@@ -527,3 +527,12 @@ short loan and -2 for invalid state.
 | --- | --- |
 | `cli_tools_begin`, `cli_tools_add`, `cli_tools_find` | Own an ordered tool suffix and find the first row for a name handle. |
 | `cli_tools_stage`, `cli_tools_commit` | Copy the five transport words for the pending append. Validate both cursors, the tools array and the next ordinal. Publish all five words together on success and preserve the original on error. |
+
+## Tool payloads
+
+[tool_entry.lsrk](shared/tool_entry.lsrk) imports manifest_tools.lsrk.
+`cli_tool_extract` validates the boundaries and boolean tags of the
+agent writer's fifteen-child tuple. It then appends one frozen
+`CliToolEntry` with field offsets into the immutable six-word tree,
+direct booleans and an absent ID for a null face digest. This internal
+consumer assumes the agent writer produced the typed value tree.
