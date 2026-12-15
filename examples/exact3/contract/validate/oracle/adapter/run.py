@@ -38,7 +38,6 @@ shutil.copy(d/(prefix+'.rs'),src/'bindings.rs')
 if sys.argv[1:]==['prepare']:sys.exit(0)
 if sys.argv[1:]==['stock']:
     work=d/'stock'
-    shutil.rmtree(work/'contract'/p/'examples',ignore_errors=True)
 home=d/'home'
 home.mkdir(exist_ok=True)
 env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',HOME=str(home),CARGO_NET_OFFLINE='true',
