@@ -852,3 +852,34 @@ stale artifact, full bypass and all 79 single omissions were detected.
 
 The repository check passed 22 regression cases and 1,978 references
 in 299 documents with no unchecked references.
+
+### Windows names and decoded manifests
+
+K now selects the host and component errors, Windows path check,
+required entry, bake library, version, commit and optional part pins.
+Rust still decodes the JSON. The filename pass preserves two distinct
+error orders. A malformed name or a collision wins in map order. Only
+if that pass succeeds can a prefix conflict win, in uppercase byte
+order. This uses the vendored grants component validator and the
+unchanged text and map modules from base 006. Building the isolated
+archive now also brings in payload, so the target failure formatter
+is the same as in the joined graph.
+
+A generated short key exposed a bounds trap in the initial BIN/EXACT-
+comparison. The implementation now checks the prefix length before
+comparing bytes. The replay helper initially failed Lean at a quotient
+used as a range end. Naming the bound restored the full Wasm replay.
+The 114 filename and 387 manifest cases bring the archive total to
+890, with one private suite and six million generated comparisons.
+All three builds and Wasm matched. The 83 targeted changes failed by
+wrong result. The first 60 are tied to specific input hashes or the
+private assertion. All 30 sampled edits were refused. Lean approved
+2,506 sites and retained 1,140 in this group. A native joined build
+approved 4,943 and retained 2,409.
+
+An independent Unix overlay passed 96 original tests with 70,514
+calls over 79 of 82 entries. It recorded 154 target checks, 125
+structure checks and 33 Windows table validations. All 82 omission
+controls, the full bypass and the stale executable probe were caught.
+The audit still exited with the same three required paths uncalled.
+There was no native Windows system call comparison.

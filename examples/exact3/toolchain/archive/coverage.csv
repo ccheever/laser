@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/src/lib.rs,674,src,partial,2,layout.lsrk size.lsrk,"K computes SHA-256, checks hex and safe relative paths, selects executable modes and component entries and checks both archive limits. Rust still walks the source tree, encodes manifests, implements tar and gzip and handles installation."
+toolchain/src/lib.rs,674,src,partial,2,layout.lsrk size.lsrk windows.lsrk manifest.lsrk,"K computes SHA-256, checks hex and safe relative paths, selects executable modes and component entries and checks both archive limits, target compatibility, manifest structure, part pins and Windows aliases. Rust still walks the source tree, encodes manifests, implements tar and gzip and handles installation."
 toolchain/src/main.rs,281,src,untouched,0,,Bootstrap argument and process handling pending.
 toolchain/src/parts.rs,150,src,partial,2,parts.lsrk,"K owns ordered part selection and decides directory visibility from absence and marker observations. Rust still installs parts and verifies participant manifests."
 toolchain/tests/archive.rs,1089,test,untouched,0,,The motion and bake selections feed the comparison. Full archive execution remains partial.

@@ -103,3 +103,11 @@ Transport retains the required core and unfiltered case and calls
 xtc_parts_wants for each other selection. The archive installer uses
 that same predicate to form an ordered list of component IDs. Nothing
 in the published role or record layouts changed.
+
+### Decoded manifest validation
+
+The archive overlay now uses K to check targets, Windows paths, the
+component entry and part pins. All 96 crate tests passed with the
+three new calls. Consumers can use the checked order in archive/README.md.
+A caller with encoded JSON still needs a decoder. There were no new
+group requests at the 16:51 UTC synchronization.

@@ -10,7 +10,7 @@ pub fn run() {
     };
     let bits = modes();
     let alphabet = b"0123456789abcdefABCDEF./:\0\\_ xyz";
-    let mut hits = [0; 4];
+    let mut hits = [0; 6];
     let mut bytes = [0; 129];
     for i in 0..1_000_000 {
         let n = next() as usize % bytes.len();
@@ -33,8 +33,53 @@ pub fn run() {
             &bits[next() as usize % bits.len()],
             false,
         ) as usize;
+        let pieces = [
+            "b",
+            "Z",
+            "a",
+            "B",
+            "A",
+            "_α",
+            "é",
+            "é",
+            "😀",
+            "éà",
+            "ff",
+            "ß",
+            "ss",
+            "z",
+            "K",
+            "CON",
+            "?",
+            "xx",
+            "/",
+            "x.y",
+            "x",
+            "NUL",
+            "ı",
+            "I",
+            "Z.",
+            "🚀",
+            "c",
+            "/",
+            ".complete.json",
+            "foo",
+            "bin",
+            "exact-",
+        ];
+        let mut pick = || pieces[next() as usize % pieces.len()];
+        let (a, b, c, d) = (pick(), pick(), pick(), pick());
+        let path = format!("{a}/{b}");
+        let other = format!("{c}/{d}");
+        let mix = &[a, b, c, &path, &other];
+        let start = next() as usize % 4;
+        hits[4] += super::windows_case(&mix[start..], false) as usize;
+        hits[5] += super::manifest::random(&mut next) as usize;
     }
-    for (kind, ok) in ["path", "hex", "mode", "digest"].into_iter().zip(hits) {
+    for (kind, ok) in ["path", "hex", "mode", "digest", "windows", "manifest"]
+        .into_iter()
+        .zip(hits)
+    {
         assert!(ok > 0 && (kind == "digest" || ok < 1_000_000));
         println!(
             "{}",

@@ -8,6 +8,9 @@ def install_archive(base,replace):
     lib=src/'lib.rs'
     code=lib.read_text()
     for name,body in {
+        'validate_windows_files':'crate::xtc_archive::windows(m)',
+        'validate_manifest_structure':'crate::xtc_archive::validate(m,None)',
+        'validate_manifest':'crate::xtc_archive::validate(m,Some(target))',
         'digest':'crate::xtc_archive::digest(bytes)',
         'hex':'crate::xtc::xtc_archive_hex(s.as_bytes(),n as u64).unwrap()',
         'safe':'crate::xtc::xtc_archive_safe(name.as_bytes()).unwrap()',

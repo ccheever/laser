@@ -44,3 +44,35 @@ on the four host targets, and directory, file and marker observations
 from live temporary cache trees. The Rust oracle includes the pinned
 private helpers and calls exported functions from exact-toolchain.
 The overlay preserves the crate's original test files.
+
+## Validating a decoded manifest
+
+1. Pass the component, archive target and optional host to
+   `xtc_archive_plan`. Supply the native Windows flag even for an
+   archive targeting another platform. An unknown host wins over a
+   malformed archive target. Results above 1 give a mismatch, with
+   byte counts for reason and remedy in the low and high words.
+   Retry a short destination at the combined size. All ones signals
+   a bad component or invalid text.
+2. On 1, call `xtc_archive_windows` with the UTF-8 BTreeMap keys in
+   the order supplied and their exclusive byte ends. Lend four
+   bytes of uppercase space per input byte, one u32 per name, four
+   u64 table words per name and two u32 words for the error range.
+   K validates components with the grants code and compares Unicode
+   uppercase keys. Tag 1 selects the original name. Tag 2 selects
+   the earliest uppercase name whose prefix is itself a file.
+   The selected range is half open. Zero continues and 255 rejects
+   invalid storage. No NT filesystem operations run in this test.
+3. Call `xtc_archive_manifest` with the version, component, commit,
+   target, same keys, name and hash pairs with exclusive ends and
+   archive byte counts. Zero accepts. Otherwise K gives the reason
+   length and writes it if space permits. The manifest itself still
+   comes from Rust's JSON reader. The adapter releases scratch on
+   return and never publishes the uppercase table.
+
+The replay includes the Windows aliases from payload_tests.rs,
+UTF-16 component bounds, collisions, error order, all component and
+target combinations, wrong hosts and hash, size and file-set
+boundaries. The mutation runner pins previously observed failures
+to the input's SHA-256 and checks the assertion number after lookup.
+The unmodified three-build and Wasm runs always replay every row.

@@ -17,3 +17,15 @@ archive/size.lsrk	22	1	size<=limit	false	refused	4	if size<=limit:
 archive/size.lsrk	22	1	size<=limit	true	refused	4	if size<=limit:
 archive/size.lsrk	23	1	gzip	true	refused	3	if gzip: return 0
 archive/size.lsrk	26	1	gzip	false	refused	4	if gzip: pos=xtc_archive_put(edit dst: reason,pos: 0,text: b"gzip archive is ")
+archive/windows.lsrk	21	1	true	false	refused	3	if xtc_archive_reserved(data.tail(at).take(i)): return true
+archive/windows.lsrk	37	1	<	<=	refused	0	for i in 0..<ends.len:
+archive/windows.lsrk	39	1	>	>=	refused	3	if end<first or end>names.len: return 255
+archive/windows.lsrk	39	1	end<first or end>names.len	false	refused	2	if end<first or end>names.len: return 255
+archive/windows.lsrk	60	1	xtc_archive_shadow(data: upper,at:,length: n,edit slots:)	false	refused	3	if xtc_archive_shadow(data: upper,at:,length: n,edit slots:):
+archive/windows.lsrk	61	1	not	(removed)	refused	3	if not clash or base_compare(a: upper.tail(at).take(n),b: upper.tail(result[0]).take(result[1]-result[0]))<0:
+archive/manifest.lsrk	11	1	check_host and h>=4	false	refused	4	if check_host and h>=4:
+archive/manifest.lsrk	17	1	<	<=	refused	3	if check_host and t<4 and t!=h:
+archive/manifest.lsrk	42	1	name.len==rlib.len and name.eq_at(0,rlib)	false	refused	3	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
+archive/manifest.lsrk	42	1	true	false	refused	3	if name.len==rlib.len and name.eq_at(0,rlib): plan=true
+archive/manifest.lsrk	44	1	==	!=	refused	3	return found and plan and start==names.len
+archive/manifest.lsrk	50	1	and	or	refused	3	if component!=0 and sizes.len!=0: return false
