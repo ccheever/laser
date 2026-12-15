@@ -24,3 +24,9 @@ The frozen schema supplies GvError and GvSubmitError. The joined `gv_native_rend
 Replace the Context loss cell and retain the device while an idle wait is pending.
 
 `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`
+
+## [objects](shared/objects.lsrk)
+
+Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation.
+
+`GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`

@@ -82,6 +82,8 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamp
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
+Import [shared/objects.lsrk](shared/objects.lsrk) for `src/hazards.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -96,9 +98,13 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/trans
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
+Import [shared/objects.lsrk](shared/objects.lsrk) for `src/legacy.rs`, `src/resources.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+Import [shared/objects.lsrk](shared/objects.lsrk) for `src/encode.rs`, `src/render.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
 ### windows
 
@@ -118,6 +124,10 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generatio
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/lib.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
+Import [shared/objects.lsrk](shared/objects.lsrk) for `src/lib.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
+
 ### admission
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
+Import [shared/objects.lsrk](shared/objects.lsrk) for `src/preflight.rs`, `src/preflight/pipelines.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.

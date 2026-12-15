@@ -9,6 +9,10 @@
     "context": {
       "source": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
       "test": "0bbf18846ade15843967c09b5c3378e772a3252daf30bc7f0cd24f3261591209"
+    },
+    "objects": {
+      "source": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+      "test": "41e1c6ec2206cbc960aa0f3c38bdee4ce1b0b9c337ab72e6f04d5c7047ab0047"
     }
   },
   "commands": [
@@ -25,17 +29,17 @@
       "exit": 0
     }
   ],
-  "tests": 3,
+  "tests": 4,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 3,
-  "contracts": 6,
+  "wasm": 4,
+  "contracts": 7,
   "wasm_lean": [
-    18,
-    23
+    22,
+    28
   ],
-  "sweeps_sha256": "e357963e31e2cf88d4bb549002c702993b2869281ffee08e5add9993d8eb2076"
+  "sweeps_sha256": "30ac8a0e0425141f4f0b6d735d306bbbe194a6ae4d45290faf0cf70fbe89b5ac"
 }
