@@ -263,3 +263,35 @@ test. These changed collision equality, source order, per-line UTF-8,
 the final byte end, output capacity, credit, the modal boundary and
 reservation failure. Four outstanding derive mutants, the single-value
 guard and the first out-of-range slot mutant also failed on this build.
+
+## Geometry frames
+
+An action with a string parameter reads frame(id), and a second action
+reads measure("box"). Each stores the six record fields in root slots
+which the unmodified session then exposes by name. We replace the map
+five times, varying the prefix length while a journal line, modal and
+command remain queued. The 50 queries include the empty id, a prefix
+pair, multibyte and multiword ids, changing coordinates and removals.
+The oracle reports 11 hits and 39 unavailable records. The public
+trace matched on three arms with 33/33 tests. Two additional private
+tests bring this to 35/35 over 991 operations and eight private cases,
+with 625 of 1,114 sites certified. The native release owner built.
+
+The private geometry test checks strict ordering, malformed offsets,
+UTF-8 cuts, trap priority and capacity refusal. It also checks raw
+payloads independently of Rust floating arithmetic. K stores a sorted
+offset array and packed keys in the shared word arena. Compared with
+the old BTreeMap, this avoids a retained allocation per key. A rebuild
+can move unrelated queue words. The adapter still copies the incoming
+map once. No timing or memory parity claim for these operations.
+
+The journal sample rejected four changes and the dispatch sample
+rejected four. One queue change survived. Forcing the condition
+offset < width to true went undetected because the oracle reads only
+valid chunks. The new private test reads at the end and beyond it,
+requiring an unchanged destination and the original frame width.
+
+Removing UTF-8 validation from frame replacement first passed 35/35.
+The pair of invalid spans also sorted in descending byte order, so
+the ordering check still refused the input. A lone 0xff byte in a
+single-key snapshot isolates the UTF-8 check.

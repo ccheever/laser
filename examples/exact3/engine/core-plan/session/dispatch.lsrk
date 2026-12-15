@@ -29,6 +29,12 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 			return 0
 		if op==3 and msg[1]>0xffffffff: return 8
 		return cp_session_anchor(edit anchors:, op:, edit msg:)
+	if op==27:
+		if not s.mounted: return 0
+		return cp_session_replace_frames(edit s:, edit rows:, keys: key, args:)
+	if op==28:
+		if not s.mounted: return 8
+		return cp_session_geometry(s:, rows:, key:, edit msg:)
 	if op==26:
 		if not s.mounted: return 8
 		return cp_session_commit_lines(edit s:, edit rows:, text: key, ends: args, edit msg:)
@@ -64,7 +70,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 		s.journal_end+=width
 		s.modal_end+=width
 		return 0
-	if op==10: return cp_session_read(rows: rows, first: 0, end: s.journal_end, edit msg:)
+	if op==10: return cp_session_read(rows: rows, first: s.frame_end, end: s.journal_end, edit msg:)
 	if op==11:
 		if s.mounted:
 			if not cp_session_insert(edit rows:, key:, args:, at: s.modal_end): return 6

@@ -92,8 +92,8 @@ Run `./check.sh bench` here for paired open and close measurements.
 
 ## Shared storage
 
-The session owns one word arena with the journal first, open modals
-second and queued commands last. The two exclusive ends live in
+The session owns one word arena with geometry first, the journal next, open modals
+next and queued commands last. Three exclusive ends live in
 CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
 close changes only the second boundary. Drain compacts the command
@@ -128,3 +128,26 @@ slice of u32 source indices. A zero high word means success, with
 the output count in the low word. A short loan returns 6 in the
 high word. Rejected calls do not modify the loan. K owns the set
 for one call and drops it before the caller releases the input.
+
+## Host geometry
+
+Op 27 replaces the complete geometry table. The key slice is the
+concatenation of strictly increasing UTF-8 element ids. Each entry
+in args has five words, the exclusive byte end and four raw f64
+coordinates in x, y, width, height order. Empty ids are valid. An
+empty table clears all frames. A stateless session ignores the update.
+Status 8 rejects malformed input. Status 6 leaves the old table and
+all other queues in place on capacity refusal.
+
+Op 28 reads the frame for the id in key. Input words 0 and 1 are the
+operation (0 for frame, 1 for measure) and a flag indicating that
+the first argument is text. On success the six words contain the
+four coordinates, a zero provisional flag and an unavailable flag.
+Missing ids have positive zero coordinates. Status 15 reports a
+type mismatch and 16 a missing capability. The adapter supplies the
+original instruction offset to the trap.
+
+The geometry table precedes the journal in the shared arena. A prefix
+of offsets supports binary search. The owner validates every key and
+reserves any growth before moving the queue suffix. A lookup borrows
+the table for the duration of a call. No view of packed storage escapes.

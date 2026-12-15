@@ -1,4 +1,4 @@
-// One arena holds [journal | modals | commands]. Insertion reserves
+// One arena holds [geometry | journal | modals | commands]. Insertion reserves
 // before shifting the suffix. Drain touches only the last partition.
 // A frame contains a header, packed UTF-8 bytes and argument words.
 // A logical queue owns its bytes. Erasing a frame immediately reuses
