@@ -14,6 +14,11 @@ import tempfile
 from sdk import sdk
 
 root = Path.cwd()
+suite = sys.argv[1] if len(sys.argv)>1 and not sys.argv[1].startswith('--') else 'lease'
+folder = root/'shared' if suite=='lease' else root/'shared'/suite
+sources = list(folder.glob('*.lsrk'))
+if suite=='paths':
+    sources.append(root/'publish/record_path.lsrk')
 env = dict(os.environ)
 if sys.platform == 'darwin':
     env['SDKROOT'] = env.get('XTC_SDK') or str(sdk())
@@ -34,9 +39,9 @@ def run(*args):
 
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
-    for p in sorted((root/'shared').glob('*.lsrk')):
+    for p in sorted(sources):
         shutil.copyfile(p, work/p.name)
-        meta['modules'][p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
+        meta['modules'][str(p.relative_to(root)) if suite!='lease' else p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
     try:
         meta['rustc'] = run('rustc', '--version').strip()
         run(compiler, 'verify', 'probe.lsrk', '--lean')
@@ -52,7 +57,9 @@ const p = m.__heap_base.value
 const v = new DataView(m.memory.buffer)
 v.setUint32(p, 0xffffffff, true)
 if (m.laser_xtc_shared_probe(p) !== 0 || v.getUint32(p, true) !== 0) throw Error('shared check failed')
-let refused = 0
+"""
+        if suite=='lease':
+            js += """let refused = 0
 for (const op of [0,1,2,3]) {
   if (m.laser_xtc_lease_contract(op,1,1,p) !== 0 || v.getUint32(p,true)!==(op===1?2:1)) throw Error('valid control '+op)
   for (const [slot,role] of (op===0?[[0,1]]:[[0,1],[1,0]])) {
@@ -65,10 +72,12 @@ for (const op of [0,1,2,3]) {
 console.log(refused)
 """
         (work/'probe.js').write_text(js)
-        meta['contract_refusals'] = int(run('node', 'probe.js'))
-        assert meta['contract_refusals'] == 7
+        output=run('node','probe.js')
+        if suite=='lease':
+            meta['contract_refusals'] = int(output)
+            assert meta['contract_refusals'] == 7
         meta.update(wasm32=True, passed=True)
         print('Shared records:', tests, 'three-arm tests and Wasm passed')
     finally:
         if '--mutate' not in sys.argv:
-            (root/'shared/evidence.json').write_text(json.dumps(meta, indent=2)+'\n')
+            (folder/'evidence.json').write_text(json.dumps(meta, indent=2)+'\n')

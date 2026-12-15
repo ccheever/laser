@@ -299,3 +299,40 @@ src/trust_publish_install.rs import XtcFileLease and the four xtc_lease
 operations from shared/lease.lsrk. Hold separate leases for the trust
 directory, scan and pending stages. Retire each on close or transfer.
 The visible checkpoint and post-rename sync result must remain distinct.
+
+## Unix path storage
+
+The following groups import XtcPathBuffer, xtc_path_new, xtc_path_append,
+xtc_path_push and xtc_path_equal from shared/paths/paths.lsrk. Use the
+raw append for suffixes and push for PathBuf::join. Keep the used length
+with the loan. The equality function compares raw spellings.
+
+### publish
+
+src/publish.rs now calls xtc_record_path for Signer::record_path.
+The wrapper takes the final K bytes and materializes an OsString. The
+same storage can hold src/backup.rs receipt names and src/qualification.rs
+extra record paths. The signer transaction, backup and qualification
+remain partial.
+
+### storage
+
+Use the row for the held path spellings and cache marker names in
+src/local.rs and src/cache.rs. Keep resolved identities separately.
+
+### transport
+
+Use it for the source and CA spellings in src/fetch.rs and src/http.rs
+and the commit and blob paths in src/release.rs. It preserves arbitrary
+Unix bytes, including non-UTF-8 parent paths.
+
+### archive
+
+Use it for archive, manifest and participant names in src/lib.rs and
+src/parts.rs. Retain the grants validation before installing entries.
+
+### client
+
+Use it for the pending and linked path lists in src/cache_update.rs
+and the application cache choice in src/update.rs. An absolute suffix
+replaces the root, so validate untrusted names before joining.

@@ -45,7 +45,10 @@ def harvest():
     stage_sources(tree/'toolchain/src',oracle,work)
     (work/'reference.rs').write_text(extract(tree/'toolchain/src'))
     shutil.copyfile(tree/'toolchain/src/origin.rs',work/'live_original.rs')
-    for name in ('backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    publish=(tree/'toolchain/src/publish.rs').read_text()
+    start=publish.index('    fn record_path(&self,')
+    (work/'record_method.rs').write_text('impl Signer {\n'+publish[start:publish.index('\n    }',start)+6]+'\n}\n')
+    for name in ('check_record.rs','backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -74,7 +77,7 @@ def harvest():
     report['rungs']['2']['stage_controls']=controls
     print(len(controls),'omitted or altered stage calls rejected',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs','record_path']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)
@@ -117,6 +120,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('publish Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/paths/check.sh'])
+        report['paths_sha256']=sha((root/'shared/paths/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

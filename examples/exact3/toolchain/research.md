@@ -1742,3 +1742,20 @@ or byte comparisons. The joined build with RUST_TREE unset reported
 6,233 Lean approvals and 2,975 residuals. The joined Wasm replay
 (`./check.sh mutate` with unchanged inputs) also passed. This leaves the
 separate integration requirement in force.
+
+## Unix path storage
+
+Signer::record_path now borrows a K path row and byte loan. The original
+method, extracted unchanged, matched one million generated joins. The
+corpus includes raw high bytes, zero, trailing separators, an empty
+suffix, absolute names and non-ASCII components. The check compares
+the bytes directly and retries with a loan one byte short. An ordinary
+Path equality check could mask spelling differences.
+
+A sampled edit copied the old root even when the new name was absolute.
+The path itself matched. A root just longer than the replacement changed
+a byte past the advertised end. The new sentinel exposed the edit.
+The final six edits to each of paths.lsrk and record_path.lsrk were
+refused. The combined native build reported 6,240 approved and 2,987
+residual checks. The joined Wasm replay and both standalone path tests
+passed. The enclosing publish.rs still drives key loading and signing.

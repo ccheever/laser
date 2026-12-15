@@ -5,6 +5,7 @@ use serde_json::json;
 mod driver;
 use driver as xtc_publish;
 mod generated;
+mod check_record;
 mod backup_cases;
 mod legs;
 use std::collections::BTreeSet;

@@ -27,3 +27,21 @@ whether to read, close, transfer or discard it.
 The publication example is in [stage.lsrk](publish/stage.lsrk).
 Run `./shared/check.sh` for native, sanitizer, Pilot and Wasm checks.
 The probe and its ABI entries are test code.
+
+## shared/paths/paths.lsrk
+
+`XtcPathBuffer` stores one u32 field, `used`. Keep it with its initialized
+byte loan. This is the Unix byte representation. It does not normalize,
+validate or authorize a path.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_path_new()` | Start with no used bytes. |
+| `xtc_path_equal(path, bytes, value)` | Compare the entire used prefix with value, byte for byte. |
+| `xtc_path_append(edit path, edit bytes, part)` | Append raw bytes without a separator. |
+| `xtc_path_push(edit path, edit bytes, part)` | Push a Unix path. Absolute parts replace the old value. A relative empty part can add a slash. |
+
+The last three calls require `path.used <= bytes.len`. Both edits return
+the required u64 length. A value larger than the loan leaves the row and
+bytes unchanged. Retain the original prefix on growth and retry.
+Run `./shared/paths/check.sh` to exercise the K interface on both targets.
