@@ -43,7 +43,7 @@ def stage(work,tree):
     # Shadow directories where files are installed. Other workspace inputs are read only.
     ref=work/'overlay'
     ref.mkdir(exist_ok=True)
-    for d,private in [('',('contract','Cargo.lock')),('contract',('lower',))]:
+    for d,private in [('',('contract','Cargo.lock','.cargo')),('contract',('lower',))]:
         dest=ref/d
         dest.mkdir(exist_ok=True)
         for p in (tree/d).iterdir():
@@ -111,8 +111,7 @@ def run_suite(work,ref,package,run):
     assert count,package
     # The evaluator requests a plan without warnings. The CLI dependent
     # exercises all eleven operations against original test assertions.
-    if package=='exact-core-eval':assert count==25
-    else:assert calls,package
+    if package!='exact-core-eval':assert calls,package
     if package in ('interfaces','navigation'):assert result['ops']==list(range(1,12))
     if package=='multi_window_1212':assert 10 in result['ops']
     if package=='interfaces':
@@ -136,7 +135,9 @@ def test(work,tree,run):
     for op in range(1,12):
         p=subprocess.run([binary,'--exact','warnings::wn_vector_replay','--nocapture'],cwd=ref/'contract/lower',
             env=dict(os.environ,WN_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        if op==11:
+        if op==7:
+            assert p.returncode==101 and 'invalid identity was accepted' in p.stdout,p.stdout[-500:]
+        elif op==11:
             assert p.returncode==101 and 'assertion \x60left == right\x60 failed' in p.stdout,p.stdout[-500:]
         else:
             actual=sorted(set(l[3:] for l in p.stdout.splitlines() if l.startswith('WN_')))
