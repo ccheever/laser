@@ -16,14 +16,22 @@ def harvest(run,work,src,flags,update):
     assert rows==bytes.fromhex(path.read_text()),'stock illuminance drift'
 
     grid=(src/'clusters.rs').read_text()
-    (work/'original_grid.rs').write_text(grid[grid.index('pub(crate) const CELLS'):grid.index('fn cells(')])
+    lamps=(src/'lamps.rs').read_text()
+    counts=lamps[lamps.index('pub struct ClusterWork {'):].split('}',1)[0]+'}'
+    (work/'original_grid.rs').write_text('#[derive(Clone,Copy,Default)]\n'+counts+'\n'+grid[grid.index('pub(crate) const CELLS'):])
     shutil.copy(base/'project.rs',work)
-    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'project.rs','-o','project')
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','debug-assertions=yes',*flags,'project.rs','-o','project')
     run('./project')
     rows=(work/'projection.bin').read_bytes()
     path=base/'projection.hex'
     if update: path.write_text(''.join(rows[i:i+408].hex()+'\n' for i in range(0,len(rows),408)))
     assert rows==bytes.fromhex(path.read_text()),'stock projection drift'
+
+    for name in ['grid','nearest']:
+        rows=(work/(name+'.bin')).read_bytes()
+        path=base/(name+'.hex')
+        if update: path.write_text(''.join(rows[i:i+80].hex()+'\n' for i in range(0,len(rows),80)))
+        assert rows==bytes.fromhex(path.read_text()),'stock '+name+' drift'
 
 def cases(info,literal):
     data=bytes.fromhex((base/'lux.hex').read_text())
@@ -56,6 +64,11 @@ pub fn test_g3_projection_{i}() -> bool:
 		if not g3_test_projection({name}.tail(i*408)): return false
 	return true
 """
+    grid=bytes.fromhex((base/'grid.hex').read_text())
+    nearest=bytes.fromhex((base/'nearest.hex').read_text())
+    info['vectors'].update(grid=int.from_bytes(grid[:4],'little'),nearest=1)
+    code+='\n'+literal('G3_GRID_TRACE',grid)+literal('G3_NEAREST_TRACE',nearest)
+    code+=(base/'grid.lsrk').read_text()
     return code
 
 mutations=[
@@ -84,4 +97,18 @@ mutations.extend([
     ('if p[0]==1 and z==23:', 'if p[0]==1 and z==22:'),
     ('if outer>=zero and d2>zero:', 'if outer>=zero and d2<zero:'),
     ('peak*f32_from_bits(light[7])','peak*f32_from_bits(light[6])'),
+])
+
+mutations.extend([
+    ('if add: state[index]', 'if not add: state[index]'),
+    ('if keys[j-1]>=score:', 'if keys[j-1]>score:'),
+    ('if j>15: j=15','if j>15: j=14'),
+    ('if len>15:', 'if len>18:'),
+    ('(indices[i]<<(((i+1)%4)*8))','(indices[i]<<(((i+1)%4)*4))'),
+    ('start: 30, values: splits','start: 29, values: splits'),
+    ('if force: bits=0xffffffff','if not force: bits=0xffffffff'),
+    ('offset: 160+cell*16','offset: 164+cell*16'),
+    ('runs[j]=runs[j]+4','runs[j]=runs[j]+8'),
+    ('if b.x1!=0:', 'if b.x1==0:'),
+    ('order[n+order[a]]<=order[n+order[b]]','order[n+order[a]]<order[n+order[b]]'),
 ])

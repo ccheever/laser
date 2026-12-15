@@ -1,0 +1,67 @@
+// The fixture encodes one word per literal and a length after every
+// zero. Compare all written words, including full 3,456-cell resets.
+@export_abi
+pub fn test_g3_grid() -> bool:
+	facets fuel
+	let row=G3_GRID_TRACE
+	var cam: FixedArray[u32, 17]=fixed_new()
+	var lights: FixedArray[u32, 288]=fixed_new()
+	var splits: FixedArray[u32, 4]=fixed_new()
+	var state: FixedArray[u32, 33314]=fixed_new()
+	var runs: FixedArray[u32, 5960]=fixed_new()
+	var data: FixedArray[u32, 17960]=fixed_new()
+	if g3_grid_words(0)!=33314 or g3_grid_words(1)!=5960 or g3_grid_words(2)!=17960 or g3_grid_words(3)!=3456 or g3_grid_words(4)!=0: return false
+	var cursor: u32=4
+	let frames=row.read_u32_le(0)
+	for step in 0..<frames:
+		for i in 0..<17:
+			cam[i]=row.read_u32_le(cursor+4*i)
+		cursor=cursor+68
+		for i in 0..<4:
+			splits[i]=row.read_u32_le(cursor+4*i)
+		let force=row.read_u32_le(cursor+16)==1
+		let words=row.read_u32_le(cursor+20)*16
+		cursor=cursor+24
+		for i in 0..<words:
+			lights[i]=row.read_u32_le(cursor+4*i)
+		cursor=cursor+words*4
+		let w=g3_grid_update(cam: cam.as_slice(), lights: lights.as_slice().take(words), splits: splits.as_slice(), force:, edit state: state.as_mut_slice(), edit runs: runs.as_mut_slice(), edit data: data.as_mut_slice())
+		if w.visited!=as_u64(row.read_u32_le(cursor)) or w.reached!=as_u64(row.read_u32_le(cursor+4)): return false
+		if w.written!=as_u64(row.read_u32_le(cursor+8)) or w.bytes!=as_u64(row.read_u32_le(cursor+12)): return false
+		if w.candidates!=as_u64(row.read_u32_le(cursor+16)) or w.allocations!=as_u64(row.read_u32_le(cursor+20)) or w.writes!=as_u64(row.read_u32_le(cursor+24)): return false
+		let size=row.read_u32_le(cursor+12)/4
+		cursor=cursor+28
+		let n=row.read_u32_le(cursor)*3+2
+		for j in 0..<n:
+			if runs[j]!=row.read_u32_le(cursor+4*j): return false
+		cursor=cursor+4*n
+		var k: u32=0
+		while k<size:
+			let v=row.read_u32_le(cursor)
+			cursor=cursor+4
+			var count: u32=1
+			if v==0:
+				count=row.read_u32_le(cursor)
+				cursor=cursor+4
+			if count==0 or count>size-k: return false
+			for j in 0..<count:
+				if data[k+j]!=v: return false
+			k=k+count
+	return cursor==row.len
+
+@export_abi
+pub fn test_g3_nearest() -> bool:
+	facets fuel
+	let row=G3_NEAREST_TRACE
+	var input: FixedArray[u32, 545]=fixed_new()
+	var order: FixedArray[u32, 99]=fixed_new()
+	for i in 0..<545:
+		input[i]=row.read_u32_le(i*4)
+	let cam=input.as_slice().take(17)
+	let lights=input.as_slice().tail(17)
+	if g3_cluster_nearest(cam:, lights:, edit order: order.as_mut_slice().take_mut(98))!=0xffffffff: return false
+	let count=g3_cluster_nearest(cam:, lights:, edit order: order.as_mut_slice())
+	if count!=row.read_u32_le(2180): return false
+	for i in 0..<count:
+		if order[i]!=row.read_u32_le(2184+i*4): return false
+	return true

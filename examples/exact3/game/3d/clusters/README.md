@@ -19,7 +19,28 @@ root types.lsrk without changing their layouts.
 | Light, Projection, Grid, nearest | g3_cluster_light packs 16 words. g3_cluster_bounds, g3_cluster_score and g3_cluster_nearest handle projection, clipping and stable ranking. g3_grid_update maintains the masks and emits ordered buffer writes |
 
 The grid owner retains each view until the producer forgets it. It owns
-3,456 cells of four 64-bit membership words. The renderer accepts the
+3,456 cells of four 64-bit membership words, each stored as two u32 lanes. The renderer accepts the
 header, depth boundaries, changed light slots and consecutive 16-byte
 cell runs. The sender keeps its output loans alive only through the
 corresponding write. No camera, socket or GPU pointer enters a saved row.
+
+## Grid protocol
+
+A new view borrows a zeroed bank of 33,314 words. The first word holds
+the initialisation flag and count. The next 33 store the camera and
+header. Slots 34 and 4,130 start the packed light rows and integer
+bounds. Slot 5,666 begins the membership masks. K owns the layout,
+the before and after comparisons, membership changes, stable ordering
+and the submitted spans. The next update reuses this bank. Forgetting
+the view releases the loan.
+
+Call g3_grid_words with 0, 1 and 2 for the state, commands and data
+capacities. A successful g3_grid_update fills the command count and
+overflow count, then triples of binding, byte offset and word count.
+The words for each triple immediately follow the previous payload.
+An undersized command loan produces no output. Other malformed requests
+set the count to 0xffffffff without changing the retained view.
+
+g3_cluster_nearest needs three u32s per input light. Its result is the
+visible prefix length, with original indices sorted by squared distance.
+Equal keys keep input order. The frame owner applies the 256-row limit.

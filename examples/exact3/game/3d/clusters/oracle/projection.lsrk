@@ -27,6 +27,15 @@ pub fn test_g3_projection_limits() -> bool:
 	var cam: FixedArray[u32, 17]=fixed_new()
 	var p: FixedArray[u32, 44]=fixed_new()
 	var l: FixedArray[u32, 16]=fixed_new()
+	let lamp=G3Lamp(red: 0, green: 0, blue: 0, intensity: 0, range: 0)
+	l[0]=1
+	if g3_cluster_light(lamp:, outer: 0, inner: 0, pose: cam.as_slice(), edit dst: l.as_mut_slice().take_mut(15)): return false
+	if l[0]!=1: return false
+	p[0]=2
+	p[17]=0x3f800000
+	p[18]=0x3f800000
+	let b=g3_cluster_bounds(p: p.as_slice(), light: l.as_slice().take(15))
+	if b.x1!=0 or b.y1!=0 or b.z1!=0: return false
 	p[0]=55
 	if g3_cluster_project(cam: cam.as_slice(), edit dst: p.as_mut_slice()): return false
 	cam[0]=1

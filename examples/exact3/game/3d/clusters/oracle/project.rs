@@ -92,7 +92,13 @@ fn projection_data() {
             0.1 + pick() * 40.
         };
         let l = Lamp::new([pick(), pick(), pick()], pick() * 64., range);
-        let cone = if i % 3 == 0 { [-1., -1.] } else { [0.35, 0.95] };
+        let cone = if i == 1 {
+            [0., 0.95]
+        } else if i % 3 == 0 {
+            [-1., -1.]
+        } else {
+            [0.35, 0.95]
+        };
         let light = Light::new(l, cone, a);
         let b = proj.bounds(&light);
         let local = proj.in_view(light.position());
@@ -104,6 +110,9 @@ fn projection_data() {
         let mut cell = (pick() * CELLS as f32) as usize;
         if b != [0; 6] && i % 3 != 0 {
             cell = ((b[4] + b[5] - 1) / 2 * 9 + (b[2] + b[3] - 1) / 2) * 16 + (b[0] + b[1] - 1) / 2;
+        }
+        if i == 1 {
+            cell = 12 * 144 + 4 * 16 + 11;
         }
         if i == 6 {
             cell = 23 * 144 + 4 * 16 + 7;
@@ -149,4 +158,152 @@ fn projection_data() {
 }
 fn main() {
     projection_data();
+    grid_data();
+}
+
+// The transport records the bytes requested by Grid, before any device
+// coalescing. Zero runs are stored losslessly for compact K fixtures.
+struct FrameData<'a> {
+    commands: &'a mut Vec<u32>,
+    payload: &'a mut Vec<u32>,
+}
+impl FrameData<'_> {
+    fn write(&mut self, binding: u32, offset: u64, bytes: &[u8]) {
+        assert_eq!(bytes.len() % 4, 0);
+        self.commands.extend([
+            binding,
+            offset.try_into().unwrap(),
+            (bytes.len() / 4) as u32,
+        ]);
+        self.payload.extend(
+            bytes
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes(c.try_into().unwrap())),
+        );
+    }
+}
+fn sample(i: usize) -> Light {
+    let angle = if i % 4 == 0 { [0.1, 0.95] } else { [-1.; 2] };
+    let lamp = Lamp::new([1., 0.8, 0.4], (i % 6 + 1) as f32, 0.34);
+    let mut light = Light::new(
+        lamp,
+        angle,
+        Pose {
+            translation: Vec3::new(0.05, 0., -5.),
+            ..Pose::IDENTITY
+        },
+    );
+    light.data[13] = i as f32;
+    light
+}
+fn grid_data() {
+    let mut grid = Grid::new();
+    let mut at = frame(Lens::perspective(1., 0.3), Pose::IDENTITY, [256, 144]);
+    let mut lights = vec![];
+    let mut splits = [0.; 4];
+    let mut raw = vec![];
+    let mut frames = 0u32;
+    for i in 0..14 {
+        match i {
+            0 => {}
+            1 => lights.extend((0..18).map(sample)),
+            2 => {}
+            3 => splits = [0.3, 4., 20., 100.],
+            4 => lights[0].data[0] = 2.2,
+            5 => lights[2].data[7] = 12.,
+            6 => lights.truncate(15),
+            7 => at.pixels = [128, 128],
+            8 => at = frame(Lens::orthographic(12.), Pose::IDENTITY, [128, 128]),
+            9 => lights.clear(),
+            10 => lights.push(sample(5)),
+            11 => lights[0].data[2] = 2000.,
+            12 => lights.clear(),
+            13 => {}
+            _ => unreachable!(),
+        }
+        let force = i == 0 || i == 10;
+        let (mut commands, mut payload) = (Vec::new(), Vec::new());
+        grid.update(
+            &at,
+            lights.clone(),
+            splits,
+            &mut FrameData {
+                commands: &mut commands,
+                payload: &mut payload,
+            },
+            force,
+        );
+        let w = grid.work;
+        raw.extend(camera(&at));
+        raw.extend(splits.map(f32::to_bits));
+        raw.extend([force as u32, lights.len() as u32]);
+        for l in &lights {
+            raw.extend(l.data.map(f32::to_bits));
+        }
+        raw.extend(
+            [
+                w.visited,
+                w.reached,
+                w.written,
+                w.bytes,
+                w.candidates,
+                w.allocations,
+                w.writes,
+            ]
+            .map(|v| v as u32),
+        );
+        // Count overflow only for the cells included in this submission.
+        let count = commands
+            .chunks_exact(3)
+            .filter(|c| c[0] == 10 && c[1] >= 160)
+            .map(|c| {
+                let start = ((c[1] - 160) / 16) as usize;
+                grid.cells[start..start + (c[2] / 4) as usize]
+                    .iter()
+                    .filter(|cell| cell.iter().map(|x| x.count_ones()).sum::<u32>() > 15)
+                    .count() as u32
+            })
+            .sum::<u32>();
+        raw.extend([(commands.len() / 3) as u32, count]);
+        raw.extend(commands);
+        assert_eq!(w.bytes, payload.len() as u64 * 4);
+        let mut k = 0;
+        while k < payload.len() {
+            let v = payload[k];
+            raw.push(v);
+            k += 1;
+            if v == 0 {
+                let begin = k - 1;
+                while k < payload.len() && payload[k] == 0 {
+                    k += 1;
+                }
+                raw.push((k - begin) as u32);
+            }
+        }
+        frames += 1;
+    }
+    let mut bytes = frames.to_le_bytes().to_vec();
+    bytes.extend(raw.into_iter().flat_map(u32::to_le_bytes));
+    std::fs::write("grid.bin", bytes).unwrap();
+    let mut samples = (0..33)
+        .map(|i| {
+            let mut row = sample(i);
+            row.data[0] = if i % 5 == 0 { 40. } else { (i % 4) as f32 };
+            row.data[2] = -((i % 7 + 2) as f32);
+            row
+        })
+        .collect::<Vec<_>>();
+    let mut order = camera(&at);
+    order.extend(samples.iter().flat_map(|l| l.data.map(f32::to_bits)));
+    nearest(&at, &mut samples);
+    order.push(samples.len() as u32);
+    order.extend(samples.iter().map(|l| l.data[13] as u32));
+    std::fs::write(
+        "nearest.bin",
+        order
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
 }
