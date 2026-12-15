@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/clusters_wasm.rs,39,example,untouched,0,,Awaiting local light implementation
 game/3d/src/clusters.rs,406,src,untouched,0,,Awaiting local light implementation
 game/3d/src/lamps.rs,422,src,untouched,0,,Awaiting local light implementation
-game/3d/src/lamps/illuminance.rs,59,src,untouched,0,,Awaiting local light implementation
+game/3d/src/lamps/illuminance.rs,59,src,complete,2,illuminance.lsrk,Distance window and incidence with cosine and needle cone interpolation
 game/3d/src/lamps/tests.rs,142,test,untouched,0,,Awaiting local light implementation
 game/3d/tests/cluster_bounds.rs,143,test,untouched,0,,Awaiting local light implementation
 game/3d/tests/cluster_measure.rs,33,test,untouched,0,,Awaiting local light implementation

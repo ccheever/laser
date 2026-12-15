@@ -42,7 +42,7 @@ def audit(tree,work,run,laser):
         for r in batch:
             at=inventory[r['rust_path']]
             assert all(r[k]==at[k] for k in ('rust_lines','kind')),(str(path),r)
-            if name in ('values','sun'):
+            if name in ('values','sun','clusters'):
                 assert all((path.parent/p).is_file() for p in r['k_paths'].split()),r
         published[name]=dict(files=len(batch),lines=sum(int(r['rust_lines']) for r in batch))
     vendor=Path('vendor/sources.sha256').read_text().splitlines()

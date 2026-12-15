@@ -43,7 +43,7 @@ def checks(run,info):
                 info['commands'][-1]['cwd']=str(group)
                 raw=ev.read_bytes()
                 result=json.loads(raw)
-            if group.name=='sun':
+            if group.name in ('sun','clusters'):
                 (group/'evidence.json').write_bytes(raw)
             evidence[str(group)]=dict(command=len(info['commands'])-1,
                 sha256=hashlib.sha256(raw).hexdigest(),rungs=result.get('rungs',{}))
