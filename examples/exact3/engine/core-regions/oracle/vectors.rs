@@ -31,6 +31,7 @@ fn parse_case(s: &str) {
 fn main() {
     delivered();
     components();
+    events();
     println!("pub fn test_cr_template() -> bool:");
     for (path,key) in [("", ""), ("/0","n:1"), ("/0:3:n:7/1","s:a key of more than nine bytes"),("/1:0:/99","s:海/🌲:")] {
         path_case(path, key);
@@ -139,4 +140,64 @@ fn components(){
         }
         println!("\treturn cr_component_fills(rows: rows.as_slice(), start: {at})==0");
     }
+}
+struct Scope;
+impl exact_core_eval::Scope for Scope {
+    fn slot(&mut self,_:exact_plan::SlotsId,pc:usize)->Result<exact_plan::Value,exact_core_eval::Trap>{Err(exact_core_eval::Trap::Malformed{pc})}
+    fn executable(&self,_:u32)->Option<std::rc::Rc<[exact_core_eval::Step]>>{None}
+    fn cut(&self,_:Option<u32>)->Option<u16>{None}
+}
+
+fn events(){
+    use exact_core::SlotId;
+    use exact_core_regions::mounted::{Sites,EventError};
+    use exact_plan::*;
+    let mut p=Plan::default();
+    let mut sites=Sites::default();
+    let kinds=[EventKind::Press,EventKind::Navigate,EventKind::Drop,EventKind::Dragenter,EventKind::Dragover,EventKind::Dragleave,EventKind::Keyboardgeometrychange,EventKind::Press];
+    p.nodes.to_mut().push(NodesRow{node_type:0,arm:None,parent:None,order:0,bindings:Default::default(),handlers:HandlersRange{start:0,len:kinds.len() as u32},surface:None});
+    for (i,event) in kinds.into_iter().enumerate(){
+        p.handlers.push(HandlersRow{event,action:ActionsId(i as u32),args:Default::default()});
+        p.actions.push(ActionsRow{name:StrId(0),params:Default::default(),writes:Default::default(),body:Default::default()});
+    }
+    let events=lit(&kinds.map(|k|k as u8));
+    let id=SlotId::initial(7);
+    println!("pub fn test_cr_events() -> bool:");
+    for target in [None,Some(NodesId(0)),Some(NodesId(4))] {
+        for kind in [EventKind::Press,EventKind::Drop,EventKind::Change] {
+            let tag=match sites.handler(&p,id,target,kind){
+                Ok(h)=>2+h.action.0,Err(EventError::UnknownTarget(_))=>0,
+                Err(EventError::MissingHandler(_))=>1,_=>unreachable!()
+            };
+            let row=target.map_or(u32::MAX,|t|t.0);
+            println!("\tif cr_handler(row: {row}, nodes: 1, first: 0, kind: {}, events: {events})!={tag}: return false",kind as u32);
+        }
+    }
+    println!("\tvar rows: FixedArray[u64, 6]=fixed_new()");
+    let mut count=0;
+    for (slot,s) in [(10,""),(1,"ordinary"),(7,"CHECKBOX"),(7,"rADio"),(7,"File"),(7,"date"),(7,"time"),(7,"DaTetime-local"),(7,"daté"),(7,"radio ")] {
+        let target=SlotId::initial(slot);
+        let text=lit(s.as_bytes());
+        let control=StrId(p.strings.len() as u32);
+        p.strings.push(s);
+        sites.mount(&p,target,NodesId(0),Some(control)).unwrap();
+        let result=sites.invocation(&p,target,None,EventKind::Press,Some(Value::Bool(true)),&mut Scope,None);
+        let rejected=matches!(result,Err(EventError::ControlPayload(_)));
+        let code=if rejected {control.0} else {u32::MAX};
+        let tag=if rejected {2}else{4};
+        let prev=count;
+        count=(count+2).min(6);
+        println!("\tif cr_sites_mount(edit rows: rows.as_mut_slice(), count: {prev}, slot: {slot}, gen: 0, node: 0, control: {}, text: {text})!={count}: return false",control.0);
+        let node=sites.node(target).unwrap().0;
+        println!("\tif not cr_check_site(rows: rows.as_slice(), count: {count}, slot: {slot}, want: {}): return false",((code as u64)<<32)|node as u64);
+        println!("\tif cr_invocation(kind: 0, cursor: 0, args: 0, takes: 0, payload: true, control: {rejected}, named: false, evaluator: false)!={tag}: return false");
+    }
+    for kind in kinds {
+        for takes in 0..2 {
+            for a in &mut p.actions { a.params.len=takes; }
+            let (_,params)=sites.invocation(&p,id,None,kind,Some(Value::Bool(true)),&mut Scope,Some(|_,_,_|unreachable!())).unwrap();
+            println!("\tif cr_invocation(kind: {}, cursor: 0, args: 0, takes: {takes}, payload: true, control: false, named: false, evaluator: true)!={}: return false",kind as u32,params.len());
+        }
+    }
+    println!("\treturn true");
 }

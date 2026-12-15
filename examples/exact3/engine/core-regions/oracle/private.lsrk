@@ -24,3 +24,14 @@ pub fn test_cr_refusal() -> bool:
 
 pub fn test_cr_shift() -> bool:
 	return not cr_own(body: b"\x2f\x00\x00\x28", index: false)
+
+fn cr_check_site(rows: Slice[u64], count, slot: u32, want: u64) -> bool:
+	let shown=rows.take(count)
+	if cr_node(rows: shown, slot:, gen: 1)!=18446744073709551615: return false
+	return cr_node(rows: shown, slot:, gen: 0)==want
+
+pub fn test_cr_site_refusal() -> bool:
+	var rows: FixedArray[u64, 2]=fixed_new()
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 0, slot: 9, gen: 1, node: 3, control: 0, text: b"file")!=2: return false
+	if cr_sites_mount(edit rows: rows.as_mut_slice(), count: 2, slot: 7, gen: 1, node: 0, control: 0, text: b"date")!=4294967295: return false
+	return cr_node(rows: rows.as_slice(), slot: 9, gen: 1)==3

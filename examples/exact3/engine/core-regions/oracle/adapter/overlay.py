@@ -13,3 +13,6 @@ def apply(src):
     replace(src/"template.rs","pub fn address(","/// One direct binding",snippet("template"))
     replace(src/"template/delivered.rs","/// The resource","impl Forest {",snippet("delivered"))
     replace(src/"template/components.rs","/// Classify","/// Lowered once",snippet("projection")+snippet("components"))
+    mounted=src/"mounted.rs"
+    replace(mounted,"    pub fn mount(","/// Decode only",snippet("mounted"))
+    mounted.write_text(mounted.read_text().replace("use alloc::collections::BTreeMap;","").replace("BTreeMap<SlotId, (NodesId, Option<StrId>)>","Vec<u64>"))
