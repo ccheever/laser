@@ -1011,3 +1011,15 @@ overlay when enumerating skipped-call experiments. The fixed
 records include weak key retirement, signed zero, clamp masks,
 truncation offsets and mismatched tree and author limits.
 See calc/research.md for the initial bounds trap and diagnostic.
+
+## Compiler 9d7587d8
+
+[observed] The compiler pin changed after the preceding calc run.
+The assertion checking the report against the live pin caught it.
+The first merge at 2cd2451f3 reorganized motion into groups.
+The 39 moves had no content differences. The new compiler built
+the benchmark and matched the answers. For 9 pairs of
+140,000 position-try calls the median paired change in elapsed
+time was -26.61%. Median peak RSS in bytes was 2,342,912
+for stock and 2,260,992 for the overlay. These measurements
+were taken during a parallel check on the shared host.
