@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/auth/src/keychain.rs,499,src,untouched,0,,interface
+apple/auth/src/lib.rs,119,src,untouched,0,,interface
+apple/auth/src/security.rs,264,src,untouched,0,,interface
+apple/auth/tests/host.rs,373,test,untouched,0,,Swift
+apple/auth/tests/keychain.rs,913,test,untouched,0,,pending
+apple/auth/tests/sheet.rs,268,test,untouched,0,,pending
+apple/auth/tests/support/mod.rs,94,test,untouched,0,,Security double
