@@ -295,3 +295,18 @@ compares all chunks of arbitrary-size files. UTF-8 names arrive as Rust
 str. The percent encoder acts on individual bytes even across a scalar
 split. K specifies every part of the error message. The OS shim holds
 the actual lock, path, buffers, atomic and returned Rust allocations.
+
+## Rendered world
+
+The surface callback set is open. The operation set is closed. Each
+refresh now issues separate requests for hosted cues, surface and
+simulation availability, record, anchors, custom cues and a final
+wake. A missing surface or simulation still allows the hosted wake.
+K compares each anchor field with IEEE equality, including signed
+zero and NaN, and decides replacement. The native driver holds the
+payloads and typed references. Its direct calls to game-hosted for
+shaders, view, state, pressure, replies, frame and save transfer the
+existing Rust dependency's arguments and results. There is no local
+implementation of the renderer. Chronobounce passed 7/7 with direct
+calls to aw_rendered, aw_project, aw_notify, aw_viewport and aw_record.
+The four original store tests also passed.

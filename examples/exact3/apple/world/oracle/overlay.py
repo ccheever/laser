@@ -59,12 +59,17 @@ def apply(src):
         path.write_text(patch(path.read_text()))
 
 def rendered(s):
+    s=change(s,'view_points: [f64; 2],','viewport: crate::k::AwViewport,')
+    s=change(s,'view_points: [0.0, 0.0],','viewport: Default::default(),')
+    s=change(s,'self.view_points = [f64::from(facts.points[0]), f64::from(facts.points[1])];',
+             'self.viewport=crate::k::aw_viewport(facts.points[0],facts.points[1]).unwrap();')
     s=change(s,'    pending_record_error: Option<Refusal>,\n    record_seq: u64,','    publication: crate::k::AwPublication,')
     s=change(s,'                pending_record_error: None,\n                record_seq: 0,','                publication: Default::default(),')
     s=region(s,'            if inner\n','            let mut rendered =', '''            let bound=inner.session().device_bindings().is_some_and(|b| b.wants_gamepad(Player(0)));
-            let audio=inner.audio_output();
-            let flags=crate::k::aw_rendered(bound,audio.is_some()).unwrap();
+            let flags=crate::k::aw_rendered(bound,false).unwrap();
             if flags&1!=0 { sides.status.wants_gamepad.store(true, Ordering::SeqCst); }
+            let audio=inner.audio_output();
+            let flags=crate::k::aw_rendered(false,audio.is_some()).unwrap();
             if flags&2!=0 { *sides.audio.lock().unwrap_or_else(|e| e.into_inner())=audio; }
             if flags&4!=0 { (sides.wake)(); }
 ''')
@@ -76,7 +81,7 @@ def rendered(s):
                 out.push_str(&self.pending_record.take().unwrap());
                 Ok(RecordAnswer {sequence:Some(self.publication.sequence),refused:Vec::new()})
             }
-            2=>Err(Refusal(format!("surface record exceeds {MAX_RECORD_BYTES} bytes ({})",self.publication.size))),
+            2=>Err(aw_refusal(2,self.publication.size)),
             3=>self.inner.record(out),
             _=>unreachable!(),
         }''')
@@ -91,15 +96,14 @@ def rendered(s):
                     AppleDeviceEvent::Step(_)=>(0,0),
                 };
                 let route=crate::k::aw_map_device(kind,index).unwrap();
-                if route==7 { return Err(Refusal("supply a standard gamepad button".into())); }
-                if route==8 { return Err(Refusal("supply a standard gamepad axis".into())); }
+                if matches!(route,7|8) { return Err(aw_refusal(route,0)); }
                 if route==0 { return Ok(()); }
                 assert_eq!(route,kind);
                 let mapped = match event {''')
     s=change(s,'AppleDeviceEvent::Step(_) => return Ok(()),','AppleDeviceEvent::Step(_) => unreachable!(),')
     for ty,key in [('Button','button'),('Axis','axis')]:
         s=region(s,'let '+key+' = Gamepad'+ty+'::ALL',';\n',f'let {key} = &Gamepad{ty}::ALL[usize::from({key})]')
-    return s
+    return s+Path('oracle/adapter/anchors.inc').read_text()
 
 def host(s):
     s=change(s,'use std::collections::VecDeque;','')

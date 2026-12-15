@@ -5,7 +5,7 @@ apple/world/src/host.rs,634,src,partial,2,host.lsrk session.lsrk,Pacing deadline
 apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk,Scene and frame debt and absence and EXAW and projection. Rust game callbacks and batch dispatch.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
 apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. Rust session and threading
-apple/world/src/rendered.rs,268,src,partial,2,rendered.lsrk,Pending publication and draining and mapping. Rust typed payloads and guest calls.
+apple/world/src/rendered.rs,268,src,complete,1,rendered.lsrk,K controls callback sequence and compares anchors and owns publications. Host lends guest payloads and invokes requested callbacks.
 apple/world/src/store.rs,241,src,complete,1,store.lsrk types.lsrk,K windows and names and effects and release and refusal. Host executes file and atomic calls and holds buffers
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks
 apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 uses core. M4 failed on stock and overlay. One earlier overlay run passed

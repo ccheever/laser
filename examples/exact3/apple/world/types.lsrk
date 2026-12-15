@@ -91,3 +91,11 @@ record AwView:
 record AwInbox:
 	waiting: bool
 	size: u64
+
+record AwProjection:
+	request: u32
+	wake: bool
+
+record AwViewport:
+	x: f64
+	y: f64

@@ -37,7 +37,7 @@ def exercise(tree,work,run):
             for line in hits.read_text().splitlines():
                 label,fn=line.rsplit('\t',1)
                 if label in tests+failed: calls.setdefault(label,set()).add(fn)
-        if ok and pkg=='chronobounce': assert {'aw_rendered','aw_record','aw_notify'} <= calls['apple_world_mounts_and_handles_fire_rewind_and_reset']
+        if ok and pkg=='chronobounce': assert {'aw_rendered','aw_record','aw_notify','aw_project','aw_viewport'} <= calls['apple_world_mounts_and_handles_fire_rewind_and_reset']
         print(pkg,len(tests),'passed',failed,flush=True)
         (work/(pkg+'.log')).write_text(log)
         results[pkg]=dict(ok=ok and bool(tests),passed=len(tests),tests=tests,failed=failed,
