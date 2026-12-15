@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+trace.lsrk	5	1	known and source!=node	true	refused	4	if known and source!=node: return 1
+trace.lsrk	6	1	not	(removed)	refused	5	if not known or not mapped:
+trace.lsrk	6	1	not known or not mapped	false	refused	5	if not known or not mapped:
+trace.lsrk	7	1	platform	true	SURVIVED	5	if platform: return 2
+trace.lsrk	9	1	(sites&1)!=0	false	refused	5	if (sites&1)!=0: return 4
+trace.lsrk	9	1	(sites&1)!=0	true	refused	4	if (sites&1)!=0: return 4
+trace.lsrk	11	1	(sites&4)==0	true	refused	4	if (sites&4)==0: return 7
+trace.lsrk	11	1	==	!=	refused	4	if (sites&4)==0: return 7
+trace.lsrk	22	1	points or row==28 or row==29	true	refused	5	if points or row==28 or row==29:
+trace.lsrk	22	1	==	!=	refused	5	if points or row==28 or row==29:
+trace.lsrk	22	1	or	and	refused	5	if points or row==28 or row==29:
+trace.lsrk	22	1	==	!=	refused	4	if points or row==28 or row==29:
+trace.lsrk	22	1	or	and	refused	4	if points or row==28 or row==29:
+trace.lsrk	24	1	base_float(s: value, single: false, edit dst: bits.as_mut_slice())==0	false	refused	4	if base_float(s: value, single: false, edit dst: bits.as_mut_slice())==0: return 1
+trace.lsrk	25	1	==	!=	refused	5	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	==	!=	refused	4	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	row==75 and value.len==7 and value[0]==35	true	refused	4	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	25	1	==	!=	refused	4	if row==75 and value.len==7 and value[0]==35: return 2
+trace.lsrk	30	1	origin>=7 or not winner	false	refused	5	if origin>=7 or not winner: return origin
+trace.lsrk	30	1	origin>=7 or not winner	true	refused	4	if origin>=7 or not winner: return origin
+trace.lsrk	30	1	not	(removed)	refused	4	if origin>=7 or not winner: return origin
+trace.lsrk	38	1	chosen!=first	false	refused	4	if chosen!=first: return 1
+trace.lsrk	39	1	not modes	false	refused	4	if not modes: return 2
+trace.lsrk	40	1	not links	false	refused	4	if not links: return 3
+trace.lsrk	45	1	not	(removed)	refused	4	if not ok:
+trace.lsrk	46	1	and	or	refused	4	if stage==3 and not supplied: return 6
+trace.lsrk	48	1	stage==0 and supplied	false	refused	4	if stage==0 and supplied: return 2
+trace.lsrk	48	1	==	!=	refused	4	if stage==0 and supplied: return 2
+trace.lsrk	48	1	stage==0 and supplied	true	refused	4	if stage==0 and supplied: return 2
+trace.lsrk	54	1	>	>=	SURVIVED	4	if raw.len>0 and raw[0]==34:
+trace.lsrk	55	1	==	!=	refused	5	if style_parse(s: raw, edit buf: b, edit t: t)==0: return STYLE_BAD
+trace.lsrk	55	1	style_parse(s: raw, edit buf: b, edit t: t)==0	true	refused	4	if style_parse(s: raw, edit buf: b, edit t: t)==0: return STYLE_BAD
+trace.lsrk	59	1	<	<=	SURVIVED	4	if len<0: return STYLE_BAD
+trace.lsrk	61	1	==	!=	refused	4	if n==STYLE_BAD: return n
+trace.lsrk	63	1	==	!=	refused	4	if suffix==1: return style_write(edit dst:, p: n, s: b"px")
+trace.lsrk	64	1	suffix==2	false	refused	5	if suffix==2: return style_write(edit dst:, p: n, s: b"ff")
+trace.lsrk	64	1	suffix==2	true	refused	5	if suffix==2: return style_write(edit dst:, p: n, s: b"ff")
+trace.lsrk	72	1	not known	true	refused	5	if not known:
+trace.lsrk	75	1	source!=node	false	refused	5	if source!=node:
+trace.lsrk	75	1	source!=node	true	refused	5	if source!=node:
+trace.lsrk	75	1	!=	==	refused	5	if source!=node:
+trace.lsrk	85	1	<	<=	refused	0	for i in 0..<ends.len:
+trace.lsrk	98	1	left==0 or right==0 or as_u32(left)!=as_u32(right)	true	refused	5	if left==0 or right==0 or as_u32(left)!=as_u32(right): return false
+trace.lsrk	98	1	!=	==	refused	4	if left==0 or right==0 or as_u32(left)!=as_u32(right): return false
+trace.lsrk	98	1	==	!=	refused	4	if left==0 or right==0 or as_u32(left)!=as_u32(right): return false
+trace.lsrk	101	1	==	!=	refused	5	return i==t[a+1]-1 and j==t[c+1]-1
+trace.lsrk	106	1	not es_token(b:, t:, key: as_u64(token), tuple:, dark:, edit fields:)	true	refused	5	if not es_token(b:, t:, key: as_u64(token), tuple:, dark:, edit fields:): return 4
+trace.lsrk	110	1	winner>4294967295	true	refused	4	if winner>4294967295: return 6
+trace.lsrk	110	1	winner>4294967295	false	refused	4	if winner>4294967295: return 6
+trace.lsrk	114	1	==	!=	refused	5	var equal=left==right
+trace.lsrk	115	1	!=	==	refused	5	if left!=0 and right!=0:
+trace.lsrk	115	1	!=	==	refused	4	if left!=0 and right!=0:
+trace.lsrk	115	1	and	or	refused	4	if left!=0 and right!=0:
+trace.lsrk	121	1	<	<=	refused	0	for i in 1..<7:
+trace.lsrk	122	1	false	true	refused	5	if a[i]!=c[i]: equal=false
+trace.lsrk	122	1	a[i]!=c[i]	true	refused	4	if a[i]!=c[i]: equal=false
+trace.lsrk	122	1	a[i]!=c[i]	false	refused	4	if a[i]!=c[i]: equal=false
+trace.lsrk	124	1	equal	true	refused	5	if equal: match_id=1
+trace.lsrk	125	1	true	false	refused	5	let failure=es_binding(chosen: match_id, first: 1, modes:, selected: true, links: right!=0)
+trace.lsrk	126	1	failure!=0	false	refused	4	if failure!=0: return failure

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+sources/paths.lsrk	6	1	false	true	refused	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	6	1	index.count>rows.len or index.used>bytes.len	false	refused	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	6	1	index.count>rows.len or index.used>bytes.len	true	refused	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	6	1	>	>=	refused	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	6	1	or	and	refused	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	6	1	>	>=	SURVIVED	1	if index.count>rows.len or index.used>bytes.len: return false
+sources/paths.lsrk	11	1	index.count>rows.len or index.used>bytes.len	false	refused	1	if index.count>rows.len or index.used>bytes.len: return 0
+sources/paths.lsrk	11	1	or	and	refused	1	if index.count>rows.len or index.used>bytes.len: return 0
+sources/paths.lsrk	11	1	>	>=	SURVIVED	1	if index.count>rows.len or index.used>bytes.len: return 0
+sources/paths.lsrk	11	1	index.count>rows.len or index.used>bytes.len	true	refused	1	if index.count>rows.len or index.used>bytes.len: return 0
+sources/paths.lsrk	11	1	>	>=	refused	1	if index.count>rows.len or index.used>bytes.len: return 0
+sources/paths.lsrk	11	3	0	1	refused	1	if index.count>rows.len or index.used>bytes.len: return 0

@@ -1,26 +1,31 @@
-file	families	seeded	refused	timed_out	survived
-attributes.lsrk	attribute spacing raw	12	12	0	0
-codes.lsrk	opcode	0	0	0	0
-color.lsrk	color serialize	12	12	0	0
-context.lsrk	context	12	12	0	0
-css.lsrk	font spacing	12	12	0	0
-curves.lsrk	curve angle trig	12	12	0	0
-describe.lsrk	layout scalars	12	11	0	1
-escape_table.lsrk	layout	0	0	0	0
-font.lsrk	raw metrics text estimate_raw	12	12	0	0
-geom.lsrk	matrix	12	12	0	0
-image.lsrk	image array draw	12	12	0	0
-images.lsrk	images	12	12	0	0
-lib.lsrk	causes error	12	12	0	0
-list.lsrk	scan list write opcode malformed	12	10	0	2
-objects.lsrk	pattern gradient trig	12	12	0	0
-outline.lsrk	outline opposite	12	12	0	0
-path2d.lsrk	detached path_error	12	12	0	0
-pixels.lsrk	put convert draw image array	12	11	0	1
-seam.lsrk	base64 reply	12	12	0	0
-serialize.lsrk	font public_font	12	12	0	0
-svg.lsrk	svg	12	10	0	2
-text.lsrk	text position	12	12	0	0
-trig.lsrk	trig curve angle	7	5	0	2
-types.lsrk	write	0	0	0	0
-utf8.lsrk	base64 reply	1	1	0	0
+file	families	seeded	refused	timed_out	survived	compiler_pin
+attributes.lsrk	attribute spacing raw	12	12	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+codes.lsrk	opcode	0	0	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+color.lsrk	color serialize	12	12	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+context.lsrk	context	12	12	0	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64+91ed8193ec878057442a32463ff2c33e4a7b57be
+css.lsrk	font spacing	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+curves.lsrk	curve angle trig	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+describe.lsrk	layout scalars	12	11	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+escape_table.lsrk	layout	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+fields.lsrk	context	0	0	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+font.lsrk	raw metrics text estimate_raw	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+geom.lsrk	matrix	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+image.lsrk	image array draw	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+image_key.lsrk	images	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+images.lsrk	images	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+lib.lsrk	causes error	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+list.lsrk	scan list write opcode malformed	12	10	0	2	91ed8193ec878057442a32463ff2c33e4a7b57be
+objects.lsrk	pattern gradient trig	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+outline.lsrk	outline opposite	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+palette.lsrk	color	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+path2d.lsrk	detached path_error	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+pen.lsrk	context	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+pixels.lsrk	put convert draw image array	12	11	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+seam.lsrk	base64 reply	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+serialize.lsrk	font public_font	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+snapshot.lsrk	detached	12	12	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+svg.lsrk	svg	12	10	0	2	91ed8193ec878057442a32463ff2c33e4a7b57be
+text.lsrk	text position	12	12	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+trig.lsrk	trig curve angle	7	5	0	2	91ed8193ec878057442a32463ff2c33e4a7b57be
+types.lsrk	write	0	0	0	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+utf8.lsrk	base64 reply	1	1	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be

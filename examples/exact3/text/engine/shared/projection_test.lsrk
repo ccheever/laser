@@ -1,0 +1,18 @@
+from "projection.lsrk" import TeProjectedByte, te_project_byte, te_project_strict, te_project_original
+
+@export_abi
+fn test_te_projection() -> bool:
+	var rows: Arena[TeProjectedByte]=arena_new(0)
+	if te_project_byte(edit rows:, visible: 1, original: 2, mode: 1): return false
+	if not te_project_byte(edit rows:, visible: 0, original: 0, mode: 0): return false
+	if te_project_byte(edit rows:, visible: 0, original: 1, mode: 1): return false
+	if te_project_byte(edit rows:, visible: 2, original: 1, mode: 1): return false
+	if not te_project_byte(edit rows:, visible: 2, original: 5, mode: 1): return false
+	if te_project_byte(edit rows:, visible: 3, original: 5, mode: 2): return false
+	if not te_project_byte(edit rows:, visible: 3, original: 6, mode: 2): return false
+	if not te_project_byte(edit rows:, visible: 4, original: 7, mode: 3): return false
+	if rows.len<4: return false
+	if te_project_strict(rows:, index: 0) or te_project_strict(rows:, index: 1): return false
+	if not te_project_strict(rows:, index: 2) or not te_project_strict(rows:, index: 3): return false
+	if te_project_original(rows:, byte: 1)!= -1 or te_project_original(rows:, byte: 2)!=5: return false
+	return te_project_original(rows:, byte: 4)==7 and te_project_original(rows:, byte: 4294967296)== -1

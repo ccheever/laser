@@ -47,6 +47,10 @@ def local():
     result=build()
     from storage import build as native_owner
     result['owner']=native_owner()
+    import imports
+    result['import_owner']=imports.build()
+    import styles
+    result['style_owner']=styles.build()
     if mode=='build': return
     from harvest import harvest
     counts={}
@@ -57,12 +61,20 @@ def local():
     if mode=='routes':
         from route_bench import measure
         return measure()
+    from boundary import measure as measure_map
+    comparisons=imports.probe()
+    if mode=='maps': measure_map('imports')
+    style_checks=styles.probe()
+    if mode=='maps': return measure_map('styles')
+    import error_probe
+    errors,error_checks=error_probe.harvest()
+    assert errors==(root/'oracle/errors.lsrk').read_text()
     sweep=int(run('./vectors','sweep'))
     scripts=int(run('./vectors','scripts'))
     assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
-                  rung1=result,replay=replay(),wasm=replay(True),
+                  rung1=result,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
                   vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
                   sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')
@@ -71,7 +83,7 @@ def local():
 def audit():
     import mutate
     os.environ['CARGO_TARGET_DIR']=str(work/'mutant')
-    mutate.sample(sorted(root.glob('*.lsrk')))
+    mutate.sample(mutate.files())
 
 def finish():
     import mutate, suites
@@ -93,7 +105,7 @@ def finish():
 if __name__=='__main__':
     if mode=='replay':
         replay()
-    elif mode in ['local','build','bench','routes']:
+    elif mode in ['local','build','bench','routes','maps']:
         local()
     elif mode=='joined':
         from group import joined
@@ -111,4 +123,4 @@ if __name__=='__main__':
         audit()
         finish()
     else:
-        raise SystemExit('use check, build, local, replay, bench, routes, joined, audit or report')
+        raise SystemExit('use check, build, local, replay, bench, routes, maps, joined, audit or report')

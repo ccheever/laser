@@ -11,15 +11,16 @@ def tests():
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_gradients_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_gradients(b"{word}")\n'
-    return text
+    import re
+    return text+'\n'+re.sub('^from .* import .*$','',(root/'shared/color_tests.lsrk').read_text(),flags=re.M).replace('pub fn test_', 'fn test_')
 
 def code():
     from focus import focus
     import re,runpy
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
-    base="vendor/base/snapshot/006/"
-    body=source([base+"text",base+"libm/integral","types","words","ratio","shapes/corner","shapes/outline","roles/platform","roles/role"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    base="vendor/base/snapshot/007/"
+    body=source([base+"text",base+"libm/integral","types","shared/color","words","ratio","shapes/corner","shapes/outline","roles/platform","roles/role"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["gradients/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])

@@ -33,3 +33,35 @@ pub record gp_Packing:
 	charge: u64
 	x: u32
 	y: u32
+
+pub record gp_TileInfo:
+	masked: u32
+	assemble: u32
+	saves: u32
+	start: u32
+	halo_w: u32
+	halo_h: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record gp_Draw:
+	tile: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	red: u32
+	green: u32
+	blue: u32
+	alpha: u32
+
+pub record gp_Halo:
+	texture: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	dx: u32
+	dy: u32

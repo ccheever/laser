@@ -1,0 +1,30 @@
+Compiler 335a4d45, ./check.sh bench, 2026-12-15 14:48-14:57 PST, macOS 27.0.1 arm64.
+Shared host: load averages 27.94 at start and 68.45 at end (uptime). Other lanes were running; treat as noisy.
+Both arms run in one process in alternating pairs; checksums must match.
+
+base/digest.lsrk equals snapshot 006
+base/fields.lsrk equals snapshot 003, 004, 005, 006
+base/json.lsrk equals snapshot 006
+base/narrow.lsrk equals snapshot 005, 006
+base/number.lsrk equals snapshot 006
+base/pull.lsrk equals snapshot 006
+base/radix.lsrk equals snapshot 006
+base/text.lsrk equals snapshot 005, 006
+$LASER verify style.lsrk --target=native64 --lean --json
+$LASER build style.lsrk --target=native64 --lean --release --emit-abi .
+clang -O3 -ffp-contract=off -std=c11 -c style.c -o style.o
+llvm-ar rcs libkstyle.a style.o
+$LASER verify style.lsrk --target=wasm32 --lean --json
+$LASER build style.lsrk --target=wasm32 --lean --release -o style.wasm
+             2211840  maximum resident set size
+style_property 50000 hits, Rust ns, K ns, checksum
+6438334 98502958 3090000
+9588208 92106208 3090000
+7540333 120171208 3090000
+6130375 106544125 3090000
+6122125 118999292 3090000
+7820500 150405500 3090000
+15455625 110782625 3090000
+7801208 117839375 3090000
+7038416 104878166 3090000
+

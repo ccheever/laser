@@ -4,18 +4,35 @@
   "group_round_trips": 3,
   "combined": {
     "command": "laser build combined.lsrk --release --lean --static-lib libloop.a --emit-abi mainabi --json",
-    "approved": 1836,
-    "residual": 1643
+    "approved": 3655,
+    "residual": 3253
   },
   "nested": {
     "command": "laser build nested.lsrk --release --lean --symbol-prefix nested_ --static-lib libnested.a --emit-abi nestedabi --json",
-    "approved": 1657,
-    "residual": 1353
+    "approved": 2063,
+    "residual": 1552
   },
   "digest": {
     "command": "laser build digest.lsrk --release --lean --static-lib libdigest.a --emit-abi hashabi --json",
     "approved": 142,
     "residual": 17
   },
+  "wasm": {
+    "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm --json",
+    "approved": 3655,
+    "residual": 3253
+  },
+  "test": {
+    "command": "laser test combined.lsrk --json",
+    "passed": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "records_command": "node ../oracle/records.js loop.wasm",
+  "process": 278,
+  "text": 17,
   "probe": "Record probe and five joined traversals passed, including 1100 aliases."
 }

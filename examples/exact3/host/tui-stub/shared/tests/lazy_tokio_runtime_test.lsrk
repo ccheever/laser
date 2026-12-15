@@ -1,0 +1,26 @@
+from "lazy_tokio_runtime.lsrk" import TuiLazyTokioRuntimeRow, tui_lazy_tokio_runtime_create, tui_lazy_tokio_runtime_find, tui_lazy_tokio_runtime_edit
+
+pub fn test_tui_lazy_tokio_runtime_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiLazyTokioRuntimeRow]=arena_new(0)
+	var full: Arena[TuiLazyTokioRuntimeRow]=arena_new(1)
+	var item=TuiLazyTokioRuntimeRow(owner: 1, token: 1, commands: 1, join_handle: 1, running: 1)
+	if tui_lazy_tokio_runtime_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_lazy_tokio_runtime_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_lazy_tokio_runtime_create(edit rows:,item:)!=0: return false
+	if tui_lazy_tokio_runtime_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_lazy_tokio_runtime_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_lazy_tokio_runtime_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.commands=2
+	item.owner=2
+	if tui_lazy_tokio_runtime_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_lazy_tokio_runtime_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).commands!=1: return false
+	if tui_lazy_tokio_runtime_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_lazy_tokio_runtime_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).commands!=2: return false
+	if tui_lazy_tokio_runtime_create(edit rows:,item:)!=2: return false
+	return tui_lazy_tokio_runtime_find(rows:,owner: 1,token: 1)==2 and tui_lazy_tokio_runtime_find(rows:,owner: 1,token: 2)==1

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/readers.lsrk	7	1	<	<=	SURVIVED	2	requires boxes.len==57 and text.len==15 and index<72
+shared/readers.lsrk	10	1	==	!=	refused	2	if index==4: return text[0]
+shared/readers.lsrk	14	1	<	<=	SURVIVED	2	if index<4: return boxes[index]

@@ -80,6 +80,9 @@ def main():
     stats["audit"]=audit(body)
     run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
+    stats['dependencies']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                           for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),
+                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk')])}
     if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()

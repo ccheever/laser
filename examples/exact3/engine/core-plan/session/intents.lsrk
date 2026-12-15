@@ -48,12 +48,11 @@ pub fn cp_session_demands(resources: Slice[u32], tags: Slice[u8], edit order: Sl
 // A staged candidate takes precedence over that pending write.
 pub fn cp_session_slot_source(local, owned, readable, changed, pending: bool) -> u32:
 	facets no_gc
-	if local:
-		if owned: return 1
-		return 19
-	if not readable: return 8
-	if not changed and pending: return 3
-	return 2
+	let cell=CpImageSlot(id: 0, local:, owned:, readable:, staged: changed, pending:)
+	let picked=cp_image_source(slot: cell)
+	// The scalar ABI uses one graph tag for both candidate and committed.
+	if picked==4: return 2
+	return picked
 
 // A missing derive is malformed. Otherwise bit 0 requests the
 // forward-alias wait source, bit 1 a projection lookup. A miss in

@@ -1,0 +1,7 @@
+from "types.lsrk" import CpAdmitted
+
+// Each handle belongs to the loan table of this admission. A new
+// product starts a new cursor and cannot reuse another plan's counts.
+pub record CpBootCursor:
+	entry: CpAdmitted
+	step: u32

@@ -1,0 +1,326 @@
+// Edge tests for layout/tree.lsrk: the bounds and faults of every call, the
+// first-touch log, and the answers the scripts reach only by chance. Kinds
+// by their index in LayoutKind::ALL: 0 container, 1 text, 4 absent text,
+// 10 metadata, 12 image, 13 dialog, 29 select.
+
+fn core_le_id(slot, generation: u64) -> u64:
+	facets no_gc
+	return ((generation<<32)|slot)+1
+
+// Mount `id` of `kind` under `parent` as the adapter does (0: a root).
+fn core_le_mount(edit t: Slice[u64], edit log: Slice[u64], id, kind, parent: u64) -> bool:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 1]=fixed_new()
+	if parent!=0:
+		if core_layout_attach(edit t:, edit log:, id:, parent:, kind:, turn: 1, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	return core_layout_insert(edit t:, edit log:, id:, kind:, parent:, prev: res[0], width: 640, height: 480, turn: 1, wm: 0)==CORE_OK
+
+fn core_le_sizes() -> bool:
+	facets no_gc, fuel
+	if core_layout_table_words(slots: 65536)!=65536*20 or core_layout_table_words(slots: 65537)!=0: return false
+	if core_layout_log_words()!=169: return false
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var short: FixedArray[u64, 168]=fixed_new()
+	var odd: FixedArray[u64, 41]=fixed_new()
+	let a=core_le_id(slot: 1, generation: 0)
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: short.as_mut_slice(), id: a, kind: 0, parent: 0, prev: 0, width: 1, height: 2, turn: 1, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_insert(edit t: odd.as_mut_slice(), edit log: log.as_mut_slice(), id: a, kind: 0, parent: 0, prev: 0, width: 1, height: 2, turn: 1, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 0, kind: 0, parent: 0, prev: 0, width: 1, height: 2, turn: 1, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 8, generation: 0), kind: 0, parent: 0, prev: 0, width: 1, height: 2, turn: 1, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 7, generation: 0), kind: 0, parent: 0, prev: 0, width: 1, height: 2, turn: 1, wm: 0)!=CORE_OK: return false
+	var row: FixedArray[u64, 18]=fixed_new()
+	var little: FixedArray[u64, 17]=fixed_new()
+	if core_layout_read(t: t.as_slice(), id: core_le_id(slot: 7, generation: 0), edit res: little.as_mut_slice()): return false
+	if not core_layout_read(t: t.as_slice(), id: core_le_id(slot: 7, generation: 0), edit res: row.as_mut_slice()): return false
+	if row[0]!=1 or row[9]!=1 or row[10]!=2: return false
+	if core_layout_read(t: t.as_slice(), id: core_le_id(slot: 7, generation: 1), edit res: row.as_mut_slice()): return false
+	if core_layout_get(t: t.as_slice(), id: core_le_id(slot: 7, generation: 0), word: 18, none: 77)!=77: return false
+	if core_layout_get(t: t.as_slice(), id: core_le_id(slot: 7, generation: 0), word: 17, none: 77)!=0: return false
+	if core_layout_get(t: t.as_slice(), id: 0, word: 1, none: 77)!=77: return false
+	if core_layout_live(t: t.as_slice(), id: core_le_id(slot: 6, generation: 0)): return false
+	return core_layout_live(t: t.as_slice(), id: core_le_id(slot: 7, generation: 0))
+
+// The first touch under a stamp logs the row once; a new stamp logs again;
+// a restore puts back the state and the stamp.
+fn core_le_log() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	let a=core_le_id(slot: 2, generation: 3)
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, kind: 0, parent: 0, prev: 0, width: 5, height: 6, turn: 4, wm: 2)!=CORE_OK: return false
+	if log[0]!=1 or log[1]!=2 or log[2]!=0 or log[3]!=0 or log[4]!=0: return false
+	if t[40]!=4 or t[58]!=4 or t[59]!=2: return false
+	// A generation that is not the slot's is a stale slot.
+	if core_layout_insert(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 2, generation: 4), kind: 0, parent: 0, prev: 0, width: 5, height: 6, turn: 4, wm: 2)!=CORE_STALE_SLOT: return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, width: 7, height: 6, turn: 4, wm: 2)!=(1<<32): return false
+	if log[0]!=0: return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, width: 8, height: 6, turn: 4, wm: 3)!=(1<<32): return false
+	if log[0]!=1 or log[2]!=4 or log[3]!=2 or log[4]!=4 or log[13]!=7: return false
+	if core_layout_restore(edit t: t.as_mut_slice(), slot: 2, image: log.as_slice().tail(4).take(18), turn: log[2], wm: log[3])!=CORE_OK: return false
+	if t[49]!=7 or t[58]!=4 or t[59]!=2: return false
+	if core_layout_restore(edit t: t.as_mut_slice(), slot: 2, image: log.as_slice().tail(4).take(17), turn: 0, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_restore(edit t: t.as_mut_slice(), slot: 8, image: log.as_slice().tail(4).take(18), turn: 0, wm: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_remove(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, turn: 5, wm: 0)!=CORE_OK: return false
+	if log[0]!=1 or t[40]!=0 or core_layout_live(t: t.as_slice(), id: a): return false
+	if core_layout_remove(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, turn: 5, wm: 0)!=CORE_OK or log[0]!=0: return false
+	var short: FixedArray[u64, 168]=fixed_new()
+	return core_layout_remove(edit t: t.as_mut_slice(), edit log: short.as_mut_slice(), id: a, turn: 5, wm: 0)==CORE_OUT_OF_BOUNDS
+
+// Attach: the parent must be live and take the kind; the previous last
+// child links forward.
+fn core_le_attach() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	var none: FixedArray[u64, 1]=fixed_new()
+	let r=core_le_id(slot: 0, generation: 0)
+	let a=core_le_id(slot: 1, generation: 0)
+	let b=core_le_id(slot: 2, generation: 0)
+	let img=core_le_id(slot: 3, generation: 0)
+	let s=core_le_id(slot: 4, generation: 0)
+	let x=core_le_id(slot: 5, generation: 0)
+	if core_layout_attach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, kind: 0, turn: 1, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_SLOT: return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: r, kind: 0, parent: 0): return false
+	if core_layout_attach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, kind: 0, turn: 1, wm: 0, edit res: none.as_mut_slice().take_mut(0))!=CORE_OUT_OF_BOUNDS: return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, kind: 1, parent: r): return false
+	if t[3]!=a or t[4]!=a or t[25]!=0: return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, kind: 12, parent: r): return false
+	if t[3]!=a or t[4]!=b or t[26]!=b or t[45]!=a or t[42]!=r: return false
+	// A leaf takes no child; a text takes a text; a select takes any.
+	if core_layout_attach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: img, parent: b, kind: 0, turn: 1, wm: 0, edit res: res.as_mut_slice())!=CORE_TYPE_MISMATCH: return false
+	if core_layout_attach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: img, parent: a, kind: 0, turn: 1, wm: 0, edit res: res.as_mut_slice())!=CORE_TYPE_MISMATCH: return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: img, kind: 4, parent: a): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: s, kind: 29, parent: r): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: x, kind: 12, parent: s): return false
+	if core_layout_container(t: t.as_slice(), id: s)!=CORE_OK or core_layout_container(t: t.as_slice(), id: r)!=CORE_OK: return false
+	if core_layout_container(t: t.as_slice(), id: b)!=CORE_TYPE_MISMATCH or core_layout_container(t: t.as_slice(), id: a)!=CORE_TYPE_MISMATCH: return false
+	return core_layout_container(t: t.as_slice(), id: core_le_id(slot: 6, generation: 0))==CORE_STALE_SLOT
+
+// Children 1..=n of a container at slot 0, in order.
+fn core_le_family(edit t: Slice[u64], edit log: Slice[u64], n: u64) -> bool:
+	facets no_gc, fuel
+	if not core_le_mount(edit t:, edit log:, id: 1, kind: 0, parent: 0): return false
+	for k in 1..<as_u32(n+1):
+		if not core_le_mount(edit t:, edit log:, id: core_le_id(slot: as_u64(k), generation: 0), kind: 0, parent: 1): return false
+	return true
+
+fn core_le_place() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var res: FixedArray[u64, 4]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 3): return false
+	let r: u64=1
+	let a=core_le_id(slot: 1, generation: 0)
+	let b=core_le_id(slot: 2, generation: 0)
+	let c=core_le_id(slot: 3, generation: 0)
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, parent: r, before: a, turn: 2, wm: 0, edit res: short.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	// c before a: c, a, b.
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, parent: r, before: a, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=1 or res[1]!=c or res[2]!=b or res[3]!=a: return false
+	if t[3]!=c or t[4]!=b or t[65]!=0 or t[66]!=a or t[25]!=c or t[26]!=b or t[46]!=0 or t[45]!=a: return false
+	if log[0]!=4: return false
+	// Already before b: nothing moves.
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, before: b, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	// c to the end: a, b, c.
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, parent: r, before: 0, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=1 or res[1]!=b or res[2]!=c or res[3]!=0: return false
+	if t[3]!=a or t[4]!=c or t[25]!=0 or t[46]!=c or t[65]!=b: return false
+	// The last child to the end: nothing moves.
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, parent: r, before: 0, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, before: a, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: b, before: 0, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, before: r, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	// A sibling of another parent.
+	let g=core_le_id(slot: 4, generation: 0)
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: g, kind: 0, parent: b): return false
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, before: g, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_BASE: return false
+	if core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, parent: r, before: core_le_id(slot: 6, generation: 0), turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_SLOT: return false
+	return core_layout_place(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 6, generation: 0), parent: r, before: 0, turn: 2, wm: 0, edit res: res.as_mut_slice())==CORE_STALE_SLOT
+
+// The solver's next sibling skips the top layer and metadata; a sibling
+// with no row ends the walk where it stands.
+fn core_le_solver() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 5): return false
+	t[21]=13
+	t[41]=10
+	t[61]=22
+	let a=core_le_id(slot: 1, generation: 0)
+	let d=core_le_id(slot: 4, generation: 0)
+	if core_layout_solver_next(t: t.as_slice(), from: a)!=d: return false
+	if core_layout_solver_next(t: t.as_slice(), from: 0)!=0: return false
+	t[81]=13
+	t[101]=13
+	if core_layout_solver_next(t: t.as_slice(), from: a)!=0: return false
+	t[106]=99
+	return core_layout_solver_next(t: t.as_slice(), from: a)==99
+
+fn core_le_detach() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var res: FixedArray[u64, 6]=fixed_new()
+	var short: FixedArray[u64, 5]=fixed_new()
+	var o: FixedArray[u64, 3]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 3): return false
+	let a=core_le_id(slot: 1, generation: 0)
+	let b=core_le_id(slot: 2, generation: 0)
+	let c=core_le_id(slot: 3, generation: 0)
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, turn: 2, wm: 0, edit res: short.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 6, generation: 0), turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0: return false
+	// The root: live, no parent, nothing changes.
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=1 or res[1]!=0 or res[4]!=a or log[0]!=0: return false
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[1]!=1 or res[2]!=b or res[3]!=0 or res[5]!=1 or t[4]!=b or t[46]!=0: return false
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[3]!=b or res[5]!=0 or t[3]!=b or t[45]!=0: return false
+	if core_layout_detach(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[5]!=0 or t[3]!=0 or t[4]!=0: return false
+	// Orphans: the root's children become roots and keep their space.
+	if core_layout_orphan(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), child: core_le_id(slot: 6, generation: 0), turn: 2, wm: 0, edit res: o.as_mut_slice())!=CORE_STALE_SLOT: return false
+	t[27]=c
+	t[28]=c
+	if core_layout_orphan(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), child: a, turn: 2, wm: 0, edit res: o.as_mut_slice())!=CORE_OK: return false
+	if o[0]!=b or o[1]!=640 or o[2]!=480 or t[22]!=0 or t[25]!=0 or t[26]!=0 or t[27]!=0 or t[28]!=0: return false
+	var two: FixedArray[u64, 2]=fixed_new()
+	return core_layout_orphan(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), child: a, turn: 2, wm: 0, edit res: two.as_mut_slice())==CORE_OUT_OF_BOUNDS
+
+fn core_le_chains() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var res: FixedArray[u64, 2]=fixed_new()
+	var one: FixedArray[u64, 1]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 3): return false
+	let a=core_le_id(slot: 1, generation: 0)
+	let b=core_le_id(slot: 2, generation: 0)
+	let c=core_le_id(slot: 3, generation: 0)
+	if core_layout_chain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, head: 0, turn: 2, wm: 0)!=CORE_OK: return false
+	if core_layout_chain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, head: a, turn: 2, wm: 0)!=CORE_OK: return false
+	if core_layout_chain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, head: b, turn: 2, wm: 0)!=CORE_OK: return false
+	if t[27]!=b or t[28]!=0 or t[47]!=c or t[48]!=a or t[67]!=0 or t[68]!=b: return false
+	var walk: FixedArray[u64, 3]=fixed_new()
+	if core_layout_walk(t: t.as_slice(), start: c, edit res: walk.as_mut_slice())!=3 or walk[0]!=c or walk[1]!=b or walk[2]!=a: return false
+	var two: FixedArray[u64, 2]=fixed_new()
+	if core_layout_walk(t: t.as_slice(), start: c, edit res: two.as_mut_slice())!=((1<<32)|2): return false
+	if core_layout_walk(t: t.as_slice(), start: 0, edit res: two.as_mut_slice())!=0: return false
+	t[28]=core_le_id(slot: 7, generation: 0)
+	if core_layout_walk(t: t.as_slice(), start: c, edit res: walk.as_mut_slice())!=((1<<32)|3): return false
+	var four: FixedArray[u64, 4]=fixed_new()
+	if core_layout_walk(t: t.as_slice(), start: c, edit res: four.as_mut_slice())!=((1<<33)|3): return false
+	t[28]=0
+	// The middle leaves: not the head. Then the head leaves.
+	if core_layout_unchain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, turn: 2, wm: 0, edit res: one.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_layout_unchain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: b, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=0 or res[1]!=a or t[68]!=a or t[27]!=c: return false
+	if core_layout_unchain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: c, turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=1 or res[1]!=a or t[27]!=0: return false
+	if core_layout_unchain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: core_le_id(slot: 6, generation: 0), turn: 2, wm: 0, edit res: res.as_mut_slice())!=CORE_STALE_SLOT: return false
+	return core_layout_chain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, head: core_le_id(slot: 6, generation: 0), turn: 2, wm: 0)==CORE_STALE_SLOT
+
+fn core_le_settle() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 1): return false
+	let a: u64=1
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 9, x: 1, y: 2, width: 3, height: 4, baseline: 5, participates: true, same: true, typography: false, content: 0, turn: 2, wm: 0)!=0: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0, y: 0, width: 0, height: 0, baseline: 0, participates: false, same: true, typography: false, content: 9, turn: 2, wm: 0)!=0: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0, y: 0, width: 0, height: 0, baseline: 0, participates: false, same: false, typography: false, content: 0, turn: 2, wm: 0)!=1: return false
+	if log[0]!=1: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0, y: 0, width: 0, height: 0, baseline: 0, participates: false, same: true, typography: true, content: 9, turn: 2, wm: 0)!=1: return false
+	if t[17]!=9 or log[0]!=0: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0, y: 0, width: 0, height: 0, baseline: 0, participates: false, same: true, typography: true, content: 9, turn: 2, wm: 0)!=0: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0xffffffc0, y: 7, width: 640, height: 0, baseline: 0, participates: false, same: true, typography: false, content: 3, turn: 2, wm: 0)!=1: return false
+	if t[11]!=0xffffffc0 or t[12]!=7 or t[13]!=640 or t[17]!=9: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0xffffffc0, y: 7, width: 640, height: 1, baseline: 0, participates: false, same: true, typography: false, content: 3, turn: 2, wm: 0)!=1: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0xffffffc0, y: 7, width: 640, height: 1, baseline: 2, participates: false, same: true, typography: false, content: 3, turn: 2, wm: 0)!=1: return false
+	if core_layout_settle(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, x: 0xffffffc0, y: 7, width: 640, height: 1, baseline: 2, participates: true, same: true, typography: false, content: 3, turn: 2, wm: 0)!=1: return false
+	if t[14]!=1 or t[15]!=2 or t[16]!=1: return false
+	var short: FixedArray[u64, 168]=fixed_new()
+	return core_layout_settle(edit t: t.as_mut_slice(), edit log: short.as_mut_slice(), id: a, x: 0, y: 0, width: 0, height: 0, baseline: 0, participates: false, same: false, typography: false, content: 0, turn: 3, wm: 0)==0
+
+// Text paragraphs: a container holds text p, which holds text q (holding
+// the text r and an absent text s) and the text u.
+fn core_le_paragraph() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	let p=core_le_id(slot: 1, generation: 0)
+	let q=core_le_id(slot: 2, generation: 0)
+	let r=core_le_id(slot: 3, generation: 0)
+	let s=core_le_id(slot: 4, generation: 0)
+	let u=core_le_id(slot: 5, generation: 0)
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, kind: 0, parent: 0): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: p, kind: 1, parent: 1): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: q, kind: 4, parent: p): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: r, kind: 1, parent: q): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: s, kind: 4, parent: q): return false
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: u, kind: 1, parent: p): return false
+	if core_layout_paragraph(t: t.as_slice(), id: 1)!=0 or core_layout_paragraph(t: t.as_slice(), id: 9)!=0: return false
+	if core_layout_paragraph(t: t.as_slice(), id: r)!=p or core_layout_paragraph(t: t.as_slice(), id: p)!=p or core_layout_paragraph(t: t.as_slice(), id: s)!=p: return false
+	var runs: FixedArray[u64, 2]=fixed_new()
+	var stack: FixedArray[u64, 1]=fixed_new()
+	if core_layout_runs(t: t.as_slice(), para: p, edit res: runs.as_mut_slice(), edit stack: stack.as_mut_slice())!=2 or runs[0]!=r or runs[1]!=u: return false
+	if core_layout_runs(t: t.as_slice(), para: q, edit res: runs.as_mut_slice(), edit stack: stack.as_mut_slice())!=1 or runs[0]!=r: return false
+	if core_layout_runs(t: t.as_slice(), para: 9, edit res: runs.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	var one: FixedArray[u64, 1]=fixed_new()
+	var none: FixedArray[u64, 1]=fixed_new()
+	if core_layout_runs(t: t.as_slice(), para: p, edit res: one.as_mut_slice(), edit stack: stack.as_mut_slice())!=((1<<32)|as_u64(CORE_OUT_OF_BOUNDS)): return false
+	if core_layout_runs(t: t.as_slice(), para: p, edit res: runs.as_mut_slice(), edit stack: none.as_mut_slice().take_mut(0))!=((1<<32)|as_u64(CORE_OUT_OF_BOUNDS)): return false
+	// A child with no row ends its level: q's list stops, p's goes on.
+	t[43]=core_le_id(slot: 7, generation: 0)
+	if core_layout_runs(t: t.as_slice(), para: p, edit res: runs.as_mut_slice(), edit stack: stack.as_mut_slice())!=1 or runs[0]!=u: return false
+	// The paragraph ends at a parent with no row.
+	t[22]=core_le_id(slot: 7, generation: 0)
+	t[21]=4
+	return core_layout_paragraph(t: t.as_slice(), id: r)==p
+
+fn core_le_switch() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 160]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var short: FixedArray[u64, 168]=fixed_new()
+	if not core_le_family(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), n: 2): return false
+	let a=core_le_id(slot: 1, generation: 0)
+	t[21]=4
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: short.as_mut_slice(), id: a, off: 4, on: 1, enable: true, turn: 2, wm: 0)!=as_u64(CORE_OUT_OF_BOUNDS): return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 9, off: 4, on: 1, enable: true, turn: 2, wm: 0)!=0: return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, off: 0, on: 13, enable: true, turn: 2, wm: 0)!=0: return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, off: 4, on: 1, enable: false, turn: 2, wm: 0)!=0 or log[0]!=0: return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, off: 4, on: 1, enable: true, turn: 2, wm: 0)!=((1<<32)|1) or t[21]!=1 or log[0]!=1: return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, off: 4, on: 1, enable: true, turn: 2, wm: 0)!=0: return false
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, off: 4, on: 1, enable: false, turn: 2, wm: 0)!=((1<<32)|4) or t[21]!=4: return false
+	// A box of neither kind keeps its own, a container among them.
+	if core_layout_switch(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, off: 4, on: 1, enable: true, turn: 2, wm: 0)!=0 or t[1]!=0: return false
+	// Only a root takes a space; a grandchild is no root either.
+	let g=core_le_id(slot: 3, generation: 0)
+	if not core_le_mount(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: g, kind: 0, parent: core_le_id(slot: 2, generation: 0)): return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: g, width: 1, height: 1, turn: 2, wm: 0)!=as_u64(CORE_TYPE_MISMATCH): return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: short.as_mut_slice(), id: 1, width: 1, height: 1, turn: 2, wm: 0)!=as_u64(CORE_OUT_OF_BOUNDS): return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 9, width: 1, height: 1, turn: 2, wm: 0)!=as_u64(CORE_STALE_SLOT): return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: a, width: 1, height: 1, turn: 2, wm: 0)!=as_u64(CORE_TYPE_MISMATCH): return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, width: 640, height: 480, turn: 2, wm: 0)!=0: return false
+	if core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, width: 640, height: 481, turn: 2, wm: 0)!=(1<<32) or t[10]!=481: return false
+	return core_layout_constrain(edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), id: 1, width: 641, height: 481, turn: 2, wm: 0)==(1<<32) and t[9]==641
+
+@export_abi
+pub fn test_core_layout_tree_edges() -> bool:
+	facets no_gc, fuel
+	if not core_le_sizes(): return false
+	if not core_le_log(): return false
+	if not core_le_attach(): return false
+	if not core_le_place(): return false
+	if not core_le_solver(): return false
+	if not core_le_detach(): return false
+	if not core_le_chains(): return false
+	if not core_le_settle(): return false
+	if not core_le_paragraph(): return false
+	return core_le_switch()

@@ -445,16 +445,24 @@ fn both(a, b: Flag) -> bool:
         Flag.Off: return false
     Flag.Off: return false
 ";
-    let expected = lower(src).unwrap();
-    assert_eq!(expected.matches("match ").count(), 2);
-    for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
-        let view = format(src, layout).unwrap();
-        assert_eq!(lower(&view).unwrap(), expected);
+    // @ref LLP 0043.012.000#unsigned-values — the formatter must
+    // preserve both bindings and the unsigned declaration.
+    let payload = src
+        .replace("  On\n", "  On(value: u32)\n")
+        .replace("Flag.On:\n", "Flag.On(x):\n")
+        .replace("Flag.On: return true", "Flag.On(y): return x==y");
+    for program in [src, payload.as_str()] {
+        let expected = lower(program).unwrap();
+        assert_eq!(expected.matches("match ").count(), 2);
+        for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+            let view = format(program, layout).unwrap();
+            assert_eq!(lower(&view).unwrap(), expected);
+        }
     }
     for bad in [
         src.replace("    Flag.Off: return false", "    _: return false"),
         src.replace("    Flag.On:", "    Flag.On"),
-        src.replace("  On", "  On(value: u32)"),
+        src.replace("  On", "  On(value: u64)"),
         src.replace("      match b:", "        match b:"),
     ] {
         assert!(lower(&bad).is_err(), "{bad}");

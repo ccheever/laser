@@ -617,3 +617,181 @@ from `oracle/check.py` against your current `join()` reproduces
 `args[1]`. Please retarget both columns to that index, keeping
 the boundary change from `>=` to `>`, and rerun the mutations.
 All other 28 seeds have exactly one target. No schema change.
+
+## Shared settings cursor
+
+### session
+
+Import `CpRootSettings` from `shared/settings_types.lsrk` and
+`cp_settings_start`, `cp_settings_next`, `cp_settings_answer` from
+`shared/settings.lsrk`. The native owner join uses these same bodies.
+Keep the cursor beside the other owner fields in `session/owner.lsrk`.
+Bind the admitted store at stateful mount (123). Replace the persistent
+root scan in `state/mount.rs` with load requests (124), the typed
+reply (125) and K's decision. In `state/settlement.rs` start a save
+batch only after publication and drive each reply to completion.
+`session/oracle/adapter/settings_bridge.rs` does the conversions.
+These changes cover the RootSettings portion of `state.rs`,
+`state/boot.rs`, `state/hooks.rs`, `state/mount.rs` and
+`state/settlement.rs` (4,818 lines). None of the five whole rows
+can advance on callback selection alone.
+
+### session_cases
+
+Keep `state/settings_tests.rs` unchanged. The settings flow in
+`session/oracle/inputs.py` projects its reads, typed outcomes and
+committed writes. Preserve the clean boot, wrong type, oversized
+list, no-op write and rejected batch when combining fixtures.
+
+### session
+
+Use the frozen `CpAdmitted` from `types.lsrk`, `CpBootCursor` from
+`shared/admission_types.lsrk`, and `cp_admitted_new`,
+`cp_admitted_answer`, `cp_admitted_member`,
+`cp_admitted_set_root_settings` and `cp_admitted_boot` from
+`shared/admission.lsrk`. `session/admitted.lsrk` does the native
+conversion, launch gate, width projection and error text. Replace
+the whole `state/boot.rs` with the adapter in
+`session/oracle/adapter/boot.rs`. `state/hooks.rs` attaches a store
+through the admission cursor. In `state/mount.rs` acquire plan, links,
+counts and optional store only through that cursor. The original boot
+module is compiled separately by the reference harness. This covers
+the 169-line boot row. Actual inspection, IntoPlan implementation
+and layout installation belong to separate rows.
+
+### admission
+
+Return an admission loan from `Links::admit_linked`. Use the same
+nonzero loan for the positive `require_supported` reply. A refusal
+uses zero and carries the original provider error separately. No
+change to `CpAdmitted` or `CpLinks` is needed. The mounting
+consumer holds a loan for the accepted counts.
+
+### links
+
+The first boot request is now `IntoPlan`. Return the handle to
+the selected shared plan. Release it if either admission step fails.
+The admission cursor preserves the pairing across repeated boots.
+This does not complete the independent work on `src/links.rs`.
+
+## Integration at 549c1a092f
+
+All 50 group base files match snapshot 007, including the versioned
+006 paths. Keep the existing paths. The eleven-group native join and
+all shared tests pass without any layout changes.
+
+### bytecode
+
+The corrected args[1] boundary now matches once in the joined source.
+All 29 mutation targets are unique. The aggregate uses the updated
+1,000-line code.rs claim at rung 2. Keep the reference census failure.
+
+### clocks
+
+The parent counts both rows as partial, 558 and 515 lines. Keep
+TimeContext and the timer ActionError formatting work explicit.
+Use the three-word cp_clocks_prune request and pass the old and new
+context metadata and byte loans to cp_live_times_stage_context.
+The standalone session owner now supplies base_display as well.
+
+### display
+
+Keep the two controls per entry for all 40 entry points, including
+the mixed-mode cache reset and the equal-depth frames. The parent
+preserves the group exit status and the original census check.
+
+### links
+
+Regenerate bindings for the editable u64 frame slice in
+cp_links_compare. Keep cp_links_scan's two-word cursor. A session
+count alone cannot track the external PlanRef clones or make_mut.
+Keep the shared alias and copy-on-write requirement open in SEAMS.tsv.
+
+### lists
+
+Pass the existing rule count to cp_lists_query operation 6. Preserve
+the empty and two-rule fixtures and the existing owner ABI.
+
+### native
+
+Keep the four-word command rows and 64-bit key handles. The join
+selects integral and remainder from clocks, the remaining reachable
+libm routines from native and the text page tables from base.
+
+## Image source selection and subscriptions
+
+### session
+
+Import `CpImageSlot` and `CpImageReads` from `shared/image_types.lsrk`
+and the five operations in `shared/image.lsrk`. In `state.rs` replace
+the graph and pending read in Image::slot with cp_image_read. For
+mutation, resource failure and mutation failure use the same call
+without owner or direct facts. Use cp_image_find on the candidate
+keys and cp_image_insert for alias waits, projections and clock reads.
+Use the K row for all Image instances in actions, hooks, mount and
+settlement. Finish the loan before returning reads to the graph.
+The exact substitutions are in `session/oracle/adapter/image_overlay.py`.
+This takes over read selection and ordering. The graph values and
+the evaluator's external read-set loan still belong to providers.
+
+### clocks
+
+Keep creating an Image for the gate and key in `state/timers.rs`.
+That Image now uses the session bridge above. A direct clock read
+calls cp_image_insert with the graph's u64 clock source. Reuse this
+interface when replacing gate and key evaluation. The six overlapping
+rows across clocks and session contain 5,282 lines in total.
+
+### data
+
+At the one consumption of scope.reads in `state/data.rs` use
+`scope.reads.finish()` to transfer the final ordered keys back to
+the provider. A temporary Scope::reads loan can be replaced by the
+evaluator and must be imported before another K edit. The session
+overlay performs this conversion in its disposable copy. The data
+group keeps its own coverage.
+
+### session_cases
+
+Keep `state_work_tests.rs` unchanged. The guard-switch test checks
+both the binding's ordered set and the reverse index before and after
+a staged switch. The session adapter uses its original assertions to
+challenge skipped reads and substituted source and candidate replies.
+
+## Linked evaluator and action hook dispatch
+
+### session
+
+Use `shared/run_types.lsrk` and `shared/run.lsrk` for RunLink lookup
+and the stored call choice. In `state/mount.rs` use cp_run_resolve
+with site 2 before installing the loan. In `state.rs` resolve the
+optional invocation at site 0 and use cp_run_start and cp_run_answer
+in eval. In `state/actions.rs` replace the hook and interpreter
+branch with dispatch_action. Merge the hook extras only on terminal
+7. In `state/hooks.rs` use optional site 0. In
+`state/settlement.rs` resolve the page evaluator with site 3.
+See `session/oracle/adapter/run_overlay.py` for the checked edits.
+The five session rows still need the payload, graph and typed loan
+work in SEAMS.tsv.
+
+### clocks
+
+Resolve site 4 through cp_run_resolve and pass availability to
+cp_clocks_batch. Use its empty-batch result before requiring the
+callback. Keep the evaluator loan for all requested gate and key
+programs. The session overlay already applies this change to
+`state/timers.rs` in scratch. The six overlapping files contain
+5,282 lines.
+
+### data
+
+Use site 1 when loaning the evaluator to the book in state/data.rs.
+Return Trap::Malformed at pc 0 on status 8. The provider keeps the
+original function signature.
+
+### links
+
+The Rust RunLink signature remains the product boundary. Supply a
+nonzero loan for the linked callback and zero for absence. The
+session K dispatch never casts that handle to a function pointer.
+This is separate from the PlanRef lifetime requirement.

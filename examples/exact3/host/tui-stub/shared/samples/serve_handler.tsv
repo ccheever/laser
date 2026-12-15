@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+serve_handler.lsrk	16	1	rows.push(item)	true	refused
+serve_handler.lsrk	16	1	rows.push(item)	false	refused
+serve_handler.lsrk	22	1	!=	==	refused
+serve_handler.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+serve_handler.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+serve_handler.lsrk	25	1	and	or	refused
+serve_handler.lsrk	25	1	==	!=	refused
+serve_handler.lsrk	25	1	==	!=	refused
+serve_handler.lsrk	31	1	false	true	refused
+serve_handler.lsrk	31	1	!=	==	refused
+serve_handler.lsrk	31	1	or	and	refused
+serve_handler.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+serve_handler.lsrk	31	1	!=	==	refused
+serve_handler.lsrk	33	1	true	false	refused
+serve_handler.lsrk	48	1	==	!=	refused
+serve_handler.lsrk	48	1	hook==1	true	refused
+serve_handler.lsrk	49	1	hook==2	false	refused
+serve_handler.lsrk	49	1	==	!=	refused
+serve_handler.lsrk	50	1	hook==3	false	refused
+serve_handler.lsrk	50	1	hook==3	true	refused
+serve_handler.lsrk	51	1	==	!=	refused
+serve_handler.lsrk	51	1	hook==4	true	refused
+serve_handler.lsrk	52	1	hook==5	false	refused
+serve_handler.lsrk	52	1	hook==5	true	refused
+serve_handler.lsrk	52	1	==	!=	refused
+serve_handler.lsrk	53	1	hook==6	true	refused
+serve_handler.lsrk	53	1	hook==6	false	refused
+serve_handler.lsrk	54	1	hook==7	true	refused
+serve_handler.lsrk	54	1	hook==7	false	refused
+serve_handler.lsrk	55	1	==	!=	refused
+serve_handler.lsrk	55	1	hook==8	false	refused
+serve_handler.lsrk	55	1	hook==8	true	refused
+serve_handler.lsrk	56	1	hook==9	false	refused
+serve_handler.lsrk	56	1	hook==9	true	refused
+serve_handler.lsrk	56	1	==	!=	refused
+serve_handler.lsrk	60	1	!=	==	refused
+serve_handler.lsrk	67	1	item.owner==owner and tui_serve_handler_allowed(item.target,tui_serve_handler_present)	true	refused
+serve_handler.lsrk	67	1	==	!=	refused
+serve_handler.lsrk	67	1	item.owner==owner and tui_serve_handler_allowed(item.target,tui_serve_handler_present)	false	refused
+serve_handler.lsrk	67	1	and	or	refused

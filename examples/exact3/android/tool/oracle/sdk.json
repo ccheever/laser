@@ -1,16 +1,18 @@
 {
-  "command": "lib test binary --ignored seeded_aapt2_ --test-threads=1",
+  "command": "test binaries --ignored FILTER --test-threads=1",
   "platform": 36,
   "build_tools": "37.0.0",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "reference": {
     "exit": 0,
     "selected": [
+      "hourly_links_module_manifest_fragments_into_the_apk",
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
     ],
     "passed": [
+      "hourly_links_module_manifest_fragments_into_the_apk",
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
     ]
@@ -18,22 +20,60 @@
   "adapter": {
     "exit": 0,
     "selected": [
+      "hourly_links_module_manifest_fragments_into_the_apk",
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
     ],
     "passed": [
+      "hourly_links_module_manifest_fragments_into_the_apk",
       "native_views::protocol::seeded_aapt2_packs_one_view_filter_per_custom_scheme",
       "native_views::sdk_tests::seeded_aapt2_links_resources_once_and_rejects_conflicting_definitions"
     ],
     "k_entries_called": [
+      "at_activity",
       "at_attribute",
+      "at_badging",
+      "at_build_step",
+      "at_class_name",
+      "at_class_step",
+      "at_class_text",
+      "at_delivery",
       "at_digest",
       "at_directory",
       "at_entry",
+      "at_extract_ok",
+      "at_jdk",
       "at_literal",
+      "at_measure",
+      "at_output",
+      "at_part_name",
+      "at_product_text",
+      "at_read_ledger",
       "at_resource",
+      "at_scheme",
+      "at_size_text",
+      "at_std",
+      "at_strings_xml",
+      "at_verify_next",
+      "at_verify_text",
       "cl_plan_uses_native_views",
       "ms_assemble_android_manifest"
+    ],
+    "unreached_by_default_reached_here": [
+      "at_class_name",
+      "at_class_step",
+      "at_class_text",
+      "at_scheme",
+      "at_strings_xml",
+      "at_verify_text"
+    ],
+    "refused_when_skipped": [
+      "at_class_name",
+      "at_class_step",
+      "at_class_text",
+      "at_scheme",
+      "at_strings_xml",
+      "at_verify_text"
     ]
   }
 }

@@ -81,7 +81,7 @@ revision. See [the response](AUDIT-RESPONSE.md).
 ## Dependencies and ownership
 
 The shared WebSpan is imported from the unmodified web types module.
-There is no duplicate definition. Use the nine unchanged base 006
+There is no duplicate definition. Use the nine unchanged base 007
 modules in vendor/base for UTF-8, conversion, JSON, radix, SHA-256
 and base64. The private stage adds imports in front of the unchanged
 chunks policy module. The combined web build resolves that import
@@ -151,12 +151,16 @@ and later positions, control characters, repeated slashes and Unicode.
 The raw single-byte checks include invalid UTF-8 only at the K byte
 boundary. Rust str cannot represent those inputs.
 
-The private build and combined unit both take their sibling functions
-from the integration tree. The [six-group run](combined.json)
-at b6a8643bd exposed 68 region functions, 40 pages functions and
+The isolated run used the sibling sources at b6a8643bd. All nine
+vendored base files also match snapshot 007 byte for byte. The next
+integration merge changed pages and added multipart entry points to
+sanitize. The [six-group run](combined.json) at 549c1a092f picked up
+those changes, exposing 68 region functions, 56 pages functions and
 53 routing functions. The embed smoke test made 189 calls on the
-472,133-byte Wasm module. Both targets recorded 3,745 approvals and
-1,765 residual checks under 335a4d45.
+490,807-byte Wasm module. Both targets recorded 4,016 approvals and
+1,857 residual checks under 335a4d45. The isolated run uses the
+single-slice sanitizer at its recorded revision. The combined smoke
+test does not compare the newer sanitizer to Rust on region inputs.
 
 The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites

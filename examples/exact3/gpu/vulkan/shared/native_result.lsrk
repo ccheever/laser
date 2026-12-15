@@ -1,0 +1,49 @@
+from "shared.lsrk" import GvError, GvSubmitError
+
+// A pending call retains its injection site and the entire error union.
+// Refused text is a range in the caller's byte arena. Other variants use
+// no bytes. Point numbers include the five test-only sites on all targets.
+pub record GvNativeOutcome:
+	point: u32
+	error: GvError
+	text_len: u32
+
+pub fn gv_native_error(kind: u32, native: i32, a, b: u32) -> GvError:
+	requires kind<4
+	var e=GvError(kind:, native: 0, width: 0, height: 0, transform: 0, text: 0)
+	if kind==0:
+		e.width=a
+		e.height=b
+	else if kind==1: e.transform=a
+	else if kind==2: e.native=native
+	else: e.text=a
+	return e
+
+pub fn gv_native_lost(e: GvError) -> bool:
+	return e.kind==2 and (e.native==-4 or e.native==2)
+
+pub fn gv_submit_error(phase: u32, native: i32) -> GvSubmitError:
+	requires phase<2
+	return GvSubmitError(phase:, native:)
+
+pub fn gv_native_outcome(point: u32, e: GvError, n: u32) -> GvNativeOutcome:
+	requires point<40
+	var count: u32=0
+	if e.kind==3: count=n
+	return GvNativeOutcome(point:, error: e, text_len: count)
+
+pub fn gv_native_find(rows: Arena[GvNativeOutcome], point: u32) -> u32:
+	facets fuel
+	requires point<40
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.point==point: return i
+	return rows.len
+
+pub fn gv_native_store(edit rows: Arena[GvNativeOutcome], row: GvNativeOutcome) -> bool:
+	facets fuel
+	requires row.point<40
+	let i=gv_native_find(rows:, point: row.point)
+	if i==rows.len: return rows.push(row)
+	rows[i]=row
+	return true

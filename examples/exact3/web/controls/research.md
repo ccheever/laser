@@ -473,3 +473,76 @@ worker. I reran the join followed by the worker in an isolated directory.
 The join output matched the original exactly. All 60 mutated token
 positions and eight directed changes triggered assertions under
 335a4d45. The 602-edit sample retains its 91ed8193 pin.
+
+## Full run on 335a4d45
+
+[observed] The Rust pin was fa6a2bcc with rustc 1.100.1. On both
+native64 and wasm32 Lean approved 384 controls sites and retained 952.
+The separate core-eval build had 3,075 approvals and 1,559 residuals
+per target. Controls passed 3,635 tests on each of native-o3,
+native-asan-ubsan and Pilot, plus 5,616 comparisons on wasm. The
+evaluator passed 58 on each arm and 58 on wasm. Native probes agreed
+on seven million text inputs, one million reports and one million
+tokens. Each text entry saw 159,009 invalid UTF-8 inputs. The report
+run included 348,122 invalid UTF-8 inputs.
+
+[observed] All 90 assigned cases passed in stock, capture and adapter
+runs. Of the 90, 86 invoked controls directly and four had independent
+fixture replays. The assigned run logged 122,100 K returns. The ten
+private cases passed with 2,618 returns. Admission agreed on 467 calls
+with 212 distinct inputs. All 55 premature returns and 37 suppressed
+traces tripped the respective gates.
+
+[observed] The full web suite passed 1,037, failed 47 and ignored 250
+with 3,821,222 returns. exact-web-routes-check passed 85, failed six
+and ignored 21 with 93,573 returns. Both exited 101. Stock Rust
+reproduced 46 web failures and all six routes failures at the same
+assertion sites. The earlier shadow assertion passed. Both stock
+reruns also exited 101. The four logs in oracle/failures preserve
+the failing output. Matching sites alone cannot establish equality.
+
+[observed] The exception was every_mechanism_and_pair_publishes in
+web/tests/mechanism_matrix.rs at 208:5. The adapter run counted
+2,700 of 2,701. The dynamic-property+design-mode case returned
+web.static-required with Style(BadColor { style: TextColor }).
+The stock rerun passed. The exact test in the unchanged adapter
+binary then available in scratch also passed in isolation in
+1,072.98 s, with 545,736 K returns. Its result is separate from
+the failed suite in evidence.json. The cause remains unresolved.
+
+[observed] After recording the stock results, the original wrapper
+exited 1 when it collected the worker exception. The worker had
+failed to open $TMPDIR/seeds/types.lsrk during the join described
+above. I combined the successful isolated mutation replay with the
+original evidence, preserving the failed integrated gate. The
+mutation sample rejected 595 of 602 edits. Seven equivalences are
+documented. The sample's original pin and per-file hashes remain in
+oracle/sweep.json. No new implementation or vector required a sweep.
+
+[observed] At 549c1a092f all seven controls dependencies in 006 and
+all thirteen base inputs in the evaluator matched snapshot 007.
+The repeated standalone builds and replays gave the same counts and
+source digest. The newer join with events and embed had 2,746 Lean
+approvals and 1,125 residuals on each target. Its 416,375-byte wasm
+passed the 5,616 comparisons, 189 embed calls, four event lowerings
+and eight listener checks. The original join remains in embed_join.
+The later one is in post_merge_join.
+
+[observed] The lead's 42-group and available 38-group builds each
+failed with LSR0203 at the images import and 30 certification errors
+in images.lsrk. Removing controls reproduced those errors and added
+missing references to controls. NOTES.md identifies the conflicting
+lookup. The repository check exceeded 60 seconds at 60.04 s. Each
+component passed separately, including 22 budget tests and 2,233
+references across 328 LLP docs in 54,173 files.
+
+[observed] I removed only the redundant images import from a scratch
+copy of the 42-group output. Native64 verify with --lean returned 0
+with ok and lean_certify_ok true and 41,012 of 58,982 sites approved.
+This diagnostic stops before build, export checks and wasm. Both
+official attempts still fail. The lead owns the import resolution.
+
+[decision] All 2,243 source lines and 2,086 replayed test lines stay
+at rung 2. There is no partial file and no language change needed to
+finish an individual file. A clean integrated run and paired end to
+end measurements remain prerequisites for adoption. Retain Rust.

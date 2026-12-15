@@ -1162,3 +1162,13 @@ seeds += [
     ('atom_names','order[low]=p\n    p+=4+size','order[low]=0\n    p+=4+size'),
     ('atom_names','p=order.at(i)\n    n=cl_put','p=order.at(0)\n    n=cl_put'),
 ]
+
+seeds += [
+    ('fold','head=pos+1\n      start=graph.read_u32_le(pos+5)', 'head=pos\n      start=graph.read_u32_le(pos+5)'),
+    ('fold','stop: start+size, call: head','stop: start, call: head'),
+    ('fold','state[2]+=1\n      head=graph.read_u32_le(head+12)', 'state[2]+=0\n      head=graph.read_u32_le(head+12)'),
+    ('fold','state[1]=2\n      return 0x200000000', 'state[1]=3\n      return 0x200000000'),
+    ('fold','head=cl_fold_stage(edit graph:, root: body, previous: head)', 'head=cl_fold_stage(edit graph:, root: body, previous: 0)'),
+    ('fold','if child<=pos: return CL_NONE', 'if child==pos: return CL_NONE'),
+    ('fold','word: as_u32(code)): return 0x300000000','word: 0): return 0x300000000'),
+]

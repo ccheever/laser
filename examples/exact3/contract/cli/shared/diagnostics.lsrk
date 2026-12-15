@@ -1,0 +1,59 @@
+from "shared.lsrk" import CliCompileError
+
+// A batch owns a suffix of the caller's arena. Start the next one only
+// after publishing this one. Lookup indices are relative to that suffix.
+pub record CliDiagnosticBatch:
+	first: u32
+	limit: u32
+
+pub fn cli_diagnostics(rows: Arena[CliCompileError], limit: u32) -> CliDiagnosticBatch:
+	return CliDiagnosticBatch(first: rows.len, limit: limit)
+
+// The caller keeps all six referenced objects live. UINT_MAX means no
+// file. An empty related list has an ordinary ID, like any other list.
+pub fn cli_diagnostic(phase, id, message, span, file, related: u32) -> CliCompileError:
+	requires phase!=4294967295
+	requires id!=4294967295
+	requires message!=4294967295
+	requires span!=4294967295
+	requires related!=4294967295
+	return CliCompileError(pass: phase, id: id, message: message, span: span, file: file, related: related)
+
+pub fn cli_diagnostic_push(edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, row: CliCompileError) -> bool:
+	facets no_gc
+	requires batch.first<=rows.len
+	if rows.len-batch.first>=batch.limit: return false
+	if row.pass==4294967295 or row.id==4294967295 or row.message==4294967295 or row.span==4294967295 or row.related==4294967295: return false
+	return rows.push(row)
+
+pub fn cli_diagnostic_find(rows: Arena[CliCompileError], batch: CliDiagnosticBatch, id, span: u32) -> u32:
+	facets no_gc, fuel
+	requires batch.first<=rows.len
+	for i in batch.first..<rows.len:
+		let row=rows.at(i)
+		if row.id==id and row.span==span: return i-batch.first
+	return 4294967295
+
+// Source resolution fills an absent file without replacing an explicit one.
+pub fn cli_diagnostic_attach(edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, index, file: u32) -> bool:
+	requires batch.first<=rows.len
+	requires file!=4294967295
+	if index>=rows.len-batch.first: return false
+	let at=batch.first+index
+	var row=rows.at(at)
+	if row.file!=4294967295: return false
+	row.file=file
+	rows[at]=row
+	return true
+
+pub fn cli_diagnostic_write(rows: Arena[CliCompileError], batch: CliDiagnosticBatch, index: u32, edit dst: Slice[u32]) -> bool:
+	requires batch.first<=rows.len
+	if index>=rows.len-batch.first or dst.len<6: return false
+	let row=rows.at(batch.first+index)
+	dst[0]=row.pass
+	dst[1]=row.id
+	dst[2]=row.message
+	dst[3]=row.span
+	dst[4]=row.file
+	dst[5]=row.related
+	return true

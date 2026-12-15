@@ -59,6 +59,13 @@ impl Authored for NonRecord {
 pub fn listing() {
     let bad = authoring::describe::<Undeclared, NonRecord>().unwrap_err();
     let twice = authoring::describe::<Undeclared, Duplicate>().unwrap_err();
+    println!(
+        "listing_text {} {} {} {}",
+        super::hex(std::any::type_name::<u32>().as_bytes()),
+        super::hex(bad.as_bytes()),
+        super::hex(std::any::type_name::<Extra>().as_bytes()),
+        super::hex(twice.as_bytes())
+    );
     let good = authoring::describe::<Undeclared, Declared>().is_ok();
     println!(
         "eligibility {} {} {}",
@@ -72,8 +79,12 @@ pub fn listing() {
 // which does not include that asset in its final description.
 pub fn mismatch() {
     let found = Finalized::bake().unwrap().description();
-    let expected = authoring::describe::<Undeclared, Finalized>().unwrap().digest();
-    let accepted = authoring::look_bake::<AssetGame, Finalized>().unwrap().is_some();
+    let expected = authoring::describe::<Undeclared, Finalized>()
+        .unwrap()
+        .digest();
+    let accepted = authoring::look_bake::<AssetGame, Finalized>()
+        .unwrap()
+        .is_some();
     let code = match authoring::look_bake::<Undeclared, Finalized>() {
         Err(e) => e.data.code,
         Ok(_) => "accepted",

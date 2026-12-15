@@ -76,3 +76,22 @@ fn gs_replay_pagewalk(data: Slice[u8]) -> bool:
 		if probes!=data.read_u32_le(p+8): return false
 		if first!=data.read_u32_le(p+12) or count!=data.read_u32_le(p+16): return false
 	return true
+
+fn gs_replay_slotdata(data: Slice[u8]) -> bool:
+	var bytes: Arena[u8]=arena_new(0)
+	let slot=gs_slot_claim(edit bytes:, id: 1, rows: 512, stride: 4, limit: 2112)
+	if slot.rows!=512 or slot.end!=2112: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	let count=data.len/20
+	for i in 0..<count:
+		let at=i*20
+		let op=data.read_u32_le(at)
+		let row=data.read_u32_le(at+4)
+		if op==1:
+			if not gs_slot_write(edit bytes:, slot:, row:, value: data.tail(at+8).take(4)): return false
+		if op==2:
+			if not gs_slot_erase(edit bytes:, slot:, row:): return false
+		let present=gs_slot_read(edit bytes:, slot:, row:, edit dst: dst.as_mut_slice())
+		if present!=(data.read_u32_le(at+12)!=0): return false
+		if present and dst.as_slice().read_u32_le(0)!=data.read_u32_le(at+16): return false
+	return true

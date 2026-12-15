@@ -1,0 +1,67 @@
+file	line	class	was	became	result	seconds	source
+shared/frame_store.lsrk	9	3	0	1	refused	1	return AhFrameStore(used:0,limit:0,pending:0)
+shared/frame_store.lsrk	9	3	0	1	refused	2	return AhFrameStore(used:0,limit:0,pending:0)
+shared/frame_store.lsrk	9	3	0	1	refused	2	return AhFrameStore(used:0,limit:0,pending:0)
+shared/frame_store.lsrk	12	1	<=	<	refused	0	return start<=s.used and len<=s.used-start
+shared/frame_store.lsrk	12	1	and	or	refused	1	return start<=s.used and len<=s.used-start
+shared/frame_store.lsrk	12	1	<=	<	refused	1	return start<=s.used and len<=s.used-start
+shared/frame_store.lsrk	12	2	-	+	refused	1	return start<=s.used and len<=s.used-start
+shared/frame_store.lsrk	17	1	<=	<	refused	1	requires s.used<=space
+shared/frame_store.lsrk	18	1	s.pending!=0 or want>0xffffffff-s.used	true	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	1	or	and	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	1	!=	==	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	1	s.pending!=0 or want>0xffffffff-s.used	false	refused	0	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	1	>	>=	refused	0	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	2	-	+	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	3	0xffffffff	0xfffffffe	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	3	0xffffffff	0x100000000	refused	0	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	3	0	1	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	18	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.pending!=0 or want>0xffffffff-s.used: return 0xffffffffffffffff
+shared/frame_store.lsrk	19	2	+	-	refused	1	let end=s.used+want
+shared/frame_store.lsrk	20	1	end>space	true	refused	1	if end>space:
+shared/frame_store.lsrk	20	1	end>space	false	refused	1	if end>space:
+shared/frame_store.lsrk	20	1	>	>=	refused	1	if end>space:
+shared/frame_store.lsrk	22	1	space<=0x7fffffff	false	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	1	<=	<	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	1	space<=0x7fffffff	true	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	3	0x7fffffff	0x80000000	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	3	2	1	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	3	2	3	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	22	3	0x7fffffff	0x7ffffffe	refused	1	if space<=0x7fffffff: grow=2*space
+shared/frame_store.lsrk	23	1	<	<=	SURVIVED	1	if grow<end: grow=end
+shared/frame_store.lsrk	23	1	grow<end	true	refused	1	if grow<end: grow=end
+shared/frame_store.lsrk	23	1	grow<end	false	refused	1	if grow<end: grow=end
+shared/frame_store.lsrk	24	2	<<	>>	refused	1	return as_u64(grow)<<32
+shared/frame_store.lsrk	24	3	32	33	refused	1	return as_u64(grow)<<32
+shared/frame_store.lsrk	24	3	32	31	refused	1	return as_u64(grow)<<32
+shared/frame_store.lsrk	25	3	1	0	refused	1	s.pending=1
+shared/frame_store.lsrk	25	3	1	2	refused	1	s.pending=1
+shared/frame_store.lsrk	30	1	<=	<	refused	1	requires s.used<=s.limit
+shared/frame_store.lsrk	31	1	!=	==	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	1	false	true	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	1	or	and	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	1	s.pending!=1 or count>s.limit-s.used	false	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	1	>	>=	refused	0	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	1	s.pending!=1 or count>s.limit-s.used	true	refused	0	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	2	-	+	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	3	1	0	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	31	3	1	2	refused	1	if s.pending!=1 or count>s.limit-s.used: return false
+shared/frame_store.lsrk	32	1	ok	true	refused	1	if ok: s.used+=count
+shared/frame_store.lsrk	32	1	ok	false	refused	1	if ok: s.used+=count
+shared/frame_store.lsrk	33	3	0	1	refused	1	s.pending=0
+shared/frame_store.lsrk	35	1	true	false	refused	1	return true
+shared/frame_store.lsrk	39	1	<=	<	refused	1	requires s.used<=s.limit
+shared/frame_store.lsrk	40	1	<=	<	refused	1	requires s.limit<=dst.len
+shared/frame_store.lsrk	41	1	!=	==	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	1	s.pending!=1 or src.len>s.limit-s.used	false	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	1	false	true	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	1	or	and	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	1	>	>=	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	1	s.pending!=1 or src.len>s.limit-s.used	true	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	2	-	+	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	3	1	0	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	41	3	1	2	refused	1	if s.pending!=1 or src.len>s.limit-s.used: return false
+shared/frame_store.lsrk	42	1	<	<=	refused	0	for i in 0..<src.len: dst[s.used+i]=src[i]
+shared/frame_store.lsrk	42	2	+	-	refused	0	for i in 0..<src.len: dst[s.used+i]=src[i]
+shared/frame_store.lsrk	43	1	true	false	refused	0	return ah_frame_complete(edit s:,count:src.len,ok:true)

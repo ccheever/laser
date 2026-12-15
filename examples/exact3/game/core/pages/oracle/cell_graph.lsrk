@@ -1,0 +1,9 @@
+from "cells.lsrk" import GcPagesCell, gc_pages_copy_cells, gc_pages_exchange_cell
+
+// Replay a detached page as a client of the same production module.
+@export_abi
+pub fn gc_pages_copy_and_set(src: Slice[GcPagesCell], edit dst: Slice[GcPagesCell], at: u32, value: GcPagesCell) -> u32:
+	facets fuel
+	requires at<dst.len
+	if not gc_pages_copy_cells(src:, edit dst:): return 5
+	return gc_pages_exchange_cell(edit rows: dst, at:, value:).tag

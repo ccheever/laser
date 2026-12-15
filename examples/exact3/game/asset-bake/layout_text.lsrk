@@ -1,0 +1,41 @@
+// Rectangle errors refer to the input image. Layer and capacity
+// errors use the wide extent computed before any allocation.
+fn ab_dimensions(w,h: u64, pos: u32, edit dst: Slice[u8]) -> u32:
+	var p=ab_long_decimal(edit dst:, p:pos, value:w)
+	p=ab_text(edit dst:, pos:p, s:b" by ")
+	return ab_long_decimal(edit dst:, p:, value:h)
+
+fn ab_layout_reason(code: u32, name: Slice[u8], h: Slice[u32], ext: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if code==1: return ab_text(edit dst:, pos:0, s:b"is cut both by `rect` and by `grid` or `tiles`/`glyphs`; keep one")
+	if code==2:
+		var start=ab_text(edit dst:, pos:0, s:b"has `rect \"")
+		start=ab_text(edit dst:, pos:start, s:name)
+		start=ab_text(edit dst:, pos:start, s:b"\"` outside its ")
+		start=ab_dimensions(w:as_u64(h[0]), h:as_u64(h[1]), pos:start, edit dst:)
+		return ab_text(edit dst:, pos:start, s:b" pixels, or empty")
+	var p=ab_text(edit dst:, pos:0, s:b"is ")
+	if code==3:
+		p=ab_dimensions(w:as_u64(h[0]), h:as_u64(h[1]), pos:p, edit dst:)
+		p=ab_text(edit dst:, pos:p, s:b" pixels, which `grid ")
+		p=ab_decimal(edit dst:, pos:p, value:h[2])
+		dst[p]=32
+		p=ab_decimal(edit dst:, pos:p+1, value:h[3])
+		return ab_text(edit dst:, pos:p, s:b"` does not divide")
+	p=ab_dimensions(w:ext[0], h:ext[1], pos:p, edit dst:)
+	p=ab_text(edit dst:, pos:p, s:b" pixels laid out, ")
+	if code==5: return ab_text(edit dst:, pos:p, s:b"more than a picture may be")
+	if code==7: return ab_text(edit dst:, pos:p, s:b"more than this machine can hold")
+	p=ab_text(edit dst:, pos:p, s:b"larger than a layer of ")
+	p=ab_decimal(edit dst:, pos:p, value:h[5])
+	p=ab_text(edit dst:, pos:p, s:b" (the manifest's `layer ")
+	p=ab_decimal(edit dst:, pos:p, value:h[5])
+	return ab_text(edit dst:, pos:p, s:b"`)")
+
+@export_abi
+pub fn ab_layout_error(code: u32, name: Slice[u8], h: Slice[u32], ext: Slice[u64], edit dst: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> bool:
+	if code==0 or code==6 or code>7: return false
+	if h.len<6 or ext.len<2 or fix.len<96 or ends.len<2 or as_u64(dst.len)<as_u64(name.len)+192: return false
+	ends[0]=ab_layout_reason(code:, name:, h:, ext:, edit dst:)
+	if code==4: ends[1]=ab_text(edit dst:fix, pos:0, s:b"cut the picture smaller, or write a larger `layer` in the manifest")
+	else: ends[1]=ab_text(edit dst:fix, pos:0, s:b"change its settings beside it (`.import`)")
+	return true

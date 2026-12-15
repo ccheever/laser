@@ -1,0 +1,64 @@
+from "clock_rows.lsrk" import MotionClockOrigin, MotionClockPosition, MotionClockEdit, clock_origin_new, clock_find, clock_update, clock_waiting, clock_advance
+
+@export_abi
+pub fn test_motion_clock_rows() -> bool:
+	var text: FixedArray[u8,8]=fixed_new()
+	var rows: FixedArray[u64,21]=fixed_new()
+	let a=clock_origin_new(now: 3.0, pending: false)
+	let b=clock_origin_new(now: 6.0, pending: true)
+	let c=clock_origin_new(now: 10.0, pending: true)
+	if clock_waiting(rows.as_slice()): return false
+	if clock_update(name: b"z", value: b, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if clock_update(name: b"b\x00", value: a, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if clock_update(name: b"", value: a, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if clock_update(name: b"b", value: c, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if clock_update(name: b"\xf0\x9f\x8c\x90", value: b, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if rows[0]!=5 or rows[1]!=0 or rows[5]!=1 or rows[9]!=3 or rows[13]!=4 or rows[17]!=8: return false
+	let missing=clock_find(name: b"a", text: text.as_slice(), rows: rows.as_slice())
+	if missing.found or missing.index!=1: return false
+	let moved=clock_find(name: b"z", text: text.as_slice(), rows: rows.as_slice())
+	if not moved.found or moved.index!=3 or not moved.value.pending or moved.value.origin!=6.0 or moved.value.begin!=6.0: return false
+	let shorter=clock_find(name: b"b", text: text.as_slice(), rows: rows.as_slice())
+	if not shorter.found or shorter.index!=1 or shorter.value.origin!=10.0: return false
+	let longer=clock_find(name: b"b\x00", text: text.as_slice(), rows: rows.as_slice())
+	if not longer.found or longer.index!=2 or longer.value.origin!=3.0 or longer.value.pending: return false
+	let retry=clock_update(name: b"new", value: c, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if retry.code!=2 or retry.words!=33 or retry.bytes!=32 or rows[0]!=5 or rows[17]!=8: return false
+	let replace=clock_update(name: b"", value: b, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if replace.code!=1 or rows[0]!=5 or not clock_waiting(rows.as_slice()): return false
+	if not clock_advance(frame: 8.0, all: false, edit rows: rows.as_mut_slice()): return false
+	let head=clock_find(name: b"", text: text.as_slice(), rows: rows.as_slice())
+	if head.index!=0 or not head.found or head.value.pending or head.value.origin!=8.0: return false
+	let tail=clock_find(name: b"\xf0\x9f\x8c\x90", text: text.as_slice(), rows: rows.as_slice())
+	if tail.index!=4 or not tail.found or tail.value.pending or tail.value.origin!=8.0: return false
+	if not clock_waiting(rows.as_slice()): return false
+	if not clock_advance(frame: 9.0, all: true, edit rows: rows.as_mut_slice()): return false
+	let final=clock_find(name: b"b", text: text.as_slice(), rows: rows.as_slice())
+	if final.value.pending or final.value.origin!=10.0 or clock_waiting(rows.as_slice()): return false
+	let idle=clock_find(name: b"b\x00", text: text.as_slice(), rows: rows.as_slice())
+	return idle.value.origin==3.0 and not idle.value.pending
+
+@export_abi
+pub fn test_motion_clock_limits() -> bool:
+	var text: FixedArray[u8,20]=fixed_new()
+	var rows: FixedArray[u64,37]=fixed_new()
+	let t=clock_origin_new(now: 1.0, pending: true)
+	let u=clock_origin_new(now: 1.0, pending: false)
+	let name=b"01234567890123456789"
+	let first=clock_update(name:, value: t, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if first.code!=1: return false
+	if not clock_advance(frame: 1.0, all: false, edit rows: rows.as_mut_slice()): return false
+	if clock_waiting(rows.as_slice()): return false
+	if clock_update(name:, value: t, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	let grow=clock_update(name: b"x", value: u, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())
+	if grow.code!=2 or grow.words!=37 or grow.bytes!=40: return false
+	if not clock_find(name:, text: text.as_slice(), rows: rows.as_slice()).found: return false
+	if clock_find(name: b"0", text: text.as_slice(), rows: rows.as_slice()).index!=0: return false
+	rows[1]=21
+	if clock_find(name:, text: text.as_slice(), rows: rows.as_slice()).index!=4294967295: return false
+	if clock_update(name:, value: u, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=0: return false
+	rows[0]=0x100000000
+	if clock_advance(frame: 0.0, all: true, edit rows: rows.as_mut_slice()): return false
+	if clock_waiting(rows.as_slice()): return false
+	if clock_find(name:, text: text.as_slice(), rows: rows.as_slice()).index!=4294967295: return false
+	return rows[0]==0x100000000 and rows[1]==21 and rows[4]==1

@@ -91,6 +91,13 @@ fn main() {
     tracks(&columns, 16.);
     tables();
     geometry();
+    assert_eq!(exact_core_layout::line_history(),[0,u32::MAX,0,0,14]);
+    let mut size = exact_core_layout::size_driver();
+    assert_eq!(size(1,3,1,12,true,1,2),(4,4294967298,4294967297));
+    assert_eq!(size(3,3,1,12,false,0,0),(0,4294967298,1));
+    assert_eq!(size(2,3,1,12,false,0,0),(6,0,4294967296));
+    assert_eq!(size(4,3,1,12,false,0,0),(0,4294967298,1));
+    assert_eq!(exact_core_layout::section_order(&[19,20,273,16,18]),[6,0,1,4,1,1,5,1,1,3,2,1,7,3,0,2,3,0]);
     fonts();
     text_cases();
     turns();

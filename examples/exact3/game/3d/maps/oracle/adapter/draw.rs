@@ -1,5 +1,5 @@
     let s=a.assets.0.borrow();
-    let mut given=0;
+    let mut delta=g3_native::g3_model_work_new().unwrap();
     let mut h=[0u32;26];
     h[1]=u32::from(role==Role::Color);
     h[2]=at[0] as u32;
@@ -40,7 +40,8 @@
                 2=>(a.missing[slot],a.placeholder.unwrap()),
                 SOCKET_BATCH
                 4=>{
-                    given+=solids.batches((role,&mut *pass),at,first,m.stands.iter().map(|e|e.0));
+                    let count=solids.batches((role,&mut *pass),at,first,m.stands.iter().map(|e|e.0));
+                    assert!(g3_native::g3_model_work_note(&mut delta,0,count).unwrap());
                     continue;
                 }
                 _=>unreachable!()
@@ -48,8 +49,10 @@
             PICK
             pass.draw(Batch::new(pipeline,geometry).range(row[2],row[3])
                 .base_vertex(row[4] as i32).keys(first..first+(1<<32)));
-            given+=1;
+            assert!(g3_native::g3_model_work_note(&mut delta,0,1).unwrap());
         }
     }
-    if cfg!(debug_assertions){s.work[0].set(s.work[0].get()+given)}
+    let mut work=s.work.get();
+    assert!(g3_native::g3_model_work_publish(&mut work,delta,cfg!(debug_assertions)).unwrap());
+    s.work.set(work);
 }

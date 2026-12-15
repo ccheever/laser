@@ -1,0 +1,31 @@
+from "nodes.lsrk" import AhNodeSet, ah_nodes_create, ah_nodes_merge, ah_nodes_commit, ah_nodes_find
+from "order.lsrk" import base_sort32
+
+@export_abi
+pub fn ah_live_reset(edit bank: Slice[u32]) -> bool:
+	if bank.len==0: return false
+	let fresh=ah_nodes_create(edit bank:)
+	return fresh.count==0
+
+@export_abi
+pub fn ah_live_index(bank,keys: Slice[u32],edit order: Slice[u32],edit dst: Slice[u32]) -> u64:
+	facets fuel
+	if bank.len==0 or bank[0]>=bank.len: return 0xffffffffffffffff
+	if not base_sort32(keys:,edit p:order): return 0xffffffffffffffff
+	let s=AhNodeSet(count:bank[0])
+	let n=ah_nodes_merge(s:,bank:,keys:,order:,edit dst:)
+	if n==0xffffffff: return 0xffffffffffffffff
+	return (as_u64(n)<<32)|as_u64(s.count)
+
+@export_abi
+pub fn ah_live_publish(edit bank: Slice[u32],ids,flags: Slice[u32]) -> bool:
+	facets fuel
+	if bank.len==0 or bank[0]>=bank.len: return false
+	var s=AhNodeSet(count:bank[0])
+	return ah_nodes_commit(edit s:,edit bank:,ids:,flags:)
+
+@export_abi
+pub fn ah_live_has(bank: Slice[u32],id: u32) -> bool:
+	facets fuel
+	if bank.len==0 or bank[0]>=bank.len: return false
+	return ah_nodes_find(s:AhNodeSet(count:bank[0]),bank:,id:)!=0

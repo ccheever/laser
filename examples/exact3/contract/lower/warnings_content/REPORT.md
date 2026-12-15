@@ -22,6 +22,31 @@ back all 481 assigned lines. See [the minimal case](repro/count-scope.lsrk)
 and the lane's BLOCKERS.md. Replace the bridge and rerun both suites
 before raising the row. No shared type change is requested.
 
+## Seven audit steps
+
+1. Laser reported 335a4d45, matching Update 6 and K_PIN. The Rust
+   compiler reported 1.100.1. The unchecked route invariants listed
+   for contract/lower are absent here. All local single-precision
+   arithmetic uses typed constants.
+2. Extracted `git archive HEAD` at 886b5ee7f. The macOS arm64 runner
+   writes evidence and record-mode vectors under CARGO_TARGET_DIR.
+   All 166 group, base and shared files had the same SHA-256 before
+   and after the full check and benchmarks. Cargo checked the installed
+   adapter and both suites for x86_64-unknown-linux-gnu. Linux execution remains unverified.
+3. With RUST_TREE unset in the archive, `./check.sh k` passed the
+   three-arm, Wasm, native, deliberate fault and bypass comparisons.
+4. A separate positive adapter test exercises the public operations
+   missing from the original suites. Seven calls in one additional test
+   brought the combined trace to all 27 entries.
+5. The runner verifies unique ownership and physical newline counts for
+   the ten source files. No separate test file is assigned to this group.
+6. The style insertion path rejects a malformed index before reporting
+   capacity exhaustion, even at u32::MAX. The check exercises exact
+   capacities, short buffers, bad payloads and deep count frames.
+7. For seed 813, the tests rejected 31 of 32 mutations. The one equivalent change
+   is explained in mutation-survivors.tsv. All samples used 335a4d45.
+   Eleven are retained from unchanged files.
+
 ## Reproduction
 
 Run the group's `./check.sh` with the pinned environment and RUST_TREE.
@@ -31,11 +56,12 @@ is read-only throughout. Cargo runs offline and locked.
 
 | Check | Observed result |
 |---|---|
-| Rust capture | 217 lower tests including 12 additional fixtures, 177 origin tests, 7,078 calls |
-| Three arms | 358/358 groups on 3,876 distinct visitor calls and 172 path vectors |
-| Wasm and ABI | 356/356 exported tests and 3,876/3,876 native visitor replies, with short-buffer retries |
+| Rust capture | 217 lower tests including 12 additional fixtures, 177 origin tests, 7,089 calls |
+| Three arms | 378/378 groups on 3,884 distinct visitor calls and 172 path vectors |
+| Wasm and ABI | 376/376 exported tests and 3,884/3,884 native visitor replies, with short-buffer retries |
 | Lean | 2,280 approved and 1,376 residual of 3,656 |
-| Mutations | 29 deliberate K faults, 26 skipped calls and a substituted Rust answer rejected. 14/14 kmutate samples rejected, including fresh runs for both changed files |
+| Mutations | 29 deliberate K faults, 26 skipped calls and a substituted Rust answer rejected. 31 kmutate samples rejected, one equivalent |
+| Text | 1,000,000 cases each matched for path masks, template names and ARIA token selection |
 | Counts | 1,000,000 generated jobs matched unmodified counts.rs, including 679,719 ordered diagnostics. 243 distinct count calls and 18 exact scope traces replayed |
 | Bounds | Both count entry points rejected 22 malformed projections. 16,384 frames closed in order with exact and short storage tested |
 | Color | 1,000,000 inputs matched, 128 invalid UTF-8 inputs refused, 256 channels exact against libm. Platform powf differed on 23 by at most one ULP |
@@ -43,8 +69,8 @@ is read-only throughout. Cargo runs offline and locked.
 | K adapter | 205 lower and 177 origin tests passed. Three and two ignored as in stock Rust. 7,565 runtime K calls including 186 count plans |
 | Parent join | 325 inputs, two modules checked, zero diagnostics |
 
-The Cargo suites do not exercise every helper directly. Constructed
-fixtures and native replay cover the additional operations. The adapter
+The stock suites leave six entries uncalled. A separate adapter test
+covers those six and repeats the light-dark equality check. The adapter
 retains typed attributes and spans for its Rust callers. The map's
 ordering, stable slot and optional payload publication run in K.
 All mutation results refer to the stated samples, with no exhaustive
@@ -52,6 +78,19 @@ claim. The brief excluded reviewers. Astra 6.3, Fable and Neon seats
 remain open.
 
 ## Failures and limitations
+
+- The first archived capture failed with `ld: library 'content' not found`.
+  A cached Cargo build script from an earlier experiment requested the
+  K library in the Rust-only phase. Moving the affected build artifacts
+  aside removed the stale directive. Use a fresh target directory for
+  an independent audit.
+- The first style sample missed two capacity mutations and an equivalent
+  boundary. The contrast sample missed treating a named expression as
+  a literal color. Tests now include full indexes and the same spelling
+  as a string and an identifier. The focused recorder also observed an
+  operation 12 split alongside the expected operation 14 cases.
+- The first admission test used the reserved word out and reported
+  `LSR0002`. Renaming the buffer to dest fixed the test.
 
 - The pre-change check reproduced the committed evidence. A trailing
   shell assignment failed with `zsh: read-only variable: status`. The
@@ -64,8 +103,8 @@ remain open.
   explicitly reproduced all six failures in the new mutants.
 - Empty diagnostic replies use a trailing tab for the third TSV field.
   Git flags these as whitespace. Every visitor record parses as three
-  fields and matches the fresh harvest. Other staged files pass the
-  whitespace check.
+  fields and matches the fresh harvest. The current audit diff passes
+  the whitespace check.
 - The parent ledger audit stopped at `AssertionError: contract/lower/src/termination.rs`.
   GROUPS.tsv says done while the term ledger says partial. The parent
   projector resolves the ten assigned rows. Its newline-split convention
@@ -104,15 +143,14 @@ comparison includes the complete adapter on prepared jobs. The sound
 comparison uses prepared path patterns. Neither measures an entire
 lowering pass. Keep Rust in production.
 
-Across [11 pairs](oracle/count-current.txt) of 16,384 jobs the count
-path with K took a median 274.21% longer than optimized Rust, ranging
-from 181.42% to 685.32% longer. Rust repeat/Rust ranged from −47.81%
-to +81.26%. Independent runs peaked at 62,308,352 bytes for Rust and
-62,177,280 for K, including inputs. The machine was shared with other
-builds. These measurements show a regression and give no basis for
-adoption.
+The [count comparison](oracle/count-audit.txt) ran 16,384 jobs per
+arm in each of 11 pairs. With projection and type conversion, K took
+a median 177.69% longer than optimized Rust (range +107.44% to
++678.05%). Every arm returned 11,160 warnings. The Rust repeat ranged
+from −18.57% to +368.86%. Separate runs peaked at 62,029,824 bytes
+for Rust and 62,341,120 bytes for K, including the prepared inputs.
 
-For the prepared sound matcher, eleven pairs of 344,000 comparisons
-each returned 106,000 hits per arm. K took a median 42.17% less time
-(range 20.24% to 58.87% less). The repeat invocation peaked at
-2,686,976 bytes in the shared process.
+The [prepared sound matcher](oracle/paths-audit.txt) took a median
+39.63% less time (range 36.34% to 39.94% less) with 106,000 hits per
+344,000 comparisons. The repeat peaked at 2,703,360 bytes combined.
+These shared-machine measurements leave the count regression open.

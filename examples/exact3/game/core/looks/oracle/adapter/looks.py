@@ -65,4 +65,42 @@ def route(s):
             _ => unreachable!(),
         }
 '''+s[j:]
-    return s.replace('use crate::sampling;','')
+    return lifecycle(s.replace('use crate::sampling;',''))
+
+def lifecycle(s):
+    here=Path(__file__).parent
+    a=s.index("    /// Insertion epoch:")
+    b=s.index("\n}",a)
+    s=s[:a]+'''    life: GcLooksLife,
+    before: Option<Box<dyn LookValue>>,'''+s[b:]
+    s=s.replace('row.scope','scope_out(row.life.scope)')
+    s=s.replace('matches: Vec<Arrival>', 'matches: Vec<GcLooksArrival>')
+    s=s.replace('touched: Vec<(u64, Option<(u32, u32)>)>', 'touched: Vec<GcLooksStamp>')
+    s=s.replace('stamp|stamp.0', 'stamp|stamp.epoch')
+    s=s.replace('self.touched.resize(insert + 1, (0, None));',
+                'self.touched.resize(insert + 1, GcLooksStamp::default());')
+    s=s.replace('self.touched[insert] = (self.epoch, scope);',
+                'crate::gc::gc_looks_touch(&mut self.touched[insert],self.epoch,&scope_in(scope),false).unwrap();')
+    s=s.replace('self.touched[resolved.slot] = (self.epoch, claim);',
+                'crate::gc::gc_looks_touch(&mut self.touched[resolved.slot],self.epoch,&scope_in(claim),true).unwrap();')
+    s=replace(s,'pub(crate) fn claimed(','''// Lend a window containing the requested slot even above u32::MAX.
+        let start=slot.min(self.touched.len());
+        let marks=&self.touched[start..];
+        scope_out(crate::gc::gc_looks_claimed(&marks[..marks.len().min(u32::MAX as usize)],0,self.epoch).unwrap())''')
+    a=s.index('                let adjacent = next')
+    b=s.index('\n            });',a)
+    s=s[:a]+'''                matches.push(crate::gc::gc_looks_arrive(
+                    slot as u64, exists,
+                    before.is_some_and(|(k,_)| k.0==key.0), next.is_some_and(|(k,_)| k.0==key.0),
+                    &before.map_or_else(GcLooksStamp::default,|(_,row)| row.life.scope),
+                    &next.map_or_else(GcLooksStamp::default,|(_,row)| row.life.scope),
+                ).unwrap());'''+s[b:]
+    s=replace(s,'pub(crate) fn arrival(','''let found=self.matches[i];
+        Arrival { slot: found.slot as usize, exists: found.exists!=0, owner: scope_out(found.owner) }''')
+    s=replace(s,'fn previous_buffer(', 'self.buffer_for(Some(row),&*row.value,true,false)')
+    a=s.index('        let spare = if late_clone')
+    b=s.index('        let insert = slot',a)
+    s=s[:a]+'''        let spare=self.buffer_for(old,value,changed,late_clone);
+'''+s[b:]
+    s=replace(s,'pub(crate) fn publish(', (here/'commit.rs').read_text().strip())
+    return s+'\n'+(here/'life.rs').read_text()
