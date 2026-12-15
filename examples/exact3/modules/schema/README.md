@@ -30,7 +30,18 @@ orders with K. A Rust executable replays every committed row through
 the generated native bindings. A second replay counts entries into
 each schema function in a separate instrumented copy of the emitted C.
 Both compare status and output bytes. The Rust suites use the original
-uninstrumented K library.
+uninstrumented K library. Its generated Rust bindings record a successful
+return from each called K entry. Each test process gets a new directory
+for these markers. The check requires named calls from the public
+example, schema tests and receipts tests independently. The original
+Rust example must fail the same call check.
+
+The full run compares eleven entry points on one million generated
+inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
+and prints the first mismatch, including the input. JSON reference
+functions in the scratch driver take in-memory bytes in place of file
+reads. The fixed vectors also exercise real filesystem behavior.
+See `AUDIT-RESPONSE.md` for the scope of these comparisons.
 
 The check also runs one deterministic kmutate sample per implementation
 file with a candidate, using seed 1. The constant Unicode escape table
@@ -63,6 +74,14 @@ below describe logical layouts encoded as spans. `fields.lsrk` gives their
 field order and variant spellings. `rows.lsrk` validates loan framing.
 Callers must supply the typed shape for the selected function. Only entry
 points taking raw text accept untrusted syntax directly.
+
+Seven source rows are partial. Rust still runs serde to reconstruct
+published structures and supplies filesystem completions. The precise
+types and operations are in `coverage.csv`. In a floating bound slot,
+JSON null means absent and the strings `inf`, `-inf` and `NaN` encode
+nonfinite values. The adapter lifts serde_json's default recursion
+limit for K output so JSON framing does not reduce the Contract
+wrapper limit of 128. K enforces the language limit before publication.
 
 ## Representation and limits
 
@@ -237,6 +256,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The differential and benchmark harness has 2,272 source lines. The
-adapter has 873 lines including its overlay installer. These counts exclude
-data, K sources, generated bindings and the unmodified Rust test files.
+The harness has 2,939 lines across check.sh and the top-level Rust,
+include, Python, JavaScript and shell sources in oracle/. The adapter
+has 908 lines including its overlay installer. Neither figure includes
+data, K sources, generated bindings or the unmodified Rust test files.
