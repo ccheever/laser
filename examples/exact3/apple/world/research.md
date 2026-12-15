@@ -94,7 +94,7 @@ malformed envelopes through the point where the reference reads the
 simulation. Its random small payloads are not successful simulation
 restores. Valid games and save/relaunch are exercised by the live tests.
 
-The build joins the needed declarations from 268 unchanged K files
+The build joins the needed declarations from 284 unchanged K files
 across the dependency and base snapshots. Only game/host and base
 declarations enter this library. The Rust game, mount, session, hosted
 renderer, GPU device and Metal boundaries are still invoked in the
@@ -104,8 +104,9 @@ Duration conversion, UTF-8 prefix selection, percent encoding policy
 and target-specific request tags. The base snapshot provides the
 underlying UTF-8 scalar, classification, rounding and percent routines.
 The SDK detection was adapted from game/hosted. The per-thread call
-audit follows the delivery experiment. A boolean or f32-bearing shared
-record still needs the fixed join.
+audit follows the delivery experiment. Update 4 supports flat public records with floating fields. The frozen
+game host still has private records, including nested fields. The fixed
+join preserves these declarations without making a public fork.
 
 The first scene overlay also matched a fixture field and Rust refused
 it with E0063, missing field visible. Limiting that edit to the hosted
@@ -149,3 +150,95 @@ fault runner bounds the CPU of its children. The survivor table lists
 equivalent expressions, including equality at a clamp boundary and a
 UTF-8 sentinel at the end of a string. A sample of up to 40 mutations per
 implementation does not establish equivalence of all paths.
+
+## Integration audit
+
+On an earlier run with controls, the full default overlay passed all 74
+Apple cases and seven Chronobounce cases. Direct test-thread calls
+were observed on 69 Apple cases. The two-contact build passed the
+65 cases in the library, host_safety and world_host targets. Those
+totals overlap the default run. In that build the two additional
+cases and the conditional controller branch each recorded K calls.
+Two full runs through the 300-frame soak check the pinned game hash.
+The support file is included by those tests and has no separate target.
+
+The first isolated M4 series ran three times per arm, alternating which
+binary started first. Stock passed once. The integrated binary failed
+all three. Earlier
+full integrated runs were red too. The green default integration
+cannot establish repeatable recovery. The host, FFI, session and game
+adapters still contain original Rust behavior, so even the green
+default run cannot certify a K replacement of the crate.
+
+The original runner asserted equality of failed test sets before
+serializing results when the integrated run passed. The assertion
+missed the case of a red stock run and a green overlay. The new runner
+records each result independently and keeps the overall failure.
+
+## Compiler and scope
+
+The final rebuild uses compiler 9d7587d8. Its input contains the same
+joined program as the previous run. The dependency refresh includes
+new game/core, game/mount and gpu/metal modules, all byte checked.
+The native archive and Wasm are built from the selected declarations
+without generating K from Rust. The runner checks the compiler binary
+digest at both ends of the main run. The pinned Rust tree stays intact.
+
+Lean approved 210 of 297 sites, unchanged with Update 4. The 87
+residuals include 62 arithmetic overflow checks, 17 bounds checks,
+five call preconditions, a divisor check and two slice checks. Of those,
+67 are local, 14 belong to base and six to game/host. The build keeps
+runtime checks. This verification excludes termination, the compiler
+and native effects. It gives no proof of thread safety.
+
+The 584 committed examples include 195 clock samples. The remaining
+389 cover HID, pressure, safe area and view conversion, truncation,
+queue admission, submission, tick debt, origin, EXAW bytes, position,
+absence, rendered publication, file names and failures. Another million
+generated iterations yielded 206,020 envelopes reaching the simulation
+parser, 26,456 foreign tags, 639,679 damaged envelopes and 127,845
+unsupported versions. Projection used a separate million paired inputs.
+The 128 bit patterns for round also ran through all three K builds.
+The host round comparison had zero differences and zero maximum ULP.
+
+## Native regression check
+
+On the fresh compiler run stock passed 73/74. The mixed Apple build
+passed 72/74. Both failed M4. Stock passed the anchor case. In the
+integrated run `anchors_update_with_zero_record_commits_and_hidden_view_rests`
+failed in tests/world_host.rs at line 348.
+
+```
+assertion failed: session.frame_count() >= 2
+```
+
+The test had already observed the updated anchor and no new record.
+In both trees HostedWorld publishes side channels during frame
+construction. Status accounts for pictures and frames on host output.
+Those are distinct observations. The test reads the count immediately
+after the anchor. Timing could expose this interval. This is a hypothesis.
+It does not rule out an integration defect. The first isolated series
+passed 20/20 each for stock, integrated with no trace and integrated
+with tracing. The full run stays failed. No synchronization, deadline,
+test body or expectation was changed to obtain a passing result.
+
+The full dependent suite passed 7/7 with renderer setup, wake and
+record calls on the named Apple test thread. 69/74 Apple cases had
+direct named-thread calls, including both failing cases. Calls show
+which branches executed even when a later assertion failed.
+
+## Timing and memory
+
+The nine paired [samples](oracle/bench.txt) each performed 1,048,576
+finite event conversions per arm. Every checksum was 8956586666667008.
+The median was 7.841 ms for Rust and 7.817 ms for K. Rust won six pairs.
+Ranges were 3.813 to 15.432 ms and 3.338 to 17.755 ms respectively.
+The arms alternated order on the shared machine. The earlier run with
+the same K also showed reversals. No stable advantage follows.
+
+Five pairs of separate child processes with the same executable
+reported a median peak resident size of 6,094,848 bytes for both.
+This includes the runtime and loader. Each child checked all nine
+checksums on its selected arm. The timing and memory probes exclude
+the GPU and native game. The integrated performance question remains
+open while correctness and ownership remain incomplete.

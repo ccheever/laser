@@ -3,14 +3,14 @@ apple/world/src/clocks.rs,91,src,complete,1,clocks.lsrk types.lsrk,Native shim r
 apple/world/src/ffi.rs,1303,src,partial,1,ffi.lsrk session.lsrk,HID and pressure and audio guards and UTF-8. Rust pointers and layer lifetime
 apple/world/src/host.rs,634,src,partial,1,host.lsrk session.lsrk,Pacing deadlines and queue policy. Native status storage and Metal.
 apple/world/src/hosted.rs,1053,src,partial,1,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk,Scene and frame debt and absence and EXAW and projection. Rust game callbacks and batch dispatch.
-apple/world/src/hosted_tests.rs,606,test,partial,0,oracle/overlay.py,18 default cases with direct K calls. Conditional contacts pending
+apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
 apple/world/src/lib.rs,1039,src,partial,1,lib.lsrk session.lsrk controls.lsrk,View and record retry state. Launch and shutdown and admission and pause. Rust session and threading
 apple/world/src/rendered.rs,268,src,partial,1,rendered.lsrk,Pending publication and draining and mapping. Rust typed payloads and guest calls.
 apple/world/src/store.rs,241,src,partial,1,store.lsrk types.lsrk,K operation sequence and names and errors. Native file and buffer ownership. u32 loan limit
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks
-apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 uses core. M4 passed in latest integration but failed on stock and earlier overlay runs
+apple/world/tests/d33_and_m3_m4.rs,265,test,partial,0,oracle/overlay.py,D33 uses core. M4 failed on stock and overlay. One earlier overlay run passed
 apple/world/tests/host_safety.rs,532,test,partial,0,oracle/overlay.py,6/7 direct K threads. Swift-only controller case
 apple/world/tests/metal_hosted.rs,504,test,partial,0,oracle/overlay.py,3/4 direct K threads. Uniform image check uses no Apple world
 apple/world/tests/mobile_soak.rs,292,test,replayed,0,oracle/overlay.py,2/2 direct K threads. Native guest steps and observations
 apple/world/tests/support/mobile_soak.rs,815,test,replayed,0,oracle/overlay.py,Shared native fixtures for mobile_soak
-apple/world/tests/world_host.rs,1364,test,partial,0,oracle/overlay.py,23 default cases passed. Conditional tests unaudited
+apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 direct default threads plus conditional contact. Anchor frame count failed on overlay

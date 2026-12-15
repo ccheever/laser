@@ -30,4 +30,8 @@ def repeat(work):
     return all(row['ok'] for row in rows)
 
 if __name__=='__main__':
-    raise SystemExit(int(not repeat(Path(os.environ['CARGO_TARGET_DIR']).resolve()/'aw')))
+    from anchors import repeat_anchors
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'aw'
+    resume=repeat(work)
+    anchors=repeat_anchors(work)
+    raise SystemExit(int(not (resume and anchors)))

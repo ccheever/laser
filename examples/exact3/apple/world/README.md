@@ -1,7 +1,8 @@
 # Apple world host
 
 Experimental port of exact-apple-world. Run `./check.sh` with the pinned
-Laser, Lean checker, RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set.
+Laser, Lean checker, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR and
+LASER_CACHE_DIR set.
 All work trees and products belong under the target directory.
 See coverage.csv for the implemented subset. This table specifies the
 interface first. Entries without evidence are plans.
@@ -13,7 +14,8 @@ other six source modules still have Rust ownership. The integration
 overlays a disposable copy and calls a generated K archive at run time.
 The pinned Rust tree and all test bodies stay unchanged. See
 [coverage](coverage.csv), [evidence](evidence.json), [two-contact
-evidence](oracle/contacts.json) and [research](research.md).
+evidence](oracle/contacts.json), [research](research.md), [blockers](BLOCKERS.md)
+and the [status report](REPORT.md).
 
 | K owner | Native work still live |
 |---|---|
@@ -75,7 +77,10 @@ already be visible. Rust owns native references and callback lifetimes.
 
 Event timestamps in seconds to host nanoseconds, with the same finite
 inputs and checksum, alternating optimized Rust and native K in one
-process. Record raw times and working storage. This is a baseline only.
+process. The separate memory probe runs one arm per child using the same
+optimized binary. It measures peak resident bytes with wait4, including
+the executable, loader and runtime. Both arms use an 8 KiB stack input.
+See the [raw measurements](oracle/bench.txt). This is a baseline only.
 
 ## Running
 
@@ -86,9 +91,9 @@ tests build from committed K alone. Keep build and cache directories
 outside the checkout. Run stages sequentially when sharing a target.
 
 ```bash
-export RUST_TREE="$LANE_ROOT/rust"
 ./check.sh
 ./check.sh bench
+python3 -B oracle/memory.py
 ```
 
 The full command re-harvests the clock and private reference vectors,
@@ -96,11 +101,17 @@ executes K tests in three arms, checks Lean, builds the archive, runs
 Wasm and libm comparisons, then exercises generated cases, stock Rust,
 Chronobounce and the integrated Apple suite. It samples up to 40 faults per
 implementation with seed 17, reports survivors and writes evidence even
-on a red integrated test. It repeats the isolated M4 test in three alternating pairs of stock and
-integrated binaries, saving each outcome to oracle/resume.json.
+on a red integrated test. The fault runner copies the inputs listed in
+`modules` into a scratch root. Each mutant runs the committed replay tests
+that transitively call the changed function. The runner limits CPU time
+for non-returning variants. The native check repeats the isolated M4 test
+in three alternating pairs of stock and integrated binaries, saving each
+outcome to oracle/resume.json. It also repeats the anchor test 20 times
+per configuration with stock, integrated and traced integrated binaries
+and records the results in oracle/anchors.json.
 It also runs the two-contact configuration
 under its own target and writes oracle/contacts.json. The overall exit
-is nonzero when a required run fails. The observed M4 failure is documented
+is nonzero when a required run fails. The observed M4 and anchor failures are documented
 in research.md. No default test is filtered out of the full run.
 
 Use `./check.sh k` without Rust for replay, Lean and the archive.
@@ -136,11 +147,11 @@ inline Rust fragments.
 | Component | Lines |
 |---|---:|
 | Local K implementation and shared declarations | 892 |
-| Unchanged dependency K | 29,899 |
+| Unchanged dependency K | 30,611 |
 | Rust adapter files and include fragments | 368 |
 | Python overlay and native linker | 447 |
-| Rust probes, differential and benchmark | 317 |
+| Rust probes, differential and benchmark | 328 |
 | K replay and private checks | 483 |
-| Other Python harness | 481 |
+| Other Python harness | 570 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 28 |
