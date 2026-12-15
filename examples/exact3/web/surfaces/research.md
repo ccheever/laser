@@ -198,3 +198,46 @@ python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
 standalone reference check passed with 310 docs, 2,091 references
 and zero errors. Caps passed all seven categories, all 22 caps tests
 passed, and the issue format check passed.
+
+## STEER rerun
+
+[observed] The lane environment selects update 5, pin 91ed8193, with
+its new Lean checker and Rust 1.100.1. Neither silent-findings nor the
+stale-base list flags this directory. All nine vendor files still match
+snapshot 006. A scan of all coverage.csv files found one row for each
+of the five inputs. The compiler checked the joined graph with zero
+diagnostics. No duplicate declarations, signed 64-bit slices, floating
+arithmetic or arenas occur in this implementation. The largest production
+local buffer is 4 KiB. The large publication replay uses an explicit 2 MiB
+Wasm stack and executes the exports in Node.
+
+[observed] Five variable needles remain. Compiler update 2 fixed these.
+The equal-length comparison checks both lengths. The CSSOM tests now
+include one differing last byte for each needle. The digest loop reads a
+previously filled 44-byte slot and the rule lookup reads a previously
+filled span of the same size. Additional private tests distinguish two
+equal-length declarations and two distinct script hashes, retry a
+duplicate when full, and require a refusal for a style hash when full.
+The byte comparisons remain guarded at every call.
+
+[observed] The [repeat benchmark](baseline-steer.txt) used the same
+workloads, 20,000 calls per sample and seven pairs. The benchmark
+ran under a separate scratch directory alongside other lane work.
+Its combined peak RSS was 3,080,192 bytes. Retained capacities were
+unchanged. Both slower writers remained slower in all seven pairs.
+
+| Workload | Median K elapsed change | Paired range | Median absolute Rust control change |
+|---|---:|---:|---:|
+| Safe island | +132.16% | +84.75% to +361.89% | 25.09% |
+| Unicode module | +76.17% | +46.44% to +120.05% | 14.24% |
+| CSSOM write | −68.70% | −73.86% to −60.31% | 9.32% |
+
+[observed] The blockers are provider dependencies. The output interface
+names web_brotli_bytes but supplies no encoder at this revision. Counting
+compressed bytes requires the exact quality 11 encoder on arbitrary
+input. A host request would move this algorithm outside K. The three
+affected functions cover 13, 3 and 3 source lines respectively. Full
+P2 replay needs the rest of the K build and runtime assets. The two
+[dependency probes](repro/) intentionally produce LSR0102 on the absent
+names. They are outside the production join. No compiler workaround
+addresses either missing implementation.
