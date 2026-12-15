@@ -1,0 +1,84 @@
+// An exclusive projection of the frame's active float run. The caller
+// writes back both intrinsics and the run only when the operation succeeds.
+record LbIntrinsicRun:
+	sizes: LaMinMaxSizes
+	left: i32
+	right: i32
+	peak: i32
+
+record LbContribution:
+	sizes: LaMinMaxSizes
+	margins: i32
+	diagnostic: u32
+
+fn lb_clear_float_run(run: LbIntrinsicRun, clear, direction: u32) -> LbIntrinsicRun:
+	let clear_left=lb_clears(clear:,on_left: true,direction:)
+	let clear_right=lb_clears(clear:,on_left: false,direction:)
+	if not ((clear_left and run.left>0) or (clear_right and run.right>0)): return run
+	let sum=lu_add(a: run.left,b: run.right)
+	let sizes=LaMinMaxSizes(min_content: run.sizes.min_content,max_content: lb_max(a: run.sizes.max_content,b: sum))
+	var left=run.left
+	var right=run.right
+	if clear_left: left=0
+	if clear_right: right=0
+	var peak=lb_max(a: run.peak,b: sum)
+	if clear_left and clear_right: peak=0
+	return LbIntrinsicRun(sizes:,left:,right:,peak:)
+
+fn lb_record_intrinsic_float(run: LbIntrinsicRun, contribution: LbContribution, clear,direction,side: u32) -> LbIntrinsicRun:
+	if contribution.diagnostic!=0: return run
+	let low=lu_add(a: contribution.sizes.min_content,b: contribution.margins)
+	let high=lu_add(a: contribution.sizes.max_content,b: contribution.margins)
+	let cleared=lb_clear_float_run(run:,clear:,direction:)
+	var left=cleared.left
+	var right=cleared.right
+	if lb_left(side:,direction:): left=lu_add(a: left,b: high)
+	else: right=lu_add(a: right,b: high)
+	let sum=lu_add(a: left,b: right)
+	let sizes=LaMinMaxSizes(min_content: lb_max(a: run.sizes.min_content,b: low),max_content: lb_max(a: cleared.sizes.max_content,b: sum))
+	return LbIntrinsicRun(sizes:,left:,right:,peak: lb_max(a: cleared.peak,b: sum))
+
+fn lb_record_intrinsic_child(run: LbIntrinsicRun, contribution: LbContribution, clear,direction,side: u32, separate: bool) -> LbIntrinsicRun:
+	if contribution.diagnostic!=0: return run
+	if side!=LA_FLOAT_SIDE_NONE: return lb_record_intrinsic_float(run:,contribution:,clear:,direction:,side:)
+	let low=lu_add(a: contribution.sizes.min_content,b: contribution.margins)
+	let high=lu_add(a: contribution.sizes.max_content,b: contribution.margins)
+	var largest=lb_max(a: lu_add(a: run.left,b: run.right),b: high)
+	var previous=run.sizes.max_content
+	if separate:
+		let cleared=lb_clear_float_run(run:,clear:,direction:)
+		previous=cleared.sizes.max_content
+		largest=lu_add(a: lu_add(a: cleared.left,b: cleared.right),b: high)
+	let sizes=LaMinMaxSizes(min_content: lb_max(a: run.sizes.min_content,b: low),max_content: lb_max(a: previous,b: largest))
+	return LbIntrinsicRun(sizes:,left: 0,right: 0,peak: 0)
+
+fn lb_intrinsic_keyword(s: LbSizing) -> bool:
+	return lb_intrinsic(s.size.first) or lb_intrinsic(s.minimum.first) or lb_intrinsic(s.maximum.first)
+
+fn lb_intrinsic_child_contribution(m: LbMetrics, parent: LaWriting, sp: LaConstraintSpace, child: LbSizing, replaced: bool, content: LaMinMaxSizes, calc: Slice[u8]) -> LbContribution:
+	facets no_gc, fuel
+	let basis=lb_metrics_inner(m:,axis: 0)
+	let resolved=lb_sides(values: child.margin,basis:,calc:)
+	let zero=LaMinMaxSizes(min_content: 0,max_content: 0)
+	if resolved.diagnostic!=0: return LbContribution(sizes: zero,margins: 0,diagnostic: resolved.diagnostic)
+	let pair=lb_physical_axis_sides(mode: parent.mode,s: resolved.sides)
+	let margins=lu_add(a: pair.inline_low,b: pair.inline_high)
+	let orthogonal=lb_is_orthogonal(parent: parent.mode,child: child.mode)
+	if replaced or orthogonal or lb_intrinsic_keyword(child):
+		return LbContribution(sizes: content,margins:,diagnostic: 0)
+	var block=lb_absent()
+	if sp.has_fragmentainer and sp.fragmentainer.break_rules==LA_BREAK_RULES_COLUMN_CONTENT:
+		block=sp.percent_basis.second
+	else if m.definite_block!=0:
+		block=lb_metrics_inner(m:,axis: 1)
+	let axes=LaBasis(first: basis,second: block)
+	let child_writing=LaWriting(mode: child.mode,direction: LA_DIRECTION_LTR)
+	var space=lb_orthogonal_child_space(parent:,basis: axes,available: sp.available,child: child_writing,env: sp.env)
+	let maximum=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT,raw: 0)
+	space.available=LaOffer(first: maximum,second: maximum)
+	let r=lb_metrics_for(s: child,sp: space,calc:)
+	if r.diagnostic!=0: return LbContribution(sizes: zero,margins: 0,diagnostic: r.diagnostic)
+	let edge=r.metrics.edges_inline
+	let inner=LaMinMaxSizes(min_content: lu_sub(a: content.min_content,b: edge),max_content: lu_sub(a: content.max_content,b: edge))
+	let sizes=lb_metrics_inline_contribution(m: r.metrics,content: inner)
+	return LbContribution(sizes:,margins:,diagnostic: 0)

@@ -1,0 +1,87 @@
+from "text.lsrk" import base_scalar
+from "shared.lsrk" import TeCell
+
+// The fast path is synchronous and accepts only a single identity text
+// run. Reject malformed data in the page writer before publishing it.
+@export_abi
+pub fn te_flow_clean(text: Slice[u8], kind, style, start, end, source_start, source_end: u32) -> bool:
+	facets no_gc, fuel
+	if kind!=0 or style!=0 or start!=0 or source_start!=0 or source_end!=end or end!=text.len: return false
+	var space=false
+	for i in 0..<text.len:
+		let b=text[i]
+		if b==9 or b==10 or b==13 or (b==32 and space): return false
+		space=b==32
+	return true
+
+// The next byte offset occupies the low word. The high word is the
+// number of complete byte/scalar pairs in the caller's page.
+@export_abi
+pub fn te_flow_plain_page(text: Slice[u8], start: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if start>text.len: return -1
+	if dst.len<2 and start<text.len: return -2
+	var at=start
+	var count: u32=0
+	while at<text.len and count<dst.len/2:
+		let d=base_scalar(s: text, at:)
+		let cp=as_u32(d)
+		if cp==0xffffffff: return -1
+		let cell=TeCell(byte: at, ch_and_tag: cp)
+		dst[count*2]=cell.byte
+		dst[count*2+1]=cell.ch_and_tag
+		count+=1
+		at=as_u32(d>>32)
+	return (as_i64(count)<<32)|as_i64(at)
+
+@export_abi
+pub fn te_flow_needs_indices(length, count: u32) -> bool:
+	return length!=count and count>1024
+
+// For a byte inside a scalar, Rust partition_point returns the next cell.
+@export_abi
+pub fn te_flow_finish_indices(text: Slice[u8], count: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not te_flow_needs_indices(length: text.len, count:): return 0
+	if text.len>dst.len: return -2
+	var i: u32=0
+	var at: u32=0
+	while at<text.len:
+		let d=base_scalar(s: text, at:)
+		if as_u32(d)==0xffffffff: return -1
+		dst[at]=i
+		i+=1
+		at+=1
+		let end=as_u32(d>>32)
+		while at<end:
+			dst[at]=i
+			at+=1
+	if i!=count: return -1
+	return as_i64(text.len)
+
+// The input is the owner's validated text. Compact multibyte flows
+// have no side index. Count the starts strictly before the query byte.
+@export_abi
+pub fn te_flow_index(text: Slice[u8], count, byte: u32, indices: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if byte>=text.len: return count
+	if text.len==count: return byte
+	if indices.len==text.len: return indices[byte]
+	var result: u32=0
+	for i in 0..<byte:
+		if (text[i]&192)!=128: result+=1
+	return result
+
+@export_abi
+pub fn te_flow_styles_valid(styles: Slice[u32], count, available: u32) -> bool:
+	facets no_gc, fuel
+	if styles.len==0: return count==0 or available!=0
+	if styles.len!=count: return false
+	for i in 0..<styles.len:
+		if styles[i]>=available: return false
+	return true
+
+@export_abi
+pub fn te_flow_style(styles: Slice[u32], i: u32) -> u32:
+	if styles.len==0: return 0
+	return styles[i]

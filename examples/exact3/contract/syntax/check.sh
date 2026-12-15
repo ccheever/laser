@@ -19,7 +19,6 @@ if [[ ${1:-} != build ]]; then
         printf '%s\n' "${EXACT3_PIN:?set EXACT3_PIN to the reference commit}" > exact3-pin
     fi
 fi
-cp "$src/coverage.csv" .
 python3 "$src/oracle/join.py" "$here"
 "$LASER" verify joined.lsrk --lean --target=native64 > joined.verify.log || { tail -30 joined.verify.log; exit 1; }
 grep "LEAN " joined.verify.log
@@ -28,6 +27,7 @@ grep "LEAN " joined.verify.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
+    python3 -B "$src/oracle/evidence.py" --ledger
     failed=0
     while read -r group; do
         if [[ $group == lex ]]; then continue; fi

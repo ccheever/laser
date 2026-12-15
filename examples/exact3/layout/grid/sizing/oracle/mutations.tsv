@@ -46,3 +46,12 @@ axis_14	wide denominator	mag.hi=significand>>(64-shift)	mag.hi=0
 capacity	candidate refusal	if not candidates.push(at): return 2	if not candidates.push(at): return 1
 capacity	dirty refusal	if not dirty.push(index): return false	if not dirty.push(index): return true
 capacity	prefix refusal	if not slots.push(next): return gd_sz_progress(tag: 0	if not slots.push(next): return gd_sz_progress(tag: 1
+dispatch	flex allocation forwarding	if status==2: return false	if status==2: return true
+reuse	candidate overwrite	if f.count<candidates.len:	if false:
+reuse	zero freeze pass	if f.count==0: return 1	if false: return 1
+empty_target	zero spread	if target>0 or (not flexible and s.stage>=4):	if target>0 or (not flexible or s.stage>=4):
+dispatch	empty extra plan	if tracks.len>plans.len:	if tracks.len>=plans.len:
+dispatch	unconditional plan	if tracks.len>plans.len:	if true:
+dispatch	step allocation forwarding	if not ok: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)	if false: return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+fit_cap	beyond fit cap	if p.stage==2 or p.stage>=4: entry.beyond=fit	if false: entry.beyond=fit
+fit_cap	prepare status	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn true	p.next_weight=lu_plus(a: p.next_weight, b: entry.weight)\n\treturn false

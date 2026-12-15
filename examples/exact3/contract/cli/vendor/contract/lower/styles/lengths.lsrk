@@ -1,0 +1,43 @@
+// No accepted value can have the all-ones NaN representation.
+fn cl_styles_finite(number: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: number, single: false, edit dst: bits.as_mut_slice())!=0: return CL_TAGS_BAD
+  if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return CL_TAGS_BAD
+  return bits[0]
+
+@export_abi
+pub fn cl_styles_px(text: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_TAGS_BAD
+  let limits=cl_tags_trim(text)
+  let top=text.take(as_u32(limits))
+  let value=top.tail(as_u32(limits>>32))
+  if cl_same(a: value, b: b"0"): return 0
+  if value.len<2 or not value.eq_at(value.len-2,b"px"): return CL_TAGS_BAD
+  return cl_styles_finite(value.take(value.len-2))
+
+@export_abi
+pub fn cl_styles_line_width(word: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_same(a: word, b: b"thin"): return 0x3ff0000000000000
+  if cl_same(a: word, b: b"medium"): return 0x4008000000000000
+  if cl_same(a: word, b: b"thick"): return 0x4014000000000000
+  return cl_styles_px(word)
+
+// Zero means no length. A full text result is never empty.
+@export_abi
+pub fn cl_styles_px_or_em(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_NONE
+  let em=text.len>=2 and text.eq_at(text.len-2,b"em")
+  var bits: u64=CL_TAGS_BAD
+  if em:
+    bits=cl_styles_finite(text.take(text.len-2))
+  else:
+    bits=cl_styles_px(text)
+  if bits==CL_TAGS_BAD or f64_from_bits(bits)<0.0: return 0
+  let size=base_display(bits:, single: false, json: false, edit dst:)
+  if size<0: return CL_NONE
+  if em: return cl_put(edit dst:, pos: as_u32(size), part: b"em")
+  return cl_put(edit dst:, pos: as_u32(size), part: b"px")

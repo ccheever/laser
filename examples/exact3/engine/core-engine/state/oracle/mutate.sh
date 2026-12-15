@@ -2,7 +2,7 @@
 if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 cd "$(dirname "$0")/.."
-export CE_TYPES="$(realpath ../types.lsrk)"
+export CE_TYPES="$(cd .. && pwd)/types.lsrk"
 export TMPDIR="$CARGO_TARGET_DIR/ce-state"
 mkdir -p "$TMPDIR"
 for name in "$@"; do

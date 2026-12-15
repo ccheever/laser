@@ -11,8 +11,8 @@ fn glyph_input(g: &LineGlyph) -> [u32; 10] {
         g.glyph.y_offset.to_bits(),
         g.glyph.cluster,
         g.face,
-        g.source.start as _,
-        g.source.end as _,
+        u32::try_from(g.source.start).expect("index exceeds K range"),
+        u32::try_from(g.source.end).expect("index exceeds K range"),
         g.position.x.raw() as _,
         g.position.y.raw() as _,
     ]
@@ -52,14 +52,14 @@ impl LinesHash {
         h
     }
     fn add(&mut self, op: u32, r: &LineRecord, left: &mut usize) -> bool {
-        let limit = (*left).min(u32::MAX as usize) as u32;
+        // A packed record contains fewer parts than words. Limit this loan
+        // to its word count and keep the unused usize credit with the caller.
+        let data = crate::pack::pack(core::slice::from_ref(r));
+        let limit = u32::try_from((*left).min(data.len())).unwrap();
         self.0[5] = limit;
-        k::la_text_hash(
-            op,
-            &mut self.0,
-            &crate::pack::pack(core::slice::from_ref(r)),
-        )
-        .unwrap();
+        k::la_text_hash(op, &mut self.0, &data).unwrap();
+        assert_ne!(self.0[6], 2, "glyph cursor past record");
+        assert_ne!(self.0[6], 3, "line count exceeds K range");
         *left -= (limit - self.0[5]) as usize;
         self.0[6] != 0
     }
@@ -70,7 +70,10 @@ impl LinesHash {
         self.add(3, r, left)
     }
     pub fn lines(&self) -> usize {
-        self.0[2] as usize
+        k::la_text_hash(5, &mut self.0.clone(), &[])
+            .unwrap()
+            .try_into()
+            .unwrap()
     }
     pub fn is_empty(&self) -> bool {
         self.0[7] != 0
@@ -90,20 +93,30 @@ pub struct LineIntern {
 }
 impl LineIntern {
     pub fn new(records: Vec<LineRecord>, hash: &LinesHash) -> Self {
-        debug_assert_eq!(hash.finish(), LinesHash::of(&records).finish());
+        if cfg!(debug_assertions) {
+            let mut proof = hash.0;
+            proof[5] = records.len().try_into().unwrap();
+            assert_ne!(
+                k::la_text_hash(6, &mut proof, &crate::pack::pack(&records)).unwrap(),
+                0,
+                "line hash mismatch"
+            );
+        }
         let mut job = Self::of(records);
         job.hash = hash.finish();
         job.supplied = true;
         job
     }
     pub fn of(records: Vec<LineRecord>) -> Self {
+        let mut state = [0; 22];
+        k::la_text_line_op(8, 0, &mut [], &mut [], &mut state).unwrap();
         Self {
             records: Some(records),
             hash: 0,
             supplied: false,
             within: None,
             loan: Weak::new(),
-            state: [0; 22],
+            state,
         }
     }
     pub(crate) fn began_in(&mut self, arena: &crate::fragment::Store) -> bool {
@@ -127,6 +140,9 @@ impl LineIntern {
             let mut store = loan.borrow_mut();
             let p = k::la_text_line_op(5, 0, &mut [], &mut store, &mut self.state).unwrap();
             retire_transport(&mut store, p);
+        }
+        if !k::la_text_line_value(5, &[u32::from(self.records.is_some())], &mut []).unwrap() {
+            return None;
         }
         self.records.take()
     }
@@ -162,7 +178,7 @@ impl crate::pages::PageKey for LinesId {
 impl LineTable for InternedLines {
     fn poll(&mut self, job: &mut LineIntern, budget: &mut Budget) -> Option<LinesId> {
         let mut store = self.store.borrow_mut();
-        if job.state[0] == 0 {
+        if job.state[0] == 0 && job.records.is_some() {
             let rows = job.records.as_ref().expect("finished line lookup");
             let data = crate::pack::pack(rows);
             let n = rows.len().try_into().unwrap();
@@ -195,6 +211,9 @@ impl LineTable for InternedLines {
                 self.views.insert(id, Rc::new(job.records.take().unwrap()));
             }
             2 => (),
+            3 => panic!("wrong line arena"),
+            4 => panic!("finished line lookup"),
+            6 => panic!("line table exhausted"),
             _ => panic!("line poll failure {status}"),
         }
         Some(LinesId(id))
@@ -224,8 +243,21 @@ impl LineTable for InternedLines {
     }
     fn release(&mut self, id: u32) -> Option<Box<dyn crate::fragment::Steps>> {
         let mut store = self.store.borrow_mut();
+        // Rc readers retain their own Rust view. Hold the corresponding
+        // K loan through unlink, then hand the remaining lifetime to Rc.
+        let reader = if self.views.get(&id).is_some_and(|v| Rc::strong_count(v) > 1) {
+            k::la_text_line_op(6, id, &mut self.tree, &mut store, &mut []).unwrap()
+        } else {
+            0
+        };
         let p = k::la_text_line_op(3, id, &mut self.tree, &mut store, &mut []).unwrap();
         assert_ne!(p, u32::MAX, "unknown lines");
+        if reader != 0 {
+            assert_eq!(
+                k::la_text_line_op(7, reader, &mut self.tree, &mut store, &mut []).unwrap(),
+                1
+            );
+        }
         retire_transport(&mut store, p);
         if k::la_text_line_op(1, id, &mut self.tree, &mut store, &mut []).unwrap() != 0 {
             return None;

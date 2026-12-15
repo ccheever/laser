@@ -1,0 +1,60 @@
+// An edge represents both directions. Stable erasure preserves insertion
+// order for the neighbors of every other vertex.
+fn game_space_disconnect(edit edges: Arena[SpaceEdge], id: u32) -> unit:
+	facets no_gc
+	let count=edges.len
+	var used: u32=0
+	for i in 0..<count:
+		let edge=edges.at(i)
+		if edge.a==id or edge.b==id: continue
+		edges[used]=edge
+		used+=1
+	for i in used..<count:
+		edges.pop()
+
+fn game_space_neighbors(edges: Arena[SpaceEdge], id: u32, edit dst: Slice[u32], edit progress: SpaceProgress) -> u32:
+	facets no_gc
+	let start=progress.written
+	if start>=dst.len: return 10
+	var at=start+1
+	let count=edges.len
+	for i in 0..<count:
+		let edge=edges.at(i)
+		if edge.a!=id and edge.b!=id: continue
+		if at>=dst.len: return 10
+		if edge.a==id: dst[at]=edge.b
+		else: dst[at]=edge.a
+		at+=1
+	dst[start]=at-start-1
+	progress.written=at
+	progress.remaining=dst.len-at
+	return 0
+
+fn game_space_retained(rows: Arena[SpaceRow], directory: Arena[u32], value: SpaceRow) -> bool:
+	facets no_gc, fuel
+	let at=game_space_bounds(rows:, directory:, id: value.id, generation: value.generation)
+	if at==0: return false
+	let old=rows.at(at-1)
+	return game_space_contains(lo: old.box.lo, hi: old.box.hi, other_lo: value.box.lo, other_hi: value.box.hi)
+
+fn game_space_envelope(index: SpaceIndex, value: SpaceRow, margin: SpacePoint3) -> SpaceRow:
+	facets no_gc
+	let a=value.box.lo
+	let b=value.box.hi
+	let lo=SpacePoint3(x: a.x-margin.x, y: a.y-margin.y, z: a.z-margin.z)
+	let hi=SpacePoint3(x: b.x+margin.x, y: b.y+margin.y, z: b.z+margin.z)
+	return game_space_row(id: value.id, generation: value.generation, mask: 0xffffffff, box: SpaceBox3(lo:, hi:), index:)
+
+fn game_space_overlaps(value: SpaceRow) -> SpaceRequest:
+	facets no_gc
+	let a=value.box.lo
+	let b=value.box.hi
+	return SpaceRequest(kind: 1, a:, b:, origin: game_space_point64(v: a), direction: game_space_point64(v: b), ball: value.box, maximum: 0.0, k: 0, every: true, mask: 0xffffffff, except: value.id, generation: value.generation)
+
+fn game_space_connect(edit edges: Arena[SpaceEdge], picks: Arena[SpacePick], id: u32) -> bool:
+	facets no_gc
+	let n=picks.len
+	for i in 0..<n:
+		let pick=picks.at(i)
+		if pick.id!=id and not edges.push(SpaceEdge(a: id, b: pick.id)): return false
+	return true

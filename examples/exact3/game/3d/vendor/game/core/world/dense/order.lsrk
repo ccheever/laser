@@ -1,0 +1,40 @@
+// Source positions stay relative to the matching rows of one query.
+// Two n-word banks hold a merge pass. Return the start of the live bank
+// or u32::MAX if the loan cannot hold the complete permutation.
+fn gc_world_query_order(indices: Slice[u32], edit positions: Slice[u32], seed: u64, shift: u32, permute: bool) -> u32:
+	facets no_gc, fuel
+	let n=indices.len
+	if shift>=32 or n>positions.len/2: return 4294967295
+	for i in 0..<n:
+		positions[i]=i
+	if not permute: return 0
+	var src: u32=0
+	var width: u32=1
+	while width<n:
+		let dst=n-src
+		var base: u32=0
+		while base<n:
+			var middle=base+width
+			if middle>n: middle=n
+			var stop=middle+width
+			if stop>n: stop=n
+			var l=base
+			var r=middle
+			for i in base..<stop:
+				var left=r==stop
+				if not left and l<middle:
+					let a=indices[positions[src+l]]
+					let b=indices[positions[src+r]]
+					left=gs_query_compare(seed:, shift:, a:, b:)!=2
+				if left:
+					let item=positions[src+l]
+					positions[dst+i]=item
+					l+=1
+				else:
+					let item=positions[src+r]
+					positions[dst+i]=item
+					r+=1
+			base=stop
+		src=dst
+		width=width*2
+	return src

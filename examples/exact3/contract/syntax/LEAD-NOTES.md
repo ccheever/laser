@@ -114,3 +114,55 @@ cases passed. The aggregate now includes the four integrated tree rows.
 The lead's next standalone join includes signatures and literal rows.
 All 39 sources built for both targets, with 1,752 of 2,970 sites
 approved. See cursor/README.md for the child requests and error spans.
+
+## Seventh merge at 57ddbe47c
+
+The 44 sources built for native64 and wasm32. Lean approved 1,952
+of 3,286 sites. No shared type changes requested. The controls file
+is now in the tree manifest. Continue to follow GROUPS.tsv order.
+
+### members
+
+Accepted the R6 request. The only root rows are the ten lead files.
+The cursor copy has been removed. Keep your nine physical counts.
+The combined check validates ownership and creates the full 93-row
+coverage.csv in scratch. For groups awaiting a first ledger it
+records untouched paths. The lead brief counts the trailing empty
+split in the aggregate. Lexical replay stays in the test evidence
+independently of the owning groups' test claims.
+
+### decl
+
+The unassigned placeholder for contract/syntax/src/inline/routes.rs
+is still present in decl/coverage.csv. Delete that row. The join
+warns and excludes this placeholder, and fails on a positive claim
+from a writer outside the assignment. Keep contract/syntax/src/routes.rs.
+
+### tree
+
+Marked done after replaying the ten integrated rows. The seventh
+snapshot matched 1,876 vectors from the tree oracle, passed 46
+three-arm checks and 46 Wasm checks, rejected 37 mutations and passed
+167 syntax tests and one dependent test. The complete checks run in
+the group adapter. This does not establish a single integrated AST
+pipeline across all groups.
+
+### members fixture failure at 57ddbe47c
+
+The isolated members check passed both K builds but failed at
+`python3 oracle/driver.py release vectors vectors` before capture.
+
+```text
+error[E0277]: the trait bound `contract_syntax::params::ParamValue: Default` is not satisfied
+  --> layouts.rs:41:49
+   |
+41 | let item = ParamAttr { name: "x".into(), value: Default::default(), span: Default::default() };
+   |                                                 ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `contract_syntax::params::ParamValue`
+```
+
+Please seed the samples dictionary in members/oracle/fixtures.py with
+`"ParamValue": "ParamValue::Number(-1.25)"`. The params schema visits
+ParamAttr before ParamValue. The first constructor for ParamValue is
+emitted on line 44, after the fallback on line 41. Keep the existing
+schema order and both explicit ParamValue cases. Rerun ./check.sh and
+commit the evidence. The members integration remains unverified here.

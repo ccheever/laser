@@ -1,0 +1,59 @@
+// One link belongs to the row chain and a doubly linked cell chain.
+// Taking a row unlinks its memberships without shifting other rows.
+fn game_space_add(edit index: SpaceIndex, edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], row: SpaceRow, slot: u32, sides: u8) -> u32:
+	facets no_gc
+	var c=cells.at(slot)
+	let item=SpaceMember(row: row.slot, cell: slot, next: c.first, prev: 0, other: row.first, sides:)
+	var at=index.free
+	if at!=0:
+		let old=links.at(at-1)
+		index.free=old.other
+		links[at-1]=item
+	else:
+		if not links.push(item): return 0
+		at=links.len
+	if c.first!=0:
+		var old=links.at(c.first-1)
+		old.prev=at
+		links[c.first-1]=old
+	else if slot!=0:
+		index.held+=1
+	c.first=at
+	c.count+=1
+	c.mask=c.mask|row.mask
+	cells[slot]=c
+	index.edits+=1
+	return at
+
+fn game_space_take(edit index: SpaceIndex, rows: Arena[SpaceRow], edit cells: Arena[SpaceCell], edit links: Arena[SpaceMember], row: SpaceRow) -> unit:
+	facets no_gc, fuel
+	var at=row.first
+	while at!=0:
+		var m=links.at(at-1)
+		var c=cells.at(m.cell)
+		if m.prev==0:
+			c.first=m.next
+		else:
+			var p=links.at(m.prev-1)
+			p.next=m.next
+			links[m.prev-1]=p
+		if m.next!=0:
+			var n=links.at(m.next-1)
+			n.prev=m.prev
+			links[m.next-1]=n
+		c.count-=1
+		if c.count==0 and m.cell!=0: index.held-=1
+		var cur=c.first
+		c.mask=0
+		while cur!=0:
+			let member=links.at(cur-1)
+			let held=rows.at(member.row)
+			c.mask=c.mask|held.mask
+			cur=member.next
+		cells[m.cell]=c
+		let next=m.other
+		m.other=index.free
+		index.free=at
+		links[at-1]=m
+		at=next
+		index.edits+=1

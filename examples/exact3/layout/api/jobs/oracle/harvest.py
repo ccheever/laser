@@ -92,4 +92,4 @@ pub(crate) fn jobs_trace(kind:&str, args:&[u64]) {
 
 if __name__=="__main__":
     result,actual=collect()
-    (here/"calls.json").write_text(actual)
+    (OUT/"jobs-calls.json").write_text(actual)

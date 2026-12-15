@@ -20,7 +20,7 @@ frame can retry with a fresh axis. No loan survives a call.
 | area | gd_axis_sizing_area | Borrow positioned tracks, return GdArea |
 | track_span | gd_axis_sizing_track_span | Return optional pair of i64 edges |
 | positioned_edge | gd_axis_sizing_positioned_edge | Return optional saturated unit |
-| step | gd_axis_sizing_step | Advance one phase operation. Track provider owns length resolution, spread and planned increases |
+| step | gd_axis_sizing_step | Advance one phase operation. Track provider resolves lengths. Sizing owns the spread draft and planned increases |
 | finalize_simple_tracks | gd_finalize_simple_tracks | Edit the caller's non-collapsed tracks synchronously, return inner size |
 
 Run `./check.sh` with the environment in PORTING.md. The differential
@@ -29,24 +29,40 @@ a disposable copy and keeps the original grid and block tests.
 
 ## Running the checks
 
-Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
-and `RUST_TREE` to absolute paths. The lane environment supplies defaults.
-Use the compiler and Rust revisions in [evidence.json](evidence.json).
-The checks use Python 3, Node, Clang, LLVM ar, GNU time and the offline
-Cargo cache. All generated bindings and scratch trees go under the target
-directory.
+Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
+to absolute paths. For the reference runs set `RUST_TREE` and select the
+toolchain in its rust-toolchain.toml. The driver queries Git for both
+revisions. Supply `EXACT3_PIN` for a Rust snapshot without Git metadata
+and `LASER_COMMIT` for a compiler installed outside a Git checkout.
+The commands use Python 3.9 or newer, Node, Clang, ar, system time and an offline
+Cargo cache. Each invocation prints its fresh output directory or file
+under the target directory. The checked-in results are snapshots.
 
 * `./check.sh build` builds the optimized native owner with Lean and
   verifies the join with the vendored layout API. It needs no Rust tree.
 * `./check.sh` checks the committed vectors against Rust, runs the
   three-arm replay, Wasm replay and negative tests, then runs grid and
-  block through the adapter. It also compares a known ignored block
-  failure to the pinned reference and writes evidence.json.
-* `./check.sh bench` prints the paired job samples and saves them under
-  oracle. See [the study](research.md) for limitations and failures.
+  block through the adapter. It compares an ignored block failure to the
+  pinned reference and writes a new evidence.json under the target.
+* `./check.sh bench` prints the paired job samples and saves bench.csv
+  and bench.json under the target. See [the study](research.md).
+
+For independent fault discovery, run the following from this directory.
+Each invocation rejoins the copied K files and compares the committed
+answers. The owner command uses the generated Rust session bindings.
+The other five commands run the native replay from Laser's emitted C.
+The ordinary check also runs the seeded regressions on all three arms.
+
+```sh
+for f in $(cat SOURCES) owner.lsrk; do
+    cmd='cd sizing && python3 oracle/mutate.py'
+    if [ "$f" = owner.lsrk ]; then cmd="$cmd owner"; fi
+    kmutate "$PWD/$f" --root "$(cd .. && pwd)" --run "$cmd" --out "$CARGO_TARGET_DIR/$f.tsv"
+done
+```
 
 The lead's [plan](../PLAN.md) defines the exchange fields. [NOTES.md](NOTES.md)
-lists the source order, call contract and local track helpers.
+lists the source order, call contract and shared track helpers.
 `GdSizing` owns the native arenas. Destroying the generated session slot
 discards a suspended or refused draft. On a trap the work charge is
 unknown. Rust owns the enclosing job, diagnostic slot and session handle.
@@ -56,8 +72,8 @@ whether to collapse it, and every transition. Rust forwards collection
 answers, debug work counts and simple output rows. No original sizing
 body is linked in the overlay. Other grid modules remain Rust.
 
-K production totals 1,039 lines including the standalone owner and
-local track helpers. The adapter has 289 Rust lines. Oracle scaffolding
-excluding that adapter and recorded data totals 1,066 lines across Rust,
-Python, K and JavaScript. The shell entry adds 11 lines. These are excluded
-from port totals.
+Production totals 963 K lines including the standalone owner. The
+adapter has 319 Rust lines. Oracle scaffolding excluding that adapter
+and recorded data totals 1,552 lines across Rust, Python, K and
+JavaScript. The shell entry adds seven lines. These are excluded from
+port totals.
