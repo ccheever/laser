@@ -21,7 +21,7 @@ addresses. A mark supervisor returns the first conflicting ordinal.
 Control tests give K all attribute-presence bits and type alternatives,
 including absent label and progress maxima. A postorder reduction represents
 the all-arms requirement for text. The namespace scan carries open quotes
-between fragments. Computing glue across choices is still open.
+between fragments. The later expression fragment checks cover glue across choices.
 
 Viewport propagation reaches a fixed point on single-input edges and
 two-input call edges. Both a function summary and a tainted argument
@@ -107,3 +107,78 @@ sides of the package boundary. Two component mutations ignored either
 ownership or a missing declaration and accepted an invalid state ID.
 Two more assumed first-row coverage of longhands. Tests for these
 private cases now include a second descriptor and a layer change.
+
+## Parameter resolution
+
+The 28 inputs pair a library component with either a unique identity or
+an app namesake. They include a removed parameter, a missing package
+member, a complete name, an app warning, a dotless query and an ambiguous
+short name. The harness calls both original diagnostic functions with the
+real resolver, checks their source coordinates and requires at most one
+result. K compares the kind and every message byte. A first attempt used
+the diagnostic severity as the generated family name and failed with
+LSR0102 duplicate function test_cl_anatomy_1_0. The two fields now have
+separate names. Textual answers have explicit string quoting to preserve
+the empty message as a field.
+
+## Timing and memory
+
+The seven reach16 pairs are in oracle/baseline.csv. Each times 10,000
+calls. The median elapsed time was 396,058,042 ns in Rust and 85,032,500
+ns for K plus materialization. The process peaked at 4,784 KiB RSS on
+macOS arm64. The measurements used the 1,134-case build at 335a4d45,
+with release LTO disabled and the same reach function. The samples vary
+substantially under shared machine load. The paired numbers exclude K
+interning and do not establish an end-to-end application speedup or a
+per-engine memory comparison.
+
+## Snapshot and policy projections
+
+SlotChains::from_ir is also tested as a parser. The unmodified Rust
+implementation reads a serde_json value. The harness observes its two
+private fields by compiling the original definitions in the oracle.
+It sorts map keys to stabilize the recording, then compares the entire
+ordered chain stream and the set of postings, including their chain
+order per key. The cases cover a nonarray root, duplicate keys, a
+wrong-typed last value, absent fields, truncated rows, nested arrays,
+lone nodes, embedded NUL, Unicode spaces and a surrogate pair.
+Malformed suffixes and exhausted storage are private K tests.
+
+The class corpus uses the real tags::rows and native_row. It supplies
+one style and a marked element. K sees even the longhands the element
+overrides. The comparison checks refusal kind, source ordinal and order.
+Tag, control membership, a mixed declaration, own margin shorthand and
+repeated appearance rows vary independently. The fixture does not
+establish condition evaluation, style lookup or diagnostic wording.
+
+A parameter fault suppressed the export membership test. Keeping the
+same declarations while withdrawing the export gives the missing
+negative case. The linked harvest now includes that configuration.
+
+## Declaration order and source locations
+
+The 80 component cases run the original check on marked syntax. They
+compare the kinds and lines of declaration and mark errors in order.
+Synthetic node spans deliberately have no matching element. Element
+row checks have their own corpus. A bad range mutation survived this
+valid-only input. The private misuse check now tries a one-byte text
+with a two-byte name. The first location replay had swapped value and
+key arguments (LSR0109). The helper signature now matches the call.
+
+The 108 location inputs cross nine spellings with twelve candidate
+and previous graph pairs. The original line function reads both
+foldings. A removed name can be present only through an old alias.
+A current direct name may beat a current transitive match. A package
+line must be skipped. These cases compare both line and column.
+
+## Knob expressions
+
+The 32 literal observations use parsed library components and run
+check_all, analysis and lower_all in the linked Rust libraries. The
+observer counts only lower-library-literal for one margin-top row.
+The 2px control requires exactly one diagnostic. This isolates D1
+from the independent validation of CSS values. The K fixture supplies
+one named length and one role. The numeric parser and scale lookup
+come from the shared assembly. K tracks nested function and group
+cursors explicitly and accumulates whether any named knob occurred.
+A percentage can be a mix weight but cannot stand for a calc length.

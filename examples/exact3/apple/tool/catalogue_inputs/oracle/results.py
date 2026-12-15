@@ -3,10 +3,14 @@ from pathlib import Path
 import check
 
 w=check.w
-def sweep():
+def sweep(measured=()):
+    import cache
     files=[Path(f).stem for f in Path('order').read_text().splitlines()]
-    subprocess.run(['bash','oracle/sweep.sh',*files],check=True)
-    return mutations()
+    pins=cache.refresh(w,files,identity()['compiler'],measured)
+    result=mutations()
+    cache.index.write_text(json.dumps(pins,indent=2)+'\n')
+    result['pins']={name:v['pin'] for name,v in pins.items()}
+    return result
 
 def mutations():
     files=[Path(f).stem for f in Path('order').read_text().splitlines()]
@@ -44,7 +48,16 @@ def native():
     assert check.run(w/'isolated')==Path('oracle/jobs.tsv').read_text()
     check.run("rustc","--edition=2021","--cfg","compare","-O",check.root/"oracle/isolated.rs","-L",w,"-lstatic=catalogue","-o","compare")
     count=int(check.run(w/"compare"))
-    return dict(command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",generated_jobs=count,generated_lossy_stdout=count)
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/watch_compare.rs","-L",w,"-lstatic=catalogue","-o","watch_compare")
+    watched=int(check.run(w/"watch_compare"))
+    assert watched==1_000_000
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/runner_compare.rs","-L",w,"-lstatic=catalogue","-o","runner_compare")
+    runs=int(check.run(w/"runner_compare"))
+    assert runs==10_002
+    check.run("rustc","--edition=2021","-O",check.root/"oracle/command_compare.rs","-L",w,"-lstatic=catalogue","-o","command_compare")
+    commands=int(check.run(w/"command_compare"))
+    assert commands==120
+    return dict(command="rustc --cfg compare -O oracle/isolated.rs -L $W -lstatic=catalogue -o compare && ./compare",watch_command="rustc --edition=2021 -O oracle/watch_compare.rs -L $W -lstatic=catalogue -o watch_compare && ./watch_compare",runner_command="rustc --edition=2021 -O oracle/runner_compare.rs -L $W -lstatic=catalogue -o runner_compare && ./runner_compare",runner_cases=runs,process_command="rustc --edition=2021 -O oracle/command_compare.rs -L $W -lstatic=catalogue -o command_compare && ./command_compare",process_cases=commands,generated_lookups=watched,generated_jobs=count,generated_lossy_stdout=count)
 
 def standalone():
     report=identity()

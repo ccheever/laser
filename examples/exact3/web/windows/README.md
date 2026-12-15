@@ -103,3 +103,12 @@ oracle/adapter contains 1,229 lines including the staging script.
 The other Rust, Python, JS and shell files under oracle total 1,644
 lines, excluding K tests, captured output, vectors and generated bindings.
 The overlay is deliberately partial. No file claims rung 3.
+
+The Update 6 overlay substitutes a typed destination for the single
+list_windows field in the disposable plan copy. K owns the ordered
+entries, insertion validation, mixed flags, lookup and ancestry. The
+host supplies the plan lifetime and converts returned entries to the
+existing Rust Window interface. The test-only accessors read that
+same prefix. No Rust test body changes. The repro directory contains
+small K witnesses for missing inputs. The replay appends them to the
+production module so they see the same private helpers.

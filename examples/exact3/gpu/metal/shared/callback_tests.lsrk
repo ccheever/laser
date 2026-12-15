@@ -1,0 +1,66 @@
+from "gm_callbacks.lsrk" import GmSignal, gm_signal_open, gm_signal_finish, gm_completion_failure, gm_on_main, gm_restore_layer, gm_serialized, gm_open_cached, gm_discard_checked
+
+pub fn test_shared_signal() -> bool:
+	facets fuel
+	var signal=GmSignal(tag: 99,destination: 0,ticket: 0,pending: false)
+	for tag in 0..<5:
+		for flags in 0..<8:
+			let listen=(flags&1)!=0
+			let ok=(flags&2)!=0
+			let done=(flags&4)!=0
+			var status: u64=2
+			if done: status=19
+			if not gm_signal_open(edit signal:,tag:,destination: 0x100000007,ticket: 77): return false
+			if gm_signal_open(edit signal:,tag: 2,destination: 8,ticket: 66): return false
+			if signal.tag!=tag or signal.destination!=0x100000007 or signal.ticket!=77: return false
+			if gm_signal_finish(edit signal:,ticket: 76,ok:,listening: listen,status:,completed: 19)!=0 or not signal.pending: return false
+			var expected: u32=0
+			if tag==0 or (tag==2 and done): expected=1
+			if tag==1:
+				expected=3
+				if ok: expected=2
+			if tag==3:
+				expected=5
+				if done: expected=4
+			if tag==4:
+				if listen: expected=3
+				if ok:
+					expected=7
+					if listen: expected=6
+			if gm_signal_finish(edit signal:,ticket: 77,ok:,listening: listen,status:,completed: 19)!=expected or signal.pending: return false
+			if gm_signal_finish(edit signal:,ticket: 77,ok:,listening: listen,status:,completed: 19)!=0: return false
+	return true
+
+pub fn test_shared_completion_policy() -> bool:
+	facets fuel
+	for flags in 0..<8:
+		let a=(flags&1)!=0
+		let b=(flags&2)!=0
+		let c=(flags&4)!=0
+		var expected: u32=0
+		if not a:
+			expected=1
+			if b:
+				expected=3
+				if c: expected=2
+		if gm_restore_layer(applied: a,restored: b,restore_ok: c)!=expected: return false
+		var status: u32=0
+		if a: status=1
+		expected=0
+		if a:
+			expected=2
+			if b and c: expected=1
+		if gm_serialized(status:,probe_ok: b,consumed: c)!=expected: return false
+		var cached: u64=77
+		if a: cached=0
+		if gm_open_cached(status:,handle: 77)!=cached: return false
+		if gm_on_main(main_thread: a)!=2-status: return false
+		if gm_completion_failure(metal: b,code: as_u64(status),denied: 1)!=(a and b): return false
+		expected=0
+		var dev: u64=11
+		var ino: u64=94
+		if b: dev=10
+		if c: ino=93
+		if not b and not c: expected=1+status
+		if gm_discard_checked(device: 11,inode: 94,current_device: dev,current_inode: ino,checked: a)!=expected: return false
+	return true

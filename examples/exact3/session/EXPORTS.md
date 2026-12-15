@@ -1,0 +1,223 @@
+# Stable session K interfaces
+
+Consumers import every record they name directly from its defining
+file. Copy the files unchanged, keeping them beside each other.
+Field order and names are fixed. All sizes and offsets are bytes
+unless explicitly described as rows. These modules have no Rust
+dependency. The tests in shared/tests run as a separate consumer on
+native and wasm32. The root suite includes those cases too.
+
+## Source paths
+
+Import `shared/source_path.lsrk`. A `SesSourcePath(start, size)`
+is a half-open range over an owner's byte pool. Both fields are u32.
+The original Unix bytes are preserved, including non-UTF-8 names.
+
+* `ses_path_new(at)` creates an empty range at the requested offset.
+* `ses_path_store(edit row, edit pool, name)` writes the exact name
+  at row.start. A short loan leaves the row and contents unchanged.
+* `ses_path_matches(row, pool, name)` checks the stored spelling.
+  For filesystem identity use the canonical name supplied by the host.
+* `ses_path_temporary(row, edit pool, edit temp)` writes the temporary
+  path after the original range. It applies the added edit extension
+  to the last normal component, preserving the original on absence.
+
+## Staging
+
+Import `shared/staged.lsrk` with `SesSourcePath` from its own file.
+`SesStaged(path, temporary, before, after, end, ready)` holds two path
+ranges followed by four u32 fields. The preimage occupies [before, after)
+and the replacement occupies [after, end). Only ready 1 is published.
+
+* `ses_staged_new()` returns an unpublished image.
+* `ses_staged_size(path, before, after)` returns a sufficient allocation
+  in u64 given the three u32 lengths. Each loan must fit u32.
+* `ses_staged_store(edit image, path, before, after, edit pool)` copies
+  the two names and both source versions. A short loan is retryable.
+* `ses_staged_current(image, pool, read)` checks the saved preimage.
+
+Keep the image and pool together through the last comparison and
+cleanup. No source or path borrow from the original caller survives
+the store. Lease and permission handles belong to the platform host.
+
+## Source index
+
+Import `shared/source_index.lsrk` and the SesSourcePath row from
+`shared/source_path.lsrk`. SesSourceIndex(count, used) holds the two
+u32 live prefix lengths. Rows are in source-name order. A table must
+always travel with its byte loan and index.
+
+* `ses_index_new()` returns an empty index.
+* `ses_index_store(edit index, edit rows, edit bytes, rank, replace, key)`
+  inserts at the zero-based rank or overwrites that rank. It shifts
+  the suffix and adjusts every displaced offset. A short loan returns
+  false before any write. Preserve the initialized prefixes on growth.
+* `ses_index_find(index, rows, bytes, key)` returns the one-based first
+  match or zero. `ses_index_same(left, right)` compares Unix components.
+  An initial relative dot matters, a noninitial dot does not. Parent
+  components are literal. A comparison does no filesystem I/O.
+
+## Parsed source bindings
+
+Import SesSourceFile(rank, start, size, tree) from
+`shared/source_files.lsrk`. An edit capture creates an empty
+`Arena[SesSourceFile]` and lends it within one invocation. Ranks are
+one-based and fixed after the source index has been populated. The
+compiler retains each parsed tree and provides its nonzero handle.
+The other fields are u32 byte coordinates in the capture.
+
+* `ses_files_bind` inserts or updates one binding after checking its
+  source extent. A failed update preserves the old binding.
+* `ses_files_find` returns the one-based row at a rank or zero.
+* `ses_files_tree` returns the tree handle at that rank or zero.
+
+## Compiled nodes
+
+Import SesCompiled(plan, source_map, nodes) and
+SesMappedNode(node, rank, line, col) from `shared/compiled.lsrk`.
+Use ses_compiled_new to pair the borrowed Plan and SourceMap handles
+for one capture. Supply their mapped nodes to ses_compiled_bind in
+strictly increasing zero-based node order. ses_compiled_next searches
+by file rank and starting coordinates. Pass zero initially and the
+returned one-based row to continue. Zero ends the iteration.
+
+## Authored targets
+
+Import SesAuthoredTarget(rank, head, at, component, argument, literal)
+from `shared/targets.lsrk`. ses_targets_add appends a row in source
+order. ses_targets_next walks either computed (0) or literal (1) rows
+with a one-based cursor and zero for end. ses_targets_only returns
+a positive ticket for a single literal, zero for no sites, -1 for
+multiple literals or -2 for an unresolved computed site.
+
+## Test ID domains
+
+Import SesSlotText(slot, header, start, size) from `shared/slots.lsrk`.
+ses_slot_begin admits a resolved nonlate, nonpersistent enum or
+an unwritten literal slot. ses_slot_value adds a checked byte range
+to the current domain. Complete every domain before querying.
+ses_slot_excludes tests all values against an ID. An absent domain
+or invalid extent cannot exclude a match.
+
+## Authored call payloads
+
+Import SesCallSite(file, line, col, span, first, count) from
+`shared/calls.lsrk`. ses_call_save checks the extent and stores one
+use in traversal order. ses_call_key projects the key to three words
+with a zero-based file index. ses_call_attribute takes a one-based
+ticket and zero-based argument index and returns the span handle in
+the high word and the attribute index in the low word. Zero is absent.
+
+## Call visitors
+
+Import ses_calls_visit and ses_calls_count from `shared/visit.lsrk`
+and SesCallSite from `shared/calls.lsrk`. Pass the first appended index
+and the entire use arena. The production visitor ignores each entry.
+The counting visitor returns the number of visited uses in the suffix.
+The two named operations share a traversal.
+
+## Edit refusals
+
+Import SesRefusal from `types.lsrk` and SesRefusalText(row, size)
+from `shared/refusal.lsrk`. ses_refusal_empty creates an empty result.
+ses_refusal_write stores the message at a one-based reference and
+validates the location against the tag. Type, Target, TargetAt, Compile
+and Expectation use 1 through 5 respectively. ses_refusal_matches
+compares message bytes. ses_refusal_rule returns 1 for refused, 2 for
+no target or 3 for expectation. The diagnostic provider owns range data.
+
+## Candidate edits
+
+Import SesEdit from `types.lsrk` and SesCandidate(edit_row, end)
+from `shared/candidate.lsrk`. ses_candidate_store appends the checked
+cut and both source images, setting before and after to byte offsets.
+end is exclusive. ses_candidate_entry checks the entry-only host rule
+by canonical path rank. ses_candidate_was matches the exact cut bytes.
+
+## Selected sites
+
+Import SesSite from `types.lsrk`. In `shared/selected.lsrk`
+ses_site_capture chooses the held caller or the instance caller after
+checking declaration and use identity. Tickets are one-based. Negative
+results -1 through -5 denote changed declaration, missing revision,
+changed use, missing caller and no capacity. ses_site_revalidate sets
+the held reference only for a matching revision. ses_site_latest finds
+the newest matching place.
+
+## Style requests
+
+Import SesStyleTarget(test_id, place, expect, revision, component, caller)
+from `shared/style_target.lsrk` and SesSite from `types.lsrk`. Use
+ses_style_named for an interned test ID, ses_style_select to attach
+a snapshot site and ses_style_current to guard a place with a revision.
+A missing observed revision does not satisfy a specified revision.
+
+## Location names
+
+Import ses_name_display and ses_name_public from
+`shared/target_name.lsrk`. The two named operations write a Unix path
+with UTF-8 replacement or the validated public source name. Both
+return a byte count or -1 on short output. Discard partial output.
+
+## Compiler requests
+
+Import ses_compile_plain and ses_compile_mapped from
+`shared/compile_request.lsrk`. Supply ordered path/text handle pairs.
+Both retain unedited overlays in order, omit every old copy of the
+edited file and append the replacement. On success the five output
+words give the compile operation (1 plain, 2 mapped), entry, edited
+path, optional design and pair count. Discard partial pairs on failure.
+
+## Abandoned payloads
+
+Import SesAbandoned from `types.lsrk` and
+SesArchivePages(value, words, bytes, head, count) and
+SesArchivePage(first, page, size, channel) from `shared/abandoned.lsrk`.
+ses_pages_begin starts at the current page count. ses_pages_extend
+adds one immutable page in word channel 0 or byte channel 1.
+ses_pages_address resolves a logical u64 index to a nonzero page handle
+in the high word and offset in the low word. A missing address is zero.
+Keep backing pages with the entry through displacement and spill.
+
+## Retained slots
+
+Import SesAbandoned from `types.lsrk` and
+SesArchiveBorrow(entry, generation) from `shared/borrows.lsrk`.
+Start each cell with ses_borrow_empty. ses_borrow_replace returns the
+displaced descriptor and invalidates earlier generations. Use
+ses_borrow_lookup and ses_borrow_retire with the issued generation.
+A failed replacement preserves the previous slot and output.
+
+## Spill directories
+
+Import SesSourcePath from `shared/source_path.lsrk` and
+SesSpillHandle(path, session, epoch, directory) from
+`shared/spill_handle.lsrk`. Use ses_spill_empty before open,
+ses_spill_bind after open, ses_spill_directory for checked lookup and
+ses_spill_release at DROP_DIR. A zero token never authorizes an operation.
+
+## Selection shifts
+
+Import SesShift from `types.lsrk` and SesShiftCapture(row, graph_after)
+from `shared/shift_capture.lsrk`. Pass the current row allowance and
+the two consecutive 16-byte revisions to ses_shift_capture. The file
+occupies [file, before). ses_shift_associate stores a graph revision pair
+and an optional held reference. ses_shift_revision advances a matching
+interned revision and leaves any other revision unchanged.
+
+## Process builders
+
+Import SesCarrying(kind, operation, app, state, result) from
+`shared/carrying.lsrk`. ses_carry_new selects the built launcher for
+operation zero or a registered launcher otherwise. ses_carry_begin
+requests the selected builder once for an app with sources. Pass its
+result handle to ses_carry_done. State 2 is ready, 3 is a held error.
+
+## Process starts
+
+Import SesCarrying from `shared/carrying.lsrk` and
+SesLaunch(epoch, factory, kind, pending) from `shared/starts.lsrk`.
+ses_launch_new retains a successful builder result. ses_launch_start
+chooses a fresh executable (1) or registered command factory (2).
+It rejects overlapping and repeated generations. ses_launch_finish
+clears the pending request for the matching generation only.

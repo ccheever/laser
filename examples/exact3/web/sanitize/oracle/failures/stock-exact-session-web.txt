@@ -68,313 +68,313 @@ failures:
 
 ---- tests::baseline_reload_restores_launch_revision_for_non_live_selection stdout ----
 
-thread 'tests::baseline_reload_restores_launch_revision_for_non_live_selection' (357485) panicked at session/web/src/../tests/support/carrier.rs:905:72:
+thread 'tests::baseline_reload_restores_launch_revision_for_non_live_selection' (4016040) panicked at session/web/src/../tests/support/carrier.rs:905:72:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- tests::carrier_acceptance_and_each_seed stdout ----
 
-thread 'tests::carrier_acceptance_and_each_seed' (357642) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::carrier_acceptance_and_each_seed' (4016289) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::carrier_launches_with_a_competing_loopback_listener stdout ----
 
-thread 'tests::carrier_launches_with_a_competing_loopback_listener' (358059) panicked at session/web/src/../tests/support/carrier.rs:365:57:
+thread 'tests::carrier_launches_with_a_competing_loopback_listener' (4016576) panicked at session/web/src/../tests/support/carrier.rs:365:57:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read stdout ----
 
-thread 'tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read' (358060) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::covered_text_reads_follow_current_inputs_and_refuse_a_retained_read' (4016577) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::delayed_body_refuses_the_unsafe_poll_seed stdout ----
 
-thread 'tests::delayed_body_refuses_the_unsafe_poll_seed' (358357) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::delayed_body_refuses_the_unsafe_poll_seed' (4016816) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::input_admission_refuses_the_hidden_control_seed stdout ----
 
-thread 'tests::input_admission_refuses_the_hidden_control_seed' (358772) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::input_admission_refuses_the_hidden_control_seed' (4017141) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup stdout ----
 
-thread 'tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup' (359059) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::inspection::inspection_acceptance_follows_the_page_and_refuses_an_engine_lookup' (4017379) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table stdout ----
 
-thread 'tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table' (359756) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::inspection::inspection_acceptance_rebuilds_sites_and_refuses_the_previous_plan_table' (4017729) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys stdout ----
 
-thread 'tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys' (360142) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::inspection::mounted_keys_follow_emitted_frames_and_refuse_missing_or_reversed_keys' (4017967) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys stdout ----
 
-thread 'tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys' (360617) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::inspection::shared_component_inspection_reads_the_mounted_caller_and_repeat_keys' (4018357) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::reader_b3_trusted_input_survives_a_stopped_beforeinput stdout ----
 
-thread 'tests::reader_b3_trusted_input_survives_a_stopped_beforeinput' (360874) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::reader_b3_trusted_input_survives_a_stopped_beforeinput' (4018576) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::reopen_waits_for_a_delayed_body stdout ----
 
-thread 'tests::reopen_waits_for_a_delayed_body' (361044) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::reopen_waits_for_a_delayed_body' (4018762) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket stdout ----
 
-thread 'tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket' (361607) panicked at session/web/src/../tests/support/replies.rs:28:10:
+thread 'tests::replies::a_hosted_http_reply_refuses_a_viewport_ticket' (4019159) panicked at session/web/src/../tests/support/replies.rs:28:10:
 called `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: "`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation" }
 
 ---- tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket stdout ----
 
-thread 'tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket' (361873) panicked at session/web/src/../tests/support/replies.rs:28:10:
+thread 'tests::replies::a_hosted_wrong_kind_reply_spends_its_http_ticket' (4019270) panicked at session/web/src/../tests/support/replies.rs:28:10:
 called `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: "`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation" }
 
 ---- tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply stdout ----
 
-thread 'tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply' (362181) panicked at session/web/src/../tests/support/replies.rs:28:10:
+thread 'tests::replies::the_check_refuses_the_pages_own_verdict_for_a_spent_wrong_kind_reply' (4019552) panicked at session/web/src/../tests/support/replies.rs:28:10:
 called `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: "`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation" }
 
 ---- tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name stdout ----
 
-thread 'tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name' (362704) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::scroll_moves_a_real_dom_port_and_clock_is_refused_by_name' (4019807) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::sessions_hold_distinct_leases stdout ----
 
-thread 'tests::sessions_hold_distinct_leases' (363166) panicked at session/web/src/../tests/support/carrier.rs:389:56:
+thread 'tests::sessions_hold_distinct_leases' (4020104) panicked at session/web/src/../tests/support/carrier.rs:389:56:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop stdout ----
 
-thread 'tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop' (363730) panicked at session/web/src/../tests/support/carrier.rs:1008:77:
+thread 'tests::stop_closes_servers_on_quit_failure_and_allows_retry_or_drop' (4020300) panicked at session/web/src/../tests/support/carrier.rs:1008:77:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::the_web_host_conforms_with_browser_witness stdout ----
 
-thread 'tests::the_web_host_conforms_with_browser_witness' (364686) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::the_web_host_conforms_with_browser_witness' (4020651) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement stdout ----
 
-thread 'tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement' (365596) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::tokens::a_reload_during_preparation_refuses_both_edits_on_the_replacement' (4021023) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed stdout ----
 
-thread 'tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (366187) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::tokens::an_in_place_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (4021191) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed stdout ----
 
-thread 'tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (366907) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::tokens::an_in_place_typed_edit_matches_a_rebuilt_publication_and_refuses_each_seed' (4021498) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed stdout ----
 
-thread 'tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed' (367574) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::tokens::style_follows_the_presented_node_and_refuses_the_emitted_table_seed' (4021948) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available stdout ----
 
-thread 'tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available' (367901) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::a_closed_reply_to_a_style_offer_leaves_the_helper_available' (4022228) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::a_late_refusal_cannot_undo_a_new_offer stdout ----
 
-thread 'tests::transactions::a_late_refusal_cannot_undo_a_new_offer' (368070) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::a_late_refusal_cannot_undo_a_new_offer' (4022421) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits stdout ----
 
-thread 'tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits' (368221) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::a_refusal_reload_serves_the_last_two_accepted_edits' (4022615) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url stdout ----
 
-thread 'tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url' (368382) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::a_selection_checkpoint_reopens_at_the_in_page_url' (4022747) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url stdout ----
 
-thread 'tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url' (368596) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::an_edit_checkpoint_reopens_at_the_in_page_url' (4022874) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document stdout ----
 
-thread 'tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document' (368812) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::back_after_leaving_an_undecided_offer_restores_its_document' (4023024) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source stdout ----
 
-thread 'tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source' (368971) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::checkpoint_before_a_saved_edit_refuses_and_names_the_source' (4023300) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal stdout ----
 
-thread 'tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal' (369094) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::checkpoint_replay_with_a_broken_import_preserves_the_live_page_and_journal' (4023503) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token stdout ----
 
-thread 'tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token' (369175) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::checkpoint_replays_a_kept_edit_and_the_new_baseline_of_a_reopened_token' (4023574) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::conditional_token_reopens_with_the_saved_colour stdout ----
 
-thread 'tests::transactions::conditional_token_reopens_with_the_saved_colour' (369292) panicked at session/web/src/../tests/support/transactions.rs:520:78:
+thread 'tests::transactions::conditional_token_reopens_with_the_saved_colour' (4023722) panicked at session/web/src/../tests/support/transactions.rs:520:78:
 called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 
 ---- tests::transactions::edit_transaction_accepts_real_source_and_token_offers stdout ----
 
-thread 'tests::transactions::edit_transaction_accepts_real_source_and_token_offers' (369390) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_accepts_real_source_and_token_offers' (4023860) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_preserves_an_external_save_during_refusal stdout ----
 
-thread 'tests::transactions::edit_transaction_preserves_an_external_save_during_refusal' (369530) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_preserves_an_external_save_during_refusal' (4024037) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename stdout ----
 
-thread 'tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename' (369698) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_refuses_a_save_between_offer_and_rename' (4024312) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails stdout ----
 
-thread 'tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails' (369884) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_refuses_a_style_when_frame_observation_fails' (4024407) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails stdout ----
 
-thread 'tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails' (370007) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_refuses_a_token_when_frame_observation_fails' (4024552) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails stdout ----
 
-thread 'tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails' (370247) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_refuses_when_the_staged_rename_fails' (4024644) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind stdout ----
 
-thread 'tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind' (370347) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::edit_transaction_rejects_an_offer_with_the_wrong_reply_kind' (4024821) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::failed_design_rename_restores_the_document_offer stdout ----
 
-thread 'tests::transactions::failed_design_rename_restores_the_document_offer' (370537) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::failed_design_rename_restores_the_document_offer' (4024957) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection stdout ----
 
-thread 'tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection' (370658) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::imported_offer_refuses_an_external_save_and_preserves_selection' (4025150) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry stdout ----
 
-thread 'tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry' (370876) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::missing_design_refuses_checkpoint_replay_and_allows_retry' (4025277) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer stdout ----
 
-thread 'tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer' (371080) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_a_dead_staging_file_does_not_block_the_next_writer' (4025416) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper stdout ----
 
-thread 'tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper' (371224) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_accept_pipe_closure_recovers_using_a_restarted_helper' (4025629) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_accept_throw_restores_the_saved_edit stdout ----
 
-thread 'tests::transactions::ordering_accept_throw_restores_the_saved_edit' (371440) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_accept_throw_restores_the_saved_edit' (4025763) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_back_before_accept_reloads_the_accepted_url stdout ----
 
-thread 'tests::transactions::ordering_back_before_accept_reloads_the_accepted_url' (371680) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_back_before_accept_reloads_the_accepted_url' (4025937) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read stdout ----
 
-thread 'tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read' (371900) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_failed_refusal_reload_is_retried_before_the_next_read' (4026161) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint stdout ----
 
-thread 'tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint' (372104) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_failed_replay_handoff_preserves_the_incumbent_checkpoint' (4026350) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit stdout ----
 
-thread 'tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit' (372293) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_lost_accept_reply_restores_the_saved_edit' (4026676) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate stdout ----
 
-thread 'tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate' (372490) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_malformed_offer_reply_refuses_the_painted_candidate' (4026978) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_reload_before_accept_restores_the_saved_edit stdout ----
 
-thread 'tests::transactions::ordering_reload_before_accept_restores_the_saved_edit' (372716) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_reload_before_accept_restores_the_saved_edit' (4027147) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame stdout ----
 
-thread 'tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame' (372866) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_same_document_back_refuses_a_mismatched_edit_frame' (4027432) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ordering_selection_refuses_a_mismatched_frame stdout ----
 
-thread 'tests::transactions::ordering_selection_refuses_a_mismatched_frame' (372950) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ordering_selection_refuses_a_mismatched_frame' (4027769) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer stdout ----
 
-thread 'tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer' (373070) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::ranged_dial_refuses_a_source_change_during_its_offer' (4028145) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::refused_edit_preserves_selected_range_and_revision stdout ----
 
-thread 'tests::transactions::refused_edit_preserves_selected_range_and_revision' (373251) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::refused_edit_preserves_selected_range_and_revision' (4028423) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::refused_first_paired_colour_restores_the_document_scheme stdout ----
 
-thread 'tests::transactions::refused_first_paired_colour_restores_the_document_scheme' (373405) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::refused_first_paired_colour_restores_the_document_scheme' (4028696) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges stdout ----
 
-thread 'tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges' (373609) panicked at session/web/src/../tests/support/transactions.rs:526:5:
+thread 'tests::transactions::seeded_ordinary_edits_bound_the_session_and_browser_exchanges' (4028979) panicked at session/web/src/../tests/support/transactions.rs:526:5:
 assertion failed: opened.result.is_ok()
 
 ---- tests::unrouted::development_publications_open_in_a_real_browser stdout ----
 
-thread 'tests::unrouted::development_publications_open_in_a_real_browser' (373780) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::unrouted::development_publications_open_in_a_real_browser' (4029232) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine stdout ----
 
-thread 'tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine' (373975) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::unrouted::every_keyed_row_restyles_and_typed_edits_match_the_engine' (4029666) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed stdout ----
 
-thread 'tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed' (374262) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed' (4030079) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 ---- tests::web_lookup_after_an_in_place_edit_and_browser_back stdout ----
 
-thread 'tests::web_lookup_after_an_in_place_edit_and_browser_back' (374503) panicked at session/web/src/../tests/support/carrier.rs:143:70:
+thread 'tests::web_lookup_after_an_in_place_edit_and_browser_back' (4030705) panicked at session/web/src/../tests/support/carrier.rs:143:70:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 
@@ -442,7 +442,7 @@ failures:
     tests::unrouted::unrouted_surface_matches_the_engine_and_refuses_each_seed
     tests::web_lookup_after_an_in_place_edit_and_browser_back
 
-test result: FAILED. 0 passed; 62 failed; 0 ignored; 0 measured; 6 filtered out; finished in 21.55s
+test result: FAILED. 0 passed; 62 failed; 0 ignored; 0 measured; 6 filtered out; finished in 18.65s
 
 error: test failed, to rerun pass `-p exact-session-web --lib`
      Running tests/cli.rs ($CARGO_TARGET_DIR/debug/build/exact-session-web/886d34750d3d22ec/out/cli-886d34750d3d22ec)
@@ -888,14 +888,14 @@ exact open web / --json
       "host": "web",
       "target": "/"
     },
-    "elapsed_ms": 503
+    "elapsed_ms": 367
   }
 }
-feed Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":503,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+feed Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":367,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
 
-thread 'feed_four_rows_web' (374680) panicked at session/web/tests/cli.rs:308:5:
+thread 'feed_four_rows_web' (4031151) panicked at session/web/tests/cli.rs:308:5:
 assertion `left == right` failed
-  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":503,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":367,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
  right: Ok(116)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -975,12 +975,12 @@ exact open web / --json
       "host": "web",
       "target": "/"
     },
-    "elapsed_ms": 418
+    "elapsed_ms": 307
   }
 }
 
-thread 'hello_screen_and_presented_rows' (431955) panicked at session/web/tests/cli.rs:332:5:
-assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#cli.host-unsupported","expected":null,"fixes":[{"action":{"argv":["exact","explain","cli.host-unsupported"],"kind":"command"},"applicability":"none","title":"Read the rule for cli.host-unsupported"}],"host_fact":{"fact":"the session holds no host by this name","host":"web"},"id":"cli.host-unsupported","lost":"Nothing ran.","message":"`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","cli.host-unsupported"],"why":"Read the rule for cli.host-unsupported"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":418,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":{"checkpoint":""},"verb":"open","verdict":"usage"}
+thread 'hello_screen_and_presented_rows' (4066433) panicked at session/web/tests/cli.rs:332:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#cli.host-unsupported","expected":null,"fixes":[{"action":{"argv":["exact","explain","cli.host-unsupported"],"kind":"command"},"applicability":"none","title":"Read the rule for cli.host-unsupported"}],"host_fact":{"fact":"the session holds no host by this name","host":"web"},"id":"cli.host-unsupported","lost":"Nothing ran.","message":"`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","cli.host-unsupported"],"why":"Read the rule for cli.host-unsupported"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":307,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":{"checkpoint":""},"verb":"open","verdict":"usage"}
   left: String("usage")
  right: "pass"
 
@@ -1060,12 +1060,12 @@ exact open web / --json
       "host": "web",
       "target": "/"
     },
-    "elapsed_ms": 411
+    "elapsed_ms": 349
   }
 }
 
-thread 'hosted_answer_reports_the_spent_reply_cause' (433159) panicked at session/web/tests/cli.rs:107:5:
-assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#cli.host-unsupported","expected":null,"fixes":[{"action":{"argv":["exact","explain","cli.host-unsupported"],"kind":"command"},"applicability":"none","title":"Read the rule for cli.host-unsupported"}],"host_fact":{"fact":"the session holds no host by this name","host":"web"},"id":"cli.host-unsupported","lost":"Nothing ran.","message":"`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","cli.host-unsupported"],"why":"Read the rule for cli.host-unsupported"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":411,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":{"checkpoint":""},"verb":"open","verdict":"usage"}
+thread 'hosted_answer_reports_the_spent_reply_cause' (4066949) panicked at session/web/tests/cli.rs:107:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#cli.host-unsupported","expected":null,"fixes":[{"action":{"argv":["exact","explain","cli.host-unsupported"],"kind":"command"},"applicability":"none","title":"Read the rule for cli.host-unsupported"}],"host_fact":{"fact":"the session holds no host by this name","host":"web"},"id":"cli.host-unsupported","lost":"Nothing ran.","message":"`web` did not launch: Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","cli.host-unsupported"],"why":"Read the rule for cli.host-unsupported"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":349,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":{"checkpoint":""},"verb":"open","verdict":"usage"}
   left: Null
  right: 1
 
@@ -1145,13 +1145,13 @@ exact open web / --json
       "host": "web",
       "target": "/"
     },
-    "elapsed_ms": 622
+    "elapsed_ms": 605
   }
 }
-web CLI walk: 1 commands, 0.659s; Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":622,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+web CLI walk: 1 commands, 0.637s; Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":605,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
 
-thread 'notes_cli_web' (434029) panicked at session/web/tests/cli.rs:144:9:
-Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":622,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+thread 'notes_cli_web' (4067117) panicked at session/web/tests/cli.rs:144:9:
+Err(("open /", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":605,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
 
 ---- notes_four_rows_web stdout ----
 exact open web /nowhere --json
@@ -1229,14 +1229,14 @@ exact open web /nowhere --json
       "host": "web",
       "target": "/nowhere"
     },
-    "elapsed_ms": 678
+    "elapsed_ms": 596
   }
 }
-notes Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":678,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+notes Chrome four rows: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":596,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
 
-thread 'notes_four_rows_web' (435743) panicked at session/web/tests/cli.rs:308:5:
+thread 'notes_four_rows_web' (4067872) panicked at session/web/tests/cli.rs:308:5:
 assertion `left == right` failed
-  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":678,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
+  left: Err(("open the entry", "{\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Web launch: {\\\"error\\\":\\\"Error: Failed to start server. Is port 0 in use?\\\"}; The web helper did not name its port; check the browser and carrier installation\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/nowhere\",\"--json\"],\"elapsed_ms\":596,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/nowhere\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}"))
  right: Ok(16)
 
 ---- platform_input_refusals_distinguish_absence_from_ineligible_controls stdout ----
@@ -1252,7 +1252,7 @@ exact open web / --json
       "id": "session.no-app",
       "class": "usage",
       "severity": "error",
-      "message": "the session did not start: refused: /tmp/exwi-RmR0ad/app.contract:0:0 [app-manifest] /tmp/exwi-RmR0ad/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.",
+      "message": "the session did not start: refused: /tmp/exwi-QU0TFx/app.contract:0:0 [app-manifest] /tmp/exwi-QU0TFx/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.",
       "range": null,
       "lost": "Nothing ran.",
       "expected": null,
@@ -1310,18 +1310,18 @@ exact open web / --json
       "host": "web",
       "target": "/"
     },
-    "elapsed_ms": 23
+    "elapsed_ms": 18
   }
 }
 
-thread 'platform_input_refusals_distinguish_absence_from_ineligible_controls' (437405) panicked at session/web/tests/cli.rs:491:5:
-assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#session.no-app","expected":null,"fixes":[{"action":{"argv":["exact","explain","session.no-app"],"kind":"command"},"applicability":"none","title":"Read the rule for session.no-app"}],"host_fact":null,"id":"session.no-app","lost":"Nothing ran.","message":"the session did not start: refused: /tmp/exwi-RmR0ad/app.contract:0:0 [app-manifest] /tmp/exwi-RmR0ad/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","session.no-app"],"why":"Read the rule for session.no-app"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":23,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":null,"verb":"open","verdict":"usage"}
+thread 'platform_input_refusals_distinguish_absence_from_ineligible_controls' (4068544) panicked at session/web/tests/cli.rs:491:5:
+assertion `left == right` failed: {"artifacts":[],"envelope":1,"exit_code":2,"findings":[{"actual":null,"class":"usage","consequences":[],"doc":"diag/REFERENCE.md#session.no-app","expected":null,"fixes":[{"action":{"argv":["exact","explain","session.no-app"],"kind":"command"},"applicability":"none","title":"Read the rule for session.no-app"}],"host_fact":null,"id":"session.no-app","lost":"Nothing ran.","message":"the session did not start: refused: /tmp/exwi-QU0TFx/app.contract:0:0 [app-manifest] /tmp/exwi-QU0TFx/app.json/app/id: Write a string matching ^[a-zA-Z][a-zA-Z0-9-]*(\\.[a-zA-Z][a-zA-Z0-9-]*)+$. every dot-separated part starts with a letter, since the Linux app id and the default Android package require that (Apple alone allows a leading digit). Put a letter before a part that starts with a digit, as in com.example.x2048, and set host.android.id when Android needs a different package.","range":null,"related":[],"severity":"error"}],"next":[{"applicability":"none","argv":["exact","explain","session.no-app"],"why":"Read the rule for session.no-app"}],"receipt":{"argv":["exact","open","web","/","--json"],"elapsed_ms":18,"input":{"args":{},"flags":{"handle":false,"help":false,"json":true,"strict":false},"host":"web","target":"/"},"tool":"exact","version":"0.1.0"},"result":null,"verb":"open","verdict":"usage"}
   left: String("usage")
  right: "pass"
 
 ---- presented_wait_waits_for_the_page_web stdout ----
 
-thread 'presented_wait_waits_for_the_page_web' (437500) panicked at session/web/tests/cli.rs:460:5:
+thread 'presented_wait_waits_for_the_page_web' (4068576) panicked at session/web/tests/cli.rs:460:5:
 assertion `left == right` failed
   left: String("usage")
  right: "pass"
@@ -1379,7 +1379,7 @@ exact open /notes/1 --json
       "host": null,
       "target": "/notes/1"
     },
-    "elapsed_ms": 54
+    "elapsed_ms": 44
   }
 }
 exact open web /notes/1 --json
@@ -1457,18 +1457,18 @@ exact open web /notes/1 --json
       "host": "web",
       "target": "/notes/1"
     },
-    "elapsed_ms": 640
+    "elapsed_ms": 548
   }
 }
 
-thread 'state_wait_rows_web' (438107) panicked at session/web/tests/cli.rs:390:5:
+thread 'state_wait_rows_web' (4068813) panicked at session/web/tests/cli.rs:390:5:
 assertion `left == right` failed
   left: String("usage")
  right: "pass"
 
 ---- the_workload_selects_a_mounted_node_in_the_resident_browser stdout ----
 
-thread 'the_workload_selects_a_mounted_node_in_the_resident_browser' (439076) panicked at session/web/tests/cli.rs:548:9:
+thread 'the_workload_selects_a_mounted_node_in_the_resident_browser' (4069105) panicked at session/web/tests/cli.rs:548:9:
 bun test v1.3.14 (0d9b296a)
 
 
@@ -1483,7 +1483,7 @@ error: Cannot find package 'playwright-core' from '$TMPDIR/integration/apps/form
  0 pass
  1 fail
  1 error
-Ran 1 test across 1 file. [479.00ms]
+Ran 1 test across 1 file. [273.00ms]
 
 
 
@@ -1498,7 +1498,7 @@ failures:
     state_wait_rows_web
     the_workload_selects_a_mounted_node_in_the_resident_browser
 
-test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 1 filtered out; finished in 68.70s
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 1 filtered out; finished in 60.01s
 
 error: test failed, to rerun pass `-p exact-session-web --test cli`
      Running tests/conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-session-web/d44b5acc7468fa25/out/conformance-d44b5acc7468fa25)
@@ -1511,13 +1511,13 @@ failures:
 
 ---- collection_journey_presents_its_numbered_rows stdout ----
 
-thread 'collection_journey_presents_its_numbered_rows' (439725) panicked at session/web/tests/conformance.rs:58:64:
+thread 'collection_journey_presents_its_numbered_rows' (4069215) panicked at session/web/tests/conformance.rs:58:64:
 called `Result::unwrap()` on an `Err` value: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- the_web_host_conforms stdout ----
 
-thread 'the_web_host_conforms' (440409) panicked at session/web/tests/conformance.rs:15:63:
+thread 'the_web_host_conforms' (4069333) panicked at session/web/tests/conformance.rs:15:63:
 web launch: "Web launch: {\"error\":\"Error: Failed to start server. Is port 0 in use?\"}; The web helper did not name its port; check the browser and carrier installation"
 
 
@@ -1525,7 +1525,7 @@ failures:
     collection_journey_presents_its_numbered_rows
     the_web_host_conforms
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.94s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.84s
 
 error: test failed, to rerun pass `-p exact-session-web --test conformance`
 error: 3 targets failed:

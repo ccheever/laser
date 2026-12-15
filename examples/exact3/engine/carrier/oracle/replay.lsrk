@@ -495,7 +495,7 @@ pub fn test_ec_manifest_quoting() -> bool:
 // Only scalar kinds reach the scalar writer.
 pub fn test_ec_patch_types() -> bool:
 	var e: FixedArray[u32, 13]=fixed_new()
-	var d: FixedArray[u8, 8]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
 	e[0]=6
 	if ec_toml_scalar(text: b"", e: e.as_slice(), a: 0, edit dst: d.as_mut_slice(), pos: 0)!=STYLE_BAD: return false
 	e[0]=7
@@ -503,7 +503,14 @@ pub fn test_ec_patch_types() -> bool:
 	e[9]=0xffffffff
 	if ec_toml_scalar(text: b"", e: e.as_slice(), a: 0, edit dst: d.as_mut_slice(), pos: 0)!=2: return false
 	if d[0]!=45 or d[1]!=49: return false
-	return ec_toml_scalar(text: b"", e: e.as_slice(), a: 0, edit dst: d.as_mut_slice(), pos: 7)==STYLE_BAD
+	return ec_toml_scalar(text: b"", e: e.as_slice(), a: 0, edit dst: d.as_mut_slice(), pos: 31)==STYLE_BAD
+
+// A float that does not fit reports STYLE_BAD so the caller retries.
+pub fn test_ec_toml_float_room() -> bool:
+	var d: FixedArray[u8, 4]=fixed_new()
+	if ec_toml_float(edit dst: d.as_mut_slice(), p: 0, bits: 0x7e37e43c8800759c)!=STYLE_BAD: return false
+	var big: FixedArray[u8, 320]=fixed_new()
+	return ec_toml_float(edit dst: big.as_mut_slice(), p: 0, bits: 0x7e37e43c8800759c)==303
 
 // The integer writer first checks total space. Shortest writes the
 // leading digit before it discovers that padding will not fit.

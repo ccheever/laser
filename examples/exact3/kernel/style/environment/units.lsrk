@@ -1,0 +1,22 @@
+// The public Rust constants and static WrongKind borrows are projected
+// from these declarations when the disposable overlay is assembled.
+const KS_CELL_COLUMN: u32=0x41000000
+const KS_CELL_ROW: u32=0x41800000
+const KS_CELL_LENGTH: Slice[u8]=b"no length: `ch` and `lh` are lengths"
+const KS_CELL_PIXELS: Slice[u8]=b"px: `ch` and `lh` are not built on this row"
+const KS_CELL_SIGN: Slice[u8]=b"a nonnegative length"
+
+@export_abi
+fn ks_style_cells_column() -> u32:
+	return KS_CELL_COLUMN
+
+@export_abi
+fn ks_style_cells_row() -> u32:
+	return KS_CELL_ROW
+
+@export_abi
+fn ks_cells_reason(code: u32,edit dst: Slice[u8]) -> u64:
+	if code==3: return num_bytes(edit dst:,pos: 0,s: KS_CELL_LENGTH)
+	if code==4: return num_bytes(edit dst:,pos: 0,s: KS_CELL_PIXELS)
+	if code==5: return num_bytes(edit dst:,pos: 0,s: KS_CELL_SIGN)
+	return 0

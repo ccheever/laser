@@ -1,0 +1,29 @@
+from "table.lsrk" import base_map64
+
+pub record LcFeatures:
+	aligned: u32
+	math_argument: u32
+
+pub fn lc_features_new(math_argument: u32) -> LcFeatures:
+	return LcFeatures(aligned: 0, math_argument:)
+
+// Low byte is the nonzero clamp or zero. Bits 8 and 9 say button and fits.
+// Empty feature sets need no slot. A parent alignment request is sticky.
+pub fn lc_feature_read(edit state: LcFeatures, edit slots: Slice[u64], key: u64, clamp: u32, button, fits, aligned: bool) -> bool:
+	facets fuel
+	if clamp>255 or (fits and not button): return false
+	var flags=clamp
+	if button: flags=flags|256
+	if fits: flags=flags|512
+	var op: u32=1
+	if flags==0: op=2
+	let result=base_map64(edit slots:, key:, op:, value: flags)
+	if (result>>32)>2: return false
+	if aligned: state.aligned=1
+	return true
+
+pub fn lc_feature_flags(edit slots: Slice[u64], key: u64) -> u32:
+	facets fuel
+	let result=base_map64(edit slots:, key:, op: 0, value: 0)
+	if (result>>32)!=1: return 0
+	return as_u32(result)

@@ -460,3 +460,39 @@ Individual repeats passed all four prescribed checks. Caps inspected
 seven categories, the cases passed 22/22, issue format passed and
 ref-check reported 328 LLP documents and 2,169 references in 49,128
 files with no errors and no unchecked references.
+
+## Wharf admission callback
+
+The first Update 6 package run stopped while compiling an example.
+
+```text
+error[E0382]: use of moved value: `admit`
+  --> native/examples/support/wharf_baked.rs:39:31
+39 |                 reply = match admit(bundle_bytes.take().unwrap()) {
+   |                               ^^^^^ value moved here, in previous iteration of loop
+error: could not compile `exact-game-native` (example "wharf-metal") due to 1 previous error
+```
+
+The callback is FnOnce. Rust cannot prove the K protocol only asks
+once. The adapter now uses Option::take to consume the handle on the
+one admission request. The function signature and the tests are
+unchanged. In a direct rustc preflight, the scene macro reported
+`error: environment variable CARGO_PKG_NAME not defined at compile time`.
+With Cargo's package name supplied, all eight examples type checked.
+
+## Final repository check
+
+The final npm run check passed budgets, all 22 caps tests and issue
+format. It failed during the last step.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.02s.
+```
+
+Running python3 ref-check separately returned exit 0.
+
+```text
+ref-check: ok — 328 LLP docs, 2169 refs in 49129 files, 0 errors, 0 unchecked
+```

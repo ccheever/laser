@@ -1,0 +1,30 @@
+// Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once.
+pub record GvShaderEntry:
+	key: u32
+	generation: u32
+	capabilities: u64
+	stages: u32
+	words: u32
+	word_count: u32
+	reflection: u32
+	published: u32
+
+pub fn gv_shader_find(rows: Arena[GvShaderEntry], key: u32, generation: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.key==key and row.generation==generation: return i
+	return rows.len
+
+pub fn gv_shader_store(edit rows: Arena[GvShaderEntry], item: GvShaderEntry) -> bool:
+	facets fuel
+	requires item.published<2
+	let i=gv_shader_find(rows:, key: item.key, generation: item.generation)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_shader_commit(edit row: GvShaderEntry, generation: u32) -> bool:
+	if row.published!=0 or row.generation!=generation: return false
+	row.published=1
+	return true

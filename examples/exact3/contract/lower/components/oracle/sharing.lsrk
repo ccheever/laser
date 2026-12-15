@@ -110,6 +110,7 @@ pub fn test_cl_components_sharing_guards() -> bool:
   keys[5]=3
   if cl_sharing_new(keys: keys.as_slice().take(5),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice(),id: 1,prior: 0)!=CL_NONE: return false
   if cl_sharing_new(keys: keys.as_slice(),edit table: slots.as_mut_slice(),edit links: links.as_mut_slice().take_mut(0),id: 0,prior: 0)!=CL_NONE: return false
+  if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice().take(0),parents: parents.as_slice(),span: keys.as_slice().take(3),cache: cache.as_slice(),edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
   if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span: keys.as_slice().take(3),cache: cache.as_slice(),edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
   if cl_sharing(keys: keys.as_slice(),table: slots.as_slice(),links: links.as_slice(),parents: parents.as_slice(),span: keys.as_slice().take(4),cache: cache.as_slice().take(3),edit cursor: cursor.as_mut_slice())!=CL_NONE: return false
   let span=keys.as_slice().tail(1).take(4)

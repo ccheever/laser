@@ -77,7 +77,7 @@ def manifest(report=None):
 
 
 def sources(writers):
-    files = [*VENDOR, Path('types.lsrk')]
+    files = [*VENDOR, Path('types.lsrk'), *sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk'))]
     for group, info in writers.items():
         root = Path(group)
         join_list = root/'JOIN.txt'

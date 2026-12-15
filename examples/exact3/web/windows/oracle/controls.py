@@ -6,6 +6,13 @@ from grouped import sheets
 def stock(work,stage):
     rust=Path(os.environ['RUST_TREE']).resolve()
     runner=['python3','-B','../oracle/offline.py'] if platform.system()=='Linux' else []
+    from drag_publish import publish
+    products,calls=publish(work,rust,os.environ,runner,False)
+    assert not calls
+    height=Path("oracle/drag_products.json")
+    if 'record' in sys.argv: height.write_text(json.dumps(products,indent=2)+'\n')
+    assert products==json.loads(height.read_text())
+    stage["drag"]=dict(files=len(products),exit=0)
     groups=Path(tempfile.mkdtemp(dir=work,prefix='stock-groups-'))
     env=dict(os.environ,EXACT_GROUPED_OUT=str(groups),EXACT_GROUPED_SOURCE='http://127.0.0.1:8080',
              EXACT_KEYED_STACK_OUT=tempfile.mkdtemp(dir=work,prefix='stock-keyed-'),RUST_TEST_THREADS='2')

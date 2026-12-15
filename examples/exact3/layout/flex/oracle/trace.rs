@@ -5,6 +5,14 @@ use std::collections::HashSet;
 use std::io::Write;
 
 thread_local! {
+    // Each test process has one fixed trace path. Keep its append handle
+    // for the thread instead of reopening it for every distinct row.
+    static TRACE: RefCell<std::fs::File> = RefCell::new(
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(std::env::var_os("FX_TRACE").unwrap())
+            .unwrap()
+    );
     static SEEN: RefCell<HashSet<Vec<u64>>> = RefCell::new(HashSet::new());
 }
 
@@ -19,10 +27,5 @@ pub fn save(words: &[u64]) {
         .collect::<Vec<_>>()
         .join(" ");
     let line = format!("{}\t{}\n", thread.name().unwrap_or("-"), args);
-    std::fs::OpenOptions::new()
-        .append(true)
-        .open(std::env::var_os("FX_TRACE").unwrap())
-        .unwrap()
-        .write_all(line.as_bytes())
-        .unwrap();
+    TRACE.with(|file| file.borrow_mut().write_all(line.as_bytes()).unwrap());
 }

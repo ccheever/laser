@@ -1,0 +1,26 @@
+@export_abi
+pub fn test_apple_control_entry() -> bool:
+	facets fuel
+	var src: FixedArray[u32, 33]=fixed_new()
+	var dst: FixedArray[u32, 34]=fixed_new()
+	var short: FixedArray[u32, 33]=fixed_new()
+	for i in 0..<33: src[i]=i+1
+	if apple_control_update(flags: 32, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if apple_control_update(flags: 4, src: src.as_slice().take(32), edit dst: dst.as_mut_slice())!=-2: return false
+	if apple_control_update(flags: 4, src: src.as_slice(), edit dst: short.as_mut_slice())!=-2: return false
+	for bits in 0..<32:
+		dst[0]=42
+		let code=apple_control_update(flags: bits, src: src.as_slice(), edit dst: dst.as_mut_slice())
+		if bits%8==4 or bits%8==5:
+			if code!=1 or dst[0]!=1 or dst[11]!=12: return false
+			if bits%16>=8:
+				if dst[33]!=1 or dst[4]!=5: return false
+			else:
+				if dst[33]!=0 or dst[4]!=0: return false
+			if bits>=16 and bits%2==1:
+				if dst[12]!=13 or dst[32]!=33: return false
+			else:
+				if dst[12]!=0 or dst[32]!=0: return false
+		else:
+			if code!=-1 or dst[0]!=42: return false
+	return true

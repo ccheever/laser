@@ -195,6 +195,26 @@
     "wasm": 63
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_probe": {
+    "command": "./check.sh probe",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "vectors": 131,
+    "refused_skips": [
+      "web_call_can_refuse",
+      "web_call_check",
+      "web_canonical_artifact_bytes",
+      "web_canonical_artifact_digest",
+      "web_checked_concat",
+      "web_concat_fits",
+      "web_function_helper",
+      "web_lower_definitions",
+      "web_lower_has",
+      "web_lower_helper_source",
+      "web_lower_sha256",
+      "web_lower_union",
+      "web_lower_with"
+    ]
+  },
   "combined": {
     "groups": [
       "embed",
@@ -424,6 +444,12 @@
       "exit": 101,
       "output": "oracle/failure-web7.txt"
     },
+    "web8": {
+      "passed": 27,
+      "failed": 0,
+      "ignored": 1,
+      "exit": 0
+    },
     "web9": {
       "passed": 75,
       "failed": 7,
@@ -530,19 +556,13 @@
       "ignored": 0,
       "exit": 0
     },
-    "web8": {
-      "passed": 27,
-      "failed": 0,
-      "ignored": 1,
-      "exit": 0
-    },
     "complete": false
   },
   "stock": {
     "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
     "exit": 101,
     "summaries": [
-      "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 25.66s"
+      "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 40.77s"
     ],
     "failures": [
       "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
@@ -557,11 +577,11 @@
     "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test dimensions --test draft --test duo_lab_publication -- --exact snapshot_constant_data_preserves_delivery every_browser_fixture_script_parses_without_a_browser counter_closure_ratchet plain_lengths_match_the_complete_prior_publications regressions::unwritten_child_lengths_keep_their_publications draft_is_emitted_before_publication a_literal_popover_fits_its_byte_ceiling",
     "exit": 101,
     "summaries": [
-      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 2.41s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.04s",
-      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.22s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.06s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.06s"
+      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 6.00s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.05s",
+      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.27s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.09s"
     ],
     "failures": [
       "snapshot_constant_data_preserves_delivery",
@@ -704,60 +724,6 @@
       "refused": 8,
       "equivalent": 0,
       "report": "oracle/witness_plan_mutations.tsv"
-    }
-  },
-  "audit_note": "The compiler update amended the audit rule during integration. The prior driver was stopped after the finite fixture checkpoint. ./check.sh mutations verified stored inputs and refreshed finite_visit. The driver exited on SIGTERM. The adapter probe and the reordered K replay ran separately with the same compiler pin.",
-  "adapter_probe": {
-    "command": "./check.sh probe",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "vectors": 131,
-    "refused_skips": [
-      "web_call_can_refuse",
-      "web_call_check",
-      "web_canonical_artifact_bytes",
-      "web_canonical_artifact_digest",
-      "web_checked_concat",
-      "web_concat_fits",
-      "web_function_helper",
-      "web_lower_definitions",
-      "web_lower_has",
-      "web_lower_helper_source",
-      "web_lower_sha256",
-      "web_lower_union",
-      "web_lower_with"
-    ]
-  },
-  "replay_refresh": {
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-    "failures": [],
-    "rung1": {
-      "commands": [
-        "$LASER build $TMPDIR/weblower.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libweblower.a",
-        "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
-      ],
-      "native64": {
-        "approved": 1504,
-        "residual": 871
-      },
-      "wasm32": {
-        "approved": 1504,
-        "residual": 871
-      }
-    },
-    "rung2": {
-      "commands": [
-        "$LASER test $TMPDIR/replay.lsrk --json",
-        "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
-      ],
-      "passed": 575,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "wasm": 63
     }
   }
 }

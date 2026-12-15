@@ -551,3 +551,27 @@ audit requires one combined run with all groups present.
 The offline npm run check passed the budgets, 22 regression cases,
 issue format and 1,707 references across 271 LLP documents. There
 were no errors or unchecked references.
+
+## Update 6 in progress
+
+Merged the local integration branch at b6a8643bd and checked the
+compiler pin 335a4d45. SEAMS.tsv reached the branch in 627dc909d.
+It counts 108 dependencies across 43 partial files and 16,078
+lines. The initial 24 Registered consumers have 10,196 lines in
+common with that inventory. These are dependency weights, not
+ownership gains.
+
+The shared registration API is in fd39b67f1. The sibling builds
+passed three tests across the three native arms and Wasm. The
+joined library built on both targets with 1,794 of 2,302 sites
+approved and 508 residual checks on each. Four displayed-time cases
+passed in a focused build. The positive test refused five bypasses
+and five substituted answers. In the new sample 93 of 94 faults
+failed. Changing the strict zero comparison to include both signs
+of zero had the same result through the saturating conversion.
+
+The first Wasm join failed with “Wasm Arena, Pool and Handle values
+must stay inside a call”. Keeping the helper internal when flattening
+fixed it. The failed Rust adapter drafts, the unsuccessful arena
+loan and the widened guards are recorded in research.md and
+BLOCKERS.md. Full evidence publication awaits the combined run.

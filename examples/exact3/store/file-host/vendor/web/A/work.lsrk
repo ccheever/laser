@@ -45,3 +45,35 @@ pub fn sw_corrupt(edit tables: Slice[u32], table, index: u32) -> bool:
 @export_abi
 pub fn sw_finish(raw: u32) -> u32:
 	return ~raw
+
+// A wide step owns the entire aligned prefix. The observer closes
+// that span before the scalar tail, even when the tail is empty.
+@export_abi
+pub fn sw_crc_prefix(size: u64) -> u64:
+	return size-size%16
+
+// A multipart update owns the index and the uncomplemented sum.
+// 0 done, 1 scalar, 2 host instructions. The response to a host
+// request is the raw accumulator after that part. Scalar replies
+// carry only the borrowed bytes. Empty parts still incur a span.
+@export_abi
+pub fn sw_crc_next(edit state: Slice[u32], count: u32, available: bool, bytes: Slice[u8], reply: u32) -> u32:
+	facets no_gc, fuel
+	if state.len!=3 or state[0]>2: return SW_NONE
+	if state[0]==0:
+		state[1]=0
+		state[2]=SW_NONE
+	else:
+		if state[1]>=count: return SW_NONE
+		if state[0]==1:
+			state[2]=~sw_checksum(prior: ~state[2], bytes:)
+		else:
+			state[2]=reply
+		state[1]+=1
+	if state[1]==count:
+		state[0]=3
+		state[2]=sw_finish(raw: state[2])
+		return 0
+	state[0]=1
+	if available: state[0]=2
+	return state[0]

@@ -1032,11 +1032,17 @@ fn fs_cases() {
         (t,error,expected.unwrap_or_default())
     };
     let interface=local::interface(&app,id).unwrap();
+    let origins=BTreeMap::<String,String>::new();
+    let literals=reference::read(text,id).unwrap().0.defaults.into_iter().map(|(k,v)|
+        (k,v.into_iter().map(|(prop,v)|(prop,v.to_string())).collect::<Vec<_>>())).collect::<Vec<_>>();
+    let unit=(&interface,&origins,&literals);
+    vector("module_schema_validate",unit.ms_bytes(),Ok(fields(interface.validate().err().unwrap_or_default().into_iter().flat_map(|e|[e.code.to_string(),e.path,e.message,e.fix]))));
     let assemble=|targets:&[Target],scans:Vec<(Target,Option<String>,Vec<String>)>|{
         let mut schema=interface.clone();
         schema.providers[0].targets.clear();
         let expected=file_reference::add_sources(&root,targets,&mut schema,&mut BTreeSet::new());
         vector("add_sources",(&interface,targets,&scans).ms_bytes(),expected.clone().map(|_|serde_json::to_string(&schema).unwrap()));
+        vector("add_sources",(unit,targets,&scans).ms_bytes(),expected.clone().map(|_|row_hex(&(&schema,&origins,&literals))));
         if targets.len()==1 && expected.is_ok() {
             vector("load",(&schema,targets[0]).ms_bytes(),local::load(&app,id,targets[0]).map(|m|{assert_eq!(m,schema);String::new()}));
         }
@@ -1059,6 +1065,7 @@ fn fs_cases() {
         let scans=vec![ios.clone(),sample(Target::Macos,&[]),sample(Target::Tvos,&[]),android.clone(),web,sample(Target::Linux,&[]),sample(Target::Windows,&[])];
         let schema=assemble(&Target::ALL,scans);
         let defaults=reference::read(text,id).unwrap().0.defaults;
+        vector("declaration",((&schema,&origins,&literals),).ms_bytes(),local::declaration(&app,id));
         vector("declaration",(schema,BTreeMap::<String,String>::new(),defaults).ms_bytes(),local::declaration(&app,id));
     };
     all(web);

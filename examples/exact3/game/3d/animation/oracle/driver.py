@@ -310,3 +310,10 @@ mutations += [
  ('n>playing.len or groups>deadlines.len/2', 'false'),
  ('not known or deadlines[p*2+1]==0', 'false'),
 ]
+
+
+mutations.extend([
+ ('wanted.len!=5 or (row.len!=0 and row.len!=5)', 'wanted.len!=5 and (row.len!=0 and row.len!=5)'),
+ ('if op==2 and present: return 3', 'if op==2 or present: return 3'),
+])
+mutations.append(('if deadlines[p*2+1]>=0xffffffff:', 'if false:'))

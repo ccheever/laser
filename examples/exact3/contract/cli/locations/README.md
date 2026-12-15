@@ -12,23 +12,28 @@ writer failure publishes nothing. A trap discards the attempt.
 
 ## Ownership today
 
-K computes plan digests and framed contract revisions, validates public
-identities, reads XST v1 into a sorted offset index, writes development
-and verification records, and seals selection envelopes. It escapes JSON
-strings and writes declaration sections. K owns component grouping,
-ordering, code reuse and root pool accounting. It resolves caller and
-page walks, token links, omitted aliases, range checks, signed gaps and
-style row order. Queries in queries/sites.lsrk accept borrowed columns.
-Several are exercised only by K tests. The implementing sources total
-1,222 lines. Snapshot 006 contributes 1,748 unchanged lines in vendor/base.
+K owns the sorted XST index, revision selection, digest and seal,
+caller and page walks, binding and part lists, lexical member ordering,
+and map and selection JSON. It also owns the cost groups, repeated
+code charges, coverage of the pool, style IDs, token walks and omitted
+alias decisions. K consumes Forma grammar rows for style sites and
+omissions. The map and selection adapters do not use serde. Each full
+document is published only after a successful K write. See NOTES.md
+for the shared record imports, generation handles and scratch loans.
 
-Rust still compiles the plan, retains graph leases, handles relocation,
-reads Plan, Forma and lowering objects, assembles the outer map and
-selection documents, populates Rust-facing containers and reports
-diagnostics. See NOTES.md. None of the scaffolding counts as ported.
-The harness including check.sh and K replay tests has 1,340 lines.
-The scratch adapter including install.py has 943 lines. The lead's
-shared build scripts and the generated ABI are separate.
+Rust still produces the compiled plan, graph and Site leases. It
+handles the original filesystem and driver operations, including path
+relocation, manifest and event views, and supplies Plan rows, checked
+Forma tuples, lower tag metadata and extent lookups. It mirrors returned
+locations for borrowed references. Several public query projections
+are tested only as K kernels. The public names below include reserved
+driver-dependent entries. Do not substitute the entire map module.
+
+The implementing K sources total 2,347 lines. Base snapshot 006 supplies
+1,748 lines. Five unmodified Forma source files from the lead vendor
+tree supply 1,590 lines. Neither vendored dependency counts as new CLI
+code. The Rust and Python adapter includes instrumentation and joins,
+and does not count toward covered lines.
 
 ## Reproduction
 
@@ -43,11 +48,18 @@ for a copy of the Rust tree and its isolated test target.
 |---|---|
 | ./check.sh build | Build the native K library and bindings without Rust inputs. |
 | ./check.sh replay | Test committed vectors and private cases on three K arms. |
-| ./check.sh differential | Link stock Rust, compare captured vectors, build native and Wasm with Lean, run Wasm and the three arms, then inject 13 faults. |
+| ./check.sh differential | Link stock Rust, compare captured vectors, build native and Wasm with Lean, run Wasm and the three arms, then inject directed faults. |
 | ./check.sh integration | Use the built library and run both Rust suites on stock and adapted trees. |
 | ./check.sh corpus | Compare the two built libraries on every portable map input. Run after integration. |
+| ./check.sh reach | Run original cases in isolation, require post-native witnesses and repeat with each binding skipped. Run after corpus. |
 | ./check.sh audit | Sample 40 digest faults and four per remaining implementation file with seed 1. |
 | ./check.sh bench | Record paired plan digest samples and Rust allocator byte requests. |
+
+The generated differential checks one million cases with seed
+69bb7c4195d8ef03. It compares plan digests, revision digests and labels,
+public path acceptance via the stock table reader, table decoding and
+lookups, and generated Code spans charged to the original hello map.
+No boundary in the group takes a floating-point value.
 
 Table vectors use a dash for an empty sequence of matching node IDs.
 All Cargo builds use locked offline dependencies. Staging checks the

@@ -237,6 +237,9 @@ and compare the stored vectors.
 for entry, base and inline, and up to ten elsewhere.
 [Third sweep](oracle/mutation-counts-3.tsv) uses seed 6 and samples
 32 changes in stream, 12 in entry and up to six in each other file.
+[Fourth sweep](oracle/mutation-counts-4.tsv) covers the two wide
+implementations using native K. The reported timeout came from
+disabling LF advancement. Wide replay now guards that case explicitly.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains

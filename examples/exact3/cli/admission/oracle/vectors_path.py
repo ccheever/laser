@@ -35,6 +35,8 @@ def replay(oracle):
         if isinstance(v,str):return lit(v)
         return str(v).lower()
     parts=[(oracle/'path_vectors.lsrk').read_text()]
+    parts.append((oracle/'style_edges.lsrk').read_text().replace('@export_abi\n',''))
+    parts.append('pub fn test_xcli_path_alias() -> bool:\n\tfacets fuel\n\treturn xcli_style_edges()')
     indices={}
     for kind,*v in cases(oracle):
         keys=names[kind].split()

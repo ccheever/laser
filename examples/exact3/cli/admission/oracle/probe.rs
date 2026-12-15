@@ -98,6 +98,10 @@ pub(super) fn probe(cwd: &Path) {
         r#"{"buffers":[{"path":"a.contract","path":"b.contract","source":"x"}]}"#,
         r#"{"buffers":[{"source":"a","path":"a.contract"},{"source":"b","path":"b.contract"}]}"#,
         r#"{"buff\u0065rs":[{"so\u0075rce":"a\n","path":"a.contract"}]}"#,
+        r#"{"buffers":[{"path":"a.contract","sourcx":"a"}]}"#,
+        r#"{"buffers":[]}x"#,
+        r#"{"buffers":[{"source":"a","source":"b"}]}"#,
+        r#"0 []"#,
     ] {
         set(s);
     }

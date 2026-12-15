@@ -19,6 +19,7 @@ def install_publish(base,replace):
     std::process::exit((action&255) as i32);'''))
     file=src/'publish.rs'
     s=file.read_text()
+    s=replace(s,'record_path','    crate::xtc_publish::record_path(&self.records,hash)')
     s=s[:s.index('fn parse_positive_canonical_u64(')]+s[s.index('fn parse_freshness('):]
     assert s.count('let bridge_now = now.max(head.signed_at);')==1
     s=s.replace('let bridge_now = now.max(head.signed_at);','let bridge_now=xtc::xtc_publish_clock(now,head.signed_at).unwrap();')

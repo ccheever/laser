@@ -293,3 +293,104 @@ does not change the integration exit status.
 unchanged replay. Each sampled change was refused with no timeouts
 or survivors. The recorded rows in oracle/kmutate.tsv cover one
 change per file. This sampling does not establish branch coverage.
+
+## Update 6 ownership pass
+
+[observed] Baseline af103cebcd reran the unchanged adapter and all
+88 targets with 335a4d45. The 1,033 passes, 51 failures and 250 ignored
+matched the earlier inventory. The seven new cold count pairs had
+medians of 13,837,492 ns in Rust and 11,530,211 ns in K. Both recorded
+20,676 KiB peak RSS. The checks ran in components to reuse the unchanged
+per-file mutation archive under the compiler team's Update 6 guidance.
+
+[observed] The new K window table stores one typed row per admitted
+list in ascending site order, rejects duplicate and descending inserts,
+and searches only the initialized prefix. A K traversal follows parent
+and arm links for document constraints, repeat detection and all three
+containment policies. The scratch overlay substitutes a buffer holder
+for the plan's BTreeMap field. Rust still owns its OnceCell lifetime.
+The initial compile exposed three map accessors used by tests. Test-only
+views now read the same K rows (oracle/failures/cache-compile.txt).
+The unchanged 21 tests passed after this fix with 45 K row publications.
+
+[observed] A generated reference used the original contains and
+has_enclosing_repeat bodies on 128 plans, 16,384 lookups and 65,536
+visits. For cold_count 2,016 comparisons cover presence, both zeros,
+subnormals, infinities and NaN on each dimension. A present zero port
+now has a separate presence bit. The old zero sentinel remains valid
+only for the previously admitted port interface. Raw f64 fields are
+copied by bits. Cold count is compared as an integer.
+
+[observed] K replaced the grouped string map with an original-ID
+table and assigned replacement IDs in encounter order. It formats
+the neutral medium ramps using f32 Display, compacts all original
+and aliased bindings and remaps both ends of each node and look
+range. The Rust overlay applies the resulting moves to the plan.
+It still resolves scope-dependent alternatives. A K site set and
+arm traversal replaced the ordered card and symbol sets and the
+maps of guard lists and first refusals. The first integration build
+rejected a reference to a temporary node range with E0515. Raw
+start and length copies now cross that boundary. The first guard
+test also used the reserved binding name out (LSR0002). Both
+mutated files passed unchanged after renaming that local.
+
+[observed] Lazy eligibility now takes the K walk output directly.
+The previous reference-counted visitor buffer and Rust predicate over
+handlers and bindings are gone. A private K function takes named
+predicates for press events, disqualifying properties and nonempty
+access sets. K checks the raw region table for nested children and uses
+the core-regions page-key policy. The preexisting derives and active
+providers still supply page-view presence and scoped read sets.
+
+[observed] vendor/engine contains unchanged core-regions/delivered.lsrk
+and its two original core-eval dependencies. oracle/region_wire.py takes
+the four complete declarations required by that reader. The assembler
+checks the selected source against support/delivered-wire.lsrk before
+building. This avoids bringing unrelated host marker routines into
+the web join. The native oracle links exact-core-regions from Cargo
+and compares page-key decisions including refused and truncated code.
+
+[observed] The key oracle initially omitted Cargo's dynamic dependency
+directories (rustc E0463 for exact_core_regions). Taking .so and .dylib
+parents from the same artifact messages as the .rlib paths fixed this.
+The resulting million comparisons matched on 336,226 acceptances and
+663,774 refusals. All 21 focused Rust cases passed.
+
+## Height target and transition ownership on 335a4d45
+
+[observed] The adapter now sends uninterned names, handle rows and
+transition words. K computes unique UTF-8 order and one-based ranks,
+matches ancestors, schedules each target at its first handle and stores
+its span at the target's site-ordered position. K compares numeric
+motion payloads for duplicates and assigns dynamic indices. A constant
+target contributes no dynamic choices. Rust provides scoped finite
+expression values, text for projected properties and easing functions,
+and diagnostic locations. Plan storage survives across calls.
+
+[observed] 4,096 generated string tables agreed with BTreeSet, including
+empty strings, repeated words, UTF-8 and prefixes. 1,053 comparisons
+varied each of 13 slots across signed zeros, infinities, NaN, positive
+and negative subnormals and ordinary numbers. Rust PartialEq and K
+agreed on both membership and dynamic index. The 79,346 accepted
+transitions in the million-input parser comparison also round-tripped
+through numeric storage. The first sampled fault survived in the
+target bounds guard. A malformed single-choice span can skip the
+inner reader. Probing both out-of-range endpoints killed the same
+fault on rerun. The accepted publication check is separate since the
+21 passing focused cases exercise refusals and samples only for drag.
+
+[observed] The stock and overlay publishers ran the checked-in default
+and fixed examples plus a finite pair and a repeated handle derived
+from the same App source in both modes. All 20 file hashes matched.
+The linked caller observed 16 target writes and 12 choice declarations.
+Its rustc command needs Cargo's dynamic dependency paths too (E0463).
+
+## Keyed stack on the pinned test inputs
+
+[observed] The first substitute in cases requires one PRESS match.
+The fixture adds colons at the if and button headers. The reproducer
+checks the original complete byte strings in K, as well as unique
+and duplicate positive controls. The harness checks the strings for
+drift against the original test and fixture. Both stock and linked
+Rust stop at the same assertion before a publication can start.
+This is evidence of the block only. No keyed case counts as replayed.

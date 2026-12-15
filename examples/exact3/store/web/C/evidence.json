@@ -1,0 +1,580 @@
+{
+  "group": "C",
+  "needs": [
+    "A",
+    "B"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "C/manifest.lsrk",
+    "C/log.lsrk",
+    "C/frame.lsrk",
+    "C/replay.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/log.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/manifest.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/explorer.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/headers.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/open_law.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/reserved.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/upgrade.rs",
+      "status": "replayed",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/tests/checks/upgrade_fixture.rs",
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "chainerror": 3,
+      "floor": 2,
+      "frame": 11,
+      "frozen": 8,
+      "group": 6,
+      "host": 5,
+      "indices": 5,
+      "initialize": 14,
+      "loghead": 78,
+      "mirror": 5,
+      "packet": 37,
+      "recover": 118,
+      "repair": 20,
+      "reservation": 14,
+      "retireopen": 7,
+      "scan": 54,
+      "sessions": 3,
+      "spaceadmit": 15,
+      "spacecharge": 8,
+      "spacerecord": 60,
+      "token": 1,
+      "window": 3,
+      "witness": 4
+    },
+    "tests": 481,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 481,
+    "rejected": [
+      {
+        "name": "manifest_with",
+        "suite": "manifest",
+        "failed": 4
+      },
+      {
+        "name": "manifest_byte",
+        "suite": "recover",
+        "failed": 4
+      },
+      {
+        "name": "manifest_generation",
+        "suite": "recover",
+        "failed": 8
+      },
+      {
+        "name": "manifest_order",
+        "suite": "recover",
+        "failed": 97
+      },
+      {
+        "name": "manifest_missing",
+        "suite": "recover",
+        "failed": 63
+      },
+      {
+        "name": "manifest_short",
+        "suite": "recover",
+        "failed": 12
+      },
+      {
+        "name": "manifest_logs_limit",
+        "suite": "recover",
+        "failed": 13
+      },
+      {
+        "name": "manifest_reserved",
+        "suite": "recover",
+        "failed": 2
+      },
+      {
+        "name": "manifest_checksum",
+        "suite": "recover",
+        "failed": 43
+      },
+      {
+        "name": "manifest_names",
+        "suite": "recover",
+        "failed": 13
+      },
+      {
+        "name": "destroyed",
+        "suite": "recover",
+        "failed": 16
+      },
+      {
+        "name": "manifest_write",
+        "suite": "recover",
+        "failed": 16
+      },
+      {
+        "name": "token",
+        "suite": "token",
+        "failed": 1
+      },
+      {
+        "name": "indices",
+        "suite": "indices",
+        "failed": 3
+      },
+      {
+        "name": "reserved_missing",
+        "suite": "loghead",
+        "failed": 3
+      },
+      {
+        "name": "head_extent",
+        "suite": "loghead",
+        "failed": 1
+      },
+      {
+        "name": "head_identity",
+        "suite": "loghead",
+        "failed": 6
+      },
+      {
+        "name": "head_padding",
+        "suite": "loghead",
+        "failed": 4
+      },
+      {
+        "name": "head_sum",
+        "suite": "loghead",
+        "failed": 12
+      },
+      {
+        "name": "init_page",
+        "suite": "initialize",
+        "failed": 7
+      },
+      {
+        "name": "init_wrap",
+        "suite": "initialize",
+        "failed": 2
+      },
+      {
+        "name": "init_sync",
+        "suite": "initialize",
+        "failed": 8
+      },
+      {
+        "name": "certify",
+        "suite": "repair",
+        "failed": 9
+      },
+      {
+        "name": "read_only",
+        "suite": "repair",
+        "failed": 3
+      },
+      {
+        "name": "repair_durable",
+        "suite": "repair",
+        "failed": 4
+      },
+      {
+        "name": "cut",
+        "suite": "repair",
+        "failed": 17
+      },
+      {
+        "name": "continuation",
+        "suite": "frame",
+        "failed": 6
+      },
+      {
+        "name": "measure",
+        "suite": "frame",
+        "failed": 11
+      },
+      {
+        "name": "prefix",
+        "suite": "frame",
+        "failed": 11
+      },
+      {
+        "name": "frame_crc",
+        "suite": "frame",
+        "failed": 11
+      },
+      {
+        "name": "frame_key",
+        "suite": "frame",
+        "failed": 10
+      },
+      {
+        "name": "frame_tail",
+        "suite": "frame",
+        "failed": 11
+      },
+      {
+        "name": "read_offset",
+        "suite": "scan",
+        "failed": 47
+      },
+      {
+        "name": "replay_length",
+        "suite": "scan",
+        "failed": 27
+      },
+      {
+        "name": "replay_checksum",
+        "suite": "scan",
+        "failed": 35
+      },
+      {
+        "name": "replay_padding",
+        "suite": "scan",
+        "failed": 20
+      },
+      {
+        "name": "replay_chain",
+        "suite": "scan",
+        "failed": 23
+      },
+      {
+        "name": "replay_number",
+        "suite": "scan",
+        "failed": 22
+      },
+      {
+        "name": "replay_near",
+        "suite": "scan",
+        "failed": 1
+      },
+      {
+        "name": "replay_probe",
+        "suite": "scan",
+        "failed": 1
+      },
+      {
+        "name": "replay_entry",
+        "suite": "scan",
+        "failed": 19
+      },
+      {
+        "name": "replay_copy",
+        "suite": "scan",
+        "failed": 19
+      },
+      {
+        "name": "replay_keep",
+        "suite": "scan",
+        "failed": 1
+      },
+      {
+        "name": "replay_progress",
+        "suite": "scan",
+        "failed": 18
+      },
+      {
+        "name": "replay_io",
+        "suite": "scan",
+        "failed": 2
+      },
+      {
+        "name": "read_span",
+        "suite": "window",
+        "failed": 2
+      },
+      {
+        "name": "carry_length",
+        "suite": "window",
+        "failed": 2
+      },
+      {
+        "name": "grow_window",
+        "suite": "window",
+        "failed": 2
+      },
+      {
+        "name": "segment_epoch",
+        "suite": "segment",
+        "failed": 3
+      },
+      {
+        "name": "allowance_ask",
+        "suite": "spaceadmit",
+        "failed": 10
+      },
+      {
+        "name": "block_max",
+        "suite": "blockroom",
+        "failed": 22
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "rootManifest",
+        "suite": "holdroot",
+        "failed": 40
+      },
+      {
+        "name": "pruneCount",
+        "suite": "mtprune",
+        "failed": 29
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-C.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-C.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-C.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-C.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_with.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_byte.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_generation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_missing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_logs_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_reserved.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_checksum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_names.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-destroyed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-manifest_write.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-token.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-indices.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-reserved_missing.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-head_extent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-head_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-head_padding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-head_sum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-init_page.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-init_wrap.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-init_sync.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-certify.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-read_only.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-repair_durable.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-cut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-continuation.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-measure.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-prefix.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-frame_crc.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-frame_key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-frame_tail.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-read_offset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_checksum.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_padding.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_chain.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_number.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_near.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_probe.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_entry.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_keep.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_progress.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-replay_io.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-read_span.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-carry_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-grow_window.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-segment_epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-allowance_ask.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-block_max.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-rootManifest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-pruneCount.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/C-mtShortFull.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {
+      "store/web/tests/checks/explorer.rs": {
+        "ordinary": [
+          "checks::explorer::a_clean_open_flushes_and_the_next_record_certifies_the_prefix",
+          "checks::explorer::a_crash_before_the_first_log_flush_publishes_no_epoch",
+          "checks::explorer::an_open_flushes_a_log_with_no_record_for_a_cut_left_pending",
+          "checks::explorer::file_identity_and_format_are_refused_without_editing",
+          "checks::explorer::interrupted_initialization_reopens",
+          "checks::explorer::only_a_whole_boundary_record_closes_the_corruption_window",
+          "checks::explorer::refuses_short_manifest_slots_without_writing",
+          "checks::explorer::repair_refusal_preserves_the_prefix_and_epoch",
+          "checks::explorer::safe_repair_on_a_full_disk_still_opens_for_reads",
+          "checks::explorer::seeded_apply_before_write",
+          "checks::explorer::seeded_checksum",
+          "checks::explorer::seeded_early_ack",
+          "checks::explorer::seeded_first_epoch_published_before_its_log_flush",
+          "checks::explorer::seeded_open_that_leaves_an_empty_log_unflushed_brings_back_a_discarded_commit",
+          "checks::explorer::seeded_recovery_edit",
+          "checks::explorer::seeded_safe_repair_hides_a_readable_store",
+          "checks::explorer::seeded_stale_flushed_through_after_open",
+          "checks::explorer::web_survives_crashes"
+        ],
+        "scheduled": [
+          "checks::explorer::hourly_web_survives_crashes",
+          "checks::explorer::hourly_web_survives_crashes_of_two_scripts_at_the_small_limits",
+          "checks::explorer::seeded_retry_after_refusal"
+        ],
+        "observe_only": []
+      },
+      "store/web/tests/checks/headers.rs": {
+        "ordinary": [
+          "checks::headers::a_destroy_reads_sixteen_bytes_of_each_named_file",
+          "checks::headers::a_header_this_build_does_not_write_refuses_the_open_and_the_destroy_in_either_slot",
+          "checks::headers::a_header_under_a_wrong_checksum_or_of_another_kind_this_build_writes_is_torn",
+          "checks::headers::a_named_file_that_is_missing_short_or_damaged_does_not_stop_a_destroy",
+          "checks::headers::a_named_file_under_a_header_this_build_does_not_write_refuses_the_destroy",
+          "checks::headers::a_named_file_under_a_header_this_build_does_not_write_refuses_the_open",
+          "checks::headers::a_reserved_log_under_a_header_this_build_does_not_write_refuses_the_destroy",
+          "checks::headers::a_writer_that_finds_a_later_header_acknowledges_nothing_more",
+          "checks::headers::an_unnamed_file_under_a_header_this_build_does_not_write_is_debris",
+          "checks::headers::seeded_destroy_that_reads_no_named_file_is_refused",
+          "checks::headers::seeded_store_that_reads_a_later_header_as_torn_is_refused"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/tests/checks/open_law.rs": {
+        "ordinary": [
+          "checks::open_law::a_commit_allocates_for_its_record_and_not_for_an_entry",
+          "checks::open_law::replay_checksum_agrees_with_the_definition",
+          "checks::open_law::seeded_commit_allocates_per_entry",
+          "checks::open_law::seeded_open_allocates_for_each_key_length",
+          "checks::open_law::seeded_open_allocates_per_entry",
+          "checks::open_law::seeded_open_keeps_a_second_copy_of_the_log",
+          "checks::open_law::seeded_open_leaves_its_leaves_half_full",
+          "checks::open_law::seeded_open_reads_a_unit_a_call",
+          "checks::open_law::seeded_replay_checksum_table_is_refused",
+          "checks::open_law::web_open_law",
+          "checks::open_law::web_open_law_holds_a_put_of_every_key_length",
+          "checks::open_law::web_open_law_holds_the_smallest_entries_in_any_order"
+        ],
+        "scheduled": [
+          "checks::open_law::hourly_seeded_opens_are_refused_at_4_mib",
+          "checks::open_law::hourly_web_open_law",
+          "checks::open_law::hourly_web_open_rate"
+        ],
+        "observe_only": []
+      },
+      "store/web/tests/checks/reserved.rs": {
+        "ordinary": [
+          "checks::reserved::a_reserved_count_of_runs_refuses_the_open_and_the_destroy_whatever_the_other_slot_holds",
+          "checks::reserved::a_reserved_count_under_a_wrong_checksum_or_counts_that_do_not_fit_are_torn",
+          "checks::reserved::a_writer_that_finds_a_reserved_count_of_runs_acknowledges_nothing_more",
+          "checks::reserved::seeded_store_that_reads_a_reserved_count_of_runs_as_torn_is_refused"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      },
+      "store/web/tests/checks/upgrade.rs": {
+        "ordinary": [
+          "checks::upgrade::a_changed_added_or_removed_file_of_any_image_is_refused_by_name",
+          "checks::upgrade::a_changed_byte_of_the_fourth_image_is_not_read_as_its_rows",
+          "checks::upgrade::format_1_fixture_opens_reads_commits_and_maintains",
+          "checks::upgrade::seeded_builds_do_not_read_the_fixture"
+        ],
+        "scheduled": [
+          "checks::upgrade::todays_writer_against_the_format_1_fixture",
+          "checks::upgrade::write_the_format_1_fixture"
+        ],
+        "observe_only": []
+      },
+      "store/web/tests/checks/upgrade_fixture.rs": {
+        "fixture_consumers": [
+          "store/web/tests/checks/upgrade.rs"
+        ]
+      }
+    }
+  }
+}

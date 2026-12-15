@@ -1,0 +1,47 @@
+from "fields.lsrk" import vector_Issue, vector_Source
+
+// On refusal only the diagnostic pool is needed. Assemble length
+// prefixes in scratch so the public entry consumes typed headers and
+// borrows record words and UTF-8 payloads separately.
+@export_abi
+fn vector_publish(issues: Slice[vector_Issue],strings: Slice[u8],sources: Slice[vector_Source],data: Slice[u32],edit tape: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos=0
+	var at=0
+	if issues.len!=0:
+		for i in 0..<issues.len:
+			let row=issues[i]
+			if tmp.len-pos<12: return 23
+			let _=vector_store32(edit dst: tmp,p: pos,v: row.site)
+			pos+=4
+			for j in 0..<2:
+				var n=row.message
+				if j==1: n=row.fix
+				if n>strings.len-at: return 24
+				if tmp.len-pos<4 or n>tmp.len-pos-4: return 23
+				let _=vector_store32(edit dst: tmp,p: pos,v: n)
+				pos=vector_copy(edit dst: tmp,pos: pos+4,s: strings.tail(at).take(n))
+				at+=n
+		if at!=strings.len: return 24
+		let result=vector_refusals(s: tmp.take(pos),edit dst:)
+		if as_u32(result)!=0: return result
+		return result|32
+	return vector_publish_sources(sources:,data:,edit tape:,edit tmp:,edit dst:)
+
+fn vector_publish_sources(sources: Slice[vector_Source],data: Slice[u32],edit tape: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos=0
+	var at=0
+	for j in 0..<sources.len:
+		let entry=sources[j]
+		if entry.words>data.len-at: return 24
+		if tape.len-pos<2 or entry.words>tape.len-pos-2: return 23
+		tape[pos]=entry.site
+		tape[pos+1]=entry.words
+		pos+=2
+		for k in 0..<entry.words:
+			tape[pos+k]=data[at+k]
+		at+=entry.words
+		pos+=entry.words
+	if at!=data.len: return 24
+	return vector_bake(records: tape.take(pos),refusals: b"",edit tmp:,edit dst:)

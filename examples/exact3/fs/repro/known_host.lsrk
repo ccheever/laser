@@ -1,0 +1,5 @@
+// A failed known-folder rename requires NtSetInformationFile deletion
+// on the held file, even if a different entry now has its name.
+pub fn efs_known_delete(held: u64, failed: bool) -> u64:
+	if failed: return held
+	return 0

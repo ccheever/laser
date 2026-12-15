@@ -131,12 +131,12 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
-cases, 1,078 calls and completions, 116 panic texts with the typed refusal
+cases, 1,093 calls and completions, 116 panic texts with the typed refusal
 of each, 209 boundary texts and 13 digest prefixes. The three K builds run
 all the rectangular and rig rows, render every recorded panic text and
 typed refusal, run the private protocol tests and the first three
-prefixes (77 tests). Optimized native and wasm32 also run all 13 prefixes
-through tick 600; wasm32 replays the 1,220 rows and renders the 325 texts. The
+prefixes (80 tests). Optimized native and wasm32 also run all 13 prefixes
+through tick 600; wasm32 replays the 1,235 rows and renders the 325 texts. The
 complete integration suites run on native. A separate recording facade
 re-executes the original public tests and internal projection tests
 against both subjects. It compares 139 ordered binary traces, retaining

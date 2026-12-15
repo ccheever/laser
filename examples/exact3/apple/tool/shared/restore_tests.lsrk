@@ -1,0 +1,43 @@
+from "restore.lsrk" import AtStoreRestore, at_restore_begin, at_restore_advance
+
+@export_abi
+pub fn test_at_restore_hit() -> bool:
+	var job=at_restore_begin(ready: true, build: 4294967294, destination: 4294967294)
+	if job.action!=1 or job.outcome!=0 or job.archive!=4294967295: return false
+	if job.build!=4294967294 or job.destination!=4294967294: return false
+	if at_restore_advance(edit job:, action: 2, status: 0, archive: 4): return false
+	if at_restore_advance(edit job:, action: 1, status: 3, archive: 4): return false
+	if not at_restore_advance(edit job:, action: 1, status: 1, archive: 4): return false
+	if job.outcome!=1 or job.action!=0 or job.archive!=4294967295: return false
+	if at_restore_advance(edit job:, action: 0, status: 1, archive: 4): return false
+	return not at_restore_advance(edit job:, action: 1, status: 1, archive: 4)
+
+@export_abi
+pub fn test_at_restore_miss() -> bool:
+	facets fuel
+	for i in 0..<3:
+		var job=at_restore_begin(ready: i!=0, build: 0, destination: 5)
+		if i==1:
+			if not at_restore_advance(edit job:, action: 1, status: 0, archive: 0): return false
+		if i==2:
+			if not at_restore_advance(edit job:, action: 1, status: 2, archive: 0): return false
+			if job.action!=4 or job.outcome!=0: return false
+			if not at_restore_advance(edit job:, action: 4, status: 0, archive: 0): return false
+		if job.action!=2 or job.build!=0 or job.destination!=5 or job.outcome!=0: return false
+		if at_restore_advance(edit job:, action: 2, status: 0, archive: 4294967295): return false
+		if job.action!=2 or job.build!=0 or job.archive!=4294967295: return false
+		if not at_restore_advance(edit job:, action: 2, status: 0, archive: 4294967294): return false
+		if job.action!=3 or job.build!=4294967295 or job.archive!=4294967294: return false
+		if at_restore_advance(edit job:, action: 2, status: 0, archive: 0): return false
+		if not at_restore_advance(edit job:, action: 3, status: i, archive: 0): return false
+		if job.action!=0: return false
+		if i==0:
+			if job.outcome!=2: return false
+		else if job.outcome!=4: return false
+	return true
+
+@export_abi
+pub fn test_at_restore_builder_error() -> bool:
+	var job=at_restore_begin(ready: false, build: 1, destination: 0)
+	if not at_restore_advance(edit job:, action: 2, status: 1, archive: 5): return false
+	return job.action==0 and job.outcome==3 and job.archive==4294967295 and job.build==4294967295

@@ -25,3 +25,12 @@ record SsExpr:
 	word: u64
 	n: u32
 	sp: u32
+
+pub record SsLineBudget:
+	width: u32
+	count: u32
+
+pub record SsSessionRow:
+	id: u64
+	name: u64
+	value: u64

@@ -195,9 +195,12 @@ fn cd_shape_name(names: Slice[u8], id: u32, edit dst: Slice[u8], edit w: CeWrite
 	return ce_copy(edit dst:, edit w:, s: names, a: id, z: id+4+n)
 
 @export_abi
-pub fn cd_host_shape(types, fields: Slice[u32], names: Slice[u8], root: u32, edit dst: Slice[u8]) -> u64:
+pub fn cd_host_shape(types, fields: Slice[u32], names: Slice[u8], root: u32, window: bool, edit dst: Slice[u8]) -> u64:
 	facets fuel
-	if root>=types.len/6 or types[root*6]!=6: return 0
+	if root>=types.len/6: return 0
+	// reads_window uses the names of any declared fields, including
+	// String choices. Value projection still requires a Record.
+	if not window and types[root*6]!=6: return 0
 	let first=types[root*6+3]
 	let count=types[root*6+4]
 	var maximum: u32=0
@@ -206,12 +209,20 @@ pub fn cd_host_shape(types, fields: Slice[u32], names: Slice[u8], root: u32, edi
 	for j in 0..<count:
 		let p=(first+j)*2
 		let id=fields[p]
+		if window:
+			if not ce_byte(edit dst:, edit w:, b: 2): return as_u64(cd_write_failure(w))
+			if not cd_shape_name(names:, id:, edit dst:, edit w:): return as_u64(cd_write_failure(w))
+			if not ce_word(edit dst:, edit w:, u: 0): return as_u64(cd_write_failure(w))
+			continue
 		var ty=fields[p+1]
 		var kind=types[ty*6]
 		if kind==5:
 			let t=names.tail(id+4)
 			if cd_eq(a: t.take(names.read_u32_le(id)), b: b"interpreted"):
-				maximum=types[ty*6+5]
+				// All interpreted fields receive the same list, so all
+				// nonzero maxima must hold. Zero means unbounded.
+				let limit=types[ty*6+5]
+				if limit!=0 and (maximum==0 or limit<maximum): maximum=limit
 			ty=types[ty*6+2]
 			// A missing element descriptor is invalid even for an empty
 			// list. A non-string element type accepts only an empty list.

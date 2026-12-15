@@ -1,0 +1,19 @@
+kmutate: delivery_fixture.lsrk: 156 possible faults, trying 156; unchanged copy passed in 3 s
+kmutate: delivery_fixture.lsrk: 156 seeded, 139 refused, 0 timed out, 17 SURVIVED
+  SURVIVED delivery_fixture.lsrk:24  `32` -> `33`   var hash: FixedArray[u8,32]=fixed_new()
+  SURVIVED delivery_fixture.lsrk:27  `2` -> `1`   if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+  SURVIVED delivery_fixture.lsrk:27  `2` -> `3`   if base_sha256(s: key,edit dst: hash.as_mut_slice())!=32: return -2
+  SURVIVED delivery_fixture.lsrk:28  `2` -> `1`   if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+  SURVIVED delivery_fixture.lsrk:28  `2` -> `3`   if not at_hex(s: hash.as_slice(),edit dst: role.as_mut_slice()): return -2
+  SURVIVED delivery_fixture.lsrk:30  `2` -> `1`   if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+  SURVIVED delivery_fixture.lsrk:30  `2` -> `3`   if not at_hex(s: key,edit dst: role.as_mut_slice().tail_mut(65)): return -2
+  SURVIVED delivery_fixture.lsrk:31  `1024` -> `1025`   var buf: FixedArray[u8,1024]=fixed_new()
+  SURVIVED delivery_fixture.lsrk:31  `1024` -> `1023`   var buf: FixedArray[u8,1024]=fixed_new()
+  SURVIVED delivery_fixture.lsrk:42  `64` -> `65`   var sig: FixedArray[u8,64]=fixed_new()
+  SURVIVED delivery_fixture.lsrk:43  `2` -> `1`   if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
+  SURVIVED delivery_fixture.lsrk:43  `2` -> `3`   if sc_pair_sign(pair:,msg: buf.as_slice().take(p),edit dst: sig.as_mut_slice())!=0: return -2
+  SURVIVED delivery_fixture.lsrk:46  `2` -> `1`   if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
+  SURVIVED delivery_fixture.lsrk:46  `2` -> `3`   if not at_hex(s: sig.as_slice(),edit dst: buf.as_mut_slice().tail_mut(p)): return -2
+  SURVIVED delivery_fixture.lsrk:55  `<` -> `<=`   if dst.len<pre.len+post.len: return -1
+  SURVIVED delivery_fixture.lsrk:58  `<` -> `<=`   if n<0: return n
+  SURVIVED delivery_fixture.lsrk:58  `0` -> `1`   if n<0: return n
