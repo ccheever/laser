@@ -65,6 +65,25 @@ fn main() {
             }
             continue;
         }
+        for tag in ["zh", "zh-Hant", "zh-u-co-stroke", "zh-u-co-zhuyin", "zh-u-co-unihan", "yue", "en", "und", "vi"] {
+            for s in 0..4 {
+                for (a,b) in [("Ế","Ế\u{31c}"),("ế","ế\u{323}"),("Ề","Ề\u{327}"),("ề","ề\u{31c}"),
+                              ("E\u{302}\u{301}","Ê\u{301}\u{31c}"),("aẾ","aẾ\u{323}"),("\u{fe03}Ế","\u{fe03}Ế\u{327}"),
+                              ("Ế\u{300}","Ế\u{31c}"),("Ê","Ê\u{31c}"),("é","é\u{31c}")] {
+                    check(tag,s,false,a,b);
+                    check(tag,s,false,b,a);
+                }
+            }
+        }
+        for tag in ["fr-CA","fr","en"] {
+            for s in 0..4 {
+                for (a,b) in [("\u{fb1b}\u{305a}\u{fe06}\u{92}","\u{fb1b}\u{305a}\u{fe06}\u{92}\u{32c}"),
+                              ("\u{162}\u{1b65}\u{1e7e}\u{8e}\u{80}","\u{162}\u{1b65}\u{1e7e}\u{8e}\u{80}\u{30e}")] {
+                    check(tag,s,false,a,b);
+                    check(tag,s,false,b,a);
+                }
+            }
+        }
         // Each change leaves the outer catalogue intact. Check exact errors and publication.
         for (pos, old, new, tag) in [
             (1090331, 0x9e, 0x9c, "en"),
