@@ -1,3 +1,6 @@
+mod footprints;
+use ca::{ActionFootprint,ProgramFootprints,EffectFootprint};
+#[path="adapter/tables.rs"]mod tables;
 #[cfg(ca_bench)] mod bench;
 #[path="adapter/wire.rs"] mod wire;
 use wire::Doc;
@@ -24,6 +27,7 @@ fn emit(op:u32,d:&Doc,errors:Vec<ca::AnalyzeError>) {
     println!("{op}:{}:{}",hex(&d.data),hex(&out));
 }
 fn main(){
+    footprints::cases();
     #[cfg(ca_bench)] if std::env::args().len()>1 {return bench::bench()}
     let app="component App:\n  view:\n    text \"ok\"\n";
     let mut state=7103u32;
@@ -72,6 +76,7 @@ fn main(){
         let checked=contract_types::check(&f, |_|false).unwrap();
         let d=Doc::expanded(&f,&checked.expanded);
         emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default());
+        footprints::table(&f,&checked.expanded);
         emit(5,&d,ca::send_assigned(&checked))
     }
     for binding in ["zero","one","one(1)","two(1)"]{
@@ -139,7 +144,7 @@ fn main(){
     for s in feeds(){
         let f=contract_syntax::parse(&s).unwrap();
         let checked=contract_types::check(&f, |_|false).unwrap();
-        let d=Doc::expanded(&f,&checked.expanded);
+        footprints::table(&f,&checked.expanded);
         emit(7,&Doc::checked(&checked),ca::check_all(&checked).err().unwrap_or_default())
     }
 }

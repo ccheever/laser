@@ -60,3 +60,13 @@ pinned number helper. Fixed-width row access joins the vendored sources
 and analysis stages because the syntax library contains sums and nested
 records. Arity propagation has concrete forwarding coverage but multiple
 injected contexts and event-specific arity advice need further comparison.
+
+[observed] Shortcut checks include the printable ASCII set and shifted
+variants, keys produced by component arguments and Windows reservations.
+Footprint rows add full result comparisons, not just the verdict, including
+order, witness chains, clocks, cycles and visit counts. Sorted intrusive
+lists share node storage. Frame and locality checks accept externally
+supplied tables. Input conversion traverses the supplied action table even
+when the query touches one entry. The Rust representation is faster here
+for repeated queries. The output protocol assumes property identifiers,
+action names and call-chain entries are nonempty identifiers or phrases.

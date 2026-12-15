@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/analyze/src/arity.rs,546,src,partial,3,arity.lsrk events.lsrk,Forwarded intervals and related sites; context link order needs review
-contract/analyze/src/footprint.rs,670,src,untouched,0,,Interface only
+contract/analyze/src/footprint.rs,670,src,complete,2,footprint.lsrk frame.lsrk sets.lsrk actions.lsrk,"Differential component, clock, locality and frame verdicts. Adapter compiled."
 contract/analyze/src/gates.rs,340,src,complete,3,gates.lsrk walk.lsrk,Five inline page cases and task gate clock
 contract/analyze/src/lib.rs,721,src,partial,3,lib.lsrk check.lsrk basic.lsrk clock.lsrk view.lsrk events.lsrk entry.lsrk,Check pipeline through K; dependency type formatting and full arity advice outstanding
 contract/analyze/src/properties.rs,126,src,complete,2,properties.lsrk,Property read cone and first forbidden dependency

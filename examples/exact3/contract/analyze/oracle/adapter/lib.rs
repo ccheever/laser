@@ -79,3 +79,6 @@ pub fn chord_codes(chord:&str)->(Vec<&str>,Vec<String>){
 pub fn declares_shortcuts(f:&File)->bool{run(14,&Doc::file(f))[0]!=0}
 pub fn check_windows_shortcuts(f:&File)->Vec<AnalyzeError>{errors(15,&Doc::file(f))}
 pub fn check_shortcut_keys(f:&File,m:&wire::Bound)->Vec<AnalyzeError>{errors(16,&Doc::world(f,m))}
+pub mod footprint;
+pub use footprint::*;
+mod tables;

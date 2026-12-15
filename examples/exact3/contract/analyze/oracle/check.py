@@ -25,7 +25,7 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error)[-400:]
     return s
-files='vendor/base/text vendor/base/number vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib tags tree walk basic events arity url vnext guards properties clock gates candidate rereads sends chords windows shortcuts view lib check entry'.split()
+files='vendor/base/text vendor/base/number vendor/syntax/shared vendor/syntax/lex/text vendor/syntax/lex/lib vendor/syntax/lex/grammar_table tags tree walk basic events arity url vnext guards properties clock gates candidate rereads sends chords windows shortcuts sets actions footprint frame view lib check entry'.split()
 src='\n'.join((root/(n+'.lsrk')).read_text().expandtabs(2) for n in files)
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -79,6 +79,7 @@ mutations.extend([("b\"analyze-send-twice\"","b\"dropped\""),("b\"analyze-send-a
 mutations.append(('if n>=bound:', 'if false:'))
 mutations.extend([("b\"analyze-property-read\"","b\"missed-property\""), ("b\"analyze-unknown-capability\"","b\"missed-capability\""), ("b\"analyze-resource-clock\"","b\"missed-clock\""), ("b\"analyze-surface-arguments\"","b\"missed-surface\"")])
 mutations.extend([("if n>=1: return 1","if n>=1: return 0"),("b\"analyze-shortcut-meta-only\"","b\"mutant\""),("b\"analyze-shortcut-world-key\"","b\"bad-key\""),("if op==14: return ca_byte(edit d:, p: 0, v: 1)","if op==14: return ca_byte(edit d:, p: 0, v: 0)")])
+mutations.extend([('w[15]+=1','w[15]+=2'),('if matches==1:', 'if matches==7:'), ('outside allowlist via','outside via'), ('return ca_names(x:, w:, set: 11','return ca_names(x:, w:, set: 10'),('w[12]=w[12]|2','w[12]=w[12]|4')])
 from seeds import mutate
 rereads=Path('rereads.lsrk').read_text().expandtabs(2)
 mutations.extend((rereads,mutate(rereads,i)) for i in range(4))
