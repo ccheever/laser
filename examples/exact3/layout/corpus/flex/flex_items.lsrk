@@ -1,0 +1,245 @@
+// flex_items.rs, inline alignment. Fastest axis last.
+@export_abi
+pub fn lc_flex_inline_alignment(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=432 or row.len<5: return false
+	row[0]=as_i32((index/24))
+	row[1]=as_i32((index/12)%2)
+	row[2]=as_i32((index/6)%2)*97+26
+	row[3]=as_i32((index/3)%2)
+	row[4]=as_i32(index%3)
+	return true
+
+// flex_items.rs, block alignment. Fastest axis last.
+@export_abi
+pub fn lc_flex_block_alignment(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=432 or row.len<5: return false
+	row[0]=as_i32((index/24))
+	row[1]=as_i32((index/12)%2)
+	row[2]=as_i32((index/6)%2)*73+18
+	row[3]=as_i32((index/3)%2)
+	row[4]=as_i32(index%3)
+	return true
+
+// flex_items.rs, lines. Fastest axis last.
+@export_abi
+pub fn lc_flex_lines(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)*6-2
+	return true
+
+// flex_items.rs, content. Fastest axis last.
+@export_abi
+pub fn lc_flex_content(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, widths. Fastest axis last.
+@export_abi
+pub fn lc_flex_widths(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<2: return false
+	row[0]=as_i32((index/4))
+	row[1]=6399
+	if index%4==1: row[1]=6465
+	if index%4==2: row[1]=7679
+	if index%4==3: row[1]=7681
+	return true
+
+// flex_items.rs, parent. Fastest axis last.
+@export_abi
+pub fn lc_flex_parent(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, received. Fastest axis last.
+@export_abi
+pub fn lc_flex_received(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<2: return false
+	row[0]=as_i32((index/4))
+	row[1]=6399
+	if index%4==1: row[1]=6465
+	if index%4==2: row[1]=7679
+	if index%4==3: row[1]=7681
+	return true
+
+// flex_items.rs, receiver. Fastest axis last.
+@export_abi
+pub fn lc_flex_receiver(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// flex_items.rs, space. Fastest axis last.
+@export_abi
+pub fn lc_flex_space(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, distributed. Fastest axis last.
+@export_abi
+pub fn lc_flex_distributed(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, packing. Fastest axis last.
+@export_abi
+pub fn lc_flex_packing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=16 or row.len<3: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/4)%2)
+	row[2]=as_i32(index%4)
+	return true
+
+// flex_items.rs, offers. Fastest axis last.
+@export_abi
+pub fn lc_flex_offers(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=54 or row.len<3: return false
+	row[0]=as_i32((index/6))
+	row[1]=as_i32((index/3)%2)
+	row[2]=as_i32(index%3)
+	return true
+
+// flex_items.rs, alignment. Fastest axis last.
+@export_abi
+pub fn lc_flex_alignment(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=320 or row.len<3: return false
+	row[0]=as_i32((index/32))
+	row[1]=as_i32((index/4)%8)
+	row[2]=as_i32(index%4)
+	return true
+
+// flex_items.rs, positioned. Fastest axis last.
+@export_abi
+pub fn lc_flex_positioned(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<4: return false
+	row[0]=as_i32((index/24))
+	row[1]=as_i32((index/6)%4)
+	row[2]=as_i32((index/3)%2)+6400
+	row[3]=3200
+	if index%3==1: row[3]=3201
+	if index%3==2: row[3]=9601
+	return true
+
+// flex_items.rs, text. Fastest axis last.
+@export_abi
+pub fn lc_flex_text(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=144 or row.len<5: return false
+	row[0]=as_i32((index/36))
+	row[1]=as_i32((index/12)%3)
+	row[2]=as_i32((index/6)%2)*85+38
+	row[3]=as_i32((index/2)%3)
+	row[4]=as_i32(index%2)*4
+	return true
+
+// flex_items.rs, basis. Fastest axis last.
+@export_abi
+pub fn lc_flex_basis(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=144 or row.len<6: return false
+	row[0]=as_i32((index/72))
+	row[1]=as_i32((index/36)%2)*4
+	row[2]=as_i32((index/18)%2)*4
+	row[3]=as_i32((index/6)%3)
+	row[4]=as_i32((index/3)%2)
+	row[5]=1
+	if index%3==1: row[5]=41
+	if index%3==2: row[5]=137
+	return true
+
+// flex_items.rs, zero. Fastest axis last.
+@export_abi
+pub fn lc_flex_zero(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
+
+// flex_items.rs, factors. Fastest axis last.
+@export_abi
+pub fn lc_flex_factors(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=32 or row.len<5: return false
+	row[0]=as_i32((index/16))*4
+	row[1]=as_i32((index/8)%2)*4
+	row[2]=as_i32((index/4)%2)
+	row[3]=as_i32((index/2)%2)
+	row[4]=as_i32(index%2)*96+41
+	return true
+
+// flex_items.rs, axes. Fastest axis last.
+@export_abi
+pub fn lc_flex_axes(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, ratios. Fastest axis last.
+@export_abi
+pub fn lc_flex_ratios(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=60 or row.len<5: return false
+	row[0]=as_i32((index/30))+2
+	row[1]=as_i32((index/30))*3+1
+	row[2]=as_i32((index/10)%3)
+	row[3]=as_i32((index/2)%5)
+	row[4]=as_i32(index%2)
+	return true
+
+// flex_items.rs, constrained. Fastest axis last.
+@export_abi
+pub fn lc_flex_constrained(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=48 or row.len<6: return false
+	row[0]=as_i32((index/24))
+	row[1]=as_i32((index/8)%3)
+	row[2]=as_i32((index/4)%2)*77+42
+	row[3]=as_i32((index/2)%2)*30+21
+	row[4]=as_i32((index/2)%2)*(-19)+52
+	row[5]=as_i32(index%2)
+	return true
+
+// flex_items.rs, wrapped. Fastest axis last.
+@export_abi
+pub fn lc_flex_wrapped(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=24 or row.len<5: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/4)%2)
+	row[2]=as_i32((index/2)%2)*8+12
+	row[3]=as_i32((index/2)%2)*(-16)+32
+	row[4]=as_i32(index%2)*22+14
+	return true
+
+// flex_items.rs, transfer. Fastest axis last.
+@export_abi
+pub fn lc_flex_transfer(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, limits. Fastest axis last.
+@export_abi
+pub fn lc_flex_limits(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=72 or row.len<5: return false
+	row[0]=as_i32((index/36))
+	row[1]=as_i32((index/18)%2)
+	row[2]=as_i32((index/9)%2)
+	row[3]=as_i32((index/3)%3)
+	row[4]=as_i32(index%3)
+	return true
+
+// flex_items.rs, stretch. Fastest axis last.
+@export_abi
+pub fn lc_flex_stretch(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// flex_items.rs, sized. Fastest axis last.
+@export_abi
+pub fn lc_flex_sized(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=6 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)
+	return true
