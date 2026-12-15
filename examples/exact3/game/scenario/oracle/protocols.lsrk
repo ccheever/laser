@@ -338,3 +338,15 @@ pub fn test_sc_protocol_opens() -> bool:
 	ids[1]=5
 	ids[2]=5
 	return sc_view_index(ids: ids.as_slice(),id: 5)==1 and sc_view_index(ids: ids.as_slice(),id: 6)==SC_NONE
+
+@export_abi
+pub fn test_sc_protocol_target() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=sc_target(tag: 1,first: 7,second: 21,offset: 1,length: 3,data: b"x\x00\xea\x1f",edit dst: dst.as_mut_slice())
+	if n>64 or sc_test_prefix(data: dst.as_slice(),n:,expected: b"instance scope 7:21 key 00ea1f")!=0: return false
+	if sc_target(tag: 0,first: 0,second: 0,offset: 0,length: 2,data: b"42",edit dst: dst.as_mut_slice())!=9: return false
+	if sc_target(tag: 1,first: 0,second: 0,offset: 1,length: 2,data: b"42",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if not sc_action(2) or sc_action(3): return false
+	if sc_target_matches(tag: 1,first: 7,second: 2,entity: true,index: 7,generation: 2): return false
+	if sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 3): return false
+	return sc_target_matches(tag: 0,first: 7,second: 2,entity: true,index: 7,generation: 2)

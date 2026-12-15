@@ -121,3 +121,6 @@ protocol	code==14: return sc_expand(pattern: b"drive paused at tick \x01; resume
 protocol	code==16: return sc_expand(pattern: b"drive pin precedes one of its inputs; encode the scenario again"	code==16: return sc_expand(pattern: b"bad"
 protocol	if history==1: return 2	if history==1: return 1
 protocol	if ids[i]==id: return i	if ids[i]!=id: return i
+protocol	target.second==generation	target.second!=generation
+protocol	hex[v>>4]	hex[v&15]
+protocol	return tag<=2	return tag<2
