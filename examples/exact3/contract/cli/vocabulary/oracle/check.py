@@ -30,6 +30,11 @@ def run(rung, *cmd, mutant=False, bypass=False, early=False):
         row.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m := re.search(r'(\d+)/(\d+) passed \(Native',log):
         row.update(passed=int(m[1]), tests=int(m[2]))
+    if cmd[:2]==(laser,'test') and not mutant and r.returncode==0:
+        # Each invocation names one entry. Never count an empty or
+        # invalidated entry as a pass, even on an older compiler.
+        assert len([a for a in cmd if str(a).endswith('.lsrk')])==1
+        assert row.get('passed',0)>0 and row['passed']==row['tests'],row
     if mutant:
         row['refused'] = r.returncode != 0 and 'FAIL test_cli_' in log and 'tests' in row
     if early:

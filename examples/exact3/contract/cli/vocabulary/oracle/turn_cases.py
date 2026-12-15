@@ -58,14 +58,23 @@ def collect(base,cases):
         data[name]=[dict(kind=k,stages=st,errors=e,warnings=w,count=c) for (k,st,e,w),c in traces.items()]
     for name,_ in probes:
         assert data.get(name), name
-    assert data.get('vocab::every_concepts_code_compiles_and_its_names_are_its_own')
+    for name in ('every_concepts_code_compiles_and_its_names_are_its_own',
+                 'every_function_has_rows_and_every_written_example_holds',
+                 'symbol_lists_the_roles'):
+        assert data.get('vocab::'+name), name
+    faults=json.loads((base/'turn-faults.json').read_text())
+    assert [(f['test'],f['fault']) for f in faults]==probes
+    assert all(f['exit']!=0 for f in faults)
     docs=[n for n in cases if n.startswith('docs::')]
     assert len(docs)==6 and all(data.get(n) for n in docs)
     assert {r['kind'] for n in docs for r in data[n]}=={'text','path_all','source_all','warned'}
     extra=data.pop('supplemental')
     assert {r['kind'] for r in extra}=={'text','path_all','source_all','warned'}
     assert any(r['stages']==(10,1) for r in extra)
-    return dict(cases=data, supplemental=extra, supplemental_command=json.loads((base/'extra-command.json').read_text()), faults=json.loads((base/'turn-faults.json').read_text()))
+    patterns=data['docs::every_pattern_compiles_with_expected_diagnostics']
+    assert sum(r['count'] * r['warnings'] for r in patterns)==26
+    assert sum(r['count'] for r in patterns)==14
+    return dict(cases=data, supplemental=extra, supplemental_command=json.loads((base/'extra-command.json').read_text()), faults=faults)
 
 def supplemental_source(it):
     # Generate a separate target. A failed inventory assertion in the
