@@ -50,8 +50,11 @@ list. The ABI projects session values, lends candidate storage and moves
 payloads back into the API shape after a successful call. A caller can
 discard a short write and retry without exposing a partial batch. The
 record step checks its URL and both timestamp fields before touching the
-retained row. The evaluator's aggregate writer has a depth bound of 64.
-No claim is made for arbitrary malformed or unbounded dependency values.
+retained row. The original evaluator helper rejected the 65th
+nested list. Rust returned a value, so the journal now holds remaining
+sibling counts in a growable K arena. It uses the shared evaluator atom
+and number writers. Fixed vectors cover depths 64 and 65. Generated
+values mix records, lists and options to depth 129.
 
 The state log reserves turn and reason release lists before dropping
 either prefix. A failed reserve leaves the oldest turn addressable. The
@@ -61,11 +64,10 @@ wrap. Conventional module imports work for those records. They still do
 not import helper functions with whole-record inputs or results. Both
 explicit targets use the fixed source join.
 
-The evaluator and API, route geometry, snapshot 004 text and base libm
+The evaluator and API, route geometry, snapshot 006 text and base libm
 integral functions come from unchanged copies in vendor. The reachable
-selection is checked when the standalone library builds. The two private
-renames and the lead graph's missing vendor declarations are detailed in
-NOTES.md. This group adds its own two-phase root writer, log compaction,
+selection is checked when the standalone library builds. The join renames CeSpan and ce_valid to CeEvalSpan and
+ce_state_utf8 to avoid collisions with sibling symbols. This group adds its own two-phase root writer, log compaction,
 decimal navigation-key parser, transfer packet and deadline plans.
 No algorithm was copied from the example trials.
 
@@ -105,9 +107,9 @@ at the loop cutpoint. Expanding the seven simple command cases preserved
 all checks. See repro/cutpoint.lsrk for the smaller failing form. The
 production loops and both target gates remain enabled.
 
-The new integration revision has a stale path and two lists of dependency
-providers. The diagnostic join retains the actual implementations and
-uses each dependency once. The current procedure is in NOTES.md.
+The lead assembly now resolves shared providers and base 006. The
+diagnostic uses that assembly directly. See NOTES.md for how the
+worker probe retains the Rust product while using the K input queue.
 The original and adapted contract builds share the stale Links fixture.
 The integration harness uses --no-fail-fast on all remaining original
 targets and separately regenerates the contract input in scratch.

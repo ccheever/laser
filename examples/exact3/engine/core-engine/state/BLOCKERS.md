@@ -114,12 +114,6 @@ The affected cases are `a_direct_action_matches_lean_after_commit_and_after_refu
 `switching_arms_reordering_and_repeating_keys_match_lean_turns`.
 The test driver keeps these failures and runs all other targets.
 
-## Shared build prerequisites
-
-At 57ddbe47c, `./check.sh combined` cannot open the source named by
-the window group's first manifest entry. Substituting the identical
-vendored text exposes a duplicate BASE_HEX. The selected diagnostic
-join builds all 1,147 functions and passes the worker tests through
-the lead FIFO. See [NOTES.md](NOTES.md) for the precise paths,
-dependency changes for the lead adapter, and the aggregate ledger.
-The group does not change shared sources or grant itself rung 3.
+The independent audit host had Lake and passed all 159 runnable cases
+in these 19 targets. That host also reproduced E0063. The missing Lake
+executable is specific to the local environment.
