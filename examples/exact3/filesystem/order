@@ -3,5 +3,9 @@ bytes
 codec
 json
 directory
+publish
+reply
+visit
+main
 guard_tests
 tests
