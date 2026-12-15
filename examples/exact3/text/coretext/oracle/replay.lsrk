@@ -871,3 +871,63 @@ pub fn test_ct_token_ranges() -> bool:
 	pairs[3]=9
 	if ct_token_ranges(pairs: pairs.as_slice().take(4), offsets: bytes.as_slice().take(0), count: 4, edit dst: dst.as_mut_slice())!=3: return false
 	return dst[0]==0 and dst[1]==2 and dst[2]==4
+
+pub fn test_ct_clean_run_threshold() -> bool:
+	facets fuel
+	var data: FixedArray[u64,2]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	if not ct_pens(width: 0.001,start: 0.0,initial: true,rtl: false,data: data.as_slice(),edit dst: result.as_mut_slice()) or result[3]!=1: return false
+	if not ct_pens(width: 0.001,start: 0.0,initial: true,rtl: true,data: data.as_slice(),edit dst: result.as_mut_slice()) or result[3]!=0: return false
+	if not ct_pens(width: 0.0011,start: 0.0,initial: true,rtl: false,data: data.as_slice(),edit dst: result.as_mut_slice()) or result[3]!=0: return false
+	if not ct_pens(width: -0.001,start: 0.0,initial: true,rtl: false,data: data.as_slice(),edit dst: result.as_mut_slice()) or result[3]!=1: return false
+	if not ct_pens(width: -0.0011,start: 0.0,initial: true,rtl: false,data: data.as_slice(),edit dst: result.as_mut_slice()) or result[3]!=0: return false
+	data[1]=9
+	if ct_fallback(n: 2,requested: 9,edit runs: data.as_mut_slice().take_mut(0),edit ranges: result.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if ct_fallback(n: 2,requested: 9,edit runs: data.as_mut_slice().take_mut(0),edit ranges: result.as_mut_slice().take_mut(2))!=1: return false
+	if result[0]!=2 or result[1]!=9: return false
+	if ct_train(text: b"x",ranges: result.as_slice().take(1),requested: 1): return false
+	if ct_train(text: b"\xc0",ranges: result.as_slice().take(2),requested: 1): return false
+	if not ct_outside(outer: 0x5d0,inner: 32,rtl: false) or ct_outside(outer: 0x3000,inner: 32,rtl: false): return false
+	return ct_train(text: b"ab",ranges: result.as_slice().take(2),requested: 1)
+
+pub fn test_ct_space_and_hyphen_edges() -> bool:
+	facets fuel
+	var g: FixedArray[u32,6]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=6
+	cert[6145]=3
+	cert[6146]=7
+	g[1]=7
+	g[3]=1
+	g[4]=3
+	if not ct_edge(text: b"a ",a: 0,b: 1,c: 2,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	g[3]=2
+	if ct_edge(text: b"ab ",a: 0,b: 2,c: 3,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	g[3]=1
+	if not ct_edge(text: b"-a",a: 0,b: 1,c: 2,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	if ct_edge(text: b"--",a: 0,b: 1,c: 2,g: g.as_slice(),p: 0,q: 3,cert: cert.as_slice()): return false
+	if not ct_cut_table(cert: cert.as_slice(),p: 0x4e00,c: 0x3001,prev: 1,cur: 2,start: false): return false
+	return not ct_cut_table(cert: cert.as_slice(),p: 0x4e00,c: 0x3001,prev: 1,cur: 2,start: true)
+
+pub fn test_ct_window_identity() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	rows[1]=2
+	rows[2]=7
+	rows[4]=1
+	rows[9]=5
+	if not ct_window(text: b"ab",needle: b"ab",rows: rows.as_slice(),clusters: rows.as_slice().take(0),cursor: 0,font: 7,size: 5,rtl: false,sub: false,same: true,edit dst: dst.as_mut_slice()): return false
+	for i in 0..<5:
+		rows[0]=0
+		rows[1]=2
+		rows[2]=7
+		rows[4]=1
+		rows[9]=5
+		if i==0: rows[2]=6
+		if i==1: rows[9]=4
+		if i==2: rows[4]=0
+		if i==3: rows[0]=3
+		if i==4: rows[1]=3
+		if ct_window(text: b"ab",needle: b"ab",rows: rows.as_slice(),clusters: rows.as_slice().take(0),cursor: 0,font: 7,size: 5,rtl: false,sub: false,same: true,edit dst: dst.as_mut_slice()): return false
+	return true

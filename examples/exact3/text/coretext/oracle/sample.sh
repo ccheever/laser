@@ -18,7 +18,7 @@ cd "$tmp"
     echo '#include <stdio.h>'
     echo '#include <unistd.h>'
     echo 'int main(void) { alarm(10); bool result;'
-    sed -n 's/^pub fn \(test_[a-zA-Z0-9_]*\)().*/if (laser_\1(\&result) || !result) {puts("\1");return 1;}/p' ctsample.lsrk
+    sed -n 's/^pub fn \(test_[a-zA-Z0-9_]*\)().*/if (laser_\1(\&result)) return 2; if (!result) {puts("\1");return 1;}/p' ctsample.lsrk
     echo 'return 0;}'
 } > test.c
 grep -q 'laser_test_' test.c
