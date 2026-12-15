@@ -2,3 +2,4 @@ file	line	before	after	reason
 schema.lsrk	111	<	<=	At EOF op_id fails its opening quote without advancing, so op_map still returns false with identical output and cursor.
 wire.lsrk	32	==	!=	All earlier tags have already returned. AND, OR, NOT and the default Bytes each have width one.
 receipt.lsrk	11	32	33	The private scratch grows by one byte. Exactly 64 input digits yield 32 bytes, and the copy reads only those 32.
+vendor/base/text.lsrk	76	<	<=	At EOF base_scalar returns 0xffffffff without reading. The error expression masks its low word to zero and returns the same at == s.len. Earlier returns are unchanged.

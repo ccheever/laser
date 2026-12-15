@@ -129,3 +129,23 @@ The four named mutations are mandatory focused rejections in check.sh.
 oracle/cases.py emits both wrapper styles from the same answers. The
 gate compares regenerated native vectors and schema vectors against the
 committed K files before accepting the corresponding test results.
+
+## Source sweep
+
+I ran kmutate with seed 1 and the default limit on the ten top-level
+K files and the two vendored base modules. The seed runner rebuilt
+each copied module with Lean, linked the generated C at O0 and
+invoked its K tests against the committed answers. For constants it
+also compared the whole generated file. This sweep is separate from
+the mandatory mutations in check.sh.
+
+The 475 edits produced 124 survivors across the file runs, with no
+timeouts. The tests grew during the sweep, so these counts describe
+the per-file runs. I reapplied the surviving edits individually.
+[The result table](oracle/seed-results.tsv) names the test that failed
+for each of 120. [Four equivalent edits](mutation-survivors.tsv)
+remain. The tests cover short buffers and stale cursors, callback
+status and view words, invalid schema tokens, proposal replacement,
+counter carry, packed row bounds and the joined text and codec helpers.
+A nonzero exit in the initial sweep may include a compiler rejection.
+Only an observed failed test counts as a new regression in the table.
