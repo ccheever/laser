@@ -351,7 +351,10 @@ CLOCK.update({
         }
         Ok(())''',
 'clock_floor(':'''        let mut q=state_queue(self.queue.len());
-        for (i,item) in self.queue.iter().enumerate(){q[9+10*i]=item.arrival.map_or(0,|a|!a.ms().to_bits());}
+        let mut rows=q[3..].chunks_exact_mut(10);
+        for item in &self.queue {
+            rows.next().unwrap()[6]=item.arrival.map_or(0,|a|!a.ms().to_bits());
+        }
         state_k::ce_state_floor(self.session.as_ref().map_or(0.,Session::now),
             self.timing.arm.last_arrival.map_or(0,|a|!a.to_bits()),&q).unwrap()''',
 })

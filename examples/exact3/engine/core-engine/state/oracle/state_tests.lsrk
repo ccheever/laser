@@ -105,6 +105,8 @@ pub fn test_ce_state_modal() -> bool:
 @export_abi
 pub fn test_ce_state_ancestors() -> bool:
 	var p: FixedArray[u32, 3]=fixed_new()
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"\x01", parents: p.as_slice()): return false
+	if ce_slot_inert(selection: 1, slot: 0, flags: b"", parents: p.as_slice()): return false
 	p[0]=1
 	p[1]=2
 	p[2]=3
@@ -336,6 +338,7 @@ pub fn test_ce_state_publication_abi() -> bool:
 
 @export_abi
 pub fn test_ce_state_command_order() -> bool:
+	facets fuel
 	var c: FixedArray[u32, 42]=fixed_new()
 	var d: FixedArray[u64, 112]=fixed_new()
 	var a: FixedArray[u64, 4]=fixed_new()
@@ -343,8 +346,13 @@ pub fn test_ce_state_command_order() -> bool:
 	let named=ce_state_target(row: false, element: 7, slot: 1)
 	let row=ce_state_target(row: true, element: 7, slot: 0xffffffffffffffff)
 	if named.tag!=0 or named.element!=7 or named.row!=0 or row.tag!=1 or row.element!=0 or row.row!=0xffffffffffffffff: return false
-	for i in 0..<7:
-		if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: i, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[i*3]!=i: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 0, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[0]!=0: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 1, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[3]!=1: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 2, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[6]!=2: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 3, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[9]!=3: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 4, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[12]!=4: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 5, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[15]!=5: return false
+	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 6, target: 9, payload: 255, args: a.as_slice().take(0))!=0 or c[18]!=6: return false
 	if c[2]!=255 or c[4]!=9 or c[5]!=0 or c[17]!=255: return false
 	a[3]=4294967295
 	if ce_state_command(edit commands: c.as_mut_slice(), edit data: d.as_mut_slice(), edit count: n, tag: 7, target: 3, payload: 0, args: a.as_slice())!=0 or c[22]!=3 or c[23]!=8 or d[59]!=4294967295: return false
