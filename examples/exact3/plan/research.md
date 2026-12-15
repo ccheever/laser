@@ -502,3 +502,20 @@ left the plan unchanged. The typed arguments and returned IDs distinguish
 them. Private pending values and cache state still require a construction
 sequence. The snapshots alone cannot resume arbitrary builder calls.
 This is test input for builder and gives no additional coverage.
+
+## Writer refresh at d45a2a5d3
+
+All writer checks now include their own dependencies. Schema keeps
+the two text definitions from colliding by suppressing the row export.
+The scratch tree uses the original launchers and sources without any
+injection. The Exact3 tree exported to this lane has no Git directory.
+Pass its companion pin to each writer. The combined gate compares it
+with the root pin and compares each reported compiler revision with
+the current pin. It also measures the compiler binary on both sides
+of each check.
+
+The writer receipts moved to 378c10b8. Several ledgers now use the LF
+count. The lead keeps the assignment's 19,080 fields and reconciles
+a one-line difference only after counting the LF bytes in the pinned
+file and checking the final byte. These changes add several value
+and semantic paths to existing rows without raising their status.
