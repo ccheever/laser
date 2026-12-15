@@ -992,3 +992,6 @@ at crate level. Using the pinned helper in side_cases fixed the
 import. The 275 new answers exercise controls, native focus outlines,
 buttons, list rows, class boundaries and duplicate opacity. All
 63 focused native tests passed.
+The entire routing checkpoint passed 1,827 tests on the native
+three-arm run and in Wasm across 28,033 captured answers. Wasm
+certified 33,198 of 36,349 sites and kept the residual checks.

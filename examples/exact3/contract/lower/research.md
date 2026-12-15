@@ -786,3 +786,6 @@ account for 608 mutations. Upstream was unchanged at 16:08 UTC.
 The state routing checkpoint passed 63 focused tests. Its 275 new
 answers use the original fold_states prelude with its pinned row
 checker and a trace around the pinned computed-list checker.
+All 1,827 routing checkpoint tests passed on native and Wasm.
+The 218-file overlay reached the K state base, part, choice and
+press operations in 205 passing lower tests with three ignored.
