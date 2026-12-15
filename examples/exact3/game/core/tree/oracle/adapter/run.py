@@ -9,7 +9,9 @@ pin=json.loads((game.parent/"package.json").read_text())["packageManager"].split
 bun=Path.home()/(".bun-"+pin)/"bin"
 if (bun/"bun").exists():
     os.environ["PATH"]=str(bun)+os.pathsep+os.environ["PATH"]
-os.environ.update(TREE_ABI=str(Path.cwd()/"abi/tree.rs"),RUSTFLAGS="-Lnative="+str(Path.cwd()),
+import bypass
+used=bypass.instrument(game)
+os.environ.update(TREE_ABI=str(Path.cwd()/"instrumented.rs"),RUSTFLAGS="-Lnative="+str(Path.cwd()),
                   CARGO_TARGET_DIR=str(Path.cwd()/"integrated-target"),RUST_TEST_THREADS="2")
 receipt={}
 cases=[]
@@ -36,4 +38,9 @@ for name,package,extra in [
     print(name,receipt[name],flush=True)
 assert sorted(cases)==(here.parent/"cases.txt").read_text().splitlines()
 receipt["matching_hierarchy_cases"]=len(cases)
+hits={p.name for p in Path("hits").iterdir()}
+print("unreached calls",sorted(used-hits),flush=True)
+receipt["abi_calls"]=sorted(hits)
+receipt["bypass"]=bypass.check(game,cases)
+assert hits==used, sorted(used-hits)
 Path("integration.json").write_text(json.dumps(receipt,indent=2))

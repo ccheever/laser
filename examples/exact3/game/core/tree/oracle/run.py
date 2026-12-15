@@ -124,7 +124,11 @@ messages=[r.split(" ",4)[1:] for r in vectors if r.startswith("m ")]
 for code,c,p,message in messages:
     tests+=f"\npub fn test_gc_tree_text_{code}() -> bool:\n\treturn gc_tree_text(code: {code}, child: {c}, parent: {p}, expected: {literal(message.encode())})\n"
 tests+=(here/"trace.lsrk").read_text()
+transitions=0
 for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
+    count,remainder=divmod(case.stat().st_size-320,448)
+    assert count>0 and not remainder
+    transitions+=count
     assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
     blob=literal(case.read_bytes())
     tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
@@ -188,6 +192,18 @@ edits=[
     ("decode","if some!=0:","if some==0:"),
     ("require","if ((seen>>i)&1)==0:", "if false:"),
     ("error","it is under itself","it is under another"),
+    ("probe","if plan.action==3: r.op=1","if plan.action==3: r.op=2"),
+    ("walklimit","if r.at<roots:\n\t\t\tr.op=7","if r.at<=roots:\n\t\t\tr.op=7"),
+    ("writelimit","if r.at<rows: r.op=9","if r.at<=rows: r.op=9"),
+    ("report","if done==4 and (faults&32)==0:","if done==4:"),
+    ("flat","if done==3 and (faults&16)!=0:","if false:"),
+    ("feed","if (mode&2)!=0: return 5","if (mode&2)==0: return 5"),
+    ("chain","if count==total: r.mode=1","if count!=total: r.mode=1"),
+    ("grow","if count>=limit: return 0","if count>limit: return 0"),
+    ("presence","if has:\n\t\tp.request=1","if not has:\n\t\tp.request=1"),
+    ("advance","s.word=word+1","s.word=word"),
+    ("observe","if not observed: return c","if observed: return c"),
+    ("runerror","r.offset=bytes.len&0xfffffffc","r.offset=bytes.len"),
     ("digits","buf[at]=118","buf[at]=117"),
 ]
 cases=[]
@@ -203,7 +219,7 @@ assert f"{count}/{count} passed" in output
 receipt["rung2"]=dict(
     commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
     generated=generated,cursors=len(rows),wasm_cursors=len(rows),saved=len(saved),messages=len(messages),
-    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=60,
+    between=len(turns),registrations=len(registrations),signatures=len(signatures),edits=transitions,
     mutants=[e[0] for e in edits],tests=count,
     vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
     test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())
