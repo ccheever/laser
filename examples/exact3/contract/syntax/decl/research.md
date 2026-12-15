@@ -22,7 +22,7 @@ The first semantic run reported `Semantic mutations refused 32 of 34`. Changing 
 
 The first slice measured 200,000 successful newline and indent lookaheads per arm. Eight paired rounds alternated which arm ran first. Median elapsed time was 11.11 ms for Rust and 18.04 ms for native K through the generated ABI. Four Rust token records occupied 256 bytes and the packed K records occupied 176 bytes. These figures exclude backing text and any heap allocation. They describe this microbenchmark only. See oracle/baseline.txt for all samples. The shared machine was busy, and neither peak process memory nor end-to-end parsing speed follows from these numbers.
 
-On the final join the same eight rounds gave medians of 10.96 ms for Rust and 20.47 ms for K. The packed token sizes were unchanged. The Rust benchmark reuses a parser while the K ABI initializes a fresh cursor. The comparison includes that difference. See oracle/benchmark.txt.
+On the audited join the same eight rounds gave medians of 8.56 ms for Rust and 28.11 ms for K. The exported K lookahead validates both byte loans. The packed token sizes were unchanged. The Rust benchmark reuses a parser while the K ABI initializes a fresh cursor. The comparison includes that difference. See oracle/benchmark.txt.
 
 ## Limits
 
@@ -36,6 +36,16 @@ The private clause probe uses a scratch copy of the Rust parser with an extra ob
 
 The earlier 830-test run completed its tests during the switch to a larger trace set. The evidence script correctly refused the mismatched capacity digest with `AssertionError`. Rechecking that run against its committed snapshot gave 830 three-arm checks, 18 rejected mutations and 168 integrated passes. The final evidence is generated independently from a fresh build of the expanded set.
 
-## Final run
+## Before the audit
 
 The group check regenerated all 4,168 distinct harvested inputs and 461 focused answers. All 2,100 focused calls, 98 clause windows and 75,643 short-loan checks passed on Wasm. The three-arm runner passed 2,103 tests. All 18 file mutations and 34 targeted mutations failed the comparisons. The unchanged syntax suite passed 167 tests. The dependent contract-validate suite passed its regression test. The separate 80-source syntax join resolved 362 calls and passed the compiler check with zero diagnostics.
+
+## Independent audit preparation
+
+The original check used a helper that searched fixed Cargo output directories. It now resolves rlibs and dependency directories from the build messages. An isolated run writes evidence beside the logs and leaves the source checkout alone. The Rust suite counts come from separate package logs. The check compares the syntax count with the capture run on the same host. The direction table is a Rust constant projected from K. Every parser decision is evaluated during the call, including the collection queries. There is no serialization or host service in these nine parser files.
+
+A direct generator exposed a difference outside normal file dispatch. When it truncated the property keyword, the original private method aborted at `parser/properties.rs:9:13` with `internal error: entered unreachable code`. K had reported a missing name. Missing or unknown keywords now produce an explicit panic refusal in K. The host restores the Rust panic. Empty input, a number and an unknown identifier are compared in separate processes. The other generated property inputs include the keyword guaranteed by file dispatch.
+
+The first observer build failed with `E0277` because `Edit` lacks Debug. The scratch observer projects the start, end and replacement text. The new input-precedence test initially reported `LSR1003` on token storage borrowed for an empty response. A separate empty loan resolved it. Tests cover malformed headers, exhaustion before validation, UTF-8 before dispatch, offsets at and beyond the text end, positive decimal boundaries, stale replies and a maximum u32 length followed by the first nonrepresentable count. The length test invokes the conversion directly without allocating four gigabytes.
+
+Generated method tests compare the results of private Rust methods using the same recovering lexer in both copies. They also compare positions, errors, ordered side effects, recovered and hidden names and migration edits. The grammar uses identifier and literal variations, valid and partial clauses, typed paths, nesting, empty fields, controls, line endings and numeric limits. Invalid byte strings are compared separately against Rust UTF-8 validation since the grammar consumes Rust strings. Neither a test-only skip switch nor the trace writer is present during the integrated Cargo run.
