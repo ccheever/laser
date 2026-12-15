@@ -161,3 +161,10 @@ Rollback parity remains unresolved. The per-call arena, repeated
 scans and large initial Rust output reserve are candidates for later
 profiling. No integrated cost comparison or adoption is justified.
 Keep shipping Rust. No compiler or language changes are requested.
+
+The stock control reran all 46 failed web tests and all six failed
+dependent tests in the restored workspace. All 52 failed again at
+the same panic locations. Both focused dimension assertions also
+reported identical actual and expected SHA-256 maps on stock Rust.
+This comparison only covers the observed failures. stock.json records
+the commands and oracle/stock-*.txt records the outputs.

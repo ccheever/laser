@@ -37,7 +37,7 @@ successful deltas. No pointer or slice survives that generation.
 ## Checks
 
 Use the environment in [PORTING](../../PORTING.md). Set RUST_TREE to
-the pinned Exact3 tree. Run from this directory. All binaries, tool
+the pinned Exact3 tree or use the default rust directory under LANE_ROOT. Run from this directory. All binaries, tool
 caches, staged sources and logs stay under the assigned scratch tree.
 
 | Command | What runs |
@@ -114,7 +114,7 @@ All public emitters borrow only for the duration of a call.
 ### Scaffolding and limits
 
 The adapter has 70 Rust lines and 151 Python installer lines. The
-probe, timing, comparison and audit harnesses have 1,648 lines in
+probe, timing, comparison and audit harnesses have 1,651 lines in
 check.sh and the top-level oracle scripts, Rust and K tests. This
 excludes vectors, diagnostics and generated bindings. No scaffolding
 counts as ported source. Run the full command once per scratch tree
