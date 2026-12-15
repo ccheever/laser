@@ -131,8 +131,12 @@ pub fn ce_projection_schedule(parents,depths,runs,splices: Slice[u32], created: 
 @export_abi
 pub fn ce_projection_retire_order(positions: Slice[u32], edit order: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return ce_projection_retire_page(positions:, budget: 0, edit order:)
+
+fn ce_projection_retire_page(positions: Slice[u32], budget: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
 	if order.len<positions.len: return false
-	var ranks: Arena[CeProjectionRank]=arena_new(0)
+	var ranks: Arena[CeProjectionRank]=arena_new(budget)
 	for i in 0..<positions.len:
 		if not ranks.push(CeProjectionRank(major: as_u64(positions[i]), minor: 0, ordinal: i)): return false
 	ce_projection_rank(edit rows: ranks)
