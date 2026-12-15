@@ -240,7 +240,7 @@ def joined(files):
 def program(files):
     source=joined(files)
     for f in files:
-        p=Path('oracle',f+('.vec' if f=='publication' else '.txt'))
+        p=Path('oracle',f+'.txt')
         if p.exists():
             for i,line in enumerate(p.read_text().splitlines()):
                 source+=f'pub fn test_gn_{f}_{i}() -> bool:\n'

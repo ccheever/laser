@@ -201,7 +201,7 @@ A consumer forces a single tick. The driver keeps Frame and Drawn values.
 
 ## Report fields and publication
 
-The separate publication unit takes the encoded frame bytes. The length
+The publication module takes the encoded frame bytes. The length
 word preceding the bytes matters. Calling game/data's raw gd_digest
 would hash a different stream. The unit vendors the original game/data
 types, digest and text modules at 2cd2451f3. K selects the held output
@@ -212,16 +212,18 @@ fallback for a nonfinite field is the literal 0.0. Instance key strings
 must have an exact little-endian length and valid UTF-8. The hex
 fallback includes every byte. A short output retains its original bytes.
 
-The 315 cases include 35 hashes, 12 numeric spellings, 16 owners,
-5 capacities, 32 rectangles and 215 publication traces. The storage
+The 331 cases include 35 hashes, 12 numeric spellings, 16 owners,
+5 capacities, 48 rectangles and 215 publication traces. The storage
 oracle executes the original write_capture and write_with functions
 with faultable callbacks. The capture bytes are markers for operations.
 This comparison checks publication order and termination. PNG and
-envelope bytes have their own tests in the main unit. The separate
-library has no installed Cargo adapter. In particular its count does
-not increase the native call trace or prove the whole JSON serializer.
-The additional Lean counts include shared code and should be reported
-separately.
+envelope bytes have their own tests in the main unit. The first
+trial used a separate library and 315 cases. Testing rectangles with a
+negative origin added 16. The update 4 build joins the output module
+with the rest and installs it in the held.rs adapter. This also reuses
+one base number implementation. The outer JSON assembly and its maps
+are still Rust. The boundary pairs u32 input lengths with a u64 byte
+count so even an oversized hex key has an unambiguous size query.
 
 ## What still depends on Rust
 

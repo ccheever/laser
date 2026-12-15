@@ -55,7 +55,7 @@ fn main(){
         println!("report_limit {n} {}",n.min(MAX_REPORT_SEEN));
     }
     for v in [-1.,0.,1.,2.,3.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN]{
-        for rect in [[v,0.,3.,2.],[0.,v,2.,3.],[0.,0.,v,1.],[0.,0.,1.,v]]{
+        for rect in [[v,0.,3.,2.],[0.,v,2.,3.],[0.,0.,v,1.],[0.,0.,1.,v],[-1.,-1.,v,1.],[-1.,-1.,1.,v]]{
             let [l,t,r,b]=rect;
             println!("vis {} {} {} {} {}",l.to_bits(),t.to_bits(),r.to_bits(),b.to_bits(),visible(rect));
         }

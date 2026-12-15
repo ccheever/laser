@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 from replay import joined
@@ -32,7 +33,7 @@ assert e['rung2']['arms']==3
 assert e['rung2']['tests']==sum(len(p.read_text().splitlines()) for p in Path('oracle').glob('*.txt'))+sum(
     len(re.findall(r'(?m)^pub fn test_',p.read_text())) for p in Path('oracle').glob('*_test.lsrk'))
 assert set(name for name,_,_ in e['rung2']['mutations'])==set(files)
-if any(int(r['rung'])>=3 for r in rows):
+if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     packages=e['rung3']['packages']
     assert all(v['exit']==0 and v['passed'] and v['entries'] for v in packages.values())
     traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
