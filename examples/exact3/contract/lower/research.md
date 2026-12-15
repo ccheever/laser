@@ -441,3 +441,22 @@ The numeric keyframe helpers use the existing num sources and
 vendor/base/libm/remainder.lsrk copied unchanged from base. The
 [style study](styles/research.md#numeric-folding) records the oracle
 and signed-zero, NaN and exponent checks.
+
+## Merge aa1a78cb3
+
+The combined library now builds from 180 files on 2f0700f0. Lean
+approved 9,670 of 16,371 sites. See join_aa1 in evidence.json.
+Integration on the preceding 156-file budget snapshot passed 205
+lower and 177 origin tests, their three and two ignored cases and
+the spelling probe. Both ordinary suites exercised fold_charge.
+The earlier aggregate at 9a723f226 stopped the term check after
+91 passing cases because the mutation shell returned 127 on its
+unchanged control. See LEAD-NOTES.md. No termination faults were
+counted from that run.
+
+R6 supersedes the earlier procedure for promoting group rows.
+The root CSV holds the four foundation rows. Tags now cites the
+root adapter for rung 3 in its own directory. The inventory reads
+the ledgers directly. Unpublished groups contribute zero by default.
+The aggregate counts each path once, checks the published line count
+against the file and reports the brief's newline-split count.

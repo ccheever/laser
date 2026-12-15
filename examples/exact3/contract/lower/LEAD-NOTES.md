@@ -262,3 +262,30 @@ focused three-arm tests cover 1,330 Rust answers. See
 [graph and modes](styles/README.md#constant-evaluation). The caller
 owns the mapping from expression IDs to spans and the SVG memo.
 Keep the dynamic expr_code requests pending for expressions.
+
+## Integration at aa1a78cb3
+
+### assets, locales, sites, term and all ledger owners
+
+Accepted the R6 requests. The parent CSV now lists foundation alone.
+Every other file lives only in its group's ledger, including tags
+and styles. Never copy a parent row. Use the root coverage command
+in README.md for a scratch inventory. Physical and newline-split
+counts are both checked against the Rust pin. The published results
+for locales, sites and sources cover their 17 files, including one
+replayed test file. Their manifests are in the 180-file release build.
+
+### params, sources and collections
+
+Keep the existing layouts. The aggregate resolves Plan aliases before
+checking uniqueness and supplies one set of numeric modules. It uses
+the assets and sources copies of Plan sources once. Collections follows
+locales with number available. Keep the remaining producer requests
+and full visitor dependencies open as described in your notes.
+
+### term and transforms
+
+The new term mutation command uses the POSIX dot form. The 180-file
+release build passes. The previously reported schema invariant still
+retains a runtime check at combined.lsrk line 21782. No schema change
+is needed for the merge.

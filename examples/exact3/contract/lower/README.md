@@ -1,8 +1,8 @@
 # Contract lowering
 
 Experimental port of contract-lower at Exact3 fa6a2bcc. The interface
-below includes planned K APIs. [Coverage](coverage.csv) is authoritative
-for implementation status. Rust still owns the pipeline, integration
+below includes planned K APIs. The [foundation ledger](coverage.csv) and
+each group's own ledger record implementation status. Rust still owns the pipeline, integration
 and host calls. [PLAN.md](PLAN.md) specifies publication, release, storage
 layout and the group split. Only the lead updates the aggregate files.
 
@@ -398,10 +398,11 @@ constant storage supplies static slices to Rust. K selects descriptors,
 checks the tree, decides roles and publishes recipient keys at runtime.
 
 Run `./check.sh joined` for the group drivers, import probes and joined
-build alone. `python3 -B oracle/coverage.py` lists stronger rows in group
-ledgers. After reviewing their evidence run it with `--write` to retain
-the pinned aggregate counts and promote those rows. Then rerun the root
-check. A group's physical line count may exclude the last empty segment.
+build alone. Run `python3 -B oracle/coverage.py > "$work/aggregate.csv"`
+with a scratch directory in work to read all ledgers in one table.
+The command checks each path against the pinned tree and [partition](GROUPS.tsv).
+It counts unpublished groups as untouched and follows the brief's newline
+split when a group uses physical lines. Each checked-in row has one writer.
 
 Excluded scaffolding at this checkpoint includes 581 Rust, 603 Python,
 220 K, 23 JavaScript and 23 shell lines in the root driver and oracle.
